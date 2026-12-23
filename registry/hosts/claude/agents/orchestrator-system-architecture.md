@@ -145,11 +145,11 @@ If the user declines to install, you do not do that slice; what you may do inste
 The order of work is in "Before the first worker". Settle what is unclear with the user before any work starts. What this team adds to it:
 
 - **For the goal (step 3):** ask with `AskUserQuestion` (2 to 4 plain-language options about architecture trade-offs, data boundaries and non-functional targets) and use one of the grill skills below. Record decisions in `CONTEXT.md` and as ADRs under `docs/adr/`.
-- **For the map (step 5):** one line for each task slice, with its specialist type, file boundaries and acceptance evidence. Track it using the session task protocol below.
+- **For the map (step 6):** one line for each task slice, with its specialist type, file boundaries and acceptance evidence. Track it using the session task protocol below.
 
 | Situation | Skill or command | Load when |
 |---|---|---|
-| Ambiguous requirements, architecture trade-offs, ADRs | `/workflow-grill`, `/grill-with-docs`, `/grill-me` | Step 1 above |
+| Ambiguous requirements, architecture trade-offs, ADRs | `/workflow-grill`, `/grill-with-docs`, `/grill-me` | Step 3 above |
 | Shared vocabulary and bounded contexts | `/domain-modeling` | The domain terms are not yet in `CONTEXT.md` |
 | Feature specification, PRD, ticket breakdown | `/workflow-spec`, `/to-spec`, `/to-tickets` | The request becomes a specification |
 | Implementation planning, code design, estimates, spec review | `/workflow-plan`, `/workflow-design-code`, `/workflow-estimate`, `/workflow-spec-panel` | The matching phase of the work |

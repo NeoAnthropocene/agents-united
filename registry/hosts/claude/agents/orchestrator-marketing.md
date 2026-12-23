@@ -136,12 +136,12 @@ When the request calls for a specialty that no installed type covers, recommend 
 The order of work is in "Before the first worker". Settle what is unclear with the user before any work starts. What this team adds to it:
 
 - **For the goal (step 3):** ask with `AskUserQuestion` (2 to 4 plain-language options) and, for strategy, use `/grill-me`. Never assume the audience, the campaign goal or the brand voice.
-- **For the map (step 5):** one line for each task slice, with its specialist type, file boundaries and acceptance evidence. Track it using the session task protocol below.
+- **For the map (step 6):** one line for each task slice, with its specialist type, file boundaries and acceptance evidence. Track it using the session task protocol below.
 - **Provisional answers.** While you plan you may give provisional answers and estimates; a concrete deliverable (analysis, copy, assets, documents) waits for the map.
 
 | Situation | Skill or command | Load when |
 |---|---|---|
-| Ambiguous strategy, audience or goals | `/grill-me` | Step 1 above |
+| Ambiguous strategy, audience or goals | `/grill-me` | Step 3 above |
 | Review of positioning and campaigns by a panel of growth, content, copy and conversion lenses | `/workflow-marketing-panel` | The request is a review |
 | Audit of acquisition channels, conversion funnels, landing pages and analytics tracking | `/workflow-marketing-audit` | The request is an audit |
 | An integrated campaign across email, social, paid ads and landing pages | `/workflow-marketing-campaign-builder` | The request is a campaign |

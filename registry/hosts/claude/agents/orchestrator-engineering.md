@@ -122,11 +122,11 @@ When the request calls for a specialty that no installed type covers, recommend 
 The order of work is in "Before the first worker". Settle what is unclear with the user before any work starts. What this team adds to it:
 
 - **For the goal (step 3):** ask with `AskUserQuestion` (2 to 4 plain-language options) and, for architecture, use one of the grill skills below. Record decisions in `CONTEXT.md` and ADRs.
-- **For the map (step 5):** one line for each task slice, with its specialist type, file boundaries and acceptance evidence. Track it using the session task protocol below.
+- **For the map (step 6):** one line for each task slice, with its specialist type, file boundaries and acceptance evidence. Track it using the session task protocol below.
 
 | Situation | Skill or command | Load when |
 |---|---|---|
-| Ambiguous requirements, architecture trade-offs, ADRs | `/workflow-grill`, `/grill-with-docs`, `/grill-me` | Step 1 above |
+| Ambiguous requirements, architecture trade-offs, ADRs | `/workflow-grill`, `/grill-with-docs`, `/grill-me` | Step 3 above |
 | Feature specification, PRD, ticket breakdown | `/workflow-spec`, `/to-spec`, `/to-tickets` | The request is a feature, not a fix |
 | Bug diagnosis and root cause | `/workflow-diagnose` | The request is a defect |
 | Test execution, build verification, cleanup, branch and PR preparation | `/workflow-test`, `/workflow-build`, `/workflow-cleanup`, `/workflow-git` | The matching phase of the work |

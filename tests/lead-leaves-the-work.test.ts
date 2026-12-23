@@ -11,7 +11,7 @@ const BASE = (d: string): string => `agents/orchestrator-${d}.md`;
 
 const DECLINED = 'If the user declines to install, you do not do that slice. You may write a specification of it, and the report names the slice as not done. If the user then asks you in their own words to do it yourself, that is the user\'s choice, and the report says that you did it.';
 const CHECK = '**Check, do not repeat.** When the report is in, open the lines that the findings cite: all of them for High and above, and for every finding whose severity or truth the specialist left open. Compare the report with the agreed scope. What is not covered or looks wrong goes back to the same specialist as one named question; do not read the whole project again.';
-const GAP = '**Name a gap.** A check that nobody made is named in the report. Close it yourself only when the specialist\'s tools cannot do it, and say in the report who checked. A refused permission is not worked round: when the refusal was meant for that check, the gap stays open.';
+const GAP = '**Name a gap.** A check that nobody made is named in the report. Close it yourself only when the specialist\'s tools cannot do it, and say in the report who checked. A refused permission is not worked round: when the refusal was meant for that check, the gap stays open. Every item that the specialist lists as not checked or open goes into your report, with the specialist\'s reason; none is dropped, also when you think it is minor.';
 
 const phase = (text: string, from: RegExp, to: RegExp): string => {
   const start = text.search(from);
@@ -68,6 +68,26 @@ describe('what the independent read of the diff found', () => {
       expect(read(file), file).not.toMatch(/specialist types are genuinely absent/);
       expect(read(file), file).not.toMatch(/when a specialist for it is installed/);
     }
+  });
+
+  it.each(['business', 'design', 'engineering', 'marketing', 'research', 'security', 'system-architecture'])('the step numbers of the %s lead point to the goal and the map', d => {
+    const text = read(CLAUDE(d));
+    const start = phase(text, /^## Before the first worker/m, /^## /m);
+    expect(start).toMatch(/^3\. \*\*Goal\.\*\*/m);
+    expect(start).toMatch(/^6\. \*\*Map\.\*\*/m);
+    expect(text).toContain('**For the map (step 6):**');
+    expect(text).toContain('Step 3 above');
+    expect(text).not.toMatch(/map \(step 5\)|Step 1 above/);
+  });
+
+  it('the descriptions of the base files do not claim the work of the specialists', () => {
+    const head = (d: string): string => read(BASE(d)).split('\n---\n')[0].replace(/\s+/g, ' ');
+    expect(head('security')).not.toMatch(/Conducts static code analysis/);
+    expect(head('system-architecture')).not.toMatch(/Designs distributed systems/);
+    expect(head('marketing')).not.toMatch(/Drives growth marketing strategy/);
+    for (const d of ['security', 'system-architecture', 'marketing']) expect(head(d), d).toMatch(/delegates .* to the specialists/);
+    expect(read(BASE('system-architecture'))).not.toMatch(/Your role is to design resilient[^\n]*specify API contracts/);
+    expect(read(BASE('marketing'))).not.toMatch(/Your mission is to formulate high-converting/);
   });
 
   it('what the lead gave up is named in the delegation', () => {

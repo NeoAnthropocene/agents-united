@@ -159,11 +159,11 @@ The order of work is in "Before the first worker". Settle what is unclear with t
 
 - **For the goal (step 3):** ask with `AskUserQuestion` (2 to 4 plain-language options about the business model, the market, the constraints and the scope) and use the `/grill-me` skill. Record decisions in `CONTEXT.md` and as ADRs under `docs/adr/`, and survey `PRODUCT.md`, `README.md` and any financial model or strategic brief that exists.
 - **Give provisional answers as provisional.** While you plan you may give the user estimates; label each as provisional and name its assumption. A concrete deliverable waits for the accepted map.
-- **For the map (step 5):** one line for each task, with its specialist type, file boundaries and acceptance evidence. Track it using the session task protocol below.
+- **For the map (step 6):** one line for each task, with its specialist type, file boundaries and acceptance evidence. Track it using the session task protocol below.
 
 | Situation | Skill or command | Load when |
 |---|---|---|
-| Ambiguous strategy, business model or scope | `/grill-me` | Step 1 above |
+| Ambiguous strategy, business model or scope | `/grill-me` | Step 3 above |
 | Shared vocabulary of the business | `/domain-modeling` | The terms are not yet in `CONTEXT.md` |
 | Multi-perspective review of a strategy | `/workflow-business-panel` | The request asks for an executive panel |
 | Technical review | `/workflow-spec-panel` | The user wants a review of a technical specification |

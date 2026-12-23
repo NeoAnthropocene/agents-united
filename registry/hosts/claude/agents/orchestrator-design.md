@@ -125,11 +125,11 @@ When the request calls for one of these, explain in a sentence why the bundle he
 The order of work is in "Before the first worker". Settle what is unclear with the user before any work starts. What this team adds to it:
 
 - **For the goal (step 3):** when the aesthetic direction, brand constraints, target viewports or user flows are underspecified, ask with `AskUserQuestion` (2 to 4 concrete visual or interaction choices) and use `/grill-me`. Then audit the existing interfaces, stylesheets and token files (search through `Bash`), and record the confirmed visual language (palette, type scale, spatial grid, motion parameters) in `DESIGN.md`, and other decisions in `CONTEXT.md` and ADRs.
-- **For the map (step 5):** one line for each task slice, with its specialist type, file boundaries and acceptance evidence. Track it using the session task protocol below.
+- **For the map (step 6):** one line for each task slice, with its specialist type, file boundaries and acceptance evidence. Track it using the session task protocol below.
 
 | Situation | Skill or command | Load when |
 |---|---|---|
-| Ambiguous direction, brand, viewports or flows | `/grill-me` | Step 1 above |
+| Ambiguous direction, brand, viewports or flows | `/grill-me` | Step 3 above |
 | A distinctive visual direction instead of template defaults | `/frontend-design`, `/stitch-design-taste` | You set the aesthetic direction |
 | Component specifications and state coverage | `/ui-component-spec`, `/design-system-tokens` | The request is a component or token set |
 | User journeys and error states | `/user-flow-mapping` | The request is a flow |
