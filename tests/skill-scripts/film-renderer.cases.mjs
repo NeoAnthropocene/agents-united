@@ -15,8 +15,11 @@ const read = file => readFileSync(new URL('../../registry/' + file, import.meta.
 const preferences = defaultPreferences('hyperframes', 'local', false, 0);
 
 test('both leads give the same job and licence guidance before timing', () => {
-  const rules = ['agents', 'hosts/claude/agents'].map(folder =>
-    read(folder + '/orchestrator-digital-agency.md').split('Present each request as')[1].split('Offer **local, API or hybrid**')[0]);
+  // The Claude lead holds this text in a file it opens first (ADR 0113). Only that file's own headings are taken out before the comparison.
+  const rules = ['agents/orchestrator-digital-agency.md', 'skills/workflow-agency-motion-production/references/lead-production.md'].map(file =>
+    read(file).replace(/\r\n/g, '\n').replace(/^## .*\n\n/gm, '').split('Present each request as')[1].split('Offer **local, API or hybrid**')[0]);
+  assert.match(read('hosts/claude/agents/orchestrator-digital-agency.md'),
+    /\*\*When a job has film, motion or sound, read `lead-production\.md` before you propose a treatment or ask about a renderer\*\*: `\.claude\/skills\/workflow-agency-motion-production\/references\/lead-production\.md`/);
   assert.equal(rules[0], rules[1]);
   const rule = rules[0];
   assert.match(rule, /simple and short.*one or two scenes.*15 seconds.*Native Claude motion graphics.*no question/is);

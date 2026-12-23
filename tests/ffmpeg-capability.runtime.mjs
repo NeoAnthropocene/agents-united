@@ -291,11 +291,17 @@ test('the roles and skills that must check FFmpeg actually reference the resolve
     const text = fs.readFileSync(path.resolve(file), 'utf8');
     assert.match(text, /ffmpeg\.mjs|FFmpeg provisioning/, `${file} does not reference the shared resolver`);
   }
-  for (const file of files.slice(3)) {
+  // The Claude lead names the resolver in a file it opens first (ADR 0113). The consent stays in the lead itself, and in that file.
+  const claudeLead = 'registry/hosts/claude/agents/orchestrator-digital-agency.md';
+  const leadFile = 'registry/skills/workflow-agency-motion-production/references/lead-production.md';
+  for (const file of [...files.slice(3), leadFile]) {
     const text = fs.readFileSync(path.resolve(file), 'utf8');
-    assert.match(text, /ffmpeg\.mjs/, `${file} does not reference the shared resolver`);
+    if (file !== claudeLead) assert.match(text, /ffmpeg\.mjs/, `${file} does not reference the shared resolver`);
     assert.match(text, /consent/i, `${file} does not gate the machine-wide change on consent`);
   }
+  const lead = fs.readFileSync(path.resolve(claudeLead), 'utf8');
+  assert.match(lead, /read `lead-production\.md` before you propose a treatment or ask about a renderer/, 'the Claude lead does not open the file that names the resolver');
+  assert.match(lead, /a machine-wide install or a PATH edit needs the user's explicit consent/, 'the Claude lead does not gate the machine-wide change on consent');
   const doc = fs.readFileSync(path.resolve('registry/skills/audiovisual-review/references/ffmpeg.md'), 'utf8');
   assert.match(doc, /project-local/);
   assert.match(doc, /--allow-system-install/);
