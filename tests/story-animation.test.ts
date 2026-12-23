@@ -248,7 +248,7 @@ describe('how the agency reaches it', () => {
 
   it('both leads hold the same fixed line, and the native template asks for it', () => {
     const native = lead(NATIVE);
-    const line = /^Story animation: (First step,.*)$/m.exec(native)?.[1] ?? '';
+    const line = /^Story animation: (First step,.*)$/m.exec(read('..', 'creative-direction', 'references', 'brief-lines.md'))?.[1] ?? '';
     for (const part of ['`story-animation`', '`references/styles/index.md`', 'story sheet', 'before any clip', 'model and licence of each picture']) expect(line, part).toContain(part);
     expect(native).toMatch(/^Story animation: <only for each creative who makes a part of a short animated story/m);
     expect(lead(CANONICAL)).toContain(`> Story animation: ${line}`);

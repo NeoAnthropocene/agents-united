@@ -10,8 +10,8 @@ describe('Sitting X follow-up: image records and credential-safe diagnosis', () 
   it('defines the sidecar stem where the designer loads it and in both installed roles', () => {
     const skill = read('registry/skills/image-generation/SKILL.md');
     const designer = installed('agency-creative-designer');
-    const lead = installed('orchestrator-digital-agency');
-    for (const text of [skill, designer, lead]) {
+    const offer = read('registry/skills/image-generation/references/lead-offer.md');
+    for (const text of [skill, designer, offer]) {
       expect(text).toContain('file name without its final image extension');
       expect(text).toContain('hero.jpg');
       expect(text).toContain('hero.provenance.json');

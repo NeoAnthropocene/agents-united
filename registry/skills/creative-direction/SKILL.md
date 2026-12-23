@@ -43,6 +43,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/offer-directions.mjs" pick --project "<absolut
 Use just one `pick` command. On other hosts replace `${CLAUDE_SKILL_DIR}` with the installed Skill root. See the [worked example](examples/worked-example.md).
 
 ## Edge Cases & Error Recovery
+- The lead reads [the lines for the briefs](references/brief-lines.md) before the first brief of a picture change, music, a story, a ComfyUI job or a label, also when no direction is offered.
 - A second offer needs `--again "<why>"`. After two, ask for the user's own words.
 - If the choice changes, run `pick` again and tell the makers.
 - Without a shell, use the worked example and say that nothing was recorded.

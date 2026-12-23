@@ -72,14 +72,15 @@ describe('the optional LoRAs are the user\'s own files', () => {
 });
 
 describe('the creative is told to open the playbook', () => {
-  const line = /^Picture change: First step, .+$/m.exec(lead)?.[0] ?? '';
+  const lines = read('registry/skills/creative-direction/references/brief-lines.md');
+  const line = /^Picture change: First step, .+$/m.exec(lines)?.[0] ?? '';
 
   it('the lead holds one line for both briefs, and its template asks for it', () => {
     expect(line).toContain('`generative-media-prompting`');
     expect(line).toContain('`references/ideogram-playbook.md`');
     expect(line).toMatch(/before you name a model/);
     expect(line).toMatch(/name the function in your report/);
-    expect(lead).toMatch(/word for word into \*\*both\*\* of her briefs, the consultation and the work/);
+    expect(lines).toMatch(/word for word into \*\*both\*\* of her briefs, the consultation and the work/);
     expect(lead).toMatch(/^Picture change: <only when a picture that exists must change/m);
   });
 

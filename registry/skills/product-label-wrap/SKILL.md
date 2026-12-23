@@ -98,6 +98,7 @@ Anti-patterns, with reasons:
 - `panel` says the clip and masks give fewer than 120 frames: make the clip again at 121 frames.
 - `panel`: the glass leaves the picture, or the mask loses part of it: make the clip again with a shorter move; mask with `clicks`, not words.
 - Bottle, tube, drive: not covered; say so ([references/route.md](references/route.md)).
+- The lead picks the route and the owner, and sorts a film that came back wrong, with [references/lead.md](references/lead.md).
 
 ## Verification Checklist
 - [ ] The still showed the product blank, and the clip kept it whole and sharp.
