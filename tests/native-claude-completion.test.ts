@@ -4,13 +4,16 @@ import { describe, expect, it } from 'vitest';
 import { renderNativeRole } from '../src/core/native-package.js';
 
 const source = fs.readFileSync(path.resolve('registry/hosts/claude/agents/orchestrator-digital-agency.md'), 'utf8').replace(/\r\n/g, '\n');
+/** The lead opens this file when the host shows a coordinated team (ADR 0113); tests/agency-lead-team-rules.test.ts pins that order. */
+const team = fs.readFileSync(path.resolve('registry/skills/subagent-driven-development/references/coordinated-team.md'), 'utf8').replace(/\r\n/g, '\n');
 const installed = renderNativeRole(source, 'agents/orchestrator-digital-agency.md');
 
 describe('completion report independent of shutdown notifications (ADR 0055)', () => {
   // Advisor Plan 003: the shutdown table and structured request belong to coordinated teammates; an ordinary subagent that reported gets
   // the same immediate, stable delivery without them.
   it('binds the shutdown table to coordinated teammates and gives ordinary subagents the same immediate delivery', () => {
-    expect(installed).toContain('send every coordinated teammate the structured shutdown request described above');
+    expect(installed).toContain('send every coordinated teammate the structured shutdown request of `coordinated-team.md`');
+    expect(team).toContain('send every coordinated teammate the structured shutdown request described above');
     expect(installed).toContain('deliver the final **Completion report** at once and write that no team shutdown applies');
     expect(installed).toContain('Delivery stays complete after a late notice in both mechanisms.');
   });
@@ -23,18 +26,18 @@ describe('completion report independent of shutdown notifications (ADR 0055)', (
   });
 
   it('reports dispatch, approval and termination separately, including failures and user-reported UI evidence', () => {
-    expect(installed).toContain('An accepted request proves dispatch, not termination.');
-    expect(installed).toContain("each teammate's name, request status, approval observed and host termination observed");
-    expect(installed).toContain('mark a missing event **not observed**, not **still running**');
-    expect(installed).toContain('If a request fails, state the failure and the unresolved state in the report');
-    expect(installed).toContain('record that as **user-reported**, separately from host evidence');
+    expect(team).toContain('An accepted request proves dispatch, not termination.');
+    expect(team).toContain("each teammate's name, request status, approval observed and host termination observed");
+    expect(team).toContain('mark a missing event **not observed**, not **still running**');
+    expect(team).toContain('If a request fails, state the failure and the unresolved state in the report');
+    expect(team).toContain('record that as **user-reported**, separately from host evidence');
   });
 
   it('keeps completed delivery complete on a late notice instead of restarting a shutdown wait', () => {
-    expect(installed).toContain('After delivering the Completion report, delivery stays complete even when lifecycle evidence is absent.');
-    expect(installed).toContain('state **Delivery remains complete**');
-    expect(installed).toContain('Do not say you are waiting for a missing approval or termination notice, enter a polling loop, or ask the user to supply it.');
-    expect(installed).toContain('Never message an already-finished teammate merely to obtain a termination notice.');
+    expect(team).toContain('After delivering the Completion report, delivery stays complete even when lifecycle evidence is absent.');
+    expect(team).toContain('state **Delivery remains complete**');
+    expect(team).toContain('Do not say you are waiting for a missing approval or termination notice, enter a polling loop, or ask the user to supply it.');
+    expect(team).toContain('Never message an already-finished teammate merely to obtain a termination notice.');
   });
 
   it('retains the observed initial reports and marks the additional late-event rule as unverified live', () => {

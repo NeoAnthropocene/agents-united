@@ -48,7 +48,8 @@ export const TEAMMATE_COMMS_EVIDENCE: ReadonlyArray<{ invariant: string; evidenc
 ];
 
 /** What the lead's authored body must say to run a live team under the same law. */
-export const LEAD_COMMS_EVIDENCE: ReadonlyArray<{ what: string; evidence: RegExp }> = [
+/** `inTeamFile`: the rule stands in `subagent-driven-development/references/coordinated-team.md`, which the lead opens when the host shows a coordinated team (ADR 0113). */
+export const LEAD_COMMS_EVIDENCE: ReadonlyArray<{ what: string; evidence: RegExp; inTeamFile?: true }> = [
   { what: 'Agent Teams are an opt-in, interactive-only host feature switched on by an environment variable', evidence: /CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS/ },
   { what: 'a teammate is spawned by an Agent call that names it and its type', evidence: /`Agent`[^.]*`name`[^.]*`subagent_type`/ },
   { what: 'the brief carries objective, scope, acceptance evidence, peers and report format', evidence: /Objective[\s\S]*Scope[\s\S]*Acceptance evidence[\s\S]*Peers[\s\S]*Report format/ },
@@ -68,16 +69,16 @@ export const LEAD_COMMS_EVIDENCE: ReadonlyArray<{ what: string; evidence: RegExp
   { what: 'the Task tools, when the host provides them, are deferred: check and load them with ToolSearch', evidence: /`ToolSearch`[^.]*select:TaskCreate,TaskList,TaskUpdate/ },
   { what: 'a task that looks stuck is checked by the lead, who updates it (task status can lag)', evidence: /task status can lag[^.]*(check|update)/i },
   { what: 'start with three to five teammates and spawn per tier, treating the roster as a menu', evidence: /three to five teammates[\s\S]*menu/i },
-  { what: 'ask a finished teammate to shut down by name; the team is cleaned up when the session ends', evidence: /shut down[^.]*by name[\s\S]*cleaned up[^.]*session ends/i },
+  { what: 'ask a finished teammate to shut down by name; the team is cleaned up when the session ends', evidence: /shut down[^.]*by name[\s\S]*cleaned up[^.]*session ends/i, inTeamFile: true },
   // Observed on Claude Code 2.1.289: the lead's first plain-text request was refused ("no request_id"); the structured request was approved by all nine.
-  { what: 'the shutdown request is structured (`shutdown_request`), and a plain-text request is not one', evidence: /structured request[^.]*shutdown_request[^.]*\. A plain-text request is not one/ },
+  { what: 'the shutdown request is structured (`shutdown_request`), and a plain-text request is not one', evidence: /structured request[^.]*shutdown_request[^.]*\. A plain-text request is not one/, inTeamFile: true },
   // Observed on Claude Code 2.1.289: an owner set on a running teammate's task is announced to it at once, and the teammate acts on it.
   { what: 'an owner set with TaskUpdate announces the task to a running teammate, so an owner is set when the work should start and a consulted teammate\'s task stays unowned', evidence: /Setting a task's owner[^.]*announces the task[^.]*acts on it at once[\s\S]*unowned until the consultation is accepted/ },
   // Observed on Claude Code 2.1.289 (Plan 035 H4, 2026-10-05): the host accepted `in_progress` on a task whose blocker was still open.
   { what: 'the host does not enforce `blockedBy` (observed), so the lead keeps the order itself and never tells a teammate to start a blocked slice', evidence: /does not enforce `blockedBy`[^\n]*never tell a teammate to start a blocked task/ },
   { what: 'wait for the teammates and do not do their slices', evidence: /wait for your teammates/i },
-  { what: 'one team per session, and teammates cannot spawn teammates', evidence: /one team per session[\s\S]*cannot spawn/i },
-  { what: 'a resumed session does not restore teammates', evidence: /\/resume[^.]*(not|never)[^.]*restore/i },
+  { what: 'one team per session, and teammates cannot spawn teammates', evidence: /one team per session[\s\S]*cannot spawn/i, inTeamFile: true },
+  { what: 'a resumed session does not restore teammates', evidence: /\/resume[^.]*(not|never)[^.]*restore/i, inTeamFile: true },
   { what: 'a teammate is not guarded by a role\'s own frontmatter hook (observed), only by the settings-level guard', evidence: /frontmatter hook[^.]*teammate[\s\S]*--session-guard/i },
   { what: 'a teammate does not preload skills: it loads them with the Skill tool', evidence: /teammate[^.]*skills[^.]*`Skill`/i },
 ];

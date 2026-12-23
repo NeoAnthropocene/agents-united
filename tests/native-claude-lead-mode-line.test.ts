@@ -27,6 +27,9 @@ const RUNS = AFTER_FLOOR.slice(RUNS_AT, AFTER_FLOOR.indexOf('## Step 0:'));
 const EXAMPLE_LINE = /`(Mode: (?:Fully|Limited) Operational\. Callable: [^`]*?\. Missing: [^`]*?\. Extras: [^`]*?\.)`/;
 const REQUIRED = ['GitHub', 'Firecrawl', 'Context7', 'Playwright', 'Chrome DevTools', 'Figma'];
 
+/** The rules stay in the lead; what the runs showed stands word for word in ADR 0113. */
+const OBSERVED = fs.readFileSync(path.resolve('docs/adr/0113-the-agency-lead-holds-rules-not-their-history.md'), 'utf8').replace(/\r\n/g, '\n');
+
 describe('the mode line of the Claude lead', () => {
   it('finds the section, right after the floor and before "How this agent runs", so that no test below passes on an empty match', () => {
     const at = AFTER_FLOOR.indexOf(HEADING);
@@ -54,7 +57,7 @@ describe('the mode line of the Claude lead', () => {
 
   it('asks for a search of every one of the six, since a name that was not searched for is not missing', () => {
     expect(SECTION).toContain('Search for each of the six: a name you did not search for is not missing');
-    expect(SECTION).toMatch(/searched four of the six, listed Context7 as missing/);
+    expect(OBSERVED).toMatch(/searched four of the six, listed Context7 as missing/);
   });
 
   it('limits the calls that may come before the line to ToolSearch', () => {
@@ -84,12 +87,12 @@ describe('the mode line of the Claude lead', () => {
     expect(SECTION).not.toContain('the host has saved the line by then');
     // Sitting S: in both sessions the second message held the ToolSearch and the line only in the reasoning ("As Chris, lead of the digital agency team, I'll load the task and messaging tools ...").
     expect(SECTION).toContain('A second message with a `ToolSearch` and no text block is a mistake: the line is a text block of that message and not a thought');
-    expect(SECTION).toMatch(/observed on 2\.1\.296 in two sessions: the second message held the `ToolSearch` and the line only in the lead's reasoning, and its first other call was then held 11 and 13 times/);
+    expect(OBSERVED).toMatch(/observed on 2\.1\.296 in two sessions: the second message held the `ToolSearch` and the line only in the lead's reasoning, and its first other call was then held 11 and 13 times/);
   });
 
   it('says to write the line once: no repeat of the mode or of what is callable in a later message, unless the user asks or the plan depends on a missing integration', () => {
     expect(SECTION).toContain('Write the line once. Do not state the mode or list what is callable again in a later message, unless the user asks or the plan depends on an integration that is missing; then say which one, and what it changes');
-    expect(SECTION).toMatch(/observed on 2\.1\.296: a lead wrote the line twice while it repeated a held call and a third time in its last message/);
+    expect(OBSERVED).toMatch(/observed on 2\.1\.296: a lead wrote the line twice while it repeated a held call and a third time in its last message/);
   });
 
   it('records the decision in ADR 0051, which keeps the release rule of ADRs 0042 and 0044 and changes where the lead writes the line and what the hold says', () => {
@@ -123,8 +126,8 @@ describe('the mode line of the Claude lead', () => {
 
   it('says the user does not have to ask for it, and what the lead did instead in the runs that failed', () => {
     expect(SECTION).toMatch(/The user does not have to ask for the line/);
-    expect(SECTION).toMatch(/I'll check which integrations are connected first/);
-    expect(SECTION).toMatch(/seven of seven runs/);
+    expect(OBSERVED).toMatch(/I'll check which integrations are connected first/);
+    expect(OBSERVED).toMatch(/seven of seven runs/);
   });
 
   // 2026-10-13 (ADR 0053): "Under the line, introduce yourself as Chris and name your team" is removed. The maintainer: the welcome message "cause more damage than the harm it brings to us", and the first message
@@ -157,8 +160,8 @@ describe('the mode line of the Claude lead', () => {
   it('says to do what the message of the hold says by the round, and not what the lead believes it wrote: the first time write the line even if you believe you wrote it; the second time alone if a text block has it; from the third time write it again', () => {
     expect(SECTION).toContain('The message of the hold says what to do, and you do what it says: the first time, write the line as the first line of a text block in the same message as the call you repeat, even if you believe you wrote it already; the second time, repeat the call alone, with no text, if your last message opened a text block with the line, and write the line if it did not; from the third time, write it again.');
     expect(SECTION).toContain('When you meet it, look at your last message: a line that you thought but did not write as a text block is not written');
-    expect(SECTION).toMatch(/observed on 2\.1\.292: a lead claimed "my last message already began with the mode line" after a message with no text, and repeated its call/);
-    expect(SECTION).toMatch(/observed on 2\.1\.296 in Sittings Q and S: a lead wrote "I wrote the line twice" and had written it only in its reasoning, and was held 6, 11 and 13 times/);
+    expect(OBSERVED).toMatch(/observed on 2\.1\.292: a lead claimed "my last message already began with the mode line" after a message with no text, and repeated its call/);
+    expect(OBSERVED).toMatch(/observed on 2\.1\.296 in Sittings Q and S: a lead wrote "I wrote the line twice" and had written it only in its reasoning, and was held 6, 11 and 13 times/);
     expect(SECTION).not.toContain('never write the line a second time');
     expect(SECTION).not.toContain('If you have not written the line as a text block, write it in your next message');
   });
@@ -173,7 +176,7 @@ describe('the mode line of the Claude lead', () => {
   it('says that a hold is not a reason to stop: no end of turn, no question, no wait; and that the line is a text block and not reasoning', () => {
     expect(SECTION).toContain('A hold is not a failure and not a reason to stop: do not end your turn to get the line saved, do not ask the user and do not wait for a reply.');
     expect(SECTION).toContain('The line must be a text block of your reply, since your reasoning is not text and the hook reads only text');
-    expect(SECTION).toMatch(/observed on 2\.1\.296: a lead wrote the line in its reasoning three times and was held each time; after a fourth hold, with the line in a text block, it ended its turn and asked the user to reply/);
+    expect(OBSERVED).toMatch(/observed on 2\.1\.296: a lead wrote the line in its reasoning three times and was held each time; after a fourth hold, with the line in a text block, it ended its turn and asked the user to reply/);
   });
 
   it('leaves a pointer in "How this agent runs", where the rule used to be a bullet', () => {
