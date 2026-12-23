@@ -56,7 +56,7 @@ describe('the guide', () => {
   });
 
   // Live check of 2026-12-19: asked for "the total size", the agent gave the parts and no sum. A line to fill in replaces the rule.
-  it.each([GUIDE, `${CLAUDE}/orchestrator-digital-agency.md`, 'registry/agents/orchestrator-digital-agency.md'])('%s gives the download as a line to fill in, with the sum', page => {
+  it.each([GUIDE, 'registry/skills/creative-direction/references/brief-lines.md', 'registry/agents/orchestrator-digital-agency.md'])('%s gives the download as a line to fill in, with the sum', page => {
     expect(read(page)).toContain('`Total download: __ MB = base __ + <set> __ + <set> __; smaller choice: __ MB`');
   });
 
@@ -98,7 +98,7 @@ describe('the ways to the guide', () => {
 
   it('both leads hold the same fixed line, and the native template asks for it', () => {
     const native = read(`${CLAUDE}/orchestrator-digital-agency.md`);
-    const line = /^Music: (First step,.*)$/m.exec(native)?.[1] ?? '';
+    const line = /^Music: (First step,.*)$/m.exec(read('registry/skills/creative-direction/references/brief-lines.md'))?.[1] ?? '';
     for (const part of ['`audio-generation`', '`references/coded-music.md`', 'library pages', 'the scene that is the high point']) expect(line, part).toContain(part);
     expect(native).toMatch(/^Music: <only for the sound designer/m);
     expect(read('registry/agents/orchestrator-digital-agency.md')).toContain(line);

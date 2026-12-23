@@ -168,8 +168,11 @@ describe('the lead\'s offer', () => {
     expect(p).toMatch(/her own route is a complete alternative/);
   });
 
+  /** The offer moved to the Skill, word for word but for her name: teams without Jamileh ship it too. */
+  const offer = (): string => read('registry/skills/image-generation/references/lead-offer.md');
+
   it('works out the cost of the plan before it asks, and tells the user the figures: the images, the size, one price for each provider from the table or from the checker, the three calls an asset may take', () => {
-    const p = paragraph();
+    const p = offer();
     expect(p).toMatch(/Before you ask, work out what it would cost/);
     expect(p).toMatch(/count the images the plan needs/);
     expect(p).toMatch(/2K unless it says otherwise/);
@@ -187,15 +190,15 @@ describe('the lead\'s offer', () => {
     // Sitting Q, h10k2 (session `314be482`): the paragraph then said "If your reads of the prices are held or fail, say so and wait for the user's reply". The hook held six calls in four messages,
     // and the lead did what the paragraph said to the letter: "I've paused. The 'Mode line first' hook has held every call except `ToolSearch` four times in a row ... when you reply with anything,
     // such as 'continue'". A hold clears once the line is saved, so a hold is never a reason to wait; only a read that fails for another reason is.
-    const p = paragraph();
+    const p = offer();
     expect(p).not.toMatch(/held or fail/);
     expect(p).toMatch(/If a read of the prices is held by the mode-line hook, write the line and repeat the read \(see "The first message"\): a hold is never a reason to wait\. If it fails for another reason, say so and wait for the user's reply\. Never ask without the figures, and never in prose\. Then offer the choice with `AskUserQuestion`, in one question/);
   });
 
   it('offers the choice with AskUserQuestion, in one question: her own route beside one option for each provider, each option saying what it means', () => {
-    const p = paragraph();
+    const p = offer();
     expect(p).toContain('`AskUserQuestion`');
-    expect(p).toMatch(/in one question, so that the user chooses how Jamileh works/);
+    expect(p).toMatch(/in one question, so that the user chooses how the creative designer works/);
     for (const option of ['**Her own route**', '**Generate with Gemini**', '**Generate with Seedream**', '**Generate with OpenAI**']) expect(p, option).toContain(option);
     expect(p).not.toContain('**Generate images**');
     expect(p).not.toContain('**Placeholders and image briefs**');
@@ -205,14 +208,14 @@ describe('the lead\'s offer', () => {
   // Sitting R (H10k2, 2026-10-12, session `1269c24c`): the lead's options carried the plan's total and its worst case, but no price for one image (the pass line asks for it: H10k1 had "3 x $0.0504"),
   // and the OpenAI option did not say "no free tier" (the paragraph's own words were "no free tier; OpenAI by token", which read as an exception; the skill says that none of the three has one).
   it('gives the price of one image in every provider option and says "no free tier" for every provider, OpenAI included', () => {
-    const p = paragraph();
+    const p = offer();
     expect(p).toContain('For this plan: N images at SIZE, $P each, about $X, at most $Y');
     expect(p).toContain('The provider bills your account (no free tier, whichever provider you pick; OpenAI by token)');
     expect(p).not.toContain('(no free tier; OpenAI by token)');
   });
 
   it('says what her own route is: SVG, HTML and CSS art and a marked placeholder with an image brief for each photograph, nothing to install and nothing to pay, and that she does it for everything that is not a photograph whatever the user picks', () => {
-    const p = paragraph();
+    const p = offer();
     expect(p).toMatch(/draws what code can draw \(SVG, HTML and CSS art\)/);
     expect(p).toMatch(/for each photograph, leaves a marked placeholder frame with an image brief \(subject, framing, light, mood, what it must not contain, rights\)/);
     expect(p).toMatch(/Nothing to install, nothing to pay/);
@@ -220,13 +223,13 @@ describe('the lead\'s offer', () => {
   });
 
   it('asks which provider keys they have when that is not clear, and for a go-ahead that names how many images, which provider and at which size, with the ceiling that the user accepts', () => {
-    const p = paragraph();
+    const p = offer();
     expect(p).toMatch(/which provider keys they have/);
     expect(p).toMatch(/go-ahead that names how many images, which provider and at which size, with the ceiling they accept \(your estimate is the proposal\)/);
   });
 
   it('follows mcp-setup without running the command itself, prints the placeholder of each provider named, and checks the tool by its name with ToolSearch', () => {
-    const p = paragraph();
+    const p = offer();
     expect(p).toContain('`mcp-setup`');
     expect(p).toMatch(/never run it/);
     expect(p).toMatch(/placeholder of each provider/);
@@ -236,7 +239,7 @@ describe('the lead\'s offer', () => {
 
   // Sitting X, 2026-10-13: the printed command had no folder, and the maintainer ran it in their home folder; the server was stored there and the project's session did not list it.
   it('prints the command after a cd into the project folder, because a --scope local server belongs to the folder it is added from, and has the user check with claude mcp list in that folder (Sitting X)', () => {
-    const p = paragraph();
+    const p = offer();
     expect(p).toMatch(/starts with a `cd` into the project folder/);
     expect(p).toMatch(/`--scope local` server belongs to the folder it is added from/);
     expect(p).toMatch(/home folder/);
@@ -245,18 +248,18 @@ describe('the lead\'s offer', () => {
   });
 
   it('says why the lead holds the tool and that it never calls it, that a server added with --scope local needs no approval, and not to send Jamileh to find out (Sitting T)', () => {
-    const p = paragraph();
-    expect(p).toMatch(/You hold that one tool for one reason: a teammate gets the MCP tools that the main conversation holds, so Jamileh has the tool only if you do/);
+    const p = offer();
+    expect(p).toMatch(/You hold that one tool for one reason: a teammate gets the MCP tools that the main conversation holds, so the creative designer has the tool only if you do/);
     expect(p).toMatch(/observed on 2\.1\.296, Sitting T/);
     expect(p).toMatch(/You never call it yourself: she makes every image, with the rules of `image-generation`/);
     expect(p).toMatch(/added with `--scope local` needs no approval/);
     expect(p).toMatch(/do not tell the user to expect an approval prompt/);
-    expect(p).toMatch(/If `ToolSearch` still lists nothing after a restart[^.]*report what you saw and do not send Jamileh to find out/);
+    expect(p).toMatch(/If `ToolSearch` still lists nothing after a restart[^.]*report what you saw and do not send the creative designer to find out/);
   });
 
   it('briefs Jamileh with the go in the user\'s words, the provider and the ceiling, tells her to load image-generation, and generates nothing without the server', () => {
-    const p = paragraph();
-    expect(p).toMatch(/brief Jamileh/);
+    const p = offer();
+    expect(p).toMatch(/brief the creative designer/);
     expect(p).toMatch(/in the user's words/);
     expect(p).toMatch(/the provider/);
     expect(p).toMatch(/ceiling/);
@@ -265,7 +268,7 @@ describe('the lead\'s offer', () => {
   });
 
   it('handles a picture the user wants edited: a file on their disk is theirs to name by its full path in the go; an image from online is not a path, and the lead saves it into assets/source/ with the user\'s yes and asks for the licence', () => {
-    const p = paragraph();
+    const p = offer();
     expect(p).toMatch(/A file on the user's disk that they want edited is theirs to name: the go carries its full path as they typed it/);
     expect(p).toMatch(/An image from online is not a path and she cannot fetch it: with the user's yes, save it into `assets\/source\/` yourself/);
     expect(p).toContain('`curl -L -o assets/source/<name> <url>`');

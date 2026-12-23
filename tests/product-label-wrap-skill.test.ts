@@ -105,22 +105,24 @@ describe('product-label-wrap', () => {
 describe('the lead hands the label job over with one fixed line', () => {
   const canonical = read('registry/agents/orchestrator-digital-agency.md');
   const claude = read('registry/hosts/claude/agents/orchestrator-digital-agency.md');
-  const line = /^Label: (First step,.*)$/m.exec(claude)?.[1] ?? '';
+  const lines = read('registry/skills/creative-direction/references/brief-lines.md');
+  const line = /^Label: (First step,.*)$/m.exec(lines)?.[1] ?? '';
 
   it('says the same words in both lead files and has a slot in the brief template', () => {
     for (const part of ['`product-label-wrap`', '`label_wrap.py`', '`check` figures']) expect(line, part).toContain(part);
     expect(canonical).toContain(`> Label: ${line}`);
     expect(claude).toMatch(/^Label: <only for the motion designer, /m);
-    for (const text of [canonical, claude]) expect(text).toContain('**A label on a product in a clip.**');
+    for (const text of [canonical, lines]) expect(text).toContain('**A label on a product in a clip.**');
   });
 
   it('gives the lead the three routes, one owner and the fixes for the typical failures, in the same words on every host', () => {
     // The maintainer asked that the leads can sort the typical problems of the label Skill (2026-12-21).
     const block = (text: string): string => text.slice(text.indexOf('**Which route, and who.**'), text.indexOf('the figures are a help.') + 'the figures are a help.'.length);
-    const lead = block(claude);
+    // The Skill ships with teams that have nobody of that name, so it says the role; every other word is the same.
+    const lead = block(read(`${SKILL}/references/lead.md`));
     expect(lead.length).toBeGreaterThan(500);
-    expect(block(canonical)).toBe(lead);
-    for (const part of ['`model`', '`turn`', '`can`', '`flat`', '`panel`', 'the EU, the UK, South Korea or the USA', 'Never give one label job to both', 'go to Arda', '**When the label film comes back wrong.**', 'a dry, plain can', 'clicks on the glass', 'the user\'s eye is the verdict']) expect(lead, part).toContain(part);
+    expect(block(canonical).replaceAll('Arda', 'the 3D designer')).toBe(lead);
+    for (const part of ['`model`', '`turn`', '`can`', '`flat`', '`panel`', 'the EU, the UK, South Korea or the USA', 'Never give one label job to both', 'go to the 3D designer', '**When the label film comes back wrong.**', 'a dry, plain can', 'clicks on the glass', 'the user\'s eye is the verdict']) expect(lead, part).toContain(part);
   });
 
   it('the 3D designer knows when the label Skill is theirs, and ships it', () => {

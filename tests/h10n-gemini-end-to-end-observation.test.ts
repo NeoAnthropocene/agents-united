@@ -159,8 +159,9 @@ describe('the Sitting X observation: the printed block and its fix (F1)', () => 
     for (const b of blocks) expect(b.split('\n')[0]).toBe('cd <absolute path of the project>');
     expect(section).toContain('**Run it in the project folder.**');
     expect(section).toMatch(/observed on 2\.1\.296, Sitting X, 2026-10-13/);
-    expect(LEAD).toMatch(/The block starts with a `cd` into the project folder/);
-    expect(LEAD).toMatch(/observed on 2\.1\.296, Sitting X/);
+    const offer = fs.readFileSync(path.resolve('registry/skills/image-generation/references/lead-offer.md'), 'utf8');
+    expect(offer).toMatch(/The block starts with a `cd` into the project folder/);
+    expect(offer).toMatch(/observed on 2\.1\.296, Sitting X/);
     const o = observation();
     expect(o).toMatch(/\*\*Fixed in this PR, test first:\*\*/);
     expect(o).toMatch(/has not been run live/);

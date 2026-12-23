@@ -554,12 +554,13 @@ describe('the command line', () => {
 
 describe('the creative roles know the index', () => {
   const lead = read('registry/hosts/claude/agents/orchestrator-digital-agency.md');
-  const line = /^ComfyUI job: (First step,.*)$/m.exec(lead)?.[1] ?? '';
+  const lines = read('registry/skills/creative-direction/references/brief-lines.md');
+  const line = /^ComfyUI job: (First step,.*)$/m.exec(lines)?.[1] ?? '';
 
   it('the lead has one fixed line for the briefs, and its template asks for it', () => {
     for (const part of ['`creative-tech-triage`', 'references/workflows/index.md', 'workflow-catalog.mjs', 'run-template.mjs', 'build none from memory']) expect(line, part).toContain(part);
     expect(lead).toMatch(/^ComfyUI job: <only when /m);
-    for (const text of [lead, read('registry/agents/orchestrator-digital-agency.md')]) for (const part of ['no upload, no credits', 'video_own_sound', 'one finished file']) expect(text, part).toContain(part);
+    for (const text of [lines, read('registry/agents/orchestrator-digital-agency.md')]) for (const part of ['no upload, no credits', 'video_own_sound', 'one finished file']) expect(text, part).toContain(part);
   });
 
   it.each(['agency-creative-designer', 'agency-motion-designer', 'agency-sound-designer', 'agency-3d-designer'])('%s starts a ComfyUI job at the index', role => {
