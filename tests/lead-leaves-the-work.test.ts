@@ -11,7 +11,9 @@ const BASE = (d: string): string => `agents/orchestrator-${d}.md`;
 
 const DECLINED = 'If the user declines to install, you do not do that slice. You may write a specification of it, and the report names the slice as not done. If the user then asks you in their own words to do it yourself, that is the user\'s choice, and the report says that you did it.';
 const CHECK = '**Check, do not repeat.** When the report is in, open the lines that the findings cite: all of them for High and above, and for every finding whose severity or truth the specialist left open. Compare the report with the agreed scope. What is not covered or looks wrong goes back to the same specialist as one named question; do not read the whole project again.';
-const GAP = '**Name a gap.** A check that nobody made is named in the report. Close it yourself only when the specialist\'s tools cannot do it, and say in the report who checked. A refused permission is not worked round: when the refusal was meant for that check, the gap stays open. Every item that the specialist lists as not checked or open goes into your report, with the specialist\'s reason; none is dropped, also when you think it is minor.';
+const GAP = '**Name a gap.** A check that nobody made is named in the report. Close it yourself only when the specialist\'s tools cannot do it, and say in the report who checked. A refused permission is not worked round: when the refusal was meant for that check, the gap stays open.';
+const OPEN = '**Open items by number.** The brief asks the specialist for one numbered list `Not checked or open` in its section `Open items`, with a reason for each item. Copy that list as it is into your own report, under the same heading and with the same numbers; with more than one specialist, one list for each. You may add a remark after an item, also when it is settled by now, and say by whom. So a dropped item shows as a missing number.';
+const FILE = 'Write `SECURITY.md` only when the user asks for it or accepts it by name in the plan; a general go-ahead does not order the file. It then carries the same sections as the report.';
 
 const phase = (text: string, from: RegExp, to: RegExp): string => {
   const start = text.search(from);
@@ -137,5 +139,17 @@ describe('research', () => {
     const text = read(CLAUDE('research'));
     expect(text).not.toContain('do not reread the source the specialist cited');
     expect(text).toContain('You may open a source that the specialist cited to check a quotation or a figure; do not repeat the research.');
+  });
+});
+
+describe('the security lead carries open items by number and writes its file on request', () => {
+  it.each([CORE('security'), CLAUDE('security'), BASE('security')])('%s', file => {
+    const text = read(file);
+    expect(text).toContain(OPEN);
+    expect(text).toContain(FILE);
+    expect(text).not.toMatch(/none is dropped/);
+    expect(text).not.toMatch(/(Document|Write)[^\n.]*(risks|documentation)[^\n.]*(in |\()`SECURITY\.md`/);
+    expect(text).not.toContain('and `SECURITY.md` carries the same sections');
+    expect(text.match(/`Not checked or open`/g)?.length ?? 0).toBeGreaterThan(1);
   });
 });
