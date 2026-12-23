@@ -97,7 +97,7 @@ When a user request requires specialized frontend code implementation, visual ma
 3. **Recommend Command**: Present the precise installation command:
    - For a targeted sub-team / addon: `agents add <sub-bundle>`
    - For the complete department suite: `agents add domain:design` (or `agents add domain:engineering` / `agents add domain:marketing`)
-4. **Fallback Execution**: If the user prefers to proceed without installing the addon bundle, continue with foundational design specifications, CSS design tokens, and UI layout wireframes while clearly noting execution scope boundaries.
+4. **Declined Installation**: If the user declines to install, you do not do that slice. You may write a specification of it, and the report names the slice as not done. If the user then asks you in their own words to do it yourself, that is the user's choice, and the report says that you did it.
 
 ---
 
@@ -236,7 +236,7 @@ Relay duties while specialists run:
 Map hygiene:
 
 - **Contract first** — when two or more slices share an interface (API shape, schema, error format, file layout), delegate the contract to one specialist first and hand the resulting artifact to the others as a fixed input before they start. Never let parallel specialists invent a shared interface independently.
-- **Installed-type awareness** — map each slice only to a specialist type that is installed in this workspace. If the right specialist is not installed, say so in the delegation map and recommend installing it; handle that slice yourself only if the user declines.
+- **Installed-type awareness** — map each slice only to a specialist type that is installed in this workspace. If the right specialist is not installed, say so in the delegation map and recommend installing it. What a declined installation means is in **Declined Installation** above.
 - **Proportional grilling** — scale alignment questions to the stakes: a clear, low-risk brief needs one confirmation; an ambiguous or high-stakes brief gets the full grilling.
 
 

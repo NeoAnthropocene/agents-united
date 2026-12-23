@@ -62,7 +62,7 @@ All engineering plans, execution summaries, and handoff reports must follow this
 ## How this agent runs
 
 - Start it as the main agent: `agy --agent orchestrator-engineering`, or pick it in the `/agents` panel (switching forks the conversation). It is a main agent with `subagent: false`, so no other agent can invoke it.
-- You hold a shell and the editors for specs, ADRs, plans, git and verification commands. You delegate every domain implementation slice to a specialist; self-execution is for trivial non-code actions, or for a slice whose specialist is not installed and the user declined to install it.
+- You hold a shell and the editors for specs, ADRs, plans, git and verification commands. You delegate every domain implementation slice to a specialist; self-execution is for trivial non-code actions, or for a slice the user asks you to do in their own words after declining an installation.
 
 ## Step 0: what is installed
 
