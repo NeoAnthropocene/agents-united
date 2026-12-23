@@ -13,7 +13,7 @@
 | Workflows, tools and agent code | MIT | May be adapted. Its copyright and licence text stay with what we take |
 | The example cast (Lena, Grace, Taro) | Educational use only | **Never copied**, not for tests either. We make our own test people |
 | MiniMax H3 models | MiniMax H3 Community License | Already in our stack. It leaves out the EU, the UK, South Korea and the USA, but the repository points to a [free application](https://platform.minimax.io/h3-license) for users there. Our index names only the exclusion |
-| Five extra node packs, one of them GPL-3.0 | Each its own | Third-party code. The user decides about each one |
+| Five extra node packs, one of them GPL-3.0 | Each its own | Third-party code. Allowed after a security check, and then pinned ([ADR 0119](0119-custom-comfyui-nodes-are-checked-pinned-and-compared-with-upstream.md)) |
 
 ### What it has and we do not
 
@@ -35,7 +35,7 @@ Its central idea fits us well: the language model writes short descriptions and 
 1. **Rewrite, do not install.** No Hermes, no local chat model, and none of its servers. Its main server is one Python file of about one megabyte, written for one weak local model. Our roles run on a stronger one and need less of it.
 2. **The method goes into what we have.** The cast and the staging become fields of the crew sheet, so its `check` can refuse a shot without them. The order of work goes into `workflow-creative-production`. The writing rules go into `generative-media-prompting`.
 3. **Workflows are rebuilt from ComfyUI's own nodes** where that works, tried on a real machine, and added to the "ours" shelf. First three: the character sheet, a shot with cast references, and the check of a clip. Next, if the pilot is good: the turnaround, the place in 360 degrees and the camera look.
-4. **A node pack only with a yes.** If a job cannot be rebuilt, the role names the pack, its licence and what it adds. Nothing is installed before the user agrees.
+4. **A node pack where ComfyUI has no node of its own.** The maintainer allowed the install of these packs after a quick security check (2026-12-23). Each one that we use is pinned in our library. For users, ADR 0119 applies: they hear about a newer version and choose.
 5. **Checks by script.** Face match and spoken words are measured with small models whose licence allows commercial use. A model without a stated licence is not used; its voice check has one like that.
 6. **Real people** need the user's word that they agreed, as today.
 7. **Who uses it.** The motion designer owns the film. The creative designer makes the cast and the places. The sound designer owns the voices. In a Bundle without them, the role that is there does the whole route.

@@ -62,6 +62,15 @@ A second base file would mean the same role kept in two places. Renaming it to `
 
 ## Package 5: the film method of Mickmumpitz Studio
 
+**First, the rule for custom nodes** ([ADR 0119](../docs/adr/0119-custom-comfyui-nodes-are-checked-pinned-and-compared-with-upstream.md)), because the pilot needs it and every ComfyUI user gets it:
+
+- Check the packs that the pilot needs, install each at one commit, and pin it in `registry/tested-pins.json`. The maintainer allowed this on 2026-12-23.
+- Add rows for the two packs that our own workflows use already.
+- Build the lookup that compares our commit with the newest one, tells the user, and offers both ways.
+- Live check on Claude: one pack where our version is old, one that is not in our library.
+
+This part is its own pull request. Then the film method:
+
 1. **Inspect** at a fixed commit: read the workflows, the agent's rules and its check scripts. For each part write down: take, rebuild or leave, with the reason. Read every script before any of it runs. Do not download the example cast.
 2. **Compare with ours** what both have: enlarging a clip, a person with their own voice, a long take. Same input, same size, one run each.
 3. **Pilot, with models that are already on the computer.** One invented person: portrait pair, character sheet, then three shots in different places. The same three shots with our present route. The maintainer compares the faces. A missing file is asked for first, with its size and licence.
