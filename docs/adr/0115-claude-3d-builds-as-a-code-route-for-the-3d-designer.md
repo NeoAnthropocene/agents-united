@@ -20,13 +20,11 @@ Read on 2026-12-23 in the [help article](https://support.claude.com/en/articles/
 | Strength tests are estimates | A part that carries weight or protects someone needs a qualified person's check |
 | It refuses weapons and weapon parts, also as props or scale models, and copyrighted characters | The role says this before it starts, and does not look for another way |
 
-### The licence question
+### Commercial use
 
-The request says that there is no licence liability, so a user can use the result in commercial work. The first part is mostly right, the second is not settled:
+**Decided by the maintainer, 2026-12-23:** what a user makes with a Claude subscription can be used commercially.
 
-- No model licence of a third party is involved, unlike most of our local 3D models. The consumer terms (effective 2025-10-08) assign Anthropic's rights in the output to the user.
-- The same terms give the output "as is", without a promise that it infringes nothing. "No liability" is therefore too strong.
-- The same terms limit use "for evaluation purposes" to personal, non-commercial use. Whether a beta feature on a paid plan counts as evaluation is not said. The terms can also differ by country, and we read one version.
+The consumer terms (effective 2025-10-08) assign Anthropic's rights in the output to the user, and no model licence of a third party is involved, unlike most of our local 3D models. The terms give the output "as is", so the user still checks that a design copies nobody and is safe for its purpose.
 
 ## Proposed decision
 
@@ -34,7 +32,7 @@ The request says that there is no licence liability, so a user can use the resul
 2. **Claude only.** The option appears only when the session runs on Claude and the type is in the account's list. Every other host gets the present options.
 3. **The user chooses, and the page is private.** The go-ahead rule of ADR 0077 applies: one yes for each new page, none for an update of it. The role never shares a page.
 4. **Who holds the tool.** `agency-3d-designer` gets `Artifact`, and so does each lead that starts it, because a worker only gets what its lead has.
-5. **The licence line** says: "No third-party model licence. Your Anthropic plan's terms apply. We have not confirmed commercial use while this is a beta." It changes only after a source is read and dated.
+5. **The licence line** says: "Commercial use: yes. No third-party model licence; the terms of your Claude plan apply."
 6. **Into film and web work** only if the pilot shows that an exported file can be turned into a GLB with its colours.
 
 ## Open until the pilot
