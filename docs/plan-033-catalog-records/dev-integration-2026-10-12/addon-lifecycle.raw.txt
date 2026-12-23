@@ -1,5 +1,5 @@
 
- RUN  v3.2.7 C:/Users/ozy/.codex/worktrees/ecb0/agents-united
+ RUN  v3.2.7 C:/Users/user/.codex/worktrees/ecb0/agents-united
 
  ✓ tests/e2e-domain-conformance.test.ts (317 tests) 422763ms
    ✓ 007 — Cross-domain generalization of the lifecycle conformance suite > software-engineering (6 addons) > mobile-development > A1: essentials-only canonical records owned by essentials  2279ms

@@ -12,7 +12,7 @@ inferred earlier revision.
 ## Copy the prompt from PowerShell
 
 ```powershell
-Set-Clipboard -Value (Get-Content -LiteralPath 'C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\3d-hands-on-2026-11-06\eval2-followup-prompt.txt' -Raw)
+Set-Clipboard -Value (Get-Content -LiteralPath 'C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\3d-hands-on-2026-11-06\eval2-followup-prompt.txt' -Raw)
 ```
 
 Return to the existing eval2 Claude TUI and paste the clipboard contents.
@@ -20,12 +20,12 @@ Keep one session editing this project. If the original session is closed,
 resume it from your own PowerShell terminal:
 
 ```powershell
-$eval2Project = 'C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\3d-hands-on-2026-11-06\evaluation-kit-r4\eval2-motion'
+$eval2Project = 'C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\3d-hands-on-2026-11-06\evaluation-kit-r4\eval2-motion'
 $eval2SavedPath = $env:Path
 $eval2SavedTaskTools = $env:CLAUDE_CODE_ENABLE_TODO_TOOLS
 try {
     Set-Location -LiteralPath $eval2Project -ErrorAction Stop
-    $env:Path = 'C:\Users\altay\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin;' + $env:Path
+    $env:Path = 'C:\Users\user\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin;' + $env:Path
     $env:CLAUDE_CODE_ENABLE_TODO_TOOLS = '1'
     claude --resume 'd4b901d8-ec77-4c52-908e-8a169e0dc813'
 }

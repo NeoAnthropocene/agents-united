@@ -1,6 +1,6 @@
 # Remotion readiness eval 6 — saved-record audit
 
-Recorded 2026-11-05. This is one maintainer-run Claude Code 2.1.318 session, not a reliability claim. The saved lead record is `~/.claude/projects/C--Users-altay--codex-worktrees-11f3-agents-united-scratch-remotion-readiness-evals-2026-11-04-eval6/02324d88-599a-4039-b1d1-39f2d422c772.jsonl`; worker receipts below are line numbers in `02324d88-599a-4039-b1d1-39f2d422c772/subagents/agent-a435c2bb4917bdf28.jsonl`. Times are UTC. The record reader was run directly with Node 24, `scripts/hostlib/cli.ts session 02324d88-599a-4039-b1d1-39f2d422c772 --project <encoded-record-directory>`; no Host, provider or installation was started in this audit.
+Recorded 2026-11-05. This is one maintainer-run Claude Code 2.1.318 session, not a reliability claim. The saved lead record is `~/.claude/projects/C--Users-user--codex-worktrees-11f3-agents-united-scratch-remotion-readiness-evals-2026-11-04-eval6/02324d88-599a-4039-b1d1-39f2d422c772.jsonl`; worker receipts below are line numbers in `02324d88-599a-4039-b1d1-39f2d422c772/subagents/agent-a435c2bb4917bdf28.jsonl`. Times are UTC. The record reader was run directly with Node 24, `scripts/hostlib/cli.ts session 02324d88-599a-4039-b1d1-39f2d422c772 --project <encoded-record-directory>`; no Host, provider or installation was started in this audit.
 
 ## Outcome and boundaries
 

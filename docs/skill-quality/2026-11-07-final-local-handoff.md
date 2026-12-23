@@ -1,13 +1,13 @@
 # Local handoff — 2026-11-07
 
-The integration review checkout is `C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\host-media-integration-2026-11-07`. Its current local gate passed as recorded in the [final verification receipt](2026-11-08-final-verification.md). The previews below serve preserved artifacts from the **original** checkout's scratch projects; they are historical accepted work, not installations of the current review checkout.
+The integration review checkout is `C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\host-media-integration-2026-11-07`. Its current local gate passed as recorded in the [final verification receipt](2026-11-08-final-verification.md). The previews below serve preserved artifacts from the **original** checkout's scratch projects; they are historical accepted work, not installations of the current review checkout.
 
 ## Local previews
 
 These loopback URLs are session-local and work only while their server processes remain alive:
 
-- [Motion preview](http://127.0.0.1:58898/) — historical Native interactive scene and the encoded Native and Remotion demos, from `C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\motion-hands-on-2026-11-04`. Server PID 42116, session 12383.
-- [Accepted Arda-to-Motion bottle preview](http://127.0.0.1:58899/preview/index.html) — immutable snapshot of the 30-frame r5 handoff in `C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\3d-hands-on-2026-11-07\evaluation-kit-r5\eval2-motion\media`. Server PID 43508, session 97336.
+- [Motion preview](http://127.0.0.1:58898/) — historical Native interactive scene and the encoded Native and Remotion demos, from `C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\motion-hands-on-2026-11-04`. Server PID 42116, session 12383.
+- [Accepted Arda-to-Motion bottle preview](http://127.0.0.1:58899/preview/index.html) — immutable snapshot of the 30-frame r5 handoff in `C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\3d-hands-on-2026-11-07\evaluation-kit-r5\eval2-motion\media`. Server PID 43508, session 97336.
 
 The local `scratch/final-local-preview-2026-11-07/http-check.json` records nine successful HTTP checks: pages and endpoint frames returned 200, both encoded-video range requests returned 206, an unknown bottle route returned 404 and POST returned 405. The bottle snapshot records 30 distinct frame hashes. Sources were preserved. These are delivery checks, not a new render, browser playback observation or new human acceptance. The prior prototype acceptance remains scoped as recorded in [the eval2b audit](2026-11-07-3d-eval2b-session-audit.md).
 

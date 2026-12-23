@@ -187,7 +187,7 @@ describe('the R4 observation: the record', () => {
       const rel = path.relative(OBS_DIR, f);
       expect(t, `${rel} Google key shape`).not.toMatch(/AIza[0-9A-Za-z_-]{20,}/);
       expect(t, `${rel} sk- key shape`).not.toMatch(/\bsk-[0-9A-Za-z_-]{20,}/);
-      expect(t, `${rel} personal string`).not.toMatch(/gmail\.com|AppData[\\/]|[\\/]Users[\\/]ozy|Europe\/Berlin|altay|\bozy\b|bridgeSession|ownerAccount/i);
+      expect(t, `${rel} personal string`).not.toMatch(/gmail\.com|AppData[\\/]|[\\/]Users[\\/]+(?![\\/]|user\b)|Europe\/Berlin|bridgeSession|ownerAccount/i);
     }
     expect(record('timeline.txt')).toContain("[ListAgents: the titles of four of the user's other sessions, removed from this record]");
   });

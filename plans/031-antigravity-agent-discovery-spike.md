@@ -133,7 +133,7 @@ installs carries one; (c) `mainAgent: false` agents are not listed (consistent w
 listing is the set selectable as primary agent), so a subagent-only agent's visibility to
 `invoke_subagent` is untested.
 
-### Owner re-probe results (2026-09-30, Windows 11, agy 1.2.14, `C:\Users\ozy\agy-probe-031`)
+### Owner re-probe results (2026-09-30, Windows 11, agy 1.2.14, `C:\Users\user\agy-probe-031`)
 
 Fixtures: `probe-flat.md` (marker `FLAT_MARKER_7Q`), `probe-dir/agent.md` (`DIR_MARKER_4K`),
 `probe-hooks.md` (`HOOKS_MARKER_9Z`, frontmatter `hooks: {}`, control). All `mainAgent: true`,
@@ -154,7 +154,7 @@ interactive and headless runs, from the workspace directory, on 1.2.14. Plain `a
 empty even where `--agent` resolves, so the listing subcommand is not a reliable discovery check
 (use `--add-dir` or the `/agents` panel).
 
-### Real-agent and Step 0(d) probes (assistant-run on the same machine, agy 1.2.14, `C:\Users\ozy\agy-probe-031b`)
+### Real-agent and Step 0(d) probes (assistant-run on the same machine, agy 1.2.14, `C:\Users\user\agy-probe-031b`)
 
 Headless, `--agent <name> -p`, default permissions, scratch git workspace. "Real" agents are
 byte copies of `.agents/agents/*` from this repository; "stripped" removes only the `hooks:` block.
