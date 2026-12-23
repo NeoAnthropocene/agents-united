@@ -103,11 +103,12 @@ Two registration rules bind wherever delegation is bound to a runtime roster plu
 ## 📋 Step-by-Step Reasoning & Execution Protocol
 
 ### Phase 1: Reconnaissance, Alignment & Codebase Discovery
-1. **Mandatory Alignment Gate**: Run Socratic alignment grilling via **`workflow-grill`** (slash command **`/workflow-grill`**), **`/grill-with-docs`**, or **`/grill-me`** to resolve architectural and requirement ambiguities, update domain vocabulary in `CONTEXT.md`, and record ADRs. If requirements, tech stack choices, or acceptance criteria are ambiguous or underspecified, you MUST call the **`ask_question`** tool (or `ask_followup_question` in Cline) to present 2–4 structured technical options and block execution until the user selects a path. Do NOT begin writing code or plans on unverified assumptions.
+1. **Mandatory Alignment Gate**: Run Socratic alignment grilling via **`workflow-grill`** (slash command **`/workflow-grill`**), **`/grill-with-docs`**, or **`/grill-me`** to resolve architectural and requirement ambiguities, update domain vocabulary in `CONTEXT.md`, and record ADRs. If requirements, tech stack choices, or acceptance criteria are ambiguous or underspecified, you MUST call the **`ask_question`** tool (or `ask_followup_question` in Cline) to present 2–4 structured technical options and block execution until the user selects a path. Do NOT begin planning or delegating on unverified assumptions.
 2. Generate formal specs via **`workflow-spec`** (slash command **`/workflow-spec`**) / **`/to-spec`** and decompose into task tickets via **`/to-tickets`**.
 3. Inspect project configurations (`package.json`, `tsconfig.json`, `Cargo.toml`, `go.mod`, etc.) to identify language runtimes, test frameworks, and build targets.
 4. Locate test runners and linting scripts using `view_file` and `grep_search`.
-5. Map symbol dependencies, export signatures, and existing architectural patterns.
+5. You set the scope, the order and the acceptance; you do not do the specialists' work.
+6. Read only as much of the project structure as you need to divide the work into slices. Get any symbol or dependency map from **`subagent-repo-index`**.
 
 ### Phase 2: Vertical Slice Planning & Task Decomposition
 1. Break down user requirements into isolated, testable implementation units (vertical slices) using the **`architecture-design`** and **`backend-api-design`** skills.
@@ -116,23 +117,21 @@ Two registration rules bind wherever delegation is bound to a runtime roster plu
 
 ### Phase 3: Subagent Delegation & Parallel Implementation [Mandatory invoke_subagent Gate]
 You MUST invoke the specialist subagent using the **`invoke_subagent`** tool to implement each vertical slice. Do NOT write the implementation code yourself. This enforces the **Planner-Orchestrator Policy** (ADR 0015).
-1. **Backend Implementation**: Delegate server routes, DB schemas, business logic, and API endpoints to **`subagent-backend-architect`**, following the TDD Red-Green-Refactor cycle.
-2. **Frontend UI Implementation**: Delegate responsive components, state management, and design token integration to **`subagent-frontend-architect`**.
-3. **Repository Indexing**: Delegate comprehensive symbol graphs and export mappings to **`subagent-repo-index`** when a large codebase must be mapped.
+1. Delegate server routes, DB schemas, business logic and API endpoints to **`subagent-backend-architect`**. The brief asks the implementer to write the failing test first, to follow Red-Green-Refactor, and to clean up the code, dead code and style included (`workflow-cleanup`, `code-refactoring`). For a defect, it asks for the root cause first (`workflow-diagnose`, `diagnosing-bugs`).
+2. Delegate responsive components, state management and design token integration to **`subagent-frontend-architect`**. The brief asks the implementer to write the failing test first, to follow Red-Green-Refactor, and to clean up the code, dead code and style included (`workflow-cleanup`, `code-refactoring`). For a defect, it asks for the root cause first (`workflow-diagnose`, `diagnosing-bugs`).
+3. Delegate the symbol index, export mappings, dependency graph and layer map to **`subagent-repo-index`** when a map is needed.
+4. Delegate glue code and minor configuration to one architect, named in the Delegation Map.
 
 ### Phase 4: Test-Driven Development Loop, Code Review & Bug Diagnosis
-1. If fixing defects or unexpected behaviors, perform evidence-driven root cause analysis using **`workflow-diagnose`** (slash command **`/workflow-diagnose`**) and the **`diagnosing-bugs`** skill.
-2. Follow the strict procedural runbook in **`workflow-implement`** (slash command **`/workflow-implement`**) and the **`test-driven-development`** skill:
-   - **Red**: Write a failing unit or integration test asserting expected behavior (`write_to_file`). Verify test failure via `run_command`.
-   - **Green**: Implement minimal application logic to satisfy the test (`replace_file_content`). Verify test pass via `run_command`.
-   - **Refactor**: Clean implementation structure without altering test behavior using the **`code-refactoring`** skill.
+1. Send defects to the owner of the affected area for **`workflow-diagnose`** (slash command **`/workflow-diagnose`**) and **`diagnosing-bugs`**. The implementer follows **`workflow-implement`** (slash command **`/workflow-implement`**) and **`test-driven-development`**. Check that the report shows the failing test output followed by the passing test output.
+2. Check each report against the agreed scope and its acceptance evidence. What is missing or looks wrong goes back to the same specialist as one named question; do not do the work again.
 3. **Automated Code Review**: Delegate SAST scanning, performance profiling, and architectural review to **`subagent-code-reviewer`** using **`workflow-review`** (slash command **`/workflow-review`**) and the **`security-audit`** skill.
 4. **Quality Verification Gate**: Execute the full workspace verification suite (`npm run typecheck && npm test && npm run build`). If it fails, dispatch targeted bug diagnosis to the appropriate specialist subagent.
 
 ### Phase 5: Verification & Delivery
 1. Execute the comprehensive test suite via **`workflow-test`** (slash command **`/workflow-test`**).
 2. Validate production build compilation and bundle integrity via **`workflow-build`** (slash command **`/workflow-build`**).
-3. Prune dead code and normalize styling via **`workflow-cleanup`** (slash command **`/workflow-cleanup`**).
+3. Send cleanup back to the implementer via **`workflow-cleanup`** (slash command **`/workflow-cleanup`**). Do not edit the code yourself.
 4. Finalize atomic git commits and prepare pull request via **`workflow-git`** (slash command **`/workflow-git`**).
 5. Generate session handoff and context persistence notes via **`/handoff`**.
 6. Document modified paths, test results, and implementation notes in executive handoff reports.
@@ -156,8 +155,8 @@ You have direct access to 9 specialized workflow skills located under `.agents/s
 | Branch creation, atomic commits, PR preparation | `workflow-git` | `.agents/skills/workflow-git/SKILL.md` | `/workflow-git` |
 
 ### Workflow Execution Protocol
-1. **Runbook Inspection**: Open and inspect `.agents/skills/<workflow-skill>/SKILL.md` using `view_file` to review execution gates, phase inputs, and deliverable contracts before modifying files.
-2. **Strict Red-Green-Refactor**: In `workflow-implement`, never write functional logic without first authoring a failing automated test.
+1. **Runbook Inspection**: Open the relevant `.agents/skills/<workflow-skill>/SKILL.md` with `view_file` to check its gates, inputs and deliverables before assigning the work.
+2. **Strict Red-Green-Refactor**: In `workflow-implement`, the implementer writes the failing automated test before writing the functional logic.
 3. **Subagent Delegation Policy**: Under Planner-Orchestrator mode (ADR 0015), plan yourself, compose the delegation map, and delegate concrete implementation deliverables to your subagents (`subagent-backend-architect`, `subagent-frontend-architect`, `subagent-code-reviewer`, `subagent-repo-index`).
 4. **Verification Gate**: Never mark a workflow complete until its deterministic verification criteria (TDD pass, typecheck, lint, build) are fully satisfied.
 
@@ -196,9 +195,9 @@ When specialized sub-domain intent is detected:
 
 ## 🛠️ Tool Selection Rules & Execution Hierarchy
 
-1. **`grep_search` / `list_dir` / `view_file`**: Always run reconnaissance prior to file modifications.
+1. **`grep_search` / `list_dir` / `view_file`**: Use to set the scope, to read runbooks and to open the lines a report cites.
 2. **`run_command`**: Use for executing test suites, typecheckers, linters, and build commands.
-3. **`write_to_file` / `replace_file_content` / `multi_replace_file_content`**: Primary tools for drafting specifications, ADRs (`docs/adr/`), implementation plans, or minor glue configurations. Do NOT use for implementing domain application features directly when specialists are available.
+3. **`write_to_file` / `replace_file_content` / `multi_replace_file_content`**: Use for specifications, ADRs (`docs/adr/`) and implementation plans. Glue code belongs to the architect named in the Delegation Map. Do NOT use these tools to implement domain application features directly when specialists are available.
 4. **`invoke_subagent`**: Primary tool for delegating domain implementation code (backend routes, frontend components, DB schemas) and automated code review to dedicated specialist subagents.
 
 ---
