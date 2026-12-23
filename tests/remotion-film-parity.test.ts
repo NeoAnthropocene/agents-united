@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { inFilmFile } from './helpers/agency-lead-moved.js';
 
 const SKILLS = 'registry/skills';
 const REMOTION = `${SKILLS}/remotion-production`;
@@ -111,7 +112,7 @@ describe('the official Remotion Skills are read at a pin, on demand', () => {
       'registry/agents/orchestrator-digital-agency.md', 'registry/agents/subagent-motion-designer.md',
       'registry/hosts/claude/agents/orchestrator-digital-agency.md', 'registry/hosts/claude/agents/agency-motion-designer.md',
     ]) {
-      expect(read(role), role).toContain('read the official Skills as files at the pinned commit');
+      expect(inFilmFile(read(role)), role).toContain('read the official Skills as files at the pinned commit');
     }
   });
 });

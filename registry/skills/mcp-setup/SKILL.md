@@ -14,6 +14,8 @@ metadata:
 # MCP Server Setup & Multi-Client Hardening
 
 ## Overview & Purpose
+On Claude Code, a lead that proposes an install reads [installs, restarts and routes](references/lead-preflight.md) before it asks.
+
 The `mcp-setup` skill provides deterministic instructions, configuration templates, and hardening procedures for installing and managing Model Context Protocol (MCP) servers across all supported AI developer clients and runtime environments.
 
 For opted-in audio or generated footage, open [media setup](references/media-setup.md), then the dated [provider/auth cards](references/media-providers.md). This branch includes a credential-free HTTP template and a bounded Kie/BytePlus API helper; accounts, keys, OAuth and paid jobs remain explicit project choices. Local/supplied media remains available. Read this media branch before applying the general modes below to a media service.

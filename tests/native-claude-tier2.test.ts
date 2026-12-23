@@ -7,6 +7,7 @@ import { inspectNativeAgent } from '../src/core/native-guard.js';
 import { bundles, TIER2_COORDINATOR_BUNDLE } from './helpers/native-coordinator.js';
 import { LEAD_COMMS_EVIDENCE, TEAMMATE_COMMS_EVIDENCE, TEAMMATE_COMMS_INVARIANTS } from './helpers/comms-law.js';
 import { heldTools } from './helpers/held-tools.js';
+import { inPreflightFile } from './helpers/agency-lead-moved.js';
 
 /**
  * Plan 032 close-out follow-up (2), slice 2 (ADR 0036) — the digital-agency package on Claude Agent Teams, and the Plan 022 comms law bound
@@ -306,7 +307,7 @@ describe('the lead: the preflight of the integrations the plan needs', () => {
 
   it('loads mcp-setup when a needed server is missing, not only when the user asks', () => {
     expect(body()).toMatch(/\| Connecting an integration \| `mcp-setup` \| An integration the plan needs is missing, or the user asks to set one up \|/);
-    expect(preflight()).toMatch(/Load `mcp-setup` and read its Claude Code reference before you propose a package/);
+    expect(preflight()).toMatch(/Load `mcp-setup` and read its Claude Code reference and its `lead-preflight\.md` \([^)]*\) before you propose a package/);
     // Observed in the H9 retest: a lead that skipped the skill installed `@playwright/mcp@latest` from memory.
     expect(preflight()).toMatch(/install the command it gives, pinned, never one from memory/);
     expect(preflight()).toMatch(/its version, its source and anything it downloads/);
@@ -316,10 +317,10 @@ describe('the lead: the preflight of the integrations the plan needs', () => {
   it('asks before it installs, installs in project scope with `--` before the command, and checks the install', () => {
     const text = preflight();
     expect(text).toMatch(/`AskUserQuestion`/);
-    expect(text).toContain('claude mcp add --scope project <name> -- <command> [args]');
-    expect(text).toMatch(/never user scope or local scope/);
+    expect(inPreflightFile(text)).toContain('claude mcp add --scope project <name> -- <command> [args]');
+    expect(inPreflightFile(text)).toMatch(/never user scope or local scope/);
     expect(text).toMatch(/only after a yes/);
-    expect(text).toContain('`claude mcp get <name>`');
+    expect(inPreflightFile(text)).toContain('`claude mcp get <name>`');
     expect(text).toContain('the user can run `claude mcp list`');
     expect(text).toMatch(/anything it downloads/);
   });
@@ -327,13 +328,13 @@ describe('the lead: the preflight of the integrations the plan needs', () => {
   it('knows a running session never loads a server added later, and ends the install with a restart command and a starting prompt', () => {
     const text = preflight();
     expect(text).toMatch(/A running session never loads a server added after it started/);
-    expect(text).toMatch(/`\/mcp reconnect` says it is not found/);
+    expect(inPreflightFile(text)).toMatch(/`\/mcp reconnect` says it is not found/);
     expect(text).toMatch(/spawn nobody, create no deliverable/);
-    expect(text).toContain('claude --continue --agent orchestrator-digital-agency');
-    expect(text).toMatch(/both team variables/);
-    expect(text).toMatch(/Use this MCP server/);
-    expect(text).toMatch(/\*\*starting prompt\*\*/);
-    expect(text).toMatch(/at most 25 lines/);
+    expect(inPreflightFile(text)).toContain('claude --continue --agent orchestrator-digital-agency');
+    expect(inPreflightFile(text)).toMatch(/both team variables/);
+    expect(inPreflightFile(text)).toMatch(/Use this MCP server/);
+    expect(inPreflightFile(text)).toMatch(/\*\*starting prompt\*\*/);
+    expect(inPreflightFile(text)).toMatch(/at most 25 lines/);
     expect(text).toMatch(/A resume does not restore teammates/);
   });
 

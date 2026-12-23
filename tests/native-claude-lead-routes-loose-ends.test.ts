@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { inHistory, inPreflightFile } from './helpers/agency-lead-moved.js';
 
 /**
  * Three loose ends of the N1 routes (Plan 035 N2 slice d, 2026-10-07), all in the Preflight of the Claude lead, after the generated Contract Floor. The route check
@@ -26,17 +27,17 @@ describe('the Preflight, the route that is recommended', () => {
   });
 
   it('marks the manual option as the recommended one and gives pinned versions and stable names as the reason', () => {
-    expect(ROUTES).toContain('Mark the manual option "(Recommended)" and give its reason: pinned versions and the tool names the roles carry');
+    expect(inPreflightFile(ROUTES)).toContain('Mark the manual option "(Recommended)" and give its reason: pinned versions and the tool names the roles carry');
   });
 
   it('never recommends the plugin route because the team would be lost, since no teammate exists at the Preflight, and quotes the run that did', () => {
-    expect(ROUTES).toContain('never recommend the plugin route to save a team: the Preflight runs before any teammate exists');
-    expect(ROUTES).toContain('"so the team survives"');
+    expect(inPreflightFile(ROUTES)).toContain('never recommend the plugin route to save a team: the Preflight runs before any teammate exists');
+    expect(inPreflightFile(ROUTES)).toContain('"so the team survives"');
   });
 
   it('keeps the plugin option as the no-restart choice, and the user who said they do not want a restart gets it unasked', () => {
-    expect(ROUTES).toContain('plugin (no restart: the user types `/reload-plugins --force`; it floats with the plugin\'s version)');
-    expect(ROUTES).toContain('a user who has already said they do not want to restart gets the plugin route without being asked');
+    expect(inPreflightFile(ROUTES)).toContain('plugin (no restart: the user types `/reload-plugins --force`; it floats with the plugin\'s version)');
+    expect(inPreflightFile(ROUTES)).toContain('a user who has already said they do not want to restart gets the plugin route without being asked');
   });
 });
 
@@ -47,14 +48,14 @@ describe('the Preflight, the consultation comes before the install question', ()
 
   it('does not let an obvious missing integration stand in for the consultation: name it in the mode line, consult, then ask', () => {
     expect(INTRO).toContain('a missing integration that the brief makes obvious is not a reason to skip the consultation: name it in the mode line, consult first');
-    expect(INTRO).toMatch(/observed in three of four N1 runs/);
+    expect(inHistory(INTRO)).toMatch(/observed in three of four N1 runs/);
   });
 });
 
 describe('the Preflight, the check after the reload', () => {
   it('says the deferred-tools notice is not the check, and that the lead calls ToolSearch itself and says what came back', () => {
-    expect(ROUTES).toContain('A deferred-tools notice that follows the reload is not the check');
-    expect(ROUTES).toContain('call `ToolSearch` for each integration yourself, before any `TaskCreate` or `Agent` call, and say what it returned');
-    expect(ROUTES).toMatch(/54 plugin tool names/);
+    expect(inPreflightFile(ROUTES)).toContain('A deferred-tools notice that follows the reload is not the check');
+    expect(inPreflightFile(ROUTES)).toContain('call `ToolSearch` for each integration yourself, before any `TaskCreate` or `Agent` call, and say what it returned');
+    expect(inPreflightFile(ROUTES)).toMatch(/54 plugin tool names/);
   });
 });

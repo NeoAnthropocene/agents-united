@@ -11,6 +11,8 @@ metadata:
 The lead coordinates; Motion owns visual timing/animation/integration; Sound owns sonic direction/sources/audio. The copywriter owns exact words; the designer owns visuals. Preference fields alone authorize no production, install or paid job; reuse the user's actual accepted scope and setup instructions.
 
 ## Execution Triggers
+The agency lead reads [the rules for film, motion and sound](references/lead-production.md) before proposing a treatment.
+
 Load for an included film/loop/soundtrack or Media Request in bounded planning. Static/defer/decline stops without production, install or provider setup. Outside digital-agency, its discipline's Lead retains coordination.
 
 ## Input/Output Requirements
