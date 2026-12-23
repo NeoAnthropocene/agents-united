@@ -47,6 +47,8 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 
 ## Step-by-Step Execution Runbook
 
+On Claude Code, a lead that sees a coordinated Agent Team reads [its shutdown, report and limits](references/coordinated-team.md) before the next message to a teammate.
+
 ### Phase 1: Task Decomposition & Workstream Partitioning
 1. Analyze parent project request and identify independent, parallelizable workstreams.
 2. Partition tasks by architectural layer (e.g. Database -> API -> UI) or vertical domain slices.

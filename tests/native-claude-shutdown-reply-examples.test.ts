@@ -55,10 +55,11 @@ describe.each([
 
 describe('the lead: the template of the shutdown request', () => {
   const lead = afterFloor('orchestrator-digital-agency');
+  const team = fs.readFileSync(path.resolve('registry/skills/subagent-driven-development/references/coordinated-team.md'), 'utf8').replace(/\r\n/g, '\n');
 
   it('puts the reply instruction in the request, in words, where the teammate has to answer', () => {
-    expect(lead).toContain('Put the reply instruction in the reason, in words, and write no frame in it:');
-    expect(lead).toContain('`Delivered, thank you. First run ToolSearch with select:SendMessage, then reply with one SendMessage to team-lead whose message is an object, not a string of JSON: type shutdown_response, the request_id of this request, approve true.`');
+    expect(team).toContain('Put the reply instruction in the reason, in words, and write no frame in it:');
+    expect(team).toContain('`Delivered, thank you. First run ToolSearch with select:SendMessage, then reply with one SendMessage to team-lead whose message is an object, not a string of JSON: type shutdown_response, the request_id of this request, approve true.`');
   });
 
   it('puts the load of SendMessage into the brief every teammate gets, so that a consultant has it before its first reply', () => {
@@ -68,10 +69,10 @@ describe('the lead: the template of the shutdown request', () => {
   });
 
   it('keeps the request itself structured, as an earlier test pins', () => {
-    expect(lead).toContain('`SendMessage` with the message `{"type":"shutdown_request","reason":"<why>"}`');
+    expect(team).toContain('`SendMessage` with the message `{"type":"shutdown_request","reason":"<why>"}`');
   });
 
   it('says what a refused reply looks like, so that the lead can tell the teammate', () => {
-    expect(lead).toMatch(/refused as "message text must not be a teammate protocol frame"[^.]*send the object/);
+    expect(team).toMatch(/refused as "message text must not be a teammate protocol frame"[^.]*send the object/);
   });
 });

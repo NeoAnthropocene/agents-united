@@ -30,6 +30,8 @@ const SPECIALISTS = [
 
 const installed = (name: string): string => renderNativeRole(fs.readFileSync(path.join(AGENTS, `${name}.md`), 'utf8').replace(/\r\n/g, '\n'), `agents/${name}.md`);
 const afterFloor = (name: string): string => installed(name).split('<!-- agents-united:floor:end -->')[1] ?? '';
+/** The lead opens this file when the host shows a coordinated team (ADR 0113). */
+const TEAM = fs.readFileSync(path.resolve('registry/skills/subagent-driven-development/references/coordinated-team.md'), 'utf8').replace(/\r\n/g, '\n');
 const tools = (name: string): string[] => heldTools(installed(name));
 
 describe('the lead: the flag is an opt-in, the mechanism is what the host shows', () => {
@@ -49,7 +51,8 @@ describe('the lead: the flag is an opt-in, the mechanism is what the host shows'
     expect(step0).toMatch(/whose result says an async agent was launched and gives an agent id to use with `SendMessage`[^.]*ordinary subagent \(relay mode\)/);
     // Finding F1 of the live H12 run (2026-10-19): a foreground Desktop launch returns the report inline in a hand-back frame, not "Async agent launched".
     expect(step0).toMatch(/or returns the worker's finished report inline in a "\[Subagent hand-back\]" frame with an agent-id footer to continue it with `SendMessage`[^.]*ordinary subagent \(relay mode\)/);
-    expect(step0).toMatch(/These three wordings were observed on Claude Code 2\.1\.299 \(the hand-back frame on a foreground Desktop launch; [^)]*\) and the host can change them, so read what your own launch returns/);
+    expect(step0).toMatch(/The host can change these wordings, so read what your own launch returns/);
+    expect(fs.readFileSync(path.resolve('docs/adr/0113-the-agency-lead-holds-rules-not-their-history.md'), 'utf8').replace(/\r\n/g, '\n')).toMatch(/These three wordings were observed on Claude Code 2\.1\.299 \(the hand-back frame on a foreground Desktop launch; [^)]*\) and the host can change them, so read what your own launch returns/);
   });
 
   it('reports an unestablished mechanism instead of fabricating one, and proves nothing by a mailbox, a session list, polling or a peer', () => {
@@ -75,18 +78,18 @@ describe('the lead: shutdown belongs to coordinated teammates, completion to bot
   const ordinary = paragraph('**Ordinary subagents.**');
 
   it('scopes the structured shutdown rules to coordinated teammates, consultants included, and keeps the request itself', () => {
-    expect(shutdown).toMatch(/shutdown rules below[^.]*are for coordinated teammates/);
+    expect(shutdown).toMatch(/shutdown rules here and in `coordinated-team\.md` are for coordinated teammates/);
     expect(shutdown).toMatch(/an ordinary subagent that has reported is not a teammate to shut down/);
-    expect(shutdown).toContain('`SendMessage` with the message `{"type":"shutdown_request","reason":"<why>"}`');
+    expect(TEAM).toContain('`SendMessage` with the message `{"type":"shutdown_request","reason":"<why>"}`');
     expect(shutdown).toMatch(/A consultant has delivered when it has answered and nothing of it is open \([^)]*\): shut it down by name with the same structured request/);
-    expect(completion).toMatch(/send every coordinated teammate the structured shutdown request described above/);
+    expect(completion).toMatch(/send every coordinated teammate the structured shutdown request of `coordinated-team\.md`/);
   });
 
   it('keeps dispatch, approval and termination separate, and delivery immediate and stable, for coordinated teammates', () => {
     expect(completion).toContain('An accepted request proves dispatch, not termination.');
     expect(completion).toContain('Once all requests are accepted, immediately deliver your final **Completion report** and return control to the user.');
-    expect(lead).toContain('state **Delivery remains complete**');
-    expect(lead).toContain('Never message an already-finished teammate merely to obtain a termination notice.');
+    expect(TEAM).toContain('state **Delivery remains complete**');
+    expect(TEAM).toContain('Never message an already-finished teammate merely to obtain a termination notice.');
   });
 
   it('gives ordinary subagents a paragraph of their own: a finished turn is a report received, not an idle teammate', () => {
@@ -284,7 +287,6 @@ describe('the F1 follow-up: the foreground launch form in Step 0', () => {
     expect(step0).toContain('"[Subagent hand-back]" frame with an agent-id footer');
     expect(step0).toMatch(/the agent was spawned and will receive instructions by mailbox/);
     expect(step0).toMatch(/an async agent was launched/);
-    expect(step0).toMatch(/These three wordings were observed/);
   });
 
   it('changes nothing else of the mechanism text: the unestablished case, the Desktop statement and the ban on proving a mode by a mailbox', () => {

@@ -50,6 +50,7 @@ describe('orchestrator-digital-agency: rules that contradicted each other', () =
   });
 
   it('A9: the inline report of a foreground launch is one observed form, not a promise', () => {
-    expect(lead).toContain('on 2.1.346 the same kind of launch came back as an async agent');
+    expect(lead).toContain('The host can change these wordings, so read what your own launch returns');
+    expect(fs.readFileSync(path.resolve('docs/adr/0113-the-agency-lead-holds-rules-not-their-history.md'), 'utf8').replace(/\r\n/g, '\n')).toContain('on 2.1.346 the same kind of launch came back as an async agent');
   });
 });

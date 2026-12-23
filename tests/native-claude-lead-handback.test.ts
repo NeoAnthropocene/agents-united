@@ -12,12 +12,15 @@ import { describe, expect, it } from 'vitest';
  */
 
 const LEAD = fs.readFileSync(path.resolve('registry/hosts/claude/agents/orchestrator-digital-agency.md'), 'utf8').replace(/\r\n/g, '\n');
+/** What the lead opens for a coordinated team, and where its observations went (ADR 0113). */
+const TEAM = fs.readFileSync(path.resolve('registry/skills/subagent-driven-development/references/coordinated-team.md'), 'utf8').replace(/\r\n/g, '\n');
+const ADR = fs.readFileSync(path.resolve('docs/adr/0113-the-agency-lead-holds-rules-not-their-history.md'), 'utf8').replace(/\r\n/g, '\n');
 const AFTER_FLOOR = LEAD.split('<!-- agents-united:floor:end -->')[1] ?? '';
 
 describe('the lead reports its mode first', () => {
   it('says the mode comes before any question, consultation or spawn, and what skipping it looked like', () => {
     expect(AFTER_FLOOR).toMatch(/Your first answer in a session reports the operating mode, before you ask the user anything, consult a specialist or spawn anyone/);
-    expect(AFTER_FLOOR).toMatch(/went straight to a consultation and never reported it/);
+    expect(ADR).toMatch(/went straight to a consultation and never reported it/);
   });
 
   it('keeps the rule for how the mode is named', () => {
@@ -30,7 +33,7 @@ describe('the lead shuts a consultant down', () => {
   // (tests/native-claude-worker-lifecycle.test.ts pins that branch).
   it('applies the shutdown rules to coordinated teammates, in the paragraph that carries them', () => {
     const paragraph = AFTER_FLOOR.split('\n').find(line => line.startsWith('**Team size, waiting and shutdown.**')) ?? '';
-    expect(paragraph).toMatch(/shutdown rules below[^.]*are for coordinated teammates/);
+    expect(paragraph).toMatch(/shutdown rules here and in `coordinated-team\.md` are for coordinated teammates/);
     expect(paragraph).toMatch(/A consultant has delivered when it has answered/);
   });
 
@@ -40,10 +43,10 @@ describe('the lead shuts a consultant down', () => {
 
   it('shuts every teammate down, consultants included, before it gives a restart command or ends', () => {
     expect(AFTER_FLOOR).toMatch(/Before you give the user a restart command, or end the session, every teammate you spawned, consultants included, has been asked to shut down/);
-    expect(AFTER_FLOOR).toMatch(/a lead printed a restart command with its consultant still running/);
+    expect(ADR).toMatch(/a lead printed a restart command with its consultant still running/);
   });
 
   it('keeps the structured form of the request', () => {
-    expect(AFTER_FLOOR).toContain('`SendMessage` with the message `{"type":"shutdown_request","reason":"<why>"}`');
+    expect(TEAM).toContain('`SendMessage` with the message `{"type":"shutdown_request","reason":"<why>"}`');
   });
 });

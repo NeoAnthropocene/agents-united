@@ -218,8 +218,8 @@ describe('the lead', () => {
     expect(inspectNativeAgent(lead()).tools.map(tool => tool.split('(')[0])).not.toContain('Workflow');
   });
 
-  it.each(LEAD_COMMS_EVIDENCE.map(entry => [entry.what, entry.evidence] as const))('says: %s', (_what, evidence) => {
-    expect(afterFloor(LEAD)).toMatch(evidence);
+  it.each(LEAD_COMMS_EVIDENCE.map(entry => [entry.what, entry.evidence, entry.inTeamFile] as const))('says: %s', (_what, evidence, inTeamFile) => {
+    expect(inTeamFile ? fs.readFileSync(path.resolve('registry/skills/subagent-driven-development/references/coordinated-team.md'), 'utf8') : afterFloor(LEAD)).toMatch(evidence);
   });
 
   it('maps each persona the bundle names to the teammate type that plays it', () => {
@@ -257,7 +257,7 @@ describe('the lead', () => {
     const body = afterFloor(LEAD);
     expect(body).toMatch(/unless the user explicitly waives it/);
     expect(body).toMatch(/A clear brief, a brief that names the specialists, their files or their order, a small or scratch task, and a single named specialist are not waivers/);
-    expect(body).toMatch(/I treated your brief as the accepted map/);
+    expect(body).toMatch(/do not treat the brief as the accepted map/);
   });
 
   it('holds a gate before any task owner is set or any teammate is spawned for a deliverable', () => {
