@@ -1,5 +1,7 @@
 # Agents United - Implementation Plan Index
 
+**2026-12-23 Plan 059 planned:** [Four follow-ups for the creative roles](059-creative-follow-ups.md): 3D Builds as a code route, fframes for film, a test of Opus for the coded step, and why the creative designer has two names. Starts after the limit reset of 2026-12-24.
+
 **2026-12-19 Plan 058 in progress:** [Music composed in code](058-coded-music.md): a short guide for the sound designer, the lightest sounds first, and code always shown beside the music model ([ADR 0105](../docs/adr/0105-coded-music-has-one-guide-and-stands-beside-the-model.md)). The first guide lost a blind listening test; the short one led to a piece that the maintainer called not flat.
 
 **2026-12-20 Plan 057 built, waits for review:** [The creatives work as one film crew](057-creative-crew-workflow.md): one Workflow from theme to storyboard to orders between the roles, and one agreed tech stack before anybody produces. ([ADR 0106](../docs/adr/0106-the-creatives-share-one-crew-sheet.md)).
