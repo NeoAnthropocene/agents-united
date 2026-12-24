@@ -94,6 +94,11 @@ describe('the way to a GLB', () => {
     for (const fact of [/`--built /, /built-to-glb\.mjs/, /`threejs-scene-production`/, /inspect-glb/, /no reason to offer 3D Builds for a scene, a web viewer or a game asset/, /never convert a weapon/i, /colours? only|only colours/i]) expect(reference).toMatch(fact);
   });
 
+  it('has the designer tell the user what is lost, from the notes of the converter', () => {
+    const reference = read('registry/skills/design-artifact-publishing/references/3d-builds.md');
+    expect(reference).toContain("Your report to the user says what is lost, taken from the converter's `notes`: curves are flat facets (`--fine` gives finer ones), and only colours come over, no material look such as gloss, wood grain or print layers.");
+  });
+
   it('has the command, the refusal and the losses in the Skill that ships the converter', () => {
     expect(fs.existsSync('registry/skills/threejs-scene-production/scripts/built-to-glb.mjs')).toBe(true);
     const skill = read('registry/skills/threejs-scene-production/SKILL.md');
