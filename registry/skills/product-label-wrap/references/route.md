@@ -52,7 +52,7 @@ Why so: the maintainer passed two films from our own clips on 2026-12-21, a push
 - **Bottle, tube, drive:** their code has a projection for each, but its values were set by hand for their shot. A generic version needs its own trial.
 - **A box that turns to show two faces:** one face only.
 - **Longer than 5 seconds, or another size:** the plate is 960x720 and 120 frames, as in their code.
-- **A turning can in the EU, the UK, South Korea or the USA:** MiniMax H3's licence leaves those out, so the turning route cannot make the clip there; use an LTX 2.5 clip and `can`.
+- **A turning can in the EU, the UK, South Korea or the USA:** MiniMax H3's licence leaves those out, so the turning route cannot make the clip there; use an LTX 2.5 clip and `can`. A user there can request a licence with the "MiniMax H3 License Request Form" (https://platform.minimax.io/h3-license); a request is not a granted licence, so the exclusion stands until MiniMax has said yes in writing, and the user fills the form in, never an agent.
 - **A curved or tilted panel, or one that leaves the picture:** `panel` takes a flat glass with all four corners in view; the tilt of the face is given (`--rake`, 0 by default), not measured.
 - **Droplets on a turning can:** the video model paints its own, and they stand still while the label turns.
 

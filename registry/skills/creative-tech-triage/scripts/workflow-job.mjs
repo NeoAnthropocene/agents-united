@@ -12,7 +12,7 @@ const PRECISION = /(?:[-_.](?:fp(?:4|8|16|32)|bf16|int[48]|convrot|scaled|mixed|
 const SIMPLE = new Set(['INT', 'FLOAT', 'STRING', 'BOOLEAN', 'COMBO', 'COLOR', 'BOUNDING_BOX', 'BOUNDING_BOXES', 'COLORS', 'CURVE', 'LOAD_3D', 'COMFY_DYNAMICCOMBO_V3']);
 const AFTER = new Set(['fixed', 'increment', 'decrement', 'randomize']);
 const UPLOAD = ['image_upload', 'video_upload', 'audio_upload', 'file_upload'];
-const MODEL_FILE = /\.(safetensors|gguf|ckpt|pth?|bin|onnx|sft)$/i;
+export const MODEL_FILE = /\.(safetensors|gguf|ckpt|pth?|bin|onnx|sft)$/i;
 /** They only show something on the page, so a job leaves them out when something else is saved. */
 const VIEWER = /preview|compare|^CreateBoundingBoxes$/i;
 /** A link is a list of two, so ComfyUI takes a value that is a list in this wrapper. */

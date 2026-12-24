@@ -59,7 +59,9 @@ node /absolute/path/to/project.mjs init --project /new-project --preferences /ap
 
 The project directory must already exist. `init` validates all values before creating
 `media/project.json` exclusively; it never overwrites an existing file, even identical
-preferences. `status` validates before returning nonsecret choices and preserves invalid
+preferences. One exception: a file that holds only `triage` (the answers of
+`creative-tech-triage`, such as the region question) gets the film choices added and keeps
+its answers; `triage` is the one optional field beside the required ones. `status` validates before returning nonsecret choices and preserves invalid
 files. `project.exists` means inspect status and obtain an explicit desired edit; there is
 no implicit update or `--force` option. Custom output/providers use the full JSON example
 with `--preferences`, which cannot be mixed with individual preference flags. The input

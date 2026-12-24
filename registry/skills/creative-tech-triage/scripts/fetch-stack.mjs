@@ -31,6 +31,7 @@ import {
 import { comfyInstallName, encoderStagedBytes, isLtxSdcpp } from './fit-video.mjs';
 import { pythonConsentProblem, pythonHostMismatch, pythonUnavailableReason, resolvePythonTools, selectPythonRoute } from './fit-3d.mjs';
 import { fitFor } from './fit-registry.mjs';
+import { holdsOwnLicence } from './licence-regions.mjs';
 import { resolveComfySameModel } from './triage.mjs';
 
 export const MANIFEST_SCHEMA = 'creative-tech-triage-manifest/1';
@@ -150,17 +151,18 @@ function runtimeBuildPresent(deps, projectAbs, runtime, build) {
 /**
  * Region gate for entries that are not on the Python tier (that tier has `pythonConsentProblem`), read the same way: both answer
  * levels count (the record and `triage`), the most cautious present answer wins, and an invalid value reads as missing.
+ * A licence of the user's own from the maker (`triage.ownLicences`) lifts the exclusion of that licence.
  * Returns refusal text or null.
  */
 function regionProblem(entry, record, triage) {
-  const excluded = entryLicences(entry).flatMap(l => l.licence.excludesRegions ?? []);
+  const excluded = entryLicences(entry).filter(l => !holdsOwnLicence(triage, l.licence.name)).flatMap(l => l.licence.excludesRegions ?? []);
   if (excluded.length === 0) return null;
   const answer = key => {
     const present = [record[key], triage?.[key]].filter(v => v !== undefined); // an explicit null reads as malformed, as in #333
     if (!present.length || present.some(v => v !== 'yes' && v !== 'no')) return undefined;
     return present.includes('yes') ? 'yes' : 'no';
   };
-  const missing = 'record use and region answers through the triage first';
+  const missing = 'record use and region answers through the triage first: ask the user whether the work is made, used or shown there, and give the reason in the question (references/asking.md, step 1)';
   if (excluded.some(r => ['eu', 'uk', 'kr'].includes(r))) {
     const eu = answer('regionEuUkKr');
     if (eu === undefined) return `${entry.label} excludes regions (EU/UK/South Korea) and the region answer is missing; ${missing}`;

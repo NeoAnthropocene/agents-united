@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync, existsSync } from 'node:fs';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as native from '../../registry/skills/native-motion-production/scripts/render-native.mjs';
@@ -59,6 +59,24 @@ test('project init and status keep HyperFrames and reject unknown renderers', as
   assert.equal((await init('native')).errors[0].code, 'project.exists');
   assert.deepEqual((await projectCommand(['status', '--project', project])).preferences, preferences);
   assert.match((await projectCommand(['--help'])).help, /hyperframes/);
+});
+
+test('the answers of the triage and the film choices live in one project.json, whichever comes first', async t => {
+  const triage = { regionEuUkKr: 'no', regionUs: 'no', regionAnswer: { answeredBy: 'user', on: '2026-12-24', licence: 'X' } };
+  const args = project => ['init', '--project', project, '--renderer', 'hyperframes', '--audio', 'local', '--generated-footage', 'no', '--budget-usd', '0'];
+  const saved = async (project, value) => { await mkdir(join(project, 'media'), { recursive: true }); await writeFile(join(project, 'media/project.json'), value); };
+  const first = await emptyProject(t);
+  await saved(first, JSON.stringify({ triage }));
+  assert.equal((await projectCommand(args(first))).ok, true);
+  assert.deepEqual(JSON.parse(await readFile(join(first, 'media/project.json'), 'utf8')), { ...preferences, triage });
+  assert.equal((await projectCommand(['status', '--project', first])).ok, true);
+  assert.equal((await projectCommand(args(first))).errors[0].code, 'project.exists');
+  for (const other of [JSON.stringify({ triage, note: 'mine' }), JSON.stringify({ triage: 'no' }), '{ "triage": {', '[]']) {
+    const project = await emptyProject(t);
+    await saved(project, other);
+    assert.equal((await projectCommand(args(project))).errors[0].code, 'project.exists', other);
+    assert.equal(await readFile(join(project, 'media/project.json'), 'utf8'), other);
+  }
 });
 
 async function film(t) {

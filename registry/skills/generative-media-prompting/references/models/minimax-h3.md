@@ -20,11 +20,23 @@ Put text that must appear on screen in double quotes, spelled as it should show.
 
 Speech: say who speaks, how the voice sounds, and the exact words in double quotes, inside the part where it happens: `She says in a warm, calm voice: "..."`. Write the words in the language they are spoken. The maker names these languages as stable: Arabic, Chinese, English, French, German, Italian, Japanese, Korean, Portuguese, Russian, Spanish; others vary. [S2] [P]
 
-The two sources differ on the form. The maker's guide (written for its hosted prompt rewriter, H3-Context-IR) uses labelled sections (`integrated_multimodal_description:`, `overall_soundscape:`, `non_diegetic_music:`), `[Shot 1]` parts with cut times as `At 00:03.500`, and speech inside `<d>[English] ...</d>`. [S2] [S3] The Comfy templates use `[0s-1s]` parts and an `Audio:` line. Our pilot used the Comfy form and the parts were followed in time order. We did not test the labelled form or `<d>` in ComfyUI, so do not claim it works there. [S3] [S4] [P]
+The two sources differ on the form. The maker's guide (written for its hosted prompt rewriter, H3-Context-IR) uses labelled sections (`integrated_multimodal_description:`, `overall_soundscape:`, `non_diegetic_music:`), `[Shot 1]` parts with cut times as `At 00:03.500`, and speech inside `<d>[English] ...</d>`. [S2] [S3] The Comfy templates use `[0s-1s]` parts and an `Audio:` line. Our pilot used the Comfy form and the parts were followed in time order. On 2026-12-24 we also ran the labelled form in ComfyUI. In a first set of 18 reference clips with one or more pictures, with the sections `subject_definitions`, `summary`, `detailed_description`, `overall_soundscape` and `non_diegetic_music`, the line `<Subject 1> is the woman in <Picture 1>` and speech as `<d>[English] ...</d>`, all followed the text. The speech recogniser of Windows found the ordered line in five of the six speaking clips and was unsure on one. [S3] [S4] [P]
 
 ## Negative prompt
 
 Do not write one. The templates use a BasicGuider (no CFG), and the makers' page does not mention a negative prompt. State wanted traits and exclusions in the positive text. [S2] [S4]
+
+## Rules for a shot with people
+
+Ours where marked [P]; the rest is one studio's experience with H3, not tested by us one by one. [S9] [P]
+
+- **The same person.** Use the same full words in every shot: age and build, face, skin, eyes, hair, one mark, then every piece of clothing with colour and material. With one portrait as the reference and six shots, two came back with wrong clothes: a shirt that the text did not name was gone, and once jeans that the text did name became a leather skirt. The face stayed the same in all. With every piece named, one of 24 later clips had a wrong piece (high boots for ankle boots). So look at the clothes in each clip. [P]
+- **One portrait is enough.** We compared one portrait with a front and side pair plus a character sheet, twelve clips each. Wrong clothes, hair or scar: one clip against none, too little to tell them apart. With the pair and the sheet, in one clip the reference pictures shone through for almost the first second, and one put a second copy of the woman beside her. In the twelve with one portrait neither happened; one of those had thin light lines over the hair. [P]
+- **What to write.** Say what is there. The studio's tool refuses "no", "not" and "without" in the description of the picture. Keep the one closing line that says no music, subtitles or text: our clips with it were fine. [S9] [P]
+- **Only what a camera sees or a microphone hears.** Feelings are visible movements of the face. No praise words (beautiful, 8k, masterpiece): name real detail. Add grain and lens effects after the render. [S9]
+- **Action.** Write its start, its way and its end, up to the last frame. A walk says its direction to the camera. [S9]
+- **Camera and frame.** One angle per shot, and one named camera move, or say that framing and background stay the same. Name only who and what is in the frame. [S9]
+- **Faces and lines.** Medium close or closer. Use quotes only for spoken words or words on screen. [S9]
 
 ## Modes and phrasing
 
@@ -62,7 +74,7 @@ Strong (maker claim, paraphrased): live-action look with voice, effects and musi
 - A wrong frame count is rounded up to the next valid one, so ask for a length, not a free frame number. [S1]
 - Soft frames at native size point to the size, not the step count. [S1]
 - Extra objects in the scene (our pilot: a second bowl with the `beta` scheduler, which was no better than the default): keep the template's scheduler and sampler. [P]
-- Licence: the licence does not cover use in the European Union, the United Kingdom, the Republic of Korea or the United States of America. Use, copying and showing of the model or its output are outside the licence there. Above the revenue in Numbers, ask the maker in writing first. Show "MiniMax H3" prominently on the interface of a commercial product that uses it. Do not use outputs to train or improve another AI model. The licence encourages an AI-generation identifier on files and a "Powered by MiniMax H3" notice. Tell the user about this before a commercial use. [S5]
+- Licence: the licence does not cover use in the European Union, the United Kingdom, the Republic of Korea or the United States of America. Use, copying and showing of the model or its output are outside the licence there. Above the revenue in Numbers, ask the maker in writing first. Show "MiniMax H3" prominently on the interface of a commercial product that uses it. Do not use outputs to train or improve another AI model. The licence encourages an AI-generation identifier on files and a "Powered by MiniMax H3" notice. Tell the user about this before a commercial use. A user there can request a licence with the "MiniMax H3 License Request Form" (https://platform.minimax.io/h3-license); a request is not a granted licence, so the exclusion stands until MiniMax has said yes in writing, and the user fills the form in, never an agent. [S5]
 
 ## Worked examples
 
@@ -99,6 +111,16 @@ Camera: static, eye level, the same framing as before.
 Audio: the same quiet room tone, a small sip. No music, no subtitles, no text.
 ```
 
+The labelled form, with one portrait as the reference (we ran the form, not this scene):
+
+```
+subject_definitions: <Subject 1> is the woman in <Picture 1>: about fifty, sturdy build, round face, freckled tan skin, green eyes, short grey curls, a small scar on her chin, a mustard wool sweater, dark blue denim jeans, brown leather boots.
+summary: <Subject 1> waters a plant in a small workshop and says one line.
+detailed_description: Natural live-action documentary footage, medium close shot at eye level, static framing. <Subject 1>, in her mustard wool sweater, lifts a tin watering can, tips it over a fern on the workbench, then sets the can down, looks up and smiles with raised cheeks. She says in a low, friendly voice: <d>[English] There you go, little one.</d>
+overall_soundscape: water on soil, the can set down on wood, quiet room tone.
+non_diegetic_music: none.
+```
+
 ## Numbers
 
 | Setting | Value | Source |
@@ -115,6 +137,7 @@ Audio: the same quiet room tone, a small sip. No music, no subtitles, no text.
 | Audio | `32` kHz stereo, made with the picture | [S2] |
 | Pilot, image to video, with sound | `736x576`, `124` frames, `20` steps: `111` s; turbo 4-step LoRA `v0.1`, template's own sampler: `39` s, nearly the same clip, hand and tool slightly softer in fast movement; `euler` in place of `res_multistep` made no visible difference at `4` steps. One seed each. | [S4] [P] |
 | Pilot, references (two pictures) | `864x480`, `124` frames, `20` steps: `112` s; same person, same teapot, right action; scheduler `beta` was no better (it added a second bowl). With the first-and-last-frame turbo LoRA at `4` steps the picture broke: ghosting, wrong colours. One seed each. | [S4] [P] |
+| Pilot, references, labelled form | `1344x768`, `124` frames, a `16` GB card: `8` steps with the `ref2v` LoRA `150` to `164` s; `20` steps `344` to `398` s, no clear difference in the face by eye. | [S4] [P] |
 | Pilot, longer and from text | `10` s at `736x576`: `20` steps `238` s; the 4-step file at `8` steps `114` s, clean; at `4` steps `73` s with dark spots after second `6`. Text to video, two shots, `864x480`, `5` s: `101` s; `8` steps `51` s, clean; `4` steps `36` s, a garish drawing. One seed each. | [S4] [P] |
 | Files of our pilot on 2026-12-19 | fast, start picture or text: `minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors`; fast, references and pose: `minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors` (both [S6]); Pika: `pika_h3_flex_fl2va_v1_bf16.safetensors` and `pika_h3_flex_ref2va_v1_bf16.safetensors`; pose: `minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors` (all three in `Comfy-Org/MiniMax-H3`, about `2` GB each) | [S6] [S7] [S8] |
 | Pilot, newer fast files, `8` steps | from a picture `5` s: `60` s, `10` s: `119` s; from text `57` s; going on from a clip `87` to `92` s; two references `66` s in place of `112`, no ghosting. One or two seeds each. | [S6] [P] |
@@ -133,9 +156,10 @@ Audio: the same quiet room tone, a small sip. No music, no subtitles, no text.
 - [S2] https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/README.md, maker model card, read 2026-12-18
 - [S3] https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md and https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md, maker prompt guides, read 2026-12-18
 - [S4] https://github.com/Comfy-Org/workflow_templates/blob/e52633be89a8079ed74e1bfe9b5226accfa2e00f/templates/video_minimax_h3_t2v.json (and `video_minimax_h3_i2v.json`, `video_minimax_h3_r2v.json`, `video_minimax_h3_i2v_continuation.json`, `video_minimax_h3_multiframe_reference.json` in the same folder), MIT, read 2026-12-18
-- [S5] https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE, MiniMax H3 Community License Agreement (sections III, IV, V; the excluded territories are in the definitions), read 2026-12-18
+- [S5] https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE, MiniMax H3 Community License Agreement (sections III, IV, V; the excluded territories are in the definitions), read 2026-12-18; and the "MiniMax H3 License Request Form", https://platform.minimax.io/h3-license, for the excluded territories too (it asks for legal name, country, company, business e-mail, whether revenue is above 20 million US dollars, and confirmations; it names no price), read 2026-12-24
 - [S6] https://huggingface.co/lightx2v/Minimax-h3-Turbo/blob/ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e/README.md, turbo LoRAs, read 2026-12-18
 - [S7] https://huggingface.co/Pika-Labs/Pika-H3-Flex/blob/ca45d99f9b1d1859ffb9dc1cd6bfaaa994257f56/README.md, and the templates `video_pika_h3_flex_fl2va.json` and `video_pika_h3_flex_ref2va.json` in the folder of [S4], read 2026-12-18
 - [S8] https://github.com/Comfy-Org/workflow_templates/blob/e52633be89a8079ed74e1bfe9b5226accfa2e00f/templates/video_minimax_h3_fun_controlnet_union.json, with its notes, read 2026-12-18
-- [P] our own runs, 2026-12-18 and 2026-12-19: one 16 GB card, ComfyUI 0.49.0, int8 files, one seed each; not a source on the web and not a general result
-- Left out: control by depth and edges, the FastH3 and latent-upscaler routes, the labelled-section and `<d>` forms in ComfyUI (untested), the third-party notes of The_frizzy1 (the folder could not be read), the turbo repository's own prompt advice (it states none), and the maker's hosted prompt rewriter.
+- [S9] https://github.com/mickmumpitz/mickmumpitz-studio/blob/6868e4fae18ea4f1cd2e26aeb6ddf8d7cda92957/workflows/PROMPT_PRESETS_PHOTOREAL.md (and `skills/mumpitz-studio` at the same commit), Mickmumpitz Studio, MIT, Copyright (c) 2026 Mickmumpitz, read 2026-12-23; rules rewritten in our words, see `NOTICE.md` of this Skill
+- [P] our own runs, 2026-12-18, 2026-12-19 and 2026-12-24: one 16 GB card, ComfyUI 0.49.0, int8 files, one seed each; not a source on the web and not a general result
+- Left out: control by depth and edges, the FastH3 and latent-upscaler routes, the third-party notes of The_frizzy1 (the folder could not be read), the turbo repository's own prompt advice (it states none), and the maker's hosted prompt rewriter.

@@ -6,7 +6,10 @@
  *   node run-template.mjs run <workflow> --out <new folder or name prefix in the project> [--file [<node>=]<path>]...
  *        [--file <node>=none]... [--set <node>.<input>=<value>]... [--seed <n>] [--licence "<licence on the model page>"] [--project <dir>]
  *        [--wait <seconds>] [--minutes <n>] [--sample-text] [--dry-run] [--server <url>]
+ *   node run-template.mjs answer <workflow> --region no|yes|own-licence [--places <codes>] [--set <node>.<input>=<value>]... [--project <dir>]
  *
+ * A model whose licence leaves out regions (references/workflows/licence-regions.json) is not run until the user has said
+ * whether the work is made, used or shown there. "answer" writes that into media/project.json, only after the user's own words.
  * A name of our shelf ("enlarge-true-colour") is an official template with the settings that were tried here.
  * Beside a clip it puts a picture of six frames and says its size, its length and whether it has sound, for an agent without a player.
  * It keeps the nodes and settings of the workflow and changes only what you set. A model file that is not there is replaced by
@@ -19,6 +22,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadCatalog, localServer } from './workflow-catalog.mjs';
+import { graphStrings, licencesFor, loadRules, readTriage, recordAnswer, refusalText, stateOf } from './licence-regions.mjs';
 import { Refusal, controls, dropFile, fileInputs, fitFiles, prune, sampleText, setValue, toJob } from './workflow-job.mjs';
 
 const OURS = fileURLToPath(new URL('../references/workflows/', import.meta.url));
@@ -48,7 +52,7 @@ async function load(name, server) {
   if (tuned) return { ...(await load(tuned.base, server)), name, shelf: 'ours', base: tuned.base, set: tuned.set, without: tuned.without, licence: tuned.licence };
   const plain = name.replace(/\.json$/, '');
   const own = path.join(OURS, `${plain}.json`);
-  if (fs.existsSync(own) && !['jobs', 'standard'].includes(plain)) return { name: plain, shelf: 'ours', licence: loadCatalog().jobs.flatMap(job => job.ours ?? []).find(item => item.file === `${plain}.json`)?.licence, workflow: JSON.parse(fs.readFileSync(own, 'utf8')) };
+  if (fs.existsSync(own) && !['jobs', 'standard', 'licence-regions'].includes(plain)) return { name: plain, shelf: 'ours', licence: loadCatalog().jobs.flatMap(job => job.ours ?? []).find(item => item.file === `${plain}.json`)?.licence, workflow: JSON.parse(fs.readFileSync(own, 'utf8')) };
   const response = await call(server, `/templates/${encodeURIComponent(plain)}.json`);
   if (!response.ok) throw new Refusal(`no workflow "${plain}": not one of ours, and this ComfyUI does not carry it (it may be newer than the install)`);
   const catalog = loadCatalog();
@@ -149,7 +153,7 @@ export function wordsThatWorked(name, page = WORDS) {
 
 // -------------------------------------------------------------------------------------------------------------- the command
 
-const FLAGS = { all: true, 'dry-run': true, 'sample-text': true, out: false, file: false, set: false, seed: false, licence: false, project: false, wait: false, minutes: false, server: false };
+const FLAGS = { all: true, 'dry-run': true, 'sample-text': true, out: false, file: false, set: false, seed: false, licence: false, project: false, wait: false, minutes: false, server: false, region: false, places: false };
 export function parseRun(argv) {
   const opts = { file: [], set: [] }, words = [];
   for (let i = 0; i < argv.length; i++) {
@@ -160,7 +164,7 @@ export function parseRun(argv) {
     if (argv[i + 1] === undefined) throw new Refusal(`${argv[i]} needs a value`);
     if (Array.isArray(opts[key])) opts[key].push(argv[++i]); else opts[key] = argv[++i];
   }
-  if (words.length !== 2 || !['show', 'run', 'look'].includes(words[0])) throw new Refusal('usage: run-template.mjs show <workflow> [--all] | look <clip> | run <workflow> --out <name> [--file [<node>=]<path>] [--set <node>.<input>=<value>] [--seed <n>]');
+  if (words.length !== 2 || !['show', 'run', 'look', 'answer'].includes(words[0])) throw new Refusal('usage: run-template.mjs show <workflow> [--all] | look <clip> | answer <workflow> --region no|yes|own-licence | run <workflow> --out <name> [--file [<node>=]<path>] [--set <node>.<input>=<value>] [--seed <n>]');
   return { command: words[0], name: words[1], opts };
 }
 
@@ -175,6 +179,23 @@ async function fetchFile(server, item) {
   const response = await call(server, `/view?${new URLSearchParams({ filename: item.filename, subfolder: item.subfolder ?? '', type: item.type })}`);
   if (!response.ok) throw new ComfyError(`ComfyUI did not give back ${item.filename}`);
   return Buffer.from(await response.arrayBuffer());
+}
+
+/** Writes what the user answered about where the work is made, used or shown. */
+function answerCommand(name, opts, rules, licences, print) {
+  if (!licences.length) throw new Refusal(`${name} loads no model whose licence leaves out a region: there is nothing to record`);
+  const { region } = opts;
+  if (!['no', 'yes', 'own-licence'].includes(region)) throw new Refusal('--region needs no, yes or own-licence, as the user said it');
+  const project = path.resolve(opts.project ?? '.');
+  const triage = readTriage(project);
+  const licence = licences.find(item => stateOf(rules, item, triage).state !== 'run') ?? licences[0];
+  const places = opts.places?.split(',').map(code => code.trim().toLowerCase());
+  if (places && (region !== 'yes' || places.some(code => !licence.excludesRegions.includes(code) || !rules.regions[code]))) throw new Refusal(`--places goes with --region yes and takes: ${licence.excludesRegions.join(',')}`);
+  recordAnswer(project, { rules, licence, region, places, on: new Date().toISOString().slice(0, 10) });
+  const after = stateOf(rules, licence, readTriage(project));
+  print(`written to media/project.json for ${licence.name}: ${region}${places ? ` (${places.join(', ')})` : ''}`);
+  print(after.state === 'run' ? `${licence.model} can be used in this project: run it again.` : after.state === 'ask' ? 'One part of the question is still open: run it again.' : refusalText(rules, licence, after, `run-template.mjs answer ${name}`));
+  return 0;
 }
 
 /** A clip that the user gave: its facts, and six frames to open. */
@@ -218,9 +239,17 @@ async function act(argv, print) {
   const { swapped, missing } = fitFiles(job);
   const files = fileInputs(job);
   const texts = sampleText(job);
+  const rules = loadRules();
+  const licences = licencesFor(rules, graphStrings(job.graph));
+  if (command === 'answer') return answerCommand(name, opts, rules, licences, print);
+  const triage = licences.length ? readTriage(path.resolve(opts.project ?? '.')) : undefined;
   if (command === 'show') {
     print(`${source.name}: ${source.shelf}${source.base ? `, ${source.base} with ${source.set.join(', ')}` : ''}${source.entry ? `, entry ${source.entry}` : ''}`);
-    if (source.licence) print(`  licence: ${source.licence}`);
+    if (source.licence && !licences.some(item => item.name === source.licence)) print(`  licence: ${source.licence}`);
+    for (const licence of licences) {
+      print(`  licence: ${licence.name} (${licence.url})`);
+      print(`  ${licence.model}: the question where the work is ${licence.counts} ${stateOf(rules, licence, triage).state === 'ask' ? 'comes first: "run" prints it' : 'is answered'}`);
+    }
     for (const problem of job.problems) print(`  PROBLEM ${problem}`);
     if (paid.length) print(`  PAID SERVICE nodes, this script does not run them: ${paid.join(', ')}`);
     for (const item of missing) print(`  MISSING ${item.at} ${item.value}`);
@@ -232,6 +261,13 @@ async function act(argv, print) {
     if (!opts.all) print('  More settings, with the model files and formats: show ... --all');
     print(`  Then: run-template.mjs run ${source.name}${files.map(item => ` --file ${item.key}=<path>`).join('')}${texts.map(at => ` --set "${at}=<your words>"`).join('')} --seed 1 --out media/assets/<name>-a1${source.shelf === 'standard' ? ' --licence "<read on the model page>"' : ''}`);
     return 0;
+  }
+  // First of all, so that it is the first thing the agent hears: an answer that rules the model out, else the open question.
+  const stops = licences.map(licence => ({ licence, ...stateOf(rules, licence, triage) })).filter(item => item.state !== 'run').sort((a, b) => Number(b.state === 'refused') - Number(a.state === 'refused'));
+  if (stops.length) {
+    const sets = opts.set.filter(text => licencesFor(rules, [text.slice(text.indexOf('=') + 1)]).length).map(text => ` --set "${text}"`).join('');
+    const where = opts.project ? ` --project "${opts.project}"` : '';
+    throw new Refusal(refusalText(rules, stops[0].licence, stops[0], `run-template.mjs answer ${name}`, `${sets}${where}`));
   }
   if (job.problems.length) throw new Refusal(`this ComfyUI cannot run it as it is: ${job.problems.slice(0, 5).join('; ')}`);
   if (paid.length) throw new Refusal(`it calls a paid service (${paid.join(', ')}): that is option B, and the user runs it`);

@@ -329,6 +329,16 @@ describe('a film of several shots from a video model', () => {
 });
 
 describe('the orders', () => {
+  it('never prints the meaning of the piece as if it were speech or writing', async () => {
+    save(agreed());
+    const { out } = await run(['orders', '--for', 'all']);
+    expect(out).toContain('(the meaning, not words to speak or to write): Good tea needs no hurry.');
+    expect(out).not.toMatch(/It says:|must say/);
+    expect(out).toContain('the exact words: "Take your time." (spoken');
+    const empty = agreed(); empty.theme.says = '';
+    expect(problems(empty).join()).toMatch(/the meaning of the piece.*spoken or shown go into "words"/);
+  });
+
   it('ask for an ending: the music comes to rest and the last word leaves room', async () => {
     save(agreed());
     expect((await run(['orders', '--for', 'score'])).out).toContain('It ends, it is not cut: the last note has died away at 15 s.');
@@ -664,5 +674,161 @@ describe('effects made in code', () => {
   it('are ordered few and quiet', async () => {
     save(withEffects('a chime', 'code'));
     expect((await run(['orders', '--for', 'fx'])).out).toMatch(/Few and quiet, under the music/);
+  });
+});
+
+describe('the people and where they stand', () => {
+  const anna: Row = { id: 'p1', who: 'a woman of about 70, slim, oval face, light skin, blue eyes, short silver hair, round glasses', wears: 'a sage cardigan, a cream shirt, brown trousers, brown slippers', from: '' };
+  const ben: Row = { id: 'p2', who: 'a man of about 30, tall, a scar on the chin', wears: 'a blue shirt, black jeans, white trainers', from: '' };
+  const at = (who: string, side = '', more: Row = {}): Row => ({ who, side, does: '', holds: '', ...more });
+  /** The agreed film drawn in code, so that the advice about a start picture for a video model stays out of the way. */
+  const drawn = (): Sheet => { const sheet = agreed(); Object.assign(sheet.tools[0]!, { kind: 'code', tool: 'HyperFrames' }); return sheet; };
+  /** The same film with a cast, both in the kitchen on every screen. */
+  const staged = (): Sheet & { cast: Row[] } => {
+    const sheet = drawn() as Sheet & { cast: Row[] };
+    sheet.cast = [{ ...anna }, { ...ben }];
+    for (const screen of sheet.screens) Object.assign(screen, { place: 'her kitchen', stage: [at('p1', 'left'), at('p2', 'right')] });
+    return sheet;
+  };
+  const found = (sheet: Sheet): string => problems(sheet).join('\n');
+
+  it('is laid out by new, for films and for pictures', async () => {
+    for (const size of [['--seconds', '10'], ['--pictures', '2']]) {
+      fs.rmSync(path.join(project, 'media'), { recursive: true, force: true });
+      await run(['new', '--job', 'x', ...size, '--crafts', 'picture']);
+      const sheet = read() as Sheet & { cast: Row[] };
+      expect(sheet.cast).toEqual([]);
+      expect(sheet.screens[0]).toMatchObject({ place: '', stage: [] });
+    }
+  });
+
+  it('passes a sheet with everybody described and placed', () => {
+    expect(crew.checkSheet(staged())).toEqual([]);
+  });
+
+  it('refuses a person without "who" or "wears", and two with one id', () => {
+    const sheet = staged();
+    sheet.cast[0]!.wears = ' ';
+    sheet.cast[1]!.who = '';
+    expect(found(sheet)).toContain('cast p1: empty: wears');
+    expect(found(sheet)).toContain('cast p2: empty: who');
+    const twice = staged(); twice.cast[1]!.id = 'p1';
+    expect(found(twice)).toContain('cast: each one needs its own id');
+  });
+
+  it('refuses a stage row for nobody, an unknown side and a person who stands twice', () => {
+    const sheet = staged();
+    sheet.screens[0]!.stage = [at('p9', 'left')];
+    sheet.screens[1]!.stage = [at('p1', 'middle')];
+    sheet.screens[2]!.stage = [at('p1', 'left'), at('p1', 'right')];
+    expect(found(sheet)).toContain('screen s1: "p9" in "stage" is nobody from the "cast"');
+    expect(found(sheet)).toContain('screen s2: "side" of p1 is left, centre or right');
+    expect(found(sheet)).toContain('screen s3: p1 is in "stage" twice');
+  });
+
+  it('wants a side of their own for each of two or three people, and no side for one alone', () => {
+    const none = staged(); none.screens[0]!.stage = [at('p1', 'left'), at('p2')];
+    expect(found(none)).toContain('screen s1: two or more people: give each one a "side"');
+    const same = staged(); same.screens[0]!.stage = [at('p1', 'left'), at('p2', 'left')];
+    expect(found(same)).toContain('screen s1: p1 and p2 are both on the left: each one needs its own side');
+    const alone = staged(); for (const screen of alone.screens) screen.stage = [at('p1')];
+    expect(found(alone)).toBe('');
+  });
+
+  it('lets sides repeat only when there are more people than sides', () => {
+    const sheet = staged();
+    sheet.cast.push({ ...ben, id: 'p3' }, { ...ben, id: 'p4' });
+    sheet.screens[0]!.stage = [at('p1', 'left'), at('p2', 'left'), at('p3', 'centre'), at('p4', 'right')];
+    for (const screen of sheet.screens.slice(1)) screen.stage = [];
+    sheet.screens[1]!.see = 'The pot.'; sheet.screens[2]!.see = 'The cup.';
+    expect(found(sheet)).toBe('');
+  });
+
+  it('refuses two people who swap sides in the same place without a reason', () => {
+    const sheet = staged();
+    sheet.screens[1]!.stage = [at('p1', 'right'), at('p2', 'left')];
+    sheet.screens[2]!.stage = [at('p1', 'right'), at('p2', 'left')];
+    expect(found(sheet)).toBe('screen s2: p1 and p2 swapped sides since screen s1: the camera jumped to the other side of them. Keep the sides, or say in "crosses" why they changed');
+    sheet.screens[1]!.crosses = 'she walks round the table';
+    expect(found(sheet)).toBe('');
+  });
+
+  it('lets sides change with another place, without a place, and when nobody passes the other', () => {
+    const moved = staged();
+    moved.screens[1]!.stage = moved.screens[2]!.stage = [at('p1', 'right'), at('p2', 'left')];
+    moved.screens[1]!.place = moved.screens[2]!.place = 'the garden';
+    expect(found(moved)).toBe('');
+    for (const screen of moved.screens) screen.place = '';
+    expect(found(moved)).toBe('');
+    const closer = staged(); closer.screens[1]!.stage = [at('p1', 'left'), at('p2', 'centre')];
+    expect(found(closer)).toBe('');
+  });
+
+  it.each(['She pours.', 'HE waits.', 'A woman sits.', "The woman's cup.", 'Two men talk.', 'A girl and a boy.', 'A child laughs.', 'People walk by.', 'A couple dances.', 'One person, seen from behind.'])('wants a stage for a screen that names a person: %s', words => {
+    const sheet = staged();
+    for (const key of ['see', 'moves']) {
+      sheet.screens[0]!.see = 'The pot.'; sheet.screens[0]!.moves = 'Steam rises.';
+      sheet.screens[0]![key] = words; sheet.screens[0]!.stage = [];
+      expect(found(sheet), key).toMatch(/^screen s1: "see" or "moves" names a person \(".+"\), and "stage" is empty/);
+    }
+  });
+
+  it('sees nothing of this in a film or a picture without people', async () => {
+    await run(['new', '--job', 'a can', '--seconds', '5', '--crafts', 'video']);
+    const sheet = read();
+    sheet.theme = { says: 'Cold.', feeling: 'fresh', words: [] };
+    Object.assign(sheet.screens[0]!, { see: 'The can turns. Water runs down its side.', moves: 'The hand pours. A manual pump, a human scale, a snowman, a man-made shelf, the theatre, seen in person.', hear: 'ice' });
+    Object.assign(sheet.orders[0]!, { action: 'turn', keep: 'the can' });
+    Object.assign(sheet.tools[0]!, { kind: 'code', tool: 'HyperFrames', agreed: 'motion designer' });
+    expect(crew.checkSheet(sheet)).toEqual([]);
+    save(sheet);
+    const { out } = await run(['orders', '--for', 'video']);
+    expect(out).not.toMatch(/word for word|Place:|cast|stage/);
+    const old = drawn(); old.screens[0]!.see = old.screens[1]!.see = 'The can turns.';
+    expect(crew.checkSheet(old)).toEqual([]);
+  });
+
+  it('only notes a person in an older film without a cast, and an unused cast row', () => {
+    const old = drawn();
+    expect(problems(old)).toEqual([]);
+    expect(notes(old)).toEqual([expect.stringMatching(/^cast: a person is in the words and the sheet has no "cast".*"wears".*"stage"/)]);
+    const sheet = staged();
+    sheet.cast.push({ ...ben, id: 'p3' });
+    expect(problems(sheet)).toEqual([]);
+    expect(notes(sheet)).toEqual(['cast p3: no screen has this person in its "stage"']);
+  });
+
+  it('names a list that is no list, and a field that nobody reads', () => {
+    const sheet = staged();
+    (sheet as unknown as Row).cast = 'Anna';
+    sheet.screens[0]!.stage = 'p1';
+    expect(found(sheet)).toContain('cast: the cast is a list: [ ... ]');
+    expect(found(sheet)).toContain('screen s1: "stage" is a list');
+    const odd = staged(); odd.cast[0]!.shoes = 'brown'; odd.screens[0]!.stage = [at('p1', 'left', { looks: 'up' }), at('p2', 'right')];
+    expect(notes(odd).join('\n')).toMatch(/cast p1: "shoes" is a field that nobody reads/);
+    expect(notes(odd).join('\n')).toMatch(/screen s1: "looks" is a field that nobody reads/);
+  });
+
+  it('takes the picture of a person as it takes an input of an order', async () => {
+    const sheet = staged(); sheet.cast[0]!.from = 'assets/anna.png'; sheet.cast[1]!.from = 'score'; save(sheet);
+    expect((await run(['check'])).out).toContain('cast p1: it uses assets/anna.png, and there is no such file');
+    fs.mkdirSync(path.join(project, 'assets'));
+    fs.writeFileSync(path.join(project, 'assets', 'anna.png'), 'x');
+    expect((await run(['check'])).code).toBe(0);
+    sheet.cast[0]!.from = 'portrait';
+    expect(found(sheet)).toContain('cast p1: it waits for portrait, and there is no such order');
+  });
+
+  it('puts the full words of each person into the picture and video orders', async () => {
+    const sheet = staged();
+    sheet.cast[0]!.from = 'assets/anna.png';
+    sheet.screens[0]!.stage = [at('p1', 'left', { does: 'pours', holds: 'the pot' }), at('p2', 'right')];
+    save(sheet);
+    const { out } = await run(['orders', '--for', 'video']);
+    expect(out).toContain('  Place: her kitchen');
+    expect(out).toContain(`  p1, say this in every shot, word for word: ${anna.who}. Wears: ${anna.wears}. Picture: assets/anna.png. Side: left. Does: pours. Holds: the pot.`);
+    expect(out).toContain(`  p2, say this in every shot, word for word: ${ben.who}. Wears: ${ben.wears}. Side: right.`);
+    expect(out.split(String(anna.wears))).toHaveLength(4);
+    expect((await run(['orders', '--for', 'score'])).out).not.toContain('word for word');
   });
 });

@@ -73,13 +73,13 @@ A second base file would mean the same role kept in two places. Renaming it to `
 - Build the lookup that compares our commit with the newest one, tells the user, and offers both ways.
 - Live check on Claude: one pack where our version is old, one that is not in our library.
 
-This part is its own pull request. Then the film method:
+This part is its own pull request (merged on 2026-12-24). Then the film method. **Result, 2026-12-24:** the pilot and a blind test did not support the workflows for a character sheet, so step 4 is built without them ([ADR 0118](../docs/adr/0118-film-method-from-mumpitz-studio.md)). The question about regions came in on the same day ([ADR 0120](../docs/adr/0120-ask-where-the-work-is-made-used-or-shown.md)). The plan was:
 
 1. **Inspect** at a fixed commit: read the workflows, the agent's rules and its check scripts. For each part write down: take, rebuild or leave, with the reason. Read every script before any of it runs. Do not download the example cast.
 2. **Compare with ours** what both have: enlarging a clip, a person with their own voice, a long take. Same input, same size, one run each.
 3. **Pilot, with models that are already on the computer.** One invented person: portrait pair, character sheet, then three shots in different places. The same three shots with our present route. The maintainer compares the faces. A missing file is asked for first, with its size and licence.
 4. **Then build:** the cast and staging fields of the crew sheet with their check, the first three workflows on our shelf, the writing rules, the clip checks, the notices, tests.
-5. **Correct our own text:** the workflow index says that the H3 licence leaves out some countries. Read the licence and the application page, and add the free application if it holds.
+5. **Correct our own text:** the workflow index says that the H3 licence leaves out some countries. Read the licence and the page with the request form, and name the form. A request is not a granted licence, and the user fills it in.
 6. **Live check:** a 30-second story with two people and one spoken line, from the user's request to the finished film, and a short product clip without people, where the cast step must **not** appear.
 
 **Done when** the same person is recognised in every shot by the maintainer, the checks caught at least one planted broken take, and nothing of Hermes or the example cast is in our repository.

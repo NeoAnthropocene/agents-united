@@ -22,7 +22,7 @@ node <creative-tech-triage>/scripts/run-template.mjs run turn-the-object --file 
 | Qwen-Image 2.1 | No: research and evaluation only |
 | MOSS-Image, SeedVR2, FILM | Yes (Apache 2.0) |
 | Kandinsky ImageSR 2.0 | Yes (MIT) |
-| MiniMax H3 | Yes below US$20 million revenue a year, with "MiniMax H3" shown on the product. Not licensed in the EU, the UK, South Korea and the USA, not even for a private clip: take LTX 2.5 there |
+| MiniMax H3 | Yes below US$20 million revenue a year, with "MiniMax H3" shown on the product. Not licensed in the EU, the UK, South Korea and the USA, not even for a private clip: take LTX 2.5 there. A user there can request a licence with the "MiniMax H3 License Request Form" (https://platform.minimax.io/h3-license); a request is not a granted licence, so the exclusion stands until MiniMax has said yes in writing, and the user fills the form in, never an agent. |
 | LTX 2.5 | Yes below US$10 million revenue a year |
 
 ## Pictures
