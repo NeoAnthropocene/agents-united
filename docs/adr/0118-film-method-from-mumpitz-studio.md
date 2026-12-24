@@ -89,7 +89,7 @@ The sheet of a 5-second product clip asked nothing about people, and its orders 
 
 ## Not done
 
-- The turnaround, the place in 360 degrees and the camera look were not rebuilt.
+- The turnaround, the place in 360 degrees and the camera look were not rebuilt. A simpler form of the place, one picture of it empty, came later: [ADR 0121](0121-places-and-things-that-return-have-one-picture.md).
 - A check of the spoken words is not built. The recogniser of Windows found the line in five of six clips of the pilot and was unsure on one.
 - Real people were not tested. The user's word that they agreed is needed, as before.
 
