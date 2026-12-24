@@ -82,6 +82,48 @@ describe('the guide', () => {
   });
 });
 
+// The maintainer's verdict of 2026-12-24 on one film with one piece of music: the version fitted to the film is usable for coded music.
+describe('music for a finished film', () => {
+  const section = () => read(GUIDE).split('\n## Music for a finished film\n')[1]?.split('\n## ')[0] ?? '';
+
+  it('takes the cue points from the source of the film, and says what to do without it', () => {
+    expect(section()).toMatch(/from the source of the film, not from the picture/);
+    expect(section()).toMatch(/motion designer gives the cue list with the film/);
+    expect(section()).toMatch(/Without the source/);
+    expect(section()).toMatch(/less exact/);
+  });
+
+  it('marks each cue, keeps one high point, and ends on the end card at the exact length', () => {
+    for (const mark of ['`hard`', '`change`', '`optional`']) expect(section(), mark).toContain(mark);
+    expect(section()).toMatch(/One high point/);
+    expect(section()).toMatch(/exact length of the film/);
+    expect(section()).toMatch(/last chord starts with the end card and has faded before the film ends/);
+  });
+
+  it('measures the finished sound with the shipped script, one frame for hard accents, and does not call it listening', () => {
+    expect(section()).toContain('scripts/measure-accents.mjs');
+    expect(fs.existsSync('registry/skills/audio-generation/scripts/measure-accents.mjs')).toBe(true);
+    expect(section()).toMatch(/one film frame/);
+    expect(section()).toMatch(/not whether (it|the music) sounds good/);
+  });
+
+  it('says how little stands behind it', () => {
+    expect(section()).toMatch(/one film and one piece of music/);
+  });
+
+  it.each([`${CLAUDE}/agency-sound-designer.md`, 'registry/agents/subagent-sound-designer.md', 'registry/skills/sound-design-direction/references/routes.md'])('%s leads to the section', page => {
+    expect(read(page)).toContain('"Music for a finished film"');
+  });
+
+  it('both forms of a role say it in the same words', () => {
+    const line = (file: string, start: string) => read(file).split('\n').find(text => text.includes(start));
+    const sound = '"Music for a finished film"';
+    expect(line(`${CLAUDE}/agency-sound-designer.md`, sound)).toBe(line('registry/agents/subagent-sound-designer.md', sound));
+    const cue = 'the Motion event sidecar for picture-bound sound and for music written to the film (its cue list)';
+    for (const role of [`${CLAUDE}/agency-motion-designer.md`, 'registry/agents/subagent-motion-designer.md']) expect(read(role), role).toContain(cue);
+  });
+});
+
 describe('the ways to the guide', () => {
   it('the Skill and its pages name it, and the bundled bed is a scratch track', () => {
     const skill = read('registry/skills/audio-generation/SKILL.md');

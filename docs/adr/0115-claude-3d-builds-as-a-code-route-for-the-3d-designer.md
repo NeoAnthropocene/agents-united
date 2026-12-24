@@ -1,8 +1,8 @@
 # ADR 0115: Claude 3D Builds as a code route for the 3D designer
 
-- **Status**: Proposed, 2026-12-23. Nothing is built. Work package 1 of [Plan 059](../../plans/059-creative-follow-ups.md).
+- **Status**: Proposed, 2026-12-23. Built and checked live on 2026-12-24; accepted when the maintainer merges it. Work package 1 of [Plan 059](../../plans/059-creative-follow-ups.md).
 - **Asked for by**: the maintainer, 2026-12-23.
-- **Would amend**: [ADR 0077](0077-roles-that-make-documents-publish-pages-with-a-go-ahead.md), which gives the roles that make 3D media no `Artifact` tool, and [ADR 0078](0078-the-roles-hold-the-other-page-types-by-role-fit.md), whose list of page types is older than this one.
+- **Amends**: [ADR 0077](0077-roles-that-make-documents-publish-pages-with-a-go-ahead.md), which gives the roles that make 3D media no `Artifact` tool, and [ADR 0078](0078-the-roles-hold-the-other-page-types-by-role-fit.md), whose list of page types is older than this one.
 
 ## Context
 
@@ -26,21 +26,55 @@ Read on 2026-12-23 in the [help article](https://support.claude.com/en/articles/
 
 The consumer terms (effective 2025-10-08) assign Anthropic's rights in the output to the user, and no model licence of a third party is involved, unlike most of our local 3D models. The terms give the output "as is", so the user still checks that a design copies nobody and is safe for its purpose.
 
-## Proposed decision
+## Decision
 
 1. **Where it stands.** One new entry in option D (native coding) of the 3D stack, for a new need, `3d-buildable`: an object that somebody will print, cut or build. Three.js stays the route for scenes, web viewers and film.
 2. **Claude only.** The option appears only when the session runs on Claude and the type is in the account's list. Every other host gets the present options.
 3. **The user chooses, and the page is private.** The go-ahead rule of ADR 0077 applies: one yes for each new page, none for an update of it. The role never shares a page.
-4. **Who holds the tool.** `agency-3d-designer` gets `Artifact`, and so does each lead that starts it, because a worker only gets what its lead has.
+4. **Who holds the tool.** `agency-3d-designer` gets `Artifact`, and so does each lead that starts it, because a worker only gets what its lead has. Found: only `orchestrator-digital-agency` starts it, and that lead already holds the tools, because its native file has no `tools:` line. Nothing had to change there.
 5. **The licence line** says: "Commercial use: yes. No third-party model licence; the terms of your Claude plan apply."
-6. **Into film and web work** only if the pilot shows that an exported file can be turned into a GLB with its colours.
+6. **Into film and web work** only if the pilot shows that an exported file can be turned into a GLB with its colours. The pilot showed it (below), but it needs a converter that we do not ship. Until the maintainer decides on that, the route promises no GLB.
+7. **The facts stand in the go-ahead question.** The question for a new page also says that the type is a beta, that it counts toward the plan's limits, that the design leaves the project, that it makes no GLB, that strength figures are estimates, and the licence line. The first live check showed why: the team can choose the route without the option card.
 
-## Open until the pilot
+## What was found, 2026-12-24
 
-- Whether a subagent can create and fill a page of this type, and whether our guard lets its build command run.
-- How much of the plan's limit one simple object uses.
-- Whether a 3MF file keeps its colours on the way to a GLB.
+Claude Code 2.1.358 on Windows, permission mode `auto`, a Max plan. An AI worker sat every session through a terminal bridge; no human typed. The lead ran on Opus 5.6, the role on Sonnet 5.6. Each point was seen once.
+
+### The probe (object: a phone stand in two colours)
+
+| Question | Found |
+|---|---|
+| Can a subagent create, fill and update such a page? | Yes. The lead made no artifact call |
+| Does the role need `Artifact` in its `tools:` line? | Yes. Without it the role found no artifact tool |
+| Under which names do the tools appear? | `mcp__claude-artifacts__*` in these sessions, none named `Artifact`. Why is not established, so the texts say "your artifact tools" |
+| Does our guard let the build command run? | Yes. Seven forms were allowed offline and the build passed live. In the same session the guard refused a write to `.env`. No shell command was refused live |
+| How much of the plan's limit? | The 5-hour limit went from 11% to 15% during the first run. Other sessions used the same limit, so this is an upper bound |
+
+### On the way to a GLB
+
+| Export | Pose | Colours |
+|---|---|---|
+| 3MF | Parts side by side, for printing | Kept exactly |
+| STL | Side by side, or assembled with the plain `--stl` of the build command | None |
+| `--built` of the build command | Assembled | Kept exactly, on a coarser mesh |
+
+Sizes stayed exact. A small converter without dependencies made the GLB; it passed `inspect-glb.mjs` with no errors and was viewed in our Three.js viewer. For a picture or a film `--built` is the way, not 3MF.
+
+### The live checks of the built route
+
+Neither prompt named the route.
+
+| Check | Result |
+|---|---|
+| A price-card stand for the owner's own 3D printer | 3D Builds was chosen. The user was asked before the page existed. The 3D designer made one page, and a later change went to the same page with no new question about publishing. The page is private |
+| A product shot for a website | 3D Builds was not offered or mentioned, and no page was made. The role made the picture with Three.js |
+| The option card | **Not shown.** In both checks the team chose the route without running the triage script, so in the first the user did not see the beta note, the estimates note or the licence line. Decision 7 answers this |
+| Repeats of the first check after decision 7 | The facts reached the user word for word in three of three runs. In the first, "Publish Artifact" stood first and lost its description, so the 3D Builds line now repeats the order of ADR 0077; the two runs after that kept it. All three were answered "Keep it in the project", and none made a page |
+
+### Not checked
+
+A slicer or a real print, STEP export, macOS and Linux, a permission mode other than `auto`, an account without the type, and the guard when the role runs as a teammate instead of a plain subagent (in both live checks it ran as a teammate).
 
 ## Consequences
 
-The agency gets a route to things a client can hold, such as a display stand, packaging or a give-away, without a model download. The price is a tool that only one host has, in a beta that can change. If the pilot fails on the first open point, the lead makes the page itself and the role writes the specification.
+The agency gets a route to things a client can hold, such as a display stand, packaging or a give-away, without a model download. The price is a tool that only one host has, in a beta that can change. The fallback, in which the lead makes the page and the role writes the specification, was not needed.

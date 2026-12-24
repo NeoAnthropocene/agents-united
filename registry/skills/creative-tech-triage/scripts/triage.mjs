@@ -39,6 +39,7 @@ export const NEED_NAMES = {
   '3d-scene': '3D scenes from a written brief', '3d-from-image': '3D models from a reference image', '3d-realistic': 'realistic 3D models from a photo',
   '3d-from-views': 'a 3D mesh from two pictures of one object, the front and the back',
   '3d-texture': 'textures for an existing 3D mesh from pictures of it',
+  '3d-buildable': 'an object somebody will print, cut or build',
   '3d-refine': 'more surface detail on an existing 3D mesh',
   'text-to-video': 'video from a text prompt', 'image-to-video': 'video from a still image',
   'video-with-audio': 'video with synced sound',
@@ -51,6 +52,8 @@ const UNTESTED_A_TAKES_FALLBACK_MARK = true;
 const EDITABLE_NEED_ERROR = '--editable is for music: ask for the music or music-vocals need with it';
 const REALISM_3D_ERROR = '--realism is not used for 3D: ask for the 3d-realistic need instead';
 const GOOD_VERDICTS = ['fits', 'fits-offload'];
+/** ADR 0115: said when a gated entry is the only option left, so that its card text still reaches the user. */
+const ONLY_GATED_NOTE = 'There is no route question, because option D is the only option: put its text, word for word, into the go-ahead question for the 3D Builds page.';
 /** What option B sends out, per modality, with its verb. */
 const SENT_WORDS = {
   sound: 'your text or audio is',
@@ -441,8 +444,14 @@ function minutesRange(entry, count) {
   return Number.isFinite(lo) && Number.isFinite(hi) ? [lo * count, hi * count] : null;
 }
 
-function cardD({ stack, needs }) {
-  const entries = stack.entries.filter(e => e.option === 'D');
+function cardD({ stack, needs: asked }) {
+  const all = stack.entries.filter(e => e.option === 'D');
+  // ADR 0115: a gated entry (already filtered to what this session offers) speaks only for the needs it covers; the bundled
+  // helpers answer for the rest, so a request without such a need reads as it did before.
+  const gated = all.filter(e => e.gate && e.tasks.some(t => asked.includes(t)));
+  const gatedNeeds = asked.filter(n => gated.some(e => e.tasks.includes(n)));
+  const needs = asked.filter(n => !gatedNeeds.includes(n));
+  const entries = all.filter(e => !e.gate);
   const first = entries[0];
   const tasks = unique(entries.flatMap(e => e.tasks ?? []));
   const covered = needs.filter(n => tasks.includes(n));
@@ -451,17 +460,23 @@ function cardD({ stack, needs }) {
   const helpers = unique(entries.flatMap(e => e.helpers ?? []));
   const time = range ? ` about ${range[0] === range[1] ? range[0] : `${range[0]} to ${range[1]}`} minutes in all (a rough estimate)` : ' a few minutes per asset (a rough estimate)';
   const quality = (first?.qualityNote ?? 'basic, good for placeholders and simple beds').replace(/\.$/, '');
-  const description = covered.length === 0
+  const missing = uncovered.length ? `; ${needList(uncovered)} ${plural(uncovered) ? 'are' : 'is'} not covered` : '';
+  const coded = covered.length === 0
     ? `The bundled helpers do not cover ${needList(needs)}; they use your subscription quota with no extra charge, and everything stays on this computer. Quality: ${quality}.`
-    : `The bundled helpers${uncovered.length ? ` (covering ${needList(covered)}; ${needList(uncovered)} ${plural(uncovered) ? 'are' : 'is'} not covered)` : ''} take${time}; they use your subscription quota with no extra charge, `
+    : `The bundled helpers${uncovered.length || gated.length ? ` (covering ${needList(covered)}${missing})` : ''} take${time}; they use your subscription quota with no extra charge, `
       + `and everything stays on this computer. Quality: ${quality}.`;
+  const onlyGated = gated.length > 0 && needs.length === 0;
+  const description = !gated.length ? coded
+    : onlyGated ? gated.map(e => e.cardText).join(' ')
+      : [coded, ...gated.map(e => `For ${needList(e.tasks.filter(t => asked.includes(t)))}: ${e.label}. ${e.cardText}`)].join(' ');
   return {
     card: {
-      letter: 'D', label: 'Native coding', available: true, recommended: false, needsStep: null,
+      letter: 'D', label: onlyGated ? gated[0].label : 'Native coding', available: true, recommended: false, needsStep: null,
       description,
-      picks: [], helpers, setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] }, verified: null, notes: [],
+      picks: [], helpers: onlyGated ? [] : helpers, setup: { downloadBytes: 0, minutes: 0, largeDownload: false, machineWide: [] }, verified: null, notes: [],
     },
-    tasks,
+    tasks: [...tasks, ...gated.flatMap(e => e.tasks)],
+    gated: gated.length > 0,
   };
 }
 
@@ -521,7 +536,12 @@ export function resolveComfySameModel({ stack, machine, needs, language = null, 
   };
 }
 
-function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr, regionUs, realism, editable, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches }) {
+function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr, regionUs, realism, editable, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches, host, pageTypes }) {
+  // ADR 0115: a gated entry is offered only when the caller names its host and the account lists its page type.
+  const offered = e => !e.gate || (host === e.gate.host && pageTypes.includes(e.gate.pageType));
+  const closed = stack.entries.filter(e => !offered(e) && e.tasks.some(t => needs.includes(t)));
+  stack = { ...stack, entries: stack.entries.filter(offered) };
+  const noRoute = needs.filter(n => closed.some(e => e.tasks.includes(n)) && !stack.entries.some(e => e.tasks.includes(n)));
   const baseMachine = { ...deriveMachine(sheet), comfyuiPatches };
   const fullEntriesById = new Map(stack.entries.map(e => [e.id, e]));
   const fitCheck = m => entry => {
@@ -710,6 +730,11 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
   else recommended = 'D';
   if (recommended === 'D' && !dCounts && b && needs.every(n => b.services.some(s => s.covers.includes(n)))) recommended = 'B';
   for (const o of options) o.recommended = o.letter === recommended;
+  // ADR 0115: nothing here makes what was asked, so no route is offered or marked and one line says why.
+  const noRouteLines = unique(closed.filter(e => e.tasks.some(t => noRoute.includes(t))).map(e => e.unavailableText));
+  notes.push(...noRouteLines);
+  const nothing = needs.every(n => noRoute.includes(n));
+  if (nothing) Object.assign(d.card, { available: false, recommended: false, description: noRouteLines.join(' '), helpers: [] });
 
   const selectable = options.filter(o => o.available || o.needsStep);
   const asked = options.filter(o => o.letter === 'A' || o.available || o.needsStep);
@@ -717,7 +742,7 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
     question: `How should the ${QUESTION_NOUN[stack.modality] ?? stack.modality} for this project be made?`,
     options: asked.map(o => ({ label: `${o.letter}. ${o.label}${o.recommended ? ' (Recommended)' : ''}`, description: o.description })),
   };
-  if (!askUser) notes.push('only the bundled tools remain, so there is nothing to ask');
+  if (!askUser && !nothing) notes.push(d.gated ? ONLY_GATED_NOTE : 'only the bundled tools remain, so there is nothing to ask');
 
   const first = picked.picks[0];
   return {
@@ -736,14 +761,14 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
 /**
  * Pure builder for the four options A to D and the `ask-user` choice list (and `askRoute` when option A has more than one way).
  */
-export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', realism, editable, connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null, comfyuiPatches = [] }) {
+export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', realism, editable, connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null, comfyuiPatches = [], host = null, pageTypes = [] }) {
   if (![undefined, 'unknown', 'yes', 'no'].includes(regionUs)) throw new Error(`regionUs must be unknown, yes or no, not ${JSON.stringify(regionUs)}`);
   if (![undefined, 'yes', 'no'].includes(regionEuUkKr)) throw new Error(`regionEuUkKr must be yes or no, not ${JSON.stringify(regionEuUkKr)}`);
   if (realism !== undefined && stack.modality === '3d') throw new Error(REALISM_3D_ERROR);
   if (![undefined, 'yes', 'no'].includes(realism)) throw new Error(`realism must be yes or no, not ${JSON.stringify(realism)}`);
   if (![undefined, 'yes', 'no'].includes(editable)) throw new Error(`editable must be yes or no, not ${JSON.stringify(editable)}`);
   if (editable !== undefined && !needs.some(n => MUSIC_NEEDS.includes(n))) throw new Error(EDITABLE_NEED_ERROR);
-  const args = { sheet, needs, language, use, regionEuUkKr, regionUs, realism, editable, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches };
+  const args = { sheet, needs, language, use, regionEuUkKr, regionUs, realism, editable, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches, host, pageTypes };
   const rStatic = buildOptionsForStack({ ...args, stack });
   const family = sheet?.os?.family;
   if (!OS_FAMILIES.includes(family)) return rStatic;
@@ -1085,7 +1110,9 @@ export function renderStackPage(stack) {
   section('Option C: external Skills', 'C', e => [Array.isArray(e.catalog?.entries)
     ? `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entries ${list(e.catalog.entries.map(id => `\`${id}\``))} in external-skill-catalog entries/${e.catalog.domain}.json, which holds their licence lines and cautions.`
     : `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; catalog entry \`${e.catalog?.entry}\` in external-skill-catalog entries/${e.catalog?.domain}.json, which holds its licence line and caution.`, '']);
-  section('Option D: bundled helpers', 'D', e => [`- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; helpers ${list(e.helpers ?? [])}.`, '']);
+  section('Option D: bundled helpers', 'D', e => [e.gate
+    ? `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; offered only on ${e.gate.host} with the page type ${e.gate.pageType}. ${e.cardText}`
+    : `- **${e.label}** (\`${e.id}\`): ${list(e.tasks)}; helpers ${list(e.helpers ?? [])}.`, '']);
   if (stack.helpers?.length) {
     const [background, upscale] = renderHelperPicks(stack.helpers);
     const hasComfyCandidates = stack.helpers.some(h => h.lane === 'comfyui' && h.status === 'candidate');
@@ -1172,6 +1199,7 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--editable yes|no] [--connected elevenlabs,...]
                           [--addendum <file>] [--catalog <dir>] [--project <dir>] [--json] [--out <file>]
                           [--comfyui-patch <pull request number>[,...]] (a ComfyUI development build that includes it)
+                          [--host claude --page-types "3D Builds"] (only after the account's type list showed it; default: not available)
                           [--balance <entryId>=<amount> <unit>] (repeatable, stdout only)
   node triage.mjs balance --entry <entryId> [--stack <json>]
   node triage.mjs page <stack.json> [--check]
@@ -1218,7 +1246,7 @@ export async function runCli(argv, deps) {
   const parsed = parseArgv(rest, {
     sheet: 'value', stack: 'value', need: 'value', language: 'value', use: 'value', 'region-eu-uk-kr': 'value', 'region-us': 'value',
     realism: 'value', editable: 'value', connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', project: 'value', json: 'bool', out: 'value',
-    'comfyui-patch': 'value',
+    'comfyui-patch': 'value', host: 'value', 'page-types': 'value',
   });
   if (parsed.error) return usage(parsed.error);
   const { opts } = parsed;
@@ -1282,6 +1310,7 @@ export async function runCli(argv, deps) {
   const result = buildOptions({
     sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs, realism, editable,
     connected, balances, today: deps.now?.(), overlaid, recordedEncoderBytes: recorded.bytes, comfyuiPatches: comfyuiPatches.patches,
+    host: opts.host ?? null, pageTypes: splitList(opts['page-types']),
     catalog: loadCatalog(deps, opts.catalog !== undefined ? path.resolve(cwd, opts.catalog) : DEFAULT_CATALOG, stack.stack.modality),
   });
   const text = opts.json ? `${JSON.stringify(result, null, 2)}\n` : renderOptions(result);

@@ -23,6 +23,21 @@ Is the library not in the project? Option C of `creative-tech-triage` offers it.
 
 Words such as "soft", "small" or "warm" describe the character. They are no reason for a narrow volume range.
 
+## Music for a finished film
+
+Use these steps when the picture is done and the music has to meet it. Read "Scoring to picture" in the library's `film-score.md` too.
+
+1. **Get the cue points from the source of the film, not from the picture.** The motion designer gives the cue list with the film: what happens and its frame, read from the animation code, in the Motion event sidecar. Look at the film as well, so that you know what each event looks like. Without the source, step through the frames around each event, or run a scene-cut filter, and note the first frame where it shows. Say that these times are less exact.
+2. **Mark each cue.** `hard`: a clear accent, for something that lands or opens. `change`: the music changes there, for a new scene. `optional`: a light touch or nothing. Keep the hard ones few; music that hits everything sounds like a list of hits.
+3. **One high point**, at the strongest moment of the film.
+4. **Write to the exact length of the film.** Choose tempo and metre so that the hard cues fall on beats. A bar may be shorter or longer. Never cut a longer piece to fit.
+5. **The last chord starts with the end card and has faded before the film ends**, with no long silence after it.
+6. **Measure the finished sound, not the score.** Write the list as `{"fps":30,"cues":[{"id":"door","frame":56,"mark":"hard"}]}` and run `node <this Skill>/scripts/measure-accents.mjs <music.wav> <cues.json>`. A hard accent may be at most one film frame away. `offsetMs` is the strongest start near the cue, `nearestMs` the nearest one; when they differ, a stronger note beside the cue may take the attention. Measure again in the finished video, decoded to WAV.
+
+The script shows timing, not whether the music sounds good or whether a listener notices an accent. Send the film with the music and ask.
+
+What stands behind this: one film and one piece of music, on 2026-12-24. The maintainer preferred the version fitted this way to the same piece cut to length, and called it "usable for coded music".
+
 ## Sound banks
 
 Choose the banks from the cast, not the cast from the banks that happen to be there. Take the lightest set that fits:
