@@ -86,6 +86,11 @@ const shownBy = (sheet, id) => [
 /** The picture of a place stays where its camera stood, so a close shot or another angle takes a view of its own. */
 const viewOf = (place, screen) => rows(place.views).find(view => bareName(view.id) === bareName(screen.view));
 const isClose = screen => /\bclose[- ]?(up|shot|crop)\b/i.test(`${text(screen.see)} ${text(screen.camera)}`);
+/** The pictures of the places, the things and the people on these screens, one entry for each time a screen shows one; '' where a row has none. */
+const picturesOn = (sheet, screens) => screens.flatMap(screen => {
+  const on = (kind, key) => rows(sheet[key]).filter(row => screensWith(kind, row.id, [screen]).length);
+  return [...on('place', 'places').map(place => viewOf(place, screen) ?? place), ...on('thing', 'things'), ...rows(sheet.cast).filter(person => rows(screen.stage).some(row => text(row.who) === text(person.id)))].map(row => text(row.from));
+});
 const isFile = id => /\.[a-z0-9]{2,5}$/i.test(id);
 /** Sounds that code can only make from filtered noise. Heard blind, a hiss was named as a fault in five of the six films that had them. */
 /** An order for one tone in place of music. Heard blind, such a tone made a calm tea clip sound like a thriller. */
@@ -223,6 +228,13 @@ export function checkSheet(sheet, has = () => true) {
   const shotOf = screen => takes.find(order => list(order.screens).includes(screen.id)) ?? screen;
   const returns = used => new Set(used.map(shotOf)).size > 1;
   const ids = found => found.map(screen => screen.id).join(', ');
+  /** Every place and every returning thing on these screens has a picture, ordered or supplied. */
+  const pictured = on => {
+    const places = on.filter(screen => bareName(screen.place)).map(screen => { const row = rows(sheet.places).find(place => bareName(place.id) === bareName(screen.place)); return row && (viewOf(row, screen) ?? row); });
+    const names = [...new Set(on.flatMap(screen => [...list(screen.things).map(bareName), ...rows(screen.stage).map(row => heldName(row.holds))]).filter(Boolean))];
+    const things = names.filter(name => returns(screensWith('thing', name, screens))).map(name => rows(sheet.things).find(row => bareName(row.id) === name));
+    return places.length + things.length > 0 && [...places, ...things].every(row => text(row?.from));
+  };
   for (const [kind, key] of KEPT) {
     const all = rows(sheet[key]);
     if (key in sheet && (!Array.isArray(sheet[key]) || all.length !== sheet[key].length)) problem(key, `it is a list: [ ... ] of ${KEPT_SHAPE[kind]}`);
@@ -342,7 +354,8 @@ export function checkSheet(sheet, has = () => true) {
     for (const id of list(order.from)) input(where, id);
     if (order.craft === '3d' && text(order.use) && !['seen', 'guide'].includes(order.use)) problem(where, '"use" is seen (it is in the picture) or guide (it only guides the video)');
     if (film && order.craft === 'video' && list(order.screens).length > 1 && tools.some(row => row.craft === 'video' && row.kind === 'model')
-      && !list(order.from).some(id => orders.some(item => item.id === id && item.craft === 'picture'))) note(where, 'several shots from a video model and no picture order in "from": make one start picture with the people, the product and the place. What happens without a break is one take from it, and a shot after a cut starts from it again. A shot that only goes on from the last one turned the product around');
+      && !list(order.from).some(id => orders.some(item => item.id === id && item.craft === 'picture'))
+      && !pictured(screens.filter(screen => list(order.screens).includes(screen.id)))) note(where, 'several shots from a video model and no picture order in "from": make one start picture with the people, the product and the place. What happens without a break is one take from it, and a shot after a cut starts from it again. A shot that only goes on from the last one turned the product around');
     if (order.craft === 'music' || order.craft === 'effects') {
       const cues = rows(order.cues);
       if (!cues.length) problem(where, 'cues: there is none, for example { "at": 2.5, "what": "the door opens, the music stops" }');
@@ -546,8 +559,13 @@ function printKept(sheet, order, screen, print) {
   }
 }
 
-/** The picture orders that this order works from. */
-const pictureIds = (sheet, order) => list(order.from).filter(id => rows(sheet.orders).some(item => item.id === id && item.craft === 'picture'));
+/** The pictures that this order works from: picture orders, and the supplied files that a row on its screens names. A film drawn in code needs no reference. */
+const pictureIds = (sheet, order) => {
+  const ordered = list(order.from).filter(id => rows(sheet.orders).some(item => item.id === id && item.craft === 'picture'));
+  if (!rows(sheet.tools).some(row => row.craft === 'video' && row.kind !== 'code')) return ordered;
+  const files = picturesOn(sheet, rows(sheet.screens).filter(screen => list(order.screens).includes(screen.id))).filter(id => isFile(id) && !rows(sheet.orders).some(item => item.id === id));
+  return [...new Set([...ordered, ...files])];
+};
 
 function printOrder(sheet, order, print) {
   const film = typeof sheet.seconds === 'number', craft = known(order.craft) ? CRAFTS[order.craft] : { say: [] };

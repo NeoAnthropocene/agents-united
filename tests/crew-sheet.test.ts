@@ -955,6 +955,70 @@ describe('the places and things that return', () => {
     expect(notes(sheet).join()).not.toContain('close shot');
   });
 
+  /** The same film from the user's own pictures: a real room in two views, a real product, a real person. No picture is ordered. */
+  const supplied = (): Kept => {
+    const sheet = withView(); const video = sheet.orders.find(order => order.craft === 'video')!;
+    sheet.orders = sheet.orders.filter(order => order.craft !== 'picture'); video.from = [];
+    sheet.tools = sheet.tools.filter(row => row.craft !== 'picture');
+    sheet.cast[0]!.from = 'assets/woman.png'; sheet.places[0]!.from = 'assets/shop.png'; sheet.things[0]!.from = 'assets/radio.png';
+    (sheet.places[0]!.views as Row[])[0]!.from = 'assets/shop-close.png';
+    return sheet;
+  };
+  const REFERENCE = 'A picture of one person, place or thing is a reference, not a start picture', TAKES = 'Plan more than one take of each close shot with a person (s2)', START = 'one take from the start picture alone';
+  const clips = async (sheet: Sheet): Promise<string> => { save(sheet); return (await run(['orders', '--for', 'video'])).out; };
+
+  it('count the same when the user supplies the pictures', async () => {
+    expect(crew.checkSheet(supplied())).toEqual([]);
+    const out = await clips(supplied());
+    expect(out).toContain(REFERENCE); expect(out).toContain(TAKES); expect(out).not.toContain(START);
+    // one supplied picture is enough, whatever it shows
+    const rowsOf = (sheet: Kept): Row[] => [sheet.cast[0]!, sheet.places[0]!, (sheet.places[0]!.views as Row[])[0]!, sheet.things[0]!];
+    for (const only of [0, 1, 2, 3]) {
+      const sheet = supplied(); rowsOf(sheet).forEach((row, i) => { if (i !== only) row.from = ''; });
+      const one = await clips(sheet);
+      expect(one, String(only)).toContain(REFERENCE); expect(one, String(only)).toContain(TAKES);
+    }
+    // one supplied, one ordered
+    const mixed = withView(); mixed.things[0]!.from = 'assets/radio.png';
+    mixed.orders = mixed.orders.filter(order => order.id !== 'radio-picture');
+    const video = mixed.orders.find(order => order.craft === 'video')!; video.from = (video.from as string[]).filter(id => id !== 'radio-picture');
+    expect(crew.checkSheet(mixed)).toEqual([]);
+    const both = await clips(mixed);
+    expect(both).toContain(REFERENCE); expect(both).toContain(TAKES); expect(both).not.toContain(START);
+  });
+
+  it('take a supplied picture only for the screens that show it, for one row, and for a film from a model', async () => {
+    const shared = supplied(); shared.cast[0]!.from = '';
+    for (const row of [shared.places[0]!, (shared.places[0]!.views as Row[])[0]!, shared.things[0]!]) row.from = 'assets/all.png';
+    expect(notes(shared)).toEqual([]);
+    const start = await clips(shared);
+    expect(start).not.toContain(REFERENCE); expect(start).not.toContain(TAKES); expect(start).toContain(START);
+    const elsewhere = supplied(); const video = elsewhere.orders.find(order => order.craft === 'video')!;
+    elsewhere.screens[2]!.place = 'street'; elsewhere.screens[2]!.things = []; elsewhere.screens[2]!.stage = [at('p2', 'right')];
+    video.screens = ['s1', 's2']; elsewhere.orders.push({ ...video, id: 'last', screens: ['s3'], words: [] });
+    save(elsewhere);
+    const [, first, last] = (await run(['orders', '--for', 'video'])).out.split('\nORDER ');
+    expect(first).toContain(REFERENCE); expect(last).toMatch(/^last/); expect(last).not.toContain(REFERENCE);
+    const drawn = supplied(); for (const row of drawn.tools) if (row.craft === 'video') Object.assign(row, { kind: 'code', tool: 'HyperFrames' });
+    const code = await clips(drawn);
+    expect(code).not.toContain(REFERENCE); expect(code).not.toContain(TAKES);
+  });
+
+  it('still ask for a start picture when a place or a returning thing has no picture', () => {
+    const NOTE = /order \S+: several shots from a video model and no picture order/;
+    const place = supplied(); place.places[0]!.from = '';
+    expect(notes(place).join('\n')).toMatch(NOTE);
+    const thing = supplied(); thing.things[0]!.from = '';
+    expect(notes(thing).join('\n')).toMatch(NOTE);
+    const once = supplied(); once.things[0]!.from = ''; once.screens[1]!.things = []; once.screens[2]!.things = [];
+    expect(notes(once).join('\n')).not.toMatch(NOTE);
+    const view = supplied(); (view.places[0]!.views as Row[])[0]!.from = '';
+    expect(notes(view).join('\n')).toMatch(NOTE);
+    const people = supplied(); people.places = []; people.things = [];
+    for (const screen of people.screens) Object.assign(screen, { place: '', things: [], view: '' });
+    expect(notes(people).join('\n')).toMatch(NOTE);
+  });
+
   it('send the picture of its view to each shot, and say how many people are in the frame', async () => {
     const sheet = withView(); sheet.screens[1]!.stage = [at('p1', 'left')];
     save(sheet);
