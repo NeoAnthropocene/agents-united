@@ -309,7 +309,8 @@ export function defaultPreferences(renderer, audioRoute, generatedFootage, ceili
 
 export function validatePreferences(preferences) {
   const errors = [];
-  if (!object(preferences, ['schemaVersion', 'renderer', 'audioRoute', 'generatedFootage', 'providers', 'output', 'spend'], 'preferences', errors)) return errors;
+  if (!object(preferences, ['schemaVersion', 'renderer', 'audioRoute', 'generatedFootage', 'providers', 'output', 'spend', 'triage'], 'preferences', errors)) return errors;
+  if (preferences.triage !== undefined && !isObject(preferences.triage)) issue(errors, 'preferences.triage', 'preferences.triage', 'triage holds the answers of the creative-tech-triage Skill, as an object.');
   version(preferences, 'preferences.schemaVersion', errors);
   if (!filmRenderers.includes(preferences.renderer)) issue(errors, 'preferences.renderer', 'preferences.renderer', 'Select native, hyperframes or remotion.');
   if (!['local', 'api', 'hybrid'].includes(preferences.audioRoute)) issue(errors, 'preferences.audioRoute', 'preferences.audioRoute', 'Select local, api or hybrid.');

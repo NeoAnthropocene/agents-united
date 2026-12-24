@@ -49,6 +49,7 @@ The reason: a line drawn over the whole picture darkens every place where that c
 ## What it cannot see
 
 - Faces, words, hands, identity, sound, or whether the picture is good.
+- **A second copy of the person, or a reference picture that shines through the first second.** Both passed as OK.
 - **A cross-fade is missed.** A 1 s cross-fade between two different scenes passed as OK.
 - A cut in the first or last part of a clip that is blended rather than a jump. A clip under 6 frames is not checked for cuts.
 - A cut between two very similar pictures. A zoom-in cut in a moving shot scored 2.4 against a limit of 2, so a smaller zoom can pass.
@@ -87,6 +88,10 @@ Planted faults:
 | Fade out at the end | OK |
 | Fast camera pan | no fault, look yourself |
 | 1 s cross-fade between two scenes | OK. **Missed.** |
+
+### On clips it had not seen
+
+After the thresholds were fixed, the check ran on 24 new clips of one take each. It reported nothing on any of them, so there was no false alarm. A person who looked at twelve frames of each clip found three broken ones that it had passed: a reference picture shining through the first 20 frames, a second copy of the woman beside her, and thin light lines over her hair. An OK here means only that there is no jump, no bar and no dark line. **Look at every clip as well.**
 
 ## Source
 

@@ -84,7 +84,7 @@ describe('the index', () => {
     const folder = `${SKILL}/references/workflows`;
     const any = new Set(['*', 'COMBO', 'COMFY_MATCHTYPE_V3']);
     const wrong: string[] = [];
-    for (const name of fs.readdirSync(folder).filter(item => item.endsWith('.json') && !['jobs.json', 'standard.json'].includes(item))) {
+    for (const name of fs.readdirSync(folder).filter(item => item.endsWith('.json') && !['jobs.json', 'standard.json', 'licence-regions.json'].includes(item))) {
       const file = JSON.parse(read(`${folder}/${name}`)) as { nodes: Array<{ id: number; inputs?: Array<{ name: string; type: string }> }>; links: Array<[number, number, number, number, number, string]> };
       const byId = new Map(file.nodes.map(node => [node.id, node]));
       for (const [, from, slot, to, at, type] of file.links) {
@@ -131,7 +131,7 @@ describe('the index', () => {
 
   it('lists every workflow file of the folder as ours, and only files and scripts that exist', () => {
     const ours = catalog.jobs.flatMap(job => job.ours ?? []);
-    const files = fs.readdirSync(path.resolve(SKILL, 'references/workflows')).filter(file => file.endsWith('.json') && !['jobs.json', 'standard.json'].includes(file));
+    const files = fs.readdirSync(path.resolve(SKILL, 'references/workflows')).filter(file => file.endsWith('.json') && !['jobs.json', 'standard.json', 'licence-regions.json'].includes(file));
     expect([...new Set(ours.flatMap(item => item.file ?? []))].sort()).toEqual(files.sort());
     // one workflow may serve two jobs, with the same settings in both
     const settings = new Map<string, string>();
@@ -541,7 +541,7 @@ describe('a run against a ComfyUI', () => {
 });
 
 describe('the workflows that we ship', () => {
-  it.each(fs.readdirSync(path.resolve(SKILL, 'references/workflows')).filter(file => file.endsWith('.json') && !['jobs.json', 'standard.json'].includes(file)))('%s names its nodes and model files in the form the runner reads', file => {
+  it.each(fs.readdirSync(path.resolve(SKILL, 'references/workflows')).filter(file => file.endsWith('.json') && !['jobs.json', 'standard.json', 'licence-regions.json'].includes(file)))('%s names its nodes and model files in the form the runner reads', file => {
     const shipped = JSON.parse(read(`${SKILL}/references/workflows/${file}`)) as { nodes: Array<{ type: string; widgets_values?: unknown }> };
     expect(shipped.nodes.length).toBeGreaterThan(4);
     for (const node of shipped.nodes) if (node.widgets_values) expect(Array.isArray(node.widgets_values), node.type).toBe(true);

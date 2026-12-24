@@ -391,6 +391,19 @@ test('R2-2. fetch refuses a region-excluded entry outside the Python tier unless
   assert.equal((await fetchH3(t, {})).code, 0);
 });
 
+test('R2-2a. a licence of one\'s own from the maker, recorded for that name, lifts the region refusal', async t => {
+  const name = shippedEntry(readJson(video)).licence.name;
+  const row = { licence: name, answeredBy: 'user', on: '2026-12-24' };
+  const held = await fetchH3(t, { regionUs: 'yes' }, { ownLicences: [row] });
+  assert.equal(held.code, 0, held.err);
+  for (const bad of [{ ...row, licence: 'Another' }, { ...row, answeredBy: 'timeout' }]) {
+    const r = await fetchH3(t, { regionUs: 'yes' }, { ownLicences: [bad] });
+    assert.match(r.err, /not offered in the USA/, JSON.stringify(bad));
+  }
+  const missing = await fetchH3(t, { regionUs: undefined });
+  assert.match(missing.err, /give the reason in the question .references.asking.md, step 1./);
+});
+
 test('R2-2b. no other shipped option A entry outside the Python tier excludes a region, so no other fetch is newly refused', () => {
   const dir = fileURLToPath(new URL('../../registry/skills/creative-tech-triage/references/stacks/', import.meta.url));
   const found = [];

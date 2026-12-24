@@ -49,7 +49,7 @@ const stackFiles = (): Set<string> => {
 
 describe('the model files of the shipped workflows', () => {
   const installed = stackFiles();
-  const workflows = fs.readdirSync(path.join(REFERENCES, 'workflows')).filter(file => file.endsWith('.json') && !['jobs.json', 'standard.json'].includes(file));
+  const workflows = fs.readdirSync(path.join(REFERENCES, 'workflows')).filter(file => file.endsWith('.json') && !['jobs.json', 'standard.json', 'licence-regions.json'].includes(file));
 
   it('has stack files to compare with', () => {
     expect(installed.size).toBeGreaterThan(50);

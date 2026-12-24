@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { licencesFor, loadRules } from './licence-regions.mjs';
 import { Refusal, readiness } from './workflow-job.mjs';
 
 const REFERENCES = fileURLToPath(new URL('../references/', import.meta.url));
@@ -188,7 +189,7 @@ export function renderPage(catalog) {
     '- **A pinned one** goes through the triage first: its licence question, then its files.',
     '- **A standard one**: read the licence on the model page before the first run and give it to run (--licence). A personal-only licence rules out a client job.',
     '- **A missing file**: ask through the lead, with size and licence. Nothing is fetched before a yes.',
-    '- **MiniMax H3 is not licensed in the EU, the UK, South Korea and the USA.** A user there can request a licence with the "MiniMax H3 License Request Form" (https://platform.minimax.io/h3-license); a request is not a granted licence, so the exclusion stands until MiniMax has said yes in writing, and the user fills the form in, never an agent.',
+    '- **MiniMax H3 is not licensed in the EU, the UK, South Korea and the USA.** A user there can request a licence with the "MiniMax H3 License Request Form" (https://platform.minimax.io/h3-license); a request is not a granted licence, so the exclusion stands until MiniMax has said yes in writing, and the user fills the form in, never an agent. What counts is where the work is made, used and shown: before it runs an H3 model, run-template.mjs asks one Yes/No question about that, with the reason, once per project (the rule: [licence-regions.json](licence-regions.json)).',
     '- **A missing node** belongs to a newer ComfyUI or to a node pack. The update of ComfyUI is the user\'s own step.',
     `- ${NODE_PACK_RULE.replaceAll('`', '')}`,
     '- **A paid service** (find --services) sends the file away and costs credits. That is option B of the triage, never a silent choice, and run refuses it.',
@@ -237,6 +238,15 @@ const missingText = result => [
 
 const KINDS = { image: 'picture', video: 'film' };
 
+const strings = value => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(strings) : []);
+
+/** A short mark on a workflow that the runner will not start before a question about regions is answered. */
+function markOf(catalog, rules, { file, base, name }) {
+  const models = catalog.templates.find(template => template.name === (base ?? name))?.models ?? [];
+  const used = file ? licencesFor(rules, strings(readJson(path.join(path.dirname(FILES.jobs), file)))) : rules.licences.filter(licence => models.some(model => model.startsWith(licence.model)));
+  return used.length ? `; asks where the work is ${used[0].counts} first` : '';
+}
+
 async function find(catalog, words, opts, print) {
   if (!words.length) throw new Refusal('say the job, for example: find enlarge-picture');
   const limit = Number(opts.limit ?? 6);
@@ -258,13 +268,14 @@ async function find(catalog, words, opts, print) {
     result.push({ job: job.id, group: job.group, kind: KINDS[job.group] ?? job.group, near, say: job.say, need: job.need ?? null, ours, templates: rows, total: shown.length, hidden: { services: opts.services ? 0 : services, customNodes: opts['custom-nodes'] ? 0 : customNodes } });
   }
   if (opts.json) { print(JSON.stringify({ comfyui: comfy?.version ?? null, result }, null, 2)); return 0; }
+  const rules = loadRules();
   print(comfy ? `ComfyUI ${comfy.version} answers.` : 'ComfyUI was not asked or does not answer: "ready" is not known.');
   if (!opts.services) print('Everything below would run on this computer: no upload, no credits, also when the model carries the name of a company.');
   for (const item of result) {
     print(`\n${item.job}: ${item.say}${item.need ? ` (triage need: ${item.need})` : ''}`);
     if (item.near.length) print(`  Another ${item.kind} job? ${item.near.join('; ')}`);
     for (const ours of item.ours) {
-      print(`  OURS      ${ours.run ?? `run-template.mjs run ${ours.name ?? ours.file.replace(/\.json$/, '')}`}: ${ours.what} (${ours.licence ? `licence ${ours.licence}; ` : ''}tried ${ours.tried})`);
+      print(`  OURS      ${ours.run ?? `run-template.mjs run ${ours.name ?? ours.file.replace(/\.json$/, '')}`}: ${ours.what} (${ours.licence ? `licence ${ours.licence}; ` : ''}tried ${ours.tried})${ours.run ? '' : markOf(catalog, rules, ours)}`);
       if (ours.check) { print(`            ${ours.check.state}`); for (const line of missingText(ours.check)) print(`            ${line}`); }
       for (const id of ours.check?.missingNodes.length ? ours.packs ?? [] : []) {
         const name = catalog.packs.find(pack => pack.id === id)?.name ?? id;
@@ -273,7 +284,7 @@ async function find(catalog, words, opts, print) {
     }
     for (const row of item.templates) {
       if (item.group === '3d' && row.models.some(model => /hunyuan3d/i.test(model))) { print(`  DEFERRED  ${row.name}: ${row.title}; deferred (ADR 0089), ask the 3D designer`); continue; }
-      print(`  ${row.pinned ? 'PINNED  ' : 'STANDARD'}  ${row.name}: ${row.title}; ${row.models.join(', ') || 'no model'}${row.gb ? `; files ${row.gb} GB` : ''}${row.pinned ? `; entry ${row.pinned.entry}${row.pinned.tried ? `, tried ${row.pinned.tried}` : ''}` : '; not tried here, licence not checked'}${row.service ? '; PAID SERVICE' : ''}`);
+      print(`  ${row.pinned ? 'PINNED  ' : 'STANDARD'}  ${row.name}: ${row.title}; ${row.models.join(', ') || 'no model'}${row.gb ? `; files ${row.gb} GB` : ''}${row.pinned ? `; entry ${row.pinned.entry}${row.pinned.tried ? `, tried ${row.pinned.tried}` : ''}` : '; not tried here, licence not checked'}${row.service ? '; PAID SERVICE' : markOf(catalog, rules, row)}`);
       if (row.check) { print(`            ${row.check.state}`); for (const line of missingText(row.check)) print(`            ${line}`); }
     }
     const hidden = [item.total > item.templates.length ? `${item.total - item.templates.length} more (--limit)` : '', item.hidden.customNodes ? `${item.hidden.customNodes} need third-party nodes (--custom-nodes)` : '', item.hidden.services ? `${item.hidden.services} use a paid service (--services)` : ''].filter(Boolean);
