@@ -1,6 +1,6 @@
 # ADR 0118: Take the film method of Mickmumpitz Studio into our ComfyUI route
 
-- **Status**: Proposed, 2026-12-23. Nothing is built or installed. Work package 5 of [Plan 059](../../plans/059-creative-follow-ups.md).
+- **Status**: Accepted in part, 2026-12-24. The crew sheet, the clip check and the writing rules are built. The workflows for a cast are not, because the test did not support them. Work package 5 of [Plan 059](../../plans/059-creative-follow-ups.md).
 - **Asked for by**: the maintainer, 2026-12-23: inspect the repository, bring it into our local ComfyUI route, and rewrite its agent for our creative subagents.
 - **Builds on**: [ADR 0106](0106-the-creatives-share-one-crew-sheet.md) (the crew sheet) and the [ComfyUI workflow index](../../registry/skills/creative-tech-triage/references/workflows/index.md).
 
@@ -30,23 +30,59 @@ Enlarging a clip with Kandinsky, a long take in parts, and a person with their o
 
 Its central idea fits us well: the language model writes short descriptions and picks a step, and scripts do the numbers, file names, seeds and checks.
 
-## Proposed decision
+## Decision
 
-1. **Rewrite, do not install.** No Hermes, no local chat model, and none of its servers. Its main server is one Python file of about one megabyte, written for one weak local model. Our roles run on a stronger one and need less of it.
-2. **The method goes into what we have.** The cast and the staging become fields of the crew sheet, so its `check` can refuse a shot without them. The order of work goes into `workflow-creative-production`. The writing rules go into `generative-media-prompting`.
-3. **Workflows are rebuilt from ComfyUI's own nodes** where that works, tried on a real machine, and added to the "ours" shelf. First three: the character sheet, a shot with cast references, and the check of a clip. Next, if the pilot is good: the turnaround, the place in 360 degrees and the camera look.
-4. **A node pack where ComfyUI has no node of its own.** The maintainer allowed the install of these packs after a quick security check (2026-12-23). Each one that we use is pinned in our library. For users, ADR 0119 applies: they hear about a newer version and choose.
-5. **Checks by script.** Face match and spoken words are measured with small models whose licence allows commercial use. A model without a stated licence is not used; its voice check has one like that.
-6. **Real people** need the user's word that they agreed, as today.
-7. **Who uses it.** The motion designer owns the film. The creative designer makes the cast and the places. The sound designer owns the voices. In a Bundle without them, the role that is there does the whole route.
-8. **The source is named** in our notices with its commit, and the maker is credited.
+1. **Rewrite, do not install.** No Hermes, no local chat model, none of its servers and none of its node packs. The example cast was not copied.
+2. **People and staging are fields of the crew sheet.** Each person is written down once, with every piece of clothing. Each screen says who is there, on which side, and what they do. The check refuses a person without clothes, two people on one side, and sides that swap without a reason. The orders repeat the same full words for every shot. A piece without people is asked nothing.
+3. **The writing rules for a shot with people** stand on the H3 card of `generative-media-prompting`.
+4. **A clip check without a model** (`clip-check.mjs` of `audiovisual-review`) looks for cuts, black bars and dark grid lines. It stands beside looking at the clip and does not replace that.
+5. **No workflows for a portrait pair, a character sheet and a shot with them.** The rule for this was fixed before the first clip, and the test did not reach it.
+6. **No face check is shipped** for now. The numbers are below; the maintainer decides.
+7. **Enlarging, long takes and a person's own voice** stay as they are.
+8. **The source is named** in the notices of both Skills with its commit.
 
-## Open until the pilot
+## What was tested
 
-- Whether a cast sheet keeps a face the same across shots better than our present route, on a 24 GB card and above.
-- Which of its workflows really need the extra nodes.
-- Whether the checks find broken takes without refusing good ones.
+All on 2026-12-24, on one 16 GB card with ComfyUI 0.49.0. The people are invented, and the clips stay on the test computer.
+
+### Does a character sheet keep a person the same?
+
+One route used one portrait. The other used a front and side portrait plus a character sheet. Both had 8 steps, the same text with every piece of clothing named, three shots (walking, from the side, turning around) and four seeds each. A worker who saw only shuffled names counted wrong clothes, hair and scar in twelve frames of every clip. The rule: build the workflows only if the sheet has at least 4 faulty clips fewer of 12.
+
+| 12 clips each | One portrait | Pair and sheet |
+|---|---|---|
+| Clips with wrong clothes, hair or scar | 1 (high boots for ankle boots) | 0 |
+| Another defect that can be seen, not part of the rule | 1 (thin light lines over the hair) | 2 (the reference pictures shine through at the start; a second copy of her) |
+| Seconds per clip, on average | 150 | 161 |
+
+One fewer is not four fewer, so this part is closed. In the pilot before it, one portrait had wrong clothes in 2 of 6 clips; there the text did not name every piece. The shots were different, so the two sets cannot be compared directly.
+
+### Does the clip check find broken clips?
+
+It found planted cuts, black bars and lines in a bright scene. It missed a one-second cross-fade and a single line in a dark scene. On the 24 new clips it raised no false alarm, and it also passed all three clips with a defect in the last table: it cannot see those.
+
+### Can a small model tell the person from another one?
+
+Tried with YuNet (MIT) and AuraFace (Apache-2.0), on the processor, against the one portrait. The number is the mean likeness over a clip; higher is more alike.
+
+| Clip of | Likeness |
+|---|---|
+| The right woman, 24 clips | 0.33 to 0.69 |
+| Another woman made from the same words | 0.40 |
+| A similar woman, a young woman, a man (one clip each) | 0.09, 0.13, 0.04 |
+
+The two routes had the same numbers. The studio's line of 0.52 would refuse many good clips where the face is small or turned away. A line near 0.25 would refuse a clearly other person and no good clip of ours. No line separates the woman from a double of the same words, and that is the mistake that an eye misses too. One clip for each other person is little, and the line was read from these same clips.
+
+### Enlarging and voice
+
+One run each. The re-draw of the studio took 618 seconds for five seconds of film at 1344 x 768 and added little. `clip-twice-as-large` stays our choice for detail: it runs without its low-memory setting up to 864 x 480, and its row now says so. Both voice routes gave the same woman. Its route has no method for a long take, so there was nothing to compare.
+
+## Not done
+
+- The turnaround, the place in 360 degrees and the camera look were not rebuilt.
+- A check of the spoken words is not built. The recogniser of Windows found the line in five of six clips of the pilot and was unsure on one.
+- Real people were not tested. The user's word that they agreed is needed, as before.
 
 ## Consequences
 
-Our local film route grows from single good shots to a story with the same people in it. It costs more time per film: a cast has to be made before the first shot. Short films without people skip it.
+A story with the same people costs no extra step before the first shot: one portrait and full words are enough. Somebody still has to look at the clothes in every clip.
