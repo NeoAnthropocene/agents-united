@@ -3,7 +3,7 @@ name: creative-tech-triage
 description: 'Use when a sound, image, video or 3D specialist must choose tools for a media job from the machine''s real capacity and put four plain options to the user. Trigger phrases: "which tools for this", "can this machine run it", "local model or service", "pick a route for the music", "local image model", "which ComfyUI workflow". Skip it when the route is already chosen, when no media tool is needed, or for the lead''s own planning.'
 metadata:
   author: agents-united
-  version: "1.0.1"
+  version: "1.0.0"
   license: MIT
 ---
 
@@ -27,7 +27,7 @@ Input: the System Specs sheet (see the `system-specs` Skill), the stack (one JSO
 6. Run the bounded smoke test: for sound a warm-up and a 5-second and 10-second clip, stopped at twice the estimate ([method](references/method.md)); for image one 512-pixel image ([image](references/image.md)); for video, on a GPU or a Mac only, one short clip; for 3D one 512-resolution or template run, 10-minute cap. Report the real figures.
 
 ## Code & Config Exemplars
-Worked example: [asking](references/asking.md). Runtimes: [cards](references/runtimes/index.md). Cut-outs: references/helpers.md. Voice: [voice-isolator](references/models/voice-isolator.md). Fit: `node "${CLAUDE_SKILL_DIR}/scripts/hf-fit.mjs" --sheet <sheet> --stack <stack>`; Node packs: `${CLAUDE_SKILL_DIR}/scripts/custom-node.mjs`, references/custom-nodes.md (list: references/custom-nodes.json); imports: `${CLAUDE_SKILL_DIR}/scripts/lib.mjs`, `${CLAUDE_SKILL_DIR}/scripts/fit-video.mjs`, `${CLAUDE_SKILL_DIR}/scripts/fit-3d.mjs`, `${CLAUDE_SKILL_DIR}/scripts/fit-image.mjs`, `${CLAUDE_SKILL_DIR}/scripts/fit-comfy-stage.mjs`, `${CLAUDE_SKILL_DIR}/scripts/fit-registry.mjs`, `${CLAUDE_SKILL_DIR}/scripts/workflow-job.mjs`, `${CLAUDE_SKILL_DIR}/scripts/licence-regions.mjs`.
+Worked example: [asking](references/asking.md). Runtimes: [cards](references/runtimes/index.md). Cut-outs: references/helpers.md. Voice: [voice-isolator](references/models/voice-isolator.md). Fit: `node "${CLAUDE_SKILL_DIR}/scripts/hf-fit.mjs" --sheet <sheet> --stack <stack>`; packs: `${CLAUDE_SKILL_DIR}/scripts/custom-node.mjs`, references/custom-nodes.md (references/custom-nodes.json); imports: `${CLAUDE_SKILL_DIR}/scripts/lib.mjs`, `${CLAUDE_SKILL_DIR}/scripts/fit-video.mjs`, `${CLAUDE_SKILL_DIR}/scripts/fit-3d.mjs`, `${CLAUDE_SKILL_DIR}/scripts/fit-image.mjs`, `${CLAUDE_SKILL_DIR}/scripts/fit-comfy-stage.mjs`, `${CLAUDE_SKILL_DIR}/scripts/fit-registry.mjs`, `${CLAUDE_SKILL_DIR}/scripts/workflow-job.mjs`, `${CLAUDE_SKILL_DIR}/scripts/licence-regions.mjs`.
 
 ## Edge Cases & Error Recovery
 - **No sheet**: ask the lead to collect; `audio-generation`'s probe only when no sheet can exist.
