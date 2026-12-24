@@ -5,6 +5,7 @@ Cards that support it: none of the first eight cards; later cards (PRM-2) add mo
 
 ## How to phrase it
 - Describe the output video scene, motion and camera, naming the reference subject and stating which identity traits must stay consistent (see `models/wan21-1-3b.md`).
+- Several shots of one film: people, places and things each get one picture and one description, used word for word in every shot. Read `references/film-consistency.md` of the Skill `workflow-creative-production`.
 - Once a PRM-2 card is available, expand the prompt in that model's family and show the expanded prompt to the user before every video run (plan decision D44).
 
 ## stable-diffusion.cpp flags

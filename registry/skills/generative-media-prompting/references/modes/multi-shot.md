@@ -6,6 +6,7 @@ Cards that support it: [ltx25](../models/ltx25.md) (only one of the first eight 
 ## How to phrase it
 - For `ltx25`, write one continuous chronological paragraph with no section labels, keeping the shot count within the range in the Numbers table of `models/ltx25.md`.
 - Name each transition explicitly in prose (such as hard cut, match cut, dissolve or fade), re-establish the new shot size, camera and lighting after every cut, and state audio continuity across cuts (see `models/ltx25.md`).
+- What returns after a cut (person, place, thing) keeps its full description, word for word. Read `references/film-consistency.md` of the Skill `workflow-creative-production`.
 - Show the expanded prompt to the user before every video run (plan decision D44; `"use my prompt as written"` is always possible).
 
 ## stable-diffusion.cpp flags

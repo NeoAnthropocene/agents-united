@@ -804,9 +804,9 @@ describe('the people and where they stand', () => {
     sheet.screens[0]!.stage = 'p1';
     expect(found(sheet)).toContain('cast: the cast is a list: [ ... ]');
     expect(found(sheet)).toContain('screen s1: "stage" is a list');
-    const odd = staged(); odd.cast[0]!.shoes = 'brown'; odd.screens[0]!.stage = [at('p1', 'left', { looks: 'up' }), at('p2', 'right')];
+    const odd = staged(); odd.cast[0]!.shoes = 'brown'; odd.screens[0]!.stage = [at('p1', 'left', { mood: 'up' }), at('p2', 'right')];
     expect(notes(odd).join('\n')).toMatch(/cast p1: "shoes" is a field that nobody reads/);
-    expect(notes(odd).join('\n')).toMatch(/screen s1: "looks" is a field that nobody reads/);
+    expect(notes(odd).join('\n')).toMatch(/screen s1: "mood" is a field that nobody reads/);
   });
 
   it('takes the picture of a person as it takes an input of an order', async () => {
@@ -830,5 +830,270 @@ describe('the people and where they stand', () => {
     expect(out).toContain(`  p2, say this in every shot, word for word: ${ben.who}. Wears: ${ben.wears}. Side: right.`);
     expect(out.split(String(anna.wears))).toHaveLength(4);
     expect((await run(['orders', '--for', 'score'])).out).not.toContain('word for word');
+  });
+});
+
+/** The orders send the maker to a page: it has to be there. */
+const REPO = path.resolve(__dirname, '..');
+
+describe('the places and things that return', () => {
+  const RADIO = 'an old table radio, a chestnut brown wooden case, a square loudspeaker on the left, a black glass dial on the right, two ivory knobs';
+  const SHOP = 'a repair workshop, a long dark workbench across the picture, a green lamp on its left end, a tall window in the left wall';
+  const at = (who: string, side: string, more: Row = {}): Row => ({ who, side, does: '', holds: '', spot: 'behind the bench', turned: '', looks: 'at the radio', ...more });
+  type Kept = Sheet & { cast: Row[]; places: Row[]; things: Row[] };
+  /** Three screens in one workshop with one radio, made by a video model from three pictures. */
+  const kept = (): Kept => {
+    const sheet = agreed() as Kept;
+    sheet.cast = [{ id: 'p1', who: 'a woman of fifty', wears: 'a green shirt, blue jeans', from: '' }, { id: 'p2', who: 'a man of sixty', wears: 'a red cardigan, grey trousers', from: '' }];
+    sheet.places = [{ id: 'shop', what: SHOP, from: 'shop-picture' }];
+    sheet.things = [{ id: 'radio', what: RADIO, from: 'radio-picture' }];
+    for (const screen of sheet.screens) Object.assign(screen, { place: 'shop', things: ['radio'], camera: 'in front of the bench, facing the shelves', stage: [at('p1', 'left'), at('p2', 'right')] });
+    const video = sheet.orders.find(order => order.craft === 'video')!;
+    const picture = (id: string): Row => ({ id, craft: 'picture', owner: 'creative designer', screens: ['s1'], words: [], from: [], subject: id, frame: 'wide', style: 'photo', keep: 'nothing yet' });
+    sheet.orders.push(picture('shop-picture') as never, picture('radio-picture') as never);
+    video.from = [...((video.from as string[] | undefined) ?? []), 'shop-picture', 'radio-picture'];
+    if (!sheet.tools.some(row => row.craft === 'picture')) sheet.tools.push({ ...sheet.tools.find(row => row.craft === 'video')!, craft: 'picture' });
+    return sheet;
+  };
+  const found = (sheet: Sheet): string => problems(sheet).join('\n');
+
+  it('are laid out by new, empty', async () => {
+    await run(['new', '--job', 'x', '--seconds', '10', '--crafts', 'video']);
+    const sheet = read() as Kept;
+    expect([sheet.places, sheet.things]).toEqual([[], []]);
+    expect(sheet.screens[0]).toMatchObject({ place: '', camera: '', things: [], stage: [] });
+  });
+
+  it('pass when each has one description and one picture', () => {
+    expect(crew.checkSheet(kept())).toEqual([]);
+  });
+
+  it('are refused without a description', () => {
+    const sheet = kept(); sheet.places[0]!.what = ' '; sheet.things[0]!.what = '';
+    expect(found(sheet)).toContain('place shop: empty: what');
+    expect(found(sheet)).toContain('thing radio: empty: what');
+    const loose = kept(); loose.places = [];
+    expect(found(loose)).toMatch(/^places: "shop" is the place of s1, s2.* and no row describes it/m);
+    const unknown = kept(); unknown.screens[0]!.things = ['lamp'];
+    expect(found(unknown)).toContain('screen s1: "lamp" in "things" is no row of "things"');
+  });
+
+  it('are found in what two screens hold in the same words', () => {
+    const sheet = kept();
+    sheet.screens[0]!.stage = [at('p1', 'left', { holds: 'The red cup.' }), at('p2', 'right')];
+    expect(found(sheet)).toBe('');
+    sheet.screens[1]!.stage = [at('p1', 'left'), at('p2', 'right', { holds: 'a red cup' })];
+    expect(found(sheet)).toMatch(/^things: "red cup" is held in s1, s2 and no row describes it/m);
+    sheet.things.push({ id: 'red cup', what: 'a red cup with one handle', from: 'radio-picture' });
+    expect(found(sheet)).toBe('');
+  });
+
+  it('are found under an arm, as in the story film, and a film without any is reminded', () => {
+    const sheet = kept(); sheet.things = [];
+    for (const screen of sheet.screens) screen.things = [];
+    sheet.screens[0]!.stage = [at('p1', 'left'), at('p2', 'right', { holds: 'an old brown wooden radio' })];
+    expect(found(sheet)).toBe('');
+    expect(notes(sheet)).toEqual([expect.stringMatching(/^things: the list is empty: name what is seen in more than one shot/)]);
+    sheet.screens[2]!.stage = [at('p1', 'left'), at('p2', 'right', { holds: 'the old brown wooden radio under his left arm' })];
+    expect(found(sheet)).toMatch(/^things: "old brown wooden radio" is held in s1, s3 and no row describes it/m);
+    sheet.things = [{ id: 'old brown wooden radio', what: RADIO, from: 'radio-picture' }];
+    expect(found(sheet)).toBe('');
+  });
+
+  it('need a picture when a video model makes the film, and only then', () => {
+    const sheet = kept(); sheet.places[0]!.from = ''; sheet.things[0]!.from = '';
+    expect(found(sheet)).toMatch(/^place shop: it returns in s1, s2.* and has no picture/m);
+    expect(found(sheet)).toMatch(/^thing radio: it returns in s1, s2.* and has no picture/m);
+    for (const row of sheet.tools) if (row.craft === 'video') Object.assign(row, { kind: 'code', tool: 'HyperFrames' });
+    expect(found(sheet)).toBe('');
+  });
+
+  it('send their picture to the maker of the clips', () => {
+    const sheet = kept(); const video = sheet.orders.find(order => order.craft === 'video')!;
+    video.from = (video.from as string[]).filter(id => id !== 'radio-picture');
+    expect(found(sheet)).toMatch(/order .*: the picture of the thing radio comes from the order radio-picture: name it in "from"/);
+    const wrong = kept(); wrong.places[0]!.from = 'nowhere';
+    expect(found(wrong)).toContain('place shop: it waits for nowhere, and there is no such order');
+  });
+
+  /** The same film; its second screen is a close shot with a picture of its own, made from the first picture of the place. */
+  const withView = (): Kept => {
+    const sheet = kept(); const video = sheet.orders.find(order => order.craft === 'video')!;
+    Object.assign(sheet.screens[1]!, { see: 'Medium close-up of the woman.', view: 'close' });
+    sheet.places[0]!.views = [{ id: 'close', what: 'the left end of the bench with the lamp', from: 'shop-close' }];
+    sheet.orders.push({ ...sheet.orders.find(order => order.id === 'shop-picture')!, id: 'shop-close', from: ['shop-picture'] });
+    video.from = [...(video.from as string[]), 'shop-close'];
+    return sheet;
+  };
+
+  it('have one picture for each view, made from the first, and the shot names it', () => {
+    expect(crew.checkSheet(withView())).toEqual([]);
+    const unknown = withView(); unknown.screens[1]!.view = 'from the door';
+    expect(found(unknown)).toContain('screen s2: "from the door" in "view" is no row of "views" of the place shop');
+    const empty = withView(); empty.places[0]!.views = [{ id: 'close', what: '', from: '' }];
+    expect(found(empty)).toContain('place shop, view close: empty: what, from');
+    const missing = withView(); const video = missing.orders.find(order => order.craft === 'video')!;
+    video.from = (video.from as string[]).filter(id => id !== 'shop-close');
+    expect(found(missing)).toMatch(/the picture of the place shop, view close comes from the order shop-close: name it in "from"/);
+    const closeOnly = withView(); const first = closeOnly.orders.find(order => order.craft === 'video')!;
+    closeOnly.orders.push({ ...first, id: 'close-clip', screens: ['s2'], words: [], from: ['shop-close', 'radio-picture'] });
+    first.screens = (first.screens as string[]).filter(id => id !== 's2');
+    expect(found(closeOnly)).not.toContain('the picture of the place shop comes from');
+    const other = withView(); other.orders.find(order => order.id === 'shop-close')!.from = [];
+    expect(found(other)).toMatch(/^order shop-close: it shows the place shop in another view and is not made from its first picture: name shop-picture in "from"/m);
+  });
+
+  it('get a note when a close shot points to the wide picture, and only then', () => {
+    const sheet = kept(); sheet.screens[1]!.see = 'Medium close-up of the woman.';
+    expect(found(sheet)).toBe('');
+    expect(notes(sheet)).toEqual([expect.stringMatching(/^place shop: s2 is a close shot and takes the wide picture/)]);
+    expect(notes(withView())).toEqual([]);
+    for (const screen of sheet.screens) screen.see = 'Close-up of the hands.';
+    expect(notes(sheet)).toEqual([]);
+    for (const row of sheet.tools) if (row.craft === 'video') Object.assign(row, { kind: 'code', tool: 'HyperFrames' });
+    sheet.screens[0]!.see = 'Wide shot.';
+    expect(notes(sheet).join()).not.toContain('close shot');
+  });
+
+  /** The same film from the user's own pictures: a real room in two views, a real product, a real person. No picture is ordered. */
+  const supplied = (): Kept => {
+    const sheet = withView(); const video = sheet.orders.find(order => order.craft === 'video')!;
+    sheet.orders = sheet.orders.filter(order => order.craft !== 'picture'); video.from = [];
+    sheet.tools = sheet.tools.filter(row => row.craft !== 'picture');
+    sheet.cast[0]!.from = 'assets/woman.png'; sheet.places[0]!.from = 'assets/shop.png'; sheet.things[0]!.from = 'assets/radio.png';
+    (sheet.places[0]!.views as Row[])[0]!.from = 'assets/shop-close.png';
+    return sheet;
+  };
+  const REFERENCE = 'A picture of one person, place or thing is a reference, not a start picture', TAKES = 'Plan more than one take of each close shot with a person (s2)', START = 'one take from the start picture alone';
+  const clips = async (sheet: Sheet): Promise<string> => { save(sheet); return (await run(['orders', '--for', 'video'])).out; };
+
+  it('count the same when the user supplies the pictures', async () => {
+    expect(crew.checkSheet(supplied())).toEqual([]);
+    const out = await clips(supplied());
+    expect(out).toContain(REFERENCE); expect(out).toContain(TAKES); expect(out).not.toContain(START);
+    // one supplied picture is enough, whatever it shows
+    const rowsOf = (sheet: Kept): Row[] => [sheet.cast[0]!, sheet.places[0]!, (sheet.places[0]!.views as Row[])[0]!, sheet.things[0]!];
+    for (const only of [0, 1, 2, 3]) {
+      const sheet = supplied(); rowsOf(sheet).forEach((row, i) => { if (i !== only) row.from = ''; });
+      const one = await clips(sheet);
+      expect(one, String(only)).toContain(REFERENCE); expect(one, String(only)).toContain(TAKES);
+    }
+    // one supplied, one ordered
+    const mixed = withView(); mixed.things[0]!.from = 'assets/radio.png';
+    mixed.orders = mixed.orders.filter(order => order.id !== 'radio-picture');
+    const video = mixed.orders.find(order => order.craft === 'video')!; video.from = (video.from as string[]).filter(id => id !== 'radio-picture');
+    expect(crew.checkSheet(mixed)).toEqual([]);
+    const both = await clips(mixed);
+    expect(both).toContain(REFERENCE); expect(both).toContain(TAKES); expect(both).not.toContain(START);
+  });
+
+  it('take a supplied picture only for the screens that show it, for one row, and for a film from a model', async () => {
+    const shared = supplied(); shared.cast[0]!.from = '';
+    for (const row of [shared.places[0]!, (shared.places[0]!.views as Row[])[0]!, shared.things[0]!]) row.from = 'assets/all.png';
+    expect(notes(shared)).toEqual([]);
+    const start = await clips(shared);
+    expect(start).not.toContain(REFERENCE); expect(start).not.toContain(TAKES); expect(start).toContain(START);
+    const elsewhere = supplied(); const video = elsewhere.orders.find(order => order.craft === 'video')!;
+    elsewhere.screens[2]!.place = 'street'; elsewhere.screens[2]!.things = []; elsewhere.screens[2]!.stage = [at('p2', 'right')];
+    video.screens = ['s1', 's2']; elsewhere.orders.push({ ...video, id: 'last', screens: ['s3'], words: [] });
+    save(elsewhere);
+    const [, first, last] = (await run(['orders', '--for', 'video'])).out.split('\nORDER ');
+    expect(first).toContain(REFERENCE); expect(last).toMatch(/^last/); expect(last).not.toContain(REFERENCE);
+    const drawn = supplied(); for (const row of drawn.tools) if (row.craft === 'video') Object.assign(row, { kind: 'code', tool: 'HyperFrames' });
+    const code = await clips(drawn);
+    expect(code).not.toContain(REFERENCE); expect(code).not.toContain(TAKES);
+  });
+
+  it('still ask for a start picture when a place or a returning thing has no picture', () => {
+    const NOTE = /order \S+: several shots from a video model and no picture order/;
+    const place = supplied(); place.places[0]!.from = '';
+    expect(notes(place).join('\n')).toMatch(NOTE);
+    const thing = supplied(); thing.things[0]!.from = '';
+    expect(notes(thing).join('\n')).toMatch(NOTE);
+    const once = supplied(); once.things[0]!.from = ''; once.screens[1]!.things = []; once.screens[2]!.things = [];
+    expect(notes(once).join('\n')).not.toMatch(NOTE);
+    const view = supplied(); (view.places[0]!.views as Row[])[0]!.from = '';
+    expect(notes(view).join('\n')).toMatch(NOTE);
+    const people = supplied(); people.places = []; people.things = [];
+    for (const screen of people.screens) Object.assign(screen, { place: '', things: [], view: '' });
+    expect(notes(people).join('\n')).toMatch(NOTE);
+  });
+
+  it('send the picture of its view to each shot, and say how many people are in the frame', async () => {
+    const sheet = withView(); sheet.screens[1]!.stage = [at('p1', 'left')];
+    save(sheet);
+    const { out } = await run(['orders', '--for', 'video']);
+    expect(out.match(/Picture: the file of shop-picture\./g)).toHaveLength(sheet.screens.length - 1);
+    expect(out).toContain(`word for word: ${SHOP}. In this shot: the left end of the bench with the lamp. Picture: the file of shop-close.`);
+    expect(out.match(/Write: "One person is in the frame: \.\.\."/g)).toHaveLength(1);
+    expect(out.match(/Write: "Two people are in the frame: \.\.\."/g)).toHaveLength(sheet.screens.length - 1);
+    expect(out.match(/Plan more than one take of each close shot with a person \(s2\)/g)).toHaveLength(1);
+    save(kept());
+    expect((await run(['orders', '--for', 'video'])).out).not.toContain('Plan more than one take');
+    save(sheet);
+    const pictures = (await run(['orders', '--for', 'picture'])).out;
+    expect(pictures).toMatch(/This picture shows the place shop again, empty, in another view: the left end of the bench with the lamp\. Make it from its first picture/);
+    expect(pictures).not.toContain('These are further pictures of the same film');
+  });
+
+  it('ask for the glance of each person, and only note a missing spot or camera', () => {
+    const sheet = kept(); sheet.screens[0]!.stage = [at('p1', 'left', { looks: '' }), at('p2', 'right')];
+    expect(found(sheet)).toMatch(/^screen s1: nothing says where p1 looks/m);
+    const loose = kept(); delete loose.screens[1]!.camera; loose.screens[0]!.stage = [at('p1', 'left', { spot: '' }), at('p2', 'right')];
+    expect(found(loose)).toBe('');
+    expect(notes(loose)).toEqual([expect.stringMatching(/^screens: no spot for a person or no camera in s1, s2:/)]);
+  });
+
+  it('refuse a spot that jumps to the other side between two neighbours in one place', () => {
+    const sheet = kept();
+    sheet.screens[0]!.stage = [at('p1', 'left', { spot: 'behind the left end of the bench' })];
+    sheet.screens[1]!.stage = [at('p1', 'left', { spot: 'at the right end of the bench' })];
+    expect(found(sheet)).toMatch(/^screen s2: p1 stands "behind the left end of the bench" in screen s1 and "at the right end of the bench" here/m);
+    sheet.screens[1]!.crosses = 'she walked round the bench';
+    expect(found(sheet)).toBe('');
+    delete sheet.screens[1]!.crosses; sheet.screens[1]!.place = 'the street';
+    expect(found(sheet)).not.toContain('stands "behind');
+  });
+
+  it('ask nothing of a piece with one shot, or of an older sheet', () => {
+    const sheet = kept();
+    const one = { ...sheet, seconds: Number(sheet.screens[0]!.to), screens: [{ ...sheet.screens[0]!, see: 'The can turns.', place: 'a kitchen', things: [], camera: '', stage: [] }], cast: [], places: [], things: [] } as unknown as Kept;
+    expect(found(one)).not.toMatch(/place|thing|looks|camera/);
+    const old = kept() as Partial<Kept> & Sheet; delete old.places; delete old.things;
+    for (const screen of old.screens) { delete screen.things; delete screen.camera; screen.stage = [{ who: 'p1', side: 'left', does: '', holds: 'the radio' }]; }
+    expect(problems(old)).toEqual([]);
+    expect(notes(old).join('\n')).toMatch(/places: "shop" is the place of s1, s2/);
+  });
+
+  it('ask nothing of a film in one take, however many screens it has', () => {
+    const sheet = kept(); const video = sheet.orders.find(order => order.craft === 'video')!;
+    sheet.places = []; sheet.things = []; sheet.orders = sheet.orders.filter(order => order.craft !== 'picture'); video.from = [];
+    for (const screen of sheet.screens) { screen.things = []; delete screen.camera; screen.stage = [at('p1', 'left', { looks: '', spot: '', holds: 'the radio' })]; }
+    expect(found(sheet)).toMatch(/places: "shop"[\s\S]*things: "radio"[\s\S]*nothing says where p1 looks/);
+    video.action = 'One take of 15 seconds, without a cut.';
+    expect(found(sheet)).toBe('');
+    video.screens = ['s1', 's2'];
+    sheet.orders.push({ ...video, id: 'last', screens: ['s3'], words: [], action: 'he waves' });
+    expect(found(sheet)).toMatch(/^places: "shop" is the place of s1, s2, s3/m);
+  });
+
+  it('stand in every picture and video order in the same words, with the picture', async () => {
+    const sheet = kept(); sheet.orders.find(order => order.id === 'shop-picture')!.file = 'assets/shop.png';
+    fs.mkdirSync(path.join(project, 'assets'), { recursive: true }); fs.writeFileSync(path.join(project, 'assets', 'shop.png'), 'x');
+    sheet.screens[0]!.stage = [at('p1', 'left', { spot: 'behind the left end of the bench', turned: 'to the man', looks: 'at the radio' }), at('p2', 'right')];
+    save(sheet);
+    const { out } = await run(['orders', '--for', 'video']);
+    expect(out.split(`  The place shop, say this in every shot, word for word: ${SHOP}. Picture: assets/shop.png.`)).toHaveLength(sheet.screens.length + 1);
+    expect(out.split(`  The thing radio, say this in every shot, word for word: ${RADIO}. Picture: the file of radio-picture.`)).toHaveLength(sheet.screens.length + 1);
+    expect(out).toContain('  Camera: in front of the bench, facing the shelves.');
+    expect(out).toContain('Side: left. Spot: behind the left end of the bench. Turned: to the man. Looks: at the radio.');
+    const [, page, skill] = /read (references\/\S+\.md) of the Skill ([a-z-]+)/.exec(out)!;
+    expect(fs.existsSync(path.join(REPO, 'registry', 'skills', skill!, page!))).toBe(true);
+    expect(out.match(/In a close shot name only the clothes that the frame shows/g)).toHaveLength(1);
+    expect(out).not.toContain('one take from the start picture alone');
+    const pictures = (await run(['orders', '--for', 'picture'])).out;
+    expect(pictures).toContain('This picture shows the place shop alone, empty, without people');
+    expect(pictures).toContain('This picture shows the thing radio alone');
+    expect(pictures).not.toContain('This is the start picture of the film');
   });
 });

@@ -38,6 +38,15 @@ These workflows run on this computer: no upload, no credits, whatever the maker'
 
 When the creative reports that a file is missing or a licence is open, that is one question to the user, with the size and the licence.
 
+## A film with a cut
+**A film with a cut** (a video model makes the film, and a person, a place or a thing comes back after a cut; also when one creative makes all of it and there is no crew sheet) is work for the creative who makes its pictures and its clips. A film in one take does not need this. Without pictures of the place and of the things, both changed after nearly every cut in our test. Put this line word for word into both briefs, the consultation and the work, also beside the ComfyUI line, and plan the time for these pictures:
+
+```text
+Film with a cut: First step, before you make a picture or a clip: run the Skill `workflow-creative-production` and read its `references/film-consistency.md`. Make the pictures first: each person, the empty place, each thing that comes back after the cut, then one more picture of the place for each other view. Write one full description of each and use it word for word in every prompt. Look at every clip as the page says, and name in your report the picture of each person, place and thing, and the clips you made again.
+```
+
+When a crew sheet exists, its orders hold the descriptions and name the pictures; the line still goes into the brief.
+
 ## A label on a product in a clip
 **A label on a product in a clip.** When the client's label, logo or artwork must sit on a product in a moving clip (a can that turns, a box the camera moves past, the controls on an appliance's glass panel), the job goes to the motion designer. A video model cannot keep a label's letters, so the clip is made with the product blank and the label is printed on afterwards, on this computer. Put this line word for word into the motion designer's brief, beside the ComfyUI line, and name no model of your own:
 
