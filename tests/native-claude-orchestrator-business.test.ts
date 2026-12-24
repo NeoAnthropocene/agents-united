@@ -176,7 +176,8 @@ describe('native orchestrator-business: its domain map and cross-bundle table', 
 
 describe('native orchestrator-business: literature review is a recommendation, competitive mapping is delegated', () => {
   it('sends deep competitive feature mapping to market-intelligence-analyst, not to a research type', () => {
-    expect(canonicalLead()).toMatch(/deep competitive feature mapping and technical literature review to \*\*`subagent-deep-research`\*\*/);
+    expect(canonicalLead()).toMatch(/deep competitive feature mapping, .* to \*\*`subagent-market-intelligence-analyst`\*\*/);
+    expect(canonicalLead()).toMatch(/technical literature review to \*\*`subagent-deep-research`\*\*/);
     expect(tools().find(tool => tool.startsWith('Agent('))).not.toContain('deep-research');
     const delegate = section('Delegate');
     expect(delegate).toMatch(/Deep competitive feature mapping is not literature review: it goes to `market-intelligence-analyst`/);
