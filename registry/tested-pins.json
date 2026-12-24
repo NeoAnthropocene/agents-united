@@ -9283,13 +9283,21 @@
         {
           "path": "registry/skills/creative-tech-triage/references/helpers.md",
           "match": "ef545de25a07f03b6dc2cc533b13ac73245fdb2d"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/custom-nodes.json",
+          "match": "ef545de25a07f03b6dc2cc533b13ac73245fdb2d"
         }
       ],
       "checked": {
-        "on": "2026-12-01",
-        "by": "Catalog worker",
-        "method": "upstream-evidence",
+        "on": "2026-12-24",
+        "by": "Team MUMPITZ (Plan 059)",
+        "method": "code-read",
         "evidence": [
+          "Read line by line 2026-12-24 by the Team lead (Claude Opus): the node (comfyui/__init__.py, 147 lines), its packaging script (91 lines) and all eight files of the Python package beside it (1115 lines), with both pyproject.toml files",
+          "Searched only: nothing of the installed code. Not looked at: the scripts, tests, notebook and web demo of the repository, which are not installed, and the code of the packages that pip brings. No binary or minified file is in the node or the package",
+          "Findings, none blocks: the model field stands on a Hugging Face name without a version, so an unchanged node downloads from the main branch; the attention choice flash3 lets Diffusers load ready-made code from the Hub (seen in the source of Diffusers 0.43.0); its own code calls no pickle loader; at start it only registers two nodes, and its own name in the list of Diffusers; the node writes no file",
+          "GitHub 2026-12-24: 19 commits behind the main branch (not read), 0 security advisories, 8 issues and pull requests without a security report by their titles. No hit is no proof",
           "https://github.com/kandinskylab/kandinsky-image-sr/blob/ef545de25a07f03b6dc2cc533b13ac73245fdb2d/comfyui/LICENSE is MIT, as is the root LICENSE.",
           "The node loads a local ConvRot file with a local base bundle containing three configs and the VAE."
         ]
@@ -9297,7 +9305,7 @@
       "policy": {
         "cadence": "monthly"
       },
-      "nextReview": "2027-01-01",
+      "nextReview": "2027-01-24",
       "status": "candidate"
     },
     {

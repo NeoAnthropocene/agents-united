@@ -12,7 +12,7 @@ const SKILL = 'registry/skills/creative-tech-triage';
 const read = (rel: string): string => fs.readFileSync(path.resolve(rel), 'utf8').replace(/\r\n/g, '\n');
 const json = <T>(rel: string): T => JSON.parse(read(rel)) as T;
 
-interface Pack { id: string; name: string; folder: string; repo: string; commit: string; committedOn: string; licence: string; checkedOn: string; pip: string; usedFor: string[]; found: string }
+interface Pack { id: string; name: string; folder: string; repo: string; commit: string; committedOn: string; licence: string; checkedOn: string; pip: string; usedFor: string[]; found: string; install?: { page: string; section: string; folder: string } }
 interface Pin { id: string; kind: string; name: string; pin: { commit: string }; licence: { spdx: string }; checked: { evidence: string[] }; usedBy: Array<{ path: string; match: string }> }
 interface Job { id: string; ours?: Array<{ file?: string; name?: string; packs?: string[] }> }
 
@@ -48,7 +48,7 @@ describe('the packs', () => {
   it('have the schema and every field', () => {
     expect(data.schema).toBe('custom-nodes/1');
     for (const pack of data.packs) {
-      expect(Object.keys(pack)).toEqual(['id', 'name', 'folder', 'repo', 'commit', 'committedOn', 'licence', 'checkedOn', 'pip', 'usedFor', 'found']);
+      expect(Object.keys(pack).filter(key => key !== 'install')).toEqual(['id', 'name', 'folder', 'repo', 'commit', 'committedOn', 'licence', 'checkedOn', 'pip', 'usedFor', 'found']);
       expect(pack.commit).toMatch(/^[0-9a-f]{40}$/);
       expect(pack.repo).toMatch(/^[\w.-]+\/[\w.-]+$/);
     }
@@ -71,6 +71,26 @@ describe('the packs', () => {
       expect(row, pack.id).toMatchObject({ kind: 'git-commit', name: pack.repo, pin: { commit: pack.commit }, licence: { spdx: pack.licence } });
       expect(row!.usedBy).toContainEqual({ path: `${SKILL}/references/custom-nodes.json`, match: pack.commit });
     }
+  });
+
+  // Seen 2026-12-24: Kandinsky's node was pinned and the library did not know it, so the rule failed for it.
+  it('hold every node pack that tested-pins names', () => {
+    const named = pins.filter(entry => entry.kind === 'git-commit' && /comfyui/.test(entry.id)).map(entry => entry.id);
+    expect(named.length).toBeGreaterThan(3);
+    expect(data.packs.map(pack => pack.id).sort()).toEqual(named.sort());
+  });
+
+  it('with an install page of their own point to a section that has our commit, a dry run and the folder', () => {
+    const own = data.packs.filter(pack => pack.install);
+    expect(own.map(pack => pack.name)).toEqual(['kandinsky-imagesr']);
+    for (const { install, commit, folder } of own) {
+      const text = read(`${SKILL}/${install!.page}`);
+      const section = text.slice(text.indexOf(`**${install!.section}.**`));
+      expect(text).toContain(`**${install!.section}.**`);
+      for (const part of [commit, '--dry-run', `custom_nodes/${folder}`, `\`${install!.folder}\` folder`, 'out of custom_nodes', 'unverified']) expect(section, part).toContain(part);
+    }
+    // The node and its Python package are one commit.
+    expect(pins.find(entry => entry.id === 'kandinsky-image-sr-package')!.pin.commit).toBe(own[0].commit);
   });
 
   it('are the packs that our workflows name, both ways', () => {
@@ -99,6 +119,16 @@ describe('the packs', () => {
         expect(item.packs, item.file).toContain(pack!.id);
       }
     }
+  });
+});
+
+describe('the folder check', () => {
+  it('stands before the undo on the page, and the page names no bare rev-parse', () => {
+    const page = read(`${SKILL}/references/custom-nodes.md`);
+    const undo = page.slice(page.indexOf('## Undo'));
+    expect(undo.indexOf('custom-node.mjs folder')).toBeGreaterThan(0);
+    expect(undo.indexOf('custom-node.mjs folder')).toBeLessThan(undo.indexOf('checkout --detach'));
+    expect(undo).toContain('move the old folder back');
   });
 });
 

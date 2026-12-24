@@ -66,6 +66,13 @@ The first use of decision 1 took a pack away: `video_twice_as_large_fast` needed
 - *Our version is old:* asked for ComfyUI-KJNodes, it said that there are 17 newer changes, told what our record holds, and asked which version. After "your checked version" it installed our commit, noted the package list, did the pip dry run and wrote the record.
 - *Not in our library:* asked to install rgthree-comfy, it checked the code. In the first run it then installed the pack and told the findings afterwards. So the script now says: stop, tell the findings, and ask. In the second run it did.
 
+**Two gaps closed the same day,** found by the Orchestrator in the pull request:
+
+- *A folder without its own `.git`.* The steps trusted that `custom_nodes/<folder>` is a repository of its own. In a copy without `.git`, inside a ComfyUI that is a git clone, git answers for ComfyUI: the noted commit is ComfyUI's, and the undo takes ComfyUI off its branch. The script has a new command, `folder`. It runs before the note, the fetch, the checkout and the undo. When the folder is no repository of its own, has another origin or holds changes of the user, nothing is changed there, and the agent offers to move it out and to clone a new one.
+- *Kandinsky ImageSR.* Its node was pinned, and the library did not know it. It has a row now, after a reading by the new decision 4. It is a part of its repository, so its steps point to its own section in `helpers.md`. A test compares the library with `tested-pins.json`, so a pinned pack cannot be missing again.
+
+Install and undo were tried in a scratch folder with the real files of ComfyUI-H3-Motion-Context, inside a git repository in the place of ComfyUI: once with a clone at an older commit, once with a copy without `.git`. Both came back as they were, and the repository around them did not move. No ComfyUI was started and no package was installed for it.
+
 The choice "the newer version" was not run live. That run would read 17 changes and then do the same steps.
 
 ## What had to be built

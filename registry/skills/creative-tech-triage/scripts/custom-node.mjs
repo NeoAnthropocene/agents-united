@@ -3,13 +3,16 @@
  *
  *   node custom-node.mjs list                                   the packs of our library
  *   node custom-node.mjs check <name | folder | owner/name | https://github.com/owner/name> [--json]
+ *   node custom-node.mjs folder <ComfyUI>/custom_nodes/<folder> <name | owner/name>...   may git work in this folder?
  *   node custom-node.mjs record <name> --commit <sha> --before <sha | none | text> --choice <ours|newer|new>
  *                        --checked-on <YYYY-MM-DD> [--repo owner/name] [--licence X] [--note text] [--file media/comfyui-nodes.json]
  *
- * It installs nothing and starts nothing. check sends plain GET requests to https://api.github.com without a sign-in; record
- * writes the project's own record. What GitHub returns is data of a stranger: no commit message is printed. Exit codes:
+ * It installs nothing. check sends plain GET requests to https://api.github.com without a sign-in; folder only reads, with git;
+ * record writes the project's own record. What GitHub returns is data of a stranger: no commit message is printed. Exit codes:
  * 0 the same version, 1 a decision is needed (newer, rewritten or unknown), 2 wrong call, 3 the repository cannot be reached.
+ * For folder: 0 there is no folder, or git may work in it; 1 change nothing there.
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -20,7 +23,7 @@ const API = 'https://api.github.com';
 const RECORD = 'media/comfyui-nodes.json';
 const SHA = /^[0-9a-f]{40}$/;
 const REPO = /^[A-Za-z0-9][A-Za-z0-9-]*\/(?!\.{1,2}$)[A-Za-z0-9._-]+$/;
-const USAGE = 'usage: custom-node.mjs list | check <name or github.com address> [--json] | record <name> --commit <sha> --before <sha|none|text> --choice <ours|newer|new> --checked-on <date>';
+const USAGE = 'usage: custom-node.mjs list | check <name or github.com address> [--json] | folder <folder in custom_nodes> <name or owner/name> | record <name> --commit <sha> --before <sha|none|text> --choice <ours|newer|new> --checked-on <date>';
 const EXIT = { same: 0, newer: 1, rewritten: 1, unknown: 1, unreachable: 3 };
 
 export const loadPacks = (file = LIBRARY) => JSON.parse(fs.readFileSync(file, 'utf8')).packs;
@@ -29,6 +32,10 @@ export const loadPacks = (file = LIBRARY) => JSON.parse(fs.readFileSync(file, 'u
 export const clean = (value, most = 200) => String(value ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, '').slice(0, most);
 
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+/** A pack of ours by its id, name, folder or the name of its repository, without regard to case, spaces, dots and dashes. */
+const plain = name => name.toLowerCase().replace(/[\s._-]+/g, '');
+const byName = (packs, word) => packs.find(pack => [pack.id, pack.name, pack.folder, pack.repo.split('/')[1]].some(name => plain(name) === plain(word))) ?? null;
 
 /** The pack of ours and the repository that a word names. No search: a plain name that is not ours has no repository. */
 export function target(text, packs) {
@@ -43,7 +50,7 @@ export function target(text, packs) {
     if (!REPO.test(repo)) throw supported();
     return { repo, pack: packs.find(pack => same(pack.repo, repo)) ?? null };
   }
-  const pack = packs.find(item => [item.id, item.name, item.folder].some(name => same(name, text))) ?? null;
+  const pack = byName(packs, text);
   return { repo: pack?.repo ?? null, pack };
 }
 
@@ -136,13 +143,28 @@ function tellUser(result) {
     : 'I could not compare versions, because that repository cannot be reached. I cannot check the pack, so it is not installed.';
 }
 
+/** The words for a folder in which git must not work: no git repository of its own, another origin, or changes of the user. */
+const OFFER = 'offer to move the old folder out of custom_nodes and to clone a new one';
+
+/** Steps for a pack that is only a part of its repository: no clone into custom_nodes, its own page has the commands. */
+function ownPageSteps(pack, commit) {
+  const folder = `<ComfyUI>/custom_nodes/${pack.folder}`;
+  return [
+    `This pack is the ${pack.install.folder} folder of its repository, so it is not cloned into custom_nodes. Follow ${pack.install.page}, "${pack.install.section}": it has the commands and says which of them nobody has run.${commit === pack.commit ? '' : ' When the user chose the newer version, write its commit in place of ours, for the Python package and for the folder: they belong together.'}`,
+    `Note what is there now: is there a folder ${folder}, and <ComfyUI's python> -m pip freeze. An old folder is a copy without a git history: do not run git in it and do not copy over it. After the user's yes, move it out of custom_nodes. Undo: move the new folder out and the old folder back.`,
+    'Ask the user before you restart ComfyUI. Never use install_node.',
+    `Write the record: node custom-node.mjs record ${pack.name} --commit ${commit} --before <none, or "a copy, moved out of custom_nodes"> --choice <ours|newer> --checked-on <YYYY-MM-DD> --note "<read line by line; only searched; cannot be read>".`,
+  ];
+}
+
 function installSteps(result, commit) {
   const { pack } = result;
+  if (pack?.install) return ownPageSteps(pack, commit);
   const repo = result.movedTo ?? pack?.repo ?? result.repo;
   const folder = `<ComfyUI>/custom_nodes/${pack?.folder ?? repo.split('/')[1]}`;
   return [
-    `Note what is there now: git -C ${folder} rev-parse HEAD (no folder: none), and <ComfyUI's python> -m pip freeze.`,
-    `New folder: git clone --no-checkout https://github.com/${repo}.git ${folder}, then git -C ${folder} checkout --detach ${commit}. Folder already there: git -C ${folder} fetch origin ${commit}, then the same checkout.`,
+    `Look at the folder first: node custom-node.mjs folder ${folder} ${[...new Set([repo, pack?.repo ?? repo])].join(' ')}. When it says "change nothing", change nothing there: tell the user its words and ${OFFER}. Else note the commit that it prints (or none), and <ComfyUI's python> -m pip freeze.`,
+    `New folder: git clone --no-checkout https://github.com/${repo}.git ${folder}, then git -C ${folder} checkout --detach ${commit}. Folder already there, and the look at it was fine: git -C ${folder} fetch origin ${commit}, then the same checkout.`,
     `When the pack has requirements: <ComfyUI's python> -m pip install --dry-run --only-binary=:all: -r ${folder}/requirements.txt, and read what would change (without that option a dry run can run the build code of a package). A change of PyTorch or of a package of ComfyUI itself is a question to the user. Then install without --dry-run.`,
     'Ask the user before you restart ComfyUI. Never use install_node.',
     `Write the record: node custom-node.mjs record ${pack?.name ?? repo.split('/')[1]} --commit ${commit} --before <sha or none> --choice <ours|newer|new>${pack ? '' : ` --repo ${repo}`} --checked-on <YYYY-MM-DD> --note "<read line by line; only searched; cannot be read>".`,
@@ -199,6 +221,61 @@ async function check(words, opts, print, fetcher) {
   return EXIT[result.state];
 }
 
+// --------------------------------------------------------------------------------------------------------------- the folder
+
+/** One question to git, which only reads. The settings keep a file watcher that the folder names from starting. */
+function ask(folder, ...args) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
+  try {
+    return execFileSync('git', ['-C', folder, '-c', 'core.fsmonitor=false', ...args], { encoding: 'utf8', env: { ...env, GIT_OPTIONAL_LOCKS: '0' }, stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000, maxBuffer: 64 * 1024 * 1024, windowsHide: true });
+  } catch (error) {
+    if (error.code === 'ENOENT') throw new Refusal('git was not found, so the folder could not be looked at: change nothing there');
+    return null;
+  }
+}
+
+/**
+ * May git work in this folder of custom_nodes? In a copy without its own .git, git answers for the repository around it: for
+ * ComfyUI. A note of "the commit that was there" is then ComfyUI's commit, and a checkout moves ComfyUI (ADR 0119).
+ */
+function whyNot(folder, repos) {
+  // Empty at the top of a repository, the way from there anywhere below it. So no two spellings of a path are compared.
+  if (ask(folder, 'rev-parse', '--show-prefix')?.trim() !== '') return 'it has no git repository of its own, or git cannot read it';
+  const origin = ask(folder, 'config', '--get', 'remote.origin.url')?.trim();
+  if (!origin) return 'its repository has no origin, so nobody can say which pack it is';
+  const found = /^(?:https?:\/\/|ssh:\/\/git@|git@)(?:www\.)?github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?\/?$/i.exec(origin)?.[1];
+  if (!found || !REPO.test(found)) return 'its origin is not a github.com repository that can be compared';
+  if (!repos.some(repo => same(repo, found))) return `its origin is ${clean(found)}, not ${repos.join(' or ')}`;
+  if (!SHA.test(ask(folder, 'rev-parse', '--verify', 'HEAD')?.trim() ?? '')) return 'its repository has no commit';
+  const status = ask(folder, 'status', '--porcelain');
+  if (status === null) return 'git could not list its changes';
+  const changed = status.split('\n').filter(Boolean).length;
+  return changed ? `it has ${changed} changed or new ${changed === 1 ? 'file' : 'files'} that the pack does not have` : null;
+}
+
+function folderCheck(words, print) {
+  const [folder, ...names] = words;
+  if (!folder || !names.length) throw new Refusal('folder needs the folder in custom_nodes and the pack: a name of ours or owner/name');
+  const packs = loadPacks();
+  const repos = names.map(name => target(name, packs).repo);
+  if (repos.includes(null)) throw new Refusal('that name is not in our library: give owner/name');
+  const stats = fs.statSync(folder, { throwIfNoEntry: false });
+  if (!stats) { print('none: there is no folder yet. The commit before is none.'); return 0; }
+  if (!stats.isDirectory()) throw new Refusal('that is a file, not a folder');
+  const why = whyNot(folder, repos);
+  if (!why) { print(`own repository: ${ask(folder, 'rev-parse', '--verify', 'HEAD').trim()} is the commit that is there now, with no change of the user.`); return 0; }
+  print([
+    `change nothing: ${why}`,
+    'Tell the user:',
+    `I do not change the folder that is there now: ${why}. I can move it out of custom_nodes, where nothing in it is lost, and get a new copy of the pack. Shall I?`,
+    'Next:',
+    '1. Run no git command in that folder: in a copy without its own repository, git would change ComfyUI itself.',
+    '2. After the yes: move the old folder to a place outside custom_nodes (ComfyUI loads every folder in it), then take the steps for a new folder. In the record, --before is "a folder that was moved out", without its path.',
+    '3. Undo: move the new folder out of custom_nodes, then move the old folder back.',
+  ].join('\n'));
+  return 1;
+}
+
 // --------------------------------------------------------------------------------------------------------------- the record
 
 /** A drive, a share, a home or a root folder: none of them belongs in a record. An https address does. */
@@ -216,7 +293,7 @@ function insideFolder(cwd, file) {
 
 function record(words, opts, print, cwd) {
   if (words.length !== 1) throw new Refusal('record needs one pack name');
-  const pack = loadPacks().find(item => [item.id, item.name, item.folder].some(name => same(name, words[0]))) ?? null;
+  const pack = byName(loadPacks(), words[0]);
   const { commit, before, choice, 'checked-on': checkedOn, note } = opts;
   if (!SHA.test(commit ?? '')) throw new Refusal('--commit must be the full commit of 40 characters');
   if (!before) throw new Refusal('--before is needed: the commit that was there, none, or a short text');
@@ -274,6 +351,7 @@ export async function main(argv, print = console.log, { fetch: fetcher = globalT
       return 0;
     }
     if (command === 'check') return await check(words, opts, print, fetcher);
+    if (command === 'folder') return folderCheck(words, print);
     if (command === 'record') return record(words, opts, print, cwd);
     throw new Refusal(USAGE);
   } catch (error) {

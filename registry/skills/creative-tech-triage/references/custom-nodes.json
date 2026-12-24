@@ -44,6 +44,24 @@
       "pip": "pillow, color-matcher, matplotlib, mss, opencv-python-headless, without upper limits: look at the pip dry run, a newer numpy may come with them",
       "usedFor": [],
       "found": "No hostile code found. Some of its nodes can do more than a picture job needs: one saves pictures and texts to any folder, some read any folder, two record the screen or the camera, and some download models without a fixed version or a hash. Use only the nodes that the workflow names. After its enlarging node ran, ComfyUI's own one failed until the model memory was cleared."
+    },
+    {
+      "id": "kandinsky-imagesr-comfyui-node",
+      "name": "kandinsky-imagesr",
+      "folder": "kandinsky-imagesr",
+      "repo": "kandinskylab/kandinsky-image-sr",
+      "commit": "ef545de25a07f03b6dc2cc533b13ac73245fdb2d",
+      "committedOn": "2026-11-30",
+      "licence": "MIT",
+      "checkedOn": "2026-12-24",
+      "pip": "the package kandinsky-image-sr at the same commit, with open ranges for transformers, diffusers, huggingface-hub, accelerate, torch and comfy-kitchen; in our pilot it put transformers and huggingface_hub back to older versions",
+      "usedFor": [],
+      "found": "No hostile code found. ComfyUI has nodes of its own for this model since 2026-12-16, but not yet in release 0.49.0; they come first and need no pack. Two settings of the pack fetch from the internet without a fixed version: the model field as it stands, and the attention choice flash3. Set the model field to local files and leave attention at native.",
+      "install": {
+        "page": "references/helpers.md",
+        "section": "Kandinsky ImageSR 2.0 INT8 ConvRot",
+        "folder": "comfyui"
+      }
     }
   ]
 }

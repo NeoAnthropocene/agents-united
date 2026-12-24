@@ -50,7 +50,17 @@ A pack fails when it does something that its job does not need and you cannot ex
 
 ## Install
 
-The user says yes first, after they have heard what the check found. A request like "install this pack" is not yet that yes for a pack that is not in our library. In a team, ask through the lead. The install names one full commit of 40 characters, never "latest" and never a branch. The script prints the steps: note the commit that was there and `pip freeze`, do a pip dry run, check out the commit, and ask before a restart of ComfyUI. The `install_node` tool of comfy-mcp stays denied, and ComfyUI Manager is not used.
+The user says yes first, after they have heard what the check found. A request like "install this pack" is not yet that yes for a pack that is not in our library. In a team, ask through the lead. The install names one full commit of 40 characters, never "latest" and never a branch. The script prints the steps: look at the folder, note the commit that was there and `pip freeze`, do a pip dry run, check out the commit, and ask before a restart of ComfyUI. The `install_node` tool of comfy-mcp stays denied, and ComfyUI Manager is not used.
+
+**Look at the folder before any git command in it**, and look again before an undo:
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/custom-node.mjs folder <ComfyUI>/custom_nodes/<folder> <name or owner/name>
+```
+
+Many packs are copies without a `.git` folder. ComfyUI around them often is a git repository, so git in such a folder answers for ComfyUI: the noted commit is wrong, and a checkout moves ComfyUI itself. The script checks that the folder is a repository of its own, that its origin is the pack, and that it holds no change of the user. When it says "change nothing", change nothing in that folder. Tell the user, and offer to move the old folder out of custom_nodes and to clone a new one.
+
+A pack that is only a part of its repository (Kandinsky ImageSR) is not cloned into custom_nodes. For it the script names the page with its own steps.
 
 ## Write it down
 
@@ -62,7 +72,13 @@ It writes `media/comfyui-nodes.json` in the project. Keep the package list from 
 
 ## Undo
 
-Ask the user first. Put the earlier commit back with `git -C <ComfyUI>/custom_nodes/<folder> checkout --detach <earlier commit>`, or, when there was no folder before, move the new folder out of custom_nodes. Put back each changed package at the version of the earlier `pip freeze`. Ask before the restart.
+Ask the user first. What to do depends on what was there before:
+
+- **A repository of the pack:** run `custom-node.mjs folder` again. When it is fine, put the earlier commit back with `git -C <ComfyUI>/custom_nodes/<folder> checkout --detach <earlier commit>`. When it says "change nothing", do not run git there; tell the user.
+- **No folder:** move the new folder out of custom_nodes.
+- **A folder that was moved out:** move the new folder out of custom_nodes, then move the old folder back.
+
+Then put back each changed package at the version of the earlier `pip freeze`. Ask before the restart.
 
 ## What "checked" means
 
