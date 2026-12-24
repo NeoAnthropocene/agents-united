@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Refusal, baseName } from './workflow-job.mjs';
+import { MODEL_FILE, Refusal, baseName } from './workflow-job.mjs';
 
 const RULES = fileURLToPath(new URL('../references/workflows/licence-regions.json', import.meta.url));
 const MODALITIES = ['image', 'video', 'sound', '3d'];
@@ -18,10 +18,12 @@ export const loadRules = (file = RULES) => JSON.parse(fs.readFileSync(file, 'utf
 
 export const graphStrings = graph => Object.values(graph).flatMap(node => Object.values(node.inputs).filter(value => typeof value === 'string'));
 
-/** The licences of the rules that one of these model files falls under. */
+const plain = text => text.toLowerCase().replace(/[\s._-]+/g, '');
+
+/** The licences of the rules that one of these model files falls under. Case and separators in a name do not count. */
 export function licencesFor(rules, strings) {
-  const names = strings.map(text => baseName(text).toLowerCase());
-  return rules.licences.filter(licence => names.some(name => licence.files.some(part => name.includes(part))));
+  const names = strings.filter(text => MODEL_FILE.test(text)).map(text => plain(baseName(text)));
+  return rules.licences.filter(licence => names.some(name => licence.files.some(part => name.includes(plain(part)))));
 }
 
 /** Both answer levels count and "yes" wins. Otherwise an invalid value anywhere reads as no answer. */

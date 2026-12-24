@@ -25,6 +25,17 @@ const NOT_WORKFLOWS = ['jobs.json', 'standard.json', 'licence-regions.json'];
 const state = (triage: unknown, licence: Licence = h3, data: Rules = rules): State => stateOf(data, licence, triage) as State;
 const matched = (strings: string[], data: Rules = rules): string[] => (licencesFor(data, strings) as Licence[]).map(item => item.model);
 
+// Every official template that names MiniMax H3 and runs on the user's computer, with the H3 file that it loads as its main
+// model. Read on 2026-12-24 from the installed template package (comfyui_workflow_templates 0.11.142).
+const FL2VA = 'minimax_h3_fl2va_pruned_int8_convrot.safetensors', REF2VA = 'minimax_h3_ref2va_pruned_int8_convrot.safetensors', IMAGE = 'minimax_h3_image_pruned_int8_convrot.safetensors', FAST = 'fastvideo_fasth3_8step_v2_pruned_int8_convrot.safetensors';
+const TEMPLATES: Record<string, string> = {
+  image_minimax_h3_image_edit: IMAGE, image_minimax_h3_image_t2i: IMAGE, image_minimax_h3_image_character_swap: IMAGE, image_tatami_t2mat: IMAGE,
+  image_minimax_h3_t2i: FL2VA, image_p_h3_image_edit: FL2VA, image_p_h3_t2i: FL2VA,
+  video_minimax_h3_i2v: FL2VA, video_minimax_h3_t2v: FL2VA, video_minimax_h3_i2v_continuation: FL2VA, video_pika_h3_flex_t2v: FL2VA, video_pika_h3_flex_fl2va: FL2VA,
+  video_minimax_h3_r2v: REF2VA, video_minimax_h3_multiframe_reference: REF2VA, video_minimax_h3_fun_controlnet_union: REF2VA, video_pika_h3_flex_ref2va: REF2VA,
+  video_fastvideo_fasth3_i2v: FAST, video_fastvideo_fasth3_t2v: FAST, video_fasth3_ominiref_r2v: 'fasth3_omniref_8step_pruned_int8_convrot.safetensors',
+};
+
 // a second licence that exists only here: other files, other places, one of them new
 const MADE_UP: Rules = {
   regions: { ...rules.regions, ch: { name: 'Switzerland', field: 'regionCh' } },
@@ -58,6 +69,26 @@ describe('the rule as data', () => {
 
   it.each(['minimax_h3_fl2va_pruned_int8_convrot.safetensors', 'sub\\MiniMax_H3_audio_vae_fp32.safetensors', 'fastvideo_fasth3_8step_v2.safetensors', 'fasth3_omniref_8step.safetensors', 'pika_h3_flex_fl2va_v1_bf16.safetensors', 'h3_image_character_swap_v1.safetensors'])('%s is a file of H3', file => {
     expect(matched([file])).toEqual(['MiniMax H3']);
+  });
+
+  it.each(['MiniMax-H3-ref2v.safetensors', 'minimaxh3.safetensors', 'MiniMax H3 ref2v.gguf', 'minimax.h3.fp8.safetensors', 'Fast-H3-omni.safetensors', 'PikaH3Flex.safetensors', 'H3-Image-Character-Swap.safetensors'])('%s is a file of H3 too: case and separators do not count', file => {
+    expect(matched([file])).toEqual(['MiniMax H3']);
+  });
+
+  it.each(['ltx-2.5-22b.safetensors', 'minimax_music_3.safetensors', 'image_character_swap_v1.safetensors', 'qwen_image_edit_2509.safetensors', 'tripo_h3.1.safetensors', 'fast_wan_h3.safetensors', 'minimax_remover.safetensors'])('%s is not a file of H3', file => {
+    expect(matched([file])).toEqual([]);
+  });
+
+  it('counts model files only: no prompt, no picture and no name for the result', () => {
+    expect(matched(['a very fast H3 car', 'in the style of MiniMax H3', 'minimax_h3_frame.png', 'video/MiniMax_H3', 'agents-united/fasth3.mp4 [temp]'])).toEqual([]);
+  });
+
+  it('knows every local template of the catalogue that names H3, and the api_ ones stay out', () => {
+    const { templates } = loadCatalog() as { templates: Array<{ name: string; models: string[]; service: boolean }> };
+    const named = templates.filter(item => item.models.some(model => /minimax[\s_-]*h3/i.test(model)));
+    // A new template of this kind: look at the files that it loads, then add it here.
+    expect(named.filter(item => !item.service).map(item => item.name).sort()).toEqual(Object.keys(TEMPLATES).sort());
+    for (const item of named.filter(row => row.service)) expect(item.name).toMatch(/^api_/);
   });
 
   it('reads the file name only, from string inputs of the graph', () => {
@@ -142,6 +173,8 @@ describe('a run of a model whose licence leaves out places', () => {
         if (route === '/object_info') return answer(NODES);
         if (route === '/templates/video_minimax_h3_t2v.json') return answer(graphOf('minimax_h3_int8.safetensors'));
         if (route === '/templates/plain.json') return answer(graphOf('other.safetensors'));
+        const listed = TEMPLATES[/^\/templates\/(.+)\.json$/.exec(route)?.[1] ?? ''];
+        if (listed) return answer(graphOf(listed));
         if (route.startsWith('/templates/')) { response.statusCode = 404; return response.end(); }
         touched.push(route);
         if (route === '/queue') return answer({ queue_running: [], queue_pending: [] });
@@ -177,6 +210,12 @@ describe('a run of a model whose licence leaves out places', () => {
     for (const part of ['word for word', 'through the lead', 'do not answer it yourself', 'language or address', 'is not a No', 'no legal advice', `answer ${H3} --region no`, '--region yes', '--region own-licence']) expect(text.toLowerCase(), part).toContain(part.toLowerCase());
     expect(touched).toEqual([]);
     expect(fs.existsSync(record)).toBe(false);
+  });
+
+  it.each(Object.keys(TEMPLATES))('asks before the official template %s', async name => {
+    const [code, text] = await call('run', name, '--out', 'a');
+    expect([code, text]).toEqual([2, expect.stringContaining('```ask-user')]);
+    expect(touched).toEqual([]);
   });
 
   it('asks before it complains about a missing file or a sample text, and before a dry run', async () => {
