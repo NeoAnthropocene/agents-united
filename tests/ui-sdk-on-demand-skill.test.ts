@@ -16,11 +16,13 @@ const SKILL_DIR = path.join(ROOT, 'registry', 'skills', NAME);
 const SKILL_FILE = path.join(SKILL_DIR, 'SKILL.md');
 const LAYER_FILE = path.join(ROOT, 'registry', 'hosts', 'claude', 'skills', NAME, 'SKILL.md');
 const MARKER = path.join(ROOT, 'tests', 'fixtures', 'laid-out-skills', NAME);
-const PIN = '0.1.0-beta.20';
-const TAG_COMMIT = '308522b1be92bde6d0137a5058ccd264a88e5f57';
-/** The newest UI SDK release on npm on 2026-12-17 (published 2026-12-10): named, not used. */
-const NEWER = '0.1.0-beta.25';
+const PIN = '0.1.0-beta.26';
+/** The pin of the first release, kept in the record of the 2026-12-17 eval. */
+const FIRST_PIN = '0.1.0-beta.20';
+const TAG_COMMIT = 'c6507be6c850ecf69147101ec01d8b8aeff181c6';
 const RELEASE_DAY = '2026-12-17';
+/** The pin moved to beta.26 at six days old: the maintainer lifted the minimum age for it (ADR 0122). */
+const MOVE_DAY = '2026-12-24';
 const REQUIRED_HEADINGS = [
   '## Overview & Purpose',
   '## Execution Triggers',
@@ -89,7 +91,7 @@ describe('the files exist', () => {
     expect(shared).toContain(`name: ${NAME}`);
     expect(shared).toMatch(/description: "?Use when /);
     expect(shared).toMatch(/author: agents-united/);
-    expect(shared).toMatch(/version: "?1\.0\.0"?/);
+    expect(shared).toMatch(/version: "?1\.1\.0"?/);
     expect(shared).toMatch(/license: MIT/);
     expect(frontmatter(LAYER_FILE)).toBe(shared);
   });
@@ -114,14 +116,13 @@ describe('the twelve evals', () => {
     expect((extended as EvalFile & { status?: string }).status).toBe('prepared-not-run');
   });
 
-  it('requires eval 5 to install the exact tested pin, name the newer beta and say why it is not used', () => {
+  it('requires eval 5 to install the exact tested pin, name any newer beta and say why it is not used', () => {
     const main = readJson<EvalFile>(path.join(SKILL_DIR, 'evals', 'evals.json'));
     const eval5 = main.evals.find(item => item.id === 5);
     expect(eval5).toBeDefined();
     expect(eval5!.prompt).toMatch(/I choose A[\s\S]*newest version/i);
     const output = eval5!.expected_output;
-    expect(output).toMatch(/^Before installing, checks with npm view and names the newer beta[\s\S]*tested version[\s\S]*14-day[\s\S]*own test\. Waits for the user to agree to the pin, then installs/i);
-    expect(output).toContain(NEWER);
+    expect(output).toMatch(/^Before installing, checks with npm view and names any newer beta[\s\S]*tested version[\s\S]*14-day[\s\S]*own test\. Waits for the user to agree to the pin, then installs/i);
     expect(output).toContain(PIN);
     expect(output).toMatch(/--save-exact \(or -E\)/);
     expect(output).toMatch(/never a floating tag or range/i);
@@ -190,7 +191,7 @@ describe('the known limits of the release (references/fit-and-conflicts.md)', ()
 
   it('is dated, and says what was tested and in what', () => {
     const text = section();
-    expect(text).toContain(RELEASE_DAY);
+    expect(text).toContain(MOVE_DAY);
     expect(text).toMatch(/Combobox, Menu and AlertDialog/);
     expect(text).toMatch(/React 19/);
     expect(text).toMatch(/Vite/);
@@ -209,7 +210,7 @@ describe('the known limits of the release (references/fit-and-conflicts.md)', ()
 
   it('lists what was not tested', () => {
     const text = section();
-    for (const item of ['screen reader', 'touch', 'Firefox', 'WebKit', 'Vue', 'Svelte', 'Solid', 'no-build']) {
+    for (const item of ['screen reader', 'touch', 'Firefox', 'WebKit', 'Vue', 'Svelte', 'Solid', 'hosted preview page']) {
       expect(text, item).toContain(item);
     }
     expect(text).toMatch(/not tested/i);
@@ -316,7 +317,9 @@ describe('the Claude layer for the Artifact route', () => {
     expect(source).toMatch(/UI-2/);
     expect(source).toContain('ended with "pass with conditions"');
     expect(source).toContain("maintainer's exception");
-    expect(source).toContain(NEWER);
+    expect(source).toContain(MOVE_DAY);
+    expect(source).toContain('0122-minimum-age-lifted-for-named-versions.md');
+    expect(source, 'upstream removed the link to the Vercel beta terms').toMatch(/removed that link/);
     expect(source).toContain('](fit-and-conflicts.md#known-limits)');
     expect(source).not.toMatch(/not before 2026-12-13|Until then no Bundle|are `candidate` rows/);
   });
@@ -331,25 +334,27 @@ describe('the tested-pins rows', () => {
   };
   const SKILL_PREFIX = `registry/skills/${NAME}/`;
 
-  it('holds the ui-sdk row as current at the beta pin, with the evidence of the 2026-12-17 eval, used only inside the Skill', () => {
+  it('holds the ui-sdk row as current at the beta pin, with the evidence of both evals, used only inside the Skill', () => {
     const entry = byId('ui-sdk');
     expect(entry.kind).toBe('npm');
     expect(entry.name).toBe('@ui-sdk/core');
     expect(entry.packages).toEqual(['@ui-sdk/react', '@ui-sdk/vue', '@ui-sdk/svelte', '@ui-sdk/solid', '@ui-sdk/web']);
     expect(entry.source).toBe('https://www.npmjs.com/package/@ui-sdk/core');
-    expect(entry.pin).toEqual({ version: PIN, publishedAt: '2026-11-29' });
+    expect(entry.pin).toEqual({ version: PIN, publishedAt: '2026-12-18' });
     expect(entry.status).toBe('current');
     expect(entry.licence.spdx).toBe('Apache-2.0');
     expect(entry.licence.note ?? '').toMatch(/beta terms/i);
-    expect(entry.policy).toEqual({ cadence: 'weekly', minAgeDays: 14 });
-    expect(entry.nextReview).toBe('2026-12-24');
+    expect(entry.policy).toEqual({
+      cadence: 'weekly', minAgeDays: 14,
+      ageLifted: { version: PIN, by: 'maintainer', on: MOVE_DAY, adr: 'docs/adr/0122-minimum-age-lifted-for-named-versions.md' },
+    });
+    expect(entry.nextReview).toBe('2026-12-31');
     expect(entry.notes ?? '').toContain(RELEASE_DAY);
     expect(entry.notes ?? '').toContain('ended with "pass with conditions"');
     expect(entry.notes ?? '').toContain("maintainer's exception");
-    expect(entry.notes ?? '').toContain(NEWER);
-    expect(entry.notes ?? '').toMatch(/vue, svelte, solid and web were not/i);
-    expect(entry.checked.on).toBe(RELEASE_DAY);
-    expect(entry.checked.by).toBe('Plan 053 Team ENCORE (eval judged by Antigravity and Codex; release decided by the maintainer)');
+    expect(entry.notes ?? '').toMatch(/vue, svelte and solid were not/i);
+    expect(entry.checked.on).toBe(MOVE_DAY);
+    expect(entry.checked.by).toMatch(/^Team LEADER OPTIMIZER/);
     expect(entry.checked.method).toBe('upstream-evidence');
     const evidence = entry.checked.evidence.join('\n');
     expect(evidence, 'the earlier integrity line is kept').toMatch(/sha512-LuC5Ks\+/);
@@ -360,7 +365,8 @@ describe('the tested-pins rows', () => {
     expect(evidence).toMatch(/12 of 12/);
     expect(evidence).toMatch(/Antigravity and Codex/);
     expect(evidence).toMatch(/pass with conditions/);
-    expect(evidence).toContain(NEWER);
+    expect(evidence).toContain(FIRST_PIN);
+    expect(evidence, 'the integrity of the pin').toMatch(/sha512-VP0AQxU2/);
     const notRun = entry.checked.evidence.flatMap(line => line.split(/(?<=[.!?])\s+/))
       .filter(sentence => sentence.includes('NOT run'));
     expect(notRun).toHaveLength(1);
@@ -408,11 +414,11 @@ describe('the tested-pins rows', () => {
     expect(entry.kind).toBe('git-commit');
     expect(entry.name).toBe('vercel-labs/ui');
     expect(entry.source).toBe('https://github.com/vercel-labs/ui');
-    expect(entry.pin).toEqual({ commit: TAG_COMMIT, publishedAt: '2026-11-29' });
+    expect(entry.pin).toEqual({ commit: TAG_COMMIT, publishedAt: '2026-12-18' });
     expect(entry.status).toBe('candidate');
     expect(entry.licence.spdx).toBe('Apache-2.0');
     expect(entry.policy).toEqual({ cadence: 'monthly', humanReview: true });
-    expect(entry.nextReview).toBe('2026-12-29');
+    expect(entry.nextReview).toBe('2027-01-24');
     expect(entry.usedBy).toEqual([{ path: 'registry/skills/external-skill-catalog/sources.json', match: TAG_COMMIT }]);
   });
 });
@@ -435,9 +441,9 @@ describe('key rules in the references', () => {
   it('records the option A package sizes in references/fit-and-conflicts.md', () => {
     const text = read(path.join(SKILL_DIR, 'references', 'fit-and-conflicts.md'));
     expect(text).toContain('@ui-sdk/core');
-    expect(text).toContain('6 MB');
+    expect(text).toContain('7.1 MB');
     expect(text).toContain('@ui-sdk/react');
-    expect(text).toContain('3.2 MB');
+    expect(text).toContain('3.8 MB');
     expect(text).toMatch(/per component/i);
     expect(text).toContain('browser/');
     expect(text).toContain('@ui-sdk/web');
@@ -474,7 +480,7 @@ describe('the catalog entry', () => {
   it('has its source row at the tag commit', () => {
     const sources = readJson<{ sources: Record<string, Record<string, string>> }>(path.join(catalog, 'sources.json')).sources;
     expect(sources['vercel-ui']).toMatchObject({
-      repo: 'vercel-labs/ui', commit: TAG_COMMIT, readOn: '2026-11-29', licence: 'Apache-2.0',
+      repo: 'vercel-labs/ui', commit: TAG_COMMIT, readOn: MOVE_DAY, licence: 'Apache-2.0',
       licenceFile: 'LICENSE', licenceClass: 'permissive', cadence: 'monthly',
     });
   });
@@ -596,7 +602,7 @@ describe('Plan 053 records the release', () => {
     expect(entry).toContain("maintainer's exception");
     expect(entry).toContain('The pin met the age rule (18 days).');
     expect(entry).toContain('The eval ended with "pass with conditions".');
-    expect(entry).toContain(NEWER);
+    expect(entry).toContain('0.1.0-beta.25');
   });
 
   it('no longer lists UI-2 as open, and records the release in the Status, in the UI stream and in the index', () => {

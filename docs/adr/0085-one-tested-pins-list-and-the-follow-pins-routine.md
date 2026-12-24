@@ -1,6 +1,6 @@
 # ADR 0085: One tested-pins list and the follow-pins routine
 
-- **Status**: Accepted, 2026-11-29, the maintainer's decisions D1 to D3 and O7 of Plan 053 (2026-11-27 to 2026-11-29). Amended 2026-12-02 to record the unpinned exception for ComfyUI core.
+- **Status**: Accepted, 2026-11-29, the maintainer's decisions D1 to D3 and O7 of Plan 053 (2026-11-27 to 2026-11-29). Amended 2026-12-02 to record the unpinned exception for ComfyUI core, and 2026-12-24 by [ADR 0122](0122-minimum-age-lifted-for-named-versions.md): the maintainer can lift the minimum age for one named version.
 - **Builds on**:
   - [Plan 053](../../plans/053-creative-triage-catalog-pins-and-gap-skills.md), Stream PIN.
   - [ADR 0080](0080-factory-maintainer-workbench.md), the factory maintainer workbench.

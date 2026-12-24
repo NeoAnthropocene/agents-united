@@ -81,11 +81,11 @@ On 2026-12-12 Team SCOUT piloted `comfy-mcp` 0.11.0 with `comfy-cli` 1.26.0 thro
 
 With `comfy-mcp` 0.12.0 and `comfy-cli` 1.29.0, a plain MCP client listed 43 tools, ran a fresh Z-Image Turbo workflow with a new seed in 3.2 s and copied the 1,054,056-byte image.
 
-The server follows the latest release by the maintainer's decision (ADR 0090). The two new tools are read-only. `check_template` checks for required models. `workflow_models` requires `comfy-cli` 1.31.0 and reports that requirement on the pinned CLI. Its suggested `download_model` calls stay denied.
+The server follows the latest release by the maintainer's decision (ADR 0090). The two new tools are read-only. `check_template` checks for required models. `workflow_models` requires `comfy-cli` 1.31.0 or newer, so the pinned 1.33.0 has it; an older CLI answers `No such command 'models'`. The move to 1.33.0 on 2026-12-24 was checked with a plain MCP client and a stand-in server, without a generation. Its suggested `download_model` calls stay denied.
 
 | Step | Command | Who runs it |
 |---|---|---|
-| 1 | `uv tool install "comfy-cli==1.29.0"` | the user, in their own terminal (a user-wide tool): the lead asks one follow-up question and prints it |
+| 1 | `uv tool install "comfy-cli==1.33.0"` | the user, in their own terminal (a user-wide tool): the lead asks one follow-up question and prints it |
 | 2 | `uv tool install "comfy-mcp==0.12.0"` | the user, same as step 1 |
 | 3 | `claude mcp add --scope project comfy-mcp --env DO_NOT_TRACK=1 --env COMFY_NO_TELEMETRY=1 -- comfy-mcp` (Comfy's plain form is `claude mcp add --scope project comfy-mcp -- comfy-mcp`) | the lead, after the user's yes and once the user has confirmed `comfy` and `comfy-mcp` are found in their terminal; only when `comfy` is not on PATH: `claude mcp add --scope project comfy-mcp --env COMFY_BIN=<absolute path to comfy> -- comfy-mcp` |
 | 4 | the seven `permissions.deny` rules of the card (`mcp__comfy-mcp__download_model` and the rest) in the project's `.claude/settings.json` | the lead, merged into the file with the user's own rules kept |

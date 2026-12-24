@@ -14,6 +14,7 @@ People say: validation, wizard, multi-step form, field errors.
 | 2 | Keep what the project has | It already has one of: react-hook-form, @tanstack/react-form, @conform-to/react, formik, react-final-form |
 | 3, default | React Hook Form with Zod | Long, stepped or changing forms |
 | 4 | TanStack Form | Full type safety, or a TanStack project |
+| 5 | Conform with Zod | The form must also work without JavaScript |
 
 ### React Hook Form with Zod
 
@@ -48,6 +49,23 @@ People say: validation, wizard, multi-step form, field errors.
 - **Maintenance:** Active; our version is from 2026-11-26. Built and opened in a browser on 2026-12-18 with 1.33.6.
 - **Not checked:** a screen reader, React below 19, other browsers than Chromium.
 - **Source:** https://tanstack.com/form
+
+### Conform with Zod
+
+- **Use when:** A form above about five fields that a server renders and receives, and that must also work without JavaScript.
+- **Not when:** A page without its own server, or a form that may need JavaScript: React Hook Form has more recipes.
+- **Nearest rival:** React Hook Form with Zod. Conform sends a normal form and gets its errors from the server, so it works before any script runs; React Hook Form checks in the browser first.
+- **Examples:** City application form that works without JavaScript; Next.js server action with errors beside the fields.
+- **Needs:** React >=18, tested with 19. Tailwind: Not needed. Other: Import from `@conform-to/react/future` and `@conform-to/zod/v4/future`, and give each select key={field.defaultValue}. With the older API a server error empties the fields under React 19 (seen 2026-12-24, issue 681). Server: Fields render on the server, and the server checks them: a Next.js server action in our test. A crafted form makes parseSubmission throw: catch it with isParseError and answer with a plain error, or the visitor gets an error page. Conflicts: None found.
+- **Delivery:** npm package (`@conform-to/react`, `@conform-to/zod`, `zod`; versions at the end of this page).
+- **Licence:** MIT. Free to use and change in client work; keep the licence text.
+- **Cost:** Free, no paid tier.
+- **Size added (gzip):** 45 KB with Zod.
+- **Accessibility:** You connect each error to its field with the ids it gives; our test form had no axe finding. Keyboard test passed: an empty form shows its errors and moves to the first. Without JavaScript the errors show, but the focus does not move.
+- **Reduced motion:** Nothing moves by itself.
+- **Maintenance:** Active, one npm maintainer; our version is from 2026-12-14. Built and opened in a browser on 2026-12-24 with 1.21.5.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium, lists of fields, file fields, checkboxes, a server other than Next.js.
+- **Source:** https://conform.guide
 
 ## Dates (`dates`)
 
@@ -106,5 +124,7 @@ Install these and no other version. If the project has a package already, its ve
 | `@hookform/resolvers@7.0.10` | 2026-11-30 | MIT | No | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |
 | `zod@4.6.7` | 2026-10-12 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |
 | `@tanstack/react-form@1.33.6` | 2026-11-26 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |
+| `@conform-to/react@1.21.5` | 2026-12-14 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-24. 10 days old that day: the maintainer lifted the minimum age for it. |
+| `@conform-to/zod@1.21.5` | 2026-12-14 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-24. 10 days old that day: the maintainer lifted the minimum age for it. |
 | `react-day-picker@10.0.2` | 2026-09-30 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |
 | `date-fns@4.4.0` | 2026-05-29 | MIT | No | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |

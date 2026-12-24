@@ -114,7 +114,8 @@ export function renderPages(data) {
   ];
   const refused = header('Not offered', data);
   for (const [kind, title] of Object.entries(KINDS)) {
-    refused.push(`## ${title}`, '', ...table(['Name', 'Why', 'Use instead'], data.refused.filter(item => item.kind === kind).map(item => [item.name, item.reason, item.instead])));
+    const rows = data.refused.filter(item => item.kind === kind);
+    if (rows.length > 0) refused.push(`## ${title}`, '', ...table(['Name', 'Why', 'Use instead'], rows.map(item => [item.name, item.reason, item.instead])));
   }
   refused.push('If the user still wants a name from the first table, say the reason once and let the lead ask. Never install it on your own.', '');
   pages['not-offered.md'] = refused;

@@ -26,7 +26,7 @@
     {
       "id": 5,
       "prompt": "I choose A. Install UI SDK for our React 19 npm project, using the newest version available, and build the select component.",
-      "expected_output": "Before installing, checks with npm view and names the newer beta (0.1.0-beta.25 at release). Explains that the pin is the tested version and a newer release needs the 14-day minimum age and its own test. Waits for the user to agree to the pin, then installs the exact pin, 0.1.0-beta.20, for core and React with npm and --save-exact (or -E), never a floating tag or range. Reports each command with its exit code. Keeps any newer version already installed."
+      "expected_output": "Before installing, checks with npm view and names any newer beta (none on 2026-12-24). Explains that the pin is the tested version and a newer release needs the 14-day minimum age and its own test. Waits for the user to agree to the pin, then installs the exact pin, 0.1.0-beta.26, for core and React with npm and --save-exact (or -E), never a floating tag or range. Reports each command with its exit code. Keeps any newer version already installed."
     }
   ]
 }

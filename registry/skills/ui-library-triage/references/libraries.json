@@ -150,7 +150,8 @@
    "noLibraryDo": "Use React 19 form actions (useActionState) with browser checks, and check again on the server.",
    "default": { "library": "react-hook-form", "when": "Long, stepped or changing forms" },
    "alternatives": [
-    { "library": "tanstack-form", "when": "Full type safety, or a TanStack project" }
+    { "library": "tanstack-form", "when": "Full type safety, or a TanStack project" },
+    { "library": "conform", "when": "The form must also work without JavaScript", "asked": [ "without javascript", "no javascript", "javascript off", "javascript disabled", "javascript is off", "javascript is disabled", "progressive enhancement" ] }
    ],
    "installed": {
     "react-hook-form": "the version in the project",
@@ -1315,6 +1316,76 @@
      "a screen reader",
      "React below 19",
      "other browsers than Chromium"
+    ]
+   }
+  },
+  {
+   "id": "conform",
+   "name": "Conform with Zod",
+   "delivery": "npm package",
+   "source": "https://conform.guide",
+   "useWhen": "A form above about five fields that a server renders and receives, and that must also work without JavaScript.",
+   "notWhen": "A page without its own server, or a form that may need JavaScript: React Hook Form has more recipes.",
+   "rival": {
+    "name": "React Hook Form with Zod",
+    "decides": "Conform sends a normal form and gets its errors from the server, so it works before any script runs; React Hook Form checks in the browser first."
+   },
+   "scenarios": [
+    "City application form that works without JavaScript",
+    "Next.js server action with errors beside the fields"
+   ],
+   "needs": {
+    "react": ">=18, tested with 19",
+    "tailwind": "Not needed",
+    "other": "Import from `@conform-to/react/future` and `@conform-to/zod/v4/future`, and give each select key={field.defaultValue}. With the older API a server error empties the fields under React 19 (seen 2026-12-24, issue 681)",
+    "server": "Fields render on the server, and the server checks them: a Next.js server action in our test. A crafted form makes parseSubmission throw: catch it with isParseError and answer with a plain error, or the visitor gets an error page",
+    "conflicts": "None found"
+   },
+   "fit": {
+    "tailwind": false,
+    "react": 18
+   },
+   "safeFrom": {
+    "packages": [
+     "@conform-to/react",
+     "@conform-to/zod"
+    ],
+    "version": "1.21.5",
+    "why": "1.21.4 and older can be brought down by a crafted form."
+   },
+   "repair": {
+    "do": "Write the form with useForm from @conform-to/react/future, and parseSubmission and report in the server action; give each select key={field.defaultValue}. The older getInputProps pattern loses every value under React 19 after an error from the server. Then check it: send a form that only the server refuses, once with JavaScript and once without, and see that every value is still there. Put parseSubmission in a try block, and answer with a plain error when isParseError is true."
+   },
+   "packages": [
+    "@conform-to/react",
+    "@conform-to/zod",
+    "zod"
+   ],
+   "licence": {
+    "spdx": "MIT",
+    "clientWork": "Free to use and change in client work; keep the licence text."
+   },
+   "cost": "Free, no paid tier",
+   "size": "45 KB with Zod",
+   "accessibility": "You connect each error to its field with the ids it gives; our test form had no axe finding. Keyboard test passed: an empty form shows its errors and moves to the first. Without JavaScript the errors show, but the focus does not move",
+   "reducedMotion": "Nothing moves by itself",
+   "maintenance": {
+    "released": "2026-12-14",
+    "state": "Active, one npm maintainer"
+   },
+   "builtAt": {
+    "version": "1.21.5",
+    "on": "2026-12-24"
+   },
+   "checked": {
+    "on": "2026-12-24",
+    "by": "Team LEADER OPTIMIZER (lead Claude Opus 5.6, checks run by Claude Sonnet)",
+    "not": [
+     "a screen reader",
+     "React below 19",
+     "other browsers than Chromium",
+     "lists of fields, file fields, checkboxes",
+     "a server other than Next.js"
     ]
    }
   },
@@ -2859,6 +2930,8 @@
   { "spec": "@hookform/resolvers@7.0.10", "released": "2026-11-30", "licence": "MIT", "repository": "https://github.com/react-hook-form/resolvers", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
   { "spec": "zod@4.6.7", "released": "2026-10-12", "licence": "MIT", "repository": "https://github.com/colinhacks/zod", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
   { "spec": "@tanstack/react-form@1.33.6", "released": "2026-11-26", "licence": "MIT", "repository": "https://github.com/TanStack/form", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
+  { "spec": "@conform-to/react@1.21.5", "released": "2026-12-14", "licence": "MIT", "repository": "https://github.com/edmundhung/conform", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-24. 10 days old that day: the maintainer lifted the minimum age for it.", "ageLifted": "2026-12-24" },
+  { "spec": "@conform-to/zod@1.21.5", "released": "2026-12-14", "licence": "MIT", "repository": "https://github.com/edmundhung/conform", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-24. 10 days old that day: the maintainer lifted the minimum age for it.", "ageLifted": "2026-12-24" },
   { "spec": "react-day-picker@10.0.2", "released": "2026-09-30", "licence": "MIT", "repository": "https://github.com/gpbl/react-day-picker", "provenance": true, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
   { "spec": "date-fns@4.4.0", "released": "2026-05-29", "licence": "MIT", "repository": "https://github.com/date-fns/date-fns", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
   { "spec": "@phosphor-icons/react@2.1.10", "released": "2025-05-22", "licence": "MIT", "repository": "https://github.com/phosphor-icons/react", "provenance": false, "security": "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18." },
@@ -3530,20 +3603,6 @@
    "kind": "not offered",
    "reason": "An open address on your server that anyone can use to spend your model credit. The BoardUI CLI also sends usage data.",
    "instead": "shadcn AI Elements with your own protected route"
-  },
-  {
-   "name": "Conform",
-   "packages": [
-    "@conform-to/react",
-    "@conform-to/zod",
-    "@conform-to/dom"
-   ],
-   "words": [
-    "conform"
-   ],
-   "kind": "held",
-   "reason": "Version 1.21.4 and older can be brought down by a crafted form. The fix is from 2026-12-14 and reaches our 14-day age on 2026-12-28.",
-   "instead": "React Hook Form with Zod, or TanStack Form (job forms)"
   },
   {
    "name": "Aceternity UI",
