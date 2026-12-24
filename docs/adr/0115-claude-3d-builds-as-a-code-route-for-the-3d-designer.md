@@ -88,6 +88,12 @@ What is lost on the way:
 - **A design with errors still exports**, without the lines that failed. The converter puts that first in its notes, and refuses an export with no parts.
 - **Everything in the assembly is in the picture**, also a part that is not meant to be printed, such as the card in the price-card stand.
 
+**Live, once.** A shop owner asked for one picture of the finished price-card stand for a web page and named no tool. The 3D designer found the steps, exported with `--built`, ran the shipped converter and `inspect-glb.mjs` (no errors), and made a 1600 x 900 picture with the shipped renderer. It wrote no converter, made no new page and called no artifact tool that writes. The existing page stayed private. Three things to know:
+
+- The build command had a new checksum since the first probe, on the same day, and still wrote `built 1`.
+- The page got a new version number at the moment its files were listed. Why is not established; it may be the type updating itself.
+- The designer changed a copy of the GLB for the picture (tilt, a darker slot, a brighter cream part) and told the user. It did not tell the user that curves are flat facets.
+
 ### The live checks of the built route
 
 Neither prompt named the route.
