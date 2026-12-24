@@ -3,7 +3,7 @@ name: creative-tech-triage
 description: 'Use when a sound, image, video or 3D specialist must choose tools for a media job from the machine''s real capacity and put four plain options to the user. Trigger phrases: "which tools for this", "can this machine run it", "local model or service", "pick a route for the music", "local image model", "which ComfyUI workflow". Skip it when the route is already chosen, when no media tool is needed, or for the lead''s own planning.'
 metadata:
   author: agents-united
-  version: "1.1.0"
+  version: "1.1.1"
   license: MIT
 ---
 

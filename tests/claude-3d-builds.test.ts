@@ -13,7 +13,9 @@ const read = (file: string): string => fs.readFileSync(path.resolve(file), 'utf8
 const DESIGNER = 'agency-3d-designer';
 const LEAD = 'orchestrator-digital-agency';
 /** The one wording of what the go-ahead question of this type adds, wherever the rule is restated. */
-const GO_AHEAD = "It is a beta, it counts toward your plan's limits, and the design leaves the project for a private page on your claude.ai account. It makes print and cutting files, no GLB. Strength figures are estimates. Commercial use: yes. No third-party model licence; the terms of your Claude plan apply.";
+const GO_AHEAD = "It is a beta, it counts toward your plan's limits, and the design leaves the project for a private page on your claude.ai account. It makes print and cutting files. The page itself makes no GLB; our converter makes one from the exported object, to show it on a web page or in a film. Strength figures are estimates. Commercial use: yes. No third-party model licence; the terms of your Claude plan apply.";
+/** What is true about a GLB (the maintainer, 2026-12-24): the page makes none, our converter does, for showing the object only. */
+const GLB_FACT = 'The page itself makes no GLB; our converter makes one from the exported object, to show it on a web page or in a film.';
 const block = (role: string): string => {
   const text = nativeText(role);
   return text.slice(text.indexOf('agents-united:publishing:start'), text.indexOf('agents-united:publishing:end'));
@@ -65,6 +67,43 @@ describe('the go-ahead and the rules of the type', () => {
 
   it('has the same wording in the triage reference of the 3D routes', () => {
     expect(read('registry/skills/creative-tech-triage/references/3d.md')).toContain(`"${GO_AHEAD}"`);
+  });
+});
+
+describe('the way to a GLB', () => {
+  const FILES = [
+    'src/core/native-publishing.ts',
+    'registry/agents/subagent-3d-designer.md',
+    'registry/hosts/claude/agents/agency-3d-designer.md',
+    `registry/hosts/claude/agents/${LEAD}.md`,
+    'registry/skills/workflow-agency-3d-production/SKILL.md',
+    'registry/skills/creative-tech-triage/references/3d.md',
+    'registry/skills/creative-tech-triage/references/stacks/3d.json',
+    'registry/skills/creative-tech-triage/references/stacks/3d.md',
+    'registry/skills/design-artifact-publishing/references/3d-builds.md',
+  ];
+
+  it.each(FILES)('%s says who makes the GLB, in the one wording, and no longer that there is none', file => {
+    const text = read(file);
+    expect(text).toContain(GLB_FACT);
+    expect(text).not.toMatch(/(?:files|STEP|and|,) no GLB|[Mm]akes no GLB (?:and|\.)|(?:It|3D Builds) makes no GLB/);
+  });
+
+  it('has the steps in the publishing Skill: export, convert, inspect, and what the GLB is not for', () => {
+    const reference = read('registry/skills/design-artifact-publishing/references/3d-builds.md');
+    for (const fact of [/`--built /, /built-to-glb\.mjs/, /`threejs-scene-production`/, /inspect-glb/, /no reason to offer 3D Builds for a scene, a web viewer or a game asset/, /never convert a weapon/i, /colours? only|only colours/i]) expect(reference).toMatch(fact);
+  });
+
+  it('has the command, the refusal and the losses in the Skill that ships the converter', () => {
+    expect(fs.existsSync('registry/skills/threejs-scene-production/scripts/built-to-glb.mjs')).toBe(true);
+    const skill = read('registry/skills/threejs-scene-production/SKILL.md');
+    for (const fact of [/built-to-glb\.mjs convert --project/, /Claude 3D Builds/, /never convert a weapon/i, /only colours/i]) expect(skill).toMatch(fact);
+  });
+
+  it.each(['registry/agents/subagent-3d-designer.md', 'registry/hosts/claude/agents/agency-3d-designer.md'])('%s sends the designer to the converter for a picture or a film of the object', file => {
+    const paragraph = read(file).split('\n').find(line => line.startsWith('**An object to print, cut or build**'))!;
+    expect(paragraph).toMatch(/built-to-glb\.mjs/);
+    expect(paragraph).toMatch(/weapons and weapon parts[^.]*, on the page and in the converter/);
   });
 });
 

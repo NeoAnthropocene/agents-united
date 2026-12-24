@@ -113,8 +113,10 @@ const NO_CONNECTOR = 'if it is not, the files in the project are the deliverable
 const FAILURE_REPORT = 'report the link, the content you confirmed by reading it back, and "unknown" where the read-back failed';
 const FILES_BULLET =
   `- **Design System.** The project files come first. ${CREATES_PAGE}. For a new page, start the type titled Design System through \`Artifact\` with a title and no files. Then write the files under the page's own project folder as its instructions say, the index file last, and read them back.`;
+/** ADR 0115 - who makes a GLB of the object. The one wording: every text that speaks of it quotes this sentence. */
+export const BUILDS_GLB_FACT = 'The page itself makes no GLB; our converter makes one from the exported object, to show it on a web page or in a film.';
 /** ADR 0115 - what the go-ahead question of a 3D Builds page adds. The one wording: the Skills that restate the rule quote it. */
-export const BUILDS_GO_AHEAD = "It is a beta, it counts toward your plan's limits, and the design leaves the project for a private page on your claude.ai account. It makes print and cutting files, no GLB. Strength figures are estimates. Commercial use: yes. No third-party model licence; the terms of your Claude plan apply.";
+export const BUILDS_GO_AHEAD = `It is a beta, it counts toward your plan's limits, and the design leaves the project for a private page on your claude.ai account. It makes print and cutting files. ${BUILDS_GLB_FACT} Strength figures are estimates. Commercial use: yes. No third-party model licence; the terms of your Claude plan apply.`;
 const BUILDS_LIMITS = 'It is never for a scene, a web viewer, a product shot, a film or a game asset. It refuses weapons and weapon parts, also as props, replicas or scale models, and copyrighted characters';
 const BUILDS_ASK = `Starting the type creates the new page, so the go-ahead comes first, and the question also says: "${BUILDS_GO_AHEAD}" The options keep their order and their usual description, also when the page is the only way to a print file: **Keep it in the project** first, **Publish Artifact** second. The type needs a Pro, Max or Ultra plan.`;
 

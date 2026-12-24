@@ -18,7 +18,8 @@ const build = (needs, extra = {}, from = stack) => triage.buildOptions({ sheet, 
 const card = (result, letter) => result.options.find(o => o.letter === letter);
 
 const CARD_TEXT = 'You get a page on your claude.ai account to turn, measure and change the object, with STL, 3MF and STEP export. '
-  + 'It makes no GLB and is not for game assets, scenes, web viewers, product shots or film. It is a beta, on Pro, Max and Ultra plans. '
+  + 'The page itself makes no GLB; our converter makes one from the exported object, to show it on a web page or in a film. '
+  + 'It is not a route for game assets, scenes, web viewers, product shots or film. It is a beta, on Pro, Max and Ultra plans. '
   + 'It counts toward your plan\'s limits and uses more than a normal chat. Strength figures are estimates, so a part that carries weight '
   + 'or protects someone needs a qualified person\'s check. It refuses weapons and weapon parts, also as props, replicas or scale models, '
   + 'and copyrighted characters; you are told before any work starts, and no other way is looked for. The design leaves this computer for a '
