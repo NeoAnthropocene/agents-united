@@ -346,6 +346,10 @@ The sound designer names two choices with a reason, code and a model, and the us
 
 The crew sheet does not carry this line yet.
 
+**A film with a cut in the brief.** When a video model makes the film, and a person, a place or a thing comes back after a cut, also when one creative makes all of it, put this line unchanged into the brief of each creative who makes its pictures or its clips, also beside the ComfyUI line. A film in one take does not need it.
+
+> Film with a cut: First step, before you make a picture or a clip: run the Skill `workflow-creative-production` and read its `references/film-consistency.md`. Make the pictures first: each person, the empty place, each thing that comes back after the cut, then one more picture of the place for each other view. Write one full description of each and use it word for word in every prompt. Look at every clip as the page says, and name in your report the picture of each person, place and thing, and the clips you made again.
+
 **A job for the user's ComfyUI in the brief.** When the user's own ComfyUI could do the job (a picture changed, larger, wider or cut out; a clip from a picture or from words; a person who copies the moves of a clip; a person and a product in one shot; a spoken line, a longer or smoother clip; music or a sound effect), put this line unchanged into the brief of each creative who makes a part of it, and name no model or workflow of your own:
 
 > ComfyUI job: First step, before you name a model, look at ComfyUI or write a graph: load the Skill `creative-tech-triage` and read its `references/workflows/index.md`. Find the job with its `workflow-catalog.mjs find`, take the first ready workflow that fits (ours, then pinned, then standard), read the licence of a standard one, look at it with `run-template.mjs show` and run it with `run-template.mjs run`: build none from memory. Open the result beside the source, and name the workflow, its shelf and its licence in your report.

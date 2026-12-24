@@ -44,11 +44,12 @@ const known = craft => typeof craft === 'string' && Object.hasOwn(CRAFTS, craft)
 const filled = value => (Array.isArray(value) ? value.length > 0 : text(value) !== '');
 const near = (a, b) => Math.abs(a - b) < 0.01;
 /** Fields that are lists, and every field that this script or a brief reads. An agent that invents a name hears about it. */
-const LISTS = { screen: ['words', 'stage', 'things'], order: ['screens', 'words', 'from', 'cues', 'quiet'], tool: [], cast: [], stage: [], place: [], thing: [] };
+const LISTS = { screen: ['words', 'stage', 'things'], order: ['screens', 'words', 'from', 'cues', 'quiet'], tool: [], cast: [], stage: [], place: ['views'], view: [], thing: [] };
 const FIELDS = {
-  screen: ['id', 'from', 'to', 'see', 'moves', 'hear', 'words', 'place', 'camera', 'things', 'stage', 'crosses'],
+  screen: ['id', 'from', 'to', 'see', 'moves', 'hear', 'words', 'place', 'view', 'camera', 'things', 'stage', 'crosses'],
   cast: ['id', 'who', 'wears', 'from'],
-  place: ['id', 'what', 'from'],
+  place: ['id', 'what', 'from', 'views'],
+  view: ['id', 'what', 'from'],
   thing: ['id', 'what', 'from'],
   stage: ['who', 'side', 'spot', 'turned', 'looks', 'does', 'holds'],
   order: ['id', 'craft', 'owner', 'screens', 'words', 'from', 'cues', 'quiet', 'strongest', 'tempo', 'file', 'left', ...new Set(Object.values(CRAFTS).flatMap(craft => craft.say))],
@@ -58,6 +59,7 @@ const FIELDS = {
 const WORD_SHAPE = '{ "id": "w1", "text": "Take your time.", "use": "spoken" or "shown" }';
 const CAST_SHAPE = '{ "id": "p1", "who": "", "wears": "", "from": "" }';
 const KEPT_SHAPE = { place: '{ "id": "shop", "what": "", "from": "" }', thing: '{ "id": "radio", "what": "", "from": "" }' };
+const VIEW_SHAPE = '"views": [ { "id": "close", "what": "", "from": "" } ]';
 const STAGE_SHAPE = '{ "who": "p1", "side": "left", "spot": "", "turned": "", "looks": "", "does": "", "holds": "" }';
 const SIDES = ['left', 'centre', 'right'];
 /** Words that put a person into a picture. Whole words only: "snowman", "manual", "man-made" and "in person" name nobody. */
@@ -77,7 +79,13 @@ const spotSide = spot => {
 const screensWith = (kind, id, screens) => screens.filter(screen => (kind === 'place' ? [screen.place] : [...list(screen.things), ...rows(screen.stage).map(row => heldName(row.holds))]).some(value => bareName(value) && bareName(value) === bareName(id)));
 const KEPT = [['place', 'places'], ['thing', 'things']];
 /** What one order makes for the film: the persons, places and things whose picture is this order. */
-const shownBy = (sheet, id) => [['person', 'cast'], ...KEPT].flatMap(([kind, key]) => rows(sheet[key]).filter(row => text(row.from) === id).map(row => ({ kind, row })));
+const shownBy = (sheet, id) => [
+  ...[['person', 'cast'], ...KEPT].flatMap(([kind, key]) => rows(sheet[key]).filter(row => text(row.from) === id).map(row => ({ kind, row }))),
+  ...rows(sheet.places).flatMap(place => rows(place.views).filter(view => text(view.from) === id).map(row => ({ kind: 'view', row, place }))),
+];
+/** The picture of a place stays where its camera stood, so a close shot or another angle takes a view of its own. */
+const viewOf = (place, screen) => rows(place.views).find(view => bareName(view.id) === bareName(screen.view));
+const isClose = screen => /\bclose[- ]?(up|shot|crop)\b/i.test(`${text(screen.see)} ${text(screen.camera)}`);
 const isFile = id => /\.[a-z0-9]{2,5}$/i.test(id);
 /** Sounds that code can only make from filtered noise. Heard blind, a hiss was named as a fault in five of the six films that had them. */
 /** An order for one tone in place of music. Heard blind, such a tone made a calm tea clip sound like a thriller. */
@@ -228,7 +236,7 @@ export function checkSheet(sheet, has = () => true) {
       if (!used.length) note(where, `no screen has it in its "${key === 'places' ? 'place' : 'things'}"`);
       const maker = orders.find(order => order.id === text(row.from));
       if (byModel && maker) for (const order of orders.filter(item => item.craft === 'video' && item !== maker && !text(item.left))) {
-        if (used.some(screen => list(order.screens).includes(screen.id)) && !list(order.from).includes(maker.id)) problem(`order ${order.id}`, `the picture of the ${kind} ${row.id} comes from the order ${maker.id}: name it in "from"`);
+        if (used.some(screen => list(order.screens).includes(screen.id) && !(kind === 'place' && viewOf(row, screen))) && !list(order.from).includes(maker.id)) problem(`order ${order.id}`, `the picture of the ${kind} ${row.id} comes from the order ${maker.id}: name it in "from"`);
       }
     }
     // what returns and has no row: a place by its name, a thing in somebody's hands by its words
@@ -238,6 +246,25 @@ export function checkSheet(sheet, has = () => true) {
       if (!returns(used) || all.some(row => bareName(row.id) === name)) continue;
       (key in sheet ? problem : note)(key, `"${name.length > 60 ? `${name.slice(0, 57)}...` : name}" ${kind === 'place' ? 'is the place of' : 'is held in'} ${ids(used)} and no row describes it, so every shot can show another one: add ${KEPT_SHAPE[kind]}`);
     }
+  }
+  for (const place of rows(sheet.places)) {
+    const used = screensWith('place', place.id, screens), first = orders.find(order => order.id === text(place.from));
+    if ('views' in place) unique(`the views of the place ${place.id}`, rows(place.views));
+    for (const view of rows(place.views)) {
+      const where = `place ${place.id}, view ${view.id}`, maker = orders.find(order => order.id === text(view.from));
+      shape('view', where, view);
+      need(where, view, ['what', 'from']);
+      if (text(view.from)) input(where, text(view.from));
+      if (!maker) continue;
+      if (first && maker !== first && !list(maker.from).includes(first.id)) problem(`order ${maker.id}`, `it shows the place ${place.id} in another view and is not made from its first picture: name ${first.id} in "from", or it is another place`);
+      const shots = used.filter(screen => viewOf(place, screen) === view);
+      if (byModel) for (const order of orders.filter(item => item.craft === 'video' && !text(item.left))) {
+        if (shots.some(screen => list(order.screens).includes(screen.id)) && !list(order.from).includes(maker.id)) problem(`order ${order.id}`, `the picture of the ${where} comes from the order ${maker.id}: name it in "from"`);
+      }
+    }
+    for (const screen of used) if (text(screen.view) && !viewOf(place, screen)) problem(`screen ${screen.id}`, `"${screen.view}" in "view" is no row of "views" of the place ${place.id}`);
+    const close = used.filter(screen => isClose(screen) && !text(screen.view));
+    if (byModel && returns(used) && text(place.from) && close.length && !used.every(isClose)) note(`place ${place.id}`, `${ids(close)} ${close.length > 1 ? 'are close shots and take' : 'is a close shot and takes'} the wide picture: the camera stays where that picture was taken, and the shot becomes wide. Give the place ${VIEW_SHAPE}, made from the first picture, and name it in "view" of the screen. Another angle needs the same`);
   }
   for (const screen of screens) for (const id of list(screen.things)) if (!rows(sheet.things).some(row => bareName(row.id) === bareName(id))) problem(`screen ${screen.id}`, `"${id}" in "things" is no row of "things"`);
   if (byModel && Array.isArray(sheet.things) && !sheet.things.length && returns(screens)) note('things', 'the list is empty: name what is seen in more than one shot, also when nobody holds it, or it can look different in each. Nothing returns? Then this is right');
@@ -503,9 +530,14 @@ function printKept(sheet, order, screen, print) {
     return maker === order ? '' : maker ? [].concat(maker.file ?? []).filter(Boolean).join(', ') || `the file of ${maker.id}` : row.from;
   };
   const shown = KEPT.flatMap(([kind, key]) => rows(sheet[key]).filter(row => screensWith(kind, row.id, [screen]).length).map(row => [kind, row]));
-  for (const [kind, row] of shown) print(`  The ${kind} ${row.id}, say this in every shot, word for word: ${bare(row.what)}.${bare(pictureOf(row)) ? ` Picture: ${pictureOf(row)}.` : ''}`);
+  for (const [kind, row] of shown) {
+    const view = kind === 'place' ? viewOf(row, screen) : undefined, picture = pictureOf(view ?? row);
+    print(`  The ${kind} ${row.id}, say this in every shot, word for word: ${bare(row.what)}.${view ? ` In this shot: ${bare(view.what)}.` : ''}${bare(picture) ? ` Picture: ${picture}.` : ''}`);
+  }
   if (cast.length && text(screen.place) && !shown.some(([kind]) => kind === 'place')) print(`  Place: ${text(screen.place)}`);
   if (text(screen.camera)) print(`  Camera: ${bare(screen.camera)}.`);
+  const seen = new Set(rows(screen.stage).map(row => text(row.who)).filter(who => cast.some(one => text(one.id) === who))).size;
+  if (seen) print(`  Write: "${seen === 1 ? 'One person is' : `${['Two', 'Three', 'Four', 'Five', 'Six'][seen - 2] ?? seen} people are`} in the frame: ..." and name them.`);
   for (const row of rows(screen.stage)) {
     const person = cast.find(one => text(one.id) === text(row.who));
     if (!person) continue;
@@ -513,6 +545,9 @@ function printKept(sheet, order, screen, print) {
     print(`  ${text(row.who)}, say this in every shot, word for word: ${bare(person.who)}. ${more.join(' ')}`);
   }
 }
+
+/** The picture orders that this order works from. */
+const pictureIds = (sheet, order) => list(order.from).filter(id => rows(sheet.orders).some(item => item.id === id && item.craft === 'picture'));
 
 function printOrder(sheet, order, print) {
   const film = typeof sheet.seconds === 'number', craft = known(order.craft) ? CRAFTS[order.craft] : { say: [] };
@@ -527,6 +562,8 @@ function printOrder(sheet, order, print) {
   }
   if (['picture', 'video'].includes(order.craft) && rows(sheet.screens).length > 1 && [sheet.cast, sheet.places, sheet.things].some(all => rows(all).length)) print('Before you write a prompt, read references/film-consistency.md of the Skill workflow-creative-production: one page on how people, places and things stay the same from shot to shot.');
   if (['picture', 'video'].includes(order.craft) && screens.some(screen => rows(screen.stage).some(row => cast.some(person => text(person.id) === text(row.who))))) print('In a close shot name only the clothes that the frame shows: with jeans and boots in the words, a knee or a boot lay on the table.');
+  const close = screens.filter(screen => isClose(screen) && rows(screen.stage).some(row => cast.some(person => text(person.id) === text(row.who))));
+  if (order.craft === 'video' && close.length && pictureIds(sheet, order).some(id => shownBy(sheet, id).length === 1)) print(`Plan more than one take of each close shot with a person (${close.map(screen => screen.id).join(', ')}): the same person stood there twice in 2 of 6 of our close shots. Look at each take for a double, a stranger, a loose arm or leg, a second lamp.`);
   for (const key of craft.say) print(`${key}: ${order[key]}`);
   if (order.tempo) print(`tempo: ${order.tempo}`);
   for (const cue of rows(order.cues)) print(`cue at ${cue.at} s: ${cue.what}`);
@@ -539,10 +576,11 @@ function printOrder(sheet, order, print) {
   if (order.craft === 'video' && rows(sheet.tools).some(item => item.craft === 'video' && item.kind === 'model')) print('A video model can talk where nobody should: give every second a part and write who is silent, mouth closed.');
   // A picture of one person, place or thing is a reference. Any other picture of a film is a start picture.
   const alone = shownBy(sheet, order.id).length === 1 ? shownBy(sheet, order.id)[0] : null;
-  const pictures = list(order.from).filter(id => rows(sheet.orders).some(item => item.id === id && item.craft === 'picture'));
+  const pictures = pictureIds(sheet, order);
   if (order.craft === 'video' && pictures.some(id => shownBy(sheet, id).length === 1)) print('A picture of one person, place or thing is a reference, not a start picture: take the reference route of the model, give each picture its number in the prompt and say whom or what it shows.');
   if (order.craft === 'video' && pictures.some(id => shownBy(sheet, id).length !== 1)) print('What happens without a break is one take from the start picture alone, up to about 15 seconds, camera still. A screen is a part of the story, not a clip. Write second by second what happens, how each movement flows into the next, and that nobody freezes. Cut only where the story cuts, and start that shot from the start picture or a close crop of it, or, when it does not show the new view, from the pictures of the people, the place and the things as references. A last picture only where a thing must end in an exact position: a film made of clips between pictures stopped at every picture. Make small takes first, and after two takes show the lead the better one; enlarge only the chosen ones.');
-  if (order.craft === 'picture' && alone) print(`This picture shows the ${alone.kind} ${alone.row.id} alone${{ place: ', empty, without people, its furniture whole in the frame', thing: ', whole in the frame, on a plain ground', person: ', on a plain ground' }[alone.kind]}: ${text(alone.kind === 'person' ? `${alone.row.who}. Wears: ${alone.row.wears}` : alone.row.what)}. Every shot is made from it, so look at it before any clip: does it show each word?`);
+  if (order.craft === 'picture' && alone?.kind === 'view') print(`This picture shows the place ${alone.place.id} again, empty, in another view: ${text(alone.row.what).replace(/\.+$/, '')}. Make it from its first picture: for a closer view enlarge a crop of it, for another angle give it to the model as the reference and make a few, because some only repeat the old view. Then compare the two: the same fixed things, at the same places?`);
+  if (order.craft === 'picture' && alone && alone.kind !== 'view') print(`This picture shows the ${alone.kind} ${alone.row.id} alone${{ place: ', empty, without people, its furniture whole in the frame', thing: ', whole in the frame, on a plain ground', person: ', on a plain ground' }[alone.kind]}: ${text(alone.kind === 'person' ? `${alone.row.who}. Wears: ${alone.row.wears}` : alone.row.what)}. Every shot is made from it, so look at it before any clip: does it show each word?`);
   const feedsVideo = order.craft === 'picture' && !alone && rows(sheet.orders).some(item => item.craft === 'video' && list(item.from).includes(order.id));
   const fromPicture = list(order.from).some(id => rows(sheet.orders).some(item => item.id === id && item.craft === 'picture'));
   if (feedsVideo && fromPicture) print('These are further pictures of the same film: the start of a shot after a cut, or the exact end of a movement. One action without a break needs none of them. Make each in one edit of the clean start picture. Ask the model to keep who the person is: face shape, age, hair, glasses, clothes. Never write "keep the face" or "the pose exactly the same": then the film stands still. Name what is different: eyes, head, shoulders, body and the free hand. The hand closes round the thing the way it carries the weight, and holds it at the same place in every picture.');

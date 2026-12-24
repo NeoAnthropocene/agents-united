@@ -11,6 +11,7 @@ const JOBS = [
   ['Music that people will notice', 'Music', 'audio-generation', '`agency-sound-designer`'],
   ['A short animated story', 'Story animation', 'story-animation', 'the creatives who make its pictures and its film'],
   ["A job for the user's ComfyUI", 'ComfyUI job', 'creative-tech-triage', 'the creative whose craft it is'],
+  ['A film with a cut', 'Film with a cut', 'workflow-creative-production', 'the creative who makes its pictures and its clips'],
   ['A label on a product in a clip', 'Label', 'product-label-wrap', 'the motion designer'],
 ] as const;
 const trigger = (title: string): string => lead.split('\n').find(line => line.startsWith(`- **${title}**`)) ?? '';
@@ -23,6 +24,17 @@ describe('the word-for-word lines for the briefs', () => {
     expect(line).toContain(owner);
     expect(line).toMatch(/[Ff]irst read `brief-lines\.md`/);
     expect(lead).not.toContain(`\n${label}: First step`);
+  });
+
+  it('sends a film with a cut to the page on consistency, in both leads and where a maker of clips reads', () => {
+    const line = /^Film with a cut: (First step,.*)$/m.exec(read(LINES))![1]!;
+    expect(line).toContain('references/film-consistency.md');
+    expect(fs.existsSync(path.resolve('registry/skills/workflow-creative-production/references/film-consistency.md'))).toBe(true);
+    expect(line).toMatch(/Make the pictures first/);
+    expect(read('registry/agents/orchestrator-digital-agency.md')).toContain(`> Film with a cut: ${line}`);
+    expect(lead).toContain('\nFilm with a cut: <only for each creative who makes its pictures or its clips');
+    const shots = read('registry/skills/generative-media-prompting/references/local-scenarios.md').split('\n').find(row => row.startsWith('**A film of several shots.**'))!;
+    expect(shots).toContain('`references/film-consistency.md` of the Skill `workflow-creative-production`');
   });
 
   it('says where the file lies in a project install and in a user install, and that a skipped Skill is no reason not to read it', () => {
