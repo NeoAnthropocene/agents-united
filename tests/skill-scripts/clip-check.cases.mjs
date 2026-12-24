@@ -211,6 +211,11 @@ test('with ffmpeg: a plain clip is OK, a clip with a bar is a fault', { skip: !h
     assert.equal(JSON.parse(fs.readFileSync(json, 'utf8')).clips.length, 1);
     const clean = spawnSync(process.execPath, [SCRIPT, plain, '--ffmpeg', FFMPEG], { encoding: 'utf8', windowsHide: true });
     assert.doesNotMatch(clean.stdout, /black bar (on|at)|cut at/);
+    // A film joined from several clips has small gaps in its times. No picture may be made up to fill them.
+    const gaps = make('gaps.mp4', "setpts='PTS+gte(N,20)*1.5/24/TB+gte(N,35)*3/24/TB',format=yuv420p");
+    const joined = spawnSync(process.execPath, [SCRIPT, gaps, '--ffmpeg', FFMPEG], { encoding: 'utf8', windowsHide: true });
+    assert.doesNotMatch(joined.stdout, /NOT CHECKED/);
+    assert.equal(joined.status, clean.status, joined.stdout + joined.stderr);
     const broken = path.join(folder, 'broken.mp4');
     fs.writeFileSync(broken, 'not a clip');
     const unread = spawnSync(process.execPath, [SCRIPT, broken, '--ffmpeg', FFMPEG], { encoding: 'utf8', windowsHide: true });

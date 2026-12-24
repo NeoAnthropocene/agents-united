@@ -307,8 +307,15 @@ export function analyzeClip({ pictures, small, fps, cuts: plan = null }) {
   return { faults, look, cuts, bars, lines };
 }
 
-function ffmpegRun(binary, args) {
-  const result = spawnSync(binary, ['-hide_banner', '-nostdin', ...args], { maxBuffer: MAX_PIPE, windowsHide: true, shell: false });
+/** Every picture exactly once: a joined film has small gaps in its times, and ffmpeg would fill them with repeats. */
+const AS_THEY_ARE = [['-fps_mode', 'passthrough'], ['-vsync', 'passthrough']]; // before ffmpeg 5.1 only the second name
+
+function ffmpegRun(binary, input, output) {
+  let result;
+  for (const mode of AS_THEY_ARE) {
+    result = spawnSync(binary, ['-hide_banner', '-nostdin', ...input, ...mode, ...output], { maxBuffer: MAX_PIPE, windowsHide: true, shell: false });
+    if (!/Unrecognized option 'fps_mode'/.test(String(result.stderr))) break;
+  }
   if (result.error?.code === 'ENOBUFS') throw new Error('the clip is too long for this check; cut it into shorter parts');
   if (result.error) throw new Error(`ffmpeg did not run: ${result.error.message}`);
   return result;
@@ -336,7 +343,7 @@ function readPpm(buffer) {
 function decodeClip(binary, file) {
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error('no such file');
   const input = ['-i', `file:${path.resolve(file)}`, '-map', '0:v:0', '-an', '-sn'];
-  const all = ffmpegRun(binary, [...input, '-vf', `scale=${SMALL_W}:${SMALL_H}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
+  const all = ffmpegRun(binary, input, ['-vf', `scale=${SMALL_W}:${SMALL_H}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
   const count = Math.floor(all.stdout.length / SMALL_BYTES);
   if (all.status !== 0 || !count) throw new Error('ffmpeg could not read a video stream from it');
   const rate = /Video:.*?(\d+(?:\.\d+)?) (?:fps|tbr)/.exec(all.stderr.toString('utf8'));
@@ -344,8 +351,7 @@ function decodeClip(binary, file) {
   const small = Array.from({ length: count }, (_, i) => all.stdout.subarray(i * SMALL_BYTES, (i + 1) * SMALL_BYTES));
   const wanted = sampleIndices(count);
   const select = wanted.map(i => `eq(n\\,${i})`).join('+');
-  // setpts numbers the chosen frames one after another, so ffmpeg neither repeats nor drops any.
-  const full = ffmpegRun(binary, [...input, '-vf', `select=${select},setpts=N/FRAME_RATE/TB`, '-f', 'image2pipe', '-c:v', 'ppm', '-pix_fmt', 'rgb24', '-']);
+  const full = ffmpegRun(binary, input, ['-vf', `select=${select}`, '-f', 'image2pipe', '-c:v', 'ppm', '-pix_fmt', 'rgb24', '-']);
   const pictures = readPpm(full.stdout);
   if (full.status !== 0 || pictures.length !== wanted.length) throw new Error('ffmpeg could not read its single pictures');
   return { small, pictures, fps: Number(rate[1]) };
