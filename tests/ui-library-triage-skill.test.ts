@@ -431,6 +431,20 @@ describe('options', () => {
     for (const good of ['1.21.5', '^1.21.6', '^1.22.0', '^2.0.0', 'latest']) expect(at(good).recommended, good).not.toMatch(/owner decides/);
   });
 
+  it('says on the card itself that an unsafe installed version needs the update, and keeps every other one', () => {
+    const lines = (installed: Record<string, string>): string[] =>
+      choose({ 'package.json': pkg({ ...REACT, ...installed }) }, 'forms').cards.find(card => card.library === 'conform')!.warnings;
+    for (const name of ['@conform-to/react', '@conform-to/zod']) {
+      const old = lines({ [name]: '^1.21.3' }).filter(line => line.startsWith(name));
+      expect(old, name).toHaveLength(1);
+      expect(old[0], name).toMatch(/\^1\.21\.3[\s\S]*crafted form[\s\S]*update to 1\.21\.5 or later[\s\S]*owner decides/);
+      expect(old[0], name).not.toMatch(/keep that version/i);
+      expect(lines({ [name]: '^1.21.5' }), name).toEqual([`${name} is already there at ^1.21.5. Keep that version (we tested 1.21.5).`]);
+    }
+    // The floor is Conform's own: Zod beside it has other version numbers.
+    expect(lines({ zod: '^1.11.0' }).join(' ')).toMatch(/zod is already there at \^1\.11\.0\. Keep that version/);
+  });
+
   it('shows what each library needs on its card, so no card points to a text it does not hold', () => {
     for (const card of data.jobs.flatMap(job => choose(base, job.id).cards)) {
       expect(card.needs, card.library).toEqual(data.libraries.find(library => library.id === card.library)!.needs);

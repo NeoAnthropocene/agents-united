@@ -45,6 +45,12 @@ const startsBelow = (range, floor) => {
   return at >= 0 && have[at] < want[at];
 };
 
+/** Why an installed package of this library needs an update, or null when its version is safe or has no known floor. */
+function updateNeeded({ safeFrom }, name, project) {
+  if (!safeFrom?.packages.includes(name) || !startsBelow(project.installed[name], safeFrom.version)) return null;
+  return `${safeFrom.why} It needs an update to ${safeFrom.version} or later; the project's owner decides.`;
+}
+
 export function loadData(file = DATA_FILE) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
@@ -171,7 +177,8 @@ function cardFor(data, option, project) {
     blockers.push(`Adds ${brings} as a second component base beside ${project.bases.join(' and ')}. Needs this warning and a separate yes.`);
   }
   for (const name of library.packages.filter(item => project.installed[item])) {
-    warnings.push(`${name} is already there at ${project.installed[name]}. Keep that version (we tested ${versionOf(pins.get(name))}).`);
+    const update = updateNeeded(library, name, project);
+    warnings.push(`${name} is already there at ${project.installed[name]}. ${update ?? `Keep that version (we tested ${versionOf(pins.get(name))}).`}`);
   }
   const { commands, viaShadcn, otherBase } = commandsFor(library, project, pins);
   if (otherBase) warnings.push(`Take it from ${library.source}, not the shadcn part: here shadcn would add its ${project.shadcn.base} version, which can install something else.`);
@@ -217,9 +224,11 @@ export function optionsFor(data, jobId, project, asked = '') {
     result.recommended = `Keep the base the project has: ${project.shadcn ? `shadcn/ui on ${project.shadcn.base}` : project.bases.join(', ')}. No new library.`;
   } else if (there.length > 0) {
     result.recommended = `Keep ${there.map(name => `${name} (${project.installed[name]})`).join(', ')}, already in the project. Change only when it cannot do the job, and say what is missing.`;
-    for (const { safeFrom, packages } of data.libraries.filter(library => library.safeFrom)) {
-      const old = packages.filter(name => there.includes(name) && startsBelow(project.installed[name], safeFrom.version));
-      if (old.length > 0) result.recommended += ` ${old.join(', ')}: ${safeFrom.why} It needs an update to ${safeFrom.version} or later; the project's owner decides.`;
+    for (const library of data.libraries) {
+      for (const name of there) {
+        const update = updateNeeded(library, name, project);
+        if (update) result.recommended += ` ${name}: ${update}`;
+      }
     }
   } else if ('own' in job.default) {
     result.recommended = `${job.default.own}: no new library.`;
