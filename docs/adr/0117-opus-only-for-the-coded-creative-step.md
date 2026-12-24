@@ -82,7 +82,7 @@ Tokens are those that the worker wrote. The worker also rendered and checked its
 
 Our own checks found no fault that stopped a piece from being used. The Sonnet poster had a headline close to both edges and a stray spike on one hand, the poster of Opus at medium had a few bright spots behind one line, and the Sonnet music was almost silent for its last 2.6 seconds.
 
-**What it does not show.** One piece per version is a hint, not proof. More effort did not help in any craft here, and that too rests on one piece each. A poster of several formats, a second round, and other briefs were not tested.
+**What it does not show.** One piece per version is a hint, not proof. More effort never made Opus the first choice; only in the 3D scene did medium effort come before low. That too rests on one piece each. A poster of several formats, a second round, and other briefs were not tested.
 
 ## Consequences
 
