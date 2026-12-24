@@ -972,6 +972,7 @@ def main():
     c = sub.add_parser("check")
     c.add_argument("--dir", required=True)
     a = ap.parse_args()
+    a.dir = str(Path(a.dir).resolve())  # their programs start inside the shot folder, where a relative path would point elsewhere
     cv.setNumThreads(2)
     {"shot": cmd_shot, "can": cmd_can, "flat": cmd_flat, "panel": cmd_panel, "check": cmd_check, **turning}[a.cmd](a)
 

@@ -1,10 +1,63 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SKILL = 'registry/skills/product-label-wrap';
 const read = (file: string): string => readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 
+const PYTHON = ['python3', 'python', 'py'].find(cmd => spawnSync(cmd, ['-c', 'import sys; sys.exit(sys.version_info < (3, 9))']).status === 0);
+
+/**
+ * Runs label_wrap.py without its graphics packages: cv2 and numpy are stand-ins, and each command only notes the folder it is given.
+ * `render` is the real one, with the start of the drawing program caught.
+ */
+const PATHS = `
+import json, sys
+from unittest.mock import MagicMock
+sys.modules["cv2"] = sys.modules["numpy"] = MagicMock()
+sys.path.insert(0, sys.argv[1])
+import label_wrap, turn_3d
+seen, calls = {}, []
+files = ["--clip", "in/clip.mp4", "--masks", "in/masks"]
+commands = {
+    "shot": files + ["--depth", "in/depth.png", "--art", "in/art.png"], "can": [], "flat": [], "check": [],
+    "panel": files + ["--font", "in/font.ttf"], "model": ["--art", "in/art.png"], "turn": ["--clip", "in/clip"],
+}
+for name, more in commands.items():
+    module = turn_3d if name in ("model", "turn") else label_wrap
+    setattr(module, "cmd_" + name, lambda a, name=name: seen.update({name: vars(a)}))
+    sys.argv = ["label_wrap.py", name, "--dir", "work/shot", *more]
+    label_wrap.main()
+label_wrap.subprocess = MagicMock(run=lambda cmd, **more: calls.append([cmd, more["cwd"]]))
+folder = label_wrap.Path(seen["can"]["dir"])
+label_wrap.render(folder, MagicMock(gloss=1, edge_soft=1), folder / "film.mp4")
+print("RESULT" + json.dumps([seen, calls]))
+`;
+
 describe('product-label-wrap', () => {
+  it.skipIf(!PYTHON)('takes a shot folder relative to where the command runs, for every command', () => {
+    const cwd = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'label-wrap-')));
+    try {
+      const run = spawnSync(PYTHON!, ['-B', '-c', PATHS, path.resolve(SKILL, 'scripts')], { cwd, encoding: 'utf8' });
+      expect(run.status, run.stderr).toBe(0);
+      const [seen, calls] = JSON.parse(run.stdout.split('RESULT')[1]!) as [Record<string, Record<string, string>>, [string[], string][]];
+      const shot = path.join(cwd, 'work', 'shot');
+      expect(Object.keys(seen)).toHaveLength(7);
+      // The drawing programs start inside the shot folder, so a relative folder would be looked up twice.
+      for (const [command, args] of Object.entries(seen)) expect(args.dir, command).toBe(shot);
+      const [[command, startsIn]] = calls as [[string[], string]];
+      expect(startsIn).toBe(shot);
+      expect(command[command.indexOf('--art') + 1]).toBe(path.join(shot, 'art.png'));
+      expect(command[command.indexOf('--out') + 1]).toBe(path.join(shot, 'film.mp4'));
+      // The other inputs are read before any program starts, from the folder the user is in.
+      expect(seen.shot!.clip).toBe('in/clip.mp4');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  });
+
   const skill = read(`${SKILL}/SKILL.md`);
 
   it('is a runbook Skill with the seven sections', () => {
