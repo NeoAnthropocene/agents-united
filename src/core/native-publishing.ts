@@ -116,7 +116,7 @@ const FILES_BULLET =
 /** ADR 0115 - what the go-ahead question of a 3D Builds page adds. The one wording: the Skills that restate the rule quote it. */
 export const BUILDS_GO_AHEAD = "It is a beta, it counts toward your plan's limits, and the design leaves the project for a private page on your claude.ai account. It makes print and cutting files, no GLB. Strength figures are estimates. Commercial use: yes. No third-party model licence; the terms of your Claude plan apply.";
 const BUILDS_LIMITS = 'It is never for a scene, a web viewer, a product shot, a film or a game asset. It refuses weapons and weapon parts, also as props, replicas or scale models, and copyrighted characters';
-const BUILDS_ASK = `Starting the type creates the new page, so the go-ahead comes first, and the question also says: "${BUILDS_GO_AHEAD}" It is a beta on Pro, Max and Ultra plans.`;
+const BUILDS_ASK = `Starting the type creates the new page, so the go-ahead comes first, and the question also says: "${BUILDS_GO_AHEAD}" The options keep their order and their usual description, also when the page is the only way to a print file: **Keep it in the project** first, **Publish Artifact** second. The type needs a Pro, Max or Ultra plan.`;
 
 /** The bullet for the 3D Builds type: the specialist builds the page; a lead only routes the object to it and asks. */
 function buildsBullet(kind: PublishingKind): string {

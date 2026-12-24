@@ -77,4 +77,11 @@ describe('the roles know the route', () => {
   it.each(['registry/agents/orchestrator-digital-agency.md', `registry/hosts/claude/agents/${LEAD}.md`, 'registry/skills/workflow-agency-3d-production/SKILL.md'])('%s routes an object to build to the 3D designer', file => {
     expect(read(file)).toMatch(/`3d-buildable`/);
   });
+
+  it('keeps the order of the go-ahead options in the 3D Builds bullet of the role and the lead', () => {
+    for (const file of ['agency-3d-designer', 'orchestrator-digital-agency']) {
+      const bullet = fs.readFileSync(`registry/hosts/claude/agents/${file}.md`, 'utf8').split(/\r?\n/).find(l => l.startsWith('- **3D Builds.**'));
+      expect(bullet, file).toContain("The options keep their order and their usual description, also when the page is the only way to a print file: **Keep it in the project** first, **Publish Artifact** second.");
+    }
+  });
 });
