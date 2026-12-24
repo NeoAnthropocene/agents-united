@@ -329,6 +329,16 @@ describe('a film of several shots from a video model', () => {
 });
 
 describe('the orders', () => {
+  it('never prints the meaning of the piece as if it were speech or writing', async () => {
+    save(agreed());
+    const { out } = await run(['orders', '--for', 'all']);
+    expect(out).toContain('(the meaning, not words to speak or to write): Good tea needs no hurry.');
+    expect(out).not.toMatch(/It says:|must say/);
+    expect(out).toContain('the exact words: "Take your time." (spoken');
+    const empty = agreed(); empty.theme.says = '';
+    expect(problems(empty).join()).toMatch(/the meaning of the piece.*spoken or shown go into "words"/);
+  });
+
   it('ask for an ending: the music comes to rest and the last word leaves room', async () => {
     save(agreed());
     expect((await run(['orders', '--for', 'score'])).out).toContain('It ends, it is not cut: the last note has died away at 15 s.');

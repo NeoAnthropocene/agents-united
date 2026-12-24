@@ -79,7 +79,11 @@ One run each. The re-draw of the studio took 618 seconds for five seconds of fil
 
 ### A story with two people, and a product clip without any
 
-A 30-second story of six takes was made from one crew sheet, with one portrait for each person. By eye, both people keep their faces, clothes and sides in every take. All six takes pass the clip check, and a take with a planted cut was caught. The first joined film was refused by the check because of small gaps in its times; that is mended and has a test. The spoken line is not confirmed: the recogniser of Windows could not write it down, and only picked it out of four sentences with little confidence. The people were compared by the team that made the film; the maintainer has not judged it yet.
+A 30-second story of six takes was made from one crew sheet, with one portrait for each person. By eye, both people keep their faces, clothes and sides in every take. All six takes pass the clip check, and a take with a planted cut was caught. The first joined film was refused by the check because of small gaps in its times; that is mended and has a test. The spoken line is there word for word: the maintainer heard "this was playing the night we met". The recogniser of Windows was unsure on the same clip, so its doubt is no proof of a bad line: a person listens.
+
+The maintainer's verdict on 2026-12-24: "the quality of the video is usable", "as a proof of concept it works", with parts to remake. The radio is another one from shot to shot, a second case appears in the last shot, both people look into the camera in shot 4, and the woman waves away from the man who leaves. Only the two people had a reference picture; the radio had words, in three wordings.
+
+One label was a trap: the orders printed "It says:" before the meaning of the piece, and it was taken for the spoken line once. The orders now say that this sentence is neither spoken nor written.
 
 The sheet of a 5-second product clip asked nothing about people, and its orders name none. No clip was made from it.
 

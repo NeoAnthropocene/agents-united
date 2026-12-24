@@ -153,7 +153,7 @@ export function checkSheet(sheet, has = () => true) {
   else if (!film && screens.some(screen => 'from' in screen || 'to' in screen)) problem('seconds', 'the screens have times, so this is a film: give its length as a number');
 
   // 1 the theme
-  if (!text(sheet.theme?.says)) problem('theme', '"says" is empty: one sentence that the piece must say, from the copy owner');
+  if (!text(sheet.theme?.says)) problem('theme', '"says" is empty: one sentence with the meaning of the piece, from the copy owner. Words that are spoken or shown go into "words"');
   if (!text(sheet.theme?.feeling)) problem('theme', '"feeling" is empty');
   const plain = list(sheet.theme?.words).length !== words.length;
   if (plain) problem('theme.words', `each one is ${WORD_SHAPE}; screens and orders name it by its id`);
@@ -451,7 +451,8 @@ function printOrder(sheet, order, print) {
   const screens = rows(sheet.screens).filter(screen => list(order.screens).includes(screen.id));
   const words = rows(sheet.theme?.words).filter(word => list(order.words).includes(word.id));
   print(`\nORDER ${order.id}: ${order.craft}, for the ${order.owner}`);
-  print(`Piece: ${sheet.job}${film ? `, ${sheet.seconds} seconds` : ''}. It says: ${sheet.theme?.says} Feeling: ${sheet.theme?.feeling}.`);
+  print(`Piece: ${sheet.job}${film ? `, ${sheet.seconds} seconds` : ''}. Feeling: ${sheet.theme?.feeling}.`);
+  print(`What the viewer should take from it (the meaning, not words to speak or to write): ${sheet.theme?.says}`);
   for (const screen of screens) {
     print(`Screen ${screen.id}${film ? `, ${screen.from} to ${screen.to} s` : ''}: ${screen.see}${film ? ` Moves: ${screen.moves} We hear: ${screen.hear}.` : ''}`);
     if (['picture', 'video'].includes(order.craft)) printPeople(sheet, order, screen, print);
