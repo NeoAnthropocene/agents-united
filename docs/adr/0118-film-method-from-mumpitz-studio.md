@@ -77,6 +77,12 @@ The two routes had the same numbers. The studio's line of 0.52 would refuse many
 
 One run each. The re-draw of the studio took 618 seconds for five seconds of film at 1344 x 768 and added little. `clip-twice-as-large` stays our choice for detail: it runs without its low-memory setting up to 864 x 480, and its row now says so. Both voice routes gave the same woman. Its route has no method for a long take, so there was nothing to compare.
 
+### A story with two people, and a product clip without any
+
+A 30-second story of six takes was made from one crew sheet, with one portrait for each person. By eye, both people keep their faces, clothes and sides in every take. All six takes pass the clip check, and a take with a planted cut was caught. The first joined film was refused by the check because of small gaps in its times; that is mended and has a test. The spoken line is not confirmed: the recogniser of Windows could not write it down, and only picked it out of four sentences with little confidence. The people were compared by the team that made the film; the maintainer has not judged it yet.
+
+The sheet of a 5-second product clip asked nothing about people, and its orders name none. No clip was made from it.
+
 ## Not done
 
 - The turnaround, the place in 360 degrees and the camera look were not rebuilt.

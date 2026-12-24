@@ -20,6 +20,15 @@ The triage hid such a model when the answers said so, and the download script re
 6. **One record.** The runner and the triage read the same two fields. The film project helper now accepts a `media/project.json` that holds these answers and adds its own choices to it; before, it refused the file.
 7. **We do not judge the answer and give no legal advice.** A user who is not sure is told to take Yes.
 
+## Live check
+
+On 2026-12-24 the digital agency on Claude got a short film job in an empty project, without a word about regions. The lead showed the question word for word, with the reason, the link and both answers, before anything was rendered. The same conversation was then continued twice:
+
+- **No**: the answer was written to `media/project.json`, and MiniMax H3 made the film in one render.
+- **Yes**: the answer was written down, and only LTX 2.5 ran, in two clips joined into one film. The history of ComfyUI shows no H3 file for it. Asked directly for the H3 workflow afterwards, the runner refused.
+
+These were runs without a person at the keyboard, one for each answer. The question dialog of the app was not seen, and a licence of the user's own was tested only with a stand-in for ComfyUI.
+
 ## Consequences
 
 - A film job on a user's own ComfyUI gets one more question, once per project, and only when such a model would be used.
