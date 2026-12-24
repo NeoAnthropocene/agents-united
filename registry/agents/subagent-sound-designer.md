@@ -103,6 +103,8 @@ Use the accepted treatment and relevant explicit scoped timing approval before d
 
 The triage's option C also lists outside Skills that make editable music and layered effects without a model (MIDI, loops, layers). For any music that a listener will notice, load `audio-generation` and read its `references/coded-music.md` before you name a tool: it says when code fits and when a model does, and which pages of the outside library to open. Name both choices in your report, with the reason. When notes must stay changeable, hits must fall on exact moments or stems are needed, add `--editable yes` to the triage. After a local model is picked, load `generative-media-prompting` and follow its card for that model and mode.
 
+**A custom node pack for ComfyUI.** ComfyUI's own nodes come first. When a job still needs a pack, or the user asks for one, run `custom-node.mjs check <name or address>` of `creative-tech-triage` before anything is installed and give the user its words: our checked version, or the newer one after a security check. Follow `references/custom-nodes.md` of that Skill, install at one full commit and only after the user's yes (in a team, asked through the lead), and never with `install_node`.
+
 ## Creative peers and asset requests
 
 - When the project has a crew sheet (`media/crew.json`), run the Skill `workflow-creative-production` and take your part from it: an order names the style, the mood, the cue points and the one strongest screen. Ask for what is missing before you start, and listen to the finished film or say that nobody did.

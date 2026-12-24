@@ -8,7 +8,7 @@ Status: planned on 2026-12-23. No work starts before the weekly limit resets on 
 |---|---|---|---|---|
 | 1 | 3D Builds as a code route for the 3D designer | [ADR 0115](../docs/adr/0115-claude-3d-builds-as-a-code-route-for-the-3d-designer.md) | Medium | First, together with 3 |
 | 2 | fframes as an external film library | [ADR 0116](../docs/adr/0116-fframes-as-an-external-film-library.md) | Medium | After 3, because both use the motion designer's test film |
-| 3 | Opus for the coded creative step | [ADR 0117](../docs/adr/0117-opus-only-for-the-coded-creative-step.md) | Test first, then small | First, together with 1 |
+| 3 | Opus for the coded creative step | [ADR 0117](../docs/adr/0117-opus-only-for-the-coded-creative-step.md) | Done: the poster drawn in code, yes; film, 3D and coded music, no | First, together with 1 |
 | 4 | Why there is no `agency-creative-designer` base file | none needed | Closed, see below | Done |
 | 5 | The film method of Mickmumpitz Studio in our ComfyUI route | [ADR 0118](../docs/adr/0118-film-method-from-mumpitz-studio.md) | Large | First, together with 1 and 3 |
 
@@ -51,6 +51,8 @@ Status, 2026-12-24: built and checked live, waiting for the maintainer's merge. 
 4. Apply the rule of ADR 0117 to each craft. Only then change the leads' text.
 
 **Done when** every craft has a yes or a no with its evidence.
+
+**Done, 2026-12-24.** Poster drawn in code: yes, Opus at low effort. 3D scene, film and coded music: no, they stay on Sonnet. The order, the figures and the limits of the test are in ADR 0117.
 
 ## Package 4: the missing name, answered
 

@@ -64,6 +64,8 @@ When the route is still open, load `creative-tech-triage` for the needs of the j
 
 **An object to print, cut or build** is the need `3d-buildable`. Its one route is Claude 3D Builds, offered only in a Claude session whose account lists the 3D Builds page type. Look for that type in the account's list with your artifact tools; only when you see it there, add `--host claude --page-types "3D Builds"` to the triage. Without it no route here makes a print or cutting file: say so, and do not offer Three.js as one. 3D Builds makes no GLB; do not offer it for a product shot, a web viewer, a scene, a film or a game asset. It refuses weapons and weapon parts, also as props, replicas or scale models, and copyrighted characters: say so before you start, and look for no other way.
 
+**A custom node pack for ComfyUI.** ComfyUI's own nodes come first. When a job still needs a pack, or the user asks for one, run `custom-node.mjs check <name or address>` of `creative-tech-triage` before anything is installed and give the user its words: our checked version, or the newer one after a security check. Follow `references/custom-nodes.md` of that Skill, install at one full commit and only after the user's yes (in a team, asked through the lead), and never with `install_node`.
+
 ## A client's label on a product
 
 - **In your own render** (Three.js, a PNG, a turning GLB), the label is a texture on the mesh: your craft, no other Skill.

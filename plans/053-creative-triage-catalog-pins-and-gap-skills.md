@@ -642,7 +642,7 @@ Hard dependencies, in one place: PIN-1 before any step that introduces a pin; CA
     - The one checksum read of the torchmcubes `README.md` for the locally built package.
     - Teams run targeted checks; CI runs the full suite.
   - **The 8 GB ComfyUI Wan 2.2 entry** keeps its recommendation mark while it is untested.
-  - **Custom nodes:** none in the ComfyUI lanes. An exception needs the maintainer's ruling for that one node, after a security and maintenance check. In the maintainer's words: "Should almost always use ComfyUI's native nodes."
+  - **Custom nodes:** none in the ComfyUI lanes. An exception needs the maintainer's ruling for that one node, after a security and maintenance check. In the maintainer's words: "Should almost always use ComfyUI's native nodes." Superseded on 2026-12-23 by ADR 0119.
   - **MiniMax H3 video:** "Stays out, but add to a follow-up job."
     - The follow-up job: a ComfyUI entry on built-in nodes only, hidden for projects made in the EU, the UK, the Republic of Korea and the USA (the licence grants no use there), labelled untested.
     - Open points: the turbo LoRA's source (the official template points to an owner outside D23, and the bytes of the Comfy-Org copy are unverified); no sourced memory figure; a new slot for the audio VAE; a system-memory rule for about 42 GB of files.

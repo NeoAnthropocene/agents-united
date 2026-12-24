@@ -18,6 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Refusal, readiness } from './workflow-job.mjs';
 
 const REFERENCES = fileURLToPath(new URL('../references/', import.meta.url));
+const PACKS = path.join(REFERENCES, 'custom-nodes.json');
 const FILES = { jobs: path.join(REFERENCES, 'workflows', 'jobs.json'), standard: path.join(REFERENCES, 'workflows', 'standard.json'), page: path.join(REFERENCES, 'workflows', 'index.md') };
 const STACKS = ['image', 'video', 'sound', '3d'];
 const DEFAULT_SERVER = 'http://127.0.0.1:8188';
@@ -92,7 +93,7 @@ export function loadCatalog(files = FILES) {
     }
   }
   const { jobs } = readJson(files.jobs);
-  return { jobs, ...readJson(files.standard), pinned };
+  return { jobs, ...readJson(files.standard), pinned, packs: readJson(PACKS).packs };
 }
 
 /** Words of the request against the job's own words; an exact job id wins. */
@@ -157,6 +158,8 @@ export async function checkTemplate(comfy, name, settings = {}) {
 
 // ------------------------------------------------------------------------------------------------------------------- the page
 
+/** The one wording of ADR 0119. The page leaves out the code marks: a folder index reads each marked word as a file name. */
+const NODE_PACK_RULE = "**A custom node pack for ComfyUI.** ComfyUI's own nodes come first. When a job still needs a pack, or the user asks for one, run `custom-node.mjs check <name or address>` of `creative-tech-triage` before anything is installed and give the user its words: our checked version, or the newer one after a security check. Follow `references/custom-nodes.md` of that Skill, install at one full commit and only after the user's yes (in a team, asked through the lead), and never with `install_node`.";
 const GROUPS = [['image', 'Pictures'], ['video', 'Film'], ['sound', 'Sound'], ['3d', '3D'], ['other', 'Other']];
 
 export function renderPage(catalog) {
@@ -185,7 +188,8 @@ export function renderPage(catalog) {
     '- **A pinned one** goes through the triage first: its licence question, then its files.',
     '- **A standard one**: read the licence on the model page before the first run and give it to run (--licence). A personal-only licence rules out a client job.',
     '- **A missing file**: ask through the lead, with size and licence. Nothing is fetched before a yes.',
-    '- **A missing node** is third-party code or a newer ComfyUI. The user decides; never install it.',
+    '- **A missing node** belongs to a newer ComfyUI or to a node pack. The update of ComfyUI is the user\'s own step.',
+    `- ${NODE_PACK_RULE.replaceAll('`', '')}`,
     '- **A paid service** (find --services) sends the file away and costs credits. That is option B of the triage, never a silent choice, and run refuses it.',
     '- **Afterwards**: open the result, and put the workflow name, the files and the seed in the provenance record. Did other settings do better? Name the workflow and the settings in your report, so they can join the first shelf.', '',
   ];
@@ -261,6 +265,10 @@ async function find(catalog, words, opts, print) {
     for (const ours of item.ours) {
       print(`  OURS      ${ours.run ?? `run-template.mjs run ${ours.name ?? ours.file.replace(/\.json$/, '')}`}: ${ours.what} (${ours.licence ? `licence ${ours.licence}; ` : ''}tried ${ours.tried})`);
       if (ours.check) { print(`            ${ours.check.state}`); for (const line of missingText(ours.check)) print(`            ${line}`); }
+      for (const id of ours.check?.missingNodes.length ? ours.packs ?? [] : []) {
+        const name = catalog.packs.find(pack => pack.id === id)?.name ?? id;
+        print(`            needs the node pack ${name}: custom-node.mjs check ${name}`);
+      }
     }
     for (const row of item.templates) {
       if (item.group === '3d' && row.models.some(model => /hunyuan3d/i.test(model))) { print(`  DEFERRED  ${row.name}: ${row.title}; deferred (ADR 0089), ask the 3D designer`); continue; }

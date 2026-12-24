@@ -40,15 +40,19 @@ describe('the index', () => {
     expect((matchJobs(catalog.jobs, 'one long take without a cut') as Job[]).map(job => job.id)).toContain('image-to-video');
   });
 
-  it('enlarges a clip fast, with a model that client work may use', () => {
+  it('enlarges a clip with nodes of ComfyUI itself and a model that client work may use', () => {
     const ours = catalog.jobs.find(job => job.id === 'enlarge-video')?.ours ?? [];
-    expect(ours[0]?.file).toBe('video_twice_as_large_fast.json');
+    expect(ours[0]?.file).toBe('video_twice_as_large.json');
     expect(ours[0]?.what).toMatch(/For personal work only.*CC BY-NC-SA 4\.0/);
-    const file = JSON.parse(read(`${SKILL}/references/workflows/video_twice_as_large_fast.json`)) as { nodes: Array<{ type: string; widgets_values: unknown[] }> };
+    const file = JSON.parse(read(`${SKILL}/references/workflows/video_twice_as_large.json`)) as { nodes: Array<{ type: string; widgets_values: unknown[] }> };
     const of = (type: string): unknown[] => file.nodes.find(item => item.type === type)!.widgets_values;
     expect(of('UpscaleModelLoader')).toEqual(['4x_NMKD-Siax_200k.pth']);
     // four times as large and half of that again: twice as large
-    expect(of('ImageUpscaleWithModelBatched')).toEqual([4, 0.5, 'lanczos', 'float16']);
+    expect(of('ImageScaleBy')).toEqual(['lanczos', 0.5]);
+    // in parts of 16 frames, so that a long clip does not fill the memory (ADR 0119: no node pack for it)
+    expect(of('RebatchImages')).toEqual([16]);
+    expect(of('StartLoop')).toEqual(['List', false]);
+    expect(JSON.stringify(file)).not.toMatch(/"cnr_id":"(?!comfy-core)/);
   });
 
   it('carries one long take on past 15 seconds with H3 Motion Context, one clip per run', () => {
@@ -95,7 +99,7 @@ describe('the index', () => {
   it('makes a Motion Context chain sharp with Chain Upscale, one run per clip and one to join', () => {
     const ours = catalog.jobs.find(job => job.id === 'enlarge-video')?.ours ?? [];
     const entry = ours.find(item => item.file === 'video_h3_long_take_chain_upscale.json');
-    expect(entry?.what).toMatch(/5\.clip_index=n.*5\.make_movie=true.*Comfyui-MMH3-UltimateUpscale \(MIT\)/);
+    expect(entry?.what).toMatch(/5\.clip_index=n.*5\.make_movie=true.*Comfyui-MMH3-UltimateUpscale \(MIT, one part GPL-3\.0, one copied file without a stated licence\)/);
     expect(catalog.jobs.find(job => job.id === 'extend-video')?.ours?.[0]?.what).toContain('video_h3_long_take_chain_upscale');
     const file = JSON.parse(read(`${SKILL}/references/workflows/video_h3_long_take_chain_upscale.json`)) as { nodes: Array<{ id: number; type: string; widgets_values: unknown[] }> };
     const upscale = file.nodes.find(item => item.type === 'MiniMaxH3ChainUpscale')!;
