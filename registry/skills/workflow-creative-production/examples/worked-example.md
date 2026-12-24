@@ -14,10 +14,13 @@ Three crafts make it, picture, video and music, and the copy owner gives the wor
     "feeling": "calm and warm, a quiet morning",
     "words": [{ "id": "w1", "text": "Take your time.", "use": "spoken" }]
   },
+  "cast": [
+    { "id": "p1", "who": "a woman of about 70, slim, oval face with deep smile lines, light skin, grey-blue eyes, short silver hair, round tortoiseshell glasses", "wears": "a sage green knitted cardigan, a cream linen shirt buttoned to the collar, dark brown wool trousers, brown leather slippers", "from": "assets/woman.png" }
+  ],
   "screens": [
-    { "id": "s1", "from": 0, "to": 4.5, "see": "Wide: she sits on a chair behind the table in morning light, the teapot and a white cup in front of her.", "moves": "She looks at the pot, takes the handle and carries it above the cup.", "hear": "quiet room", "words": [] },
-    { "id": "s2", "from": 4.5, "to": 8.5, "see": "The same view: she bends over the cup.", "moves": "The tea runs in a thin stream, her eyes follow it.", "hear": "pouring", "words": [] },
-    { "id": "s3", "from": 8.5, "to": 15, "see": "The same view: the pot stands at its old place, the cup steams in her hands.", "moves": "She sets the pot down, lifts the cup, looks up at us, speaks and smiles.", "hear": "the pot on the wood, her voice, then quiet", "words": ["w1"] }
+    { "id": "s1", "from": 0, "to": 4.5, "see": "Wide: she sits on a chair behind the table in morning light, the teapot and a white cup in front of her.", "moves": "She looks at the pot, takes the handle and carries it above the cup.", "hear": "quiet room", "words": [], "place": "her kitchen, at the table", "stage": [{ "who": "p1", "side": "centre", "does": "reaches for the pot and lifts it", "holds": "the teapot" }] },
+    { "id": "s2", "from": 4.5, "to": 8.5, "see": "The same view: she bends over the cup.", "moves": "The tea runs in a thin stream, her eyes follow it.", "hear": "pouring", "words": [], "place": "her kitchen, at the table", "stage": [{ "who": "p1", "side": "centre", "does": "bends over the cup and pours", "holds": "the teapot" }] },
+    { "id": "s3", "from": 8.5, "to": 15, "see": "The same view: the pot stands at its old place, the cup steams in her hands.", "moves": "She sets the pot down, lifts the cup, looks up at us, speaks and smiles.", "hear": "the pot on the wood, her voice, then quiet", "words": ["w1"], "place": "her kitchen, at the table", "stage": [{ "who": "p1", "side": "centre", "does": "lifts the cup, looks up and speaks", "holds": "the white cup" }] }
   ],
   "orders": [
     { "id": "still", "craft": "picture", "owner": "creative designer", "screens": ["s1"], "subject": "the woman, the teapot and a white cup on her kitchen table", "frame": "16:9, wide, the pot beside her right hand, the spout towards the cup in front of her, both hands in plain sight on the table", "style": "photo, morning light from a window", "keep": "her face, glasses and cardigan; the teapot's shape, glaze and one spout", "from": ["assets/woman.png", "assets/teapot.png"], "file": "media/assets/still.png" },
@@ -36,6 +39,7 @@ Three crafts make it, picture, video and music, and the copy owner gives the wor
 
 What the sheet settles, and what it would refuse:
 
+- She is described once, in `cast`, with every piece of clothing down to the shoes. `orders` puts these words into the picture and video orders, so that every shot says them.
 - The still comes first, and the whole action is one take from it. The three screens are parts of the story, not three clips: they tell the sound creative when the tea runs and when she speaks.
 - The music is fitted at the end to the take that was chosen: the model keeps the order of the actions, and the seconds only roughly.
 - The two model crafts use one model runtime. The score is written in code, and that needs no reason. Had the sound creative chosen a voice model in audio.cpp beside it, `check` would ask for the reason in `reason`.

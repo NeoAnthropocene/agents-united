@@ -12,7 +12,7 @@
 |---|---|---|
 | Workflows, tools and agent code | MIT | May be adapted. Its copyright and licence text stay with what we take |
 | The example cast (Lena, Grace, Taro) | Educational use only | **Never copied**, not for tests either. We make our own test people |
-| MiniMax H3 models | MiniMax H3 Community License | Already in our stack. It leaves out the EU, the UK, South Korea and the USA, but the repository points to a [free application](https://platform.minimax.io/h3-license) for users there. Our index names only the exclusion |
+| MiniMax H3 models | MiniMax H3 Community License | Already in our stack. It leaves out the EU, the UK, South Korea and the USA. MiniMax has a [request form](https://platform.minimax.io/h3-license) for users there (read 2026-12-24; it names no price). A request is not a granted licence |
 | Five extra node packs, one of them GPL-3.0 | Each its own | Third-party code. Allowed after a security check, and then pinned ([ADR 0119](0119-custom-comfyui-nodes-are-checked-pinned-and-compared-with-upstream.md)) |
 
 ### What it has and we do not

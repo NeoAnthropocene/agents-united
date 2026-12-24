@@ -188,6 +188,7 @@ export function renderPage(catalog) {
     '- **A pinned one** goes through the triage first: its licence question, then its files.',
     '- **A standard one**: read the licence on the model page before the first run and give it to run (--licence). A personal-only licence rules out a client job.',
     '- **A missing file**: ask through the lead, with size and licence. Nothing is fetched before a yes.',
+    '- **MiniMax H3 is not licensed in the EU, the UK, South Korea and the USA.** A user there can request a licence with the "MiniMax H3 License Request Form" (https://platform.minimax.io/h3-license); a request is not a granted licence, so the exclusion stands until MiniMax has said yes in writing, and the user fills the form in, never an agent.',
     '- **A missing node** belongs to a newer ComfyUI or to a node pack. The update of ComfyUI is the user\'s own step.',
     `- ${NODE_PACK_RULE.replaceAll('`', '')}`,
     '- **A paid service** (find --services) sends the file away and costs credits. That is option B of the triage, never a silent choice, and run refuses it.',

@@ -1,6 +1,6 @@
 /**
- * The crew sheet: one file, media/crew.json, that the creatives of one piece share. It holds the theme, the screens, the
- * orders from one craft to another and the tools they agreed on.
+ * The crew sheet: one file, media/crew.json, that the creatives of one piece share. It holds the theme, the people, the
+ * screens, the orders from one craft to another and the tools they agreed on.
  *
  *   node crew.mjs new --job "<what>" (--seconds <n> | --pictures <n>) --crafts <craft,craft>   an empty sheet, never over an old one
  *   node crew.mjs lanes [--write] [--server <url>]     what is ready on this computer for each craft, in one table
@@ -44,14 +44,22 @@ const known = craft => typeof craft === 'string' && Object.hasOwn(CRAFTS, craft)
 const filled = value => (Array.isArray(value) ? value.length > 0 : text(value) !== '');
 const near = (a, b) => Math.abs(a - b) < 0.01;
 /** Fields that are lists, and every field that this script or a brief reads. An agent that invents a name hears about it. */
-const LISTS = { screen: ['words'], order: ['screens', 'words', 'from', 'cues', 'quiet'], tool: [] };
+const LISTS = { screen: ['words', 'stage'], order: ['screens', 'words', 'from', 'cues', 'quiet'], tool: [], cast: [], stage: [] };
 const FIELDS = {
-  screen: ['id', 'from', 'to', 'see', 'moves', 'hear', 'words'],
+  screen: ['id', 'from', 'to', 'see', 'moves', 'hear', 'words', 'place', 'stage', 'crosses'],
+  cast: ['id', 'who', 'wears', 'from'],
+  stage: ['who', 'side', 'does', 'holds'],
   order: ['id', 'craft', 'owner', 'screens', 'words', 'from', 'cues', 'quiet', 'strongest', 'tempo', 'file', 'left', ...new Set(Object.values(CRAFTS).flatMap(craft => craft.say))],
   tool: ['craft', 'kind', 'tool', 'with', 'reason', 'open', 'yes', 'agreed', 'objection', 'decision'],
 };
 /** How the two fields are written that crews got wrong in live runs. */
 const WORD_SHAPE = '{ "id": "w1", "text": "Take your time.", "use": "spoken" or "shown" }';
+const CAST_SHAPE = '{ "id": "p1", "who": "", "wears": "", "from": "" }';
+const STAGE_SHAPE = '{ "who": "p1", "side": "left", "does": "", "holds": "" }';
+const SIDES = ['left', 'centre', 'right'];
+/** Words that put a person into a picture. Whole words only: "snowman", "manual", "man-made" and "in person" name nobody. */
+const PERSON = /(?<![\p{L}\p{N}-])(she|he|woman|women|man|men|girl|boy|child|children|(?<!\bin )person|people|couple)(?![\p{L}\p{N}-])/iu;
+const named = screen => PERSON.exec(`${text(screen.see)} ${text(screen.moves)}`)?.[1];
 /** "assets/teapot.png" is a file, "clips" is the id of an order. */
 const isFile = id => /\.[a-z0-9]{2,5}$/i.test(id);
 /** Sounds that code can only make from filtered noise. Heard blind, a hiss was named as a fault in five of the six films that had them. */
@@ -95,12 +103,12 @@ function fresh(opts) {
   if (!crafts.length || crafts.some(craft => !known(craft))) throw new Refusal(`--crafts takes one or more of: ${names.join(', ')}`);
   const count = film ? Math.max(1, Math.round(size / 5)) : size;
   const screens = Array.from({ length: count }, (_, i) => ({
-    id: `s${i + 1}`, ...(film ? { from: Math.min(size, i * 5), to: i === count - 1 ? size : (i + 1) * 5 } : {}), see: '', ...(film ? { moves: '', hear: '' } : {}), words: [],
+    id: `s${i + 1}`, ...(film ? { from: Math.min(size, i * 5), to: i === count - 1 ? size : (i + 1) * 5 } : {}), see: '', ...(film ? { moves: '', hear: '' } : {}), words: [], place: '', stage: [],
   }));
   const ids = screens.map(item => item.id);
   return {
     schema: SCHEMA, job, seconds: film ? size : null,
-    theme: { says: '', feeling: '', words: [] },
+    theme: { says: '', feeling: '', words: [] }, cast: [],
     screens, orders: crafts.map(craft => blankOrder(craft, ids, film)),
     tools: crafts.map(craft => ({ craft, kind: '', tool: '', with: '', reason: '', open: 'none', yes: '', agreed: '', objection: '', decision: '' })),
     final: '', heard: '',
@@ -162,10 +170,58 @@ export function checkSheet(sheet, has = () => true) {
     if (!['spoken', 'shown'].includes(word.use)) problem(`word ${word.id}`, '"use" is spoken or shown');
   }
 
-  // 2 the screens
+  // 2 the people. An input is an order, or a supplied file.
+  const input = (where, id) => {
+    if (orders.some(other => other.id === id)) return;
+    const maker = orders.find(other => [].concat(other.file ?? []).includes(id));
+    if (maker) problem(where, `it waits for the file of ${maker.id}: name the order, "${maker.id}"`);
+    else if (!isFile(text(id))) problem(where, `it waits for ${id}, and there is no such order`);
+    else if (!has(id)) problem(where, `it uses ${id}, and there is no such file: name a supplied file, or the order that makes it`);
+  };
+  const cast = rows(sheet.cast);
+  if ('cast' in sheet && (!Array.isArray(sheet.cast) || cast.length !== sheet.cast.length)) problem('cast', `the cast is a list: [ ... ] of ${CAST_SHAPE}`);
+  unique('cast', cast);
+  for (const person of cast) {
+    const where = `cast ${person.id}`;
+    shape('cast', where, person);
+    need(where, person, ['who', 'wears']);
+    if (text(person.from)) input(where, text(person.from));
+    if (!screens.some(screen => rows(screen.stage).some(row => text(row.who) === text(person.id)))) note(where, 'no screen has this person in its "stage"');
+  }
+  if (film && !('cast' in sheet) && screens.some(named)) note('cast', `a person is in the words and the sheet has no "cast", so nobody checks that they stay the same: add "cast": [ ${CAST_SHAPE} ] and give each screen "place" and "stage": [ ${STAGE_SHAPE} ]`);
+
+  // where they stand in one screen, and whether the camera kept its side since the screen before
+  const staging = (where, screen, before) => {
+    const stage = rows(screen.stage), ids = stage.map(row => text(row.who));
+    if (Array.isArray(screen.stage) && stage.length !== screen.stage.length) problem(where, `"stage" is a list of rows: ${STAGE_SHAPE}`);
+    for (const row of stage) {
+      shape('stage', where, row);
+      if (!cast.some(person => text(person.id) && text(person.id) === text(row.who))) problem(where, `"${text(row.who)}" in "stage" is nobody from the "cast"`);
+      if (text(row.side) && !SIDES.includes(text(row.side))) problem(where, `"side" of ${text(row.who)} is left, centre or right`);
+    }
+    const twice = ids.find((id, i) => id && ids.indexOf(id) !== i);
+    if (twice) problem(where, `${twice} is in "stage" twice`);
+    else if (stage.length > 1 && stage.some(row => !text(row.side))) problem(where, 'two or more people: give each one a "side", left, centre or right');
+    else if (stage.length <= SIDES.length) for (const side of SIDES) { // more people than sides have to share
+      const on = stage.filter(row => text(row.side) === side).map(row => text(row.who));
+      if (on.length > 1) problem(where, `${on.join(' and ')} are ${on.length > 2 ? 'all' : 'both'} on the ${side}: each one needs its own side`);
+    }
+    const place = text(screen.place).toLowerCase();
+    if (before && place && place === text(before.place).toLowerCase() && !text(screen.crosses)) {
+      const at = (one, id) => SIDES.indexOf(text(rows(one.stage).find(row => text(row.who) === id)?.side));
+      const swapped = ids.flatMap((a, i) => ids.slice(i + 1).map(b => [a, b])).find(([a, b]) => {
+        const sides = [at(before, a), at(before, b), at(screen, a), at(screen, b)];
+        return !sides.includes(-1) && (sides[0] - sides[1]) * (sides[2] - sides[3]) < 0;
+      });
+      if (swapped) problem(where, `${swapped.join(' and ')} swapped sides since screen ${before.id}: the camera jumped to the other side of them. Keep the sides, or say in "crosses" why they changed`);
+    }
+    if ('cast' in sheet && !stage.length && named(screen)) problem(where, `"see" or "moves" names a person ("${named(screen)}"), and "stage" is empty: write who is there, from the "cast", as ${STAGE_SHAPE}. Passers-by are one row of the cast for all of them`);
+  };
+
+  // 3 the screens
   if (!screens.length) problem('screens', 'there is none');
   unique('screens', screens);
-  let end = 0;
+  let end = 0, before = null;
   for (const screen of screens) {
     shape('screen', `screen ${screen.id}`, screen);
     need(`screen ${screen.id}`, screen, film ? ['see', 'moves', 'hear'] : ['see']);
@@ -175,10 +231,12 @@ export function checkSheet(sheet, has = () => true) {
       end = screen.to;
     }
     wordIds(`screen ${screen.id}`, screen.words);
+    staging(`screen ${screen.id}`, screen, before);
+    before = screen;
   }
   if (film && screens.length && !near(end, sheet.seconds)) problem('screens', `the last one ends at ${end}, the film at ${sheet.seconds}`);
 
-  // 3 the orders
+  // 4 the orders
   if (!orders.length) problem('orders', 'there is none');
   unique('orders', orders);
   for (const order of orders) {
@@ -190,12 +248,7 @@ export function checkSheet(sheet, has = () => true) {
     if (!list(order.screens).length) problem(where, 'it serves no screen');
     for (const id of list(order.screens)) if (!screens.some(screen => screen.id === id)) problem(where, `there is no screen ${id}`);
     wordIds(where, order.words);
-    for (const id of list(order.from).filter(item => !orders.some(other => other.id === item))) {
-      const maker = orders.find(other => [].concat(other.file ?? []).includes(id));
-      if (maker) problem(where, `it waits for the file of ${maker.id}: name the order, "${maker.id}"`);
-      else if (!isFile(text(id))) problem(where, `it waits for ${id}, and there is no such order`);
-      else if (!has(id)) problem(where, `it uses ${id}, and there is no such file: name a supplied file, or the order that makes it`);
-    }
+    for (const id of list(order.from)) input(where, id);
     if (order.craft === '3d' && text(order.use) && !['seen', 'guide'].includes(order.use)) problem(where, '"use" is seen (it is in the picture) or guide (it only guides the video)');
     if (film && order.craft === 'video' && list(order.screens).length > 1 && tools.some(row => row.craft === 'video' && row.kind === 'model')
       && !list(order.from).some(id => orders.some(item => item.id === id && item.craft === 'picture'))) note(where, 'several shots from a video model and no picture order in "from": make one start picture with the people, the product and the place. What happens without a break is one take from it, and a shot after a cut starts from it again. A shot that only goes on from the last one turned the product around');
@@ -235,7 +288,7 @@ export function checkSheet(sheet, has = () => true) {
     if (film && on.length && takes > has) problem(`word ${word.id}`, `speaking it takes about ${takes} seconds, its screens have ${has}`);
   }
 
-  // 4 the tools: one shared model runtime. Work in code is no runtime and is never refused.
+  // 5 the tools: one shared model runtime. Work in code is no runtime and is never refused.
   // The shared one is the runtime of the rows without a reason; of two such runtimes the one that more crafts use, then ComfyUI.
   const users = new Map();
   for (const row of tools.filter(item => item.kind === 'model' && text(item.tool) && here.some(order => order.craft === item.craft))) {
@@ -378,13 +431,31 @@ async function lanes(project, opts, print, deps) {
   return 0;
 }
 
+/** For the makers of pictures and clips: who is in this screen, in the full words that every shot repeats. */
+function printPeople(sheet, order, screen, print) {
+  const cast = rows(sheet.cast), bare = value => text(value).replace(/\.+$/, '');
+  if (!cast.length) return;
+  if (text(screen.place)) print(`  Place: ${text(screen.place)}`);
+  for (const row of rows(screen.stage)) {
+    const person = cast.find(one => text(one.id) === text(row.who));
+    if (!person) continue;
+    const maker = rows(sheet.orders).find(item => item.id === person.from);
+    const picture = maker === order ? '' : maker ? [].concat(maker.file ?? []).filter(Boolean).join(', ') || `the file of ${maker.id}` : person.from;
+    const more = [['Wears', person.wears], ['Picture', picture], ['Side', row.side], ['Does', row.does], ['Holds', row.holds]].filter(([, value]) => bare(value)).map(([key, value]) => `${key}: ${bare(value)}.`);
+    print(`  ${text(row.who)}, say this in every shot, word for word: ${bare(person.who)}. ${more.join(' ')}`);
+  }
+}
+
 function printOrder(sheet, order, print) {
   const film = typeof sheet.seconds === 'number', craft = known(order.craft) ? CRAFTS[order.craft] : { say: [] };
   const screens = rows(sheet.screens).filter(screen => list(order.screens).includes(screen.id));
   const words = rows(sheet.theme?.words).filter(word => list(order.words).includes(word.id));
   print(`\nORDER ${order.id}: ${order.craft}, for the ${order.owner}`);
   print(`Piece: ${sheet.job}${film ? `, ${sheet.seconds} seconds` : ''}. It says: ${sheet.theme?.says} Feeling: ${sheet.theme?.feeling}.`);
-  for (const screen of screens) print(`Screen ${screen.id}${film ? `, ${screen.from} to ${screen.to} s` : ''}: ${screen.see}${film ? ` Moves: ${screen.moves} We hear: ${screen.hear}.` : ''}`);
+  for (const screen of screens) {
+    print(`Screen ${screen.id}${film ? `, ${screen.from} to ${screen.to} s` : ''}: ${screen.see}${film ? ` Moves: ${screen.moves} We hear: ${screen.hear}.` : ''}`);
+    if (['picture', 'video'].includes(order.craft)) printPeople(sheet, order, screen, print);
+  }
   for (const key of craft.say) print(`${key}: ${order[key]}`);
   if (order.tempo) print(`tempo: ${order.tempo}`);
   for (const cue of rows(order.cues)) print(`cue at ${cue.at} s: ${cue.what}`);

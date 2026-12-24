@@ -3,7 +3,7 @@ name: workflow-creative-production
 description: 'Use when one piece needs two or more creative crafts (words, picture, film, music, sound, voice, 3D) and they must agree before anybody produces; trigger phrases: a film with music, an explainer with sound, a poster and a clip for one campaign, a series of posts, plan the shots, who makes what. Skip one picture, one clip or one sound alone, and strategy or web work without media.'
 metadata:
   author: agents-united
-  version: "1.0.0"
+  version: "1.1.0"
   license: MIT
 ---
 
@@ -33,6 +33,7 @@ graph TD
     D -->|Yes| U[The lead shows it to the user]
 ```
 1. **Phase 1: theme and screens.** The lead runs `crew.mjs new`. The copy owner writes the one sentence that the piece must say, the feeling, and the exact words that are spoken or shown. The motion creative writes the screens: what we see, what moves, what we hear. A screen is a part of the story, not a clip: five seconds is only the starting length, and several screens can be one take. For pictures without a film, the picture creative writes one screen for each picture.
+   - **People are written down once.** The owner of the pictures fills `cast`, one row for each person: `{ "id": "p1", "who": "", "wears": "", "from": "" }`. `who` is age, build, face, skin, eyes, hair and one mark that is easy to see; `wears` is every piece from top to shoes with colour and material; another outfit is another row. Each screen gets its `place` and, for each person, `{ "who": "p1", "side": "left", "does": "", "holds": "" }` in `stage` (`left`, `centre` or `right`). Every shot repeats the same full words: clothes that a text did not name changed between our shots.
 2. **Phase 2: orders and tools.** The motion creative orders what the screens need. An order says what its maker must know: for music the style, the mood, the cue points in seconds, the **one** screen where it is strongest and the quiet ones. The tempo is the choice of the sound creative. Then one run of `crew.mjs lanes --write` shows what is ready on this computer for all crafts and proposes tools. Each owner answers once, in the row of its craft: its name in `agreed`, or the reason against the tool in `objection`. After an objection the lead writes the `decision` and who agreed. A proposal that nobody answered does not pass. Run `crew.mjs check`.
    - **One shared model runtime.** What is installed and ready comes first. A second one needs a written reason: the shared one cannot do the job, its licence does not fit, or its result was clearly worse.
    - **Code is not a second runtime** and needs no reason: coded music, drawn titles, SVG, shaders, Three.js. Code and models mix freely on one screen.
@@ -70,7 +71,7 @@ node "<skill>/scripts/crew.mjs" orders --for "sound designer"
 node "<skill>/scripts/crew.mjs" check --done
 ```
 
-The crafts are `picture`, `video`, `music`, `effects`, `voice` and `3d`. `new` lays out every field, so fill the file in and change no names; the check names a field that nobody reads. Several files of one order are a list in `file`. The sound creative may add `tempo`. In "tools", `kind` is `model`, `code`, `service` or `supplied`. A filled sheet: [the worked example](examples/worked-example.md).
+The crafts are `picture`, `video`, `music`, `effects`, `voice` and `3d`. `new` lays out every field, so fill the file in and change no names; the check names a field that nobody reads. Several files of one order are a list in `file`. The sound creative may add `tempo`, and a screen `crosses`: why people changed sides. In "tools", `kind` is `model`, `code`, `service` or `supplied`. A filled sheet: [the worked example](examples/worked-example.md).
 
 Where the page of a craft helps: the peer map `references/creative-peers.md` of the Skill `audiovisual-review` (who can make what), and `references/coded-music.md` of the Skill `audio-generation` (music composed in code). For a person, product or place that stays the same over several shots, the workflow `video_h3_next_shot_same_people` in the index of `creative-tech-triage`. For a short animated story with characters (several shots with the same figures, a drawn, clay, paper, toy or print look), the Skill `story-animation`: its look and its pictures for each screen come before any clip, and the screens of this sheet are its shots. When one of them is not installed, go on without it.
 
@@ -78,6 +79,7 @@ Where the page of a craft helps: the peer map `references/creative-peers.md` of 
 - **A craft that this team does not have.** Keep its order and write in `left` who could make it (it then needs no other field), for example "no sound creative here; the digital-agency Bundle has one". The lead tells the user. Do not fake the part.
 - **`creative-tech-triage` is not installed.** `lanes` says so. Each owner takes the route of its own Skills and writes it into "tools".
 - **ComfyUI does not answer.** The user starts it. Nothing counts as ready until it answers. The sheet of `system-specs` looks for a folder and can say "not found" while ComfyUI runs: believe `lanes`, which asks the program itself.
+- **A piece without people.** Leave `cast` and every `stage` empty; the check then asks nothing about people.
 - **A clip without words.** Video models can put speech into it. Say for every second who is silent. A clip that copies moves talks whatever you write: give it its own sound. Somebody must listen.
 - **Effects.** Order few, and quiet. Code makes good ticks, clinks and chimes. Water, steam, wind and bubbles made in code are noise and are heard as a hiss; the sound of the video clip itself has the real ones, at the right time. A drawn film does without them.
 - **The detailed film workflow.** Where `workflow-agency-motion-production` is installed it takes the approved sheet as its storyboard and its sound hand-over; it does not ask the same questions again.
@@ -89,6 +91,7 @@ Anti-patterns: music ordered as "a gentle bed" or as one held tone; a clip hande
 - [ ] The sheet was checked before the first file was produced, and the check exited 0.
 - [ ] Every part of the finished piece comes from the order that asked for it.
 - [ ] The product has the right number of parts, on the right side, in every shot.
+- [ ] Each person has the same face, the same clothes and their side in every shot.
 - [ ] The music changes where the picture changes, and its height is on the screen that was named.
 - [ ] The result is one file with sound, and `check --done` exited 0.
 - [ ] The report says who looked, who listened, and what is unverified.

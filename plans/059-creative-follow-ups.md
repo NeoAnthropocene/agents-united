@@ -77,7 +77,7 @@ This part is its own pull request. Then the film method:
 2. **Compare with ours** what both have: enlarging a clip, a person with their own voice, a long take. Same input, same size, one run each.
 3. **Pilot, with models that are already on the computer.** One invented person: portrait pair, character sheet, then three shots in different places. The same three shots with our present route. The maintainer compares the faces. A missing file is asked for first, with its size and licence.
 4. **Then build:** the cast and staging fields of the crew sheet with their check, the first three workflows on our shelf, the writing rules, the clip checks, the notices, tests.
-5. **Correct our own text:** the workflow index says that the H3 licence leaves out some countries. Read the licence and the application page, and add the free application if it holds.
+5. **Correct our own text:** the workflow index says that the H3 licence leaves out some countries. Read the licence and the page with the request form, and name the form. A request is not a granted licence, and the user fills it in.
 6. **Live check:** a 30-second story with two people and one spoken line, from the user's request to the finished film, and a short product clip without people, where the cast step must **not** appear.
 
 **Done when** the same person is recognised in every shot by the maintainer, the checks caught at least one planted broken take, and nothing of Hermes or the example cast is in our repository.
