@@ -68,7 +68,7 @@ describe('the model files of the shipped workflows', () => {
   }
 
   it('gives the three files of the enlargers an address at a fixed revision, a folder and a checksum', () => {
-    const all = [...sourcesIn('video_h3_long_take_chain_upscale.json'), ...sourcesIn('video_twice_as_large_fast.json')];
+    const all = [...sourcesIn('video_h3_long_take_chain_upscale.json'), ...sourcesIn('video_twice_as_large.json')];
     expect(all.map(model => `${model.directory}/${model.name}`).sort()).toEqual([
       'frame_interpolation/film_net_fp16.safetensors', 'latent_upscale_models/minimax_h3_latent_upscaler_3d_fp16.safetensors', 'upscale_models/4x_NMKD-Siax_200k.pth',
     ]);

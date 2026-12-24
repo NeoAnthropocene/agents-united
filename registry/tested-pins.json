@@ -9283,13 +9283,21 @@
         {
           "path": "registry/skills/creative-tech-triage/references/helpers.md",
           "match": "ef545de25a07f03b6dc2cc533b13ac73245fdb2d"
+        },
+        {
+          "path": "registry/skills/creative-tech-triage/references/custom-nodes.json",
+          "match": "ef545de25a07f03b6dc2cc533b13ac73245fdb2d"
         }
       ],
       "checked": {
-        "on": "2026-12-01",
-        "by": "Catalog worker",
-        "method": "upstream-evidence",
+        "on": "2026-12-24",
+        "by": "Team MUMPITZ (Plan 059)",
+        "method": "code-read",
         "evidence": [
+          "Read line by line 2026-12-24 by the Team lead (Claude Opus): the node (comfyui/__init__.py, 147 lines), its packaging script (91 lines) and all eight files of the Python package beside it (1115 lines), with both pyproject.toml files",
+          "Searched only: nothing of the installed code. Not looked at: the scripts, tests, notebook and web demo of the repository, which are not installed, and the code of the packages that pip brings. No binary or minified file is in the node or the package",
+          "Findings, none blocks: the model field stands on a Hugging Face name without a version, so an unchanged node downloads from the main branch; the attention choice flash3 lets Diffusers load ready-made code from the Hub (seen in the source of Diffusers 0.43.0); its own code calls no pickle loader; at start it only registers two nodes, and its own name in the list of Diffusers; the node writes no file",
+          "GitHub 2026-12-24: 19 commits behind the main branch (not read), 0 security advisories, 8 issues and pull requests without a security report by their titles. No hit is no proof",
           "https://github.com/kandinskylab/kandinsky-image-sr/blob/ef545de25a07f03b6dc2cc533b13ac73245fdb2d/comfyui/LICENSE is MIT, as is the root LICENSE.",
           "The node loads a local ConvRot file with a local base bundle containing three configs and the VAE."
         ]
@@ -9297,7 +9305,7 @@
       "policy": {
         "cadence": "monthly"
       },
-      "nextReview": "2027-01-01",
+      "nextReview": "2027-01-24",
       "status": "candidate"
     },
     {
@@ -17741,6 +17749,110 @@
       "nextReview": "2027-01-01",
       "status": "candidate",
       "notes": "Published 2026-12-18, younger than the 14-day floor when checked; 3.2.0 (2026-11-30) is the newest release that meets it but was not tested. The films were made with 3.3.0. Review on 2027-01-01, when 3.3.0 is 14 days old, or switch to 3.2.0 after a test."
+    },
+    {
+      "id": "comfyui-h3-motion-context",
+      "kind": "git-commit",
+      "name": "NikoDemon80/ComfyUI-H3-Motion-Context",
+      "source": "https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context/tree/a3dcceab0329ca7afcd6d2eb9ea3dcfeeeea3d76",
+      "pin": {
+        "commit": "a3dcceab0329ca7afcd6d2eb9ea3dcfeeeea3d76"
+      },
+      "licence": {
+        "spdx": "GPL-3.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/custom-nodes.json",
+          "match": "a3dcceab0329ca7afcd6d2eb9ea3dcfeeeea3d76"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-24",
+        "by": "Team MUMPITZ (Plan 059)",
+        "method": "code-read",
+        "evidence": [
+          "Read line by line 2026-12-24 by a Claude Sonnet worker: the guard for web requests (csrf_guard.py), every web route, the path helpers and every place that opens, writes or deletes a file. The Team lead read the path helper _under_root again, and listed by parsing all code that runs at import: only node lists, the two calls that register the routes, loggers, locks and patterns",
+          "Searched only: the sampling, encoding, blending and memory code, the rest of the node code (42 Python files, 18095 lines) and the tests. Searches for started programs, code built from text, pickle, network calls, keys, paths outside its folders and packed code gave nothing that its job does not explain",
+          "Finding, does not block: two GET routes that send an image have no origin check. Not tried: how the path helper treats a network share path",
+          "GitHub 2026-12-24: 0 commits behind the main branch, 0 security advisories; two web searches without a report. No hit is no proof"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-24",
+      "status": "candidate"
+    },
+    {
+      "id": "comfyui-mmh3-ultimate-upscale",
+      "kind": "git-commit",
+      "name": "bbaudio-2025/Comfyui-MMH3-UltimateUpscale",
+      "source": "https://github.com/bbaudio-2025/Comfyui-MMH3-UltimateUpscale/tree/c10e114aedd74cde458adcca43ed53dd47f7bd69",
+      "pin": {
+        "commit": "c10e114aedd74cde458adcca43ed53dd47f7bd69"
+      },
+      "licence": {
+        "spdx": "MIT AND GPL-3.0",
+        "note": "MIT by its README, with the tiled-diffusion part under GPL-3.0; nodes/h3_latent_upscaler.py is copied from LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler, for which the pack states no licence; steppe_vendor is MIT. We ship no copy"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/custom-nodes.json",
+          "match": "c10e114aedd74cde458adcca43ed53dd47f7bd69"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-24",
+        "by": "Team MUMPITZ (Plan 059)",
+        "method": "code-read",
+        "evidence": [
+          "Read line by line 2026-12-24 by a Claude Sonnet worker: how model files are loaded (safetensors only) and the download code of the copied Steppe library; no way from the nodes to that download code was found. The Team lead read the licence lines of README.md and the header of h3_latent_upscaler.py again, and listed by parsing all code that runs at import: it registers one model folder, no program and no network call",
+          "Searched only: nodes.py, ltx.py, tiled_diffusion.py and the network code of the copied library (20 Python files, 9781 lines, and 4 JavaScript files). The copied library was not compared with its own source. Searches for started programs, code built from text, pickle, keys and paths outside its folders gave nothing that its job does not explain",
+          "GitHub 2026-12-24: 0 commits behind the main branch, 0 security advisories; two web searches without a report. No hit is no proof"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-24",
+      "status": "candidate"
+    },
+    {
+      "id": "comfyui-kjnodes",
+      "kind": "git-commit",
+      "name": "kijai/ComfyUI-KJNodes",
+      "source": "https://github.com/kijai/ComfyUI-KJNodes/tree/1762f9af14bb97e9e6441ac5d030c47553d446d3",
+      "pin": {
+        "commit": "1762f9af14bb97e9e6441ac5d030c47553d446d3"
+      },
+      "licence": {
+        "spdx": "GPL-3.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/custom-nodes.json",
+          "match": "1762f9af14bb97e9e6441ac5d030c47553d446d3"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-24",
+        "by": "Team MUMPITZ (Plan 059)",
+        "method": "code-read",
+        "evidence": [
+          "Read line by line 2026-12-24 by a Claude Sonnet worker: the places that the searches found (files, downloads, screen and camera, web routes, loading of model files) and the 17 newer commits up to 01cec8f4 of 2026-12-15, which add no finding. The Team lead read SaveImageKJ and the screen and camera nodes again, and listed by parsing all code that runs at import: it serves one folder of its own web files and registers its fonts, no program and no network call",
+          "Searched only: most of the Python code (29 files, 26129 lines) and of the JavaScript (35 files, 18179 lines). Not readable: the minified JavaScript libraries in it, which were not compared with their sources",
+          "Findings, none blocks: SaveImageKJ writes pictures and captions to any folder; some nodes read from any path; two nodes record the screen or the camera; model downloads name no version and no hash; one POST route without an origin check, which only tells the dates of model files",
+          "Run 2026-12-24 on ComfyUI 0.49.0, a 14 second clip of 864 x 480 made twice as large with 4x NMKD Siax: its node took 227 seconds and 12.5 GB of graphics memory, the nodes of ComfyUI itself 484 seconds and 8.6 GB, with the same picture to the eye in five frames. So our enlarging workflow no longer needs the pack. After its node ran, the built-in one failed until the model memory was cleared",
+          "GitHub 2026-12-24: 17 commits behind the main branch, 0 security advisories; two web searches without a report. No hit is no proof"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-24",
+      "status": "candidate",
+      "notes": "No workflow of ours needs it (ADR 0119: nodes of ComfyUI itself come first). It is pinned because many workflows of other people name it, so users ask for it"
     }
   ],
   "exemptions": [
