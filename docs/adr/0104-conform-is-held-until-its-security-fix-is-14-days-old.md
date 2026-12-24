@@ -1,8 +1,7 @@
 # ADR 0104: Conform is held until its security fix is 14 days old
 
-- **Status**: Accepted, 2026-12-18. The follow-up below is open.
+- **Status**: Superseded on 2026-12-24 by [ADR 0122](0122-minimum-age-lifted-for-named-versions.md): Conform 1.21.5 is offered. The result is at the end.
 - **Written by**: an AI session (the team lead of Plan 055), on the maintainer's word.
-- **Look again**: from 2026-12-29.
 - **Related**: [ADR 0102](0102-ui-libraries-are-chosen-from-an-inspected-list.md), [Plan 055](../../plans/055-ui-library-triage.md)
 
 ## Context
@@ -42,3 +41,20 @@ If it fails, write the new reason and the next date here. If it is still held af
 
 - `forms` has one alternative instead of two until then.
 - The weekly pin check does not cover Conform, because a held library has no pin. This ADR is the only reminder.
+
+## Result, 2026-12-24
+
+The maintainer lifted the minimum age, so the six steps were done five days early. All passed.
+
+1. **Advisories:** five on the project's page, none for 1.21.5. `npm audit` and OSV still do not know the three of 2026-12-14.
+2. **Package:** MIT, no install script, provenance, one npm maintainer. The tree holds only `@conform-to/dom` beside React and Zod.
+3. **Test page** (Next.js, React 19): type check, build, server HTML, 45 KB, keyboard and axe pass. Without JavaScript an empty, a wrong, a server-refused and a valid form are all answered right. Crafted forms that held 1.21.4 for 51 seconds or ended its server were answered by 1.21.5 in under half a second.
+4. **Offered** as the second alternative for `forms`, first when the user asks for a form without JavaScript.
+5. **Choice scenario** S41.
+6. This ADR is superseded.
+
+**One trap:** the form pattern in Conform's older API empties the fields under React 19 when the server refuses the form (its issue 681). The newer API, with a key on each select, keeps them. The option card says so and asks for that check.
+
+Decision 3 still holds: a project with 1.21.4 or older keeps Conform, and the script says that it needs the update.
+
+Not checked: a screen reader, other browsers than Chromium, React below 19, lists of fields, file fields, and a server other than Next.js.

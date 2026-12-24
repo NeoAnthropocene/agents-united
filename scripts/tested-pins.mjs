@@ -60,18 +60,32 @@ function isInside(root, file) {
 
 function validateLatestPolicy(policy, root, check) {
   check(policy.minAgeDays === undefined, 'policy.minAgeDays cannot be combined with policy.track');
-  const { decided } = policy;
-  if (!check(isObject(decided), 'policy.decided is required for policy.track latest')) return;
-  check(isText(decided.by), 'policy.decided.by must be a non-empty string');
-  check(isDate(decided.on), 'policy.decided.on must be a valid YYYY-MM-DD date');
-  if (!check(isRepoPath(decided.adr), 'policy.decided.adr must be a repository-relative path')) return;
+  if (!check(isObject(policy.decided), 'policy.decided is required for policy.track latest')) return;
+  validateDecision(policy.decided, 'policy.decided', root, check);
+}
+
+/** A person's decision: who, when, and the ADR that records it. */
+function validateDecision(decision, label, root, check) {
+  check(isText(decision.by), label + '.by must be a non-empty string');
+  check(isDate(decision.on), label + '.on must be a valid YYYY-MM-DD date');
+  if (!check(isRepoPath(decision.adr), label + '.adr must be a repository-relative path')) return;
   try {
     const realRoot = fs.realpathSync(root);
-    const adr = fs.realpathSync(path.join(realRoot, decided.adr));
-    check(isInside(realRoot, adr) && fs.statSync(adr).isFile(), 'policy.decided.adr must be a file inside the repository');
+    const adr = fs.realpathSync(path.join(realRoot, decision.adr));
+    check(isInside(realRoot, adr) && fs.statSync(adr).isFile(), label + '.adr must be a file inside the repository');
   } catch {
-    check(false, 'policy.decided.adr cannot be resolved: ' + decided.adr);
+    check(false, label + '.adr cannot be resolved: ' + decision.adr);
   }
+}
+
+/** The minimum age lifted for one version only: it ends by itself when the pin moves. */
+function validateAgeLifted({ policy, pin, checked }, isRegistryPackage, root, check) {
+  const lifted = policy.ageLifted;
+  if (!check(isObject(lifted) && isRegistryPackage && policy.track === undefined,
+    'policy.ageLifted must be an object and is only allowed for npm and pypi without policy.track')) return;
+  check(isText(lifted.version) && lifted.version === pin?.version, 'policy.ageLifted.version must be the pinned version; remove policy.ageLifted when the pin moves');
+  validateDecision(lifted, 'policy.ageLifted', root, check);
+  if (isDate(lifted.on) && isDate(checked?.on)) check(lifted.on <= checked.on, 'checked.on is before policy.ageLifted.on');
 }
 
 /** Require token boundaries at the alphanumeric ends of a literal match. */
@@ -262,7 +276,8 @@ export function validateList(list, { root }) {
       } else if (minAgeDays !== undefined) {
         check(isCount(minAgeDays), 'policy.minAgeDays must be a non-negative integer');
       }
-      if (policy?.track !== 'latest' && entry.status === 'current' && isCount(minAgeDays) && isDate(entry.pin?.publishedAt) && isDate(checked?.on)) {
+      if (policy?.ageLifted !== undefined) validateAgeLifted(entry, isRegistryPackage, root, check);
+      else if (policy?.track !== 'latest' && entry.status === 'current' && isCount(minAgeDays) && isDate(entry.pin?.publishedAt) && isDate(checked?.on)) {
         check(Date.parse(entry.pin.publishedAt) + minAgeDays * DAY_MS <= Date.parse(checked.on),
           'pin did not meet policy.minAgeDays when checked');
       }

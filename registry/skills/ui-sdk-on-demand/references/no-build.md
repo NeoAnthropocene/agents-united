@@ -5,8 +5,8 @@ For a plain HTML page or a project with no bundler. Nothing is fetched when the 
 ## In a project
 
 1. Ask first (runbook step 4). Copy only after the answer B.
-2. Get the pinned tarball with the project's own tools, for example `npm pack @ui-sdk/web@0.1.0-beta.20` in a scratch folder, and compare its integrity with the `ui-sdk` row of `registry/tested-pins.json`. Do not run anything from the tarball.
-3. Copy its `browser/` folder (1.4 MB: `web.js`, `web.css`, `web/`) to `public/vendor/ui-sdk@0.1.0-beta.20/`, and put the tarball's `LICENSE` in the same folder.
+2. Get the pinned tarball with the project's own tools, for example `npm pack @ui-sdk/web@0.1.0-beta.26` in a scratch folder, and compare its integrity with the `ui-sdk` row of `registry/tested-pins.json`. Do not run anything from the tarball.
+3. Copy its `browser/` folder (1.4 MB: `web.js`, `web.css`, `web/`) to `public/vendor/ui-sdk@0.1.0-beta.26/`, and put the tarball's `LICENSE` in the same folder.
 4. Load `web.js` with a module script tag and `web.css` with a stylesheet tag in the page head, both by relative path into that folder. Never a remote URL.
 5. Read the docs from the tarball's `docs/llms.txt` and the Skill from the catalog entry `vercel-ui/ui-sdk` at the pinned commit.
 

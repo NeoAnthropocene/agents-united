@@ -120,8 +120,8 @@
     },
     "vercel-ui": {
       "repo": "vercel-labs/ui",
-      "commit": "308522b1be92bde6d0137a5058ccd264a88e5f57",
-      "readOn": "2026-11-29",
+      "commit": "c6507be6c850ecf69147101ec01d8b8aeff181c6",
+      "readOn": "2026-12-24",
       "licence": "Apache-2.0",
       "licenceFile": "LICENSE",
       "licenceClass": "permissive",

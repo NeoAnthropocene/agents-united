@@ -20,7 +20,7 @@ const claudeSection = (): string => {
   return text.slice(start, next < 0 ? undefined : next);
 };
 
-const CLI_LINE = 'uv tool install "comfy-cli==1.29.0"';
+const CLI_LINE = 'uv tool install "comfy-cli==1.33.0"';
 const MCP_LINE = 'uv tool install "comfy-mcp==0.12.0"';
 const ADD_LINE = 'claude mcp add --scope project comfy-mcp -- comfy-mcp';
 const DENIED = ['partner_generate', 'auth_login', 'download_model', 'download', 'install_node', 'update_comfyui', 'switch_comfyui_version'];
@@ -101,6 +101,8 @@ describe('mcp-setup: the local Comfy MCP card', () => {
     expect(text).toMatch(/`workflow_models`[^\n]*1\.31\.0[^\n]*`download_model`[^\n]*denied/);
     expect(text).toContain('ADR 0090');
     for (const reference of [text, claudeSection()]) {
+      expect(reference, 'an older CLI does not name the version it lacks').not.toMatch(/reports that requirement/);
+      expect(reference).toMatch(/`workflow_models`[^\n]*No such command/);
       expect(reference).toMatch(/0\.11\.0[^\n]*41 tools/);
       expect(reference).toMatch(/0\.12\.0[^\n]*43 tools[^\n]*3\.2 s[^\n]*1,054,056-byte/);
     }
@@ -166,8 +168,11 @@ describe('mcp-setup: the local Comfy MCP card', () => {
     const cli = pins.entries.find(e => e.name === 'comfy-cli');
     const mcp = pins.entries.find(e => e.name === 'comfy-mcp');
     expect(cli?.kind).toBe('pypi');
-    expect(cli?.pin.version).toBe('1.29.0');
-    expect(cli?.policy).toEqual({ cadence: 'weekly', minAgeDays: 14 });
+    expect(cli?.pin.version).toBe('1.33.0');
+    expect(cli?.policy).toEqual({
+      cadence: 'weekly', minAgeDays: 14,
+      ageLifted: { version: '1.33.0', by: 'maintainer', on: '2026-12-24', adr: 'docs/adr/0122-minimum-age-lifted-for-named-versions.md' },
+    });
     expect(cli?.status).toBe('current');
     expect(cli?.licence.spdx).toBe('GPL-3.0-only');
     expect(mcp?.kind).toBe('pypi');

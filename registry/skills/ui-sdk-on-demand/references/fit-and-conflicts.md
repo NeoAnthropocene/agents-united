@@ -4,7 +4,7 @@ Read at step 3 of the runbook, before offering UI SDK.
 
 ## What it is
 
-UI SDK is a headless behaviour layer: keyboard navigation, focus, selection, dismissal, popups, drag and drop and the ARIA they need. It has 55 components and `definePrimitive` for others. It is unstyled; state shows up as `data-*` attributes and CSS variables. It is a DOM-only beta.
+UI SDK is a headless behaviour layer: keyboard navigation, focus, selection, dismissal, popups, drag and drop and the ARIA they need. It has 56 components and `definePrimitive` for others. It is unstyled; state shows up as `data-*` attributes and CSS variables. It is a DOM-only beta.
 
 ## Framework floors
 
@@ -16,11 +16,11 @@ UI SDK is a headless behaviour layer: keyboard navigation, focus, selection, dis
 | Solid | `solid-js` 2 and `@solidjs/web` 2 | `@ui-sdk/solid` |
 | Plain HTML | none | `@ui-sdk/web` (option A or B) |
 
-All adapters need `@ui-sdk/core` at the same version. Never a fit: React Native, React 18 or older, static pages without interaction.
+All adapters need `@ui-sdk/core` at the same version. There is also `@ui-sdk/angular` since beta.26; we did not read or pin it, so do not offer it. Never a fit: React Native, React 18 or older, static pages without interaction.
 
 ## Package sizes (state in option A)
 
-Unpacked, `@ui-sdk/core` is about 6 MB and `@ui-sdk/react` is about 3.2 MB, most of it docs (`core.md` is over 300 KB). Imports are per component, so an app bundle takes only what it uses. `browser/` in `@ui-sdk/web` is 1.4 MB.
+Unpacked, `@ui-sdk/core` is about 7.1 MB and `@ui-sdk/react` is about 3.8 MB, most of it docs (`core.md` is over 300 KB). Imports are per component, so an app bundle takes only what it uses. `browser/` in `@ui-sdk/web` is 1.4 MB.
 
 ## Another headless layer
 
@@ -38,8 +38,9 @@ Choose C (no new dependency, `frontend-component-design`) for one simple control
 
 ## Known limits
 
-Checked on 2026-12-17 with a real install of the pin in a scratch React 19 app (Vite, TypeScript, Chromium): a customer Combobox, a row Menu and a confirmation AlertDialog, reviewed by two independent reviewers. Say these before the user answers A, B or C.
+Checked on 2026-12-24 with a real install of the pin in a scratch React 19 app (Vite, TypeScript, Chromium): a customer Combobox, a row Menu and a confirmation AlertDialog. The same source and tests had passed with `0.1.0-beta.20` on 2026-12-17, when two independent reviewers read them. Say these before the user answers A, B or C.
 
 - **Empty list in a Combobox.** When a filter matches nothing, an empty `listbox` stays next to the "nothing found" message. axe-core marks it "needs review" (`aria-required-children`). The package docs show no way to hide it. Tell the user, and do not hack around it. File an issue upstream only after the user has seen the text and said yes ([overrides.md](overrides.md)).
-- **Not tested:** any real screen reader, touch, Firefox and WebKit; the Vue, Svelte and Solid adapters; the no-build route (option B); and the other components. Tested: Combobox, Menu and AlertDialog in React 19 with Vite.
+- **Not tested:** any real screen reader, touch, Firefox and WebKit; the Vue, Svelte and Solid adapters; a hosted preview page of a coding agent; and the other components. Tested: Combobox, Menu and AlertDialog, in React 19 with Vite and on one plain HTML page (option B).
 - **AlertDialog inside a `<form>`.** UI SDK warns about it. The eval moved the dialog outside the form; do the same.
+- **Moving from `0.1.0-beta.20`.** Three changes can touch existing code. A part that is not a button and has `press` now answers Enter and Space by itself, so an own key handler runs twice. A Segmented Control inside a Toolbar moves only the focus with the arrow keys. `setQuery()` for async options needs the change details.

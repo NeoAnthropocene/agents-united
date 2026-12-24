@@ -21,7 +21,7 @@ const DAY = 86_400_000;
 
 const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 
-interface Option { library: string; when: string }
+interface Option { library: string; when: string; asked?: string[] }
 interface Job {
   id: string; name: string; page: string; layer: string; words: string[]; noLibraryWhen: string; noLibraryDo: string;
   default: Option | { own: string; when: string }; alternatives: Option[]; installed: Record<string, string>; blocked?: string;
@@ -36,7 +36,7 @@ interface Library {
   maintenance: { released: string; state: string }; builtAt: { version: string; on: string } | null;
   checked: { on: string; by: string; not: string[] };
 }
-interface Pack { spec: string; released: string; licence: string; repository: string; provenance: boolean; security: string }
+interface Pack { spec: string; released: string; licence: string; repository: string; provenance: boolean; security: string; ageLifted?: string }
 interface Refused { name: string; packages: string[]; words: string[]; kind: string; reason: string; instead: string }
 interface Copied {
   id: string; repository: string; commit: string; licence: string; licenceFile: string;
@@ -191,9 +191,9 @@ describe('the data', () => {
     }
   });
 
-  it('pins each package once, exactly, at least 14 days old when checked, and under tested-pins', () => {
+  it('pins each package once, exactly, at least 14 days old when checked or lifted by name, and under tested-pins', () => {
     const pins = JSON.parse(read(path.join(ROOT, 'registry', 'tested-pins.json'))) as {
-      entries: { kind: string; name: string; status: string; pin: { version?: string; commit?: string; publishedAt?: string }; licence: { spdx: string }; usedBy: { path: string }[] }[];
+      entries: { kind: string; name: string; status: string; policy?: { ageLifted?: { version: string; on: string } }; pin: { version?: string; commit?: string; publishedAt?: string }; licence: { spdx: string }; usedBy: { path: string }[] }[];
     };
     const names = data.packages.map(item => item.spec.slice(0, item.spec.lastIndexOf('@')));
     expect(new Set(names).size).toBe(names.length);
@@ -201,12 +201,13 @@ describe('the data', () => {
       const at = item.spec.lastIndexOf('@');
       const [name, version] = [item.spec.slice(0, at), item.spec.slice(at + 1)];
       expect(version, name).toMatch(/^\d+\.\d+\.\d+$/);
-      expect(Date.parse(data.checkedOn) - Date.parse(item.released), `${name} age`).toBeGreaterThanOrEqual(14 * DAY);
       expect(item.repository, name).toMatch(/^https:\/\//);
       expect(item.security.length, name).toBeGreaterThan(5);
       const row = pins.entries.find(entry => entry.kind === 'npm' && entry.name === name && entry.usedBy.some(use => use.path === `${REL}/references/libraries.json`));
       expect(row?.pin, `${name} in tested-pins`).toEqual({ version, publishedAt: item.released });
       expect(row?.licence.spdx, name).toBe(item.licence);
+      if (item.ageLifted) expect(row?.policy?.ageLifted, `${name} age lifted`).toMatchObject({ version, on: item.ageLifted });
+      else expect(Date.parse(data.checkedOn) - Date.parse(item.released), `${name} age`).toBeGreaterThanOrEqual(14 * DAY);
     }
     for (const source of data.copied) {
       expect(source.commit, source.id).toMatch(/^[0-9a-f]{40}$/);
@@ -221,7 +222,7 @@ describe('the data', () => {
   it('offers nothing it refuses, and gives each refusal a reason and a replacement', () => {
     const offered = new Set(data.packages.map(item => item.spec.slice(0, item.spec.lastIndexOf('@'))));
     const names = data.refused.map(item => item.name);
-    for (const name of ['Vaul', 'ai-elements (npm)', 'affectui (npm)', 'bencho (npm)', 'Skiper UI', 'Aceternity UI', '21st.dev', 'Beautiful UI', 'Conform']) {
+    for (const name of ['Vaul', 'ai-elements (npm)', 'affectui (npm)', 'bencho (npm)', 'Skiper UI', 'Aceternity UI', '21st.dev', 'Beautiful UI']) {
       expect(names).toContain(name);
     }
     for (const item of data.refused) {
@@ -232,6 +233,7 @@ describe('the data', () => {
     }
     const page = read(path.join(SKILL_DIR, 'references', 'not-offered.md'));
     for (const name of names) expect(page, name).toContain(name);
+    expect(page, 'a table without a row').not.toMatch(/\| --- \|\n\n/);
   });
 
   it('marks the Commons Clause sources and never makes a paid part the default', () => {
@@ -407,6 +409,28 @@ describe('options', () => {
     expect(steps(radix).join(' ')).not.toContain('ref={ref}');
   });
 
+  it('offers Conform for a form that must work without JavaScript, with the form pattern that kept the values', () => {
+    const files = { 'package.json': pkg({ ...REACT, next: '^16.5.2' }), 'package-lock.json': '{}' };
+    const plain = choose(files, 'forms', 'a long form in four steps');
+    expect(plain.cards.map(card => card.library)).toEqual(['react-hook-form', 'tanstack-form', 'conform']);
+    expect(plain.cards.find(card => card.recommended)!.library).toBe('react-hook-form');
+    const asked = choose(files, 'forms', 'The form has to work without JavaScript too.');
+    expect(asked.cards.filter(card => card.recommended).map(card => card.library)).toEqual(['conform']);
+    expect(asked.recommended).toBe('Conform with Zod');
+    const card = asked.cards.find(item => item.library === 'conform')!;
+    expect(card.commands.join(' ')).toContain('@conform-to/react@1.21.5 @conform-to/zod@1.21.5');
+    expect(card.afterInstall.join('\n')).toMatch(/@conform-to\/react\/future[\s\S]*select key=[\s\S]*only the server refuses[\s\S]*isParseError/);
+    expect(asked.refused).toEqual([]);
+  });
+
+  it('warns about an installed Conform that a crafted form can bring down, and leaves the update to the owner', () => {
+    const at = (version: string): Options => choose({ 'package.json': pkg({ ...REACT, '@conform-to/react': version }) }, 'forms');
+    for (const old of ['^1.21.4', '1.9.9', '~0.9.2']) {
+      expect(at(old).recommended, old).toMatch(/keep @conform-to\/react[\s\S]*1\.21\.5 or later[\s\S]*owner decides/i);
+    }
+    for (const good of ['1.21.5', '^1.21.6', '^1.22.0', '^2.0.0', 'latest']) expect(at(good).recommended, good).not.toMatch(/owner decides/);
+  });
+
   it('shows what each library needs on its card, so no card points to a text it does not hold', () => {
     for (const card of data.jobs.flatMap(job => choose(base, job.id).cards)) {
       expect(card.needs, card.library).toEqual(data.libraries.find(library => library.id === card.library)!.needs);
@@ -459,7 +483,7 @@ describe('options', () => {
 
   it('agrees with the open scenarios: an accepted library is among the options and no rejected one is recommended', () => {
     const fixture = JSON.parse(read(path.join(ROOT, 'tests', 'fixtures', NAME, 'scenarios-open.json'))) as {
-      scenarios: { id: string; job: string; kind: string; files: Record<string, unknown>; accept: string[] }[];
+      scenarios: { id: string; job: string; kind: string; prompt: string; files: Record<string, unknown>; accept: string[] }[];
     };
     const jobs = new Map(data.jobs.map(job => [job.name, job]));
     const names = new Map(data.libraries.map(library => [library.id, library.name]));
@@ -467,7 +491,7 @@ describe('options', () => {
       const job = jobs.get(scenario.job);
       expect(job, scenario.id).toBeDefined();
       if (scenario.kind === 'no-library') continue;
-      const result = choose(scenario.files, job!.id);
+      const result = choose(scenario.files, job!.id, scenario.prompt);
       if (scenario.kind === 'keep') {
         expect(result.recommended, scenario.id).toMatch(/keep/i);
         continue;

@@ -37,6 +37,14 @@ const nameOf = spec => spec.slice(0, spec.lastIndexOf('@'));
 const versionOf = spec => spec.slice(spec.lastIndexOf('@') + 1);
 const majorOf = range => Number(/\d+/.exec(range ?? '')?.[0] ?? Number.NaN);
 
+/** Whether a version or range such as ^1.21.4 starts below `floor`. A word such as "latest" is not. */
+const startsBelow = (range, floor) => {
+  const [have, want] = [range, floor].map(text => /(\d+)\.(\d+)\.(\d+)/.exec(text)?.slice(1).map(Number));
+  if (!have) return false;
+  const at = have.findIndex((part, index) => part !== want[index]);
+  return at >= 0 && have[at] < want[at];
+};
+
 export function loadData(file = DATA_FILE) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
@@ -173,7 +181,9 @@ function cardFor(data, option, project) {
     warnings.push('These are shadcn parts: set up the job component-base first.');
   }
   const source = data.copied.find(item => item.id === library.copied);
-  const repair = viaShadcn && library.repair?.base === (project.shadcn?.base ?? 'Base UI') ? library.repair.do : undefined;
+  // A repair without a base belongs to the package itself; one with a base only to the shadcn part on that base.
+  const repairFits = library.repair && (!library.repair.base || (viaShadcn && library.repair.base === (project.shadcn?.base ?? 'Base UI')));
+  const repair = repairFits ? library.repair.do : undefined;
   return {
     job: option.when, library: library.id, name: library.name, recommended: false, status: blockers.length > 0 ? 'does not fit as it is' : 'fits',
     why: library.useWhen, not: library.notWhen, warnings: [...blockers, ...warnings], commands, needs: library.needs, afterInstall: stepsAfter(commands, viaShadcn, source, repair),
@@ -207,10 +217,16 @@ export function optionsFor(data, jobId, project, asked = '') {
     result.recommended = `Keep the base the project has: ${project.shadcn ? `shadcn/ui on ${project.shadcn.base}` : project.bases.join(', ')}. No new library.`;
   } else if (there.length > 0) {
     result.recommended = `Keep ${there.map(name => `${name} (${project.installed[name]})`).join(', ')}, already in the project. Change only when it cannot do the job, and say what is missing.`;
+    for (const { safeFrom, packages } of data.libraries.filter(library => library.safeFrom)) {
+      const old = packages.filter(name => there.includes(name) && startsBelow(project.installed[name], safeFrom.version));
+      if (old.length > 0) result.recommended += ` ${old.join(', ')}: ${safeFrom.why} It needs an update to ${safeFrom.version} or later; the project's owner decides.`;
+    }
   } else if ('own' in job.default) {
     result.recommended = `${job.default.own}: no new library.`;
   } else {
-    const first = result.cards.find(card => card.status === 'fits');
+    // An alternative with `asked` words is made for that wish, so it goes before the default.
+    const wish = job.alternatives.find(option => option.asked?.some(words => asked.toLowerCase().includes(words)));
+    const first = result.cards.find(card => card.status === 'fits' && card.library === wish?.library) ?? result.cards.find(card => card.status === 'fits');
     if (first) {
       first.recommended = true;
       result.recommended = first.name;

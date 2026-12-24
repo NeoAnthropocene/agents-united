@@ -3,7 +3,7 @@ name: ui-library-triage
 description: "Use when a web front-end job may need an outside UI library: choosing one, comparing two, explaining the choice, or installing it at a version we inspected. Covers component bases, toasts, drawers, forms, dates, tables, charts, long lists, drag and drop, rich text, AI chat, uploads, carousels, icons and animation. Trigger phrases: which UI library, shadcn or Base UI, add a data table, date picker, kanban, chart library, command palette, landing page effect. Skip it for React Native, for work with no interface, and for a package that has nothing to do with the interface."
 metadata:
   author: agents-united
-  version: 1.0.0
+  version: 1.1.0
   license: MIT
 ---
 

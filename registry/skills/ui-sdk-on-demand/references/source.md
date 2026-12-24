@@ -3,11 +3,11 @@
 | Field | Value |
 | --- | --- |
 | Repository | `vercel-labs/ui` |
-| Tag | `@ui-sdk/web@0.1.0-beta.20` (the six packages are released together) |
-| Full commit | `308522b1be92bde6d0137a5058ccd264a88e5f57` (committed 2026-11-29T11:35:04Z) |
+| Tag | `@ui-sdk/web@0.1.0-beta.26` (our six packages are released together; upstream now also releases `@ui-sdk/angular`, which we do not pin) |
+| Full commit | `c6507be6c850ecf69147101ec01d8b8aeff181c6` (committed 2026-12-18T01:46:28Z) |
 | Upstream Skill | `packages/core/skills/ui-sdk/` at that commit; it also ships in the npm package at `node_modules/@ui-sdk/core/skills/ui-sdk/` |
 | Licence | Apache-2.0, Copyright 2026 Vercel, Inc. (`LICENSE` at the repository root, no NOTICE file) |
-| Beta terms | The upstream README says the beta is subject to the Vercel beta terms: <https://vercel.com/docs/release-phases/public-beta-agreement>. The link was read in that README (section "Beta terms") at the pinned commit on 2026-11-29. |
+| Beta | The upstream README says that the framework, APIs and behaviour may change before general availability. Until `0.1.0-beta.20` it also linked the Vercel beta terms (<https://vercel.com/docs/release-phases/public-beta-agreement>). Upstream removed that link on 2026-12-14 (pull request 2257). Whether those terms still apply is not known: say so when the user asks. |
 
 ## Link, don't copy
 
@@ -19,12 +19,12 @@ ADR 0069 decision 2: Claude's sandboxed HTML preview allows scripts from jsdeliv
 
 ## Release
 
-Released on 2026-12-17 under the maintainer's exception (Plan 053 UI-2, decision D35). The pin met the age rule (18 days). The `ui-sdk` row and the five test-set rows of `registry/tested-pins.json` are `current`, with the evidence of a real-install eval in a scratch React 19 and Vite app outside the repository, judged by two independent reviewers. The eval ended with "pass with conditions". The [known limits](fit-and-conflicts.md#known-limits) are written down. `frontend-engineering` and `full` list the Skill, and the two Consultation Maps point to it. The catalog entry stays hidden because it is opened only through this Skill. A later pin can be a `candidate` again; then the agent says so.
+Released on 2026-12-17 under the maintainer's exception (Plan 053 UI-2, decision D35). The pin of that day, `0.1.0-beta.20`, met the age rule (18 days). The `ui-sdk` row and the five test-set rows of `registry/tested-pins.json` are `current`, with the evidence of a real-install eval in a scratch React 19 and Vite app outside the repository, judged by two independent reviewers. The eval ended with "pass with conditions". The [known limits](fit-and-conflicts.md#known-limits) are written down. `frontend-engineering` and `full` list the Skill, and the two Consultation Maps point to it. The catalog entry stays hidden because it is opened only through this Skill. A later pin can be a `candidate` again; then the agent says so.
 
 ## Evidence read on 2026-11-29
 
 All six packages are at `0.1.0-beta.20` for both `latest` and `beta` on npm, with provenance attestations, no runtime dependencies and no install hooks. See the `ui-sdk` row of `registry/tested-pins.json` for the integrity hashes.
 
-## Evidence read on 2026-12-17
+## The move to 0.1.0-beta.26 on 2026-12-24
 
-The newest UI SDK release on npm is `0.1.0-beta.25`, published on 2026-12-10. It is 7 days old, under the 14-day minimum age, and it was not tested, so the pin stays at `0.1.0-beta.20`.
+The newest release, published on 2026-12-18, was 6 days old. The maintainer lifted the 14-day minimum age for it on 2026-12-24 ([ADR 0122](https://github.com/NeoAnthropocene/agents-united/blob/dev/docs/adr/0122-minimum-age-lifted-for-named-versions.md)); the next release waits 14 days again. The security read found nothing: no advisory, no install hook, no runtime dependency, provenance on all six packages, and no new network call or eval in core, React and web. The app and the 12 tests of 2026-12-17 passed unchanged, and so did the no-build page. The `ui-sdk` row of `registry/tested-pins.json` has the figures.

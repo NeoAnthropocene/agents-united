@@ -348,6 +348,56 @@ describe('tested pins enforcement', () => {
     });
   });
 
+  describe('minimum age lifted for one version', () => {
+    const lifted = { version: '1.0.0', by: 'maintainer', on: '2026-12-24', adr: 'docs/adr/0085-one-tested-pins-list-and-the-follow-pins-routine.md' };
+    const young = (change: Record<string, unknown> = {}, kind = 'npm') => {
+      const pins = fixture('1.0.0');
+      const [entry] = pins.entries;
+      return { ...pins, entries: [{
+        ...entry, kind, status: 'current',
+        pin: { ...entry.pin, publishedAt: '2026-12-18' },
+        checked: { ...entry.checked, on: '2026-12-24' }, nextReview: '2026-12-31',
+        policy: { cadence: 'weekly', minAgeDays: 14, ageLifted: { ...lifted, ...change } },
+      }] };
+    };
+    const errors = (pins: ReturnType<typeof young>) => {
+      let found: string[] = [];
+      withSkill('1.0.0', root => {
+        fs.mkdirSync(path.join(root, 'docs/adr'), { recursive: true });
+        fs.writeFileSync(path.join(root, lifted.adr), '# Decision');
+        found = validateList(pins, { root });
+      });
+      return found;
+    };
+
+    it.each(['npm', 'pypi'])('allows a young current %s pin at exactly that version', kind => {
+      expect(errors(young({}, kind))).toEqual([]);
+    });
+
+    it.each([
+      { change: { version: '1.0.1' }, error: 'policy.ageLifted.version' },
+      { change: { version: undefined }, error: 'policy.ageLifted.version' },
+      { change: { by: '' }, error: 'policy.ageLifted.by' },
+      { change: { on: '2026-02-30' }, error: 'policy.ageLifted.on' },
+      { change: { adr: 'docs/adr/missing.md' }, error: 'policy.ageLifted.adr' },
+      { change: { on: '2026-12-25' }, error: 'before policy.ageLifted.on' },
+    ])('refuses invalid $error (case %#)', ({ change, error }) => {
+      expect(errors(young(change))).toContainEqual(expect.stringContaining(error));
+    });
+
+    it('keeps the 14-day minimum in the policy, and is not for other kinds or for track latest', () => {
+      const pins = young();
+      const [entry] = pins.entries;
+      const { ageLifted } = entry.policy;
+      expect(errors({ ...pins, entries: [{ ...entry, policy: { cadence: 'weekly', minAgeDays: 0, ageLifted } }] }))
+        .toContainEqual(expect.stringContaining('policy.minAgeDays'));
+      expect(errors({ ...pins, entries: [{ ...entry, policy: { cadence: 'weekly', track: 'latest', decided: lifted, ageLifted } }] } as never))
+        .toContainEqual(expect.stringContaining('policy.ageLifted'));
+      expect(errors({ ...pins, entries: [{ ...entry, kind: 'github-release', policy: { ...entry.policy, cadence: 'monthly' } }] }))
+        .toContainEqual(expect.stringContaining('policy.ageLifted'));
+    });
+  });
+
   it.each(['npm', 'pypi'])('requires at least 14 days of minimum age for a standard %s pin', kind => {
     const pins = fixture();
     const [entry] = pins.entries;

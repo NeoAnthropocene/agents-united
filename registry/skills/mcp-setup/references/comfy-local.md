@@ -15,7 +15,7 @@ It is offered at two moments: when the user asks to connect ComfyUI, and once th
 - ComfyUI itself is never installed by this card: the lead never runs `comfy install`. The user's existing workspace is pointed to with `comfy set-default <path>`, which the user runs. Instead of that, the registration may set `COMFY_PROJECT` to the absolute path of the ComfyUI folder: comfy-cli then runs from that folder and takes it as the workspace (seen in the pilot).
 - A running ComfyUI is needed for the execution tools. The user starts it as they always do (`comfy launch`, the desktop app or their own script); the server does not start or launch it here, because `launch_comfyui` and the other lifecycle tools are left to the user.
 - The server offers 43 tools (0.12.0). Seven of them are denied in every host below.
-- Two new tools are read-only. `check_template` checks whether the required models are present. `workflow_models` lists missing models but needs `comfy-cli` 1.31.0 or newer. By the 0.12.0 release notes it reports that requirement on an older one such as the pinned 1.29.0 (not called in the pilot). Even when it returns arguments for `download_model`, that tool stays denied.
+- Two new tools are read-only. `check_template` checks whether the required models are present. `workflow_models` lists missing models but needs `comfy-cli` 1.31.0 or newer. The pinned 1.33.0 has it. An older one answers `No such command 'models'` and does not name the version it needs (seen with 1.29.0 on 2026-12-24). Even when it returns arguments for `download_model`, that tool stays denied.
 - comfy-cli keeps its own settings and job records in the user's app-data folder. Telemetry is switched off with `DO_NOT_TRACK=1` and `COMFY_NO_TELEMETRY=1` in the server's environment; both are passed through to comfy-cli, and every host block below sets them.
 
 ## The seven denied tools
@@ -37,7 +37,7 @@ The server's own confirmation prompts stay on as a second guard: never set `COMF
 1. The two `uv tool install` lines install user-wide tools, so the lead asks one follow-up question (D20), then prints the two `uv tool install` lines for the user to run in their own terminal. The lead never runs them. Comfy's docs use pip; this repository uses `uv` for every Python tool (D25), so the `uv` form is ours.
 
 ```bash
-uv tool install "comfy-cli==1.29.0"
+uv tool install "comfy-cli==1.33.0"
 uv tool install "comfy-mcp==0.12.0"
 ```
 
@@ -152,7 +152,7 @@ The other tools run in Ask mode until the user allows them (`mcp(comfy-mcp/<tool
 
 | Tool | Pin | Status | Licence |
 |---|---|---|---|
-| `comfy-cli` | 1.29.0 (2026-11-24) | current (newest release at least 14 days old on 2026-12-12) | GPL-3.0-only |
+| `comfy-cli` | 1.33.0 (2026-12-22) | current (the maintainer lifted the 14-day minimum age for it on 2026-12-24) | GPL-3.0-only |
 | `comfy-mcp` | 0.12.0 (2026-12-12) | current (follows the latest release by the maintainer's decision, ADR 0090) | AGPL-3.0-or-later or the Comfy commercial licence |
 
 Both are used as separate tools, run from the user's tool folder and never vendored; ComfyUI is the user's own install. The pins are rows of `registry/tested-pins.json`.
@@ -173,9 +173,11 @@ In a second pilot in a scratch virtual environment with `comfy-cli` 1.29.0, `com
 
 With `comfy-mcp` 0.12.0, `comfy-cli` 1.29.0, `mcp` 2.3.0 and both telemetry opt-outs set in a scratch virtual environment, a plain MCP client listed 43 tools, `server_info` and `search_templates` succeeded, `run_workflow` generated a fresh Z-Image Turbo image with a new seed in 3.2 s, and `fetch_outputs` copied the 1,054,056-byte image.
 
+On 2026-12-24 the CLI pin moved to 1.33.0. In a scratch virtual environment with `comfy-mcp` 0.12.0 and both telemetry opt-outs set, a plain MCP client listed the same 43 tools, and 15 read-only tools answered, `check_template` and `workflow_models` among them. This ran against a small stand-in server, not a real ComfyUI: no picture was made with 1.33.0.
+
 ## Not verified
 
 - Claude Code: not run, because the CLI's sign-in on the pilot machine had lapsed. The registration command and the deny rules come from the Claude Code docs.
 - Antigravity: not run (the host's weekly allowance was nearly used up); `disabledTools` comes from its docs, and an earlier probe saw `disabled` not honoured in a workspace file, so whether `disabledTools` is honoured there is open.
-- Host integrations with 0.12.0 and calls to the two new read-only tools.
+- Host integrations with 0.12.0, and a generation with `comfy-cli` 1.33.0 on a real ComfyUI.
 - `uv tool install` of the two pins, `comfy set-default`, the Cline IDE extensions, `cline mcp add`, a project `.codex/config.toml`, a Mac or Linux machine, and the ComfyUI desktop app or portable package.

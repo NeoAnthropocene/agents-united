@@ -16,12 +16,6 @@ Checked on 2026-12-18 by Plan 055 lead (Claude Opus 5.5).
 | Animate UI github-stars | Every visitor's browser calls GitHub, which tells GitHub who visits. | Write the number into the page when it is built |
 | BoardUI chat route | An open address on your server that anyone can use to spend your model credit. The BoardUI CLI also sends usage data. | shadcn AI Elements with your own protected route |
 
-## Held until a date
-
-| Name | Why | Use instead |
-| --- | --- | --- |
-| Conform | Version 1.21.4 and older can be brought down by a crafted form. The fix is from 2026-12-14 and reaches our 14-day age on 2026-12-28. | React Hook Form with Zod, or TanStack Form (job forms) |
-
 ## Named, never installed automatically
 
 | Name | Why | Use instead |
