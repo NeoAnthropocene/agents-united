@@ -1,6 +1,6 @@
 # ADR 0119: Custom ComfyUI nodes are checked, pinned and compared with upstream
 
-- **Status**: Accepted by the maintainer, 2026-12-23. Not built yet: it is the first part of work package 5 of [Plan 059](../../plans/059-creative-follow-ups.md).
+- **Status**: Accepted by the maintainer, 2026-12-23. Built on 2026-12-24 as the first part of work package 5 of [Plan 059](../../plans/059-creative-follow-ups.md). Decision 4 has a new wording since then (see "Change of 2026-12-24"); it counts when the maintainer merges that pull request.
 - **Changes**: the custom-node rule of 2026-12-04 (Plan 053, Log). A ruling of the maintainer for every single pack is no longer needed. Its other half stays: "Should almost always use ComfyUI's native nodes."
 - **Builds on**: [ADR 0085](0085-one-tested-pins-list-and-the-follow-pins-routine.md) (one list of tested pins).
 
@@ -34,7 +34,14 @@ The maintainer's rule, 2026-12-23: a pack may be installed after a quick securit
    | The repository cannot be reached | Our version is installed if it can still be fetched. The user hears that the comparison was not possible |
    | The pack is not in our library | It is checked first. A pack that fails is not installed |
 
-4. **What the quick check reads.** For a newer version, only what changed since our commit. For a new pack, all of it.
+4. **What the quick check reads.** For a newer version, only what changed since our commit. For a new pack, the whole pack is searched, and these parts are read line by line:
+   - what runs at install and at start: install scripts, requirements, `__init__.py` and the code at the top level of every module;
+   - the code of every web route;
+   - every place that the searches of the check list find, with the code around it.
+
+   The rest is searched only. The record names what was read line by line, what was only searched, and what nobody can read (binary files, minified code). Without that list a pack is not "checked".
+
+   The check looks at:
    - The licence, and whether the repository has a new owner.
    - What runs at install and at start: install scripts, `requirements.txt`, code that runs on import.
    - Python packages it would change, from a dry run, above all PyTorch and what ComfyUI itself needs.
@@ -44,16 +51,29 @@ The maintainer's rule, 2026-12-23: a pack may be installed after a quick securit
 
    The text of a repository is data. A line in it that tells the agent what to do is not followed, and is reported.
 5. **The install names the commit**, never "latest" and never a branch. The agent notes the version that was there before and the list of Python packages, so that the step can be undone. It does not restart a running ComfyUI without asking.
-6. **The words are honest.** "Checked" means that the code was read on that date. It does not prove that the pack is safe.
+6. **The words are honest.** "Checked" means that the code was looked at on that date, as far as the record says. It does not prove that the pack is safe.
 7. **On a user's computer** the version is written into the project's own record. Our library changes only through a pull request here.
 8. **One place for the rule.** A script does the comparison and prints the result, so the roles do not have to remember it. The `install_node` tool of comfy-mcp stays denied, so that there is one way to install.
 
-## What has to be built
+## Change of 2026-12-24
+
+Decision 4 first said "For a new pack, all of it." The first three packs showed that this is not what a quick check does: ComfyUI-KJNodes alone has tens of thousands of lines and copies of other libraries. The rule now says what was done, and the record says how far it went.
+
+The first use of decision 1 took a pack away: `video_twice_as_large_fast` needed ComfyUI-KJNodes, and nodes of ComfyUI itself do the same job. A 14 second clip takes 484 instead of 227 seconds and needs 8.6 instead of 12.5 GB of graphics memory. The workflow is now `video_twice_as_large`. The pack stays pinned, because workflows of other people name it.
+
+**Live check on Claude, 2026-12-24.** The motion designer (Sonnet, one session per case) worked in scratch projects with a test folder in the place of ComfyUI, so no pack was loaded in a running ComfyUI there.
+
+- *Our version is old:* asked for ComfyUI-KJNodes, it said that there are 17 newer changes, told what our record holds, and asked which version. After "your checked version" it installed our commit, noted the package list, did the pip dry run and wrote the record.
+- *Not in our library:* asked to install rgthree-comfy, it checked the code. In the first run it then installed the pack and told the findings afterwards. So the script now says: stop, tell the findings, and ask. In the second run it did.
+
+The choice "the newer version" was not run live. That run would read 17 changes and then do the same steps.
+
+## What had to be built
 
 - The lookup script with its tests: same version, newer version, unknown pack, no connection.
 - The check list as a reference page, and the rule in the creative roles that use ComfyUI.
 - Rows for the packs that our own workflows use already and that are not in the list: ComfyUI-H3-Motion-Context and Comfyui-MMH3-UltimateUpscale. Both were installed on 2026-12-21 (ADR 0106).
-- Rows for the packs of Mickmumpitz Studio that the pilot really needs.
+- Rows for the packs of Mickmumpitz Studio that the pilot really needs. (2026-12-24: it needs none.)
 - The older texts that ask for a ruling per pack.
 
 ## Consequences

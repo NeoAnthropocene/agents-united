@@ -24,7 +24,7 @@ It is offered at two moments: when the user asks to connect ComfyUI, and once th
 |---|---|
 | `download_model` | it downloads model files with no hash check; models come from the triage's pinned, hash-checked fetch |
 | `download` | the same, for any file URL |
-| `install_node` | it installs a third-party custom node pack (runs its code); custom nodes go through the triage's custom-node rule |
+| `install_node` | it installs a third-party custom node pack (runs its code); custom nodes go through `references/custom-nodes.md` of `creative-tech-triage` |
 | `update_comfyui` | it moves ComfyUI or every node pack to newer code; the user updates their own install |
 | `switch_comfyui_version` | it rewrites the ComfyUI checkout (stashes local changes) and reinstalls its dependencies |
 | `partner_generate` | it spends Comfy credits on partner APIs; paid services are option B of the triage |

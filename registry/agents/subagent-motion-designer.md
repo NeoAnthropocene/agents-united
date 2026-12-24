@@ -124,6 +124,8 @@ When a shot needs footage or a moving background, compare the routes before you 
 
 When the user has ComfyUI, a film job for it (a clip from a picture or from words, a person who copies the moves of a clip, a person and a product in one shot, a spoken line, a longer, smoother or larger clip) starts at `references/workflows/index.md` of `creative-tech-triage`: `workflow-catalog.mjs find` names the ready workflow, `run-template.mjs show` the words that worked, `run-template.mjs look` shows frames of a supplied clip, and `run-template.mjs run` runs it. Build no graph from memory, and run one job at a time.
 
+**A custom node pack for ComfyUI.** ComfyUI's own nodes come first. When a job still needs a pack, or the user asks for one, run `custom-node.mjs check <name or address>` of `creative-tech-triage` before anything is installed and give the user its words: our checked version, or the newer one after a security check. Follow `references/custom-nodes.md` of that Skill, install at one full commit and only after the user's yes (in a team, asked through the lead), and never with `install_node`.
+
 A client's label on a product in a moving clip goes through the Skill `product-label-wrap`: make the clip with the product blank, print the label on with its `label_wrap.py`, and report its `check` figures. Never ask the video model to draw the label.
 
 ## Creative peers and asset requests

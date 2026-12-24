@@ -1,0 +1,49 @@
+{
+  "schema": "custom-nodes/1",
+  "packs": [
+    {
+      "id": "comfyui-h3-motion-context",
+      "name": "ComfyUI-H3-Motion-Context",
+      "folder": "ComfyUI-H3-Motion-Context",
+      "repo": "NikoDemon80/ComfyUI-H3-Motion-Context",
+      "commit": "a3dcceab0329ca7afcd6d2eb9ea3dcfeeeea3d76",
+      "committedOn": "2026-12-12",
+      "licence": "GPL-3.0",
+      "checkedOn": "2026-12-24",
+      "pip": "none: the pack names no Python packages",
+      "usedFor": [
+        "video_h3_long_take_chain",
+        "video_h3_long_take_chain_upscale"
+      ],
+      "found": "No finding that blocks. Two of its web routes, which only send an image, have no check of where the request comes from; the routes that change something have one. File paths stay inside the input and output folders of ComfyUI."
+    },
+    {
+      "id": "comfyui-mmh3-ultimate-upscale",
+      "name": "Comfyui-MMH3-UltimateUpscale",
+      "folder": "Comfyui-MMH3-UltimateUpscale",
+      "repo": "bbaudio-2025/Comfyui-MMH3-UltimateUpscale",
+      "commit": "c10e114aedd74cde458adcca43ed53dd47f7bd69",
+      "committedOn": "2026-12-12",
+      "licence": "MIT AND GPL-3.0",
+      "checkedOn": "2026-12-24",
+      "pip": "none: the pack names no Python packages",
+      "usedFor": [
+        "video_h3_long_take_chain_upscale"
+      ],
+      "found": "No security problem found. Licence: mostly MIT, the tiled-diffusion part is GPL-3.0, and one copied file (nodes/h3_latent_upscaler.py) has no stated licence. It holds a copy of another library with code for downloads; no way from the nodes to that code was found."
+    },
+    {
+      "id": "comfyui-kjnodes",
+      "name": "ComfyUI-KJNodes",
+      "folder": "ComfyUI-KJNodes",
+      "repo": "kijai/ComfyUI-KJNodes",
+      "commit": "1762f9af14bb97e9e6441ac5d030c47553d446d3",
+      "committedOn": "2026-11-27",
+      "licence": "GPL-3.0",
+      "checkedOn": "2026-12-24",
+      "pip": "pillow, color-matcher, matplotlib, mss, opencv-python-headless, without upper limits: look at the pip dry run, a newer numpy may come with them",
+      "usedFor": [],
+      "found": "No hostile code found. Some of its nodes can do more than a picture job needs: one saves pictures and texts to any folder, some read any folder, two record the screen or the camera, and some download models without a fixed version or a hash. Use only the nodes that the workflow names. After its enlarging node ran, ComfyUI's own one failed until the model memory was cleared."
+    }
+  ]
+}

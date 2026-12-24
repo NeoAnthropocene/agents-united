@@ -26,7 +26,7 @@ Three crafts make it, picture, video and music, and the copy owner gives the wor
   ],
   "tools": [
     { "craft": "picture", "kind": "model", "tool": "ComfyUI", "with": "quick-photo for the empty kitchen, image_flux3_two_pictures for her and then the pot", "reason": "", "open": "none", "yes": "", "agreed": "creative designer" },
-    { "craft": "video", "kind": "model", "tool": "ComfyUI", "with": "one-long-take, then video_twice_as_large_fast", "reason": "", "open": "none", "yes": "", "agreed": "motion designer" },
+    { "craft": "video", "kind": "model", "tool": "ComfyUI", "with": "one-long-take, then video_twice_as_large", "reason": "", "open": "none", "yes": "", "agreed": "motion designer" },
     { "craft": "music", "kind": "code", "tool": "coded score", "with": "sampled piano and strings", "reason": "", "open": "none", "yes": "", "agreed": "sound designer" }
   ],
   "final": "media/assets/teapot-film.mp4",
