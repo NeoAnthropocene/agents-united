@@ -13,7 +13,7 @@ const read = (file: string): string => fs.readFileSync(path.resolve(file), 'utf8
 const DESIGNER = 'agency-3d-designer';
 const LEAD = 'orchestrator-digital-agency';
 /** The one wording of what the go-ahead question of this type adds, wherever the rule is restated. */
-const GO_AHEAD = "It counts toward your plan's limits, and the design leaves the project for a private page on your claude.ai account.";
+const GO_AHEAD = "It is a beta, it counts toward your plan's limits, and the design leaves the project for a private page on your claude.ai account. It makes print and cutting files, no GLB. Strength figures are estimates. Commercial use: yes. No third-party model licence; the terms of your Claude plan apply.";
 const block = (role: string): string => {
   const text = nativeText(role);
   return text.slice(text.indexOf('agents-united:publishing:start'), text.indexOf('agents-united:publishing:end'));
