@@ -11,7 +11,7 @@ keep account-identifying information out of shared reports.
 Copy and paste:
 
 ```powershell
-& 'C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\3d-hands-on-2026-11-06\launch-eval2.ps1'
+& 'C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\3d-hands-on-2026-11-06\launch-eval2.ps1'
 ```
 
 The script selects the prepared eval2 project, copies its unchanged `BRIEF.md`

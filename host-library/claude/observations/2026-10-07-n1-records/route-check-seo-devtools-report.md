@@ -21,7 +21,7 @@ Source attribution for msgid 1 and 3 comes from the network list (only 3 request
 
 ## 3. Performance trace (performance_start_trace, reload, 1x CPU, no network throttling)
 
-Raw trace saved at `C:\Users\ozy\AppData\Local\Temp\claude\C--github-scratch-pilot-n1-h9a-route\fc849108-1256-473b-a17e-0ededb782854\scratchpad\trace.json`.
+Raw trace saved at `C:\Users\user\AppData\Local\Temp\claude\C--github-scratch-pilot-n1-h9a-route\fc849108-1256-473b-a17e-0ededb782854\scratchpad\trace.json`.
 
 | Metric | Lab value | 75th-percentile threshold | Verdict |
 |---|---|---|---|

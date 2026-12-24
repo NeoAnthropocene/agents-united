@@ -1,7 +1,7 @@
 // Scratch: counts and copy checks for the re-run of H10h and H10i (Plan 036 Sitting K), against the rules fixed in docs/live-test-protocol.md.
 import fs from 'node:fs';
 
-const SCR = 'C:/Users/ozy/AppData/Local/Temp/claude/C--github-agents-united/cfb44c58-b378-40db-b9f1-3cf4692f0726/scratchpad/k-published';
+const SCR = 'C:/Users/user/AppData/Local/Temp/claude/C--github-agents-united/cfb44c58-b378-40db-b9f1-3cf4692f0726/scratchpad/k-published';
 const FIX = 'C:/github/scratch-pilot/wt-k-rerun/tests/fixtures/designer';
 
 // H10h: colours on the boards, copy against hero.ts, board sizes in canvas.json

@@ -5,7 +5,7 @@
 - Bash: echo "TEAMS=$CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS TODO=$CLAUDE_CODE_ENABLE_TODO_TOOLS"; ls .claude/agents 2>/dev/null | head -20; grep -l "agents-united" .claude/settings.json .claude/settings.local.json 2>/dev/null; git status --
     -> TEAMS=1 TODO=1 agency-campaign-specialist.md agency-compliance-grc-specialist.md agency-content-strategist.md agency-conversion-specialist.md agency-creative-designer.md agency-frontend-architect.md agency-growth-strategist.md age
 - Bash: ls -la artifacts docs/h6
-    -> artifacts: total 52 drwxr-xr-x 1 ozy 197121     0 Oct  6 11:23 . drwxr-xr-x 1 ozy 197121     0 Oct  6 11:22 .. -rw-r--r-- 1 ozy 197121 14725 Oct  6 11:23 emre-1440x900-2026-10-06T09-23-37-895Z.png -rw-r--r-- 1 ozy 197121  9326 Oct
+    -> artifacts: total 52 drwxr-xr-x 1 user 197121     0 Oct  6 11:23 . drwxr-xr-x 1 user 197121     0 Oct  6 11:22 .. -rw-r--r-- 1 user 197121 14725 Oct  6 11:23 emre-1440x900-2026-10-06T09-23-37-895Z.png -rw-r--r-- 1 user 197121  9326 Oct
 
 === agent-aemre-7984867bde7db37a.j: 19 calls
 - playwright__playwright_navigate: {"url": "http://localhost:4173", "width": 375, "height": 667, "headless": true}
@@ -31,7 +31,7 @@
 - playwright__playwright_console_logs: {"type": "all"}
     -> Retrieved 1 console log(s): [error] Failed to load resource: the server responded with a status of 404 (File not found)
 - Bash: ls -la artifacts; curl -s -o /dev/null -w "root %{http_code}\n" http://localhost:4173/; curl -s -o /dev/null -w "missing.js %{http_code}\n" http://localhost:4173/missing.js; curl -s -o /dev/null -w "favicon %{http_code}\n" http://
-    -> total 52 drwxr-xr-x 1 ozy 197121     0 Oct  6 11:23 . drwxr-xr-x 1 ozy 197121     0 Oct  6 11:22 .. -rw-r--r-- 1 ozy 197121 14725 Oct  6 11:23 emre-1440x900-2026-10-06T09-23-37-895Z.png -rw-r--r-- 1 ozy 197121  9326 Oct  6 11:23 e
+    -> total 52 drwxr-xr-x 1 user 197121     0 Oct  6 11:23 . drwxr-xr-x 1 user 197121     0 Oct  6 11:22 .. -rw-r--r-- 1 user 197121 14725 Oct  6 11:23 emre-1440x900-2026-10-06T09-23-37-895Z.png -rw-r--r-- 1 user 197121  9326 Oct  6 11:23 e
 - Bash: mkdir -p /c/github/scratch-pilot/h6-mcp/docs/h6 && cat > /c/github/scratch-pilot/h6-mcp/docs/h6/emre-qa-report.md <<'EOF' # Emre QA report: http://localhost:4173  Gate: **RED (blocked)**  Tool: Playwright (headless Chromium) via M
     -> (Bash completed with no output)
 

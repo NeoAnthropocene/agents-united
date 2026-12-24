@@ -84,7 +84,7 @@ describe('the Sitting R observation: the record', () => {
       const rel = path.relative(OBS_DIR, file);
       expect(t, `${rel} Google key shape`).not.toMatch(/AIza[0-9A-Za-z_-]{20,}/);
       expect(t, `${rel} sk- key shape`).not.toMatch(/\bsk-[0-9A-Za-z_-]{20,}/);
-      expect(t, `${rel} personal string`).not.toMatch(/gmail\.com|AppData[\\/]|[\\/]Users[\\/]ozy|Europe\/Berlin|altay|\bozy\b|bridgeSession|ownerAccount/i);
+      expect(t, `${rel} personal string`).not.toMatch(/gmail\.com|AppData[\\/]|[\\/]Users[\\/]+(?![\\/]|user\b)|Europe\/Berlin|bridgeSession|ownerAccount/i);
     }
   });
 });

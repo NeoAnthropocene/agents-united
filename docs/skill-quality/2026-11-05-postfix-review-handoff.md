@@ -7,7 +7,7 @@ The kit's `BRIEF.md` requests readiness only and an explicit stop before composi
 Before any real sitting establish the maintainer's account, quota headroom and approved spending ceiling, then the maintainer may type the following in their own terminal; this handoff did not launch a Host. Return the session ID and actual project folder for the saved-record audit.
 
 ```powershell
-Set-Location 'C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\remotion-readiness-postfix-2026-11-05'
+Set-Location 'C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\remotion-readiness-postfix-2026-11-05'
 claude --model sonnet --effort medium --agent orchestrator-digital-agency
 ```
 

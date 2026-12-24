@@ -1,6 +1,6 @@
 # Saved-record audit: chicken-loop post-fix session
 
-Date: 2026-11-05. Scope: read-only inspection of Claude Code 2.1.318 session `1134a73c-72ee-45e1-9ba7-d373c55b3b7e`, its four subagent records, and selected project artifacts. No host or provider was launched; the completed scratch project was not changed. JSONL references below are physical 1-based lines, not transcript turns. `L` is the lead file `~/.claude/projects/C--Users-altay--codex-worktrees-11f3-agents-united-scratch-remotion-readiness-postfix-2026-11-05/1134a73c-72ee-45e1-9ba7-d373c55b3b7e.jsonl`; `M` is its `1134a73c-72ee-45e1-9ba7-d373c55b3b7e/subagents/agent-ad079459d4be55ec8.jsonl`. The setup record is `scratch/remotion-readiness-postfix-2026-11-05/media/specs/remotion-setup.md`.
+Date: 2026-11-05. Scope: read-only inspection of Claude Code 2.1.318 session `1134a73c-72ee-45e1-9ba7-d373c55b3b7e`, its four subagent records, and selected project artifacts. No host or provider was launched; the completed scratch project was not changed. JSONL references below are physical 1-based lines, not transcript turns. `L` is the lead file `~/.claude/projects/C--Users-user--codex-worktrees-11f3-agents-united-scratch-remotion-readiness-postfix-2026-11-05/1134a73c-72ee-45e1-9ba7-d373c55b3b7e.jsonl`; `M` is its `1134a73c-72ee-45e1-9ba7-d373c55b3b7e/subagents/agent-ad079459d4be55ec8.jsonl`. The setup record is `scratch/remotion-readiness-postfix-2026-11-05/media/specs/remotion-setup.md`.
 
 ## Findings
 

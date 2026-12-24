@@ -51,5 +51,5 @@ Open items:
 - The briefs name Kaan (copy), Deniz (build), Emre (verify events and sample-ratio checks) and Defne (email consent). Map them to whoever does that work on your team.
 - The 1% unsubscribe and 0.1% complaint thresholds in test 2 are my own picks, so adjust them to your norms.
 
-Files are in `C:\Users\ozy\AppData\Local\Temp\claude\C--github-scratch-pilot-h8-skills\95d19e30-be2b-4d40-94c6-eb32fcb605fc\scratchpad`:
+Files are in `C:\Users\user\AppData\Local\Temp\claude\C--github-scratch-pilot-h8-skills\95d19e30-be2b-4d40-94c6-eb32fcb605fc\scratchpad`:
 - growth-playbook-invoicing-app.md

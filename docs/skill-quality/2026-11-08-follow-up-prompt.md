@@ -44,7 +44,7 @@ publication request does not authorize unrelated publication or releases.
 ## Start from merged, freshly fetched dev only
 
 The previous authoritative checkout was:
-`C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\host-media-integration-2026-11-07`.
+`C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\host-media-integration-2026-11-07`.
 Use it only to inspect Git metadata and preserve private evidence. **Never
 continue implementation on its current branch or carry its dirty changes into
 the new branch.** Do not reset, clean, stash, remove, switch or overwrite it.
@@ -56,7 +56,7 @@ If the PR is not merged into `dev`, report that prerequisite and wait. Do not
 begin follow-up changes or create a branch from the unmerged integration.
 
 ```powershell
-$integrationCheckout = 'C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\host-media-integration-2026-11-07'
+$integrationCheckout = 'C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\host-media-integration-2026-11-07'
 $integrationPr = '<INTEGRATION_PR_NUMBER_OR_URL>'
 if ($integrationPr -like '<*') { throw 'Replace the integration PR placeholder first.' }
 git -C $integrationCheckout status --short

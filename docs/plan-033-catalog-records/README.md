@@ -1,6 +1,6 @@
 # Plan 033 slice-2 verification records
 
-Planned at fresh `origin/dev` **`02279368143f7124beecd5c8fd16280847eba9a2`**, after explicit-repository checks established #190 merged and #194 open. Worktree: `C:\Users\ozy\.codex\worktrees\ecb0\agents-united`; Node **24.19.0**. Scope and product decisions: [ADR 0050](../adr/0050-contributor-catalog-boundary.md).
+Planned at fresh `origin/dev` **`02279368143f7124beecd5c8fd16280847eba9a2`**, after explicit-repository checks established #190 merged and #194 open. Worktree: `C:\Users\user\.codex\worktrees\ecb0\agents-united`; Node **24.19.0**. Scope and product decisions: [ADR 0050](../adr/0050-contributor-catalog-boundary.md).
 
 ## Red evidence
 

@@ -13,7 +13,7 @@ system Chrome. No Host session or provider job was started by the assistant.
 ## Launch from your own PowerShell
 
 ```powershell
-& 'C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\3d-hands-on-2026-11-07\launch-eval2b.ps1'
+& 'C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\3d-hands-on-2026-11-07\launch-eval2b.ps1'
 ```
 
 The launcher opens Chris in the separate r5 project and copies its `BRIEF.md`

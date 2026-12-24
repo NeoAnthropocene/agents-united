@@ -26,16 +26,16 @@ The active copy records SHA-256 hashes of historical media and audio in each lan
 For the active Native project, in PowerShell:
 
 ```powershell
-Set-Location 'C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\motion-hands-on-2026-11-04\native'
+Set-Location 'C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\motion-hands-on-2026-11-04\native'
 claude --model sonnet --effort medium --agent orchestrator-digital-agency
 ```
 
-For the active Remotion project, use the same command after changing to `C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\motion-hands-on-2026-11-04\remotion`. Type `Please read BRIEF.md and help me try one motion technique interactively.` in the TUI. Starting a session spends the maintainer's Claude account; quota and actual billing remain unverified. No session was started during preparation; the maintainer subsequently ran the sessions below.
+For the active Remotion project, use the same command after changing to `C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\motion-hands-on-2026-11-04\remotion`. Type `Please read BRIEF.md and help me try one motion technique interactively.` in the TUI. Starting a session spends the maintainer's Claude account; quota and actual billing remain unverified. No session was started during preparation; the maintainer subsequently ran the sessions below.
 
 The evaluation preflight used for the active Remotion copy (run from the repository root) is:
 
 ```powershell
-node registry/skills/remotion-production/scripts/project.mjs preflight --project 'C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\motion-hands-on-2026-11-04\remotion' --purpose evaluation --audio-manifest audio/manifest.json
+node registry/skills/remotion-production/scripts/project.mjs preflight --project 'C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\motion-hands-on-2026-11-04\remotion' --purpose evaluation --audio-manifest audio/manifest.json
 ```
 
 It returned `allowed: true` for the historical evaluation record, but `entitlementVerified: false` and `productionAuthorized: false`.
@@ -66,8 +66,8 @@ Both records show `auto` permission mode. Total recorded notional model usage is
 `--project` means the encoded Claude host-record directory, not the working project folder. The initial audit attempts using workspace paths returned no record (exit 1); the corrected paths returned exit 0:
 
 ```powershell
-npm run hostlib:session -- eb812ab3-b481-4ad4-86d1-da88063b97c5 --project 'C:/Users/altay/.claude/projects/C--Users-altay--codex-worktrees-11f3-agents-united-scratch-motion-hands-on-2026-11-04-native'
-npm run hostlib:session -- 6f49fb90-e3ee-45aa-af9d-4c93fd059f07 --project 'C:/Users/altay/.claude/projects/C--Users-altay--codex-worktrees-11f3-agents-united-scratch-motion-hands-on-2026-11-04-remotion'
+npm run hostlib:session -- eb812ab3-b481-4ad4-86d1-da88063b97c5 --project 'C:/Users/user/.claude/projects/C--Users-user--codex-worktrees-11f3-agents-united-scratch-motion-hands-on-2026-11-04-native'
+npm run hostlib:session -- 6f49fb90-e3ee-45aa-af9d-4c93fd059f07 --project 'C:/Users/user/.claude/projects/C--Users-user--codex-worktrees-11f3-agents-united-scratch-motion-hands-on-2026-11-04-remotion'
 ```
 
 ### Native: delegation, feedback and checks

@@ -1,6 +1,6 @@
 
 > agents-united@0.15.0 hostlib:session
-> node scripts/hostlib/cli.ts session *** --project C:\Users\ozy\.claude\projects\C--github-scratch-pilot-h10d-local-test-e2e-gemini
+> node scripts/hostlib/cli.ts session *** --project C:\Users\user\.claude\projects\C--github-scratch-pilot-h10d-local-test-e2e-gemini
 
 # Session 4bfbec0f-9fcf-43ae-8d63-1e1e7befe6ea
 cwd C:\github\scratch-pilot\h10d-local-test\e2e-gemini · Claude Code 2.1.296 · agent orchestrator-digital-agency · permission mode auto

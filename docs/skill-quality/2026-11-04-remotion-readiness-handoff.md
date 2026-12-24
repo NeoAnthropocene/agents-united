@@ -16,7 +16,7 @@ node scripts/prepare-remotion-readiness-evals.mjs --source scratch/motion-hands-
 The destination is exclusive and overlap is refused. If preparation fails after creating it, inspect and retain or deliberately remove that disposable directory before choosing a fresh path. The maintainer may start an interactive session themselves from either kit, for example:
 
 ```powershell
-Set-Location 'C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\remotion-readiness-evals-2026-11-04\eval5'
+Set-Location 'C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\remotion-readiness-evals-2026-11-04\eval5'
 claude --model sonnet --effort medium --agent orchestrator-digital-agency
 ```
 
@@ -38,7 +38,7 @@ After final source freeze, the local CLI refreshed only the managed agency resou
 For the second sitting, use:
 
 ```powershell
-Set-Location 'C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\remotion-readiness-evals-2026-11-04\eval6'
+Set-Location 'C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\remotion-readiness-evals-2026-11-04\eval6'
 claude --model sonnet --effort medium --agent orchestrator-digital-agency
 ```
 

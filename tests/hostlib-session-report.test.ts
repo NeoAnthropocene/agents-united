@@ -636,7 +636,7 @@ describe('trimming a session for a fixture', () => {
     });
     for (const file of all) {
       const text = fs.readFileSync(file, 'utf8');
-      expect(text, file).not.toMatch(/altay/i);
+      expect(text, file).not.toMatch(/[\\/]Users[\\/]+(?![\\/]|user\b)/i);
       expect(text, file).not.toMatch(/organizationUuid|userEmail|systemPrompt/);
       const emails = [...text.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z.]+/g)].map(m => m[0]).filter(e => e !== 'noreply@anthropic.com' && !/^(team-lead|[a-z]+)@[a-z]+$/.test(e) && !/@(ava|kaan|yavuz|jamileh|jale|selin|deniz|emre|defne)\b/.test(e));
       expect(emails, file).toEqual([]);

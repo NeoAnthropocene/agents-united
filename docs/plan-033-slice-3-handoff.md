@@ -8,7 +8,7 @@ Resume Plan 033 in `NeoAnthropocene/agents-united`. Slice 3's Claude loading/ava
 
 Start with `docs/session-start.md`'s goal statement and reading order. Read applicable AGENTS.md/CLAUDE.md and standing rules, PROJECT.md, CONTEXT.md, workflow/contribution guides, the latest Plan 033 amendments/log, `plans/033-slice-3-claude-loading-design.md`, ADRs 0045, 0046, 0048, 0050 and **0052**, and `docs/agent-factory-foundation.md`. ADR 0052 is the slice-3 decision originally numbered 0051 locally; #198 reserves 0051 for Plan 036. Check all open/closed PRs and ADR reservations before adding records.
 
-Expected existing worktree: `C:\Users\ozy\.codex\worktrees\ecb0\agents-united`. Verify the actual checkout, remote, status and branch; preserve all local changes, drafts and ignored evidence. Use Node >=24. Original slice-3 planned-at SHA is `06f54cfd8ea18115e374a10be3fbb063eee3ad15`; fetch again rather than assuming it is current.
+Expected existing worktree: `C:\Users\user\.codex\worktrees\ecb0\agents-united`. Verify the actual checkout, remote, status and branch; preserve all local changes, drafts and ignored evidence. Use Node >=24. Original slice-3 planned-at SHA is `06f54cfd8ea18115e374a10be3fbb063eee3ad15`; fetch again rather than assuming it is current.
 
 If the slice-3 PR is open, review its final diff and actual CI. Fix only scoped review/integration defects with meaningful tests and preserve unrelated upstream work. Never merge it. If it is merged, do not push to its old branch: fetch fresh `origin/dev`, create a new `codex/` branch, and record the then-current planned-at SHA before new implementation. Reuse a suitable managed worktree or preserve this checkout explicitly.
 

@@ -117,7 +117,7 @@ describe('the Sittings O and P observation: the record', () => {
       const rel = path.relative(OBS_DIR, file);
       expect(t, `${rel} Google key shape`).not.toMatch(/AIza[0-9A-Za-z_-]{20,}/);
       expect(t, `${rel} sk- key shape`).not.toMatch(/\bsk-[0-9A-Za-z_-]{20,}/);
-      expect(t, `${rel} personal string`).not.toMatch(/gmail\.com|AppData[\\/]|[\\/]Users[\\/]ozy|Europe\/Berlin|altay|\bozy\b/i);
+      expect(t, `${rel} personal string`).not.toMatch(/gmail\.com|AppData[\\/]|[\\/]Users[\\/]+(?![\\/]|user\b)|Europe\/Berlin/i);
     }
   });
 });

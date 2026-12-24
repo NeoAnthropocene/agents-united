@@ -12,7 +12,7 @@ The previously agreed local account/quota/spending limits still apply.
 Copy into your own PowerShell:
 
 ```powershell
-& 'C:\Users\altay\.codex\worktrees\11f3\agents-united\scratch\3d-hands-on-2026-11-07\launch-eval3.ps1'
+& 'C:\Users\user\.codex\worktrees\11f3\agents-united\scratch\3d-hands-on-2026-11-07\launch-eval3.ps1'
 ```
 
 The script opens Chris and copies the project's unchanged brief. In Claude,

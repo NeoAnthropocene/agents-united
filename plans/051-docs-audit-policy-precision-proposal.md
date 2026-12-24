@@ -44,10 +44,10 @@ Before implementation: add true red tests for desired A behavior, including gene
 
 ## Verification and dated log
 
-2026-11-07: prepared proposal and standalone characterization only. Verified Node `v24.22.1` using `C:/Users/altay/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe`.
+2026-11-07: prepared proposal and standalone characterization only. Verified Node `v24.22.1` using `C:/Users/user/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe`.
 
 ```powershell
-& 'C:/Users/altay/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe' --test scratch/audit-policy-proposal-2026-11-07/baseline.test.mjs
+& 'C:/Users/user/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe' --test scratch/audit-policy-proposal-2026-11-07/baseline.test.mjs
 ```
 
 Exit **0**; **18 tests passed, 0 failed, 0 skipped**. All three retained source candidates remain high/fail, and the adversarial invariants remain blocked. This is green characterization of the **old policy**, not tested effectiveness of a new policy. Desired precision requirements are documented, not implemented; B admission/invalidation is unverified. No production scanner/config/allowlist, snapshot, lock, baseline or native artifact was changed; no ingestion, audit CLI, network, host session, Vitest or full suite was run for this proposal. The parent's frozen serial gate remains independent.
@@ -99,7 +99,7 @@ The maintainer subsequently authorized autonomous bounded investigation while re
 The candidate starts from the actual `auditDocument` findings and considers suppressing only docs `injection/exfiltration` hits. It recognizes short syntactic refusal fragments, including link-label fragments, and enumerates every transmission-action token on a line: an action outside the recognized spans prevents suppression. It does not exempt entire lines, links, code, files or domains. Every other original finding is retained verbatim. Skill/script scan calls delegate unchanged to the actual scanner; that is preservation by construction, not evidence about a future production rewrite.
 
 ```powershell
-& 'C:/Users/altay/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe' --test scratch/audit-policy-proposal-2026-11-07/refusal-prototype.test.mjs
+& 'C:/Users/user/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe' --test scratch/audit-policy-proposal-2026-11-07/refusal-prototype.test.mjs
 ```
 
 Corrected final run: Node 24.22.1, exit **1**, **26 tests: 24 passed, 2 failed, 0 skipped**. An initial run also exited 1 (19 passed, 7 failed); five were fixture filename mismatches in whole-finding comparisons, corrected in the harness before the final run. No scanner grammar was tuned after these failures.

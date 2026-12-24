@@ -7,7 +7,7 @@ Machine-readable state and spend ledger: [037-agency-motion-sound.jobs.json](037
 
 ## Execution contract
 
-Worktree: `C:\Users\altay\.codex\worktrees\e224\agents-united`.
+Worktree: `C:\Users\user\.codex\worktrees\e224\agents-united`.
 Branch: `codex/agency-motion-sound`, cut from freshly fetched `origin/dev` at
 `a063fc6293ae9acbe13798c5066479be4c6377c9` (PR #210).
 Repository: <https://github.com/NeoAnthropocene/agents-united.git>.

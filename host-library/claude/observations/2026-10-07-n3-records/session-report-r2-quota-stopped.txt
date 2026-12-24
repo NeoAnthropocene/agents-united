@@ -1,6 +1,6 @@
 
 > agents-united@0.15.0 hostlib:session
-> node scripts/hostlib/cli.ts session *** --project C:\Users\ozy\.claude\projects\C--github-scratch-pilot-n3-regress2
+> node scripts/hostlib/cli.ts session *** --project C:\Users\user\.claude\projects\C--github-scratch-pilot-n3-regress2
 
 # Session 75b89b2c-9b9b-484b-ae23-9df2a515d676
 cwd C:\github\scratch-pilot\n3-regress2 · Claude Code 2.1.292 · agent orchestrator-digital-agency · permission mode auto
