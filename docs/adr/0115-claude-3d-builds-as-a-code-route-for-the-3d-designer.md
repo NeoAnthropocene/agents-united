@@ -13,7 +13,7 @@ Read on 2026-12-23 in the [help article](https://support.claude.com/en/articles/
 | Fact | What it means for us |
 |---|---|
 | It designs physical objects: brackets, furniture, machines, printed parts | It is not a general 3D tool. Its own guidance says not to use it for game assets |
-| It exports STL, 3MF and STEP | No GLB, which is what our 3D designer delivers today for the web and for film |
+| It exports STL, 3MF and STEP | The page makes no GLB, which is what our 3D designer delivers today for the web and for film. Decision 8 closes that gap |
 | Beta, on the Pro, Max and Ultra plans | The article names no Team, Enterprise or API access. The route needs a check before it is offered |
 | It counts toward the plan's limits, and a design uses more than a normal chat | The option must say so |
 | Working on it needs a shell, Node 22 or newer and the `Artifact` tool | Our 3D designer has a guarded shell and no `Artifact` tool |
@@ -33,8 +33,15 @@ The consumer terms (effective 2025-10-08) assign Anthropic's rights in the outpu
 3. **The user chooses, and the page is private.** The go-ahead rule of ADR 0077 applies: one yes for each new page, none for an update of it. The role never shares a page.
 4. **Who holds the tool.** `agency-3d-designer` gets `Artifact`, and so does each lead that starts it, because a worker only gets what its lead has. Found: only `orchestrator-digital-agency` starts it, and that lead already holds the tools, because its native file has no `tools:` line. Nothing had to change there.
 5. **The licence line** says: "Commercial use: yes. No third-party model licence; the terms of your Claude plan apply."
-6. **Into film and web work** only if the pilot shows that an exported file can be turned into a GLB with its colours. The pilot showed it (below), but it needs a converter that we do not ship. Until the maintainer decides on that, the route promises no GLB.
-7. **The facts stand in the go-ahead question.** The question for a new page also says that the type is a beta, that it counts toward the plan's limits, that the design leaves the project, that it makes no GLB, that strength figures are estimates, and the licence line. The first live check showed why: the team can choose the route without the option card.
+6. **Into film and web work** only if the pilot shows that an exported file can be turned into a GLB with its colours. The pilot showed it (below), with a converter of our own. Decision 8 ships it.
+7. **The facts stand in the go-ahead question.** The question for a new page also says that the type is a beta, that it counts toward the plan's limits, that the design leaves the project, who makes a GLB (decision 8), that strength figures are estimates, and the licence line. The first live check showed why: the team can choose the route without the option card.
+
+8. **We ship a converter to GLB.** Decided by the maintainer, 2026-12-24: "GLB Converter is a good idea to improve usability of the 3D Builds Artifact. Please make another PR for it."
+   - `built-to-glb.mjs` in `threejs-scene-production`, a Node script without dependencies. It reads the `--built` export of the build command and writes a GLB: assembled, exact colours, metres, Y up.
+   - The build command is another party's beta. Its export carries the format name `built 1`; the script refuses any other with one clear sentence. It treats the file as data: limits for size and counts, no path outside the project, no text of the file in its report.
+   - It changes nothing about when the route is offered. 3D Builds is for objects somebody will print, cut or build. The GLB shows such an object on a web page or in a film, and is no reason to offer 3D Builds for scenes or game assets.
+   - The refusal of weapons and weapon parts, also as props, replicas or scale models, holds for the converter too. The script cannot see what a shape is, so this is a rule for the role.
+   - One sentence says who makes the GLB, and every text quotes it from `src/core/native-publishing.ts`.
 
 ## What was found, 2026-12-24
 
@@ -59,6 +66,33 @@ Claude Code 2.1.358 on Windows, permission mode `auto`, a Max plan. An AI worker
 | `--built` of the build command | Assembled | Kept exactly, on a coarser mesh |
 
 Sizes stayed exact. A small converter without dependencies made the GLB; it passed `inspect-glb.mjs` with no errors and was viewed in our Three.js viewer. For a picture or a film `--built` is the way, not 3MF.
+
+### The converter
+
+Four objects were exported with the build command and converted. A separate script compared every triangle corner, colour and normal of each GLB with its export.
+
+| Object | Parts, colours | Triangles | Largest position error | Colours |
+|---|---|---|---|---|
+| Phone stand | 2 parts, 2 colours | 288 | 0.000002 mm | Exact |
+| Price-card stand, normal and with `--fine` | 3 parts, 2 colours | 4,068 and 7,006 | 0.000005 mm | Exact |
+| Coaster | 1 part, 2 colours: one face has its own | 492 | 0.000002 mm | Exact |
+| Napkin ring | 1 part, no colour | 576 | 0.000001 mm | None in the export, so grey, and the report says so |
+
+`inspect-glb.mjs` found no error or warning in any of them. The lead of the package looked at a rendered picture of each.
+
+What is lost on the way:
+
+- **Curves become flat facets.** The 48 mm ring measures 47.98 mm. `--fine` gives a finer mesh.
+- **Only colours come over.** Gloss, wood grain and print layers are not in the export.
+- **Joints and movement, weights, print settings and checks stay behind.** The parts stand as in the exported pose.
+- **A design with errors still exports**, without the lines that failed. The converter puts that first in its notes, and refuses an export with no parts.
+- **Everything in the assembly is in the picture**, also a part that is not meant to be printed, such as the card in the price-card stand.
+
+**Live, once.** A shop owner asked for one picture of the finished price-card stand for a web page and named no tool. The 3D designer found the steps, exported with `--built`, ran the shipped converter and `inspect-glb.mjs` (no errors), and made a 1600 x 900 picture with the shipped renderer. It wrote no converter, made no new page and called no artifact tool that writes. The existing page stayed private. Three things to know:
+
+- The build command had a new checksum since the first probe, on the same day, and still wrote `built 1`.
+- The page got a new version number at the moment its files were listed. Why is not established; it may be the type updating itself.
+- The designer changed a copy of the GLB for the picture (tilt, a darker slot, a brighter cream part) and told the user. It did not tell the user that curves are flat facets.
 
 ### The live checks of the built route
 
