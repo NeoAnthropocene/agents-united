@@ -69,7 +69,7 @@ Twelve pieces, one round each. Every run had the right model and effort on every
 | Film, 15 seconds | Sonnet medium | Opus low | Opus medium | Sonnet |
 | Music, 30 seconds | Sonnet medium | the two Opus versions, equal | | Sonnet |
 
-The poster was decided by "picture idea and style". The 3D scenes looked alike in quality to the maintainer; mood and lighting set the order.
+The poster was decided by "picture idea and style". The 3D scenes looked alike in quality to the maintainer; mood and lighting set the order. The maintainer would use the first poster, the first 3D scene and the first film as they are, but not the first piece of music: "The music option needs some more improvements." So Sonnet stays for music because no Opus version was preferred, not because the music was good enough.
 
 | Craft | Sonnet medium | Opus low | Opus medium |
 |---|---|---|---|
