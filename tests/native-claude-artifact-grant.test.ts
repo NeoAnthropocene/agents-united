@@ -230,10 +230,10 @@ const ADR_0077_STEMS = [
 const ids = (roles: readonly string[]): string[] => [...roles].sort();
 
 describe('the page types (ADR 0078): who holds which, and what each kind needs', () => {
-  it('has 33 holder files on 28 cores, and the new holders are exactly the six named', () => {
-    expect(HOLDER_ROLES).toHaveLength(33);
-    expect(new Set(HOLDER_STEMS).size).toBe(28);
-    expect(HOLDER_STEMS.filter(stem => !ADR_0077_STEMS.includes(stem)).sort()).toEqual([...NEW_HOLDER_STEMS].sort());
+  it('has 34 holder files on 29 cores, and the new holders are exactly the six of ADR 0078 and the one of ADR 0115', () => {
+    expect(HOLDER_ROLES).toHaveLength(34);
+    expect(new Set(HOLDER_STEMS).size).toBe(29);
+    expect(HOLDER_STEMS.filter(stem => !ADR_0077_STEMS.includes(stem)).sort()).toEqual([...NEW_HOLDER_STEMS, 'subagent-3d-designer'].sort());
     expect(NEW_HOLDER_STEMS).toEqual([
       'subagent-paid-acquisition-specialist',
       'subagent-plg-strategist',
@@ -253,6 +253,7 @@ describe('the page types (ADR 0078): who holds which, and what each kind needs',
     expect(holdersOfType('sheets')).toHaveLength(17);
     expect(holdersOfType('whiteboard')).toHaveLength(6);
     expect(holdersOfType('data')).toHaveLength(8);
+    expect(ids(holdersOfType('3d-builds'))).toEqual(['agency-3d-designer', 'orchestrator-digital-agency']);
     expect(holdersOfKind('connector')).toHaveLength(24);
     expect(holdersOfKind('store')).toHaveLength(12);
   });

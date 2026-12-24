@@ -27,7 +27,7 @@ export const GENERATED_MARK = 'creative-tech-triage generated';
 export const NEEDS_BY_MODALITY = {
   sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation', 'music-cover'],
   image: ['image', 'image-edit', 'image-control'],
-  '3d': ['3d-scene', '3d-from-image', '3d-realistic', '3d-from-views', '3d-refine', '3d-texture'],
+  '3d': ['3d-scene', '3d-from-image', '3d-realistic', '3d-from-views', '3d-refine', '3d-texture', '3d-buildable'],
   video: ['text-to-video', 'image-to-video', 'video-with-audio'],
 };
 /** Every known need, across the modalities. */
@@ -665,6 +665,11 @@ export function validateStack(stack) {
     if (!['A', 'B', 'C', 'D'].includes(entry.option)) bad(`entry ${entry.id}: option must be A, B, C or D`);
     if (!isText(entry.label)) bad(`entry ${entry.id}: label is missing`);
     validateStatus(entry, message => bad(`entry ${entry.id}: ${message}`));
+    // ADR 0115: an entry that depends on the Host and its account says on which, and carries its two texts.
+    if (entry.gate !== undefined && (entry.option !== 'D' || !isObject(entry.gate) || !isText(entry.gate.host) || !isText(entry.gate.pageType)
+      || !isText(entry.cardText) || !isText(entry.unavailableText))) {
+      bad(`entry ${entry.id}: a gate { host, pageType } belongs to an option D entry with cardText and unavailableText`);
+    }
     if (entry.alternative !== undefined && (entry.option !== 'A' || !isText(entry.alternative))) {
       bad(`entry ${entry.id}: alternative must be a non-empty label on an option A entry`);
     }

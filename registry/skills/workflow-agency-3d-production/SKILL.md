@@ -3,7 +3,7 @@ name: workflow-agency-3d-production
 description: Coordinate consultation, accepted production, review and handback.
 metadata:
   author: agents-united
-  version: 1.1.0
+  version: 1.2.0
   license: MIT
 ---
 
@@ -49,6 +49,8 @@ Missing runtime, unsupported assets, unsafe paths, rights restrictions and exist
 Identify the request, rights, budgets and destination. Transition only when the brief and route are accepted; otherwise return include/defer/decline without writing deliverables.
 
 Follow D34's coding-first route order: route C (`img2threejs` via `external-skill-catalog`, fetched only after user pick; Blockout for camera moves or video hand-off) for a reference image, route D (Three.js) for a text brief, and route A only for realistic/organic shapes from a photo, photo-matched textures, batches or a rejected coded draft, and for work on a mesh that already exists (more detail, or textures from pictures of it).
+
+An object somebody will print, cut or build (`3d-buildable`) is not a Three.js job: its one route is Claude 3D Builds, which `creative-tech-triage` offers only in a Claude session whose account lists the 3D Builds page type. It makes STL, 3MF and STEP and no GLB, so the GLB chain below does not apply to it.
 
 `creative-tech-triage` reads `system-specs` and offers option A for four 3D needs, each only where its fit rule allows and each unverified until a pilot passes on the machine class:
 - `3d-realistic`: a mesh from one photo, TRELLIS.2 on trellis.cpp (set up by `fetch-stack` then `convert-stack`, each after its own go-ahead), or TripoSG in the Python tier;

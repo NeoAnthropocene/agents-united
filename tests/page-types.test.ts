@@ -161,7 +161,7 @@ describe('parsePageTypes: the fields that a loose table would let through', () =
 
 describe('loading the table of a registry', () => {
   it('reads the committed table', () => {
-    expect(loadPageTypes('registry', 'claude').types).toHaveLength(7);
+    expect(loadPageTypes('registry', 'claude').types).toHaveLength(8);
     expect(() => loadPageTypes('registry', 'cline')).toThrow(/Page types: cannot read/);
   });
 
@@ -186,7 +186,7 @@ describe('loading the table of a registry', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-    expect(loadPageTypesIfPresent('registry', 'claude').types).toHaveLength(7);
+    expect(loadPageTypesIfPresent('registry', 'claude').types).toHaveLength(8);
   });
 });
 
@@ -306,7 +306,7 @@ describe('the stem of a native role', () => {
 
 describe('the committed table', () => {
   const table = loadPageTypes('registry', 'claude');
-  it('has the seven types in this order, with their kinds', () => {
+  it('has the eight types in this order, with their kinds', () => {
     expect(table.types.map(type => [type.id, type.filledBy])).toEqual([
       ['design', 'files'],
       ['slides', 'files'],
@@ -315,10 +315,11 @@ describe('the committed table', () => {
       ['sheets', 'connector'],
       ['whiteboard', 'store'],
       ['data', 'store'],
+      ['3d-builds', 'files'],
     ]);
   });
 
-  it('pins the look of the seven types: a canvas, a deck, a design system and Data take one, no document type does', () => {
+  it('pins the look of the types: a canvas, a deck, a design system and Data take one, no document type does', () => {
     expect(table.types.map(type => [type.id, type.takesLook])).toEqual([
       ['design', true],
       ['slides', true],
@@ -327,11 +328,12 @@ describe('the committed table', () => {
       ['sheets', false],
       ['whiteboard', false],
       ['data', true],
+      ['3d-builds', false],
     ]);
   });
 
-  it('has 22 specialist holders, none of them a lead', () => {
-    expect(Object.keys(table.holders)).toHaveLength(22);
+  it('has 23 specialist holders, none of them a lead', () => {
+    expect(Object.keys(table.holders)).toHaveLength(23);
     for (const stem of Object.keys(table.holders)) expect(stem.startsWith('subagent-'), stem).toBe(true);
   });
 

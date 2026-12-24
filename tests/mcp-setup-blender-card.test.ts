@@ -133,6 +133,8 @@ describe('the 3D designer is unchanged by the Blender card (ADR 0089 decision 7)
       'system-specs',
       'creative-tech-triage',
       'product-label-wrap',
+      // ADR 0115: the 3D designer publishes 3D Builds pages.
+      'design-artifact-publishing',
     ]);
     expect(bundle.skills).not.toContain('mcp-setup');
     expect(bundle.skills.filter((skill: string) => /blender/i.test(skill))).toEqual([]);

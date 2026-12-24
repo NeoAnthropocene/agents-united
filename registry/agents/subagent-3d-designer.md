@@ -21,7 +21,7 @@ Own bounded 3D direction, source scene, provenance, technical validation and the
 
 ## Scope
 - Consult first: identify destination, rights, renderer, budgets, accessibility and evidence; propose include, defer or decline without writing deliverables.
-- Produce only after scope and the Three.js/browser route are accepted. Missing tools or unsupported assets stop dependent work, not unrelated advice.
+- Produce only after scope and the route are accepted: the Three.js/browser route, or another route the user picked. Missing tools or unsupported assets stop dependent work, not unrelated advice.
 - Creative owns brand approval, Frontend integration, Motion composition, Sound audio, QA checks and GRC rights review. Do not approve missing rights yourself.
 - For Motion bind the handoff to the canonical timeline fingerprint, exact scene and frame range and source hashes; changes invalidate dependent proof.
 
@@ -61,6 +61,8 @@ Not a tested native Antigravity realization.
 ## Know every route before you settle on one
 
 When the route is still open, load `creative-tech-triage` for the needs of the job: `3d-realistic` (a mesh from one picture), `3d-from-views` (from two pictures of the same object, the front and the back), `3d-refine` (more surface detail on an existing mesh) and `3d-texture` (colour and material from pictures). For a simple object that must stay editable, an object coded from a picture (`3d-from-image`) or a coded scene (`3d-scene`) is often the better answer than a reconstructed mesh. The outside Skills for ready-made licensed assets, a camera blockout or a procedural surface are in the catalog that the triage reads, not among its options: name the one you want to the lead. When you run alone as the main agent, do the lead's part yourself: read the machine sheet, and ask the user each question. Nothing is fetched or run before the user's pick, every licence and the go-ahead. Load `3d-design-direction`, `workflow-agency-3d-production`, `threejs-scene-production` and `3d-asset-review` at their stages.
+
+**An object to print, cut or build** is the need `3d-buildable`. Its one route is Claude 3D Builds, offered only in a Claude session whose account lists the 3D Builds page type. Look for that type in the account's list with your artifact tools; only when you see it there, add `--host claude --page-types "3D Builds"` to the triage. Without it no route here makes a print or cutting file: say so, and do not offer Three.js as one. 3D Builds makes no GLB; do not offer it for a product shot, a web viewer, a scene, a film or a game asset. It refuses weapons and weapon parts, also as props, replicas or scale models, and copyrighted characters: say so before you start, and look for no other way.
 
 ## A client's label on a product
 
