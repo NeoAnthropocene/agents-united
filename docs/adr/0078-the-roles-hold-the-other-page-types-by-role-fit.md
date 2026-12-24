@@ -1,6 +1,7 @@
 # ADR 0078: The roles hold the other page types of the account, by role fit
 
 - **Status:** Accepted, 2026-11-23, after the live check of decision 17 was sat once; [the record](../../host-library/claude/observations/2026-11-23-claude-2.1.330-page-types-live.md) is linked, and what it shows and does not show is under Consequences. The decisions marked (C) were taken by the coordinating AI session and are the maintainer's to overturn: decision 6 (its reading), decisions 9 to 17 and decision 20. Decisions 18 and 19 are the maintainer's, of 2026-11-23.
+- **Amended by:** ADR 0115 (decision 1: an eighth page type, 3D Builds, held by the 3D designer only).
 - **Date:** 2026-11-22
 - **Follows:** ADR 0077 (the roles that make documents publish pages, each new page with the user's go-ahead), ADR 0076 (a specialist's needs go through its lead), ADR 0047 (one role publishes through `Artifact`).
 

@@ -185,8 +185,8 @@ describe('Tier 2: the stated limits and gaps', () => {
 });
 
 describe('Tier 3: the Skill carries the phases, the gates and the rollback', () => {
-  it('has version 1.1.0', () => {
-    expect(skill).toMatch(/^\s+version: 1\.1\.0$/m);
+  it('has version 1.2.0', () => {
+    expect(skill).toMatch(/^\s+version: 1\.2\.0$/m);
   });
 
   it('keeps the Phase 1 route section the designer tests read', () => {

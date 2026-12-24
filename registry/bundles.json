@@ -2302,7 +2302,8 @@
         "external-skill-catalog",
         "system-specs",
         "creative-tech-triage",
-        "product-label-wrap"
+        "product-label-wrap",
+        "design-artifact-publishing"
       ],
       "personaAliases": {
         "arda-3d": "subagent-3d-designer"

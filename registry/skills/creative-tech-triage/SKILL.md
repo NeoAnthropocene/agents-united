@@ -3,20 +3,20 @@ name: creative-tech-triage
 description: 'Use when a sound, image, video or 3D specialist must choose tools for a media job from the machine''s real capacity and put four plain options to the user. Trigger phrases: "which tools for this", "can this machine run it", "local model or service", "pick a route for the music", "local image model", "which ComfyUI workflow". Skip it when the route is already chosen, when no media tool is needed, or for the lead''s own planning.'
 metadata:
   author: agents-united
-  version: "1.0.0"
+  version: "1.1.0"
   license: MIT
 ---
 
 # Creative Tech Triage
 
 ## Overview & Purpose
-Read the machine's System Specs sheet, fit each stack entry to it, and give the user four options: **A** open models on this computer, **B** connected services, **C** external Skills, **D** native coding. The specialist picks the models; the user sees only options. Every figure is a starting heuristic, **unverified** on real machines.
+Read the System Specs sheet, fit each stack entry, and give the user four options: **A** open models on this computer, **B** connected services, **C** external Skills, **D** native coding. The specialist picks the models; the user sees only options. Every figure is a starting heuristic, **unverified** on real machines.
 
 ## Execution Triggers
 Use it in planning, before a media tool is installed, downloaded or proposed. Skip it when the user already named the route. **A job for the user's ComfyUI** (enlarge, cut out, relight, smooth, lip-sync ...) starts at the [workflow index](references/workflows/index.md): `node "${CLAUDE_SKILL_DIR}/scripts/workflow-catalog.mjs" find <job>`, then `node "${CLAUDE_SKILL_DIR}/scripts/run-template.mjs"`. Build no own graph.
 
 ## Input/Output Requirements
-Input: the System Specs sheet (see the `system-specs` Skill), the stack (one JSON file per modality with its generated pin page, listed in [stacks](references/stacks/index.md)), the needs (sound: `music`, `music-vocals`, `sfx`, `speech`, `transcription`, `isolation`, `music-cover` (ComfyUI; own or public-domain recording); image: `image`, `image-edit`, `image-control` (from a photo's colour regions and depth), see [image](references/image.md); video: `text-to-video`, `image-to-video`, see [video](references/video.md); 3D: `3d-scene`, `3d-from-image`, `3d-realistic`, `3d-from-views`, `3d-refine` and `3d-texture` (ComfyUI, with [templates](references/workflows/index.md); see [3d-refine](references/3d-refine.md) and [3d-texture](references/3d-texture.md)), see [3d](references/3d.md)), the answers on use and region, and the connected servers. Output: option cards and the lead's `ask-user` request. **Evidence to attach**: the sheet's collected-at time, the machine class, and "unverified on <class>" for every option A route.
+Input: the System Specs sheet (see the `system-specs` Skill), the stack (one JSON file per modality with its generated pin page, listed in [stacks](references/stacks/index.md)), the needs (sound: `music`, `music-vocals`, `sfx`, `speech`, `transcription`, `isolation`, `music-cover` (ComfyUI; own or public-domain recording); image: `image`, `image-edit`, `image-control` (from a photo's colour regions and depth), see [image](references/image.md); video: `text-to-video`, `image-to-video`, see [video](references/video.md); 3D: `3d-scene`, `3d-from-image`, `3d-realistic`, `3d-from-views`, `3d-refine`, `3d-texture` (ComfyUI, [templates](references/workflows/index.md), [3d-refine](references/3d-refine.md), [3d-texture](references/3d-texture.md)), `3d-buildable` (print, cut, build; [3d](references/3d.md))), the answers on use and region, and the connected servers. Output: option cards and the lead's `ask-user` request. **Evidence to attach**: the sheet's collected-at time, the machine class, and "unverified on <class>" for every option A route.
 
 ## Step-by-Step Runbook
 1. Run `system-specs check`. Never run `collect`; the lead owns the sheet.

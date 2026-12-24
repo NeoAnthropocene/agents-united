@@ -1,6 +1,6 @@
 {
   "host": "claude",
-  "semantics": "The page types of a Claude account and the roles that hold them (ADR 0078). The data is fixed text in the repository and is never probed at run time. The type titles and the way each type is filled come from the types' own instructions, read from the account with the Artifact tool on 2026-11-22. A role's list is its holder entry, in the order of the catalogue above; only a specialist has an entry. A lead has none, because a lead's list is the union of the lists of the roles in its Agent(...) allowlist, computed from its tools line. filledBy says how the page gets its content: files (files published under the page), connector (the Claude Docs connector writes the content) or store (the page's own store, reached through a store tool that is loaded with ToolSearch). needs lists the tools a role must hold for the type beyond Artifact. takesLook is true for a type whose pages carry a look that a design system can give.",
+  "semantics": "The page types of a Claude account and the roles that hold them (ADR 0078). The data is fixed text in the repository and is never probed at run time. The type titles and the way each type is filled come from the types' own instructions, read from the account with the Artifact tool on 2026-11-22. The 3D Builds type was added on 2026-12-24 (ADR 0115). A role's list is its holder entry, in the order of the catalogue above; only a specialist has an entry. A lead has none, because a lead's list is the union of the lists of the roles in its Agent(...) allowlist, computed from its tools line. filledBy says how the page gets its content: files (files published under the page), connector (the Claude Docs connector writes the content) or store (the page's own store, reached through a store tool that is loaded with ToolSearch). needs lists the tools a role must hold for the type beyond Artifact. takesLook is true for a type whose pages carry a look that a design system can give.",
   "types": [
     {
       "id": "design",
@@ -57,6 +57,14 @@
       "filledBy": "store",
       "needs": ["ToolSearch"],
       "takesLook": true
+    },
+    {
+      "id": "3d-builds",
+      "title": "3D Builds",
+      "for": "an object somebody will print, cut or build",
+      "filledBy": "files",
+      "needs": [],
+      "takesLook": false
     }
   ],
   "holders": {
@@ -81,6 +89,7 @@
     "subagent-plg-strategist": ["whiteboard"],
     "subagent-financial-analyst": ["sheets"],
     "subagent-system-architect": ["whiteboard"],
-    "subagent-finops-cost-engineer": ["sheets", "data"]
+    "subagent-finops-cost-engineer": ["sheets", "data"],
+    "subagent-3d-designer": ["3d-builds"]
   }
 }

@@ -24779,6 +24779,20 @@
         45
       ],
       "qualityNote": "a coded Three.js model or scene with exact control and clean shapes; it does not match a photo in realism"
+    },
+    {
+      "id": "3d.d.claude-3d-builds",
+      "option": "D",
+      "label": "Claude 3D Builds",
+      "tasks": [
+        "3d-buildable"
+      ],
+      "gate": {
+        "host": "claude",
+        "pageType": "3D Builds"
+      },
+      "cardText": "You get a page on your claude.ai account to turn, measure and change the object, with STL, 3MF and STEP export. It makes no GLB and is not for game assets, scenes, web viewers, product shots or film. It is a beta, on Pro, Max and Ultra plans. It counts toward your plan's limits and uses more than a normal chat. Strength figures are estimates, so a part that carries weight or protects someone needs a qualified person's check. It refuses weapons and weapon parts, also as props, replicas or scale models, and copyrighted characters; you are told before any work starts, and no other way is looked for. The design leaves this computer for a private page. Commercial use: yes. No third-party model licence; the terms of your Claude plan apply.",
+      "unavailableText": "No route here makes a print or cutting file for an object somebody will print, cut or build: the other routes make pictures, scenes and meshes for screens, and Claude 3D Builds is offered only in a Claude session whose account lists the 3D Builds page type."
     }
   ],
   "notes": [

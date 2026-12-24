@@ -24,6 +24,8 @@ Package 3 goes early because its result decides which model the later pilots use
 
 ## Package 1: 3D Builds
 
+Status, 2026-12-24: built and checked live, waiting for the maintainer's merge. The findings are in ADR 0115. Open: whether we ship a converter to GLB.
+
 1. **Probe, before any code.** In a test project: can a subagent create a page of this type, fill it and update it? Does our guard let the build command run? One simple object, for example a phone stand. Record the usage before and after.
 2. Export 3MF and STL, turn one into a GLB, and compare size and colours in our own viewer.
 3. Then build: the need `3d-buildable` and the entry in the 3D stack, the tool for the role and its leads, the page type in the publishing Skill, the go-ahead text, tests.
