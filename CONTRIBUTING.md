@@ -17,7 +17,7 @@ npm run build
 
 `npm run build` writes `dist/`. `npm test` builds first on its own (`pretest`). Python 3 on `PATH` is needed for the `tests/skill-scripts` suites; they are skipped without it.
 
-In Claude Code on the web, [.claude/settings.json](./.claude/settings.json) runs [scripts/cloud-session-start.sh](./scripts/cloud-session-start.sh) at session start. It installs Node 24, runs `npm ci` and builds. On a local machine it does nothing.
+In Claude Code on the web, [.claude/settings.json](./.claude/settings.json) runs [scripts/cloud-session-start.sh](./scripts/cloud-session-start.sh) at session start. It installs Node 24, runs `npm ci` and builds. On a local machine it does nothing. To run a cloud session as the agent factory, see [the factory in a cloud session](./docs/agent-factory-in-the-cloud.md).
 
 ## The gates
 
