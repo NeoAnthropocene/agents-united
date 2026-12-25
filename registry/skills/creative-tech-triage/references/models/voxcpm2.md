@@ -47,8 +47,13 @@ each), as the length of the speech against the same lines made one by one:
 | 1,208 characters, one piece | 58 to 75 %: rushed, words may be missing |
 | 1,208 characters, pieces of 450 | 86 to 101 % |
 | 1,208 characters, pieces of 200 | 96 to 106 %, but the pitch wandered more |
+| 1,208 characters, pieces of 450, pinned 0.9.6, one take each | 98 and 102 % (bf16), 90 and 95 % (q8_0) |
 
-No person has listened to the takes over 450 characters. Compare the length and every word before use.
+Heard (2026-12-25): one woman, four lines in one request of 479 characters, about 21 s. The
+listener found the take that the engine split into four pieces better and more natural
+than the same lines in one piece. They did not say whether it is the same person all the
+way through. No person has listened to a longer text. Compare the length and every word
+before use.
 
 ## One text or several lines: way A or way B
 
@@ -78,8 +83,11 @@ Way B:
 
 - Without `ultimate_clone` the engine ignores the text of the reference and says nothing.
 - Use a short first line: one of 5 s worked, one of 24 to 26 s was refused.
+- The pinned audio.cpp 0.9.6 behaves the same way: both ways ran with bf16 and q8_0, the
+  pitch stayed close together in B, and the long reference was refused.
 - B was heard in German only, with one first line for each of two voices.
-- Measured, not judged: several lines in one request also kept the pitch close together.
+- Several lines in one request also kept the pitch close together. That is measured, not
+  confirmed by ear, so way B stays the rule for separate requests.
 
 ## Real voices
 

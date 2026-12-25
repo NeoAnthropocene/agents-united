@@ -108,10 +108,10 @@ Word timestamps need the separate offline Qwen3 ForcedAligner, which this stack 
 
 ## Unverified
 
-- No audio.cpp entry of this stack has been run on the pinned v0.9.6. VoxCPM2 (bf16) ran on audio.cpp 0.9.4 on one 16 GB NVIDIA card (2026-12-25). Every route is "unverified on <machine class>" until a pilot runs it (O9).
+- VoxCPM2 (bf16 and q8_0) is the only audio.cpp entry of this stack that has been run on the pinned v0.9.6: on one 16 GB NVIDIA card under Windows, 2026-12-25. Every other route is "unverified on <machine class>" until a pilot runs it (O9).
 - Speed on CPU, CUDA and Vulkan is not measured for Stable Audio, ACE-Step, Kokoro, Phonon-2, Parakeet-TDT 0.6B v3, Qwen3-ASR 0.6B and Qwen3-ASR 1.7B. Voice Isolator: audio.cpp claims a real-time factor of 0.60 to 0.83 on offline clips on one 16-thread Ryzen 9 9950X3D (docs/models/voice_isolator.md, not run by us).
-- Whether the Windows CUDA archive needs the separate `cudart` archive. The README says yes; the Windows build guide says the package carries the DLLs.
-- Whether the prebuilt archives contain `audiocpp_model_manager`.
-- Whether hand-placed files (from `hf download`) load as well as manager-installed ones.
+- Whether the Windows CUDA archive works without the separate `cudart` archive. The cuda13.3 archive does not hold the CUDA DLLs; the run of 2026-12-25 had both archives unpacked into one folder.
+- Whether the prebuilt archives contain `audiocpp_model_manager`. The Windows cuda13.3 archive does not.
+- Whether hand-placed files (from `hf download`) load as well as manager-installed ones. VoxCPM2 did.
 - Whether the licence summary in `docs/model_licenses.md` for Stable Audio 3 matches the licence text (gated).
 - Memory use per model. The fit rules are a heuristic.

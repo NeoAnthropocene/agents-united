@@ -518,9 +518,10 @@ test('speech: Kokoro keeps its languages, VoxCPM2 speaks German, Turkish and the
 test('VoxCPM2: the entry and its card say what was heard, that the speaker changes between requests, and the consent rule', () => {
   const entry = readJson(SOUND).entries.find(e => e.id === 'sound.a.voxcpm2');
   assert.equal(entry.languages.length, 30);
-  assert.deepEqual(entry.pilots, [], 'the test ran on another engine version than the pin');
+  assert.deepEqual(entry.pilots.map(p => p.machineClass), ['nvidia-16gb']);
+  assert.match(entry.pilots[0].evidence, /audio\.cpp 0\.9\.6.*bf16.*q8_0.*placed by hand/);
   assert.match(entry.languageNote, /German, English and Turkish/);
-  assert.match(entry.hardwareNote, /0\.9\.4/);
+  assert.match(entry.hardwareNote, /0\.9\.6/);
   const page = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/stacks/sound.md', import.meta.url), 'utf8');
   assert.ok(page.includes(entry.hardwareNote));
   const card = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/models/voxcpm2.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');

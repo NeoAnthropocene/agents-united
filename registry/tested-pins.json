@@ -3339,7 +3339,7 @@
         "method": "upstream-evidence",
         "evidence": [
           "Hub API tree read 2026-12-25: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/VoxCPM2-GGUF?recursive=1 -> VoxCPM2-GGUF/voxcpm2-bf16.gguf: 4772295296 bytes, lfs.oid dc48028ebf08b9fd2456cbf5fa1ab52568d16660e34d0fa418c35e251ca1ecab",
-          "local file with the same size and SHA-256, run in audio.cpp 0.9.4 on 2026-12-19 and 2026-12-25; not run in the pinned 0.9.6",
+          "local file with the same size and SHA-256, run in audio.cpp 0.9.4 and in the pinned 0.9.6 on 2026-12-25",
           "package voxcpm2_bf16 of entry sound.a.voxcpm2"
         ]
       },
@@ -3379,6 +3379,7 @@
         "method": "upstream-evidence",
         "evidence": [
           "Hub API tree read 2026-12-25: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/VoxCPM2-GGUF?recursive=1 -> VoxCPM2-GGUF/voxcpm2-q8_0.gguf: 2955007488 bytes, lfs.oid 8df1faf274e1bdeedef1fd9ddd6aba6632536f66f2e080991d2352af35ceef72",
+          "downloaded at the pinned commit on 2026-12-25, size and SHA-256 equal, run in the pinned audio.cpp 0.9.6",
           "package voxcpm2_q8_0 of entry sound.a.voxcpm2"
         ]
       },
