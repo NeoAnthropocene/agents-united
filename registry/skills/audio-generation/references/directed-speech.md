@@ -36,7 +36,16 @@ Use plain words without hyphens in a direction, and describe how the line is spo
 
 1. Choose one designed take as the reference voice and use it for every line. Do not send its transcript: with a transcript the voice also copies the mood of the reference.
 2. Write the direction in round brackets before the line: `(soft, sleepy and close, almost a whisper, tender, slow, stress on No)No alarm this morning.`
-3. Use `num_inference_steps` 30 and `guidance_scale` 3.0: the noise measured lower than with the defaults 10 and 2.0, which made the takes that were heard. Make two or three takes per line.
-4. Listen for noise above 8 kHz in the vowels. The model hears the reference only up to 8 kHz and makes the rest itself, so a clean reference makes the noise weaker but does not remove it (measured on 2026-12-25, no listener). A dynamic cut from about 7.5 kHz that leaves s and sh alone hides it; say so when you use one.
+3. Clean the reference first. The model reads it at 16 kHz and copies its noise. An audio.cpp without `libsoxr` also converts it badly and says so in its log (`falling back to linear resampling`). Convert it yourself and cut the top:
+
+   ```bash
+   ffmpeg -i reference.wav -af "firequalizer=gain='if(gt(f,7000),-90,0)':delay=0.05" -ar 16000 -ac 1 reference-16k.wav
+   ```
+
+   In one test this lowered the noise peak just below 8 kHz by about 26 dB. A cut at 6000 lowered it by about 30 dB, with quieter s sounds.
+4. Use the default `num_inference_steps` 10 and `guidance_scale` 1.5 to 2.0. Higher guidance makes the same peak stronger. Make three takes or more per line and compare them.
+5. Listen for a hiss on the vowels at 7 to 10 kHz, and for dull s sounds. Repair hiss here, with a cleaner reference or another take, and not with a cleaning tool afterwards: see [cleaning a voice](voice-cleanup.md).
+
+The numbers in steps 3 and 4 were measured on 2026-12-25, with one voice sample for step 3; no listener has judged that setting yet.
 
 Never use audio from ElevenLabs or another service as the reference for a local model, and never the voice of a real person without their written consent.

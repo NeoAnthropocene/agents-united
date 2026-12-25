@@ -78,4 +78,23 @@ describe('option B of creative-tech-triage', () => {
     expect(guide).toMatch(/one listener, one 18-second ad, in English/i);
     expect(guide).toMatch(/never.*(as|for) (the )?reference/i);
   });
+
+  it('cleans the voice sample before VoxCPM2 speaks and no longer advises high guidance', () => {
+    const guide = read('registry/skills/audio-generation/references/directed-speech.md');
+    expect(guide).toMatch(/`guidance_scale` 1\.5 to 2\.0/);
+    expect(guide).not.toMatch(/`guidance_scale` 3\.0/);
+    expect(guide).toContain('-ar 16000');
+    expect(guide).toContain('(voice-cleanup.md)');
+  });
+
+  it('offers CrispVoice next to Voice Isolator, for a clean source only', () => {
+    const cleanup = read('registry/skills/audio-generation/references/voice-cleanup.md');
+    expect(cleanup).toMatch(/Voice Isolator/);
+    expect(cleanup).toMatch(/never use CrispVoice to hide hiss that a speech model made/i);
+    expect(cleanup).toMatch(/room noise, echo, uneven level and mastering/);
+    expect(cleanup).toContain('0367de4e94bb590b46f27dee2824383c51a59b73');
+    expect(cleanup).toContain('75e11fa16445f560cb6b021521ddb89e89270d13b83089705d98776f58fd7915');
+    expect(read('registry/skills/audio-generation/SKILL.md')).toContain('(references/voice-cleanup.md)');
+    expect(read('registry/skills/creative-tech-triage/references/models/voice-isolator.md')).toContain('voice-cleanup.md');
+  });
 });
