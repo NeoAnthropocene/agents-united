@@ -1,12 +1,12 @@
 # From a reviewed draft to a prepared pull request
-Upstream intent only prepares the pinned `.github/PULL_REQUEST_TEMPLATE/artifact-contribution.md`, base `dev`, `sent: false`, following the checkout's `docs/artifact-contribution.md`; no commit, push, pull request or publication follows. A human takes the git steps in the checkout; the coordinator prepares the evidence and the filled template body only. A pull request by the factory is a separate route, only when the maintainer asks for it: [pull request](pull-request.md). Each step ends with a mark: a script mark names the existing script or command that checks it, `[prose]` is an instruction, not a barrier. Commands are written for a POSIX shell (Git Bash on Windows).
+Upstream intent only prepares the pinned `.github/PULL_REQUEST_TEMPLATE/artifact-contribution.md`, base `dev`, `sent: false`, following the checkout's `docs/artifact-contribution.md`; no commit, push, pull request or publication follows. A human takes the git steps in the checkout; the coordinator prepares the evidence and the filled template body only. Only when the maintainer asks for one does the factory follow [pull request](pull-request.md). Each step ends with a mark: a script mark names the existing script or command that checks it, `[prose]` is an instruction, not a barrier. Commands are written for a POSIX shell (Git Bash on Windows).
 
 ## When it applies
 Only for upstream intent. A local draft stops at the candidate and needs none of this. Without the checkout's guide and template, report the missing prerequisite; invent no equivalent.
 
 ## Common steps
 1. The draft, evidence and producer roots stay outside the checkout and every managed Host folder until a human moves the reviewed files; only a rule or workflow draft is written into the checkout. `[script: check-skill-return.mjs, check-contract-return.mjs, check-bundle-return.mjs, check-job.mjs; the move is prose]`
-2. Search prior art: `registry/` artifacts and cores, `registry/hosts/` profiles, `host-library/` guides and observations, `tests/`, `docs/adr/`, and open and closed pull requests with `gh api --method GET repos/NeoAnthropocene/agents-united/pulls -f state=all --paginate`. Record the reuse or the reason for a new artifact. `[prose]`
+2. Search prior art: `registry/` artifacts and cores, `registry/hosts/` profiles, `host-library/` guides and observations, `tests/`, `docs/adr/`, and open and closed pull requests with `gh api --paginate "repos/NeoAnthropocene/agents-united/pulls?state=all"`. Record the reuse or the reason for a new artifact. `[prose]`
 3. The human cuts a branch from a fresh `origin/dev`; the pull request base is `dev`, never `main`; Conventional Commits. `[prose]`
 4. Provenance and licence: carry the draft's recorded disposition. An original or inspired Skill omits `metadata.source`; an inspired one credits the reviewed inspiration truthfully and does not claim its text was copied. An adapted Skill pins `metadata.source` (https and a 40-character commit SHA), ships `LICENSE` and `NOTICE.md` where `docs/skill-intake.md` asks, and adds a `README.md` section 5 credit with the author or project, an upstream link and, if substantially changed, "adapted from X by Y". `[script: agents skill-check; legal truth and the credit are prose]`
 5. Design records: a significant decision gets a new ADR in `docs/adr/`, new terms go to `CONTEXT.md`; link both in the template. `[prose]`
@@ -66,10 +66,10 @@ Read each command's own exit code, never the exit code of a pipe.
 2. `npm run hostlib:verify` exits 0. `[script: npm run hostlib:verify]`
 3. `npm run typecheck && npm test` exits 0; `npm test` builds first. `[script: npm run typecheck, npm test]`
 4. When a bundle, shared resolution or ownership changed: `AGENTS_CI_FULL=1 npx vitest run tests/e2e-domain-conformance.test.ts` exits 0 (about 3.5 minutes). `[script: npx vitest run]`
-5. Immediately before every push run `gh api --method GET repos/NeoAnthropocene/agents-united/pulls -f state=all -f head=<owner>:<branch>`; never push to a branch whose pull request has merged. The human opens one scoped pull request to `dev` with the template, inspects CI, and never force-pushes. Merge is the maintainer's decision. `[prose]`
+5. Immediately before every push run `gh api "repos/NeoAnthropocene/agents-united/pulls?state=all&head=<owner>:<branch>"`; never push to a branch whose pull request has merged. The human opens one scoped pull request to `dev` with the template, inspects CI, and never force-pushes. Merge is the maintainer's decision. `[prose]`
 
 ## What this runbook refuses
-- No merge, force-push or rebase by the factory, and no commit, push or pull request outside the [pull request](pull-request.md) route.
+- No merge, force-push or rebase by the factory; no commit, push or pull request outside the [pull request](pull-request.md) route.
 - No install into a managed Host folder (for example `.claude`, `.agents`, `.cline`, `.cursor`, `.codex`, `.opencode`, `.gemini`); no rerun of `draft.mjs` or `draft-pair.mjs`.
 - No paid Host, model or provider session and no `host-agent-router` run without the maintainer's explicit authorization, scope and ledger.
 - No cleared hold, no invented source, no check reported that did not run: mark it N/A with the reason.

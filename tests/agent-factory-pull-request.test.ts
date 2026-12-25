@@ -122,6 +122,7 @@ describe('the texts of the route', () => {
     const lead = read('registry/hosts/claude/agents/orchestrator-agent-factory.md');
     const section = lead.slice(lead.indexOf('## One pull request'), lead.indexOf('## Following tested pins'));
     for (const needle of ['Only when the maintainer asks', 'references/pull-request.md', 'every pull request needs its own', 'opens a draft to `dev`', 'never to `main`', 'never merge, force-push or rebase', 'A refusal is a stop']) expect(section, needle).toContain(needle);
+    expect(lead, 'the list of allowed routes').toContain('only when the maintainer asks, the one pull request route below');
     const route = read(ROUTE);
     for (const needle of ['ask for a yes to this one pull request', 'No answer means no', 'the script cannot see a yes', 'never `git add -A`', 'never go around it', 'Do not run `open` twice', 'Never read, print or pass a token']) expect(route, needle).toContain(needle);
     expect(route.indexOf('7. Ask:')).toBeLessThan(route.indexOf('8. Open, only after that yes'));

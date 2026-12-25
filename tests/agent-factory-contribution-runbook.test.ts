@@ -287,7 +287,7 @@ describe('the runbook states the route plainly', () => {
       'check-contract-return.mjs', 'contract-check', 'registry/core/',
       'check-job.mjs', 'check-handback.mjs', 'factory-check', 'UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts', 'registry/hosts/claude/agents/',
       'npm run hostlib:verify', 'npm run typecheck && npm test', 'AGENTS_CI_FULL=1 npx vitest run tests/e2e-domain-conformance.test.ts',
-      'gh api --method GET repos/NeoAnthropocene/agents-united/pulls -f state=all', 'git diff --cached', "command's own exit code",
+      'repos/NeoAnthropocene/agents-united/pulls?state=all', 'git diff --cached', "command's own exit code",
     ]) expect(text, needle).toContain(needle);
   });
 
@@ -313,7 +313,7 @@ describe('the runbook states the route plainly', () => {
 
   // Each refusal is pinned on its own, inside its own section only, so dropping or softening one fails exactly one test.
   it.each([
-    'No merge, force-push or rebase by the factory, and no commit, push or pull request outside the [pull request](pull-request.md) route.',
+    'No merge, force-push or rebase by the factory; no commit, push or pull request outside the [pull request](pull-request.md) route.',
     'No install into a managed Host folder (for example',
     'no rerun of `draft.mjs` or `draft-pair.mjs`',
     'No paid Host, model or provider session',
