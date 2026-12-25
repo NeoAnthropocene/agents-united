@@ -231,3 +231,20 @@ describe('one page of film lessons for every route', () => {
     expect(card).toContain('text-hidden');
   });
 });
+
+describe('film lessons from the lamp film', () => {
+  it('keeps a drawn body whole and the captions with the voice', () => {
+    const lessons = read(LESSONS);
+    const bullet = (title: string): string => lessons.split('\n').filter(line => line.startsWith(`- **${title}`)).join('\n');
+    const body = bullet('Build one shared body');
+    for (const part of ['fixed length', 'every frame']) expect(body, part).toContain(part);
+    const order = bullet('Move the weight in a real order');
+    for (const part of ['elbow', 'pause', 'stays in its place', 'in front of the upper arm', 'full speed']) {
+      expect(order, part).toContain(part);
+    }
+    const captions = bullet('A caption ends');
+    expect(captions).toMatch(/voice really ends/);
+    expect(captions).toMatch(/background changes/);
+    expect(lessons).toMatch(/one viewer, one 18-second film, 2026-12-25/);
+  });
+});
