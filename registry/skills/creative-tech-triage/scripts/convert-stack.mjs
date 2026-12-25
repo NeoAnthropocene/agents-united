@@ -575,6 +575,28 @@ export function requirementsText(requirements) {
 const sha256Text = text => crypto.createHash('sha256').update(text).digest('hex');
 const base = p => p.split('/').pop();
 
+/**
+ * The picture formats a run accepts, by content and not by file name. Pillow picks a reader from the first bytes of a file, so without this
+ * a JPEG 2000 or TIFF file named .png reaches readers with known memory faults. The runners give Pillow the same three formats.
+ */
+export function pictureFormat(head) {
+  const at = (start, bytes) => head.length >= start + bytes.length && bytes.every((byte, i) => head[start + i] === byte);
+  const text = value => [...Buffer.from(value, 'latin1')];
+  if (at(0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'PNG';
+  if (at(0, [0xff, 0xd8, 0xff])) return 'JPEG';
+  if (at(0, text('RIFF')) && at(8, text('WEBP'))) return 'WebP';
+  return null;
+}
+
+/** The first bytes of a file, without reading the rest. */
+const readHead = (file, count) => {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const head = Buffer.alloc(count);
+    return head.subarray(0, fs.readSync(fd, head, 0, count, 0));
+  } finally { fs.closeSync(fd); }
+};
+
 async function hashIfThere(deps, file) {
   let st;
   try { st = deps.lstat(file); } catch (error) { return error?.code === 'ENOENT' || error?.code === 'ENOTDIR' || !error?.code ? null : { unreadable: true }; }
@@ -764,7 +786,7 @@ async function runInner(argv, deps, state) {
     fetchBytes: makeFetchBytes((url, init) => globalThis.fetch(url, init)),
     fetchStream: makeFetchStream((url, init) => globalThis.fetch(url, init)),
     setTimer: (fn, ms) => setTimeout(fn, ms), clearTimer: handle => clearTimeout(handle),
-    openNew: makeOpenNew(fs),
+    openNew: makeOpenNew(fs), readHead,
     ...given,
   };
   const cwd = path.resolve(deps.cwd());
@@ -1387,7 +1409,7 @@ def load_module(name, file):
 cutout_untested = None
 
 def cutout():
-    image = Image.open(image_path)
+    image = Image.open(image_path, formats=["PNG", "JPEG", "WEBP"])
     rgba = image.convert("RGBA")
     if image.format == "PNG" and rgba.getchannel("A").getextrema()[0] < 255 and rgba.getchannel("A").getextrema()[1] > 0:
         return rgba
@@ -2346,6 +2368,9 @@ async function pythonMode(ctx) {
       check(gotInput && Number.isInteger(gotInput.bytes) && gotInput.bytes === inputBefore.size && HEX64.test(gotInput.sha256),
         'verification failed for ' + path.basename(input), 3);
       lockReadOnly(stagedInput);
+      // read from the staged copy, which is hashed again before and after the runner; nothing has opened the picture before this line
+      check(pictureFormat(deps.readHead(stagedInput, 12)) !== null,
+        'the --run input must be a PNG, JPEG or WebP picture (its content counts, not its name); save it as one of these and run again', 2);
       if (b) await match(path.join(wheels, saved.wheel.name), saved.wheel);
       const local = path.join(scratch, 'models'), staged = [];
       for (const o of originals) {
