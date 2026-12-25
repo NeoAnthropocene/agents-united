@@ -342,6 +342,57 @@ describe('follow-pins detect: why a row needs a closer look', () => {
   });
 });
 
+/** Stored answers of 2026-12-25: osv.dev knew nothing of urllib3 2.8.0 while the project's own page listed four advisories. */
+describe('follow-pins detect: osv.dev alone never makes a row clean', () => {
+  const ADVISORIES = [
+    ['GHSA-rhw4-jf8v-p749', 'high', 'Sensitive proxy headers disclosed through tunnels in low-level redirects', '>=1.26.0, <2.8.1'],
+    ['GHSA-8qhf-47q9-4g2j', 'high', 'Multi-member gzip streaming can repeat data and exhaust memory', '>=2.6.0,<2.8.1'],
+    ['GHSA-3964-798m-7ccq', 'high', 'Denial of service when reading chunked responses with negative chunk sizes', '>=1.10.3,<2.8.1'],
+    ['GHSA-c576-wqhc-7pm8', 'medium', 'Chunked Brotli streaming with brotlicffi can enter an infinite loop', '>=2.6.2,<2.8.1'],
+  ].map(([ghsa_id, severity, summary, vulnerable_version_range]) => ({
+    ghsa_id, severity, summary, html_url: `https://github.com/urllib3/urllib3/security/advisories/${ghsa_id}`,
+    vulnerabilities: [{ package: { ecosystem: 'pip', name: 'urllib3' }, vulnerable_version_range, patched_versions: '2.8.1' }],
+  }));
+  const file = (date: string) => [{ upload_time_iso_8601: `${date}T07:00:00Z`, yanked: false, url: 'https://files.pythonhosted.org/x', digests: { sha256: 'a' }, size: 1, packagetype: 'bdist_wheel' }];
+  const info = { version: '2.8.1', project_urls: { Code: 'https://github.com/urllib3/urllib3' } };
+  const urllib3 = (over: Record<string, unknown> = {}) => one(entry({ id: 'pypi-3d-convert-urllib3', kind: 'pypi', name: 'urllib3', source: 'https://pypi.org/project/urllib3/', pin: { version: '2.8.0', publishedAt: '2026-10-01' } }), {
+    'https://pypi.org/pypi/urllib3/json': { info, releases: { '2.8.0': file('2026-10-01'), '2.8.1': file('2026-12-14') } },
+    'https://pypi.org/pypi/urllib3/': { info, urls: file('2026-12-14') },
+    'https://api.osv.dev/': {},
+    'https://github.com/urllib3/urllib3/security/advisories': ADVISORIES.map(item => item.ghsa_id).join(' '),
+    'https://api.github.com/repos/urllib3/urllib3/security-advisories': ADVISORIES,
+    'https://api.github.com/repos/urllib3/urllib3/releases': [],
+    ...over,
+  });
+
+  it('finds the four advisories of urllib3 2.8.0 on the page of the project and names that page as the source', async () => {
+    const record = await urllib3();
+    expect(record).toMatchObject({ ok: true, need: 'security' });
+    expect(record.advisories['2.8.0'].map((item: any) => item.id)).toEqual(ADVISORIES.map(item => item.ghsa_id));
+    const evidence = record.evidence.join('\n');
+    expect(evidence).toMatch(/osv\.dev lists no advisory for 2\.8\.0/);
+    expect(evidence).toMatch(/the project's own page lists GHSA-rhw4-jf8v-p749, .*GHSA-c576-wqhc-7pm8 for 2\.8\.0/);
+    expect(evidence).not.toMatch(/osv\.dev and the project's page/);
+  });
+
+  it('is not clean when the page of the project was not read, not understood, or does not exist', async () => {
+    const page = 'https://github.com/urllib3/urllib3/security/advisories';
+    for (const answer of [new Error('404 from github.com'), '<html>something else</html>']) {
+      const record = await urllib3({ [page]: answer });
+      expect(record.need, String(answer)).toBe('advisories unread');
+      expect(record.alerts.join(), String(answer)).toMatch(/^advisories: osv\.dev lists none, but/);
+    }
+    const none = npmDocument({ '1.0.0': ['2026-10-01'] }, '1.0.0') as any;
+    delete none.repository;
+    expect((await one(entry(), { 'https://registry.npmjs.org/demo': none, ...NO_ADVISORY })).need).toBe('advisories unread');
+  });
+
+  it('names a pin with a known advisory right after the count', async () => {
+    const lines = summarize({ today: TODAY, records: [await one(entry(), {}), await urllib3()] }).split('\n');
+    expect(lines[1]).toMatch(/^KNOWN ADVISORY  pypi-3d-convert-urllib3 is on 2\.8\.0: .*GHSA-rhw4-jf8v-p749/);
+  });
+});
+
 describe('follow-pins record: review dates and prepared moves', () => {
   const row = (over: object = {}) => entry({ checked: { on: '2026-11-29', by: 'Team A', method: 'upstream-evidence', evidence: ['pilot run'] }, ...over });
   const read = (over: object = {}) => ({ id: 'demo', kind: 'npm', ok: true, newer: false, need: null, pinned: '1.0.0', latest: '1.0.0', evidence: [`${TODAY}: npm registry read`], facts: { unread: [] }, ...over });
@@ -459,6 +510,17 @@ describe('follow-pins conditions for a new review date', () => {
     expect(again.list.entries[0].putOff).toEqual({ since: '2026-12-11', times: 3, reason: 'still' });
     expect(again.report.putOff).toEqual(['demo: held since 2026-12-11, put off 3 times: still']);
     expect(held({ putOff: { since: '2026-12-11', times: 2, reason: 'old' } }, { decision: 'keep', reason: 'fine' }).list.entries[0].putOff).toBeUndefined();
+  });
+  it('reports first which pin stays on a version with a known advisory, and until when', () => {
+    const alerts = ['advisory for the pinned version: GHSA-x (high) bad', 'security: the notes of 1.1.0 name CVE-2026-1234', 'security: the notes of 1.1.0 say "more security"'];
+    const run = (decisions: any[], over: object = {}) => applyReview({
+      list: { entries: [entry({ checked: { evidence: ['x'] } })] },
+      detected: { today: TODAY, records: [{ id: 'demo', kind: 'npm', ok: true, newer: true, need: 'security', pinned: '1.0.0', latest: '1.1.0', evidence: [], alerts, facts: { unread: [] }, ...over }] },
+      decisions: { decisions },
+    }).report.known;
+    expect(run([{ id: 'demo', decision: 'hold for review', reason: 'too young', waitUntil: '2026-12-28' }])).toEqual(['demo stays on 1.0.0 until the next look on 2026-12-28: GHSA-x, CVE-2026-1234']);
+    expect(run([])).toEqual(['demo stays on 1.0.0 with no date, because a decision is missing: GHSA-x, CVE-2026-1234']);
+    expect(run([{ id: 'demo', decision: 'keep', reason: 'fine' }], { alerts: alerts.slice(2) })).toEqual([]);
   });
   it('the same day counts once', () => {
     const row = { putOff: { since: '2026-12-11', times: 2, reason: 'old' }, checked: { evidence: [`Review ${TODAY}: read.`] } };

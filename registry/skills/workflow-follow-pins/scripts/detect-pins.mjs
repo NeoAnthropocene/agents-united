@@ -252,24 +252,28 @@ const advisoryUrl = id => `https://osv.dev/vulnerability/${id}`;
 
 async function readAdvisories(record, ecosystem, versions, repository, web, facts) {
   const out = {};
+  // osv.dev can lag behind the project by days, so without the page of the project a row is never clean.
+  const unproved = why => {
+    facts.unread.push(why);
+    record.alerts.push(`advisories: osv.dev lists ${out[versions[0]].length || 'none'}, but ${why}`);
+    return out;
+  };
   for (const version of versions) {
     const answer = checked(await web.json('https://api.osv.dev/v1/query', { package: { name: record.name, ecosystem }, version }), 'osv.dev');
     out[version] = (answer.vulns ?? []).map(item => ({ id: item.id, summary: clean(item.summary || item.details, 160), severity: clean(item.database_specific?.severity, 20), url: advisoryUrl(item.id) }));
   }
   if (!repository) {
-    facts.unread.push('no GitHub repository named by the package, so the advisory page of the project was not read');
-    return out;
+    return unproved('no GitHub repository named by the package, so the advisory page of the project was not read');
   }
   // npm audit and OSV can miss an advisory that only the project itself published, so its own page is read too.
   const page = await web.text(`https://github.com/${repository}/security/advisories`).catch(error => {
     if (!/^404 /.test(error.message)) throw new Error(`advisory page of ${repository} not read (${error.message})`);
-    facts.unread.push(`advisory page of ${repository} not read (${error.message})`);
-    return null;
+    return error;
   });
-  if (page === null) return out;
+  if (page instanceof Error) return unproved(`advisory page of ${repository} not read (${page.message})`);
   if (!/GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}/.test(page)) {
-    if (/security\/advisories|Security Advisories|security advisories/i.test(page)) facts.read.push(`https://github.com/${repository}/security/advisories lists none`);
-    else facts.unread.push(`advisory page of ${repository} not understood`);
+    if (!/security\/advisories|Security Advisories|security advisories/i.test(page)) return unproved(`advisory page of ${repository} not understood`);
+    facts.read.push(`https://github.com/${repository}/security/advisories lists none`);
     return out;
   }
   try {
@@ -281,7 +285,7 @@ async function readAdvisories(record, ecosystem, versions, repository, web, fact
       for (const version of versions) {
         for (const row of rows) {
           const hit = inRange(version, row.vulnerable_version_range, row.patched_versions);
-          if (hit === null) facts.unread.push(`${item.ghsa_id}: range ${clean(row.vulnerable_version_range, 60) || 'missing'} not understood`);
+          if (hit === null && version === versions[0]) unproved(`${item.ghsa_id}: range ${clean(row.vulnerable_version_range, 60) || 'missing'} not understood`);
           if (hit && !out[version].some(known => known.id === item.ghsa_id)) {
             out[version].push({ id: item.ghsa_id, summary: clean(item.summary, 160), severity: clean(item.severity, 20), url: clean(item.html_url, 200) });
           }
@@ -456,7 +460,7 @@ const READERS = {
       Object.assign(record.facts, npmFacts(document, record.pinned, target));
       record.files = [record.pinned, target].map(version => document.versions[version]?.dist).map(dist => ({ url: dist?.tarball, integrity: dist?.integrity }));
     }
-    record.advisories = await readAdvisories(entry, 'npm', record.newer ? [record.pinned, target] : [record.pinned], record.repository, web, record.facts);
+    record.advisories = await readAdvisories(record, 'npm', record.newer ? [record.pinned, target] : [record.pinned], record.repository, web, record.facts);
     await readBrought(entry, record, web);
     await readNotes(record, entry.name, web);
     return `npm registry read: latest ${newest}, published ${day(document.time?.[newest])}`;
@@ -483,7 +487,7 @@ const READERS = {
       ownerAlerts(record, { repository: home(before) }, { repository: home(after) });
       record.files = [before, after].map(item => (item.urls ?? []).map(file => ({ url: file.url, sha256: file.digests?.sha256, bytes: file.size, type: file.packagetype })));
     }
-    record.advisories = await readAdvisories(entry, 'PyPI', record.newer ? [record.pinned, target] : [record.pinned], record.repository, web, record.facts);
+    record.advisories = await readAdvisories(record, 'PyPI', record.newer ? [record.pinned, target] : [record.pinned], record.repository, web, record.facts);
     record.facts.unread.push('the advisories of the packages that it brings');
     await readNotes(record, entry.name, web);
     return `PyPI read: latest ${newest}, published ${day(published(newest))}`;
@@ -592,10 +596,17 @@ export function selectEntries(list, { ids, all, today, ahead = 0 }) {
 }
 
 /** Why a row needs more than a new review date; null when it does not. */
+/** The ids of the known advisories that a pinned version has itself, brings along, or that a later release says it fixed. */
+export function knownAdvisories(alerts) {
+  const own = (alerts ?? []).filter(text => /^(?:advisory for the pinned version|security): /.test(text));
+  return [...new Set(own.flatMap(text => text.match(/\b(?:CVE|GHSA|PYSEC|MAL|SNYK)-[\w-]+/g) ?? []))];
+}
+
 export function needOf({ kind, newer, alerts, advisories, pinned, policy }) {
   if (advisories?.[pinned]?.length || alerts.some(text => text.startsWith('security: '))) return 'security';
   if (alerts.some(text => text.startsWith('owner: '))) return 'owner';
-  if (alerts.length > 0) return 'withdrawn';
+  if (alerts.some(text => !text.startsWith('advisories: '))) return 'withdrawn';
+  if (alerts.length > 0) return 'advisories unread';
   if (!newer) return null;
   if (policy.track === 'latest') return 'follows latest';
   return kind === 'npm' || kind === 'pypi' ? 'routine' : 'case for a person';
@@ -634,7 +645,11 @@ export async function detect(entries, { today, web = createReader(), remote = ls
         for (const item of own ?? []) record.alerts.push(`advisory for the pinned version: ${item.id}${item.severity ? ` (${item.severity})` : ''} ${item.summary}`);
         record.read = { url: record.address ?? entry.source, version: record.newest ?? record.headRevision ?? record.latest, at: clock() };
         record.evidence.push(`${today}: ${line} (${record.read.url}, ${record.read.at})`);
-        if (own) record.evidence.push(`${today}: osv.dev ${own.length === 0 ? `lists no advisory for ${record.pinned}` : `and the project's page: ${own.map(item => item.id).join(', ')} for ${record.pinned}`}`);
+        if (own) {
+          const [osv, page] = [true, false].map(want => own.filter(item => item.url.startsWith('https://osv.dev/') === want).map(item => item.id).join(', '));
+          record.evidence.push(`${today}: osv.dev lists ${osv || 'no advisory'} for ${record.pinned}`);
+          if (page) record.evidence.push(`${today}: the project's own page lists ${page} for ${record.pinned}, which osv.dev does not`);
+        }
         record.evidence.push(...lists.read.map(text => `${today}: ${text}`));
         record.ok = entry.kind !== 'remote-service';
       } catch (error) {
@@ -652,6 +667,10 @@ export function summarize(result) {
   const { records } = result;
   const newer = records.filter(record => record.ok && record.newer);
   const lines = [`Checked ${records.length} rows on ${result.today}: ${records.filter(record => record.ok && !record.newer).length} with nothing newer, ${newer.length} with something newer, ${records.filter(record => !record.ok).length} not read.`];
+  for (const record of records.filter(item => item.ok)) {
+    const ids = knownAdvisories(record.alerts);
+    if (ids.length > 0) lines.push(`KNOWN ADVISORY  ${record.id} is on ${record.pinned}: ${ids.join(', ')}`);
+  }
   for (const record of newer) {
     const short = value => (SHA.test(value ?? '') ? value.slice(0, 10) : value);
     lines.push(`newer  ${record.id} [${record.need}]: ${short(record.pinned)} -> ${short(record.latest)} (${day(record.latestPublishedAt) ?? 'no date'})${record.newest && record.newest !== record.latest ? `, newest ${record.newest} (${day(record.newestPublishedAt)})` : ''}${record.facts.findings.length ? ` FINDINGS: ${record.facts.findings.join('; ')}` : ''}`);

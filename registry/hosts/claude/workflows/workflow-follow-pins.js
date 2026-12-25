@@ -32,7 +32,7 @@ const PARALLEL = 4
 const KNOWN_KINDS = ['npm', 'pypi', 'github-release', 'git-commit', 'hf-file', 'remote-service']
 // Never prepared here: a person gets a case to read.
 const CASE_KINDS = ['git-commit', 'hf-file']
-const FLAG_NEEDS = ['security', 'withdrawn', 'owner']
+const FLAG_NEEDS = ['security', 'withdrawn', 'owner', 'advisories unread']
 const SCRIPTS = 'registry/skills/workflow-follow-pins/scripts'
 const COUNTS = ['checked', 'unchanged', 'routine', 'notRead']
 const PIN_FIELDS = ['version', 'tag', 'commit', 'revision']
@@ -627,7 +627,15 @@ else verdict = 'Nothing to bump'
 
 const unverified = [...notes]
 const day = today === null ? 'unknown date' : today
-const lines = [`# Follow-pins report ${day}`, '', `Verdict: ${verdict}. Checked ${decisions.length} entr${decisions.length === 1 ? 'y' : 'ies'}${dryRun ? ' (dry run: nothing prepared)' : ''}.`, '']
+const knownLines = []
+for (const record of records) {
+  const item = decisions.find(decision => decision.id === record.id)
+  const own = strings(record.alerts, 30).filter(text => /^(?:advisory for the pinned version|security): /.test(text))
+  const known = [...new Set(own.flatMap(text => text.match(/\b(?:CVE|GHSA|PYSEC|MAL|SNYK)-[\w-]+/g) || []))]
+  if (!item || item.decision === 'bump' || known.length === 0) continue
+  knownLines.push(`- ${item.id} stays on ${cell(item.from)} ${item.nextReview ? `until the next look on ${item.nextReview}` : 'with no date, because a decision is missing'}: ${known.join(', ')}`)
+}
+const lines = [`# Follow-pins report ${day}`, '', ...(knownLines.length > 0 ? ['## Pins that stay on a version with a known advisory', '', ...knownLines, ''] : []), `Verdict: ${verdict}. Checked ${decisions.length} entr${decisions.length === 1 ? 'y' : 'ies'}${dryRun ? ' (dry run: nothing prepared)' : ''}.`, '']
 if (counts) lines.push(`Rows checked: ${counts.checked}, unchanged: ${counts.unchanged}, routine: ${counts.routine}, not read: ${counts.notRead}.`, '')
 const putOffLines = []
 for (const item of holds) {

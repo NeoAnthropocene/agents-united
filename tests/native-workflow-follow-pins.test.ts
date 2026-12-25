@@ -806,6 +806,21 @@ describe('workflow-follow-pins: detect and compare in code', () => {
     expect(item.reason).toContain('2026-11-19');
   });
 
+  it('the first lines of the report name every pin that stays on a version with a known advisory, and until when', async () => {
+    const bad = pkg(1, { need: 'security', alerts: ['advisory for the pinned version: GHSA-aaaa-bbbb-cccc (high) x', 'security: it brings zod 4.5.4 with CVE-2026-1234 (high) y'] });
+    const { result } = await run({ today: '2026-11-18', dryRun: true }, answering(allOf([bad, pkg(2, { latest: '0.18.0', newer: false })])));
+    const lines = result.report.split('\n').filter(Boolean);
+    expect(lines[1]).toBe('## Pins that stay on a version with a known advisory');
+    expect(lines[2]).toMatch(/^- pkg-1 stays on 0\.18\.0 until the next look on 2026-11-19: GHSA-aaaa-bbbb-cccc, CVE-2026-1234$/);
+    expect(result.report.split('Verdict:')[0]).not.toContain('pkg-2');
+    expect((await run(dry, answering(happy()))).result.report).not.toContain('## Pins that stay');
+  });
+
+  it('a row whose advisory page was not read is held for a person', async () => {
+    const { result } = await run(dry, answering(allOf([pkg(1, { latest: '0.18.0', newer: false, need: 'advisories unread', alerts: ['advisories: osv.dev lists none, but the page was not read'] })])));
+    expect(byId(result, 'pkg-1')).toMatchObject({ decision: 'hold for review' });
+  });
+
   it('rows put off before and held again come first in the report', async () => {
     const putOff = { since: '2026-11-01', times: 2, reason: 'hold: security findings: bad' };
     const again = pkg(1, { latest: '0.18.0', newer: false, need: 'owner', alerts: ['owner: moved'], putOff });

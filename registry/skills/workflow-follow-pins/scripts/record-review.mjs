@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { knownAdvisories } from './detect-pins.mjs';
 
 const LIST = 'registry/tested-pins.json';
 const DAYS = { weekly: 7, monthly: 30 };
@@ -49,7 +50,7 @@ export function applyReview({ list, detected, decisions = {}, files = {} }) {
   const next = structuredClone(list);
   const texts = { ...files };
   const { today } = detected;
-  const report = { putOff: [], reviewed: [], moved: [], open: [], notRead: [] };
+  const report = { known: [], putOff: [], reviewed: [], moved: [], open: [], notRead: [] };
   for (const record of detected.records) {
     const entry = next.entries.find(item => item.id === record.id);
     if (!entry) throw new Error(`${record.id}: no such row`);
@@ -88,6 +89,12 @@ export function applyReview({ list, detected, decisions = {}, files = {} }) {
     entry.nextReview = decision?.waitUntil > today && decision.waitUntil < usual ? decision.waitUntil : usual;
     report.reviewed.push(record.id);
   }
+  for (const record of detected.records) {
+    const ids = knownAdvisories(record.alerts);
+    if (!record.ok || ids.length === 0 || report.moved.some(text => text.startsWith(`${record.id}: `))) continue;
+    const until = report.reviewed.includes(record.id) ? `until the next look on ${next.entries.find(item => item.id === record.id).nextReview}` : 'with no date, because a decision is missing';
+    report.known.push(`${record.id} stays on ${record.pinned} ${until}: ${ids.join(', ')}`);
+  }
   return { list: next, files: texts, report };
 }
 
@@ -114,6 +121,7 @@ function main() {
     fs.writeFileSync(path.join(root, LIST), text.includes('\r\n') ? body.replace(/\n/g, '\r\n') : body);
   }
   const { report } = result;
+  for (const item of report.known) console.log(`KNOWN ADVISORY  ${item}`);
   for (const item of report.putOff) console.log(`A PERSON DECIDES  ${item}`);
   console.log(`${report.reviewed.length} reviewed and kept, ${report.moved.length} moved, ${report.open.length} waiting for a decision, ${report.notRead.length} not read.`);
   for (const [label, items] of [['moved', report.moved], ['open', report.open], ['not read', report.notRead]]) for (const item of items) console.log(`${label}  ${item}`);
