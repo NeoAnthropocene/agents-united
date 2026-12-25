@@ -6,7 +6,8 @@ Send every hand-over through the lead, or straight to the peer that your brief n
 | --- | --- | --- |
 | Motion, native film (`native-motion-production`) | The shader as `media/assets/shader.json`, `scripts/shader-host.js` as `media/assets/shader-host.js`, and `examples/shader-film.html` as the starting page | Draw it for each frame from `window.motion.seek`, under their timeline |
 | Motion, Remotion (`remotion-production`) | The shader text and `shader-host.js` | Draw it in a canvas from the frame number. Not tried here |
-| Motion, HyperFrames | An approved PNG or a rendered clip | Place it as an asset. Not tried here |
+| Motion, HyperFrames | The shader text and `shader-host.js`, or an approved PNG or a rendered clip | Draw the shader in a canvas from the time of the `hf-seek` event (tried with two studies), or place the picture as an asset (not tried here) |
+| Motion, fframes series | An approved PNG, or the frames of a loop | Place it as a picture or a loop. Most studies do not run there as shaders |
 | Frontend architect | The shader after a render with `--graphics default`, `shader-host.js`, the PNG as a static fallback | Pause it off screen, honour reduced motion, use the PNG without WebGL2, set a size limit |
 | 3D designer | The shader and the PNG | Use the PNG as a texture, or port the colour function into a material. A whole-picture shader is not a material by itself |
 

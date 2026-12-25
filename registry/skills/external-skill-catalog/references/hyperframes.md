@@ -29,6 +29,8 @@ Keep the user's choice. For longer or complex films, explain why and ask once be
 | HyperFrames | Recommend for longer or complex motion when the licence preference is unknown or the team wants Apache-2.0 without Remotion's company licence review. Free for every company. Use for cuts, synced captions or voice, many moving parts, formats or versions, titles, data scenes, product films and slideshows. |
 | Remotion (`remotion-production`) | Recommend if the project uses Remotion, the user holds its licence or the user is clearly eligible and prefers React. Check the licence before setup. Individuals, non-profits and companies with up to three employees can use it free. Larger companies need a paid licence. |
 
+About ten or more versions of one film: the user may choose fframes for that case only, after its own question ([fframes.md](fframes.md)).
+
 None of these routes makes photoreal or live-action shots: those need option A on a capable machine, or option B.
 
 To move a Remotion project over, use `hyperframes/remotion-to-hyperframes`. Seven of the ten motion sources of the research render through HyperFrames, so one pinned runtime serves them.

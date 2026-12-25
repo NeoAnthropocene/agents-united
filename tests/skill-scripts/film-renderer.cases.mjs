@@ -130,8 +130,8 @@ test('the film Skills name all three renderers and keep their defaults', () => {
 
 test('the project contract, shot guide and choice cards cover all three routes', () => {
   const contract = read('skills/workflow-agency-motion-production/references/project-contract.md');
-  assert.equal(contract.match(/native\|hyperframes\|remotion/g)?.length, 2);
-  assert.match(read('skills/video-generation/references/shot-production.md'), /native\|hyperframes\|remotion/);
+  assert.equal(contract.match(/native\|hyperframes\|remotion\|fframes/g)?.length, 2);
+  assert.match(read('skills/video-generation/references/shot-production.md'), /native\|hyperframes\|remotion\|fframes/);
   for (const file of ['motion-design-direction/references/direction.md', 'external-skill-catalog/references/hyperframes.md',
     'workflow-agency-motion-production/references/production-gates.md']) {
     const text = read('skills/' + file);
@@ -140,9 +140,9 @@ test('the project contract, shot guide and choice cards cover all three routes',
   assert.match(read('skills/remotion-production/references/preflight.md'), /5-0-changes.*2026-12-17.*contractors, freelancers and founders.*four or more.*Company License.*4\.0/i);
 });
 
-test('media requests and project preferences agree on the three film renderers', () => {
+test('media requests and project preferences agree on the four film renderers', () => {
   const request = JSON.parse(read('skills/workflow-agency-motion-production/assets/media-request.example.json'));
-  for (const renderer of ['native', 'hyperframes', 'remotion']) {
+  for (const renderer of ['native', 'hyperframes', 'remotion', 'fframes']) {
     request.proposedRoute.renderer = renderer;
     assert.deepEqual(validateMediaRequest(request), []);
     assert.deepEqual(validatePreferences({ ...preferences, renderer }), []);
@@ -154,4 +154,18 @@ test('media requests and project preferences agree on the three film renderers',
   assert.equal(validateMediaRequest(request)[0].code, 'request.route');
   request.format = 'wav';
   assert.deepEqual(validateMediaRequest(request), []);
+});
+
+test('an fframes choice is kept by the project file and refused by the other renderers\u2019 helpers', async t => {
+  const chosen = defaultPreferences('fframes', 'local', false, 0);
+  assert.deepEqual(validatePreferences(chosen), []);
+  assert.throws(() => remotion.preflight(chosen, {}), /fframes project not checked by the Remotion helper/);
+  assert.match(selectTechnique('character-reaction', 'fframes').mapping, /fframes.*not checked/i);
+  const project = await emptyProject(t);
+  await mkdir(join(project, 'media'), { recursive: true });
+  await writeFile(join(project, 'media/project.json'), JSON.stringify(chosen));
+  const report = await diagnose({ project, checkRelease: true }, {
+    resolveFfmpeg: () => assert.fail('probed'), probe: () => assert.fail('probed'), fetchLatestVersions: () => assert.fail('probed'),
+  });
+  assert.match(report.checks.renderer.message, /fframes.*not checked.*Remotion/i);
 });

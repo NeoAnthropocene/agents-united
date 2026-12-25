@@ -163,6 +163,15 @@
       "licenceClass": "permissive",
       "cadence": "monthly"
     },
+    "fframes": {
+      "repo": "dmtrKovalenko/fframes",
+      "commit": "7182563714adf1390bb7a23a34c714c3c6509b94",
+      "readOn": "2026-12-24",
+      "licence": "MIT",
+      "licenceFile": "LICENSE.txt",
+      "licenceClass": "permissive",
+      "cadence": "monthly"
+    },
     "reelforge": {
       "repo": "gongnyang/reelforge",
       "commit": "740bf70dc1f068734e054e922c0a602e50f69ebd",

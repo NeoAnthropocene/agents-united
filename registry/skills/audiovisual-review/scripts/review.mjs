@@ -275,7 +275,7 @@ export function validateCaptions(timeline, srt = '') {
   return errors;
 }
 
-const filmRenderers = ['native', 'hyperframes', 'remotion'];
+const filmRenderers = ['native', 'hyperframes', 'remotion', 'fframes'];
 
 export function validateMediaRequest(request) {
   const errors = [];
@@ -312,7 +312,7 @@ export function validatePreferences(preferences) {
   if (!object(preferences, ['schemaVersion', 'renderer', 'audioRoute', 'generatedFootage', 'providers', 'output', 'spend', 'triage'], 'preferences', errors)) return errors;
   if (preferences.triage !== undefined && !isObject(preferences.triage)) issue(errors, 'preferences.triage', 'preferences.triage', 'triage holds the answers of the creative-tech-triage Skill, as an object.');
   version(preferences, 'preferences.schemaVersion', errors);
-  if (!filmRenderers.includes(preferences.renderer)) issue(errors, 'preferences.renderer', 'preferences.renderer', 'Select native, hyperframes or remotion.');
+  if (!filmRenderers.includes(preferences.renderer)) issue(errors, 'preferences.renderer', 'preferences.renderer', 'Select native, hyperframes, remotion or fframes.');
   if (!['local', 'api', 'hybrid'].includes(preferences.audioRoute)) issue(errors, 'preferences.audioRoute', 'preferences.audioRoute', 'Select local, api or hybrid.');
   if (typeof preferences.generatedFootage !== 'boolean') issue(errors, 'preferences.footage', 'preferences.generatedFootage', 'Generated footage requires an explicit boolean choice.');
   const modalities = new Set();

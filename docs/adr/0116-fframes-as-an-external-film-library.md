@@ -1,44 +1,100 @@
-# ADR 0116: fframes as an external film library
+# ADR 0116: fframes for many versions of one film
 
-- **Status**: Proposed, 2026-12-23. Nothing is built or installed. Work package 2 of [Plan 059](../../plans/059-creative-follow-ups.md).
+- **Status**: Accepted, 2026-12-25. Proposed 2026-12-23. Work package 2 of [Plan 059](../../plans/059-creative-follow-ups.md).
 - **Asked for by**: the maintainer, 2026-12-23.
-- **Builds on**: [ADR 0098](0098-the-job-chooses-the-film-renderer.md) (the job chooses the renderer; HyperFrames is recommended first) and [ADR 0099](0099-hyperframes-follows-latest-after-a-security-check.md) (what a security check covers).
+- **Builds on**: [ADR 0098](0098-the-job-chooses-the-film-renderer.md) (the job chooses the renderer; HyperFrames is recommended first), [ADR 0099](0099-hyperframes-follows-latest-after-a-security-check.md) (what a security check covers) and [ADR 0122](0122-minimum-age-lifted-for-named-versions.md) (the maintainer can lift the minimum age).
 
 ## Context
 
-[fframes](https://github.com/dmtrKovalenko/fframes) renders video from Rust code. Each frame is an SVG picture, with shaders, 3D, captions and sound around it. The maintainer wants it in `creative-tech-triage`, and wants the motion designer to use it where it fits.
+[fframes](https://github.com/dmtrKovalenko/fframes) renders video from Rust code. Each frame is an SVG picture. The proposal of 2026-12-23 named four cases where it might beat HyperFrames: many versions of one film, long pieces built from data or sound, shaders and vector drawing, and projects that are already in Rust. It asked for a security check, a build on Windows and a measured comparison before any entry.
 
-Read on 2026-12-23 in the repository:
+## Decision
 
-| Fact | What it means for us |
-|---|---|
-| MIT licence, active, latest release v1.5.0 of 2026-12-16 | No licence question for the library itself |
-| It ships its own Skill, `skills/fframes-video` | We can fetch it on demand at a fixed commit, as we do for HyperFrames |
-| The maker says it is over 30 times faster than Remotion | The maker's own figure. We have not measured it, and it says nothing about HyperFrames |
-| It needs the Rust toolchain. On Windows also LLVM and a separate FFmpeg build. The first build can take about 20 minutes where no ready-made parts exist | A much heavier setup than HyperFrames |
-| The Windows FFmpeg build that its guide names is a GPL build | No effect on a finished film. It matters to someone who ships the program itself |
-| Films are Rust and SVG, not HTML and CSS | HyperFrames blocks, GSAP and our film drivers cannot be reused |
+1. **fframes is offered for one case only: many versions of one film**, about ten or more, drawn in shapes and words. HyperFrames stays first for everything else.
+2. **The other three cases are not measured, so no role proposes them.** If the user asks for fframes by name, it is their choice, and the role says what is untested.
+3. **It has its own question**, in `film-series.md` of `creative-tech-triage`. It is not on the A to D card, because that card appears for every film. The question names what is installed, about 300 MB to download, 3 GB on disk, a few minutes, and the reason. The No is HyperFrames.
+4. **We use our own steps**, not the maker's. `scripts/fframes.mjs` of `external-skill-catalog` sets everything up in one folder of the project. It changes neither PATH nor the registry. The maker's Skill is fetched at the pinned commit for how to write a film. Its two install sections are not followed: they run a script from a moving branch and install for the whole computer.
+5. **Everything is pinned.** v1.5.0 at commit `7182563714adf1390bb7a23a34c714c3c6509b94`, seven files with their SHA-256, and our own lock file.
+6. **The colour setting is BT.709**, for the conversion and the tag together.
 
-## Proposed decision
+## The minimum age
 
-1. **List it** in option C (external Skills) of the video stack, beside HyperFrames. Fetch its Skill from the repository at a fixed commit, never from the maker's website, which can change under us.
-2. **HyperFrames stays first.** The motion designer proposes fframes only when at least one of these is true:
-   - many versions of one film are needed, such as one per product, language or speaker;
-   - the piece is long and built from data or sound: an audio picture, a podcast, captions over a long recording;
-   - the piece is mostly shaders or vector drawing;
-   - the project is already in Rust, or the user asks for it.
-3. **Not for** a short simple piece, a film that reuses a web page's HTML and CSS, or a computer where the user does not want the toolchain.
-4. **The question to the user** names what gets installed, how large it is and how long the first build takes, before any yes.
-5. **Security check** before the pin, with one addition to ADR 0099: Rust packages run code while they are built. So the build scripts, the macros and the source of each ready-made download are read too.
-6. **Package age.** The 14-day minimum stays. v1.5.0 passes it on 2026-12-30; before that, v1.4.4 of 2026-12-07 is the candidate.
+v1.5.0 came out on 2026-12-16 and would have passed 14 days on 2026-12-30. The maintainer lifted the wait on 2026-12-24: "Bypass minimum age for these libraries waits on your list." fframes was on that list. The lift is for v1.5.0 only; the next version waits 14 days again. It is recorded here and not as `policy.ageLifted`, because that field is for npm and PyPI rows (ADR 0122) and this row is a Git commit.
 
-## Open until the pilot
+## Security check, 2026-12-24
 
-- Whether it builds on Windows with its guide, and the real download size and time.
-- Whether the same short film is faster and at least as good as in HyperFrames.
+- The 270 Rust packages of a Windows project were downloaded and matched the maker's lock file. Their build scripts and macros run code during a build, so they were read or searched: nothing hidden, no network but the downloads of Skia and FFmpeg.
+- The maker's build does not check the Skia file it downloads. Our steps fetch that file first, compare its SHA-256 and point the build at it. FFmpeg comes as a checked file too.
+- Four packages in the maker's lock file have advisories with a fix: `serde_json`, `anyhow`, `crossbeam-epoch` and `memmap2`. Our lock file holds the fixed versions. Our starter leaves out the maker's preview window, so it builds 239 packages. All of them stand in the lock file that the pilot was built with. Four more packages are no longer maintained and have no fix.
+- Media is decoded by FFmpeg while the film is built, so only media the user trusts goes in.
+- Not checked: the inside of the ready-made files, and the 270 packages line by line.
 
-If it does not build cleanly, or shows no gain in any of the four cases, it goes into the catalog's list of libraries that we looked at and do not offer, with the reason.
+## Measured, 2026-12-25
+
+One Windows PC with an RTX card. The film: silent, 15 seconds, 1920x1080, 30 fps, drawn shapes and words. Middle of three runs, in seconds.
+
+| | HyperFrames 0.10.46 | fframes 1.5.0 |
+| --- | --- | --- |
+| One film, first time | 16.9 | 5.9 |
+| One film again | 16.8 | 1.2 |
+| Ten versions, first time | 149.2 | 16.4 |
+| Ten versions again | 148.6 | 11.8 |
+
+"First time" includes compiling the changed film, not the set-up. With four renders at once HyperFrames needed 102.4 seconds for the ten.
+
+- **Faults:** no failed render, no black frame and no wrong word, letter or font in either tool, checked in stills.
+- **Look:** the maintainer saw both films without their names: "Visually there is NO difference between video A and B."
+- **Set-up:** the first build took 44.5 seconds and worked at once. LLVM was not needed: the small `libclang` package is enough. The proposal had expected LLVM and a first build of about 20 minutes. That long build happens only when the ready-made Skia file is not used.
+- **Leftovers:** each render leaves a folder with the film's parts in the temporary folder. Our helper gives each render its own temporary folder inside the project and removes only that one.
+
+### Colour
+
+fframes converts to BT.601 and marks the film so, also in HD. Changing only the mark would make the colours wrong in good players. Its encoder has a setting that changes the conversion and the mark together, and our starter uses it: `color_matrix: YuvMatrix::Bt709`. Eight flat colours were rendered both ways and read back. The raw values matched the theory of BT.601 and BT.709 within 1 step.
+
+| Largest error of a colour channel, of 255 | Player reads the mark | Player ignores the mark and assumes BT.709 |
+| --- | --- | --- |
+| Default (BT.601) | 2 | 18 |
+| Our setting (BT.709) | 1 | 1 |
+
+## Limits of the test
+
+The rule for the comparison was written before the first render. One of its conditions was the time to write the film. There were two writers for each tool. The first pair misses the condition when it is read strictly: 1,361 seconds for fframes against 205 for HyperFrames, about 1,200 of them spent on a shell command that the writer had got wrong. The second pair meets it: 116 seconds against 235. Two writers are a small sample, and their brief left no design decision open.
+
+Not tested: sound, captions, footage, 3D, films longer than 15 seconds, work in an existing Rust project, a computer without a Vulkan graphics card, macOS and Linux.
+
+## Proof from the written steps, 2026-12-25
+
+A Sonnet worker in an empty folder on the same PC had only the two Skills, a font and the job: an 8-second film in German and Turkish. It set fframes up, wrote the film and rendered both versions in about three minutes. Size, frame count, colour marks and all letters were right, no temporary folder was left, and nothing was left in the user's Temp folder. The team lead looked at stills of both films.
+
+- Six of the eight files were copied from the earlier download, after the same check. Two were downloaded by the helper. So the time does not include most of the download.
+- It found a false warning in the helper, a starter that kept a placeholder when a key was missing, and unclear sentences. All are fixed, and the fixed starter was built and rendered again. The whole proof was not repeated.
+
+Three Sonnet workers also read the lead's text for one job each. For a silent film in fourteen languages the lead asked the fframes question. For one 10-second film it chose Native, and for a 25-minute podcast video it asked about HyperFrames, Remotion and Native, both without naming fframes. That is one run each, outside a full team session.
+
+## Shaders, tested 2026-12-25
+
+The maintainer asked whether fframes can use the two shader libraries that the catalogue already has, GLSL Studies and Shader Skills. The rule was written before the first run. Fifteen pinned files were tried, one from each of ten collections and five examples that come with Shader Skills.
+
+- **As shaders inside fframes:** none ran unchanged. After mechanical changes 2 of 10 studies ran (`metals/01`, `vfx_animated/04`) and 0 of 5 bundled examples. Skia accepts only an older GLSL: no whole-number (`uint`) operations, no `dFdx` or `fwidth`, no loops with a changing step. The two that ran look the same as in our WebGL2 renderer, with an average brightness difference below 0.1 of 255. One frame took 0.9 and 1.6 ms, against 1.4 and 1.6 ms in WebGL2.
+- **Our WebGL2 renderer** (`shader-host.js` of `coded-art-production`, run by a small script and not by the Skill's own command) draws all fifteen, fourteen of them in under 10 ms for each frame and the terrain study in 120 ms.
+- **As a loop or a picture** in the fframes film: worked for the one study that was tried (`fluids`), with the right frame at each moment and average colours within 3 of 255. By the rule this is the normal way, because two or fewer studies ran.
+- **A silent failure:** a shader that does not compile gives a black background, and the render still ends without an error. The written steps ask for a check before the render.
+
+Ten versions of a 15-second film with a shader background, 1920x1080 at 30 frames a second, in seconds, average of two runs on the same PC:
+
+| Background | HyperFrames 0.10.46, drawn live | fframes 1.5.0 |
+| --- | --- | --- |
+| Nebula sphere, as a shader in both | 181.2 | 22.8 |
+| Fluids, as a 3-second loop in fframes | 178.2 | 68.5 |
+| Fluids, as a still picture in fframes | (178.2, moving) | 17.2 |
+
+The times are for finished films and do not include the build of a few seconds or drawing the loop once (about 17 seconds). A smaller loop file did not make it faster.
+
+So the rule does not change: many versions of one film stay the only reason to offer fframes. A shader alone is no reason, because HyperFrames draws a study live with no rewriting. That was tried with two studies.
 
 ## Consequences
 
-The motion designer gets a route for large series and long films. The catalog gets its first Rust source, and with it one more kind of package to check at every review.
+- A series of versions renders in seconds, and so does each correction to it. For a few versions the set-up costs more time than it saves.
+- A film written in Rust cannot use HyperFrames blocks, GSAP or our film drivers.
+- The FFmpeg build is GPL. That does not affect a finished film. It matters to someone who passes the program on.
+- The catalogue gets its first Rust source. A new version means a new check of the build scripts, the files, the lock file and a render.
