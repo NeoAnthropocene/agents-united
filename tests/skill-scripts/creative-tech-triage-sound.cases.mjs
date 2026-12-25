@@ -340,7 +340,7 @@ test('shipped sound stack: descriptions have no precision tokens or .mjs names, 
     }
   }
 
-  const { result: uncoveredSpeech } = await run(t, 'nvidia-8', 'music-vocals,speech', ['--language', 'de']);
+  const { result: uncoveredSpeech } = await run(t, 'nvidia-8', 'music-vocals,speech', ['--language', 'hu']);
   const descA = uncoveredSpeech.options.find(o => o.letter === 'A').description;
   assert.match(descA, /speech is not covered by this option/);
   assert.doesNotMatch(descA, /speech falls back to option D/);
@@ -498,4 +498,35 @@ test('--editable no matches unsaid, takes yes or no, and is for music only', asy
   const speech = await call('speech', 'yes');
   assert.equal(speech.code, 2);
   assert.match(speech.err, /--editable is for music/);
+});
+
+test('speech: Kokoro keeps its languages, VoxCPM2 speaks German, Turkish and the others that Kokoro lacks', async t => {
+  const pick = async (sheet, language) => {
+    const { result } = await run(t, sheet, 'speech', language ? ['--language', language] : []);
+    const [p] = result.options.find(o => o.letter === 'A').picks;
+    return `${p.entry}:${p.precision}@${p.device}`;
+  };
+  for (const language of [null, 'en', 'es', 'fr', 'hi', 'it', 'ja', 'pt', 'zh']) {
+    assert.equal(await pick('nvidia-24', language), 'sound.a.kokoro-82m:bf16@cuda', String(language));
+  }
+  for (const language of ['de', 'tr', 'nl', 'pl']) {
+    assert.equal(await pick('nvidia-24', language), 'sound.a.voxcpm2:bf16@cuda', language);
+  }
+  assert.equal(await pick('nvidia-8', 'de'), 'sound.a.voxcpm2:bf16@cuda');
+});
+
+test('VoxCPM2: the entry and its card say what was heard, that the speaker changes between requests, and the consent rule', () => {
+  const entry = readJson(SOUND).entries.find(e => e.id === 'sound.a.voxcpm2');
+  assert.equal(entry.languages.length, 30);
+  assert.deepEqual(entry.pilots, [], 'the test ran on another engine version than the pin');
+  assert.match(entry.languageNote, /German, English and Turkish/);
+  assert.match(entry.hardwareNote, /0\.9\.4/);
+  const page = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/stacks/sound.md', import.meta.url), 'utf8');
+  assert.ok(page.includes(entry.hardwareNote));
+  const card = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/models/voxcpm2.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  assert.match(card, /Separate requests do not keep the same speaker, even with the same seed and the same description\./);
+  assert.match(card, /longer than about 450 characters, set `text_chunk_size` to 450/);
+  assert.match(card, /real person's voice only with that person's consent/);
+  const runtime = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/runtimes/audio-cpp.md', import.meta.url), 'utf8');
+  assert.ok(runtime.includes('../models/voxcpm2.md'), 'the runtime card leads to the model card');
 });

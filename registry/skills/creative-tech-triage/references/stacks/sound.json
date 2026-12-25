@@ -1010,6 +1010,104 @@
       }
     },
     {
+      "id": "sound.a.voxcpm2",
+      "option": "A",
+      "label": "VoxCPM2 (speech)",
+      "tasks": [
+        "speech"
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "ar",
+        "my",
+        "da",
+        "nl",
+        "fi",
+        "fr",
+        "de",
+        "el",
+        "he",
+        "hi",
+        "id",
+        "it",
+        "ja",
+        "km",
+        "ko",
+        "lo",
+        "ms",
+        "no",
+        "pl",
+        "pt",
+        "ru",
+        "es",
+        "sw",
+        "sv",
+        "tl",
+        "th",
+        "tr",
+        "vi"
+      ],
+      "languageNote": "A person has heard German, English and Turkish. The other languages are the maker's claim.",
+      "runtime": "audio-cpp",
+      "maker": "openbmb/VoxCPM2",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "hardwareNote": "Tested on 2026-12-25 with audio.cpp 0.9.4, not with the pinned 0.9.6: the bf16 package on a 16 GB NVIDIA card, about 1 s for a short line, 4 s for a paragraph of 24 to 26 s, about 6.4 GiB of card memory. The q8_0 package has not been run. Separate requests do not keep the same speaker: read the [model card](../models/voxcpm2.md).",
+      "packages": [
+        {
+          "id": "voxcpm2_bf16",
+          "precision": "bf16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "VoxCPM2-GGUF/voxcpm2-bf16.gguf",
+              "bytes": 4772295296,
+              "sha256": "dc48028ebf08b9fd2456cbf5fa1ab52568d16660e34d0fa418c35e251ca1ecab",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "voxcpm2_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "VoxCPM2-GGUF/voxcpm2-q8_0.gguf",
+              "bytes": 2955007488,
+              "sha256": "8df1faf274e1bdeedef1fd9ddd6aba6632536f66f2e080991d2352af35ceef72",
+              "gated": false
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/openbmb/VoxCPM2/blob/7936080b41163874f38610f46f438e2c0757f9fd/README.md",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "audio.cpp v0.9.6 model_specs/voxcpm2.json; Hugging Face API tree for audio-cpp/audio.cpp-gguf at 260c7cdefe0c7508190235869deae079782dd5e4, read 2026-12-25; openbmb/VoxCPM2 card at 7936080b41163874f38610f46f438e2c0757f9fd: Apache-2.0, not gated, 30 languages",
+        "readOn": "2026-12-25"
+      }
+    },
+    {
       "id": "sound.a.voice-isolator",
       "option": "A",
       "label": "Voice Isolator v1 (offline)",
