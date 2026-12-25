@@ -176,6 +176,26 @@ describe('child environment', () => {
     expect(env.SKIA_BINARIES_URL.endsWith('/dl/skia/skia-binaries-{key}.tar.gz')).toBe(true);
     expect(env.TMPDIR).toBe(path.join(tool, 'tmp'));
   });
+
+  it('passes on only known names, so that no key of the user reaches a build script', () => {
+    const tool = temp();
+    const secrets = {
+      GITHUB_TOKEN: 'made-up', OPENAI_API_KEY: 'made-up', NPM_TOKEN: 'made-up', AWS_SECRET_ACCESS_KEY: 'made-up',
+      SOME_NEW_THING: 'made-up', PROCESSOR_API_KEY: 'made-up', VS_TOKEN: 'made-up', CARGO_REGISTRY_TOKEN: 'made-up',
+    };
+    const needed = {
+      SystemRoot: 'C:\\Windows', 'ProgramFiles(x86)': 'p86', USERPROFILE: 'u', NUMBER_OF_PROCESSORS: '8',
+      PROCESSOR_ARCHITECTURE: 'AMD64', https_proxy: 'p', VCINSTALLDIR: 'vc', VS170COMNTOOLS: 'vs', INCLUDE: 'i',
+    };
+    const env = helper.childEnv(tool, path.join(tool, 'tmp'), fakeManifest(), { ...secrets, ...needed, Path: 'a' });
+    expect(Object.values(env)).not.toContain('made-up');
+    expect(env).toMatchObject(needed);
+    expect(Object.values(helper.allowedEnv({ ...secrets, ...needed }))).not.toContain('made-up');
+  });
+
+  it('starts with no #! line, which a Windows checkout with CRLF cannot load', () => {
+    expect(read(catalog, 'scripts/fframes.mjs').startsWith('#!')).toBe(false);
+  });
 });
 
 describe('paths', () => {

@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Installs fframes (Rust + SVG film renderer) inside one project and builds and renders
 // films with it. Windows x64 only. Nothing outside <project>/.agents-united/fframes/ and
 // the film and output folders is written; PATH and the registry stay as they are.
@@ -83,18 +82,35 @@ const toolFolder = (project) => insideProject(project, path.join('.agents-united
 const forward = (file) => file.split(path.sep).join('/');
 const fileFor = (manifest, id) => manifest.files.find((file) => file.id === id);
 
+/**
+ * The only names of the user's environment that a child program gets. The build scripts of
+ * all Rust packages can read their environment, so a key or token must never be in it.
+ */
+const ALLOWED_ENV = new Set([
+  // Windows itself
+  'SYSTEMROOT', 'WINDIR', 'SYSTEMDRIVE', 'COMSPEC', 'PATHEXT', 'OS', 'ALLUSERSPROFILE', 'PROGRAMDATA', 'PUBLIC',
+  'PROGRAMFILES', 'PROGRAMFILES(X86)', 'PROGRAMW6432', 'COMMONPROGRAMFILES', 'COMMONPROGRAMFILES(X86)', 'COMMONPROGRAMW6432',
+  // the user's folders
+  'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'HOME', 'USERNAME', 'APPDATA', 'LOCALAPPDATA',
+  // the processor
+  'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE', 'PROCESSOR_ARCHITEW6432', 'PROCESSOR_IDENTIFIER', 'PROCESSOR_LEVEL', 'PROCESSOR_REVISION',
+  // the network behind a company proxy
+  'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY', 'SSL_CERT_FILE', 'SSL_CERT_DIR',
+  // Microsoft's C++ tools, when the user starts from their command prompt
+  'VSINSTALLDIR', 'VCINSTALLDIR', 'VCTOOLSINSTALLDIR', 'VCTOOLSVERSION', 'VISUALSTUDIOVERSION', 'VSCMD_ARG_TGT_ARCH', 'VSCMD_ARG_HOST_ARCH',
+  'WINDOWSSDKDIR', 'WINDOWSSDKVERSION', 'WINDOWSSDKLIBVERSION', 'UNIVERSALCRTSDKDIR', 'UCRTVERSION', 'INCLUDE', 'LIB', 'LIBPATH',
+]);
+
+/** The part of an environment that may be passed on, without PATH and the temporary folder. */
+export function allowedEnv(base) {
+  return Object.fromEntries(Object.entries(base).filter(([key]) => ALLOWED_ENV.has(key.toUpperCase()) || /^VS\d+COMNTOOLS$/i.test(key)));
+}
+
 /** The environment of every child program: Rust, FFmpeg and Skia from the tool folder. */
 export function childEnv(tool, tmp, manifest, base = process.env) {
-  const env = {};
-  let inheritedPath = '';
-  for (const [key, value] of Object.entries(base)) {
-    if (key.toUpperCase() === 'PATH') inheritedPath ||= value;
-    else if (!/^(CARGO|RUSTUP|RUSTC|RUSTFLAGS|RUSTDOC|FFMPEG|LIBCLANG|SKIA|FORCE_SKIA|BINDGEN)/i.test(key)) {
-      if (!/^(TEMP|TMP|TMPDIR)$/i.test(key)) env[key] = value;
-    }
-  }
+  const inheritedPath = Object.entries(base).find(([key, value]) => key.toUpperCase() === 'PATH' && value)?.[1] ?? '';
   const skia = path.dirname(path.join(tool, fileFor(manifest, 'skia').to));
-  return Object.assign(env, {
+  return Object.assign(allowedEnv(base), {
     PATH: [path.join(tool, 'cargo', 'bin'), path.join(tool, 'ffmpeg', 'bin'), inheritedPath].join(path.delimiter),
     CARGO_HOME: path.join(tool, 'cargo'),
     RUSTUP_HOME: path.join(tool, 'rustup'),
@@ -231,7 +247,7 @@ async function findBuildTools(context) {
     const result = await context.exec(
       vswhere,
       ['-products', '*', '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property', 'installationPath', '-utf8'],
-      { env: context.env, capture: true },
+      { env: allowedEnv(context.env), capture: true },
     );
     msvc = result.code === 0 && result.stdout.trim() !== '';
   }
