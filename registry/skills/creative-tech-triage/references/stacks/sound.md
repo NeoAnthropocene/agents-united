@@ -144,7 +144,7 @@ Evidence: verified-listing. Pilots: none (unverified).
 
 Tasks: speech. Languages: zh, en, ar, my, da, nl, fi, fr, de, el, he, hi, id, it, ja, km, ko, lo, ms, no, pl, pt, ru, es, sw, sv, tl, th, tr, vi. Maker: openbmb/VoxCPM2.
 Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
-Tested on 2026-12-25 with audio.cpp 0.9.4, not with the pinned 0.9.6: the bf16 package on a 16 GB NVIDIA card, about 1 s for a short line, 4 s for a paragraph of 24 to 26 s, about 6.4 GiB of card memory. The q8_0 package has not been run. Separate requests do not keep the same speaker: read the [model card](../models/voxcpm2.md).
+Tested on 2026-12-25 with audio.cpp 0.9.4, not with the pinned 0.9.6: the bf16 package on a 16 GB NVIDIA card, about 1 s for a short line, 4 s for a paragraph of 24 to 26 s, about 6.4 GiB of card memory. The q8_0 package has not been run. For several lines by one speaker, use way B of the [model card](../models/voxcpm2.md).
 Evidence: verified-listing. Pilots: none (unverified).
 
 | Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |

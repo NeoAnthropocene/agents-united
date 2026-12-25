@@ -50,19 +50,36 @@ each), as the length of the speech against the same lines made one by one:
 
 No person has listened to the takes over 450 characters. Compare the length and every word before use.
 
-## The speaker changes between requests
+## One text or several lines: way A or way B
 
 Separate requests do not keep the same speaker, even with the same seed and the same
 description. The listener heard the voice change over eight separate German lines.
+So choose by the job, and do not ask the user about A or B:
 
-- One line, or one continuous text in one request, is fine.
-- For a dialogue or a series of lines, do not promise one speaker. Make the text in
-  one request where you can, or use another tool. In our measurements the pitch stayed
-  closer together inside one request than over separate requests; no person has confirmed
-  yet that it sounds like one speaker.
-- A first sample of the same made-up voice, used as the reference for the later lines,
-  sounded less natural to the listener. It is not shown to hold the voice. A reference
-  of 24 to 26 s was refused by the engine; one of 5 s worked.
+- One line, or one continuous text: way A. Put the description in the request, as above.
+  The listener found it more fluent and more natural.
+- Several lines by the same speaker (dialogue, a series, a film with narration in parts,
+  a line added later): way B. The listener found that it keeps the voice the same, and
+  that the sound is acceptable for such jobs.
+
+Way B:
+
+1. Make the first line with way A and have it approved.
+2. Keep with the project: its audio file, its exact text, the description and the seed.
+   A later line needs the file and the text to get the same voice.
+3. Make every other line with that file as the reference. Send no description:
+
+```json
+{ "model": "voxcpm2", "input": "<the next line>", "response_format": "wav",
+  "voice_ref": { "type": "path", "path": "<first line>.wav" },
+  "reference_text": "<exact text of the first line>",
+  "options": { "ultimate_clone": true } }
+```
+
+- Without `ultimate_clone` the engine ignores the text of the reference and says nothing.
+- Use a short first line: one of 5 s worked, one of 24 to 26 s was refused.
+- B was heard in German only, with one first line for each of two voices.
+- Measured, not judged: several lines in one request also kept the pitch close together.
 
 ## Real voices
 
@@ -70,4 +87,5 @@ VoxCPM2 can also copy a voice from a recording. Copy a real person's voice only 
 that person's consent for this use: see
 [narration rights](../../../sound-design-direction/references/narration-rights.md).
 A description must not name or imitate a real person. Copying a real voice was not
-tested here.
+tested here. The reference of way B is a voice that the model itself designed,
+or a real voice with that consent; nothing else.

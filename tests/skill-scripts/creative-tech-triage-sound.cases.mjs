@@ -525,6 +525,10 @@ test('VoxCPM2: the entry and its card say what was heard, that the speaker chang
   assert.ok(page.includes(entry.hardwareNote));
   const card = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/models/voxcpm2.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
   assert.match(card, /Separate requests do not keep the same speaker, even with the same seed and the same description\./);
+  assert.match(card, /One line, or one continuous text: way A/);
+  assert.match(card, /Several lines by the same speaker[^.]*: way B/);
+  assert.match(card, /"voice_ref".*"reference_text".*"ultimate_clone": true/);
+  assert.match(card, /do not ask the user about A or B/);
   assert.match(card, /longer than about 450 characters, set `text_chunk_size` to 450/);
   assert.match(card, /real person's voice only with that person's consent/);
   const runtime = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/runtimes/audio-cpp.md', import.meta.url), 'utf8');

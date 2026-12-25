@@ -1054,7 +1054,7 @@
       "makerGated": false,
       "needsSignIn": false,
       "mode": null,
-      "hardwareNote": "Tested on 2026-12-25 with audio.cpp 0.9.4, not with the pinned 0.9.6: the bf16 package on a 16 GB NVIDIA card, about 1 s for a short line, 4 s for a paragraph of 24 to 26 s, about 6.4 GiB of card memory. The q8_0 package has not been run. Separate requests do not keep the same speaker: read the [model card](../models/voxcpm2.md).",
+      "hardwareNote": "Tested on 2026-12-25 with audio.cpp 0.9.4, not with the pinned 0.9.6: the bf16 package on a 16 GB NVIDIA card, about 1 s for a short line, 4 s for a paragraph of 24 to 26 s, about 6.4 GiB of card memory. The q8_0 package has not been run. For several lines by one speaker, use way B of the [model card](../models/voxcpm2.md).",
       "packages": [
         {
           "id": "voxcpm2_bf16",
