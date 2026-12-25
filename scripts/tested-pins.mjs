@@ -23,7 +23,7 @@ const PIN_VALUES = {
 const KINDS = Object.keys(PIN_VALUES);
 const STATUSES = ['current', 'candidate', 'held', 'retired'];
 const ENTRY_KEYS = new Set([
-  'id', 'kind', 'name', 'source', 'pin', 'licence', 'usedBy', 'checked', 'policy', 'nextReview', 'status', 'packages', 'notes',
+  'id', 'kind', 'name', 'source', 'pin', 'licence', 'usedBy', 'checked', 'policy', 'nextReview', 'status', 'packages', 'notes', 'putOff',
 ]);
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -155,6 +155,17 @@ function validatePin(kind, pin, minAgeDays, check) {
   }
 }
 
+function validatePutOff({ putOff, nextReview, status }, check) {
+  if (!check(isInUse({ status }), 'putOff is only allowed on entries in use')) return;
+  if (!check(isObject(putOff), 'putOff must be an object')) return;
+  for (const key of Object.keys(putOff)) check(['since', 'times', 'reason'].includes(key), 'unknown putOff key ' + key);
+  if (check(isDate(putOff.since), 'putOff.since must be a valid YYYY-MM-DD date') && isDate(nextReview)) {
+    check(putOff.since < nextReview, 'putOff.since must be before nextReview');
+  }
+  check(isCount(putOff.times) && putOff.times >= 1, 'putOff.times must be an integer of at least 1');
+  check(isText(putOff.reason), 'putOff.reason must be a non-empty string');
+}
+
 /**
  * Validate the list and its Skill references. Review staleness is checked separately.
  * @param {unknown} list
@@ -282,6 +293,8 @@ export function validateList(list, { root }) {
           'pin did not meet policy.minAgeDays when checked');
       }
       if (policy?.humanReview !== undefined) check(typeof policy.humanReview === 'boolean', 'policy.humanReview must be a boolean');
+
+      if (entry.putOff !== undefined) validatePutOff(entry, check);
 
       if (!check(Array.isArray(entry.usedBy), 'usedBy must be an array')) return;
       if (entry.status === 'current') {
@@ -416,6 +429,11 @@ export function renderPage(list) {
     'Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do not edit by hand.', '',
   ];
   const entries = [...list.entries].sort((left, right) => left.id < right.id ? -1 : Number(left.id > right.id));
+  const putOff = entries.filter(entry => entry.putOff).sort((left, right) => right.putOff.times - left.putOff.times);
+  if (putOff.length) {
+    appendTable(lines, 'Put off', ['Id', 'Since', 'Times', 'Reason'],
+      putOff.map(entry => [entry.id, entry.putOff.since, String(entry.putOff.times), entry.putOff.reason].map(cell)));
+  }
   for (const kind of KINDS) {
     if (kind === 'unpinned-exception') {
       const rows = entries.filter(entry => entry.kind === kind).map(entry => [
