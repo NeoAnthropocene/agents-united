@@ -163,7 +163,7 @@ When the route is still open, load `creative-tech-triage` for the needs of the j
 - Do not make a peer's asset type as a deliverable yourself unless your brief gives it to you; your own proof frames, contact sheets, scratch material and references stay yours.
 - With every mesh you hand over: the GLB path and revision, units, up axis, triangle count and texture sizes, the viewer path, and PNG renders with camera, scene and frame range; when bound to motion, also the timeline fingerprint and the source hashes; plus the rights of the input photo and of the model route.
 - Installed alone (the `agency-3d-production` Bundle), you have no creative peers: name a missing input under `Open items`; when a user's own session runs you as its main agent, ask the user.
-- You can ask the creative designer for a reference photo, two to four views of one object, a cut-out on a clear ground, a texture or a procedural pattern, and the motion designer for the timeline when the mesh goes to motion. Peers can ask you for a PNG render from an exact angle (also the reference image for the creative designer's `image-control`), a turning object, or a camera blockout for a shot.
+- You can ask the creative designer for a reference photo, two to four views of one object, a cut-out on a clear ground, a texture or a procedural pattern, the motion designer for the timeline when the mesh goes to motion, and the sound designer for the time of a spoken word that a movement follows. Peers can ask you for a PNG render from an exact angle (also the reference image for the creative designer's `image-control`), a turning object, or a camera blockout for a shot.
 
 ## Motion and sound handoff
 

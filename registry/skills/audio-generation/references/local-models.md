@@ -69,6 +69,8 @@ recording, and no weight licence grants lyric rights.
 | [w2v-bert-2.0](https://huggingface.co/facebook/w2v-bert-2.0) | MIT; 580M parameters; 100+ languages; `pipeline_tag: feature-extraction` — a self-supervised acoustic base, **not a ready transcriber** | A fine-tuned recognition head and its training data are a separate project; do not present the base as an out-of-the-box transcript tool |
 | [faster-whisper-large-v3](https://huggingface.co/Systran/faster-whisper-large-v3) | MIT; a CTranslate2 re-implementation of Whisper large-v3; 99 languages | Runtime/quantisation behaviour on the target machine and timestamp accuracy; it shares Whisper's recognition limits |
 
+The local recogniser and aligner of the triage, and the script that runs both, are in [word check and word times](speech-words.md).
+
 ## Where this agent uses ASR (binding usage contract)
 
 **Permitted — transcription assistance only, always proposing and never approving:**

@@ -23,9 +23,9 @@ export const STACK_SCHEMA = 'creative-tech-triage-stack/1';
 export const LISTING_SCHEMA = 'creative-tech-triage-listing/1';
 export const OPTIONS_SCHEMA = 'creative-tech-triage-options/1';
 export const GENERATED_MARK = 'creative-tech-triage generated';
-/** The needs each modality's stack may name (`speech` is text to speech; `transcription` is speech to text). */
+/** The needs each modality's stack may name (`speech` is text to speech; `transcription` is speech to text; `word-times` says when each known word is spoken). */
 export const NEEDS_BY_MODALITY = {
-  sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation', 'music-cover'],
+  sound: ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'word-times', 'isolation', 'music-cover'],
   image: ['image', 'image-edit', 'image-control'],
   '3d': ['3d-scene', '3d-from-image', '3d-realistic', '3d-from-views', '3d-refine', '3d-texture', '3d-buildable'],
   video: ['text-to-video', 'image-to-video', 'video-with-audio'],
