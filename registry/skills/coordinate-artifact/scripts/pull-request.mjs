@@ -45,15 +45,45 @@ const SECRET_TEXT = [
   /\bAKIA[0-9A-Z]{16}\b/, /\bAIza[0-9A-Za-z_-]{35}\b/, /\bxox[abprs]-[A-Za-z0-9-]{20,}\b/, /\bhf_[A-Za-z0-9]{30,}\b/, /\bnpm_[A-Za-z0-9]{36}\b/,
 ];
 
+const looksSecret = text => SECRET_TEXT.some(pattern => pattern.test(text));
+
 /** Names of files that must not go out, and files whose ADDED lines look like a credential. The credential itself is never returned. */
 export function findSecrets(files, diff) {
   const found = files.filter(file => SECRET_FILE.test(file)).map(file => `${file}: a file name for secrets`);
-  let file = '';
+  // Inside a hunk every line is content, also one that reads "+++ "; a merge has one column of signs for each parent.
+  let file = '', parents = 1, inHunk = false;
   for (const line of diff.split('\n')) {
-    if (line.startsWith('+++ ')) file = line.slice(4).replace(/^b\//, '').trim();
-    else if (line.startsWith('+') && SECRET_TEXT.some(pattern => pattern.test(line))) found.push(`${file}: an added line looks like a credential`);
+    const hunk = /^(@@+) /.exec(line);
+    if (hunk) { inHunk = true; parents = hunk[1].length - 1; }
+    else if (line.startsWith('diff ')) inHunk = false;
+    else if (!inHunk && line.startsWith('+++ ')) file = line.slice(4).replace(/^b\//, '').trim();
+    else if (inHunk && line.startsWith('+'.repeat(parents)) && looksSecret(line)) found.push(`${file}: an added line looks like a credential`);
   }
   return [...new Set(found)];
+}
+
+/**
+ * Secrets in any commit that the push would publish, not only in the final difference: a key that a later commit removes is public all the same.
+ * `-c` shows for a merge what no parent holds, so neither a change made in the merge itself nor what `dev` already has is misjudged.
+ */
+function secretsInCommits(git, base, head) {
+  const found = [];
+  for (const sha of git('rev-list', '--reverse', `${base}..${head}`).split('\n').filter(Boolean)) {
+    const show = (...args) => git('-c', 'log.showRoot=true', 'show', '--no-show-signature', '--format=', '-c', '--no-renames', '--no-color', '--no-ext-diff', '--no-textconv', ...args, sha);
+    const files = show('--name-only', '-z').split('\0').map(file => file.trim()).filter(Boolean);
+    // --text: an attribute that calls a file binary must not hide it
+    const problems = findSecrets(files, show('-p', '--text', '-U0', '--src-prefix=a/', '--dst-prefix=b/'));
+    if (looksSecret(git('show', '--no-show-signature', '-s', '--format=%an%n%ae%n%cn%n%ce%n%B', sha))) problems.push('the commit message looks like it holds a credential');
+    found.push(...problems.map(problem => `commit ${sha.slice(0, 8)}, ${problem}`));
+  }
+  return found;
+}
+
+/** Where `git push origin` really goes: `pushurl` and `pushInsteadOf` can differ from the address that is read. No address is ever printed. */
+function requireOnePushAddress(git, origin) {
+  const name = repository => `${repository?.owner}/${repository?.name}`.toLowerCase();
+  const addresses = git('remote', 'get-url', '--push', '--all', 'origin').split('\n').filter(Boolean).map(repositoryOf);
+  if (addresses.length !== 1 || name(addresses[0]) !== name(origin)) refuse(`git would push to another place than ${origin.owner}/${origin.name}, or to more than one; the push address of origin must be exactly that repository`);
 }
 
 /** Reads the whole state again; `prepare` and `open` both use it, so nothing can change unseen between them. */
@@ -74,6 +104,7 @@ export function readState({ checkout, title, body, doctor }, run = runProgram) {
   const target = repositoryOf(JSON.parse(fs.readFileSync(path.join(checkout, 'package.json'), 'utf8')).repository?.url ?? '');
   const origin = repositoryOf(git('config', '--get', 'remote.origin.url'));
   if (!target || !origin) refuse('origin and the repository in package.json must both be GitHub addresses');
+  requireOnePushAddress(git, origin);
   git('fetch', '--quiet', 'origin', BASE);
   const base = git('rev-parse', 'FETCH_HEAD');
   if (run('git', ['merge-base', '--is-ancestor', base, head], { cwd: checkout }).status !== 0) refuse(`the branch does not contain the newest ${BASE}; merge origin/${BASE} into it (no rebase), run the checks again and prepare again`);
@@ -82,12 +113,12 @@ export function readState({ checkout, title, body, doctor }, run = runProgram) {
   const diff = git('diff', '--no-color', '--no-ext-diff', '--no-textconv', `${base}...${head}`);
   const installed = files.filter(file => INSTALLED.test(file));
   if (installed.length > 0) refuse(`install output of a Host is in the change: ${installed.slice(0, 5).join(', ')}`);
-  const secrets = findSecrets(files, diff);
-  if (secrets.length > 0) refuse(`possible secrets: ${secrets.slice(0, 5).join('; ')}`);
+  const secrets = secretsInCommits(git, base, head);
+  if (secrets.length > 0) refuse(`possible secrets: ${secrets.slice(0, 5).join('; ')}. The push would publish every commit, so a later removal does not help: cut a new branch without that commit, and replace the credential if it is real`);
 
   const bodyText = fs.readFileSync(body, 'utf8').replace(/\r\n/g, '\n'), report = fs.readFileSync(doctor, 'utf8');
   if (bodyText.trim().length < 80) refuse('the body is empty or too short to review');
-  if (findSecrets([], `+++ b/body\n${bodyText.split('\n').map(line => `+${line}`).join('\n')}`).length > 0) refuse('possible secrets in the body');
+  if (looksSecret(bodyText) || looksSecret(title)) refuse('possible secrets in the title or the body');
   if (!/^#+ .*repo doctor|^repo doctor:/im.test(bodyText)) refuse('the body has no line "Repo doctor: <result>" (ADR 0080, decision 5)');
   const checked = /^Checkout: .* at `([0-9a-f]{7,40})`/m.exec(report)?.[1];
   if (!checked || !head.startsWith(checked)) refuse('the repo doctor report is not about this commit; run it again');
@@ -130,7 +161,7 @@ export function open({ plan, digest }, run = runProgram) {
   if (now !== saved.digest) refuse('something changed since the plan was shown; prepare again and ask again');
   if (!SHA.test(state.head)) refuse('no usable commit');
   // one commit to one new branch; without force, git itself refuses to replace other work
-  const pushed = run('git', ['push', 'origin', `${state.head}:refs/heads/${state.branch}`], { cwd: state.checkout });
+  const pushed = run('git', ['push', '--no-follow-tags', '--recurse-submodules=no', 'origin', `${state.head}:refs/heads/${state.branch}`], { cwd: state.checkout });
   if (pushed.status !== 0) refuse(`the push failed, no pull request was opened: ${pushed.stderr.trim().split('\n').at(-1).slice(0, 200)}`);
   const request = { title: state.title, head: `${state.origin.split('/')[0]}:${state.branch}`, base: BASE, body: bodyText, draft: true };
   const opened = run('gh', ['api', '--method', 'POST', `repos/${state.target}/pulls`, '--input', '-'], { input: JSON.stringify(request) });

@@ -13,7 +13,7 @@ This route starts when the maintainer asks for a pull request for work that stan
 9. Report the number, the address and the commit. Say that CI has not been read. Merging is the maintainer's decision. `[prose]`
 
 ## What the script refuses
-A protected branch or no branch; uncommitted or untracked files; a branch without the newest `dev` or without a change; install output of a Host; file names and added lines that look like secrets; a title that is no Conventional Commit; a body without the doctor line; a doctor report about another commit; a branch that already has a pull request, open, closed or merged; an unreadable answer from GitHub. The base is always `dev`, the target is the repository named in `package.json`, and a fork's branch works too.
+A protected branch or no branch; uncommitted or untracked files; a branch without the newest `dev` or without a change; install output of a Host; file names, added lines and messages that look like secrets, in every commit of the branch, also when a later commit removes them; a push address of `origin` that is another repository or more than one; a title that is no Conventional Commit; a body without the doctor line; a doctor report about another commit; a branch that already has a pull request, open, closed or merged; an unreadable answer from GitHub. The base is always `dev`, the target is the repository named in `package.json`, and a fork's branch works too.
 
 ## Limits
 - The secret check knows common forms only. Read the diff yourself.

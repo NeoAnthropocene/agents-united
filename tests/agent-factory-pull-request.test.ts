@@ -110,8 +110,82 @@ describe('prepare', () => {
 
   it('looks at added lines only and lets sample files pass', async () => {
     const { findSecrets } = await load();
-    expect(findSecrets(['.env.example', 'a/key.ts'], `+++ b/x\n-AKIA${'A'.repeat(16)}\n`)).toEqual([]);
+    expect(findSecrets(['.env.example', 'a/key.ts'], `+++ b/x\n@@ -1 +0,0 @@\n-AKIA${'A'.repeat(16)}\n`)).toEqual([]);
     expect(findSecrets(['a/.env.local', 'k.pem'], '')).toHaveLength(2);
+  });
+
+  describe('what the push would publish', () => {
+    const token = `ghp_${'a1B2'.repeat(9)}`;
+    const refusal = async (): Promise<string> => {
+      await doctor();
+      const { prepare } = await load();
+      try { prepare(options, run); } catch (error) { return (error as Error).message; }
+      return 'not refused';
+    };
+    const expectNamed = (message: string, sha: string, file: string): void => {
+      for (const part of ['possible secrets', sha.slice(0, 8), file, 'a later removal does not help']) expect(message).toContain(part);
+      expect(message).not.toContain(token);
+    };
+
+    it('refuses a credential that one commit adds and a later one removes', async () => {
+      await commit('notes.md', `token ${token}\n`); const sha = git('rev-parse', 'HEAD');
+      await commit('notes.md', 'clean\n');
+      expectNamed(await refusal(), sha, 'notes.md');
+    });
+
+    it('refuses a file for secrets that a later commit removes', async () => {
+      await commit('.env', 'A=1'); const sha = git('rev-parse', 'HEAD');
+      git('rm', '-q', '.env'); git('commit', '-q', '-m', 'chore: remove');
+      expectNamed(await refusal(), sha, '.env');
+    });
+
+    it('refuses a credential that exists only in a merge commit, also when it is removed later', async () => {
+      git('checkout', '-q', '-b', 'side', 'dev'); await commit('side.md', 'side\n');
+      git('checkout', '-q', 'feature/one'); git('merge', '-q', '--no-ff', '--no-commit', 'side');
+      await fs.writeFile(path.join(checkout, 'side.md'), `side\n${token}\n`); git('add', '-A'); git('commit', '-q', '-m', 'chore: merge side');
+      const sha = git('rev-parse', 'HEAD');
+      await commit('side.md', 'side\n');
+      expectNamed(await refusal(), sha, 'side.md');
+    });
+
+    it('sees an added line that starts with two plus signs, a file that attributes call binary, and a commit message', async () => {
+      await commit('list.md', `++ ${token}\n`); expectNamed(await refusal(), git('rev-parse', 'HEAD'), 'list.md');
+      git('reset', '-q', '--hard', 'HEAD~1');
+      await commit('.gitattributes', '*.dat -diff\n'); await commit('x.dat', `${token}\n`); expectNamed(await refusal(), git('rev-parse', 'HEAD'), 'x.dat');
+      git('reset', '-q', '--hard', 'HEAD~2');
+      git('commit', '-q', '--allow-empty', '-m', `chore: note ${token}`); expectNamed(await refusal(), git('rev-parse', 'HEAD'), 'commit message');
+    });
+
+    it('does not blame the branch for what dev already holds, also after a merge of dev', async () => {
+      git('checkout', '-q', 'dev'); await commit('old.md', `${token}\n`); git('push', '-q', remote, 'dev');
+      git('checkout', '-q', 'feature/one'); git('merge', '-q', '--no-edit', 'dev');
+      expect(await refusal()).toBe('not refused');
+    });
+
+    it.each<[string, () => void]>([
+      ['another repository', () => { git('remote', 'set-url', '--push', 'origin', 'https://github.com/other/agents-united.git'); }],
+      ['a second address', () => { git('remote', 'set-url', '--add', '--push', 'origin', 'https://github.com/someone/agents-united.git'); git('remote', 'set-url', '--add', '--push', 'origin', 'https://github.com/other/agents-united.git'); }],
+      ['no GitHub address', () => { git('remote', 'set-url', '--push', 'origin', 'https://user:hidden-word@example.invalid/x.git'); }],
+      ['an address that a pushInsteadOf rule rewrites', () => { git('config', 'url.https://github.com/other/.pushInsteadOf', 'https://github.com/someone/'); }],
+    ])('refuses a push that would go to %s, and does not print the address', async (_, change) => {
+      change();
+      const message = await refusal();
+      expect(message).toContain('would push to another place than someone/agents-united');
+      expect(message).not.toContain('hidden-word');
+    });
+
+    it('accepts one push address of the same repository in another form', async () => {
+      git('remote', 'set-url', '--push', 'origin', 'git@github.com:someone/agents-united.git');
+      expect(await refusal()).toBe('not refused');
+    });
+
+    it('open refuses when the push address changed after the plan was shown, and pushes nothing', async () => {
+      const { prepare, open } = await load();
+      const found = prepare(options, run);
+      git('remote', 'set-url', '--push', 'origin', 'https://github.com/other/agents-united.git');
+      expect(() => open({ plan: options.out!, digest: found.digest }, run)).toThrow(/another place/);
+      expect(remoteBranches()).toBe('dev');
+    });
   });
 });
 
@@ -144,7 +218,7 @@ describe('open', () => {
     const result = open({ plan: options.out!, digest }, run);
     expect(result).toEqual({ number: 7, url: 'https://github.com/upstream/agents-united/pull/7', head: state.head });
     const push = calls.find(call => call.args[0] === 'push')!;
-    expect(push.args).toEqual(['push', 'origin', `${state.head}:refs/heads/feature/one`]);
+    expect(push.args).toEqual(['push', '--no-follow-tags', '--recurse-submodules=no', 'origin', `${state.head}:refs/heads/feature/one`]);
     expect(remoteBranches().split('\n').sort()).toEqual(['dev', 'feature/one']);
     expect(JSON.parse(calls.find(call => call.args.includes('POST'))!.input!)).toMatchObject({ base: 'dev', draft: true, head: 'someone:feature/one' });
   });
