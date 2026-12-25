@@ -1011,6 +1011,15 @@ test('every runner opens the picture once, with the three formats only', () => {
   }
 });
 
+test('the TripoSR and TripoSG entries say that the picture check has not run with the real model yet, and stay candidates', () => {
+  const stack = JSON.parse(fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url), 'utf8'));
+  for (const id of ['3d.a.triposr', '3d.a.triposg', '3d.a.triposg-nocompile']) {
+    const entry = stack.entries.find(e => e.id === id);
+    assert.match(entry.fitNote, /opens PNG, JPEG and WebP only: not run with the real model since this change; do it with the next update of the Python sets\./, id);
+    assert.equal(entry.status, 'candidate', id);
+  }
+});
+
 test('embedded runners use verified local cutout and explicit offline loaders', () => {
   const { triposr, triposg, sf3d } = convert.PYTHON_RUNNERS;
   for (const source of [triposr, triposg, sf3d]) {
