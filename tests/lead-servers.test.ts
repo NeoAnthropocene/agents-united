@@ -68,4 +68,11 @@ describe('option B of creative-tech-triage', () => {
     expect(asking).toMatch(/`--connected elevenlabs`/);
     expect(asking).toMatch(/no second question/);
   });
+
+  it('names a connected speech service as an equal choice for a spoken ad', () => {
+    const asking = read('registry/skills/creative-tech-triage/references/asking.md');
+    expect(asking).toMatch(/A spoken ad[^\n]*A and B are equal choices/);
+    expect(asking).toMatch(/A spoken ad[^\n]*a paid take needs its own yes/);
+    expect(read('registry/skills/sound-design-direction/references/routes.md')).toContain('a connected speech service is an equal choice next to a local model');
+  });
 });

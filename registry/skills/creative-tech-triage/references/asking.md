@@ -66,6 +66,8 @@ Realism. For a photo, live-action footage or finished music the specialist adds 
 
 Finished music in code or from a model. The mark for finished music goes to a model or a service, and C always stands beside it with what it is better at. When the request needs notes that stay changeable, hits on exact moments or separate stems, the specialist adds `--editable yes`: C then keeps the mark where external Skills cover every need, also together with `--realism yes`. Singing is not covered by C, and genres that live from their groove (hip hop, blues, pop, rock) are better sent to a model. The specialist names both choices with the reason and never says that one sounds better ([composing music in code](../../audio-generation/references/coded-music.md)).
 
+A spoken ad, on this computer or from a service. When a voice has to sell, move or play a part, A and B are equal choices, also when the mark stands on A: the mark says what fits this computer, not which voice acts better. The specialist names both in the report, and the lead says them beside the question, in one or two sentences. This computer: nothing leaves it, takes cost nothing, and later lines can be made at any time. A connected speech service: made for expressive delivery and needs no download, but the words are sent to it and each take can use credits. Never say that one sounds better before the user has heard both. When both are possible, offer one short line from each; a paid take needs its own yes.
+
 ## The consent journey
 
 One flow, in this order. Each answer is written to `media/project.json` under `triage.<modality>`. `fetch-stack.mjs` reads the record and refuses without it.
