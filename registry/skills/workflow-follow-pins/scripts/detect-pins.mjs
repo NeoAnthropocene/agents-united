@@ -1,13 +1,15 @@
 /**
  * Detect: read the upstream record of the tested pins that are due, in code and without an agent.
  *
- *   node detect-pins.mjs --out <folder> [--root <checkout>] [--today YYYY-MM-DD] [--ids a,b] [--all] [--ahead <days>] [--gh]
+ *   node detect-pins.mjs --out <folder> [--root <checkout>] [--today YYYY-MM-DD] [--ids a,b] [--all] [--ahead <days>] [--gh] [--answers <folder>]
  *
  *   node detect-pins.mjs --due [--root <checkout>] [--today YYYY-MM-DD]    how many rows are due; reads the list only
  *
  * Only public read requests. Nothing is installed, unpacked or run, and no token is read here.
  * GitHub allows 60 anonymous reads an hour; --gh sends its read-only calls through the GitHub CLI instead.
  * Writes <folder>/detect.json. A read that fails is a problem on its row; it is never taken as "nothing newer".
+ * Writes <folder>/unread-pages.json too: the pages of api.github.com that were not read. take-answer.mjs stores an answer
+ * for such a page, and --answers uses it when the direct read fails again.
  */
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -15,8 +17,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { FIX_ID, FIX_WORDS, fetchFor, readStoredAnswer } from './take-answer.mjs';
 
 const DAY_MS = 86_400_000;
+const API = 'https://api.github.com/';
 const PIN_FIELD = { npm: 'version', pypi: 'version', 'github-release': 'tag', 'git-commit': 'commit', 'hf-file': 'revision' };
 const AGE_FLOOR = { npm: 14, pypi: 14 };
 const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall'];
@@ -67,7 +71,8 @@ export function inRange(version, range, patched) {
   const fixed = String(patched ?? '').split(/[\s,]+/).map(text => text.replace(/^[>=]+/, '')).filter(text => parseVersion(text));
   if (fixed.length > 0 && fixed.every(text => (compareVersions(version, text) ?? -1) >= 0)) return false;
   const parts = String(range ?? '').split(/,|\s+(?=[<>=])/).map(part => part.trim()).filter(Boolean);
-  if (parts.length === 0) return null;
+  // In "0.2.0 <= 0.38.0" the first number carries no sign; read as "equals" it would clear every version after it.
+  if (parts.length === 0 || (parts.length > 1 && parts.some(part => !/^[<>=]/.test(part)))) return null;
   for (const part of parts) {
     const found = /^(<=|>=|<|>|=)?\s*(\S+)$/.exec(part);
     const order = found ? compareVersions(version, found[2]) : null;
@@ -236,14 +241,16 @@ const PAGE_LIMIT = 20;
 async function readPages(url, web, enough = () => false) {
   const list = [];
   let next = url;
+  let partial = false;
   for (let count = 0; next && count < PAGE_LIMIT; count += 1) {
     const page = await web.page(next);
     if (!Array.isArray(page.list)) throw new Error('the answer is no list');
     list.push(...page.list);
     if (enough(page.list)) return { list, complete: true };
     next = page.next;
+    partial = page.partial === true;
   }
-  return { list, complete: !next };
+  return { list, complete: !next && !partial };
 }
 
 /** A read-only GET through the GitHub CLI, which signs in by itself; this script never sees the token. */
@@ -308,12 +315,11 @@ async function readAdvisories(record, ecosystem, versions, repository, web, fact
     return unproved('no GitHub repository named by the package, so the advisory page of the project was not read');
   }
   // npm audit and OSV can miss an advisory that only the project itself published, so its own page is read too.
-  const page = await web.text(`https://github.com/${repository}/security/advisories`).catch(error => {
-    if (!/^404 /.test(error.message)) throw new Error(`advisory page of ${repository} not read (${error.message})`);
-    return error;
-  });
-  if (page instanceof Error) return unproved(`advisory page of ${repository} not read (${page.message})`);
-  if (!/GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}/.test(page)) {
+  // When the page cannot be read for another reason than 404, the list of the API decides; without both it is not read.
+  const page = await web.text(`https://github.com/${repository}/security/advisories`).catch(error => error);
+  const unread = page instanceof Error ? `advisory page of ${repository} not read (${page.message})` : null;
+  if (unread && /^404 /.test(page.message)) return unproved(unread);
+  if (!unread && !/GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}/.test(page)) {
     if (!/security\/advisories|Security Advisories|security advisories/i.test(page)) return unproved(`advisory page of ${repository} not understood`);
     facts.read.push(`https://github.com/${repository}/security/advisories lists none`);
     return out;
@@ -322,6 +328,7 @@ async function readAdvisories(record, ecosystem, versions, repository, web, fact
     const { list, complete } = await readPages(`https://api.github.com/repos/${repository}/security-advisories?state=published&per_page=100`, web);
     if (!complete) throw new Error('the list did not end');
     facts.read.push(`${list.length} published advisories on https://github.com/${repository}/security/advisories compared`);
+    if (unread) facts.read.push(`${unread}, so the list of the API decided`);
     for (const item of list) {
       const rows = (item.vulnerabilities ?? []).filter(row => String(row.package?.name).toLowerCase() === record.name.toLowerCase());
       for (const version of versions) {
@@ -336,7 +343,7 @@ async function readAdvisories(record, ecosystem, versions, repository, web, fact
     }
   } catch (error) {
     // The page lists advisories, so a row whose ranges were not compared is not reviewed: ask again later.
-    throw new Error(`published advisories of ${repository} not compared (${error.message})`);
+    throw new Error(unread ? `${unread}, and its API list neither (${error.message})` : `published advisories of ${repository} not compared (${error.message})`);
   }
   return out;
 }
@@ -450,9 +457,6 @@ async function readBrought(entry, record, web) {
   }
 }
 
-const FIX_ID = /CVE-\d{4}-\d{3,}|GHSA(?:-[0-9a-z]{4}){3}/g;
-const FIX_WORDS = /security|vulnerab|prototype pollution|path traversal|redos|\bxss\b|\brce\b|code execution|sandbox escape|\bssrf\b/i;
-
 /**
  * Some fixes are named in the release notes only: PyYAML 6.0.5 fixed CVE-2026-142207 while OSV and the project's advisory
  * page listed nothing. So the notes of every release after the pin are searched; a hit is for a reader to judge.
@@ -553,7 +557,7 @@ const READERS = {
     }
     const url = repositoryUrl(entry);
     record.address = url;
-    const refs = checked(await refsOf(url), 'git ls-remote');
+    const refs = checked(await refsOf(url).catch(error => headFromApi(url, web, error)), 'git ls-remote');
     const head = refs.HEAD;
     await repositoryMoved(entry, record, web);
     if (!SHA.test(head ?? '')) throw new Error('the repository names no HEAD');
@@ -564,11 +568,10 @@ const READERS = {
   async 'github-release'(entry, record, { web, refsOf }) {
     const url = repositoryUrl(entry);
     const github = repositoryOf(url);
-    const [refs, release] = await Promise.all([
-      refsOf(url),
-      web.json(github ? `https://api.github.com/repos/${github}/releases/latest` : `${new URL(url).origin}/api/v1/repos/${entry.name}/releases/latest`),
-    ]);
-    record.address = github ? `https://api.github.com/repos/${github}/releases/latest` : `${new URL(url).origin}/api/v1/repos/${entry.name}/releases/latest`;
+    // The tags and their commits come from git only. Without them no answer could complete the row, so nothing is asked for.
+    const refs = await refsOf(url);
+    record.address = github ? `${API}repos/${github}/releases/latest` : `${new URL(url).origin}/api/v1/repos/${entry.name}/releases/latest`;
+    const release = await web.json(record.address);
     checked(release, 'the release page');
     checked(refs, 'git ls-remote');
     const tag = release.tag_name;
@@ -616,6 +619,16 @@ function repositoryUrl(entry) {
   const found = /^(https:\/\/[^/]+\/[\w.-]+\/[\w.-]+?)(?:\.git)?(?:\/.*)?$/.exec(entry.source);
   if (!found) throw new Error('source is no repository address');
   return found[1];
+}
+
+async function headFromApi(url, web, failure) {
+  const github = /^https:\/\/github\.com\//.test(url) ? repositoryOf(url) : null;
+  if (!github) throw failure;
+  const answer = checked(await web.json(`${API}repos/${github}/commits/HEAD`).catch(error => {
+    throw new Error(`${failure.message}, and the API too (${error.message})`);
+  }), 'the API');
+  if (!SHA.test(answer.sha ?? '')) throw new Error(`${failure.message}, and the API names no HEAD`);
+  return { HEAD: answer.sha };
 }
 
 async function compareCommits(entry, record, web) {
@@ -666,7 +679,40 @@ export function needOf({ kind, newer, alerts, advisories, pinned, policy }) {
 /** GitHub answers 60 anonymous API requests an hour, so the reads that find faults go first and file lists last. */
 const ORDER = ['github-release', 'npm', 'pypi', 'git-commit', 'hf-file', 'remote-service'];
 
-export async function detect(entries, { today, web = createReader(), remote = lsRemote, clock = () => new Date().toISOString().slice(0, 19) + 'Z', workers = 8 }) {
+/**
+ * The reader for one row. A failed GET of a page that a connector can answer is remembered with the way to fetch it,
+ * except after a 404: nothing is there. With a folder of answers, a stored one is used after the failure.
+ */
+function rowReader(web, { id, read, unread, used, answers, now }) {
+  const through = as => async (url, body) => {
+    try {
+      return await web[as](url, body);
+    } catch (error) {
+      const fetch = body === undefined && !/^404 /.test(error.message) ? fetchFor(url) : null;
+      if (!fetch) throw error;
+      let why = error.message;
+      try {
+        const answer = answers ? readStoredAnswer(answers, url, as, now()) : null;
+        if (answer) {
+          const line = `answer for ${url} fetched by Claude through a connector at ${answer.fetchedAt}`;
+          if (!read.includes(line)) read.push(line);
+          used.add(url);
+          return as === 'page' ? { list: answer.data, next: null, partial: !answer.complete } : answer.data;
+        }
+      } catch (refusal) {
+        why = `${why}; stored answer not used: ${refusal.message}`;
+      }
+      if (!unread.has(url)) unread.set(url, { url, as, why: clean(why, 200), entries: new Set(), fetch });
+      unread.get(url).entries.add(id);
+      throw why === error.message ? error : new Error(why);
+    }
+  };
+  return { ...web, json: through('json'), page: through('page') };
+}
+
+export async function detect(entries, { today, web = createReader(), remote = lsRemote, clock = () => new Date().toISOString().slice(0, 19) + 'Z', workers = 8, answers, now = () => Date.now() }) {
+  const unread = new Map();
+  const used = new Set();
   const refs = new Map();
   const refsOf = url => {
     if (!refs.has(url)) refs.set(url, remote(url));
@@ -688,7 +734,8 @@ export async function detect(entries, { today, web = createReader(), remote = ls
       };
       const lists = record.facts;
       try {
-        const line = await READERS[entry.kind](entry, record, { web, refsOf, today });
+        const reader = rowReader(web, { id: entry.id, read: lists.read, unread, used, answers, now });
+        const line = await READERS[entry.kind](entry, record, { web: reader, refsOf, today });
         record.facts = { ...lists, ...record.facts, read: lists.read, unread: lists.unread };
         const own = record.advisories[record.pinned];
         const next_ = record.advisories[record.latest];
@@ -711,7 +758,8 @@ export async function detect(entries, { today, web = createReader(), remote = ls
     }
   }
   await Promise.all(Array.from({ length: Math.min(workers, entries.length) }, work));
-  return { schema: 'pins-detect/1', today, records };
+  const unreadPages = [...unread.values()].map(page => ({ ...page, entries: [...page.entries].sort() })).sort((a, b) => (a.url < b.url ? -1 : 1));
+  return { schema: 'pins-detect/1', today, records, unreadPages, answersUsed: used.size };
 }
 
 export function summarize(result) {
@@ -729,6 +777,9 @@ export function summarize(result) {
   for (const record of records) for (const alert of record.alerts) lines.push(`alert  ${record.id}: ${alert}`);
   for (const record of records) for (const text of record.facts.unread) lines.push(`unread ${record.id}: ${text}`);
   for (const record of records.filter(item => !item.ok)) lines.push(`FAILED ${record.id}: ${record.problem ?? 'needs a reader'}`);
+  const count = result.unreadPages?.length ?? 0;
+  if (result.answersUsed) lines.push(`${result.answersUsed} ${result.answersUsed === 1 ? 'answer' : 'answers'} fetched by Claude used.`);
+  if (count) lines.push(`${count} ${count === 1 ? 'page was' : 'pages were'} not read (unread-pages.json). Claude can fetch them with a connector; after take-answer.mjs, run again with --answers <the --out folder>.`);
   return lines.join('\n');
 }
 
@@ -746,12 +797,12 @@ export function dueLine(list, today) {
 }
 
 export function parseArgs(argv) {
-  const options = { root: process.cwd(), today: new Date().toISOString().slice(0, 10), ids: undefined, due: false, all: false, gh: false, ahead: 0, out: undefined };
+  const options = { root: process.cwd(), today: new Date().toISOString().slice(0, 10), ids: undefined, due: false, all: false, gh: false, ahead: 0, out: undefined, answers: undefined };
   for (let index = 0; index < argv.length; index += 1) {
     const name = argv[index];
     if (name === '--all' || name === '--gh' || name === '--due') { options[name.slice(2)] = true; continue; }
     const value = argv[index + 1];
-    if (!['--root', '--today', '--ids', '--ahead', '--out'].includes(name) || value === undefined) throw new Error(`unknown or incomplete option ${name}`);
+    if (!['--root', '--today', '--ids', '--ahead', '--out', '--answers'].includes(name) || value === undefined) throw new Error(`unknown or incomplete option ${name}`);
     index += 1;
     if (name === '--ids') options.ids = value.split(',').map(id => id.trim()).filter(Boolean);
     else if (name === '--ahead') options.ahead = Number(value);
@@ -770,9 +821,11 @@ async function main() {
     console.log(dueLine(list, options.today));
     return;
   }
-  const result = await detect(selectEntries(list, options), { today: options.today, web: createReader({ gh: options.gh }) });
+  const result = await detect(selectEntries(list, options), { today: options.today, web: createReader({ gh: options.gh }), answers: options.answers });
   fs.mkdirSync(options.out, { recursive: true });
-  fs.writeFileSync(path.join(options.out, 'detect.json'), JSON.stringify(result, null, 2) + '\n');
+  const save = (name, data) => fs.writeFileSync(path.join(options.out, name), JSON.stringify(data, null, 2) + '\n');
+  save('detect.json', result);
+  save('unread-pages.json', { version: 1, today: result.today, pages: result.unreadPages });
   console.log(summarize(result));
 }
 
