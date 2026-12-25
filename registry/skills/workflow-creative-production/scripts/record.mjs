@@ -47,6 +47,12 @@ export function spokenLines(sheet) {
   });
 }
 
+/** The command that hands over the times of these lines, for whoever makes them. */
+export function timesCommand(sheet, ids) {
+  const maker = spokenLines(sheet).find(line => ids.includes(line.word.id))?.maker;
+  return `crew.mjs deliver --order ${maker?.id ?? 'voice'} --file <path> --times ${ids.map(id => `${id}=<start>-<end>`).join(',')}`;
+}
+
 /** Lines that fit alone and not together: on one screen, on neighbours, or in the whole film. The smallest group is named. */
 export function crowded(sheet) {
   const screens = rows(sheet.screens), found = [];
@@ -65,6 +71,21 @@ export function crowded(sheet) {
 
 const sizeOf = sheet => (sheet.format ? `${sheet.format.fps} frames a second, ${sheet.format.width} x ${sheet.format.height}` : '');
 
+/** What the maker of a picture is told about people, places, things and shown words. */
+function pictured(sheet, order, put) {
+  const find = (from, id) => rows(from).find(row => row.id === id), screens = screensOf(sheet, order);
+  for (const screen of screens) {
+    put(`the place of ${screen.id}`, [text(screen.place), text(screen.view)].filter(Boolean).join(', view '));
+    put(`the camera of ${screen.id}`, text(screen.camera));
+    put(`the things of ${screen.id}`, list(screen.things).join(', '));
+    for (const person of rows(screen.stage)) put(`${person.who} in ${screen.id}`, ['side', 'spot', 'turned', 'looks', 'does', 'holds'].map(key => text(person[key])).filter(Boolean).join(', '));
+    for (const word of rows(sheet.theme?.words).filter(item => item.use === 'shown' && list(screen.words).includes(item.id))) put(`the words ${word.id}`, text(word.text));
+  }
+  for (const id of new Set(screens.flatMap(screen => rows(screen.stage).map(person => person.who)))) { const person = find(sheet.cast, id); if (person) put(`the person ${id}`, [text(person.who), text(person.wears)].filter(Boolean).join('; ')); }
+  for (const id of new Set(screens.map(screen => screen.place))) { const place = find(sheet.places, id); if (place) put(`the look of ${id}`, text(place.what)); }
+  for (const id of new Set(screens.flatMap(screen => list(screen.things)))) { const thing = find(sheet.things, id); if (thing) put(`the look of ${id}`, text(thing.what)); }
+}
+
 /** Everything in the sheet that this file depends on, as plain lines. Another line later means: the file is old. */
 export function factsFor(sheet, order, say) {
   const facts = {}, put = (key, value) => { if (value !== undefined && value !== '') facts[key] = String(value).trim(); };
@@ -74,7 +95,9 @@ export function factsFor(sheet, order, say) {
   if (order.craft !== 'voice') for (const screen of screensOf(sheet, order)) {
     put(`screen ${screen.id}`, [timed ? `${screen.from} to ${screen.to} s` : '', ...(SOUND.includes(order.craft) ? [] : [text(screen.see), text(screen.moves)])].filter(Boolean).join('. '));
   }
+  if (!SOUND.includes(order.craft)) pictured(sheet, order, put);
   for (const key of say) put(key, text(order[key]));
+  if (order.craft === 'music') put('the tempo', String(order.tempo ?? ''));
   for (const cue of rows(order.cues)) put(`the cue at ${cue.at} s`, text(cue.what));
   if (order.craft === 'music') { put('the strongest screen', text(order.strongest)); put('the quiet screens', list(order.quiet).join(', ')); }
   if (list(order.words).length) put('the language', text(sheet.language));
@@ -85,7 +108,8 @@ export function factsFor(sheet, order, say) {
   }
   return facts;
 }
-const mixFacts = sheet => Object.fromEntries([['the length', `${sheet.seconds} s`], ...spokenLines(sheet).flatMap(line => [[`the words ${line.word.id}`, text(line.word.text)], ...(line.measured ? [[`the time of ${line.word.id}`, `${line.start} to ${line.end} s`]] : [])])]);
+/** Not the times of the lines: a line that moved is in another voice file, and a corrected measurement changes no sound. */
+const mixFacts = sheet => Object.fromEntries([['the length', `${sheet.seconds} s`], ...spokenLines(sheet).map(line => [`the words ${line.word.id}`, text(line.word.text)])]);
 const finalFacts = sheet => ({ 'the length': `${sheet.seconds} s`, ...(sizeOf(sheet) ? { 'the size': sizeOf(sheet) } : {}) });
 const digest = record => (record?.files ? short(Object.values(record.files).sort().join()) : '');
 
@@ -108,12 +132,16 @@ export function recordFor(sheet, where, say, files, same) {
 export function whyOld(sheet, where, say, record) {
   if (!record?.for) return [];
   const now = recordFor(sheet, where, say, {}), why = [];
+  // A start or an end that was measured a little better is no new picture.
+  const near = (key, a, b) => { const times = value => value.split(' to ').map(parseFloat); return key.startsWith('the time of') && times(a).every((time, i) => Math.abs(time - times(b)[i]) <= 0.1); };
   for (const [key, value] of Object.entries(now.for)) {
-    if (!(key in record.for)) why.push(`${key} ${/^(the words|the quiet)/.test(key) ? 'are' : 'is'} new: ${value}`);
-    else if (record.for[key] !== value) why.push(`${key}: it was made for "${record.for[key]}", now it is "${value}"`);
+    if (!(key in record.for)) { if (key !== 'the tempo') why.push(`${key} ${/^(the words|the quiet)/.test(key) ? 'are' : 'is'} new: ${value}`); }
+    else if (record.for[key] !== value && !near(key, record.for[key], value)) why.push(`${key}: it was made for "${record.for[key]}", now it is "${value}"`);
   }
   for (const key of Object.keys(record.for)) if (!(key in now.for)) why.push(`${key} no longer in the sheet`);
   for (const [id, value] of Object.entries(now.inputs ?? {})) if (record.inputs?.[id] !== value) why.push(`${id} was made again since`);
+  const known = inputsOf(sheet, where).map(([id]) => id);
+  for (const id of Object.keys(record.inputs ?? {})) if (!known.includes(id)) why.push(`${id} is no longer part of it`);
   return why;
 }
 export const sameWords = (sheet, order) => rows(sheet.theme?.words).filter(word => list(order.words).includes(word.id) && order.made?.for?.[`the words ${word.id}`] === text(word.text)).map(word => word.id);
@@ -147,6 +175,9 @@ export function oldParts(sheet, sayOf) {
 const stamp = seconds => { const ms = Math.round(seconds * 1000), pad = (n, size = 2) => String(n).padStart(size, '0'); return `${pad(Math.floor(ms / 3600000))}:${pad(Math.floor(ms / 60000) % 60)}:${pad(Math.floor(ms / 1000) % 60)},${pad(ms % 1000, 3)}`; };
 export const goodFormat = format => Number.isInteger(format?.fps) && format.fps > 0 && format.fps <= 240 && ['width', 'height'].every(key => Number.isInteger(format[key]) && format[key] > 0 && format[key] % 2 === 0);
 
+/** The captions of a timeline that this script wrote. */
+export const captionsOf = timeline => list(timeline?.cues).filter(cue => cue.kind === 'vo').map((cue, i) => `${i + 1}\n${stamp(cue.startFrame / timeline.fps)} --> ${stamp(cue.endFrame / timeline.fps)}\n${cue.text}\n`).join('\n');
+
 /** The shared timeline (media contract v1) and the captions, from the sheet alone. Its revision says whether a time is only planned. */
 export function buildTimeline(sheet) {
   const { fps, width, height } = sheet.format, frame = seconds => Math.round(seconds * fps), totalFrames = frame(sheet.seconds);
@@ -162,8 +193,7 @@ export function buildTimeline(sheet) {
     if (order.craft === 'effects') rows(order.cues).forEach((cue, i) => add(order, `${order.id}-${i + 1}`, cue.at, typeof cue.to === 'number' ? cue.to : cue.at + 0.5, 'sfx'));
   }
   const body = { fps, totalFrames, width, height, scenes, cues };
-  const captions = cues.filter(cue => cue.kind === 'vo').map((cue, i) => `${i + 1}\n${stamp(cue.startFrame / fps)} --> ${stamp(cue.endFrame / fps)}\n${cue.text}\n`).join('\n');
-  return { timeline: { schemaVersion: 1, revision: `sheet-${planned.length ? 'planned-' : ''}${short(JSON.stringify(body))}`, ...body }, captions, planned, source };
+  return { timeline: { schemaVersion: 1, revision: `sheet-${planned.length ? 'planned-' : ''}${short(JSON.stringify(body))}`, ...body }, captions: captionsOf(body), planned, source };
 }
 
 /** The sound manifest of the media contract, from the mix that was handed over. */

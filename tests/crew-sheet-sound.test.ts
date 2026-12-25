@@ -229,7 +229,7 @@ describe('2 one record of times', () => {
     save(lamp()); put('timeline.json', '{"revision":"r2"}'); put('captions.srt', 'mine');
     put('voice.wav', wav(15));
     const { out } = await voice('--file', 'media/voice.wav', '--times', TIMES, '--chosen', 'take 1');
-    expect(out).toMatch(/media\/timeline\.json was not written from this sheet/);
+    expect(out).toMatch(/media\/timeline\.json: it was not written from this sheet/);
     expect(json('timeline.json')).toEqual({ revision: 'r2' });
     expect(fs.readFileSync(at('captions.srt'), 'utf8')).toBe('mine');
   });
@@ -336,5 +336,105 @@ describe('a sheet from before', () => {
     expect(code, out).toBe(0);
     expect(out).toMatch(/note +sheet: .*older.*language.*where.*format/);
     expect(fs.existsSync(at('timeline.json'))).toBe(false);
+  });
+});
+
+// Found by a review that tried to break the sheet, 2026-12-25.
+describe('what a review found', () => {
+  const MIX = ['deliver', '--mix', 'media/mix.wav', '--stems', 'vo=media/voice.wav,music=media/music.wav', '--lufs', '-16.1', '--peak', '-1.4'];
+  const files = (): void => { put('voice.wav', wav(15)); put('music.wav', wav(15, 1)); put('mix.wav', wav(15, 2)); put('film.mp4', mp4(15)); };
+
+  it('refuses a mix while the sheet has open points, instead of a crash', async () => {
+    await delivered();
+    const sheet = read(); sheet.screens[1]!.from = 6; save(sheet);
+    const { code, out } = await run(...MIX);
+    expect(code).toBe(2);
+    expect(out).toMatch(/open points.*check/);
+  });
+
+  it('refuses a mix while a sound order has no file, and names the order', async () => {
+    save(lamp()); files();
+    await voice('--file', 'media/voice.wav', '--times', TIMES, '--chosen', 'take 2');
+    const { code, out } = await run(...MIX);
+    expect(code).toBe(2);
+    expect(out).toMatch(/order music has no file/);
+  });
+
+  it('calls the mix old when a sound that is in it was taken out', async () => {
+    await delivered();
+    const sheet = read(); Object.assign(order(sheet, 'music'), { left: 'no music', told: 'only the voice' }); save(sheet);
+    expect((await run('check')).out).toMatch(/AGAIN +mix: .*music/);
+  });
+
+  it.each<[string, (sheet: Sheet) => void]>([
+    ['the shown words', sheet => { sheet.theme.words.find(word => word.id === 't1')!.text = 'Lumo 59'; }],
+    ['the camera', sheet => { sheet.screens[0]!.camera = 'from the window'; }],
+    ['the clothes of a person', sheet => { (sheet as unknown as { cast: Row[] }).cast[0]!.wears = 'a red coat'; }],
+    ['what a person does', sheet => { (sheet.screens[0]!.stage as Row[])[0]!.does = 'sits up'; }],
+    ['the place', sheet => { (sheet as unknown as { places: Row[] }).places[0]!.what = 'a blue room'; }],
+  ])('calls the picture old after a change of %s', async (_what, change) => {
+    const start = lamp();
+    start.theme.words.push({ id: 't1', text: 'Lumo 49', use: 'shown' }); (start.screens[2]!.words as string[]).push('t1');
+    Object.assign(start, { cast: [{ id: 'p1', who: 'a woman', wears: 'a blue shirt', from: '' }], places: [{ id: 'room', what: 'a small room', from: '' }], things: [] });
+    Object.assign(start.screens[0]!, { place: 'room', camera: 'from the door', stage: [{ who: 'p1', side: 'left', looks: 'the lamp', does: 'sleeps', holds: '' }] });
+    save(start); files();
+    expect((await run('deliver', '--order', 'video', '--file', 'media/film.mp4')).code).toBe(0);
+    expect((await run('check')).out).not.toContain('AGAIN');
+    const sheet = read(); change(sheet); save(sheet);
+    expect((await run('check')).out).toMatch(/AGAIN +order video/);
+  });
+
+  it('calls the music old after another tempo', async () => {
+    const start = lamp(); order(start, 'music').tempo = '90'; save(start); files();
+    await run('deliver', '--order', 'music', '--file', 'media/music.wav');
+    const sheet = read(); order(sheet, 'music').tempo = '140'; save(sheet);
+    expect((await run('check')).out).toMatch(/AGAIN +order music: .*tempo/);
+  });
+
+  it('never deletes or replaces captions and a manifest of somebody else', async () => {
+    await delivered();
+    put('captions.srt', 'mine'); put('audio-manifest.json', '{"mine":true}');
+    const { out } = await run('check');
+    expect(fs.readFileSync(at('captions.srt'), 'utf8')).toBe('mine');
+    expect(json('audio-manifest.json')).toEqual({ mine: true });
+    expect(out).toMatch(/PROBLEM +media\/captions\.srt/);
+    expect(out).toMatch(/PROBLEM +media\/audio-manifest\.json/);
+    const silent = lamp(); silent.theme.words = []; for (const screen of silent.screens) screen.words = [];
+    silent.orders = silent.orders.filter(item => item.craft === 'music'); silent.tools = silent.tools.filter(item => item.craft === 'music'); save(silent);
+    await run('check');
+    expect(fs.readFileSync(at('captions.srt'), 'utf8')).toBe('mine');
+  });
+
+  it('asks the maker of a talking clip for the times, not a voice that nobody ordered', async () => {
+    const talk = lamp(); talk.orders = talk.orders.filter(item => item.craft !== 'voice'); talk.tools = talk.tools.filter(item => item.craft !== 'voice');
+    Object.assign(order(talk, 'video'), { words: ['w1', 'w2', 'w3'], from: [] }); talk.tools[0]!.kind = 'model'; save(talk); files();
+    expect((await run('orders', '--for', 'motion designer')).out).toMatch(/deliver --order video .*--times w1=/);
+    await run('deliver', '--order', 'video', '--file', 'media/film.mp4'); await run('deliver', '--order', 'music', '--file', 'media/music.wav');
+    const { code, out } = await run(...MIX);
+    expect(code).toBe(2);
+    expect(out).toMatch(/deliver --order video .*--times/);
+  });
+
+  it('wants new times with a new take', async () => {
+    await delivered(); put('voice.wav', wav(15, 9));
+    const { code, out } = await voice('--file', 'media/voice.wav');
+    expect(code).toBe(2);
+    expect(out).toMatch(/new.*w1, w2, w3/);
+  });
+
+  it('takes a corrected measurement of the same files without making the film old', async () => {
+    await delivered();
+    const { code, out } = await voice('--file', 'media/voice.wav', '--times', 'w1=0.56-3.96');
+    expect(code, out).toBe(0);
+    expect((await run('check')).out).not.toContain('AGAIN');
+    expect((json('timeline.json').cues as Row[]).find(cue => cue.id === 'w1')).toMatchObject({ startFrame: 17 });
+  });
+
+  it('only notes crowded lines in an older sheet', async () => {
+    const old = lamp(); old.schema = 'crew-sheet/1'; for (const key of ['language', 'where', 'format', 'loudness'] as const) delete old[key];
+    old.screens[0]!.words = ['w1', 'w2']; old.screens[1]!.words = []; save(old);
+    const { code, out } = await run('check');
+    expect(code, out).toBe(0);
+    expect(out).toMatch(/note +words: w1 and w2/);
   });
 });
