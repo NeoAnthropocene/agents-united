@@ -423,6 +423,14 @@ describe('what a review found', () => {
     expect((await run('check', '--done')).out).not.toMatch(/nobody heard the voice/);
   });
 
+  it('names the sound file when the speaker is only described', async () => {
+    await delivered();
+    const sheet = read(); order(sheet, 'voice').speaker = 'calm narrator'; sheet.theme.words[2]!.text = 'Good morning.'; save(sheet);
+    const { out } = await run('orders', '--for', 'sound designer');
+    expect(out).toMatch(/The same speaker as in media\/voice\.wav \(calm narrator\)/);
+    expect(out).toMatch(/MAKE AGAIN: [^\n]*Good morning"\. w1, w2 did not change/);
+  });
+
   it('wants new times with a new take', async () => {
     await delivered(); put('voice.wav', wav(15, 9));
     const { code, out } = await voice('--file', 'media/voice.wav');

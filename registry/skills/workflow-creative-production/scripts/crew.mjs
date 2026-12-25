@@ -775,10 +775,11 @@ function printOrder(sheet, order, print) {
   if (order.craft === 'video' && goodFormat(sheet.format)) print(`Size: ${sheet.format.fps} frames a second, ${sheet.format.width} x ${sheet.format.height}.`);
   if (SOUND.includes(order.craft) && film && Number.isFinite(sheet.loudness?.lufs)) print(`Loudness of the finished mix: ${sheet.loudness.lufs} LUFS, true peak at most ${sheet.loudness.peak} dBTP.`);
   const old = oldParts(sheet, sayOf).filter(item => item.where === `order ${order.id}` || list(order.words).some(id => item.where === `word ${id}`));
-  if (old.length) print(`MAKE AGAIN: ${old.map(item => `${item.where.startsWith('word') ? `${item.where}: ` : ''}${item.say}`).join(' ')}.${sameWords(sheet, order).length && order.craft === 'voice' ? ` ${sameWords(sheet, order).join(', ')} did not change: keep ${sameWords(sheet, order).length > 1 ? 'those lines' : 'that line'}.` : ''}`);
+  if (old.length) print(`MAKE AGAIN: ${old.map(item => `${item.where.startsWith('word') ? `${item.where}: ` : ''}${item.say}`).join(' ').replace(/\.*("?)$/, '$1.')}${sameWords(sheet, order).length && order.craft === 'voice' ? ` ${sameWords(sheet, order).join(', ')} did not change: keep ${sameWords(sheet, order).length > 1 ? 'those lines' : 'that line'}.` : ''}`);
   if (order.craft === 'video' && voiceWaits(sheet)) print('WAIT WITH THE TIMING: the user has not heard the voice yet. Draw, build and look at stills; the times come from the voice, and media/timeline.json is written then.');
   if (order.craft === 'voice') {
-    print(text(order.speaker) ? `The same speaker as in ${order.speaker}: use it as the reference, also for later lines, films and languages.` : 'A new speaker. The file of the chosen take is kept as the reference for later lines, films and languages.');
+    const described = text(order.speaker), sample = /\.(wav|flac|mp3|ogg|m4a)$/i.test(described) ? described : filesOf(order.file)[0] ? `${filesOf(order.file)[0]}${described ? ` (${described})` : ''}` : described;
+    print(sample ? `The same speaker as in ${sample}: use it as the reference, also for later lines, films and languages.` : 'A new speaker. The file of the chosen take is kept as the reference for later lines, films and languages.');
     if (film && !text(order.chosen)) print('First make one or two short takes and hand their paths to the lead. The user hears them before the picture is timed, or skips that. Say that you have not listened when you have not.');
     else if (text(order.chosen)) print(`The user about the takes: ${order.chosen}`);
   }
