@@ -93,6 +93,7 @@ export const EVIDENCE: Record<string, RegExp> = {
   'A brief lists the peers a specialist may message directly only when a live team session runs; otherwise peers are reached through the coordinator.': /In team mode \(Agent Teams on\) you list each peer a teammate may message directly/,
 
   // ── The three agency teammates.
+  'Move a tested pin only after its security audit; a failed read is never an answer.': /A pin moves only after its security audit, and a failed read is never "nothing newer"\./,
   'Funnel and unit-economics audit precedes any channel or experiment recommendation.': /Name the funnel bottleneck[^\n]*before you recommend anything/,
   'Every experiment is a falsifiable hypothesis with a primary metric, a control and a variant.': /ready-to-execute experiment briefs with control\/variant specs and metrics/,
   'Brand identity and design-system review precedes any new visual concept.': /\*\*Review the identity first\.\*\*/,

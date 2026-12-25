@@ -57,7 +57,7 @@
       "optionalEnv": []
     },
     "playwright": {
-      "entry": { "command": "npx", "args": ["-y", "@executeautomation/playwright-mcp-server"] },
+      "entry": { "command": "npx", "args": ["-y", "@playwright/mcp"] },
       "requiresEnv": [],
       "optionalEnv": []
     },

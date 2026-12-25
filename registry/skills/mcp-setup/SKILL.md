@@ -134,7 +134,7 @@ It defines exact configuration patterns for:
   ```json
   "playwright": {
     "command": "npx",
-    "args": ["-y", "@executeautomation/playwright-mcp-server"]
+    "args": ["-y", "@playwright/mcp"]
   }
   ```
 - **Fallback (No MCP)**: Agents run Playwright scripts via terminal (`npx playwright test`) using `run_command`.

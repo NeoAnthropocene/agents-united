@@ -15,6 +15,17 @@ The npm and PyPI age limits below apply unless the policy replaces `minAgeDays` 
 | `git-commit` | GitHub Commits API `https://api.github.com/repos/<owner>/<repo>/commits/<default-branch>` + Compare API since `pin.commit` | `pin.commit` | Monthly, no default minimum | `latestSha !== pin.commit` (40-char lowercase hex) |
 | `remote-service` | Public `pin.changelog` and `pin.pricePage` URLs | None (`pin.readOn` only) | Monthly, no default minimum | `latest` is `null`; never bumped |
 
+## What the scripts read
+
+`scripts/detect-pins.mjs` reads the sources above for every kind but `remote-service`. For npm and PyPI it proposes the newest stable release that is old enough, and names the newest one beside it. For npm it also looks up every package that a fresh install of the pin brings today (each range resolved to the newest version that fits, peer dependencies left out), because a clean pin can bring a package with a known fault: Remotion 4.0.539 brings zod 4.5.4. It also reads the owner, withdrawn or deprecated marks, OSV, the advisory page of the project, and the GitHub release notes of every release after the pin. Each row keeps its proof: address, version seen, date and time.
+
+What it cannot do:
+- For PyPI it does not look up the packages that a pin brings. Each row says so.
+- A package without a GitHub repository, or a project without release notes, is marked `not read` for that part.
+- A gated Hugging Face repository answers 401. The row counts as not read and keeps its date.
+- GitHub allows 60 reads an hour without a sign-in. Use `--gh` for more than a few rows.
+- It searches the notes for security words. It does not judge an ordinary fault.
+
 ## Notes per kind
 
 ### `npm`

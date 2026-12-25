@@ -51,7 +51,10 @@
       "putOff": {
         "since": "2026-12-25",
         "times": 1,
-        "reason": "0.20.1 updates ws and cross-spawn after security advisories, but 0.19.0 and 0.20.0 also change which image models every quality preset calls. A person decides, after one test image with a key; the pages name the old models"
+        "reason": "0.20.1 updates ws and cross-spawn after security advisories, but 0.19.0 and 0.20.0 also change which image models every quality preset calls. A person decides, after one test image with a key; the pages name the old models",
+        "securityFix": {
+          "version": "0.20.1"
+        }
       }
     },
     {
@@ -79,7 +82,7 @@
         "evidence": [
           "npm registry read 2026-11-29: 4.1.1 published 2026-09-14T14:52:39.435Z, licence MIT, latest then 4.9.1",
           "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), registry/skills/mcp-setup/references/claude-code.md",
-          "Review 2026-12-25: npm registry read: latest 4.9.19, published 2026-12-22 (https://registry.npmjs.org/@upstash%2Fcontext7-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 4.1.1; https://github.com/upstash/context7/security/advisories lists none; release notes on GitHub searched for security fixes: 33. hold for review: 4.7.1 brings security fixes of its HTTP server parts; our setup talks over stdio and opens no port. 4.9.9 also sends the conversation id of the client to Context7. A person decides on that new data flow.",
+          "Review 2026-12-25: npm registry read: latest 4.9.19, published 2026-12-22 (https://registry.npmjs.org/@upstash%2Fcontext7-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 4.1.1; https://github.com/upstash/context7/security/advisories lists none; release notes on GitHub searched for security fixes: 38 (read again later that day to the date of the pin; the first read stopped after 100 releases). hold for review: 4.7.1 brings security fixes of its HTTP server parts; our setup talks over stdio and opens no port. 4.9.9 also sends the conversation id of the client to Context7. A person decides on that new data flow.",
           "Packages it brings, 2026-12-25 (the registry tree of a fresh install, each package looked up at osv.dev; nothing installed): @modelcontextprotocol/server 2.0.0 and node 2.0.0 (high) and @hono/node-server 1.19.20 (moderate), all in the HTTP server parts and all gone in 4.9.9"
         ]
       },
@@ -190,7 +193,7 @@
         "evidence": [
           "npm registry read 2026-11-29: 3.27.3 published 2026-10-02T18:46:20.082Z, licence MIT, latest then 3.42.0",
           "repo record: pinned 2026-10-06 in registry/skills/mcp-setup/references/claude-code.md; not run (needs the user's key)",
-          "Review 2026-12-25: npm registry read: latest 3.47.0, published 2026-12-22 (https://registry.npmjs.org/firecrawl-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 3.27.3; https://github.com/firecrawl/firecrawl-mcp-server/security/advisories lists none; release notes on GitHub searched for security fixes: 1. hold for review: 3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first.",
+          "Review 2026-12-25: npm registry read: latest 3.47.0, published 2026-12-22 (https://registry.npmjs.org/firecrawl-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 3.27.3; https://github.com/firecrawl/firecrawl-mcp-server/security/advisories lists none; release notes on GitHub searched for security fixes: 1, and there are none for 3.43.1. hold for review: 3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first.",
           "Packages it brings, 2026-12-25 (the registry tree of a fresh install, each package looked up at osv.dev; nothing installed): axios 1.18.0 with 14 advisories (8 high) and zod 3.25.76 with GHSA-mrhx-c7xc-m3w5 (high). In 3.43.1 the zod one and 2 of the axios ones remain"
         ]
       },
@@ -203,7 +206,10 @@
       "putOff": {
         "since": "2026-12-25",
         "times": 1,
-        "reason": "3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first. The answer matters: 3.43.1 also ends 12 of the 14 known advisories of the axios 1.18.0 that the pin brings"
+        "reason": "3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first. The answer matters: 3.43.1 also ends 12 of the 14 known advisories of the axios 1.18.0 that the pin brings",
+        "securityFix": {
+          "version": "3.43.1"
+        }
       }
     },
     {
@@ -253,12 +259,7 @@
       "licence": {
         "spdx": "MIT"
       },
-      "usedBy": [
-        {
-          "path": "registry/skills/mcp-setup/references/claude-code.md",
-          "match": "@executeautomation/playwright-mcp-server@1.0.12"
-        }
-      ],
+      "usedBy": [],
       "checked": {
         "on": "2026-11-29",
         "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
@@ -275,12 +276,8 @@
         "minAgeDays": 14
       },
       "nextReview": "2027-01-01",
-      "status": "current",
-      "putOff": {
-        "since": "2026-12-25",
-        "times": 1,
-        "reason": "There is no newer release than this one of December 2025, and it brings old packages with known high advisories (MCP SDK 1.24.3, undici 5.29.0). The page now warns and prefers the official server. A person decides if this alternative is retired"
-      }
+      "status": "retired",
+      "notes": "Retired for new setups on 2026-12-25 by the orchestrator of the maintenance task: a year without a release, no fix for the known high advisories of the packages it brings, and the official @playwright/mcp does the job. The MCP page keeps one sentence for people who already have it."
     },
     {
       "id": "playwright-1-57",
@@ -294,12 +291,7 @@
       "licence": {
         "spdx": "Apache-2.0"
       },
-      "usedBy": [
-        {
-          "path": "registry/skills/mcp-setup/references/claude-code.md",
-          "match": "playwright@1.57.0"
-        }
-      ],
+      "usedBy": [],
       "checked": {
         "on": "2026-11-29",
         "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
@@ -315,8 +307,8 @@
         "minAgeDays": 14
       },
       "nextReview": "2027-01-01",
-      "status": "current",
-      "notes": "Differs from playwright-1-62 on purpose: it follows the community server's own pin."
+      "status": "retired",
+      "notes": "It followed the pin of the community Playwright MCP server, which was retired on 2026-12-25."
     },
     {
       "id": "markitdown-mcp",
@@ -343,7 +335,7 @@
         "evidence": [
           "PyPI JSON API read 2026-11-29: 0.0.1a7 published 2026-09-14T16:50:59.998219Z, licence MIT, latest then (0.0.1a7)",
           "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), run through uvx",
-          "Review 2026-12-25: PyPI read: latest 0.0.1a9, published 2026-12-03 (https://pypi.org/pypi/markitdown-mcp/json, 2026-12-25T10:07:17Z); osv.dev lists no advisory for 0.0.1a7; https://github.com/microsoft/markitdown/security/advisories lists none; release notes on GitHub searched for security fixes: 21. keep: The hits belong to the package markitdown and to pdfminer.six (GHSA-wf5f-4jwr-ppcp). This server names markitdown by a range, so a fresh uvx run already takes the fixed one."
+          "Review 2026-12-25: PyPI read: latest 0.0.1a9, published 2026-12-03 (https://pypi.org/pypi/markitdown-mcp/json, 2026-12-25T10:07:17Z); osv.dev lists no advisory for 0.0.1a7; https://github.com/microsoft/markitdown/security/advisories lists none; release notes on GitHub searched for security fixes: 21, and there are none for 0.0.1a9. keep: The hits belong to the package markitdown and to pdfminer.six (GHSA-wf5f-4jwr-ppcp). This server names markitdown by a range, so a fresh uvx run already takes the fixed one."
         ]
       },
       "policy": {
@@ -1469,7 +1461,14 @@
       },
       "nextReview": "2026-12-31",
       "status": "current",
-      "notes": "Moved to the newest release on 2026-12-24, when the maintainer lifted the minimum age for it (ADR 0122); the next release waits 14 days again. The uv install form is ours. Comfy's docs use pip."
+      "notes": "Moved to the newest release on 2026-12-24, when the maintainer lifted the minimum age for it (ADR 0122); the next release waits 14 days again. The uv install form is ours. Comfy's docs use pip.",
+      "falseMatches": [
+        {
+          "id": "GHSA-562r-8445-54r2",
+          "on": "2026-12-25",
+          "why": "The advisory is about ComfyUI-Manager. osv.dev lists it under the name comfy-cli with the version numbers of ComfyUI-Manager (fixed in 3.39.2 and 4.0.5), and comfy-cli has no such versions"
+        }
+      ]
     },
     {
       "id": "comfy-mcp",
@@ -16997,7 +16996,11 @@
       "putOff": {
         "since": "2026-12-25",
         "times": 1,
-        "reason": "2.8.3 replaces a slow regular expression that a long text can exploit (found by CodeQL, no advisory) and is 11 days old; it moves after its audit once it is 14 days old"
+        "reason": "2.8.3 replaces a slow regular expression that a long text can exploit (found by CodeQL, no advisory) and is 11 days old; it moves after its audit once it is 14 days old",
+        "securityFix": {
+          "version": "2.8.3",
+          "from": "2026-12-28"
+        }
       }
     },
     {
@@ -17069,7 +17072,7 @@
         "evidence": [
           "npm registry read 2026-12-18: 0.15.38 published 2026-11-22, licence file in the package read, provenance attestation present, repository https://github.com/assistant-ui/assistant-ui",
           "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
-          "Review 2026-12-25: npm registry read: latest 0.16.0, published 2026-12-24 (https://registry.npmjs.org/@assistant-ui%2Freact, 2026-12-25T10:07:15Z); osv.dev lists no advisory for 0.15.38; 4 published advisories on https://github.com/assistant-ui/assistant-ui/security/advisories compared; release notes on GitHub searched for security fixes: 4. 0.15.40 of 2026-12-10 is out; routine, the pin stays."
+          "Review 2026-12-25: npm registry read: latest 0.16.0, published 2026-12-24 (https://registry.npmjs.org/@assistant-ui%2Freact, 2026-12-25T10:07:15Z); osv.dev lists no advisory for 0.15.38; 4 published advisories on https://github.com/assistant-ui/assistant-ui/security/advisories compared; release notes on GitHub searched for security fixes: 9 (read again later that day to the date of the pin; the first read stopped after 100 releases). 0.15.40 of 2026-12-10 is out; routine, the pin stays."
         ]
       },
       "policy": {
