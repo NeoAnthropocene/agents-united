@@ -101,6 +101,13 @@ These are Skills, not libraries. To choose an outside UI library, load `ui-libra
 | React composition: compound components, no boolean-prop sprawl, React 19 APIs. | `entries/frontend.json` | `vercel/composition-patterns` |
 | View Transition API in React and Next.js. | `entries/frontend.json` | `vercel/react-view-transitions` |
 
+## `marketing-media-production`
+
+| Job | Domain file | Entry |
+| --- | --- | --- |
+| Composed video (titles, captions, data scenes, product films) written as HTML. | `entries/video.json` | `hyperframes/hyperframes` (read `references/hyperframes.md`) |
+| Many versions of one film (about ten or more), drawn in shapes and words, after the user's yes to its own question. | `entries/video.json` | `fframes/fframes-video` (read `references/fframes.md` first) |
+
 ## `mobile-development`
 
 | Job | Domain file | Entry |

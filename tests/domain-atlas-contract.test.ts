@@ -35,6 +35,7 @@ function extractAtlasSection(content: string): string | null {
 }
 
 interface AtlasRow {
+  trigger: string;
   department: string;
   essentials: string;
   command: string;
@@ -65,7 +66,7 @@ function extractAtlasRows(content: string): AtlasRow[] {
       continue;
     }
     if (!collecting) continue;
-    rows.push({ department: cells[1], essentials: cells[2], command: cells[3] });
+    rows.push({ trigger: cells[0], department: cells[1], essentials: cells[2], command: cells[3] });
   }
   return rows;
 }
@@ -93,6 +94,9 @@ function atlasCommandNames(rows: AtlasRow[]): string[] {
   return Array.from(new Set(names));
 }
 
+/** The one addon with a row of its own: no department Bundle can make a film. */
+const FILM_BUNDLE = 'marketing-media-production';
+
 describe('Domain Atlas contract (universal-orchestration / Prime Orchestrator)', () => {
   let content: string;
   let rows: AtlasRow[];
@@ -119,8 +123,14 @@ describe('Domain Atlas contract (universal-orchestration / Prime Orchestrator)',
       expect(row).toBeDefined();
       expect(row!.command).toBe(`agents add ${name}`);
     }
-    // Nothing extra beyond what the registry declares as routable destinations.
-    expect(new Set(atlasNames)).toEqual(new Set(expected));
+    // Nothing extra beyond what the registry declares as routable destinations, but the film addon (ADR 0116).
+    expect(new Set(atlasNames)).toEqual(new Set([...expected, FILM_BUNDLE]));
+  });
+
+  it('C6: sends films to a Bundle that really contains the motion designer', () => {
+    const films = rows.filter(r => /\bfilms?\b|\bclips?\b/i.test(r.trigger));
+    expect(films.map(r => r.essentials)).toEqual([FILM_BUNDLE]);
+    for (const row of films) expect(manifestFile.bundles[row.essentials]?.agents).toContain('subagent-motion-designer.md');
   });
 
   it('C2: Organizational Bundles are NEVER auto-recommended by the Atlas', () => {

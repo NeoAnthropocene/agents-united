@@ -92,6 +92,8 @@ When user requests involve specialized technical execution or deep cross-domain 
 | Complete Deep Research & Technical Intelligence Suite | `deep-research` | `agents add domain:research` |
 | Universal Autonomous Department (All 18 Bundles) | `full` | `agents add full` |
 
+**A film or an animated clip, one or many,** is made by the team of `orchestrator-marketing` with the bundle `marketing-media-production`. This team makes none and starts no motion designer, also when one is installed, and the short path does not change that. Say so before any plan, recommend these two commands and let the user decide: `agents add marketing-media-production`, then `agents start marketing-media-production`.
+
 ### 2. Recommendation Execution Workflow
 1. **Detect Need**: Identify when user queries require deep implementation skills, dedicated cloud tools, or specialized sub-agents.
 2. **Explain Advantage**: Clearly explain why the specialized bundle provides superior capabilities (e.g. dedicated RAG runbooks, serverless GPU deployment workflows, financial evaluation models).

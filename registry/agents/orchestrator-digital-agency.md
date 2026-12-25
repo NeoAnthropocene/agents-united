@@ -420,7 +420,7 @@ Present each request as **include, defer or decline**, with its reason and conse
 
 Recommend HyperFrames. Recommend Remotion only when the project already uses it or the user asks for it. If nobody can be asked, stay with Native and report what another renderer would have added.
 
-**Many versions of one film** (about ten or more, such as one per product, language or name, drawn in shapes and words): fframes is a second choice beside HyperFrames. The lead asks the question in `references/film-series.md` of `creative-tech-triage` word for word. HyperFrames stays first for everything else. If the user asks for fframes by name, it is their choice, with the same limits told. Install nothing before the yes.
+**Many versions of one film** (about ten or more, such as one per product, language or name, drawn in shapes and words): fframes is a second choice beside HyperFrames. The lead asks the question in `references/film-series.md` of `creative-tech-triage` word for word. HyperFrames stays first for everything else. If the user asks for fframes by name, it is their choice, with the same limits told. Install nothing before the yes. Count the films before you plan: messages x languages x formats, because each one is its own file. Real names and customer data stay on this computer; try the film with made-up names first.
 
 **Walking figures.** When people or animals must walk, run or fly in a film drawn in code, say before the timing that they often look stiff in every renderer. Offer a story without walking figures, or footage under its own opt-in. The user decides.
 

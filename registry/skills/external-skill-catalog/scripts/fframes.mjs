@@ -18,9 +18,10 @@ const USAGE = `Usage: node fframes.mjs <command>
   setup  --project <dir> --yes [--downloads <dir>]
   new    --project <dir> --film <folder> --font <file.ttf|otf>
   build  --project <dir> --film <folder>
+  rows   --project <dir> --table <list.csv> --out <folder> [--force]
   render --project <dir> --film <folder> --vars <a.json> [<b.json> ...] --out <folder> [--force] [--json]
   run    --project <dir> --film <folder> -- <the film's own command, e.g. frame 50%>
---film, --vars (also after --) and --out are relative to the project. Other paths after -- are relative to the film.`;
+--film, --table, --vars (also after --) and --out are relative to the project. Other paths after -- are relative to the film.`;
 
 /** An expected stop with a plain message. 2: refused, 3: wrong hash, 4: render check failed. */
 export class Stop extends Error {
@@ -308,6 +309,7 @@ function printPlan(context, plan, json) {
     `Download: about ${plan.downloadMB} MB. Disk: about 3 GB. Free there: ${plan.freeGB} GB.`,
     `Microsoft C++ build tools: ${yes(plan.msvcBuildTools)}. Windows SDK: ${yes(plan.windowsSdk)}.`,
     ...(plan.msvcBuildTools && plan.windowsSdk ? [] : [MISSING_TOOLS]),
+    ...(plan.installed ? [] : ['Not checked: a graphics card with a Vulkan driver. Without one the first render stops.']),
     ...(plan.installed ? ['Already installed.'] : []),
   ].join('\n'));
 }
@@ -506,6 +508,146 @@ function move(from, to) {
   }
 }
 
+function csvSeparator(text) {
+  const counts = new Map([[',', 0], [';', 0], ['\t', 0]]);
+  let quoted = false;
+  for (const char of text) {
+    if (char === '"') quoted = !quoted;
+    else if (!quoted && char === '\n') break;
+    else if (!quoted && counts.has(char)) counts.set(char, counts.get(char) + 1);
+  }
+  if (quoted) throw new Stop('Row 1 has an unclosed quote.');
+  const [separator, count] = [...counts].sort((a, b) => b[1] - a[1])[0];
+  if (!count) throw new Stop('Row 1 needs a comma, semicolon or tab separator.');
+  return separator;
+}
+
+function csvBreak(text, i) {
+  if (text[i] === '\n') return 1;
+  if (text[i] === '\r' && text[i + 1] === '\n') return 2;
+  return 0;
+}
+
+function csvCell(text, start, separator, row) {
+  if (text[start] !== '"') {
+    let end = start;
+    while (end < text.length && text[end] !== separator && !csvBreak(text, end)) {
+      if (text[end] === '"') throw new Stop(`Row ${row} has a quote inside an unquoted cell.`);
+      end++;
+    }
+    return { cell: text.slice(start, end), end };
+  }
+
+  let quote = text.indexOf('"', start + 1);
+  while (quote !== -1 && text[quote + 1] === '"') quote = text.indexOf('"', quote + 2);
+  if (quote === -1) throw new Stop(`Row ${row} has an unclosed quote.`);
+  const end = quote + 1;
+  if (end < text.length && text[end] !== separator && !csvBreak(text, end)) {
+    throw new Stop(`Row ${row} has text after a closing quote.`);
+  }
+  return { cell: text.slice(start + 1, quote).replaceAll('""', '"'), end };
+}
+
+function csvRow(text, start, separator, row) {
+  const cells = [];
+  while (true) {
+    const { cell, end } = csvCell(text, start, separator, row);
+    cells.push(cell);
+    if (text[end] !== separator) return { cells, next: end + csvBreak(text, end) };
+    start = end + 1;
+  }
+}
+
+function filenameCase(name) {
+  // Match case variants without expanding a letter such as ß into two letters.
+  return [...name.toLowerCase()].map((char) => {
+    const upper = char.toUpperCase();
+    return upper.length === char.length ? upper : char;
+  }).join('');
+}
+
+function versionRows(table) {
+  const bytes = fs.readFileSync(table);
+  let text;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    throw new Stop('Please save the table as "CSV UTF-8".');
+  }
+  let end = text.length;
+  while (text[end - 1] === '\n') {
+    end -= text[end - 2] === '\r' ? 2 : 1;
+  }
+  text = text.slice(0, end);
+  const separator = csvSeparator(text);
+  const header = csvRow(text, 0, separator, 1);
+  const keys = header.cells.map((cell) => cell.trim());
+  const seen = new Set();
+  keys.forEach((key, index) => {
+    const column = `Row 1, column ${index + 1}`;
+    if (!key) throw new Stop(`${column} has an empty key.`);
+    if (seen.has(key)) throw new Stop(`${column} key "${key}" is repeated.`);
+    seen.add(key);
+  });
+  const nameIndex = keys.indexOf('name');
+  if (nameIndex < 0) throw new Stop('Row 1 needs a column called "name".');
+
+  const names = new Set();
+  const versions = [];
+  let next = header.next;
+  for (let row = 2; next < text.length; row++) {
+    const record = csvRow(text, next, separator, row);
+    next = record.next;
+    const label = (index) => `Row ${row}, column ${index + 1} ("${keys[index]}")`;
+    if (record.cells.length < keys.length) throw new Stop(`${label(record.cells.length)} is missing.`);
+    if (record.cells.length > keys.length) throw new Stop(`Row ${row}, column ${keys.length + 1} is extra.`);
+    const cells = record.cells.map((cell, index) => {
+      const value = cell.trim();
+      if (!value) throw new Stop(`${label(index)} is empty.`);
+      return value;
+    });
+    const name = record.cells[nameIndex];
+    if (!/^[\p{L}\p{N}][\p{L}\p{N} _-]*$/u.test(name) || name.endsWith(' ') ||
+        /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(name)) {
+      throw new Stop(`${label(nameIndex)} is not a valid file name: "${name}".`);
+    }
+    const folded = filenameCase(name);
+    if (names.has(folded)) throw new Stop(`${label(nameIndex)} repeats the name "${name}".`);
+    names.add(folded);
+    const entries = keys.flatMap((key, index) => index === nameIndex ? [] : [[key, cells[index]]]);
+    versions.push({ name, data: Object.fromEntries(entries) });
+  }
+  if (!versions.length) throw new Stop('The table has no rows below its header.');
+  return versions;
+}
+
+function rowsPath(project, target, label) {
+  const file = insideProject(project, target, label);
+  const tool = toolFolder(project);
+  if (file === tool || file.startsWith(tool + path.sep)) throw new Stop(`${label} cannot be inside the tool folder.`);
+  return file;
+}
+
+function rows(context, project, options) {
+  if (!options.table) throw new Stop('--table <list.csv> is missing.');
+  if (!options.out) throw new Stop('--out <folder> is missing.');
+  const table = rowsPath(project, options.table, 'The table');
+  const out = rowsPath(project, options.out, 'The output folder');
+  if (!fs.statSync(table, { throwIfNoEntry: false })?.isFile()) throw new Stop(`No table file here: ${options.table}`);
+  if (!fs.statSync(nearestExisting(out).current).isDirectory()) throw new Stop(`Not an output folder: ${options.out}`);
+  const jobs = versionRows(table).map(({ name, data }) => {
+    const file = path.join(out, `${name}.json`);
+    const existing = lstatOrNull(file);
+    if (existing && !options.force) throw new Stop(`${file} exists. Use --force to replace it.`);
+    if (existing && !existing.isFile()) throw new Stop(`${file} is not a regular file.`);
+    return { file, json: `${JSON.stringify(data, null, 2)}\n` };
+  });
+  fs.mkdirSync(out, { recursive: true });
+  for (const { file, json } of jobs) fs.writeFileSync(file, json);
+  context.log(`${jobs.length} version files in ${options.out}`);
+  return 0;
+}
+
 async function render(context, project, options) {
   if (!options.vars.length) throw new Stop('--vars <file.json> is missing.');
   if (!options.out) throw new Stop('--out <folder> is missing.');
@@ -584,7 +726,7 @@ function parseArgs(argv) {
     }
     const name = arg.slice(2);
     if (['--yes', '--force', '--json'].includes(arg)) options[name] = true;
-    else if (['--project', '--film', '--font', '--downloads', '--out', '--vars'].includes(arg)) {
+    else if (['--project', '--film', '--font', '--downloads', '--table', '--out', '--vars'].includes(arg)) {
       if (args[i + 1] === undefined || args[i + 1].startsWith('--')) throw new Stop(`${arg} needs a value.`);
       if (name === 'vars') {
         while (args[i + 1] !== undefined && !args[i + 1].startsWith('--')) options.vars.push(args[++i]);
@@ -602,6 +744,7 @@ const COMMANDS = {
   setup,
   new: newFilm,
   build,
+  rows,
   render,
   run,
 };
@@ -631,12 +774,12 @@ export async function main(argv, deps = {}) {
     if (context.platform !== 'win32' || context.arch !== 'x64') {
       throw new Stop(`This helper works on Windows x64 only, not on ${context.platform} ${context.arch}.`);
     }
-    context.manifest ??= loadManifest();
     const { command, options } = parseArgs(argv);
     if (!Object.hasOwn(COMMANDS, command)) throw new Stop(`Unknown command: ${command}\n${USAGE}`);
     if (!options.project && command !== 'plan') throw new Stop('--project <dir> is missing.');
     const project = path.resolve(context.cwd, options.project ?? '.');
     if (!fs.existsSync(project)) throw new Stop(`The project folder does not exist: ${project}`);
+    context.manifest ??= loadManifest();
     return await COMMANDS[command](context, project, options);
   } catch (error) {
     if (!(error instanceof Stop)) {
