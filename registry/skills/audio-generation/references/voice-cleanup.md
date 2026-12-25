@@ -29,7 +29,7 @@ Ask before you install: `setup.sh` needs `mise` and downloads about 1.5 GB. It i
 `setup.sh` does not support Windows. The four stages ran there one by one on 2026-12-25, with the clarity model in its own Python environment on the CPU. There is no ready script for this in the library.
 
 - `deep-filter-0.5.6-x86_64-pc-windows-msvc.exe` from the [DeepFilterNet release](https://github.com/Rikorose/DeepFilterNet/releases/tag/v0.5.6) is not signed. Use it only when it has 26,912,256 bytes and this SHA-256: `75e11fa16445f560cb6b021521ddb89e89270d13b83089705d98776f58fd7915`. The release page gives no hash; this one is of the file that ran in our test.
-- audio.cpp 0.9.6 also lists the clarity model (`mossformer2`, SE 48K, `s2s`), which would need no Python. Not tested here: do not promise the same result.
+- audio.cpp 0.9.9 runs the clarity model without Python: `audiocpp_cli --task s2s --family mossformer2 --model mossformer2-se-48k-f32.gguf --backend cpu --audio in.wav --out out.wav --out-format float32`. On four clean synthetic takes of about 12 seconds its output differed from the original program by 64 to 71 dB under the speech, in under 2 seconds each. Not tested on noisy recordings. audio.cpp 0.9.4 cannot do this: it knows only the 16 kHz speaker separation.
 
 ## After cleaning
 

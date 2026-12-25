@@ -46,6 +46,8 @@ Use plain words without hyphens in a direction, and describe how the line is spo
 4. Use the default `num_inference_steps` 10 and `guidance_scale` 1.5 to 2.0. Higher guidance makes the same peak stronger. Make three takes or more per line and compare them.
 5. Listen for a hiss on the vowels at 7 to 10 kHz, and for dull s sounds. Repair hiss here, with a cleaner reference or another take, and not with a cleaning tool afterwards: see [cleaning a voice](voice-cleanup.md).
 
-The numbers in steps 3 and 4 were measured on 2026-12-25, with one voice sample for step 3; no listener has judged that setting yet.
+The numbers in steps 3 and 4 were measured on 2026-12-25, with one voice sample for step 3. The listener then rejected that voice: the lines did not sound like one voice, and flaws remained. So do not promise ad quality from VoxCPM2 with these settings, and do not filter it further.
+
+Lines spoken in separate runs drift apart in pitch, loudness and brightness. Where the model allows it, speak all lines in one run with pauses in the text, then cut. Choose takes as a set that fits together, not the best take of each line.
 
 Never use audio from ElevenLabs or another service as the reference for a local model, and never the voice of a real person without their written consent.

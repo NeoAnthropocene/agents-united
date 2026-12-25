@@ -85,10 +85,13 @@ describe('option B of creative-tech-triage', () => {
     expect(guide).not.toMatch(/`guidance_scale` 3\.0/);
     expect(guide).toContain('-ar 16000');
     expect(guide).toContain('(voice-cleanup.md)');
+    expect(guide).toContain('rejected');
+    expect(guide).toContain('all lines in one run');
   });
 
   it('offers CrispVoice next to Voice Isolator, for a clean source only', () => {
     const cleanup = read('registry/skills/audio-generation/references/voice-cleanup.md');
+    expect(cleanup).toContain('audio.cpp 0.9.9');
     expect(cleanup).toMatch(/Voice Isolator/);
     expect(cleanup).toMatch(/never use CrispVoice to hide hiss that a speech model made/i);
     expect(cleanup).toMatch(/room noise, echo, uneven level and mastering/);
