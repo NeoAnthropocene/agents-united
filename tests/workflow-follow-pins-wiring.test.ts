@@ -40,6 +40,20 @@ describe('workflow-follow-pins wiring', () => {
     expect(section).toMatch(/never commits, merges or opens a pull request/);
   });
 
+  it('gives the lead a maintenance route: the reminder, the three scripts it runs itself, the reader it asks for and what it brings back', () => {
+    const text = read('hosts/claude/agents/orchestrator-agent-factory.md');
+    const section = text.slice(text.indexOf('## Following tested pins')).split('\n## ')[0]!;
+    for (const script of ['detect-pins.mjs --due', 'detect-pins.mjs --out', 'compare-packages.mjs --out', 'record-review.mjs --out']) {
+      expect(section, script).toContain(`registry/skills/workflow-follow-pins/scripts/${script}`);
+      expect(fs.existsSync(path.join(REGISTRY, 'skills', NAME, 'scripts', script.split(' ')[0]!))).toBe(true);
+    }
+    expect(section).toMatch(/check the library pins/);
+    expect(section).toMatch(/read, clean, newer, moved, held and failed/);
+    expect(section).toMatch(/put off more than once/);
+    expect(section).toMatch(/A pin moves only after its security audit/);
+    expect(section).toMatch(/failed read is never "nothing newer"/);
+  });
+
   it('keeps the Skill inside the layout limits and its description a "Use when" trigger', () => {
     const text = read(`skills/${NAME}/SKILL.md`);
     expect(text.split('\n').length).toBeLessThanOrEqual(90);

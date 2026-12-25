@@ -29,22 +29,27 @@ interface Call {
 }
 type Handler = (call: Call, index: number) => unknown;
 
-async function run(args: unknown, handler: Handler): Promise<{ result: any; calls: Call[]; phases: string[] }> {
+async function run(args: unknown, handler: Handler): Promise<{ result: any; calls: Call[]; phases: string[]; widths: number[] }> {
   const calls: Call[] = [];
+  const widths: number[] = [];
   const phases: string[] = [];
   const agent = async (prompt: string, opts: Record<string, any> = {}): Promise<unknown> => {
     calls.push({ prompt, opts });
     return handler({ prompt, opts }, calls.length - 1) ?? null;
   };
-  const parallel = async (thunks: Array<() => Promise<unknown>>): Promise<unknown[]> => Promise.all(thunks.map(thunk => Promise.resolve().then(thunk).catch(() => null)));
+  const parallel = async (thunks: Array<() => Promise<unknown>>): Promise<unknown[]> => {
+    widths.push(thunks.length);
+    return Promise.all(thunks.map(thunk => Promise.resolve().then(thunk).catch(() => null)));
+  };
   const pipeline = async (): Promise<unknown[]> => {
     throw new Error('workflow-follow-pins does not use pipeline');
   };
   const result = await script(agent, pipeline, parallel, (title: string) => phases.push(title), () => undefined, args, { total: null }, async () => null);
-  return { result, calls, phases };
+  return { result, calls, phases, widths };
 }
 
-const KIND_LIST = /Only entries of kind ([a-z -]+)./;
+const FOLDER = 'C:\\Users\\someone\\AppData\\Local\\Temp\\pins-review';
+const READ = { url: 'https://registry.example/record', version: '1', at: '2026-11-29T08:00:00Z' };
 const label = (call: Call): string => String(call.opts.label);
 const stage = (call: Call): string => label(call).split(' ')[0];
 
@@ -70,7 +75,14 @@ function npmRecord(id: string, over: Record<string, unknown> = {}): any {
     ...over,
   };
 }
-const detectOf = (...records: unknown[]) => ({ today: '', problem: '', records });
+const detectOf = (...records: any[]) => ({
+  today: '',
+  problem: '',
+  folder: FOLDER,
+  counts: { checked: records.length, unchanged: records.filter(item => !item.newer).length, routine: 0, notRead: 0 },
+  notRead: [] as string[],
+  records: records.map(item => ({ read: READ, ...item })) as any[],
+});
 const clean = (id: string, over: Record<string, unknown> = {}) => ({ id, regression: [], removedFlags: [], changedPaths: [], evidence: [`CI green at the release commit of ${id}`], ...over });
 const secure = (id: string, over: Record<string, unknown> = {}) => ({ id, findings: [], checks: [`licence MIT unchanged for ${id}`], ...over });
 
@@ -153,7 +165,7 @@ describe('workflow-follow-pins (mock runtime, recorded upstream responses)', () 
     expect(byId(noEvidence.result, 'mcp-image')).toMatchObject({ decision: 'hold' });
     expect(byId(noEvidence.result, 'mcp-image').reason).toMatch(/evidence incomplete/i);
     expect(noEvidence.result.verdict).toBe('Held');
-    expect(noEvidence.calls.map(stage)).not.toContain('prepare');
+    expect(noEvidence.result.prepared).toEqual([]);
 
     const noSecurity = await run({ today: '2026-11-29' }, answering(happy({ security: null })));
     expect(byId(noSecurity.result, 'mcp-image').reason).toMatch(/evidence incomplete/i);
@@ -215,11 +227,11 @@ describe('workflow-follow-pins (mock runtime, recorded upstream responses)', () 
     for (const row of entry('mcp-image').usedBy) expect(prompt).toContain(row.path);
     expect(prompt).toContain('"mcp-image@0.18.0"');
     expect(prompt).toContain('"mcp-image@0.19.0"');
-    expect(prompt).toContain('nextReview 2026-12-06');
+    expect(prompt).toContain('"nextReview":"2026-12-06"');
     expect(prompt).toMatch(/Never run git commit, git push, gh pr create/);
     expect(prompt).toMatch(/never open or comment on a pull request/);
     expect(prompt).toContain('node scripts/tested-pins.mjs');
-    expect(prompt).not.toContain('ai-figma-mcp');
+    expect(prompt).toContain('record-review.mjs');
     expect(result).toMatchObject({ verdict: 'Bumps prepared', filesChanged: ['registry/tested-pins.json', 'registry/tested-pins.md'], agents: 4 });
     expect(calls.length).toBeLessThanOrEqual(4);
   });
@@ -261,31 +273,19 @@ describe('workflow-follow-pins (mock runtime, recorded upstream responses)', () 
     expect(bad.calls).toHaveLength(0);
 
     const absent = await run({ dryRun: true }, answering(happy({ detect: { ...detectOf(npmRecord('mcp-image')), today: '2026-11-29' } })));
-    expect(absent.calls[0].prompt).toMatch(/read it from the system clock/);
+    expect(absent.calls[0].prompt).not.toContain('--today');
+    expect(absent.calls[0].prompt).toContain('system clock');
     expect(absent.result.today).toBe('2026-11-29');
     expect(byId(absent.result, 'mcp-image').decision).toBe('bump');
   });
 
-  it('size caps: small is at most 4 agents, medium at most 16, and medium asks one agent per kind group', async () => {
-    const small = await run({ today: '2026-11-29', size: 'small' }, answering(happy()));
-    expect(small.calls.length).toBeLessThanOrEqual(4);
-
-    const records = [npmRecord('mcp-image'), { ...npmRecord('mcp-image'), id: 'py', name: 'py-pkg', kind: 'pypi' }, { ...npmRecord('mcp-image'), id: 'gh', name: 'gh-pkg', kind: 'github-release', pinField: 'tag', pinnedPublishedAt: '2026-10-01T00:00:00Z', latestCommit: 'c'.repeat(40) }, { ...npmRecord('mcp-image'), id: 'hf', name: 'hf-pkg', kind: 'hf-file', pinField: 'revision' }, { id: 'svc', kind: 'remote-service', name: 'svc', newer: false, securityFix: false, source: 'https://example.com', policy: { cadence: 'monthly' }, usedBy: [] }];
-    const medium = await run(
-      { today: '2026-11-29', size: 'medium' },
-      answering({
-        detect: (call: Call) => detectOf(...records.filter(item => (KIND_LIST.exec(call.prompt)?.[1] ?? '').split(' or ').includes(item.kind))),
-        evidence: (call: Call) => ({ results: records.filter(item => call.prompt.includes(`"id":"${item.id}"`)).map(item => clean(item.id)) }),
-        security: (call: Call) => ({ results: records.filter(item => call.prompt.includes(`"id":"${item.id}"`)).map(item => secure(item.id)) }),
-        prepare: { filesChanged: ['registry/tested-pins.json'], testsUpdated: [], pageRegenerated: true, problem: '' },
-      }),
-    );
-    expect(medium.calls.filter(call => stage(call) === 'detect')).toHaveLength(5);
-    expect(medium.calls.length).toBeLessThanOrEqual(16);
-    expect(medium.result.agents).toBe(medium.calls.length);
-    expect(medium.calls.filter(call => stage(call) === 'evidence').length).toBeLessThanOrEqual(5);
-    expect(medium.calls.filter(call => stage(call) === 'evidence').length).toBeGreaterThan(1);
-    expect(medium.result.checked).toBe(5);
+  it('size caps: small is at most 4 agents, medium at most 16, and Detect is one agent at every size', async () => {
+    for (const size of ['small', 'medium']) {
+      const { result, calls } = await run({ today: '2026-11-29', size }, answering(happy()));
+      expect(calls.filter(call => stage(call) === 'detect'), size).toHaveLength(1);
+      expect(calls.length, size).toBe(4);
+      expect(result.agents, size).toBe(4);
+    }
   });
 
   it('is deterministic for the same answers', async () => {
@@ -430,11 +430,11 @@ describe('workflow-follow-pins decisions made in code (Plan 053 PIN-2 review har
     expect(sentenceEnd.result.prepared[0].edits[0].to).toBe('pinned to mcp-image@0.19.0.');
   });
 
-  it('B4: the prepare agent is told to replace each text exactly once and to leave a file alone when the count differs', async () => {
+  it('B4: the prepare agent edits the pins list and the usedBy texts only through record-review.mjs', async () => {
     const { calls } = await run({ today: '2026-11-29' }, answering(happy()));
     const prompt = calls.find(call => stage(call) === 'prepare')!.prompt;
-    expect(prompt).toMatch(/exactly once in that file/);
-    expect(prompt).toMatch(/occurs a different number of times than once, change nothing in that file and report it/);
+    expect(prompt).toMatch(/only through that script/);
+    expect(prompt).toMatch(/change nothing by hand and report it in problem/);
   });
 
   it('B5: an entry whose id embeds its pinned version is a deliberate line and is held for review', async () => {
@@ -615,20 +615,6 @@ describe('workflow-follow-pins second review decisions (Plan 053 PIN-2)', () => 
     expect(ok.result.verdict).not.toBe('Refused');
   });
 
-  it('4: without args.today, Detect groups that return different dates hold every entry (date disagreement)', async () => {
-    const split = (second: string) => (call: Call) => ((KIND_LIST.exec(call.prompt)?.[1] ?? '') === 'npm' ? { ...detectOf(npmRecord('mcp-image')), today: '2026-11-29' } : { ...detectOf(), today: second });
-    const { result, calls } = await run({ size: 'medium', dryRun: true }, answering(happy({ detect: split('2026-11-30') })));
-    expect(byId(result, 'mcp-image')).toMatchObject({ decision: 'hold' });
-    expect(byId(result, 'mcp-image').reason).toContain('date disagreement');
-    expect(result.verdict).toBe('Held');
-    expect(result.prepared).toEqual([]);
-    expect(calls.map(stage).every(name => name === 'detect')).toBe(true);
-    const agree = await run({ size: 'medium', dryRun: true }, answering(happy({ detect: split('2026-11-29') })));
-    expect(byId(agree.result, 'mcp-image').decision).toBe('bump');
-    const given = await run({ size: 'medium', dryRun: true, today: '2026-11-29' }, answering(happy({ detect: split('2026-11-30') })));
-    expect(byId(given.result, 'mcp-image').decision).toBe('bump');
-  });
-
   it('4: a record published after today is held, with args.today and with an agent-supplied date', async () => {
     const given = await run({ today: '2026-11-01', dryRun: true }, bumpOnly(npmRecord('mcp-image')));
     expect(byId(given.result, 'mcp-image')).toMatchObject({ decision: 'hold' });
@@ -698,6 +684,229 @@ describe('workflow-follow-pins second review decisions (Plan 053 PIN-2)', () => 
     const { result } = await run({ today: '2026-11-29' }, answering(happy({ security: { results: [secure('mcp-image', { findings: ['a `b` c'] })] } })));
     expect(result.report).toContain('a \\`b\\` c');
     expect(result.report).not.toMatch(/[^\\]`b`/);
+  });
+});
+
+describe('workflow-follow-pins: detect and compare in code', () => {
+  const sha = (letter: string) => letter.repeat(40);
+  const pkg = (index: number, over: Record<string, unknown> = {}) => ({
+    ...npmRecord('mcp-image'), id: `pkg-${index}`, name: `pkg-${index}`, usedBy: row('mcp-image@0.18.0'), need: 'case for a person', ...over,
+  });
+  const allOf = (records: any[]): Answers => ({
+    detect: detectOf(...records),
+    evidence: (call: Call) => ({ results: records.filter(item => call.prompt.includes(`"id":"${item.id}"`)).map(item => clean(item.id)) }),
+    security: (call: Call) => ({ results: records.filter(item => call.prompt.includes(`"id":"${item.id}"`)).map(item => secure(item.id)) }),
+    prepare: { filesChanged: [], testsUpdated: [], pageRegenerated: true, problem: '' },
+  });
+  const promptOf = (calls: Call[], name: string): string => calls.find(call => stage(call) === name)!.prompt;
+
+  it('Detect runs exactly the two repository scripts, with the options of the request', async () => {
+    const plain = (await run(dry, answering(happy()))).calls[0];
+    expect(plain.prompt).toContain('node registry/skills/workflow-follow-pins/scripts/detect-pins.mjs --out');
+    expect(plain.prompt).toContain('--today 2026-11-29');
+    expect(plain.prompt).toContain('node registry/skills/workflow-follow-pins/scripts/compare-packages.mjs --out');
+    expect(plain.prompt).toMatch(/belong to this repository and only read/);
+    expect(plain.prompt).not.toContain('--all');
+    expect(plain.prompt).not.toContain('--ids');
+    expect(plain.prompt).not.toMatch(/also the rows whose need is "routine"/);
+    for (const field of ['folder', 'counts', 'notRead', 'records']) expect(plain.opts.schema.required, field).toContain(field);
+    for (const field of ['need', 'facts', 'scriptFindings', 'alerts', 'changedPaths', 'headRevision', 'putOff', 'read']) expect(plain.opts.schema.properties.records.items.properties[field], field).toBeTruthy();
+    expect((await run({ ...dry, all: true }, answering(happy()))).calls[0].prompt).toContain('--all');
+    expect((await run({ ...dry, ids: ['mcp-image', 'ai-figma-mcp'] }, answering(happy()))).calls[0].prompt).toContain('--ids mcp-image,ai-figma-mcp');
+    expect((await run({ ...dry, routine: true }, answering(happy()))).calls[0].prompt).toMatch(/also the rows whose need is "routine"/);
+  });
+
+  it('a row the Detect agent left out is noted, and a row that was not read is listed and holds the verdict', async () => {
+    const lost = detectOf();
+    lost.counts = { checked: 3, unchanged: 1, routine: 1, notRead: 0 };
+    const short = await run(dry, answering({ detect: lost }));
+    expect(short.result.unverified.join(' ')).toMatch(/0 of 1 rows/);
+    const unread = detectOf();
+    unread.counts = { checked: 2, unchanged: 1, routine: 0, notRead: 1 };
+    unread.notRead = ['svc: needs a reader'];
+    const held = await run(dry, answering({ detect: unread }));
+    expect(held.result.verdict).toBe('Held');
+    expect(held.result.unverified.join(' ')).toContain('svc: needs a reader');
+    expect(held.result.counts).toEqual(unread.counts);
+    expect(held.result.report).toContain('Rows checked: 2, unchanged: 1, routine: 0, not read: 1.');
+    const asked = await run({ ...dry, ids: ['svc'] }, answering({ detect: unread }));
+    expect(byId(asked.result, 'svc')).toMatchObject({ decision: 'hold', nextReview: null });
+    expect(byId(asked.result, 'svc').reason).toMatch(/^evidence incomplete/);
+  });
+
+  it('takes the long ids of the model shard rows', async () => {
+    const id = `hf-image-${'x'.repeat(82)}`;
+    const { result } = await run({ ...dry, ids: [id] }, answering(allOf([pkg(1, { id, latest: '0.18.0', newer: false })])));
+    expect(byId(result, id)).toMatchObject({ decision: 'keep' });
+  });
+
+  it('a record without proof of the read is held', async () => {
+    for (const read of [undefined, null, { url: '', version: '1', at: '2026-11-29T08:00:00Z' }, { url: 'https://example.com', version: '1' }]) {
+      const { result, calls } = await run(dry, bumpOnly(npmRecord('mcp-image', { read })));
+      expect(byId(result, 'mcp-image'), JSON.stringify(read)).toMatchObject({ decision: 'hold', reason: 'evidence incomplete: no proof of the read', nextReview: null });
+      expect(calls, JSON.stringify(read)).toHaveLength(1);
+    }
+  });
+
+  it('accepts track latest for hyperframes-npm (ADR 0099) and remotion-npm (ADR 0101), each only with its recorded decision', async () => {
+    const decided = (adr: string) => ({ by: 'maintainer', on: '2026-12-18', adr });
+    const base = (id: string, name: string, pinned: string, latest: string, adr: string) => ({
+      ...npmRecord('mcp-image'), id, name, pinned, latest, latestPublishedAt: '2026-12-20T00:00:00Z', usedBy: row(`${name}@${pinned}`), policy: { cadence: 'weekly', track: 'latest', decided: decided(adr) },
+    });
+    const hyper = base('hyperframes-npm', 'hyperframes', '0.10.46', '0.11.0', 'docs/adr/0099-hyperframes-follows-latest-after-a-security-check.md');
+    const remotion = base('remotion-npm', 'remotion', '4.0.550', '4.0.551', 'docs/adr/0101-remotion-follows-latest-and-its-skills-are-read-at-a-pin.md');
+    const review = (...records: any[]) => run({ today: '2026-12-21', dryRun: true }, answering(allOf(records)));
+    const moved = await review(hyper);
+    expect(byId(moved.result, 'hyperframes-npm')).toMatchObject({ decision: 'bump', to: '0.11.0' });
+    expect(moved.result.unverified.join(' ')).toMatch(/smoke render.*same release tag.*ADR 0099/);
+    const line = { ...npmRecord('mcp-image'), id: 'remotion-4-0-541', name: 'remotion', pinned: '4.0.541', latest: '4.0.551', usedBy: row('remotion@4.0.541') };
+    const both = await review(remotion, line);
+    expect(byId(both.result, 'remotion-npm')).toMatchObject({ decision: 'bump', to: '4.0.551' });
+    expect(byId(both.result, 'remotion-4-0-541')).toMatchObject({ decision: 'hold for review', reason: 'pinned line; a new line is a new entry' });
+    expect(both.result.unverified.join(' ')).toMatch(/same scenes.*frames.*licence.*every @remotion package.*Skills.*ADR 0101/);
+    const other = { ...line, id: 'remotion-copy', pinned: '4.0.500', usedBy: row('remotion@4.0.500') };
+    expect(byId((await review(remotion, other)).result, 'remotion-copy').reason).toContain('share the name');
+    for (const record of [hyper, remotion]) {
+      for (const over of [{ name: 'other' }, { id: 'other' }, { policy: { ...record.policy, decided: decided('docs/adr/0090-comfy-mcp-follows-latest.md') } }, { policy: { ...record.policy, decided: { ...record.policy.decided, on: '2026-12-19' } } }]) {
+        const held = await review({ ...record, ...over });
+        expect(held.result.decisions[0].reason, JSON.stringify(over)).toContain('invalid track');
+      }
+    }
+  });
+
+  it('a changed owner is never bumped, also when the newer release passes every check', async () => {
+    const { result } = await run({ today: '2026-11-29', dryRun: true }, answering(happy({
+      detect: detectOf(npmRecord('mcp-image', { need: 'owner', alerts: ['owner: the repository moved'] })),
+    })));
+    expect(byId(result, 'mcp-image')).toMatchObject({ decision: 'hold for review', to: '0.19.0' });
+    expect(byId(result, 'mcp-image').reason).toMatch(/owner/);
+    expect(result.prepared).toEqual([]);
+  });
+
+  it('an alert with no newer version is held for review; with a newer one that is too young the alert and the date are named', async () => {
+    for (const need of ['withdrawn', 'security', 'owner']) {
+      const flagged = pkg(1, { latest: '0.18.0', newer: false, need, alerts: [`${need}: something changed`] });
+      const still = await run(dry, answering(allOf([flagged])));
+      expect(byId(still.result, 'pkg-1'), need).toMatchObject({ decision: 'hold for review', nextReview: '2026-12-06' });
+      expect(byId(still.result, 'pkg-1').reason, need).toContain(`${need}: something changed`);
+      expect(still.calls, need).toHaveLength(1);
+    }
+    const young = await run({ today: '2026-11-18', dryRun: true }, answering(allOf([pkg(1, { need: 'security', alerts: ['advisory for the pinned version: GHSA-x'] })])));
+    const item = byId(young.result, 'pkg-1');
+    expect(item).toMatchObject({ decision: 'hold for review', waitUntil: '2026-11-19', nextReview: '2026-11-19' });
+    expect(item.reason).toContain('GHSA-x');
+    expect(item.reason).toContain('2026-11-19');
+  });
+
+  it('rows put off before and held again come first in the report', async () => {
+    const putOff = { since: '2026-11-01', times: 2, reason: 'hold: security findings: bad' };
+    const again = pkg(1, { latest: '0.18.0', newer: false, need: 'owner', alerts: ['owner: moved'], putOff });
+    const fine = pkg(2, { latest: '0.18.0', newer: false, putOff });
+    const { result } = await run(dry, answering(allOf([fine, again])));
+    const section = result.report.split('## Put off before: a person decides')[1].split('| Id |')[0];
+    expect(section).toContain('pkg-1: held since 2026-11-01, 3 times');
+    expect(section).toContain('security findings: bad');
+    expect(section).not.toContain('pkg-2');
+    expect((await run(dry, answering(happy()))).result.report).not.toContain('## Put off before');
+  });
+
+  it('every decision on a real read gets a next review date; incomplete evidence gets none', async () => {
+    const kept = await run(dry, answering(happy()));
+    expect(byId(kept.result, 'ai-figma-mcp').nextReview).toBe('2026-12-06');
+    const monthly = await run(dry, bumpOnly(pkg(1, { latest: '0.18.0', newer: false, policy: { cadence: 'monthly' } })));
+    expect(byId(monthly.result, 'pkg-1').nextReview).toBe('2026-12-29');
+    const waits = await run({ today: '2026-11-18', dryRun: true }, answering(happy()));
+    expect(byId(waits.result, 'mcp-image')).toMatchObject({ waitUntil: '2026-11-19', nextReview: '2026-11-19' });
+    const found = await run(dry, answering(happy({ security: { results: [secure('mcp-image', { findings: ['bad'] })] } })));
+    expect(byId(found.result, 'mcp-image').nextReview).toBe('2026-12-06');
+    for (const answers of [happy({ security: null }), happy({ security: { results: [secure('mcp-image'), secure('mcp-image', { findings: ['x'] })] } }), happy({ detect: detectOf(npmRecord('mcp-image', { policy: {} })) })]) {
+      const { result } = await run(dry, answering(answers));
+      expect(byId(result, 'mcp-image').nextReview).toBeNull();
+      expect(byId(result, 'mcp-image').reason).toMatch(/^evidence incomplete/);
+    }
+  });
+
+  it('cuts the rows into batches of at most 8, never runs more than 4 agents at once, and holds the rows beyond the size limit', async () => {
+    const records = Array.from({ length: 60 }, (_, index) => pkg(index));
+    const batchIds = (call: Call) => [...call.prompt.matchAll(/"id":"(pkg-\d+)"/g)].map(found => found[1]);
+    const small = await run({ ...dry, size: 'small' }, answering(allOf(records.slice(0, 10))));
+    expect(small.calls.map(stage)).toEqual(['detect', 'evidence', 'security']);
+    expect(batchIds(small.calls[1])).toEqual(records.slice(0, 8).map(item => item.id));
+    for (const id of ['pkg-8', 'pkg-9']) expect(byId(small.result, id)).toMatchObject({ decision: 'hold', reason: 'evidence incomplete: not audited in this run (size limit)', nextReview: null });
+    expect(small.result.unverified.join(' ')).toContain('pkg-9');
+
+    const medium = await run({ today: '2026-11-29', size: 'medium' }, answering(allOf(records)));
+    expect(medium.calls).toHaveLength(16);
+    expect(Math.max(...medium.widths)).toBe(4);
+    const evidence = medium.calls.filter(call => stage(call) === 'evidence');
+    expect(evidence).toHaveLength(7);
+    expect(evidence.flatMap(batchIds)).toEqual(records.slice(0, 56).map(item => item.id));
+    expect(medium.result.decisions.filter((item: any) => item.decision === 'bump')).toHaveLength(56);
+    expect(byId(medium.result, 'pkg-59').reason).toContain('size limit');
+  });
+
+  it('gives the script findings to Security and holds the entry when they are not all judged', async () => {
+    const record = pkg(1, { facts: ['licence field MIT in both'], scriptFindings: ['new kind of code: starts a program (2 places)', 'new binary files: a.node'] });
+    const review = (over: Record<string, unknown>) => run(dry, answering({ ...allOf([record]), security: { results: [secure('pkg-1', over)] } }));
+    const unjudged = await review({ checks: ['one'] });
+    expect(byId(unjudged.result, 'pkg-1')).toMatchObject({ decision: 'hold', reason: 'evidence incomplete: script findings not judged' });
+    const prompt = promptOf(unjudged.calls, 'security');
+    expect(prompt).toContain('new binary files: a.node');
+    expect(prompt).toContain('licence field MIT in both');
+    expect(prompt).toMatch(/judge each/i);
+    expect(prompt).toMatch(/typosquat/);
+    expect(prompt).not.toMatch(/the licence text is unchanged|attestation gained or lost|size jump/);
+    expect(byId((await review({ checks: ['one', 'two'] })).result, 'pkg-1').decision).toBe('bump');
+  });
+
+  it('hf-file and git-commit rows get a case for a person, whatever their usedBy texts look like', async () => {
+    const hf = pkg(1, { id: 'hf-model', kind: 'hf-file', name: 'o/model', pinField: 'revision', pinned: sha('a'), latest: sha('f'), headRevision: sha('f'), usedBy: row('the model file') });
+    const git = pkg(2, { id: 'skills-repo', kind: 'git-commit', name: 'o/model', pinField: 'commit', pinned: sha('a'), latest: sha('b'), usedBy: row('no pin here'), changedPaths: ['scripts/from-the-compare.sh'] });
+    const long = `stay \u0007| ${'z'.repeat(900)}`;
+    const { result, calls } = await run(dry, answering({ ...allOf([hf, git]), evidence: { results: [clean('hf-model', { case: long }), clean('skills-repo', { case: 'Two hooks changed. Ask.' })] } }));
+    expect(promptOf(calls, 'evidence')).toMatch(/return `case`/);
+    expect(calls.map(stage)).toEqual(['detect', 'evidence', 'security']);
+    for (const id of ['hf-model', 'skills-repo']) expect(byId(result, id).decision, id).toBe('hold for review');
+    expect(byId(result, 'skills-repo').reason).toContain('scripts/from-the-compare.sh');
+    expect(byId(result, 'hf-model').case.length).toBeLessThanOrEqual(700);
+    expect(byId(result, 'hf-model').case.length).toBeGreaterThan(600);
+    expect(byId(result, 'hf-model').case).not.toContain('\u0007');
+    const section = result.report.split('## Cases for a person')[1];
+    expect(section).toContain('Two hooks changed. Ask.');
+    expect(section).toContain(`skills-repo, ${sha('a')} to ${sha('b')}`);
+    expect(section).toContain('stay \\| ');
+  });
+
+  it('records the review with record-review.mjs, also when nothing is bumped', async () => {
+    const quiet = detectOf();
+    quiet.counts = { checked: 3, unchanged: 3, routine: 0, notRead: 0 };
+    const prepare = { filesChanged: ['registry/tested-pins.json'], testsUpdated: [], pageRegenerated: true, problem: '' };
+    const { result, calls } = await run({ today: '2026-11-29' }, answering({ detect: quiet, prepare }));
+    expect(calls.map(stage)).toEqual(['detect', 'prepare']);
+    expect(result).toMatchObject({ verdict: 'Nothing to bump', folder: FOLDER, counts: quiet.counts, filesChanged: ['registry/tested-pins.json'] });
+    const prompt = calls[1].prompt;
+    expect(prompt).toContain(`${FOLDER}/decisions.json`);
+    expect(prompt).toContain(`node registry/skills/workflow-follow-pins/scripts/record-review.mjs --out "${FOLDER}" --decisions "${FOLDER}/decisions.json"`);
+    expect(prompt).toContain('node scripts/tested-pins.mjs --check');
+    expect(prompt).toContain('{"decisions":[],"prepared":[]}');
+    expect(prompt).not.toContain('ui-library-pages');
+    expect((await run(dry, answering({ detect: quiet }))).calls).toHaveLength(1);
+    const unreadOnly = detectOf();
+    unreadOnly.counts = { checked: 1, unchanged: 0, routine: 0, notRead: 1 };
+    expect((await run({ today: '2026-11-29' }, answering({ detect: unreadOnly, prepare }))).calls).toHaveLength(1);
+  });
+
+  it('a bump in ui-library-triage also regenerates its pages; an unusable folder prepares nothing', async () => {
+    const triage = pkg(1, { usedBy: [{ path: 'registry/skills/ui-library-triage/references/a.md', match: 'mcp-image@0.18.0' }] });
+    const { calls } = await run({ today: '2026-11-29' }, answering(allOf([triage])));
+    expect(promptOf(calls, 'prepare')).toContain('node scripts/ui-library-pages.mjs');
+    for (const folder of ['', '/tmp/a/../b', '/tmp/a"; rm -rf x', '/tmp/$(x)', `/${'a'.repeat(200)}`, undefined]) {
+      const { result, calls: made } = await run({ today: '2026-11-29' }, answering(happy({ detect: { ...detectOf(npmRecord('mcp-image')), folder } })));
+      expect(made.map(stage), String(folder)).toEqual(['detect', 'evidence', 'security']);
+      expect(result.verdict, String(folder)).toBe('Bumps decided (prepare incomplete)');
+      expect(result.folder, String(folder)).toBeNull();
+      expect(result.unverified.join(' '), String(folder)).toMatch(/folder/);
+    }
   });
 });
 

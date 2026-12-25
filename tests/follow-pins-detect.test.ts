@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 const SCRIPTS = path.resolve('registry/skills/workflow-follow-pins/scripts');
 const detectModule: any = await import(pathToFileURL(path.join(SCRIPTS, 'detect-pins.mjs')).href);
 const compareModule: any = await import(pathToFileURL(path.join(SCRIPTS, 'compare-packages.mjs')).href);
-const { compareVersions, detect, inRange, npmFacts, parseArgs, pickTarget, selectEntries, summarize } = detectModule;
+const { compareVersions, detect, dueLine, inRange, npmFacts, parseArgs, pickTarget, selectEntries, summarize } = detectModule;
 const { chooseFile, comparePackage, compareProfiles, hashMatches, profile, readTar, readZip } = compareModule;
 
 const TODAY = '2026-12-25';
@@ -161,6 +161,7 @@ describe('follow-pins detect: selection and arguments', () => {
   it('refuses unknown options, a bad date and a missing folder', () => {
     expect(() => parseArgs(['--out', 'x', '--install', 'y'])).toThrow(/unknown/);
     expect(() => parseArgs(['--today', TODAY])).toThrow(/--out/);
+    expect(parseArgs(['--due', '--today', TODAY])).toMatchObject({ due: true });
     expect(() => parseArgs(['--out', 'x', '--today', '25.12.2026'])).toThrow(/YYYY/);
   });
 });
@@ -387,5 +388,26 @@ describe('follow-pins conditions for a new review date', () => {
   it('the same day counts once', () => {
     const row = { putOff: { since: '2026-12-11', times: 2, reason: 'old' }, checked: { evidence: [`Review ${TODAY}: read.`] } };
     expect(held(row, { decision: 'hold', reason: 'still' }).list.entries[0].putOff.times).toBe(2);
+  });
+});
+
+describe('the reminder', () => {
+  const rows = (...dates: string[]) => ({ entries: dates.map((nextReview, index) => entry({ id: `row-${index}`, nextReview })) });
+
+  it('counts due rows from the list alone and names the day the tests turn red', () => {
+    expect(dueLine(rows('2026-12-07', TODAY, '2026-12-26'), TODAY)).toBe('2 tested pins are due for review, the oldest since 2026-12-07. The tests fail from 2027-01-07.');
+    expect(dueLine(rows('2026-11-20'), TODAY)).toBe('1 tested pin is due for review, the oldest since 2026-11-20. The tests fail since 2026-12-21.');
+  });
+
+  it('says when nothing is due and names the next date', () => {
+    expect(dueLine(rows('2026-12-30', '2026-12-27'), TODAY)).toBe('No tested pin is due for review. The next date is 2026-12-27.');
+  });
+
+  it('leaves out held and retired rows and the exception', () => {
+    const list = rows('2026-12-01', '2026-12-01', '2026-12-01', '2026-12-28');
+    Object.assign(list.entries[0], { status: 'held' });
+    Object.assign(list.entries[1], { status: 'retired' });
+    Object.assign(list.entries[2], { kind: 'unpinned-exception' });
+    expect(dueLine(list, TODAY)).toMatch(/^No tested pin is due/);
   });
 });

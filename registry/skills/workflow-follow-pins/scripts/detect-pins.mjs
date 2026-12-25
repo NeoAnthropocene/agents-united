@@ -4,6 +4,8 @@
  *
  *   node detect-pins.mjs --out <folder> [--root <checkout>] [--today YYYY-MM-DD] [--ids a,b] [--all] [--ahead <days>] [--gh]
  *
+ *   node detect-pins.mjs --due [--root <checkout>] [--today YYYY-MM-DD]    how many rows are due; reads the list only
+ *
  * Only public read requests. Nothing is installed, unpacked or run, and no token is read here.
  * GitHub allows 60 anonymous reads an hour; --gh sends its read-only calls through the GitHub CLI instead.
  * Writes <folder>/detect.json. A read that fails is a problem on its row; it is never taken as "nothing newer".
@@ -457,7 +459,7 @@ export function needOf({ kind, newer, alerts, advisories, pinned, policy }) {
 /** GitHub answers 60 anonymous API requests an hour, so the reads that find faults go first and file lists last. */
 const ORDER = ['github-release', 'npm', 'pypi', 'git-commit', 'hf-file', 'remote-service'];
 
-export async function detect(entries, { today, web = createReader(), remote = lsRemote, clock = () => new Date().toISOString().slice(0, 19) + 'Z', workers = 12 }) {
+export async function detect(entries, { today, web = createReader(), remote = lsRemote, clock = () => new Date().toISOString().slice(0, 19) + 'Z', workers = 8 }) {
   const refs = new Map();
   const refsOf = url => {
     if (!refs.has(url)) refs.set(url, remote(url));
@@ -515,11 +517,20 @@ export function summarize(result) {
   return lines.join('\n');
 }
 
+/** The reminder: what is due by the list alone. The test on the list allows 30 days after the review date. */
+export function dueLine(list, today) {
+  const dates = selectEntries(list, { all: true }).map(entry => entry.nextReview).sort();
+  const due = dates.filter(date => date <= today);
+  if (due.length === 0) return `No tested pin is due for review.${dates.length > 0 ? ` The next date is ${dates[0]}.` : ''}`;
+  const red = addDays(due[0], 31);
+  return `${due.length} tested ${due.length === 1 ? 'pin is' : 'pins are'} due for review, the oldest since ${due[0]}. The tests fail ${red > today ? 'from' : 'since'} ${red}.`;
+}
+
 export function parseArgs(argv) {
-  const options = { root: process.cwd(), today: new Date().toISOString().slice(0, 10), ids: undefined, all: false, gh: false, ahead: 0, out: undefined };
+  const options = { root: process.cwd(), today: new Date().toISOString().slice(0, 10), ids: undefined, due: false, all: false, gh: false, ahead: 0, out: undefined };
   for (let index = 0; index < argv.length; index += 1) {
     const name = argv[index];
-    if (name === '--all' || name === '--gh') { options[name.slice(2)] = true; continue; }
+    if (name === '--all' || name === '--gh' || name === '--due') { options[name.slice(2)] = true; continue; }
     const value = argv[index + 1];
     if (!['--root', '--today', '--ids', '--ahead', '--out'].includes(name) || value === undefined) throw new Error(`unknown or incomplete option ${name}`);
     index += 1;
@@ -527,7 +538,7 @@ export function parseArgs(argv) {
     else if (name === '--ahead') options.ahead = Number(value);
     else options[name.slice(2)] = value;
   }
-  if (!options.out) throw new Error('--out <folder> is required');
+  if (!options.out && !options.due) throw new Error('--out <folder> is required');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(options.today) || Number.isNaN(Date.parse(options.today))) throw new Error('--today must be YYYY-MM-DD');
   if (!Number.isInteger(options.ahead) || options.ahead < 0 || options.ahead > 60) throw new Error('--ahead must be 0 to 60 days');
   return options;
@@ -536,6 +547,10 @@ export function parseArgs(argv) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const list = JSON.parse(fs.readFileSync(path.join(options.root, 'registry/tested-pins.json'), 'utf8'));
+  if (options.due) {
+    console.log(dueLine(list, options.today));
+    return;
+  }
   const result = await detect(selectEntries(list, options), { today: options.today, web: createReader({ gh: options.gh }) });
   fs.mkdirSync(options.out, { recursive: true });
   fs.writeFileSync(path.join(options.out, 'detect.json'), JSON.stringify(result, null, 2) + '\n');
