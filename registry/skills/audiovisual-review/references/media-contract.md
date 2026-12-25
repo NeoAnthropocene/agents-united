@@ -78,6 +78,7 @@ Without it, path syntax is checked and file existence remains unverified.
 ```text
 node /absolute/path/to/review.mjs timeline --timeline /project/media/timeline.json
 node /absolute/path/to/review.mjs contract --project /project --timeline media/timeline.json --manifest media/audio-manifest.json --captions media/captions.srt
+node /absolute/path/to/film-sync.mjs --project /project --film media/assets/film.mp4
 node /absolute/path/to/review.mjs mux-sync --timeline /project/media/timeline.json --manifest /project/media/audio-manifest.json --sync /project/media/specs/mux-sync.json
 ```
 
@@ -90,6 +91,11 @@ visual review and listening remain `unverified`. Existing file checks say only
 (`pixelFormat: "yuv420p"`, limited colour range `tv`/`limited`, and matching `fps`/`totalFrames`/`width`/`height`)
 and per-cue onset offsets (`|offsetFrames| <= 1.0`, rejecting `timeline-arithmetic` claims and
 unapproved `yuvj420p` full-range output) while keeping human `listening` explicitly `unverified`.
+`film-sync.mjs` measures the finished film: whether it holds this mix, how late it is, and when each
+spoken line or effect starts in its stem. It writes `media/specs/mux-sync.json` and checks it: exit 0 ok,
+1 the film does not fit, 2 wrong call or missing input. It never listens; both listening fields stay
+`unverified` until a person decides. Where a crew sheet exists, `crew.mjs` writes the timeline, the
+captions and the manifest from it: change times there.
 `audio.revision`/`audio.fingerprint` require a new Sound handoff;
 `audio.cueAlignment` requires correcting cue placement; `captions.*` routes to approved
 copy/timing owners; `path.*`/`file.*` require safe local assets. Do not suppress a code.

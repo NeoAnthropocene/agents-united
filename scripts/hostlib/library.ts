@@ -27,7 +27,8 @@ import type {
 } from './types.ts';
 
 const artifactType = z.enum(ARTIFACT_TYPES);
-const url = z.string().url();
+// Not `.url()`: it trims the value it returns and the value it checks.
+const url = z.string().refine(value => URL.canParse(value), 'Invalid url');
 
 const SourcesSchema = z
   .object({
@@ -65,9 +66,9 @@ const SourcesSchema = z
       )
       .min(1)
       .optional(),
-    pages: z.record(artifactType, z.array(z.object({ url, slug: z.string().regex(/^[a-z0-9][a-z0-9-]*$/) })).min(1)),
+    pages: z.partialRecord(artifactType, z.array(z.object({ url, slug: z.string().regex(/^[a-z0-9][a-z0-9-]*$/) })).min(1)),
     bundled: z
-      .record(
+      .partialRecord(
         artifactType,
         z
           .array(
@@ -81,7 +82,7 @@ const SourcesSchema = z
           .min(1),
       )
       .optional(),
-    keywords: z.record(artifactType, z.array(z.string().min(1)).min(1)),
+    keywords: z.partialRecord(artifactType, z.array(z.string().min(1)).min(1)),
     domains: z.array(z.string().min(1)).min(1),
     auditAllow: z.array(z.object({ file: z.string(), rule: z.string(), reason: z.string().min(1) })).optional(),
   })
@@ -90,7 +91,11 @@ const SourcesSchema = z
 export function validateSources(raw: unknown, where = 'sources.json'): HostSources {
   const parsed = SourcesSchema.safeParse(raw);
   if (!parsed.success) {
-    const detail = parsed.error.issues.map(issue => `${issue.path.join('.') || '(root)'}: ${issue.message}`).join('; ');
+    const byType = ['pages', 'bundled', 'keywords'];
+    const detail = parsed.error.issues.map(issue => {
+      const expected = issue.code === 'unrecognized_keys' && byType.includes(issue.path.join('.')) ? ` (expected one of ${ARTIFACT_TYPES.join(', ')})` : '';
+      return `${issue.path.join('.') || '(root)'}: ${issue.message}${expected}`;
+    }).join('; ');
     throw new Error(`Host library sources invalid (${where}): ${detail}`);
   }
   const sources = parsed.data as HostSources;

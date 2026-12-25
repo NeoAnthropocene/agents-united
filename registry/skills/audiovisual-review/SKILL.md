@@ -3,7 +3,7 @@ name: audiovisual-review
 description: 'Use when a motion or audio deliverable needs timeline, soundtrack, caption, creative and provenance acceptance before handoff. Trigger phrases: "review the film", "check audio sync", "validate the audio manifest", "delivery QC". Skip for a static-only brief or for producing animation, narration or a mix.'
 metadata:
   author: agents-united
-  version: "1.3.0"
+  version: "1.4.0"
   license: MIT
 ---
 
@@ -29,7 +29,7 @@ Require the accepted Media Request, applicable storyboard/copy, timeline or Soun
 ## Code & Config Exemplars
 For discrete SFX with suspected internal silence, use the [PCM onset diagnostic](references/onset-diagnostic.md) before final integration. It measures actual WAV samples separately from placement and mux lag; it cannot close listening or perceived-sync review.
 
-`node "${CLAUDE_SKILL_DIR}/scripts/review.mjs" contract --project <absolute-project> --timeline media/timeline.json --manifest media/audio-manifest.json --captions media/captions.srt` checks structure and file presence. `node "${CLAUDE_SKILL_DIR}/scripts/review.mjs" mux-sync --timeline media/timeline.json --manifest media/audio-manifest.json --sync media/specs/mux-sync.json` validates measured final-mux cue offsets (`<= 1.0` frame) and `yuv420p` limited colour range (`tv`), rejecting `timeline-arithmetic` sync claims and unapproved `yuvj420p` full-range output. For a saved custom target append `--target-lufs <value> --tolerance-lu <value> --max-true-peak <value>`; this CLI has no `--preferences` flag. Other Hosts resolve this installed Skill's absolute root before appending `scripts/review.mjs`.
+`node "${CLAUDE_SKILL_DIR}/scripts/review.mjs" contract --project <absolute-project> --timeline media/timeline.json --manifest media/audio-manifest.json --captions media/captions.srt` checks structure and file presence. `node "${CLAUDE_SKILL_DIR}/scripts/review.mjs" mux-sync --timeline media/timeline.json --manifest media/audio-manifest.json --sync media/specs/mux-sync.json` validates measured final-mux cue offsets (`<= 1.0` frame) and `yuv420p` limited colour range (`tv`), rejecting `timeline-arithmetic` sync claims and unapproved `yuvj420p` full-range output. `scripts/film-sync.mjs --project <absolute-project> --film <mp4>` measures the finished film against the mix and writes that file. For a saved custom target append `--target-lufs <value> --tolerance-lu <value> --max-true-peak <value>`; this CLI has no `--preferences` flag. Other Hosts resolve this installed Skill's absolute root before appending `scripts/review.mjs`.
 Before any decoded inspection, resolve and capability-verify the tool that will do it: `node "${CLAUDE_SKILL_DIR}/scripts/ffmpeg.mjs" resolve --project <absolute-project>` then `verify --project <absolute-project>`. Use the absolute path it reports for `--ffmpeg` and for the finisher's binary argument. A missing or incapable build is a project-local `ffmpeg-static` request through the lead; a machine-wide install or PATH edit needs the user's explicit consent. See [FFmpeg provisioning](references/ffmpeg.md).
 Read [the worked example](examples/review-handoff.md) before adapting [timeline](assets/timeline.example.json), [manifest](assets/audio-manifest.example.json) and [captions](assets/captions.example.srt). Their numbers are illustrative and no WAV is shipped; omit `--project` for this metadata-only example. `timeline --timeline <file>` returns the canonical fingerprint; `request --request <file>` validates a Media Request.
 

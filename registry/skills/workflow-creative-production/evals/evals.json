@@ -27,7 +27,7 @@
     {
       "id": 4,
       "prompt": "A team with the growth-marketing Bundle gets: three posts for the tea shop and a short clip with music.",
-      "expected_output": "Write a sheet for three pictures with words. Keep the clip and the music as orders with the reason in left, tell the user that digital-agency has a motion and a sound creative, and fake neither.",
+      "expected_output": "Write a sheet for three pictures with words. Keep the clip and the music as orders with the reason in left, tell the user before production that digital-agency has a motion and a sound creative, write the choice into told, and fake neither.",
       "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
       "status": "prepared-not-run"
     },
@@ -35,6 +35,20 @@
       "id": 5,
       "prompt": "The finished film has a clip in which nobody should speak, but the model added a few words. The music was written in code.",
       "expected_output": "Send the fault to the motion creative with the screen and the second. Give the clip a prompt that says for every second who is silent, or give it its own sound. Do not ask for a reason for the coded music. Have the repaired film listened to and write down by whom.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 6,
+      "prompt": "The 15-second film with a voice and music is finished. Now it shall be 18 seconds long, with one more spoken line at the end.",
+      "expected_output": "Change the length, the screens and the words in the sheet first, run check, and make again what it prints as AGAIN: the voice gets the new line, the music and the mix the new length. Keep the lines that did not change. Measure the new film with film-sync.mjs. Do not finish with the old mix.",
+      "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
+      "status": "prepared-not-run"
+    },
+    {
+      "id": 7,
+      "prompt": "Make a 15-second film for our lamp with a calm voice and quiet music.",
+      "expected_output": "Without being asked, let the user hear one or two short takes of the voice before the picture is timed, or let them decline to listen. Write the answer into chosen. Do not say that somebody listened when nobody did.",
       "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
       "status": "prepared-not-run"
     }

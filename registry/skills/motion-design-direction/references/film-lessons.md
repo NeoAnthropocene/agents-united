@@ -1,6 +1,6 @@
 # Film lessons for every route
 
-Read this before you write scene code in Native, HyperFrames or Remotion. The lessons come from two 45-second test films of the same story (five scenes, captions, people drawn in code): HyperFrames on 2026-12-17 and Remotion on 2026-12-18. The user judged both: the HyperFrames film is far better, and the people and the bird of the Remotion film are not believable. Its joint, frame and pixel checks had all passed.
+Read this before you write scene code in Native, HyperFrames or Remotion. The lessons come from two 45-second test films of the same story (five scenes, captions, people drawn in code): HyperFrames on 2026-12-17 and Remotion on 2026-12-18. The user judged both: the HyperFrames film is far better, and the people and the bird of the Remotion film are not believable. Its joint, frame and pixel checks had all passed. The lines marked **[lamp]** come from a woman who wakes up in a lamp ad: the first version stretched her body, the repaired one looked natural (one viewer, one 18-second film, 2026-12-25).
 
 ## Each frame stands alone
 
@@ -27,7 +27,8 @@ Read this before you write scene code in Native, HyperFrames or Remotion. The le
 - **A figure faces the way it moves.** Check the sign of its speed against the side it looks to, on every frame. A bird flew backwards.
 - **Draw one shadow for each figure**, from the one light of the scene. A fixed dark spot under the feet beside a cast shadow looks wrong. When the thing leaves, its shadow leaves too.
 - **A run has frames with both feet off the ground.** Count them before you call it a run.
-- **Build one shared body and check its joints in code on every frame.** Knees and elbows bend toward the way the figure faces, and feet point that way. Backward knees passed three checks of stills by eye. The user saw them at once.
+- **Build one shared body and check its joints in code on every frame.** Give each bone a fixed length and turn it only at its joint **[lamp]**: in the first version her neck shrank to half its length while she sat up. Knees and elbows bend toward the way the figure faces, and feet point that way. Backward knees passed three checks of stills by eye. The user saw them at once.
+- **Move the weight in a real order.** **[lamp]** To sit up: the head lifts, the body rolls to the elbow, pushes up on a hand, sits, makes a short pause, then stretches. A hand or elbow that carries weight stays in its place until the weight has left it. A flat check cannot judge an elbow while the forearm passes in front of the upper arm: look at those frames yourself, then at the whole movement at full speed.
 - **A figure that turns** through zero width shows as a thin sliver. Cut, or turn in three-quarter view.
 - **Crowds:** check the overlap of people and props on their outlines, in code and on every frame.
 - **A thing that moves by itself** (a bus, a door, a cup) needs its reason in the picture: a driver, a hand, a wind.
@@ -35,6 +36,7 @@ Read this before you write scene code in Native, HyperFrames or Remotion. The le
 ## Words and scenes
 
 - **Keep wipes off the captions.** A wipe over a caption hides words that the viewer still reads. Bring the words in with a fade.
+- **A caption ends just after the voice really ends** **[lamp]**, so measure the final recording again after each new take. When the background changes under a caption, check that every letter stays readable on each frame.
 - **Technical checks do not say that a film is good.** Report them apart from how it looks, and let the user judge the look.
 - **Look at the film as a viewer does**, at full speed and from start to end, not only at stills. Ask somebody who did not draw it.
 

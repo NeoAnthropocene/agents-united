@@ -2,13 +2,17 @@
 
 A written case, not the record of a run. The request: "A 15-second film for our teapot. The same woman in the whole film, one spoken line, with music." Two pictures are supplied: the woman (made up) and the teapot.
 
-Three crafts make it, picture, video and music, and the copy owner gives the words. The lead runs `new --job "..." --seconds 15 --crafts picture,video,music`, and the crew fills the file in:
+Three crafts make it, picture, video and music, and the copy owner gives the words. The lead runs `new --job "..." --seconds 15 --crafts picture,video,music --size 1344x768`, and the crew fills the file in:
 
 ```json
 {
-  "schema": "crew-sheet/1",
+  "schema": "crew-sheet/2",
   "job": "a 15-second film for our teapot",
   "seconds": 15,
+  "language": "English",
+  "where": "our web page and Instagram, to people who drink tea",
+  "format": { "fps": 24, "width": 1344, "height": 768 },
+  "loudness": { "lufs": -16, "peak": -1 },
   "theme": {
     "says": "Good tea needs no hurry.",
     "feeling": "calm and warm, a quiet morning",
@@ -45,6 +49,7 @@ What the sheet settles, and what it would refuse:
 - The two model crafts use one model runtime. The score is written in code, and that needs no reason. Had the sound creative chosen a voice model in audio.cpp beside it, `check` would ask for the reason in `reason`.
 - The line is three words and takes a little over a second, so it fits. It is in the `words` of the clips and nowhere else. A voice order with the same line would be refused, because it would be heard twice.
 - The music has its height where the tea runs and steps back at the end. Its cues fall on the changes of the story, at 4.5 and 8.5 seconds.
+- `deliver` adds what is not shown here: the measured time of the line in `words`, the mix, and `made`, which says for which length, words and cues each file was made.
 - `heard` is honest. "nobody" is also allowed; then the lead asks the user to listen and names the places.
 
-For a team without a motion or a sound creative: `new --job "three posts for the tea shop" --pictures 3 --crafts picture,music`, and the music order gets `"left": "no sound creative here; the digital-agency Bundle has one"`. An order that is left open needs no other field and no tool. The three pictures go into `file` as a list.
+For a team without a motion or a sound creative: `new --job "three posts for the tea shop" --pictures 3 --crafts picture,music`, and the music order gets `"left": "no sound creative here; the digital-agency Bundle has one"` and, after the user was asked, `"told": "pictures without music, 2026-12-25"`. An order that is left open needs no other field and no tool. The three pictures go into `file` as a list.

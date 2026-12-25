@@ -54,11 +54,25 @@ describe('the page', () => {
   const page = read(`registry/skills/${SKILL}/SKILL.md`);
   it('names only commands and crafts that the script has', () => {
     const script = read(`registry/skills/${SKILL}/scripts/crew.mjs`);
-    for (const command of ['new', 'lanes', 'check', 'orders']) { expect(page).toContain(`crew.mjs" ${command}`); expect(script).toContain(`command === '${command}'`); }
+    for (const command of ['new', 'lanes', 'check', 'orders', 'deliver']) { expect(page).toContain(`crew.mjs" ${command}`); expect(script).toContain(`command === '${command}'`); }
     for (const craft of ['picture', 'video', 'music', 'effects', 'voice', '3d']) expect(page).toContain(`\`${craft}\``);
   });
   it('keeps code out of the rule of the one runtime, and asks the user only once', () => {
     expect(page).toContain('**Code is not a second runtime**');
     expect(page).toContain('**The user is asked once**');
+  });
+});
+
+// ADR 0125: one rule has one wording in every place that a lead reads.
+describe('voice first, and what the team cannot make', () => {
+  const EARLY = "**What nobody in this team can make is said before production, not at the end.** The user chooses: a film without it, their own file, or another Bundle that has the role. Write the choice into `told` of that order.";
+  const VOICE = "**The voice comes first.** In a film with a voice, the user hears one or two short takes before the picture is timed, or declines to listen. Write the answer into `chosen` of the voice order. Nobody says that they listened who did not.";
+  it.each([`registry/skills/${SKILL}/SKILL.md`, 'registry/agents/orchestrator-digital-agency.md', 'registry/hosts/claude/agents/orchestrator-digital-agency.md', 'registry/agents/orchestrator-marketing.md', 'registry/hosts/claude/agents/orchestrator-marketing.md'])('stand word for word in %s', file => {
+    expect(read(file)).toContain(EARLY);
+    expect(read(file)).toContain(VOICE);
+  });
+  it.each([['sound', 'Hand each file over with `crew.mjs deliver`, the voice with the measured time of every line'], ['motion', 'After joining, run `film-sync.mjs` of the Skill `audiovisual-review`.']])('the %s designer has its part in the base file and in the Claude file', (role, line) => {
+    expect(read(`registry/agents/subagent-${role}-designer.md`)).toContain(line);
+    expect(read(`registry/hosts/claude/agents/agency-${role}-designer.md`)).toContain(line);
   });
 });
