@@ -8001,7 +8001,7 @@
           "the release notes of 6.0.5 name CVE-2026-142207; the fix (at most 1000 places in a base-60 number) was seen in the code and works in the installed package; osv.dev and the advisory page of the project list nothing for 6.0.5",
           "publisher: same three owners as 6.0.4; no provenance on PyPI for either version, so nothing proves the source of the compiled files; the compiled Windows file has the same size and imports the same system libraries as in 6.0.4",
           "every changed line of the source archive read against 6.0.4: merge keys, the base-60 limit, tests; no new network target, process start or install step; the Python files of the Windows wheel equal the source archive",
-          "the 14 locked Python sets: a fitting wheel exists for each, and no package of the sets forbids 6.0.5; none of the sets was installed",
+          "the 14 locked Python sets: a fitting wheel exists for each, and no package of the sets forbids 6.0.5; none of the sets was installed, and their pilot runs of December 2026 used 6.0.4",
           "fresh install of the ten pinned packages with --require-hashes and wheels only (uv 0.12.23, Python 3.12, Windows) in a throwaway environment; uv pip check clean",
           "convert-stack.mjs ran from start to end with the real converter scripts at the pinned commit: 8 files to f16 and q8_0, byte-identical to a run with PyYAML 6.0.4 and urllib3 2.8.0. The inputs were small test files made for this check; no model file of a maker was converted"
         ]

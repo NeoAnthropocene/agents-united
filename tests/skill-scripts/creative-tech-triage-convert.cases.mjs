@@ -308,7 +308,7 @@ test('--dry-run prints the plan in the user words and runs and writes nothing', 
   assert.match(run.out, /^dry run, nothing was touched or run:/);
   assert.match(run.out, /the maker's converter \(2 scripts at commit c0bed38c1578\) runs on this computer in a project-local Python environment/);
   assert.match(run.out, /gguf 0\.19\.0, numpy 2\.2\.6/);
-  assert.match(run.out, /about 13\.61 MB/);
+  assert.match(run.out, /about 13\.62 MB/);
   assert.match(run.out, /About 13\.6 MB from PyPI/);
   assert.match(run.out, /expected time: about 18 minutes \(heuristic, unverified\)/);
   assert.match(run.out, /disk at the peak: \d+(\.\d+)? GB/);
