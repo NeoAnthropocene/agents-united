@@ -515,6 +515,29 @@ test('speech: Kokoro keeps its languages, VoxCPM2 speaks German, Turkish and the
   assert.equal(await pick('nvidia-8', 'de'), 'sound.a.voxcpm2:bf16@cuda');
 });
 
+test('VoxCPM2: a graphics card gets the large package where it fits, and an option with the small one says how it was heard before the download', async t => {
+  const entry = readJson(SOUND).entries.find(e => e.id === 'sound.a.voxcpm2');
+  const heard = entry.packages.find(p => p.precision === 'q8_0').heardNote;
+  assert.match(heard, /one listener found .* worse than .*bf16/i);
+  assert.match(heard, /in German.*one man's voice.*four lines/);
+  assert.match(heard, /audio\.cpp 0\.9\.6/);
+  assert.equal(entry.packages.find(p => p.precision === 'bf16').heardNote, undefined);
+  const optionA = async sheet => (await run(t, sheet, 'speech', ['--language', 'de'])).result.options.find(o => o.letter === 'A');
+  for (const sheet of ['nvidia-4', 'cpu-only-16']) {
+    const small = await optionA(sheet);
+    assert.equal(small.picks[0].precision, 'q8_0', sheet);
+    assert.ok(small.description.includes(heard.replace(/\.$/, '')), small.description);
+  }
+  for (const sheet of ['nvidia-8', 'nvidia-16', 'nvidia-24']) {
+    const option = await optionA(sheet);
+    assert.equal(option.picks[0].precision, 'bf16', sheet);
+    assert.ok(!option.description.includes('one listener'), sheet);
+  }
+  const stack = readJson(SOUND);
+  stack.entries.find(e => e.id === 'sound.a.voxcpm2').packages[1].heardNote = '';
+  assert.ok(validateStack(stack).some(e => /heardNote of package voxcpm2_q8_0 must be non-empty text/.test(e)));
+});
+
 test('VoxCPM2: the entry and its card say what was heard, that the speaker changes between requests, and the consent rule', () => {
   const entry = readJson(SOUND).entries.find(e => e.id === 'sound.a.voxcpm2');
   assert.equal(entry.languages.length, 30);
@@ -522,6 +545,7 @@ test('VoxCPM2: the entry and its card say what was heard, that the speaker chang
   assert.match(entry.pilots[0].evidence, /audio\.cpp 0\.9\.6.*bf16.*q8_0.*placed by hand/);
   assert.match(entry.languageNote, /German, English and Turkish/);
   assert.match(entry.hardwareNote, /0\.9\.6/);
+  assert.match(entry.hardwareNote, /one listener found q8_0 worse/i);
   const page = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/stacks/sound.md', import.meta.url), 'utf8');
   assert.ok(page.includes(entry.hardwareNote));
   const card = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/models/voxcpm2.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
@@ -530,6 +554,8 @@ test('VoxCPM2: the entry and its card say what was heard, that the speaker chang
   assert.match(card, /Several lines by the same speaker[^.]*: way B/);
   assert.match(card, /"voice_ref".*"reference_text".*"ultimate_clone": true/);
   assert.match(card, /do not ask the user about A or B/);
+  assert.match(card, /found the q8_0 file worse/);
+  assert.match(card, /say so before the download/);
   assert.match(card, /longer than about 450 characters, set `text_chunk_size` to 450/);
   assert.match(card, /real person's voice only with that person's consent/);
   const runtime = fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/runtimes/audio-cpp.md', import.meta.url), 'utf8');

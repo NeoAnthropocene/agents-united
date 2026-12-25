@@ -10,16 +10,23 @@ VoxCPM2 speaks a text in a voice that you describe in words. It runs in audio.cp
 - VoxCPM2 is the choice for German, Turkish and the other languages that Kokoro
   lacks. The triage picks it for those languages.
 - In a language that both speak, offer VoxCPM2 by name where the better voice is
-  worth a download of about 3 GB (q8_0) or 4.8 GB (bf16).
+  worth a download of about 4.8 GB (bf16) or 3 GB (q8_0).
+- Take bf16 wherever it fits on the graphics card. Offer q8_0 only where bf16 does not
+  fit, and say so before the download, with the listening result below. On the processor
+  the triage tries q8_0 first; neither package has been run there.
 
 ## What a person has heard
 
-One listener, the maintainer of this project, on audio.cpp 0.9.4 with the bf16 package:
+One listener, the maintainer of this project, on audio.cpp 0.9.4 with the bf16 package
+unless a line says otherwise:
 
 - English and Turkish (2026-12-19): placed before Kokoro (English only) and the
   Windows voices.
 - German (2026-12-25): "German is good enough to use." No difference between the
   woman's and the man's voice.
+- bf16 against q8_0 (2026-12-25, audio.cpp 0.9.6): in a blind pair in German, one man's
+  voice, way B, the same four lines and seeds, the listener found the q8_0 file worse.
+  They did not say what was worse.
 - The other languages are the maker's claim. A speaker of the language must listen first.
 
 The listener reported no wrong words, but did not say that they checked every word,

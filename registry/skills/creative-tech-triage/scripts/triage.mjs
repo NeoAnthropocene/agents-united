@@ -311,6 +311,8 @@ function cardA({ stack, machine, needs, picked, use, dTasks }) {
     use === 'company' ? 'company use: the copyright line is added' : null,
     ...unique(picks.filter(p => p.makerSize === false).map(p => belowMakerSentence(p, bare(p.label)))),
     ...unique(picks.map(p => entriesById.get(p.entry)).filter(e => e?.untested === true && isText(e.fitNote)).map(e => `${e.fitNote[0].toLowerCase()}${e.fitNote.slice(1).replace(/\.$/, '')}`)),
+    // What a listener said about the picked package, so that the user reads it before the download.
+    ...unique(picks.map(p => entriesById.get(p.entry).packages.find(x => x.id === p.package)?.heardNote).filter(isText)).map(note => note.replace(/\.$/, '')),
     verified ? null : `unverified on ${machine.machineClass}`,
   ].filter(Boolean).join('; ');
   const local = picks.some(p => entriesById.get(p.entry).licence.modelCard)
