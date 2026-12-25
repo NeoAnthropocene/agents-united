@@ -95,10 +95,10 @@ test('shipped Python catalogue entries are fully hashed; TripoSG and TripoSR are
     const files = [...entry.packages.flatMap(p => p.files), ...entry.python.code.files, ...(source.kind === 'git' ? source.files : [source])];
     assert.deepEqual(files.filter(f => !/^[0-9a-f]{64}$/.test(f.sha256 ?? '')).map(f => f.path), [], id);
   }
-  // TripoSG's locks are untouched by the TripoSR lift
+  // TripoSG's locks are untouched by the TripoSR lift. Computed again on 2026-12-25, when the locks moved PyYAML from 6.0.4 to 6.0.5 and nothing else.
   const triposg = stack.entries.find(e => e.id === '3d.a.triposg');
   assert.equal(crypto.createHash('sha256').update(JSON.stringify([triposg.python.requirements, triposg.python.buildRequirements])).digest('hex'),
-    '9efe5aff6351cf91d320a5b1d4e2500a55defce8f4f9e6e6877a18be8682081f');
+    'c80446ee40f97972d57f8a23a0d670996eb1952175f73da8fd1d28b0cc647d5e');
   const sf3d = stack.entries.find(e => e.id === '3d.a.sf3d');
   assert.match(sf3d.holdReason, /laion\/CLIP-ViT-B-32-laion2B-s34B-b79K.*1a25a446712ba5ee05982a381eed697ef9b435cf.*not a D23 owner.*open_clip_pytorch_model\.bin.*torch\.load.*D26/);
   assert.match(sf3d.holdReason, /uv_unwrapper \(11 files at ff21fc49, hashes recorded in tested-pins row git-3d-sf3d-code\), and the tier builds exactly one package per model/);
@@ -4691,8 +4691,9 @@ test('TripoSG card: the fit note is shown, the entry is still the pick, and opti
 });
 
 test('TripoSG setup digest is unchanged by the pilot slice: the pilots, untested and fitNote fields are not in it', () => {
-  // 6ddd17d7... was computed from the entry as it stood at 98d931f3 (before pilots, untested and fitNote), with these arguments.
-  const BASE_DIGEST = '6ddd17d71b294f5d9aebf7916a931c5650ec881545240be204c9cefa4982e6a2';
+  // First computed from the entry as it stood at 98d931f3 (before pilots, untested and fitNote), with these arguments.
+  // Computed again on 2026-12-25, when the locks moved PyYAML from 6.0.4 to 6.0.5 and nothing else.
+  const BASE_DIGEST = 'affeac69acafe414f5a0c8bdc78be5b2a6c3240155e1ef218f8b21fa3661a0c3';
   const entry = readJson(catalogue).entries.find(e => e.id === '3d.a.triposg');
   const digest = e => convert.setupDigest(e, 'cuda', [], hash, 'triposg_f16', 'windows-x86_64-cu126', { dir: 'C:\\CUDA\\v12.9', version: '12.9.1' });
   assert.equal(digest(entry), BASE_DIGEST);
@@ -4899,15 +4900,16 @@ test('the new entry pins what the compile entry pins: the same files, code, lock
 });
 
 test('the compile route did not move: its runner hash and its setup digests are pinned (computed before the new entry existed)', () => {
+  // The setup digests: computed again on 2026-12-25, when the locks moved PyYAML from 6.0.4 to 6.0.5 and nothing else.
   const entry = shippedEntry(shippedStack(), COMPILE);
   const runnerHash = crypto.createHash('sha256').update(convert.PYTHON_RUNNERS.triposg).digest('hex');
   assert.equal(runnerHash, 'cec9704d44663562c5894a99a98333c31e5d98529be08444e38082de60487a55');
   const toolchain = [{ kind: 'uv', path: '/fake/uv' }, { kind: 'compiler', path: '/fake/cc', bytes: 1, sha256: 'a'.repeat(64) }, { kind: 'python', path: '/fake/py', version: '3.10.8' }];
   const toolkit = { dir: '/fake/cuda', version: '12.6.85', nvcc: '/fake/cuda/bin/nvcc', nvccBytes: 2, nvccSha256: 'b'.repeat(64) };
   assert.equal(convert.setupDigest(entry, 'cuda', toolchain, runnerHash, entry.packages[0].id, 'linux-x86_64-cu126', toolkit, '/fake/cuda/bin:/fake:/usr/bin'),
-    '9e2323161d75f2b0d6adfa1634da0d3442157dcb210986431efd72af394ecc0c');
+    '3a42fc358e8d41e8c0a711377aa21bc159300e424b6e7db719921e50cddfe0fd');
   assert.equal(convert.setupDigest(entry, 'cuda', toolchain, runnerHash, entry.packages[0].id, 'windows-x86_64-cu126', toolkit, 'C:\\x', null, 'AMD64'),
-    'ab20c011abc838ec0c91e1e010c0d5383a57c5cad21ced525a72e0bb2fed1c88');
+    'b814c5e6361639043b5f7de4637b398367d5e41dde2bf09536e7c466e767622f');
 });
 
 test('fit: an entry without a build needs no compiler, CMake or CUDA toolkit; the compile entry still refuses without them', () => {
@@ -5690,8 +5692,9 @@ test('TripoSG without a compile step setup digest is unchanged by the pilot slic
   assert.equal(lib.isText(entry.fitNote), true);
   const runnerHash = crypto.createHash('sha256').update(convert.PYTHON_RUNNERS['triposg-mc']).digest('hex');
   const digest = e => convert.setupDigest(e, 'cuda', [], runnerHash, 'triposg_f16', 'windows-x86_64-cu126');
-  // fc9644a3... was computed from the entry as it stood at f241d9a3 (before pilots, untested, markedWhileUntested and fitNote), with these arguments.
-  const BASE_DIGEST = 'fc9644a303fd99f26762cff029eb996cf9282a17c8e5485c215d376d65bedde0';
+  // First computed from the entry as it stood at f241d9a3 (before pilots, untested, markedWhileUntested and fitNote), with these arguments.
+  // Computed again on 2026-12-25, when the locks moved PyYAML from 6.0.4 to 6.0.5 and nothing else.
+  const BASE_DIGEST = 'c23811acdaa0a6ee19ef6a9ce88fbe8d6904c07d45569590af729b79feb81710';
   assert.equal(digest(entry), BASE_DIGEST);
   const { pilots: _p, untested: _u, markedWhileUntested: _m, fitNote: _f, ...bare } = entry;
   assert.equal(digest(bare), BASE_DIGEST);
@@ -5918,7 +5921,8 @@ test('per-OS order: compile and no-compile TripoSG setup digests stay pinned', (
     dir: 'C:\\CUDA\\v12.9', version: '12.9.1',
   });
   const noCompileDigest = convert.setupDigest(noCompile, 'cuda', [], noCompileRunnerHash, 'triposg_f16', 'windows-x86_64-cu126');
-  // both values were computed from the entries as they stood at ff9ab58a (before route and alternativeOn), with these arguments
-  assert.equal(compileDigest, '4f24df8bf2a267c3c9592d1cac00f703fee45e21b5232f0e599efed0375a8375');
-  assert.equal(noCompileDigest, 'fc9644a303fd99f26762cff029eb996cf9282a17c8e5485c215d376d65bedde0');
+  // Both values were first computed from the entries as they stood at ff9ab58a (before route and alternativeOn), with these arguments.
+  // Computed again on 2026-12-25, when the locks moved PyYAML from 6.0.4 to 6.0.5 and nothing else.
+  assert.equal(compileDigest, '730f51f1d4c2a915e12034ac8aee97900494060590ec28ef1544adb06eeca176');
+  assert.equal(noCompileDigest, 'c23811acdaa0a6ee19ef6a9ce88fbe8d6904c07d45569590af729b79feb81710');
 });
