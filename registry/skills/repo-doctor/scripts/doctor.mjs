@@ -231,14 +231,14 @@ const PR_LIMIT = 100;
 /**
  * ADR files that open pull requests to dev add, against the ADRs on the base ref and each other. An ADR path the base
  * already has is an edit, not an addition. Base names come from `git ls-tree <base>`; when that ref cannot be read the
- * check is skipped rather than compared with a possibly stale worktree. `prs` is the parsed `gh pr list --json number,files`.
+ * check is skipped rather than compared with a possibly stale worktree. `prs` is a list of `{ number, files: [{ path }] }`.
  */
 function openPrAdrNumbers(root, base, prs) {
   const tree = spawnSync('git', ['ls-tree', '--name-only', `${base}:docs/adr`], { cwd: root, encoding: 'utf8' });
   if (tree.error || tree.status !== 0) return { skipped: `open-pr-adr-numbers: ${base} not readable (git ls-tree); fetch it or pass --base` };
   const baseFiles = new Set(tree.stdout.split(/\r?\n/).filter(name => /^\d{4}-.*\.md$/.test(name)));
   const baseNumbers = new Map([...baseFiles].map(name => [name.slice(0, 4), name]));
-  // gh's file list has no change type: a path the base lacks counts as added. A pull request that renames a base ADR and
+  // the list holds no change type: a path the base lacks counts as added. A pull request that renames a base ADR and
   // keeps its number therefore shows as a collision; the evidence names both files so the reader can tell.
   const added = new Map();
   for (const pr of prs) {
@@ -267,9 +267,19 @@ function openPrAdrNumbers(root, base, prs) {
 
 function listOpenPrs(root, prJson) {
   if (prJson) return { prs: JSON.parse(fs.readFileSync(path.resolve(prJson), 'utf8')) };
-  const listed = spawnSync('gh', ['pr', 'list', '--base', 'dev', '--state', 'open', '--json', 'number,files', '--limit', String(PR_LIMIT)], { cwd: root, encoding: 'utf8' });
-  if (listed.error || listed.status !== 0) return { skipped: `open-pr-adr-numbers: gh pr list failed${listed.stderr ? ` (${listed.stderr.trim().split(/\r?\n/)[0]})` : ''}` };
-  return { prs: JSON.parse(listed.stdout) };
+  // `gh api` and not `gh pr list`, which needs GraphQL: a cloud session refuses that. gh fills {owner} and {repo} from the checkout.
+  const read = (endpoint, ...more) => spawnSync('gh', ['api', '--method', 'GET', endpoint, ...more], { cwd: root, encoding: 'utf8', windowsHide: true });
+  const failed = answer => answer.error || answer.status !== 0;
+  const skipped = answer => ({ skipped: `open-pr-adr-numbers: gh api failed${answer.stderr ? ` (${answer.stderr.trim().split(/\r?\n/)[0]})` : ''}` });
+  const listed = read(`repos/{owner}/{repo}/pulls?base=dev&state=open&per_page=${PR_LIMIT}`, '--jq', '.[].number');
+  if (failed(listed)) return skipped(listed);
+  const prs = [];
+  for (const number of listed.stdout.split(/\r?\n/).filter(line => /^\d+$/.test(line)).map(Number)) {
+    const files = read(`repos/{owner}/{repo}/pulls/${number}/files?per_page=100`, '--paginate', '--jq', '.[].filename');
+    if (failed(files)) return skipped(files);
+    prs.push({ number, files: files.stdout.split(/\r?\n/).filter(Boolean).map(name => ({ path: name })) });
+  }
+  return { prs };
 }
 
 /**

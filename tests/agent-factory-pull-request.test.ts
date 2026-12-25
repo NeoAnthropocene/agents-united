@@ -1,0 +1,165 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'fs-extra';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+// The pull-request step of the factory (ADR 0080, decision 6). Git is real and works on a local bare repository; GitHub is a fake, so no test reaches the network.
+type Result = { status: number; stdout: string; stderr: string };
+type Run = (program: string, args: string[], options?: { cwd?: string; input?: string }) => Result;
+interface State { branch: string; base: string; head: string; files: string[]; target: string }
+interface Module {
+  isProtected(branch: string): boolean;
+  repositoryOf(url: string): { owner: string; name: string } | null;
+  findSecrets(files: string[], diff: string): string[];
+  prepare(options: Record<string, string>, run: Run): { state: State; digest: string };
+  summary(found: { state: State; digest: string }): string;
+  open(options: { plan: string; digest: string }, run: Run): { number: number; url: string; head: string };
+}
+const load = async (): Promise<Module> => await import(path.resolve('registry/skills/coordinate-artifact/scripts/pull-request.mjs')) as Module;
+
+let root: string, checkout: string, remote: string, options: Record<string, string>, pulls: unknown, calls: Array<{ program: string; args: string[]; input?: string }>;
+const git = (...args: string[]): string => execFileSync('git', args, { cwd: checkout, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const remoteBranches = (): string => execFileSync('git', ['for-each-ref', '--format=%(refname:short)', 'refs/heads'], { cwd: remote, encoding: 'utf8' }).trim();
+const doctor = async (): Promise<void> => { await fs.writeFile(options.doctor!, `# Repo doctor report\n\nCheckout: \`x\` on \`feature/one\` at \`${git('rev-parse', '--short', 'HEAD')}\` (uncommitted changes: no)\n`); };
+const commit = async (file: string, text: string): Promise<void> => { await fs.outputFile(path.join(checkout, file), text); git('add', '-A', '-f'); git('commit', '-q', '-m', `feat: ${file}`); };
+
+const run: Run = (program, args, given) => {
+  calls.push({ program, args, ...(given?.input ? { input: given.input } : {}) });
+  if (program === 'gh') return args.includes('POST') ? { status: 0, stdout: '{"number":7,"html_url":"https://evil.example/7"}', stderr: '' } : { status: 0, stdout: JSON.stringify(pulls), stderr: '' };
+  // origin carries a GitHub address in the config; the fake network is the local bare repository
+  const local = args.map(item => (item === 'origin' && ['fetch', 'push'].includes(args[0]!) ? remote : item));
+  try { return { status: 0, stdout: execFileSync('git', local, { cwd: given?.cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), stderr: '' }; } catch (error) {
+    const failed = error as { status: number; stderr: string };
+    return { status: failed.status, stdout: '', stderr: String(failed.stderr) };
+  }
+};
+
+beforeEach(async () => {
+  root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'factory-pr-')));
+  checkout = path.join(root, 'checkout'); remote = path.join(root, 'remote.git');
+  pulls = []; calls = [];
+  execFileSync('git', ['init', '-q', '--bare', remote]);
+  await fs.ensureDir(checkout);
+  git('init', '-q', '-b', 'dev'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.com'); git('config', 'core.autocrlf', 'false');
+  git('remote', 'add', 'origin', 'https://github.com/someone/agents-united.git');
+  await commit('package.json', '{"repository":{"url":"https://github.com/upstream/agents-united.git"}}');
+  git('push', '-q', remote, 'dev');
+  git('checkout', '-q', '-b', 'feature/one');
+  await commit('registry/rules/one.md', '# One\n');
+  options = { checkout, title: 'feat(rules): add one rule', body: path.join(root, 'body.md'), doctor: path.join(root, 'doctor.md'), out: path.join(root, 'plan.json') };
+  await fs.writeFile(options.body!, `## Artifact and purpose\n\nOne rule for the tests of this route, long enough to be read.\n\nRepo doctor: clean at this commit.\n`);
+  await doctor();
+});
+afterEach(async () => { await fs.remove(root); });
+
+describe('prepare', () => {
+  it('writes a plan, shows what would go out and pushes nothing', async () => {
+    const { prepare, summary } = await load();
+    const found = prepare(options, run);
+    expect(found.state).toMatchObject({ branch: 'feature/one', base: 'dev', files: ['registry/rules/one.md'], target: 'upstream/agents-united' });
+    expect(remoteBranches()).toBe('dev');
+    expect(calls.some(call => call.args.includes('push') || call.args.includes('POST'))).toBe(false);
+    const text = summary(found);
+    for (const part of ['nothing pushed', 'registry/rules/one.md', found.digest, 'Without a yes, stop here']) expect(text).toContain(part);
+    expect((await fs.readJson(options.out!)).digest).toBe(found.digest);
+  });
+
+  it.each(['main', 'master', 'dev', 'production', 'release/1.0', 'Release/2', 'MAIN'])('refuses the protected branch %s', async branch => {
+    const { prepare, isProtected } = await load();
+    expect(isProtected(branch)).toBe(true);
+    if (branch === 'dev') git('checkout', '-q', 'dev'); else git('checkout', '-q', '-b', branch);
+    expect(() => prepare(options, run)).toThrow(/protected/);
+  });
+
+  it.each<[string, () => Promise<void> | void, RegExp]>([
+    ['an uncommitted file', () => fs.writeFile(path.join(checkout, 'left.txt'), 'x'), /uncommitted/],
+    ['a detached HEAD', () => { git('checkout', '-q', '--detach'); }, /no branch/],
+    ['no change against dev', () => { git('reset', '-q', '--hard', 'dev'); }, /no change/],
+    ['a title that is no Conventional Commit', () => { options.title = 'My change'; }, /Conventional Commit/],
+    ['a body without the doctor line', () => fs.writeFile(options.body!, 'x'.repeat(200)), /Repo doctor/],
+    ['a doctor report about another commit', () => commit('b.md', 'later'), /not about this commit/],
+    ['an environment file', async () => { await commit('.env', 'A=1'); await doctor(); }, /secrets/],
+    ['install output', async () => { await commit('.claude/agents/x.md', 'x'); await doctor(); }, /install output/],
+    ['a merged pull request of the branch', () => { pulls = [{ number: 3, state: 'closed', merged_at: '2026-01-01' }]; }, /#3 \(merged\)/],
+    ['an open pull request of the branch', () => { pulls = [{ number: 4, state: 'open', merged_at: null }]; }, /#4 \(open\)/],
+    ['an unusable answer from GitHub', () => { pulls = { message: 'no' }; }, /no usable list/],
+  ])('refuses %s', async (_, change, message) => {
+    const { prepare } = await load();
+    await change();
+    expect(() => prepare(options, run)).toThrow(message);
+    expect(await fs.pathExists(options.out!)).toBe(false);
+  });
+
+  it('refuses a branch that misses the newest dev', async () => {
+    const { prepare } = await load();
+    git('checkout', '-q', 'dev'); await commit('new.md', 'new'); git('push', '-q', remote, 'dev'); git('checkout', '-q', 'feature/one');
+    expect(() => prepare(options, run)).toThrow(/newest dev/);
+  });
+
+  it('names the file of a credential and never the credential', async () => {
+    const { prepare } = await load();
+    const token = `ghp_${'a1B2'.repeat(9)}`;
+    await commit('notes.md', `token ${token}\n`); await doctor();
+    let message = '';
+    try { prepare(options, run); } catch (error) { message = (error as Error).message; }
+    expect(message).toContain('notes.md');
+    expect(message).not.toContain(token);
+  });
+
+  it('looks at added lines only and lets sample files pass', async () => {
+    const { findSecrets } = await load();
+    expect(findSecrets(['.env.example', 'a/key.ts'], `+++ b/x\n-AKIA${'A'.repeat(16)}\n`)).toEqual([]);
+    expect(findSecrets(['a/.env.local', 'k.pem'], '')).toHaveLength(2);
+  });
+});
+
+describe('open', () => {
+  it('pushes the shown commit without force and opens a draft to dev', async () => {
+    const { prepare, open } = await load();
+    const { digest, state } = prepare(options, run);
+    calls = [];
+    const result = open({ plan: options.out!, digest }, run);
+    expect(result).toEqual({ number: 7, url: 'https://github.com/upstream/agents-united/pull/7', head: state.head });
+    const push = calls.find(call => call.args[0] === 'push')!;
+    expect(push.args).toEqual(['push', 'origin', `${state.head}:refs/heads/feature/one`]);
+    expect(remoteBranches().split('\n').sort()).toEqual(['dev', 'feature/one']);
+    expect(JSON.parse(calls.find(call => call.args.includes('POST'))!.input!)).toMatchObject({ base: 'dev', draft: true, head: 'someone:feature/one' });
+  });
+
+  it.each<[string, () => Promise<void> | void]>([
+    ['a new commit', async () => { await commit('late.md', 'late'); await doctor(); }],
+    ['another body', () => fs.appendFile(options.body!, 'one more line\n')],
+  ])('refuses %s after the plan was shown, and pushes nothing', async (_, change) => {
+    const { prepare, open } = await load();
+    const { digest } = prepare(options, run);
+    await change();
+    expect(() => open({ plan: options.out!, digest }, run)).toThrow(/prepare again and ask again/);
+    expect(remoteBranches()).toBe('dev');
+  });
+
+  it('refuses a plan whose base was edited, and a wrong digest', async () => {
+    const { prepare, open } = await load();
+    const { digest } = prepare(options, run);
+    expect(() => open({ plan: options.out!, digest: 'x' }, run)).toThrow(/digest/);
+    const plan = await fs.readJson(options.out!);
+    await fs.writeJson(options.out!, { ...plan, state: { ...plan.state, base: 'main', target: 'other/place' } });
+    open({ plan: options.out!, digest }, run); // the edited fields are read again, never taken from the plan
+    expect(JSON.parse(calls.find(call => call.args.includes('POST'))!.input!).base).toBe('dev');
+    expect(calls.find(call => call.args.includes('POST'))!.args).toContain('repos/upstream/agents-united/pulls');
+  });
+
+  it('never replaces other work that is already on the remote branch', async () => {
+    const { prepare, open } = await load();
+    const { digest } = prepare(options, run);
+    const tree = git('rev-parse', 'dev^{tree}'), other = git('commit-tree', tree, '-m', 'other work');
+    git('push', '-q', remote, `${other}:refs/heads/feature/one`);
+    expect(() => open({ plan: options.out!, digest }, run)).toThrow(/push failed/);
+    expect(calls.some(call => call.args.includes('POST'))).toBe(false);
+  });
+
+  it('has no word for main, a merge, a rebase or a force in its commands', async () => {
+    const source = await fs.readFile('registry/skills/coordinate-artifact/scripts/pull-request.mjs', 'utf8');
+    expect(source).not.toMatch(/--force|'-f', '?force|'merge'|'rebase'|pulls\/.*merge|gh', \['pr'/);
+  });
+});
