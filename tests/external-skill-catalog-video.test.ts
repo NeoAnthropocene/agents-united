@@ -136,10 +136,13 @@ describe('entries/video.json', () => {
     }
   });
 
+  // ADR 0116: the film routes that the marketing motion designer needs too.
+  const IN_MARKETING = new Set(['hyperframes/hyperframes', 'hyperframes/hyperframes-cli', 'fframes/fframes-video']);
+
   it('marks every entry video, for the digital-agency Bundle, with in-house neighbours only', () => {
     for (const entry of entries) {
       expect(entry.modality, entry.id).toBe('video');
-      expect(entry.bundles, entry.id).toEqual(['digital-agency']);
+      expect(entry.bundles, entry.id).toEqual(IN_MARKETING.has(entry.id) ? ['digital-agency', 'marketing-media-production'] : ['digital-agency']);
       expect(sources.sources[entry.source], `${entry.id}: unknown source ${entry.source}`).toBeDefined();
       for (const neighbour of entry.neighbours ?? []) {
         expect(fs.existsSync(path.join(ROOT, 'registry', 'skills', neighbour, 'SKILL.md')), `${entry.id}: neighbour ${neighbour}`).toBe(true);

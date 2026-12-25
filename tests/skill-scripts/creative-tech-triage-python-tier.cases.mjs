@@ -11,6 +11,8 @@ import { pickEntry3d } from '../../registry/skills/creative-tech-triage/scripts/
 import { buildOptions, renderOptions } from '../../registry/skills/creative-tech-triage/scripts/triage.mjs';
 import { readJson, sheetPath } from '../fixtures/creative-tech-triage/helpers.mjs';
 
+// a picture for the smoke runs: the run reads its first bytes, so it carries the PNG signature
+const PHOTO = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('image')]);
 const catalogue = new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url);
 test('shipped Python catalogue entries are fully hashed; TripoSG and TripoSR are offered with their locks, SF3D stays held', () => {
   const stack = readJson(catalogue);
@@ -491,7 +493,7 @@ test('setup preview is read only; approved git build and offline smoke use isola
   assert.equal(build.opts.env.INCLUDE, 'fixture-include');
   assert.equal(build.opts.env.HTTPS_PROXY, undefined);
   assert.ok(f.calls.filter(c => c !== build).every(c => c.opts.env.INCLUDE === undefined));
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   result = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
   assert.equal(result.code, 0, result.err);
   const smoke = f.calls.at(-1);
@@ -592,7 +594,7 @@ test('Python mode requires --sheet, shows resolved paths and version in dry-run,
   const rec = readJson(recPath);
   rec.entries[fSmoke.entry.id].setupDigest = 'b'.repeat(64);
   writeJson(fSmoke.models, 'python-tier.json', rec);
-  fs.writeFileSync(path.join(fSmoke.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(fSmoke.root, 'project/photo.png'), PHOTO);
   const callsBefore = fSmoke.calls.length;
   const stale = await fSmoke.go('--run', 'photo.png', '--out', 'mesh.glb');
   assert.equal(stale.code, 2, stale.err);
@@ -664,7 +666,7 @@ for (const runner of ['sf3d', 'triposg']) test(runner + ' fixture builds one whe
     assert.ok(f.calls.filter(c => c !== build).every(c => c.opts.env.CUDA_HOME === undefined));
     assert.ok(f.urls.some(s => s.url === f.row.url));
   }
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   assert.equal((await f.go('--run', 'photo.png', '--out', 'mesh.glb')).code, 0);
 });
 
@@ -736,7 +738,7 @@ test('smoke copies originals and input read-only, never calls link, and re-hashe
   const f = project(t, 'sf3d');
   await f.approve();
   assert.equal((await f.go()).code, 0);
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   f.deps.link = () => { throw new Error('must not link'); };
   const chmods = [];
   f.deps.chmod = (file, mode) => { chmods.push({ file, mode }); return fs.chmodSync(file, mode); };
@@ -764,7 +766,7 @@ test('smoke copies originals and input read-only, never calls link, and re-hashe
     const f2 = project(t, 'sf3d');
     await f2.approve();
     assert.equal((await f2.go()).code, 0);
-    fs.writeFileSync(path.join(f2.root, 'project/photo.png'), 'image');
+    fs.writeFileSync(path.join(f2.root, 'project/photo.png'), PHOTO);
     const r2 = f2.deps.runEnv;
     f2.deps.runEnv = async (cmd, args, opts) => {
       const res = await r2(cmd, args, opts);
@@ -788,7 +790,7 @@ test('chmod EPERM is ignored on win32 only and other chmod errors fail', async t
   fWin.deps.chmod = () => { throw Object.assign(new Error('eperm'), { code: 'EPERM' }); };
   await fWin.approve();
   assert.equal((await fWin.go()).code, 0);
-  fs.writeFileSync(path.join(fWin.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(fWin.root, 'project/photo.png'), PHOTO);
   assert.equal((await fWin.go('--run', 'photo.png', '--out', 'mesh.glb')).code, 0);
 
   const fLin = project(t);
@@ -815,7 +817,7 @@ for (const [label, damage] of [
   if (process.platform !== 'win32') assert.equal(fs.statSync(f.runDir).mode & 0o777, 0o700);
   fs.chmodSync(f.runnerFile, 0o644); fs.chmodSync(path.join(f.runDir, 'code/model.py'), 0o644);
   damage(f);
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   const result = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
   assert.equal(result.code, 3, result.err);
   assert.ok(!fs.existsSync(path.join(f.root, 'project/mesh.glb')));
@@ -958,6 +960,66 @@ test('uv build: a second wheel or any other extra file next to .gitignore is ref
   refused(await buildWith(t, out => fs.writeFileSync(path.join(out, 'x.pth'), 'import os')));
 });
 
+const PICTURES = {
+  PNG: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  JPEG: Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+  WebP: Buffer.concat([Buffer.from('RIFF'), Buffer.from([4, 0, 0, 0]), Buffer.from('WEBP')]),
+};
+const OTHER_PICTURES = {
+  'JPEG 2000': Buffer.from([0, 0, 0, 0x0c, 0x6a, 0x50, 0x20, 0x20, 0x0d, 0x0a, 0x87, 0x0a]),
+  'JPEG 2000 codestream': Buffer.from([0xff, 0x4f, 0xff, 0x51]),
+  TIFF: Buffer.from('II*\0'), BMP: Buffer.from('BM'), GIF: Buffer.from('GIF89a'), EPS: Buffer.from('%!PS-Adobe'),
+  'another RIFF file': Buffer.concat([Buffer.from('RIFF'), Buffer.from([4, 0, 0, 0]), Buffer.from('WAVE')]),
+  'a cut PNG signature': PICTURES.PNG.subarray(0, 7), 'an empty file': Buffer.alloc(0),
+};
+
+test('pictureFormat goes by the first bytes and knows PNG, JPEG and WebP only', () => {
+  for (const [name, head] of Object.entries(PICTURES)) assert.equal(convert.pictureFormat(head), name);
+  for (const [name, head] of Object.entries(OTHER_PICTURES)) assert.equal(convert.pictureFormat(head), null, name);
+});
+
+test('a run takes PNG, JPEG and WebP under any name and refuses every other content before a model is copied or a program starts', async t => {
+  const f = project(t);
+  await f.approve();
+  assert.equal((await f.go()).code, 0);
+  const photo = path.join(f.root, 'project/photo.png');
+  for (const [name, head] of Object.entries(PICTURES)) {
+    fs.writeFileSync(photo, head);
+    const result = await f.go('--run', 'photo.png', '--out', name + '.glb');
+    assert.equal(result.code, 0, name + ': ' + result.err);
+  }
+  const copies = [], origCopy = f.deps.copyFile ?? fs.copyFileSync;
+  f.deps.copyFile = (from, to) => { copies.push(to); return origCopy(from, to); };
+  for (const [name, head] of Object.entries(OTHER_PICTURES)) {
+    fs.writeFileSync(photo, head);
+    copies.length = 0;
+    const before = f.calls.filter(c => c.args[0] === '-I' && !c.args.includes('--version')).length;
+    const result = await f.go('--run', 'photo.png', '--out', 'other.glb');
+    assert.equal(result.code, 2, name);
+    assert.match(result.err, /must be a PNG, JPEG or WebP picture/, name);
+    assert.equal(copies.length, 1, name + ': only the picture was copied');
+    assert.equal(f.calls.filter(c => c.args[0] === '-I' && !c.args.includes('--version')).length, before, name + ': the runner did not start');
+    assert.ok(!fs.existsSync(path.join(f.root, 'project/other.glb')), name);
+  }
+});
+
+test('every runner opens the picture once, with the three formats only', () => {
+  for (const [name, source] of Object.entries(convert.PYTHON_RUNNERS)) {
+    assert.deepEqual(source.match(/Image\.open\([^\n]*/g), ['Image.open(image_path, formats=["PNG", "JPEG", "WEBP"])'], name);
+    // the picture itself reaches no other reader: its path is read from the arguments and used in that one call
+    assert.equal(source.match(/image_path/g).length, 2, name);
+  }
+});
+
+test('the TripoSR and TripoSG entries say that the picture check has not run with the real model yet, and stay candidates', () => {
+  const stack = JSON.parse(fs.readFileSync(new URL('../../registry/skills/creative-tech-triage/references/stacks/3d.json', import.meta.url), 'utf8'));
+  for (const id of ['3d.a.triposr', '3d.a.triposg', '3d.a.triposg-nocompile']) {
+    const entry = stack.entries.find(e => e.id === id);
+    assert.match(entry.fitNote, /opens PNG, JPEG and WebP only: not run with the real model since this change; do it with the next update of the Python sets\./, id);
+    assert.equal(entry.status, 'candidate', id);
+  }
+});
+
 test('embedded runners use verified local cutout and explicit offline loaders', () => {
   const { triposr, triposg, sf3d } = convert.PYTHON_RUNNERS;
   for (const source of [triposr, triposg, sf3d]) {
@@ -1069,7 +1131,7 @@ test('mutation guards: pythonTierApproved, model-folder link, lock EEXIST, fresh
   const fSmoke = project(t);
   await fSmoke.approve();
   assert.equal((await fSmoke.go()).code, 0);
-  fs.writeFileSync(path.join(fSmoke.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(fSmoke.root, 'project/photo.png'), PHOTO);
 
   const runEmpty = fSmoke.deps.runEnv;
   fSmoke.deps.runEnv = async (cmd, args, opts) => {
@@ -1185,7 +1247,7 @@ test('scanModelFolders refuses stray pickle/tensor extensions while lib.isPickle
   const fOut = project(t);
   await fOut.approve();
   assert.equal((await fOut.go()).code, 0);
-  fs.writeFileSync(path.join(fOut.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(fOut.root, 'project/photo.png'), PHOTO);
   const missingParent = await fOut.go('--run', 'photo.png', '--out', 'missing/mesh.glb');
   assert.equal(missingParent.code, 2, missingParent.err);
   const notDirParent = await fOut.go('--run', 'photo.png', '--out', 'photo.png/mesh.glb');
@@ -2135,7 +2197,7 @@ test('Fix 7: when chmod hits EPERM on Windows, sdist archive, staged files, requ
   };
   await fSmoke.approve();
   assert.equal((await fSmoke.go()).code, 0);
-  fs.writeFileSync(path.join(fSmoke.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(fSmoke.root, 'project/photo.png'), PHOTO);
   const callsBeforeSmoke = fSmoke.calls.length;
   const smokeRes = await fSmoke.go('--run', 'photo.png', '--out', 'mesh.glb');
   assert.equal(smokeRes.code, 3, smokeRes.err);
@@ -2174,7 +2236,7 @@ test('Fix 11: smoke copies input before staging models, re-runs link/project-pat
   await fLink.approve();
   assert.equal((await fLink.go()).code, 0);
   const photo = path.join(fLink.root, 'project/photo.png');
-  fs.writeFileSync(photo, 'image');
+  fs.writeFileSync(photo, PHOTO);
   let copyCalls = 0, flipped = false;
   const origLstat = fLink.deps.lstat;
   fLink.deps.copyFile = (from, to) => {
@@ -2198,7 +2260,7 @@ test('Fix 11: smoke copies input before staging models, re-runs link/project-pat
   await fMod.approve();
   assert.equal((await fMod.go()).code, 0);
   const photoMod = path.join(fMod.root, 'project/photo.png');
-  fs.writeFileSync(photoMod, 'image');
+  fs.writeFileSync(photoMod, PHOTO);
   let modCopies = 0;
   fMod.deps.copyFile = (from, to) => {
     modCopies += 1;
@@ -2347,7 +2409,7 @@ test('Plan 053 3D-3 guard 11: makeDir creates run and scratch folders with mode 
   };
   await f.approve();
   assert.equal((await f.go()).code, 0);
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   assert.equal((await f.go('--run', 'photo.png', '--out', 'mesh.glb')).code, 0);
   assert.ok(mkdirCalls.length >= 6);
   assert.ok(mkdirCalls.some(c => path.basename(c.dir) === 'run-fixture'));
@@ -2408,7 +2470,7 @@ test('Plan 053 3D-3 guard 14: setup record changed during preflight is refused b
   const f2 = project(t);
   await f2.approve();
   assert.equal((await f2.go()).code, 0);
-  fs.writeFileSync(path.join(f2.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f2.root, 'project/photo.png'), PHOTO);
   f2.deps.writeNew = (file, data) => {
     fs.writeFileSync(file, data, { flag: 'wx' });
     if (file.endsWith(path.sep + 'lock')) {
@@ -2556,7 +2618,7 @@ test('Plan 053 3D-3 guard 21: smoke inspectInput refuses input whose parent beco
   const subDir = path.join(f.root, 'project', 'sub');
   fs.mkdirSync(subDir, { recursive: true });
   const photo = path.join(subDir, 'photo.png');
-  fs.writeFileSync(photo, 'image');
+  fs.writeFileSync(photo, PHOTO);
   let flipped = false;
   const origLstat = f.deps.lstat;
   f.deps.copyFile = (from, to) => {
@@ -2579,7 +2641,7 @@ test('Plan 053 3D-3 guard 22: smoke inspectInput refuses input replaced by a non
   await f.approve();
   assert.equal((await f.go()).code, 0);
   const photo = path.join(f.root, 'project', 'photo.png');
-  fs.writeFileSync(photo, 'image');
+  fs.writeFileSync(photo, PHOTO);
   const realSt = fs.lstatSync(photo);
   let flipped = false;
   const origLstat = f.deps.lstat;
@@ -2602,7 +2664,7 @@ test('Plan 053 3D-3 guard 23: smoke verifies staged model copy immediately after
   const f = project(t, 'sf3d');
   await f.approve();
   assert.equal((await f.go()).code, 0);
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   let copiedDest = null;
   let chmodOnDest = false;
   let madeHf = false;
@@ -2637,7 +2699,7 @@ test('Plan 053 3D-3 guard 24: base environment sets UV_OFFLINE=1 for venv, build
   const f = project(t);
   await f.approve();
   assert.equal((await f.go()).code, 0);
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   assert.equal((await f.go('--run', 'photo.png', '--out', 'mesh.glb')).code, 0);
   const venvCall = f.calls.find(c => c.args[0] === 'venv');
   const reqInstall = f.calls.find(c => c.args[0] === 'pip' && c.args.includes('--require-hashes'));
@@ -3802,7 +3864,7 @@ test('failed tool 13: a successful offline smoke run (--run/--out) also removes 
   await f.approve();
   assert.equal((await f.go()).code, 0);
   fs.writeFileSync(logFileOf(f), 'left from an earlier failure\n');
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   const r = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
   assert.equal(r.code, 0, r.err);
   assert.equal(fs.existsSync(logFileOf(f)), false);
@@ -4265,7 +4327,7 @@ test('msvc env 7: a run checks the environment as setup did: without INCLUDE it 
   const f = cmakeProject(t, { cmake: false });
   await f.approve();
   assert.equal((await f.go()).code, 0);
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   let n = 0;
   const run = () => f.go('--run', 'photo.png', '--out', 'mesh-' + ++n + '.glb');
   assert.equal((await run()).code, 0, 'the setup environment runs');
@@ -4900,16 +4962,16 @@ test('the new entry pins what the compile entry pins: the same files, code, lock
 });
 
 test('the compile route did not move: its runner hash and its setup digests are pinned (computed before the new entry existed)', () => {
-  // The setup digests: computed again on 2026-12-25, when the locks moved PyYAML from 6.0.4 to 6.0.5 and nothing else.
+  // The setup digests: computed again on 2026-12-25, when the locks moved PyYAML from 6.0.4 to 6.0.5 and when the runner began to open only PNG, JPEG and WebP; nothing else changed.
   const entry = shippedEntry(shippedStack(), COMPILE);
   const runnerHash = crypto.createHash('sha256').update(convert.PYTHON_RUNNERS.triposg).digest('hex');
-  assert.equal(runnerHash, 'cec9704d44663562c5894a99a98333c31e5d98529be08444e38082de60487a55');
+  assert.equal(runnerHash, 'c943b483bd631361faf35503ccec4843c29529b5c60af2b439a61377f6751783');
   const toolchain = [{ kind: 'uv', path: '/fake/uv' }, { kind: 'compiler', path: '/fake/cc', bytes: 1, sha256: 'a'.repeat(64) }, { kind: 'python', path: '/fake/py', version: '3.10.8' }];
   const toolkit = { dir: '/fake/cuda', version: '12.6.85', nvcc: '/fake/cuda/bin/nvcc', nvccBytes: 2, nvccSha256: 'b'.repeat(64) };
   assert.equal(convert.setupDigest(entry, 'cuda', toolchain, runnerHash, entry.packages[0].id, 'linux-x86_64-cu126', toolkit, '/fake/cuda/bin:/fake:/usr/bin'),
-    '3a42fc358e8d41e8c0a711377aa21bc159300e424b6e7db719921e50cddfe0fd');
+    '6f981dfc45cca17106efb91e960d035a65048b1548efb86f152546b3ccf04cb2');
   assert.equal(convert.setupDigest(entry, 'cuda', toolchain, runnerHash, entry.packages[0].id, 'windows-x86_64-cu126', toolkit, 'C:\\x', null, 'AMD64'),
-    'b814c5e6361639043b5f7de4637b398367d5e41dde2bf09536e7c466e767622f');
+    '8ee5ce18f742086534874bd5457e4065e9a230c0c4ffcd9b1e1f0b7d9dde7bac');
 });
 
 test('fit: an entry without a build needs no compiler, CMake or CUDA toolkit; the compile entry still refuses without them', () => {
@@ -5100,7 +5162,7 @@ test('convert: an entry without a build previews and sets up wheels only, with n
   assert.deepEqual(row.toolchain.map(x => x.kind), ['uv', 'python']);
   assert.ok(!fs.existsSync(path.join(f.models, '.python', f.entry.id, 'run-fixture', 'wheels')), 'no wheels folder');
   assert.ok(!fs.existsSync(path.join(f.models, '.python', f.entry.id, 'run-fixture', 'source')), 'no source folder');
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   const smoke = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
   assert.equal(smoke.code, 0, smoke.err);
   assert.ok(smoke.out.endsWith('mesh written\n'));
@@ -5333,7 +5395,7 @@ test('clean-up 2: a work folder that stays busy does not throw the finished setu
   const leftPath = path.join(runDir, left), listing = byteListing(leftPath);
   assert.ok(listing.length > 0);
   // a run on the recorded setup is not refused and does not touch the folder
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   const run = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
   assert.equal(run.code, 0, run.err);
   assert.deepEqual(byteListing(leftPath), listing);
@@ -5383,9 +5445,9 @@ test('clean-up 4: a removal that fails with a code outside the retry list is tri
 test('clean-up 5: compatibility check of the runner text and the preview text (the setupDigest line is left out because it follows the temp folder; this does not guard the digest calculation)', async t => {
   const f = project(t);
   const dry = await f.go('--dry-run');
-  assert.equal(dry.out.match(/runner SHA-256: ([a-f0-9]{64})/)[1], 'a2ba13e37a71dc41aa6e4bd731e7d93eca90e4fc9cffb458ab24783a49052896');
+  assert.equal(dry.out.match(/runner SHA-256: ([a-f0-9]{64})/)[1], 'dcefc4d2e3c22e620e35ed5fe2e279c047a32e92ab5fc5a09d6765a294d1fc89');
   const stripped = dry.out.split(f.root).join('<root>').split(path.sep).join('/').replace(/^setupDigest: .*$/m, '');
-  assert.equal(sha(Buffer.from(stripped)), '12d990e1eea6210acc86c08d81f8921e93dcc4c417b12c50c69d0c9cc2cb8129');
+  assert.equal(sha(Buffer.from(stripped)), 'e0816e64aeef7e9da4639fe31bd3c7745541fbdc22b4f122bf7f90c7f5720e14');
 });
 
 test('clean-up 6: a failed setup still removes its run folder and keeps the verified downloads; the original error comes first', async t => {
@@ -5519,7 +5581,7 @@ test('clean-up 12: a run whose lock cannot be removed is code 4 and says the mes
   const f = project(t);
   await f.approve();
   assert.equal((await f.go()).code, 0);
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   holdLock(f);
   const r = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
   assert.equal(r.code, 4, r.err);
@@ -5559,7 +5621,7 @@ test('clean-up 14: a run that wrote its mesh but cannot remove its work folder i
   const f = project(t);
   await f.approve();
   assert.equal((await f.go()).code, 0);
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   const seen = busyWork(f, 'EBUSY');
   const r = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
   assert.equal(r.code, 0, r.err);
@@ -5598,7 +5660,7 @@ test('clean-up and no build: an entry without a build goes through the same succ
   assert.equal(fs.existsSync(path.join(f.models, '.python', 'lock')), false);
   // a run on the recorded setup has no wheel to match and does not stop for it
   f.deps.removeTree = dir => fs.rmSync(dir, { recursive: true, force: true });
-  fs.writeFileSync(path.join(f.root, 'project/photo.png'), 'image');
+  fs.writeFileSync(path.join(f.root, 'project/photo.png'), PHOTO);
   const run = await f.go('--run', 'photo.png', '--out', 'mesh.glb');
   assert.equal(run.code, 0, run.err);
   assert.ok(run.out.endsWith('mesh written\n'));
@@ -5693,8 +5755,8 @@ test('TripoSG without a compile step setup digest is unchanged by the pilot slic
   const runnerHash = crypto.createHash('sha256').update(convert.PYTHON_RUNNERS['triposg-mc']).digest('hex');
   const digest = e => convert.setupDigest(e, 'cuda', [], runnerHash, 'triposg_f16', 'windows-x86_64-cu126');
   // First computed from the entry as it stood at f241d9a3 (before pilots, untested, markedWhileUntested and fitNote), with these arguments.
-  // Computed again on 2026-12-25, when the locks moved PyYAML from 6.0.4 to 6.0.5 and nothing else.
-  const BASE_DIGEST = 'c23811acdaa0a6ee19ef6a9ce88fbe8d6904c07d45569590af729b79feb81710';
+  // Computed again on 2026-12-25, when the locks moved PyYAML from 6.0.4 to 6.0.5 and when the runner began to open only PNG, JPEG and WebP; nothing else changed.
+  const BASE_DIGEST = 'd40dd87bd69e50fa14c61a89b6b5e351cc4d35436512b747e5f3e461f2939381';
   assert.equal(digest(entry), BASE_DIGEST);
   const { pilots: _p, untested: _u, markedWhileUntested: _m, fitNote: _f, ...bare } = entry;
   assert.equal(digest(bare), BASE_DIGEST);
@@ -5922,7 +5984,7 @@ test('per-OS order: compile and no-compile TripoSG setup digests stay pinned', (
   });
   const noCompileDigest = convert.setupDigest(noCompile, 'cuda', [], noCompileRunnerHash, 'triposg_f16', 'windows-x86_64-cu126');
   // Both values were first computed from the entries as they stood at ff9ab58a (before route and alternativeOn), with these arguments.
-  // Computed again on 2026-12-25, when the locks moved PyYAML from 6.0.4 to 6.0.5 and nothing else.
-  assert.equal(compileDigest, '730f51f1d4c2a915e12034ac8aee97900494060590ec28ef1544adb06eeca176');
-  assert.equal(noCompileDigest, 'c23811acdaa0a6ee19ef6a9ce88fbe8d6904c07d45569590af729b79feb81710');
+  // Computed again on 2026-12-25, when the locks moved PyYAML from 6.0.4 to 6.0.5 and when the runner began to open only PNG, JPEG and WebP; nothing else changed.
+  assert.equal(compileDigest, 'c233a105afcd8f21063e3242e3b6685f4329261af5e2ae53f7c72ad3f85d8c30');
+  assert.equal(noCompileDigest, 'd40dd87bd69e50fa14c61a89b6b5e351cc4d35436512b747e5f3e461f2939381');
 });

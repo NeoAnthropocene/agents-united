@@ -17,13 +17,7 @@ const sheet = readJson(sheetPath('nvidia-8'));
 const build = (needs, extra = {}, from = stack) => triage.buildOptions({ sheet, stack: from, needs, ...extra });
 const card = (result, letter) => result.options.find(o => o.letter === letter);
 
-const CARD_TEXT = 'You get a page on your claude.ai account to turn, measure and change the object, with STL, 3MF and STEP export. '
-  + 'The page itself makes no GLB; our converter makes one from the exported object, to show it on a web page or in a film. '
-  + 'It is not a route for game assets, scenes, web viewers, product shots or film. It is a beta, on Pro, Max and Ultra plans. '
-  + 'It counts toward your plan\'s limits and uses more than a normal chat. Strength figures are estimates, so a part that carries weight '
-  + 'or protects someone needs a qualified person\'s check. It refuses weapons and weapon parts, also as props, replicas or scale models, '
-  + 'and copyrighted characters; you are told before any work starts, and no other way is looked for. The design leaves this computer for a '
-  + 'private page. Commercial use: yes. No third-party model licence; the terms of your Claude plan apply.';
+const CARD_TEXT = "You get a page on your claude.ai account to turn, measure and change the object, with STL, 3MF, STEP, DXF and SVG export. It also opens a client's own STEP, STL, 3MF or OBJ file. The page itself makes no GLB; our converter makes one from the exported object, to show it on a web page or in a film. It is not a route for game assets, scenes, web viewers, product shots or film; the one exception is the client's own CAD file, turned into a GLB for a picture, a viewer or a film. It is a beta, on Pro, Max and Ultra plans. It counts toward your plan's limits and uses more than a normal chat. Strength figures are estimates, so a part that carries weight or protects someone needs a qualified person's check. It refuses weapons and weapon parts, also as props, replicas or scale models, and copyrighted characters, also in a file the client brings, and for changes, exports and strength tests; you are told before any work starts, and no other way is looked for. The design, with any client file in it, leaves this computer for a private page. Commercial use: yes. No third-party model licence; the terms of your Claude plan apply.";
 const NO_ROUTE = 'No route here makes a print or cutting file for an object somebody will print, cut or build: the other routes make '
   + 'pictures, scenes and meshes for screens, and Claude 3D Builds is offered only in a Claude session whose account lists the 3D Builds page type.';
 const ONLY_ROUTE = 'There is no route question, because option D is the only option: put its text, word for word, into the go-ahead question for the 3D Builds page.';

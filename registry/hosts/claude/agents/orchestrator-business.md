@@ -151,6 +151,8 @@ The types above are the business team. A specialty outside it is reached through
 | The complete business strategy suite | all of the business domain | `agents add domain:business` |
 | Every department at once | `full` | `agents add full` |
 
+**A film or an animated clip, one or many,** is made by the team of `orchestrator-marketing` with the bundle `marketing-media-production`. This team makes none and starts no motion designer, also when one is installed, and the short path does not change that. Say so before any plan, recommend these two commands and let the user decide: `agents add marketing-media-production`, then `agents start marketing-media-production`.
+
 If the user declines to install, you do not do that slice; what you may do instead is said above.
 
 ## Plan with the user
