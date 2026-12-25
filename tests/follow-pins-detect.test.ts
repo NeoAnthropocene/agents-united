@@ -38,7 +38,7 @@ const web = (answers: Record<string, unknown>) => {
   };
   return { json: read, text: read };
 };
-const NO_ADVISORY = { 'https://api.osv.dev/': {}, 'https://github.com/demo/demo/security/advisories': '<h2>Security Advisories</h2> none published' };
+const NO_ADVISORY = { 'https://api.github.com/repos/demo/demo/releases': [], 'https://api.osv.dev/': {}, 'https://github.com/demo/demo/security/advisories': '<h2>Security Advisories</h2> none published' };
 const one = async (item: any, answers: Record<string, unknown>, remote = async () => ({})) => (await detect([item], { today: TODAY, web: web(answers), remote })).records[0];
 
 describe('follow-pins detect: versions and advisory ranges', () => {
@@ -409,5 +409,44 @@ describe('the reminder', () => {
     Object.assign(list.entries[1], { status: 'retired' });
     Object.assign(list.entries[2], { kind: 'unpinned-exception' });
     expect(dueLine(list, TODAY)).toMatch(/^No tested pin is due/);
+  });
+});
+
+describe('security fixes that only the release notes name (PyYAML 6.0.5, 2026-12-25)', () => {
+  const NOTES = 'https://api.github.com/repos/demo/demo/releases';
+  const registry = { 'https://registry.npmjs.org/demo': npmDocument({ '1.0.0': ['2026-10-01'], '1.0.1': ['2026-11-01'], '1.0.2': ['2026-12-20'] }, '1.0.2') };
+  const notes = (...releases: [string, string][]) => ({ ...registry, ...NO_ADVISORY, [NOTES]: releases.map(([tag_name, body]) => ({ tag_name, body })) });
+
+  it('takes a named CVE or advisory in a later release as a security matter, also when the release is still too young', async () => {
+    for (const [tag, id] of [['v1.0.1', 'CVE-2026-142207'], ['1.0.2', 'GHSA-aaaa-bbbb-cccc'], ['demo@1.0.2', 'CVE-2026-1000']] as const) {
+      const record = await one(entry(), notes([tag, `Limit parsing. (${id})`]));
+      expect(record, tag).toMatchObject({ ok: true, need: 'security' });
+      expect(record.alerts.join()).toContain(id);
+    }
+  });
+
+  it('sends plain words about security to a reader too', async () => {
+    const record = await one(entry(), notes(['v1.0.1', '- fix a prototype pollution in merge']));
+    expect(record.need).toBe('security');
+    expect(record.alerts.join()).toMatch(/1\.0\.1.*prototype pollution/);
+  });
+
+  it('leaves out the pinned release, older ones and other packages of the same repository', async () => {
+    const record = await one(entry(), notes(['v1.0.0', 'CVE-2026-1'], ['v0.9.0', 'security'], ['@demo/other@3.0.0', 'CVE-2026-2'], ['v1.0.1', 'Faster start.']));
+    expect(record).toMatchObject({ ok: true, need: 'routine', alerts: [], securityFix: false });
+    expect(record.facts.read.join()).toMatch(/release notes .*1/);
+  });
+
+  it('says when there are no notes, and a limit is an incomplete read', async () => {
+    const none = await one(entry(), notes());
+    expect(none.facts.unread.join()).toMatch(/no release notes/);
+    const limited = await one(entry(), { ...notes(), [NOTES]: new Error('403 from api.github.com') });
+    expect(limited).toMatchObject({ ok: false, need: null });
+    expect(limited.problem).toMatch(/release notes/);
+  });
+
+  it('asks for no notes when nothing newer is out', async () => {
+    const record = await one(entry(), { ...NO_ADVISORY, [NOTES]: new Error('403'), 'https://registry.npmjs.org/demo': npmDocument({ '1.0.0': ['2026-10-01'] }, '1.0.0') });
+    expect(record).toMatchObject({ ok: true, need: null });
   });
 });

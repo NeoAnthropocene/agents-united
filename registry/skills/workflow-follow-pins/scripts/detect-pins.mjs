@@ -296,6 +296,39 @@ async function readAdvisories(record, ecosystem, versions, repository, web, fact
   return out;
 }
 
+const FIX_ID = /CVE-\d{4}-\d{3,}|GHSA(?:-[0-9a-z]{4}){3}/g;
+const FIX_WORDS = /security|vulnerab|prototype pollution|path traversal|redos|\bxss\b|\brce\b|code execution|sandbox escape|\bssrf\b/i;
+
+/**
+ * Some fixes are named in the release notes only: PyYAML 6.0.5 fixed CVE-2026-142207 while OSV and the project's advisory
+ * page listed nothing. So the notes of every release after the pin are searched; a hit is for a reader to judge.
+ */
+async function readNotes(record, name, web) {
+  if (!record.repository || compareVersions(record.newest, record.pinned) !== 1) return;
+  const { facts, repository } = record;
+  const list = await web.json(`https://api.github.com/repos/${repository}/releases?per_page=100`).catch(error => {
+    if (/^404 /.test(error.message)) return [];
+    throw new Error(`release notes of ${repository} not read (${error.message})`);
+  });
+  if (!Array.isArray(list)) throw new Error(`release notes of ${repository} not read (no list)`);
+  const later = list.filter(item => {
+    const [, owner, version] = /^(?:(.+)@)?v?(\d[^@]*)$/.exec(item.tag_name ?? '') ?? [];
+    return version && (!owner || owner.split('/').at(-1) === name.split('/').at(-1)) && compareVersions(version, record.pinned) === 1;
+  });
+  if (later.length === 0) {
+    facts.unread.push(`no release notes on GitHub for the versions after ${record.pinned}`);
+    return;
+  }
+  facts.read.push(`release notes on GitHub searched for security fixes: ${later.length}`);
+  for (const item of later) {
+    const body = String(item.body ?? '');
+    const ids = [...new Set(body.match(FIX_ID) ?? [])];
+    const line = body.split('\n').find(text => FIX_WORDS.test(text));
+    if (ids.length > 0) record.alerts.push(`security: the notes of ${clean(item.tag_name, 60)} name ${ids.slice(0, 5).join(', ')}`);
+    else if (line) record.alerts.push(`security: the notes of ${clean(item.tag_name, 60)} say "${clean(line, 160)}"`);
+  }
+}
+
 const READERS = {
   async npm(entry, record, { web, today }) {
     record.address = `https://registry.npmjs.org/${entry.name.replace('/', '%2F')}`;
@@ -316,6 +349,7 @@ const READERS = {
       record.files = [record.pinned, target].map(version => document.versions[version]?.dist).map(dist => ({ url: dist?.tarball, integrity: dist?.integrity }));
     }
     record.advisories = await readAdvisories(entry, 'npm', record.newer ? [record.pinned, target] : [record.pinned], record.repository, web, record.facts);
+    await readNotes(record, entry.name, web);
     return `npm registry read: latest ${newest}, published ${day(document.time?.[newest])}`;
   },
   async pypi(entry, record, { web, today }) {
@@ -341,6 +375,7 @@ const READERS = {
       record.files = [before, after].map(item => (item.urls ?? []).map(file => ({ url: file.url, sha256: file.digests?.sha256, bytes: file.size, type: file.packagetype })));
     }
     record.advisories = await readAdvisories(entry, 'PyPI', record.newer ? [record.pinned, target] : [record.pinned], record.repository, web, record.facts);
+    await readNotes(record, entry.name, web);
     return `PyPI read: latest ${newest}, published ${day(published(newest))}`;
   },
   async 'git-commit'(entry, record, { web, refsOf }) {
@@ -448,7 +483,7 @@ export function selectEntries(list, { ids, all, today, ahead = 0 }) {
 
 /** Why a row needs more than a new review date; null when it does not. */
 export function needOf({ kind, newer, alerts, advisories, pinned, policy }) {
-  if (advisories?.[pinned]?.length) return 'security';
+  if (advisories?.[pinned]?.length || alerts.some(text => text.startsWith('security: '))) return 'security';
   if (alerts.some(text => text.startsWith('owner: '))) return 'owner';
   if (alerts.length > 0) return 'withdrawn';
   if (!newer) return null;
