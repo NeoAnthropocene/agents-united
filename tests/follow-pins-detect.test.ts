@@ -324,3 +324,68 @@ describe('follow-pins record: review dates and prepared moves', () => {
     expect(() => review([row()], [read({ newer: true, latest: '1.2.0' })], { decisions: move })).toThrow(/not the version that was read/);
   });
 });
+
+describe('follow-pins conditions for a new review date', () => {
+  const npmAnswer = (over: object = {}, versions: any = { '1.0.0': ['2026-10-01'] }) => ({ 'https://registry.npmjs.org/demo': { ...npmDocument(versions, Object.keys(versions).at(-1)!), ...over }, ...NO_ADVISORY });
+
+  it('a changed owner or repository needs a closer look, also without a newer version', async () => {
+    const gone = await one(entry(), npmAnswer({ maintainers: [{ name: 'stranger' }] }));
+    expect(gone).toMatchObject({ ok: true, newer: false, need: 'owner' });
+    const document = npmDocument({ '1.0.0': ['2026-10-01', { repository: { url: 'https://github.com/demo/demo' } }] }, '1.0.0');
+    const moved = await one(entry(), { ...NO_ADVISORY, 'https://registry.npmjs.org/demo': { ...document, repository: { url: 'https://github.com/other/demo' } }, 'https://github.com/other/demo/security/advisories': 'Security Advisories' });
+    expect(moved.need).toBe('owner');
+    const head = async () => ({ HEAD: 'a'.repeat(40) });
+    const git = entry({ kind: 'git-commit', name: 'demo/demo', source: 'https://github.com/demo/demo', pin: { commit: 'a'.repeat(40) } });
+    const renamed = (await detect([git], { today: TODAY, remote: head, web: { ...web({}), address: async () => 'https://github.com/other/demo' } })).records[0];
+    expect(renamed).toMatchObject({ newer: false, need: 'owner' });
+    const hf = await one(entry({ kind: 'hf-file', name: 'o/m', pin: { revision: 'a'.repeat(40), path: 'm', bytes: 5, sha256: 'b'.repeat(64) } }), { 'https://huggingface.co/api/models/o/m/paths-info/': [{ path: 'm', size: 5, lfs: { oid: 'b'.repeat(64) } }], 'https://huggingface.co/api/models/o/m': { id: 'new/m', sha: 'c'.repeat(40) } });
+    expect(hf.need).toBe('owner');
+  });
+
+  it('proves the read: address, version and the time of the clock', async () => {
+    const record = (await detect([entry()], { today: TODAY, web: web(npmAnswer()), clock: () => '2026-12-25T10:31:00Z' })).records[0];
+    expect(record.read).toEqual({ url: 'https://registry.npmjs.org/demo', version: '1.0.0', at: '2026-12-25T10:31:00Z' });
+  });
+
+  const SHA_A = 'a'.repeat(40);
+  const kinds: Array<[string, any, (bad: unknown) => Record<string, unknown>, (() => Promise<any>)?]> = [
+    ['npm', entry(), bad => ({ 'https://registry.npmjs.org/demo': bad, ...NO_ADVISORY })],
+    ['npm advisories', entry(), bad => ({ ...npmAnswer(), 'https://api.osv.dev/': bad })],
+    ['pypi', entry({ kind: 'pypi' }), bad => ({ 'https://pypi.org/pypi/demo/json': bad, ...NO_ADVISORY })],
+    ['github-release', entry({ kind: 'github-release', name: 'demo/demo', source: 'https://github.com/demo/demo', pin: { tag: 'v1', commit: SHA_A } }), bad => ({ 'https://api.github.com/repos/demo/demo/releases/latest': bad }), async () => ({ 'refs/tags/v1': SHA_A })],
+    ['hf-file', entry({ kind: 'hf-file', name: 'o/m', pin: { revision: SHA_A, path: 'm', bytes: 5, sha256: 'b'.repeat(64) } }), bad => ({ 'https://huggingface.co/api/models/o/m': bad })],
+    ['hf-file listing', entry({ kind: 'hf-file', name: 'o/m', pin: { revision: SHA_A, path: 'm', bytes: 5, sha256: 'b'.repeat(64) } }), bad => ({ 'https://huggingface.co/api/models/o/m/paths-info/': bad, 'https://huggingface.co/api/models/o/m': { sha: 'c'.repeat(40) } })],
+    ['git-commit on Hugging Face', entry({ kind: 'git-commit', name: 'o/m', source: 'https://huggingface.co/o/m', pin: { commit: SHA_A } }), bad => ({ 'https://huggingface.co/api/models/o/m': bad })],
+  ];
+  it.each(kinds)('a broken answer is never "nothing newer": %s', async (_name, item, answers, remote) => {
+    for (const bad of [null, '', '<html>busy</html>', { message: 'API rate limit exceeded' }, { error: 'x' }, new Error('403 from test'), new Error('429 from test')]) {
+      const record = await one(item, answers(bad), remote);
+      expect(record.ok, JSON.stringify(bad)).toBe(false);
+      expect(record.problem).toBeTruthy();
+      expect(record.need).toBeNull();
+    }
+  });
+  it.each([['no refs', {}], ['no HEAD', { 'refs/tags/v1': SHA_A }], ['a text', 'busy'], ['nothing', null]])('a broken git answer is never "nothing newer": %s', async (_name, refs) => {
+    const item = entry({ kind: 'git-commit', name: 'demo/demo', source: 'https://github.com/demo/demo', pin: { commit: SHA_A } });
+    expect((await one(item, {}, async () => refs as any)).ok).toBe(false);
+  });
+
+  const held = (rowOver: object, decision: object, today = TODAY) => applyReview({
+    list: { entries: [entry({ checked: { evidence: ['x'] }, ...rowOver })] },
+    detected: { today, records: [{ id: 'demo', kind: 'npm', ok: true, newer: true, need: 'routine', pinned: '1.0.0', latest: '1.1.0', evidence: [], facts: { unread: [] } }] },
+    decisions: { decisions: [{ id: 'demo', ...decision }] },
+  });
+  it('a held row stays visible: since when, why and how often it was put off', () => {
+    const first = held({}, { decision: 'hold for review', reason: 'flags removed' });
+    expect(first.list.entries[0].putOff).toEqual({ since: TODAY, times: 1, reason: 'flags removed' });
+    expect(first.report.putOff).toEqual([]);
+    const again = held({ putOff: { since: '2026-12-11', times: 2, reason: 'old' }, nextReview: '2026-12-25' }, { decision: 'hold', reason: 'still' });
+    expect(again.list.entries[0].putOff).toEqual({ since: '2026-12-11', times: 3, reason: 'still' });
+    expect(again.report.putOff).toEqual(['demo: held since 2026-12-11, put off 3 times: still']);
+    expect(held({ putOff: { since: '2026-12-11', times: 2, reason: 'old' } }, { decision: 'keep', reason: 'fine' }).list.entries[0].putOff).toBeUndefined();
+  });
+  it('the same day counts once', () => {
+    const row = { putOff: { since: '2026-12-11', times: 2, reason: 'old' }, checked: { evidence: [`Review ${TODAY}: read.`] } };
+    expect(held(row, { decision: 'hold', reason: 'still' }).list.entries[0].putOff.times).toBe(2);
+  });
+});

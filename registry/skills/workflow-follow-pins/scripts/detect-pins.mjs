@@ -2,9 +2,10 @@
 /**
  * Detect: read the upstream record of the tested pins that are due, in code and without an agent.
  *
- *   node detect-pins.mjs --out <folder> [--root <checkout>] [--today YYYY-MM-DD] [--ids a,b] [--all] [--ahead <days>]
+ *   node detect-pins.mjs --out <folder> [--root <checkout>] [--today YYYY-MM-DD] [--ids a,b] [--all] [--ahead <days>] [--gh]
  *
- * Only public read requests. Nothing is installed, unpacked or run, and no token is read or sent.
+ * Only public read requests. Nothing is installed, unpacked or run, and no token is read here.
+ * GitHub allows 60 anonymous reads an hour; --gh sends its read-only calls through the GitHub CLI instead.
  * Writes <folder>/detect.json. A read that fails is a problem on its row; it is never taken as "nothing newer".
  */
 import { execFile } from 'node:child_process';
@@ -157,15 +158,37 @@ export function pypiFacts(before, after) {
   return { facts, findings };
 }
 
+/** An answer that is no object, or that carries an error, is a failed read and never an empty result. */
+function checked(answer, what) {
+  if (answer === null || typeof answer !== 'object' || answer.error !== undefined || (!Array.isArray(answer) && answer.message !== undefined)) throw new Error(`${what} gave no usable answer`);
+  return answer;
+}
+
+/** The maintainers all changed, or the package names another repository than the pinned version did. */
+function ownerAlerts(record, before, now) {
+  if (before.people?.length && now.people?.length && !before.people.some(name => now.people.includes(name))) record.alerts.push('owner: none of the maintainers of the pinned version is left');
+  const [old, current] = [before.repository, now.repository].map(name => name?.toLowerCase());
+  if (old && current && old !== current) record.alerts.push(`owner: the repository changed from ${before.repository} to ${now.repository}`);
+}
+
+/** A renamed or transferred repository answers from another address. */
+async function repositoryMoved(entry, record, web) {
+  const github = repositoryOf(entry.source);
+  if (!github || !web.address) return;
+  const now = repositoryOf(await web.address(`https://github.com/${github}`));
+  if (now?.toLowerCase() !== github.toLowerCase()) record.alerts.push(`owner: the repository answers as ${now ?? 'an unknown address'}`);
+}
+
 function repositoryOf(text) {
   const found = /github\.com[/:]([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[/#?].*)?$/i.exec(String(text ?? ''));
   return found ? `${found[1]}/${found[2]}` : null;
 }
 
 /** The default way to read the web: plain GET or POST, a time limit, one retry, no credentials. */
-export function createReader({ fetchImpl = fetch, timeoutMs = 30_000 } = {}) {
+export function createReader({ fetchImpl = fetch, timeoutMs = 30_000, gh = false } = {}) {
   const cache = new Map();
   async function read(url, { body, as }) {
+    if (gh && as === 'json' && !body && url.startsWith('https://api.github.com/')) return ghRead(url.slice('https://api.github.com/'.length));
     let last;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
@@ -180,6 +203,7 @@ export function createReader({ fetchImpl = fetch, timeoutMs = 30_000 } = {}) {
           if (response.status < 500) break;
           continue;
         }
+        if (as === 'address') return response.url;
         if (as === 'sha256') return createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex');
         return as === 'json' ? await response.json() : await response.text();
       } catch (error) {
@@ -193,7 +217,21 @@ export function createReader({ fetchImpl = fetch, timeoutMs = 30_000 } = {}) {
     if (!cache.has(key)) cache.set(key, read(url, { body, as }));
     return cache.get(key);
   };
-  return { json: cached('json'), text: cached('text'), sha256: cached('sha256') };
+  return { json: cached('json'), text: cached('text'), sha256: cached('sha256'), address: cached('address') };
+}
+
+/** A read-only GET through the GitHub CLI, which signs in by itself; this script never sees the token. */
+function ghRead(endpoint) {
+  return new Promise((resolve, reject) => {
+    execFile('gh', ['api', '--method', 'GET', endpoint], { timeout: 60_000, maxBuffer: 64 * 1024 * 1024, windowsHide: true }, (error, stdout, stderr) => {
+      if (error) return reject(new Error(`${/HTTP (\d{3})/.exec(stderr)?.[1] ?? 'no answer'} from api.github.com`));
+      try {
+        return resolve(JSON.parse(stdout));
+      } catch {
+        return reject(new Error('api.github.com gave no usable answer'));
+      }
+    });
+  });
 }
 
 /** `git ls-remote` reads the refs of a public repository and downloads no file. */
@@ -214,7 +252,7 @@ const advisoryUrl = id => `https://osv.dev/vulnerability/${id}`;
 async function readAdvisories(record, ecosystem, versions, repository, web, facts) {
   const out = {};
   for (const version of versions) {
-    const answer = await web.json('https://api.osv.dev/v1/query', { package: { name: record.name, ecosystem }, version });
+    const answer = checked(await web.json('https://api.osv.dev/v1/query', { package: { name: record.name, ecosystem }, version }), 'osv.dev');
     out[version] = (answer.vulns ?? []).map(item => ({ id: item.id, summary: clean(item.summary || item.details, 160), severity: clean(item.database_specific?.severity, 20), url: advisoryUrl(item.id) }));
   }
   if (!repository) {
@@ -234,7 +272,8 @@ async function readAdvisories(record, ecosystem, versions, repository, web, fact
     return out;
   }
   try {
-    const list = await web.json(`https://api.github.com/repos/${repository}/security-advisories?state=published&per_page=100`);
+    const list = checked(await web.json(`https://api.github.com/repos/${repository}/security-advisories?state=published&per_page=100`), 'the advisory list');
+    if (!Array.isArray(list)) throw new Error('the advisory list gave no list');
     facts.read.push(`${list.length} published advisories on https://github.com/${repository}/security/advisories compared`);
     for (const item of list) {
       const rows = (item.vulnerabilities ?? []).filter(row => String(row.package?.name).toLowerCase() === record.name.toLowerCase());
@@ -257,7 +296,8 @@ async function readAdvisories(record, ecosystem, versions, repository, web, fact
 
 const READERS = {
   async npm(entry, record, { web, today }) {
-    const document = await web.json(`https://registry.npmjs.org/${entry.name.replace('/', '%2F')}`);
+    record.address = `https://registry.npmjs.org/${entry.name.replace('/', '%2F')}`;
+    const document = checked(await web.json(record.address), 'the npm registry');
     const newest = document['dist-tags']?.latest;
     if (!newest) throw new Error('the registry names no latest version');
     const releases = Object.keys(document.versions ?? {}).map(version => ({ version, publishedAt: document.time?.[version], withdrawn: Boolean(document.versions[version].deprecated) }));
@@ -267,6 +307,7 @@ const READERS = {
     if (!own) record.alerts.push('the pinned version is no longer in the registry');
     else if (own.deprecated) record.alerts.push(`the pinned version is deprecated: ${clean(own.deprecated, 160)}`);
     record.repository = repositoryOf(document.repository?.url ?? document.repository);
+    ownerAlerts(record, { people: own?.maintainers?.map(item => item.name), repository: repositoryOf(own?.repository?.url ?? own?.repository) }, { people: document.maintainers?.map(item => item.name), repository: record.repository });
     record.newer = compareVersions(target, record.pinned) === 1;
     if (record.newer) {
       Object.assign(record.facts, npmFacts(document, record.pinned, target));
@@ -277,7 +318,8 @@ const READERS = {
   },
   async pypi(entry, record, { web, today }) {
     const base = `https://pypi.org/pypi/${entry.name}`;
-    const document = await web.json(`${base}/json`);
+    record.address = `${base}/json`;
+    const document = checked(await web.json(record.address), 'PyPI');
     const newest = document.info?.version;
     if (!newest) throw new Error('PyPI names no latest version');
     const published = version => (document.releases?.[version] ?? []).map(file => file.upload_time_iso_8601).sort()[0];
@@ -292,6 +334,8 @@ const READERS = {
     if (record.newer) {
       const [before, after] = await Promise.all([record.pinned, target].map(version => web.json(`${base}/${version}/json`)));
       Object.assign(record.facts, pypiFacts(before, after));
+      const home = item => Object.values(item.info?.project_urls ?? {}).map(repositoryOf).find(Boolean);
+      ownerAlerts(record, { repository: home(before) }, { repository: home(after) });
       record.files = [before, after].map(item => (item.urls ?? []).map(file => ({ url: file.url, sha256: file.digests?.sha256, bytes: file.size, type: file.packagetype })));
     }
     record.advisories = await readAdvisories(entry, 'PyPI', record.newer ? [record.pinned, target] : [record.pinned], record.repository, web, record.facts);
@@ -299,13 +343,18 @@ const READERS = {
   },
   async 'git-commit'(entry, record, { web, refsOf }) {
     if (/^https:\/\/huggingface\.co\//.test(entry.source)) {
-      const model = await web.json(`https://huggingface.co/api/models/${entry.name}`);
+      record.address = `https://huggingface.co/api/models/${entry.name}`;
+      const model = checked(await web.json(record.address), 'Hugging Face');
+      if (!SHA.test(model.sha ?? '')) throw new Error('Hugging Face names no head revision');
+      if (model.id && model.id !== entry.name) record.alerts.push(`owner: the repository answers as ${clean(model.id, 80)}`);
       Object.assign(record, { latest: model.sha, latestPublishedAt: model.lastModified, latestCommit: model.sha, newer: model.sha !== record.pinned });
       return `Hugging Face read: head ${model.sha}`;
     }
     const url = repositoryUrl(entry);
-    const refs = await refsOf(url);
+    record.address = url;
+    const refs = checked(await refsOf(url), 'git ls-remote');
     const head = refs.HEAD;
+    await repositoryMoved(entry, record, web);
     if (!SHA.test(head ?? '')) throw new Error('the repository names no HEAD');
     Object.assign(record, { latest: head, latestCommit: head, newer: head !== record.pinned });
     if (record.newer) await compareCommits(entry, record, web);
@@ -318,7 +367,12 @@ const READERS = {
       refsOf(url),
       web.json(github ? `https://api.github.com/repos/${github}/releases/latest` : `${new URL(url).origin}/api/v1/repos/${entry.name}/releases/latest`),
     ]);
+    record.address = github ? `https://api.github.com/repos/${github}/releases/latest` : `${new URL(url).origin}/api/v1/repos/${entry.name}/releases/latest`;
+    checked(release, 'the release page');
+    checked(refs, 'git ls-remote');
     const tag = release.tag_name;
+    if (typeof tag !== 'string' || !tag) throw new Error('the release page names no tag');
+    await repositoryMoved(entry, record, web);
     const commitOf = name => refs[`refs/tags/${name}^{}`] ?? refs[`refs/tags/${name}`] ?? null;
     Object.assign(record, { latest: tag, latestPublishedAt: release.published_at, latestCommit: commitOf(tag), pinnedPublishedAt: entry.pin.publishedAt, newer: tag !== record.pinned, repository: github });
     const now = commitOf(record.pinned);
@@ -327,10 +381,16 @@ const READERS = {
     return `releases read: latest ${tag}, published ${day(release.published_at)}`;
   },
   async 'hf-file'(entry, record, { web }) {
-    const model = await web.json(`https://huggingface.co/api/models/${entry.name}`);
-    const info = await web.json(`https://huggingface.co/api/models/${entry.name}/paths-info/${model.sha}`, { paths: [entry.pin.path] });
+    record.address = `https://huggingface.co/api/models/${entry.name}`;
+    const model = checked(await web.json(record.address), 'Hugging Face');
+    if (!SHA.test(model.sha ?? '')) throw new Error('Hugging Face names no head revision');
+    if (model.id && model.id !== entry.name) record.alerts.push(`owner: the repository answers as ${clean(model.id, 80)}`);
+    const info = checked(await web.json(`https://huggingface.co/api/models/${entry.name}/paths-info/${model.sha}`, { paths: [entry.pin.path] }), 'the file listing');
+    if (!Array.isArray(info)) throw new Error('the file listing gave no list');
     const file = info.find(item => item.path === entry.pin.path);
     Object.assign(record, { latestPublishedAt: model.lastModified, headRevision: model.sha });
+    // An empty listing alone does not prove that the file is gone; the repository's own file list must agree.
+    if (!file && !(model.siblings?.length > 0 && !model.siblings.some(item => item.rfilename === entry.pin.path))) throw new Error('the file listing does not name the pinned file');
     if (!file) {
       record.alerts.push('the pinned file is gone from the head revision');
       Object.assign(record, { latest: model.sha, newer: true });
@@ -387,6 +447,7 @@ export function selectEntries(list, { ids, all, today, ahead = 0 }) {
 /** Why a row needs more than a new review date; null when it does not. */
 export function needOf({ kind, newer, alerts, advisories, pinned, policy }) {
   if (advisories?.[pinned]?.length) return 'security';
+  if (alerts.some(text => text.startsWith('owner: '))) return 'owner';
   if (alerts.length > 0) return 'withdrawn';
   if (!newer) return null;
   if (policy.track === 'latest') return 'follows latest';
@@ -396,7 +457,7 @@ export function needOf({ kind, newer, alerts, advisories, pinned, policy }) {
 /** GitHub answers 60 anonymous API requests an hour, so the reads that find faults go first and file lists last. */
 const ORDER = ['github-release', 'npm', 'pypi', 'git-commit', 'hf-file', 'remote-service'];
 
-export async function detect(entries, { today, web = createReader(), remote = lsRemote, workers = 8 }) {
+export async function detect(entries, { today, web = createReader(), remote = lsRemote, clock = () => new Date().toISOString().slice(0, 19) + 'Z', workers = 12 }) {
   const refs = new Map();
   const refsOf = url => {
     if (!refs.has(url)) refs.set(url, remote(url));
@@ -414,7 +475,7 @@ export async function detect(entries, { today, web = createReader(), remote = ls
         id: entry.id, kind: entry.kind, name: entry.name, status: entry.status, source: entry.source,
         pinned: entry.pin[PIN_FIELD[entry.kind]] ?? null, pinField: PIN_FIELD[entry.kind],
         latest: null, latestPublishedAt: null, pinnedPublishedAt: entry.pin.publishedAt ?? null, newer: false, securityFix: false,
-        policy: entry.policy, usedBy: entry.usedBy, alerts: [], advisories: {}, facts: { facts: [], findings: [], read: [], unread: [] }, ok: false, evidence: [],
+        policy: entry.policy, usedBy: entry.usedBy, ...(entry.putOff ? { putOff: entry.putOff } : {}), alerts: [], advisories: {}, facts: { facts: [], findings: [], read: [], unread: [] }, ok: false, evidence: [],
       };
       const lists = record.facts;
       try {
@@ -424,12 +485,13 @@ export async function detect(entries, { today, web = createReader(), remote = ls
         const next_ = record.advisories[record.latest];
         record.securityFix = Boolean(own?.length && record.newer && own.some(item => !next_?.some(other => other.id === item.id)));
         for (const item of own ?? []) record.alerts.push(`advisory for the pinned version: ${item.id}${item.severity ? ` (${item.severity})` : ''} ${item.summary}`);
-        record.evidence.push(`${today}: ${line}`);
+        record.read = { url: record.address ?? entry.source, version: record.newest ?? record.headRevision ?? record.latest, at: clock() };
+        record.evidence.push(`${today}: ${line} (${record.read.url}, ${record.read.at})`);
         if (own) record.evidence.push(`${today}: osv.dev ${own.length === 0 ? `lists no advisory for ${record.pinned}` : `and the project's page: ${own.map(item => item.id).join(', ')} for ${record.pinned}`}`);
         record.evidence.push(...lists.read.map(text => `${today}: ${text}`));
         record.ok = entry.kind !== 'remote-service';
       } catch (error) {
-        record.problem = clean(error.message, 160);
+        Object.assign(record, { problem: clean(error.message, 160) || 'the read failed', newer: false });
       }
       record.need = record.ok ? needOf(record) : null;
       records[index] = record;
@@ -454,10 +516,10 @@ export function summarize(result) {
 }
 
 export function parseArgs(argv) {
-  const options = { root: process.cwd(), today: new Date().toISOString().slice(0, 10), ids: undefined, all: false, ahead: 0, out: undefined };
+  const options = { root: process.cwd(), today: new Date().toISOString().slice(0, 10), ids: undefined, all: false, gh: false, ahead: 0, out: undefined };
   for (let index = 0; index < argv.length; index += 1) {
     const name = argv[index];
-    if (name === '--all') { options.all = true; continue; }
+    if (name === '--all' || name === '--gh') { options[name.slice(2)] = true; continue; }
     const value = argv[index + 1];
     if (!['--root', '--today', '--ids', '--ahead', '--out'].includes(name) || value === undefined) throw new Error(`unknown or incomplete option ${name}`);
     index += 1;
@@ -474,7 +536,7 @@ export function parseArgs(argv) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const list = JSON.parse(fs.readFileSync(path.join(options.root, 'registry/tested-pins.json'), 'utf8'));
-  const result = await detect(selectEntries(list, options), { today: options.today });
+  const result = await detect(selectEntries(list, options), { today: options.today, web: createReader({ gh: options.gh }) });
   fs.mkdirSync(options.out, { recursive: true });
   fs.writeFileSync(path.join(options.out, 'detect.json'), JSON.stringify(result, null, 2) + '\n');
   console.log(summarize(result));

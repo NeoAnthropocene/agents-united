@@ -42,6 +42,7 @@ function applyMove(entry, record, prepared, files) {
   entry.checked = prepared.checked;
   entry.nextReview = prepared.nextReview;
   delete entry.policy.ageLifted;
+  delete entry.putOff;
 }
 
 /** Pure: returns new data and throws before anything is written when one move does not fit. */
@@ -49,7 +50,7 @@ export function applyReview({ list, detected, decisions = {}, files = {} }) {
   const next = structuredClone(list);
   const texts = { ...files };
   const { today } = detected;
-  const report = { reviewed: [], moved: [], open: [], notRead: [] };
+  const report = { putOff: [], reviewed: [], moved: [], open: [], notRead: [] };
   for (const record of detected.records) {
     const entry = next.entries.find(item => item.id === record.id);
     if (!entry) throw new Error(`${record.id}: no such row`);
@@ -77,6 +78,12 @@ export function applyReview({ list, detected, decisions = {}, files = {} }) {
     let why = 'Nothing newer.';
     if (decision) why = `${clean(decision.decision, 40)}: ${clean(decision.reason).replace(/\.$/, '')}.`;
     else if (record.newer) why = `${record.latest}${record.latestPublishedAt ? ` of ${record.latestPublishedAt.slice(0, 10)}` : ''} is out; routine, the pin stays.`;
+    // A held row gets a new date, so it has to show since when, why and how often it was put off.
+    if (/^hold/.test(decision?.decision ?? '')) {
+      const sameDay = entry.checked.evidence.some(text => text.startsWith(`Review ${today}: `));
+      entry.putOff = { since: entry.putOff?.since ?? today, times: Math.max(1, (entry.putOff?.times ?? 0) + (sameDay ? 0 : 1)), reason: clean(decision.reason) };
+      if (entry.putOff.times > 1) report.putOff.push(`${record.id}: held since ${entry.putOff.since}, put off ${entry.putOff.times} times: ${entry.putOff.reason}`);
+    } else delete entry.putOff;
     entry.checked.evidence = [...entry.checked.evidence.filter(text => !/^Review \d{4}-\d{2}-\d{2}: /.test(text)), reviewLine(today, record, why)];
     const usual = addDays(today, DAYS[entry.policy.cadence]);
     entry.nextReview = decision?.waitUntil > today && decision.waitUntil < usual ? decision.waitUntil : usual;
@@ -108,6 +115,7 @@ function main() {
     fs.writeFileSync(path.join(root, LIST), text.includes('\r\n') ? body.replace(/\n/g, '\r\n') : body);
   }
   const { report } = result;
+  for (const item of report.putOff) console.log(`A PERSON DECIDES  ${item}`);
   console.log(`${report.reviewed.length} reviewed and kept, ${report.moved.length} moved, ${report.open.length} waiting for a decision, ${report.notRead.length} not read.`);
   for (const [label, items] of [['moved', report.moved], ['open', report.open], ['not read', report.notRead]]) for (const item of items) console.log(`${label}  ${item}`);
   for (const item of report.moved) {
