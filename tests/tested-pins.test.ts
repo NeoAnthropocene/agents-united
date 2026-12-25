@@ -302,6 +302,61 @@ describe('tested pins enforcement', () => {
     });
   });
 
+  describe('a put-off update', () => {
+    const putOff = { since: '2026-11-22', times: 2, reason: 'The fixed release is 4 days old.' };
+
+    it('accepts a dated reason on a row in use, also when the pin itself was checked earlier', () => {
+      withSkill('0.1.0-beta.20', root => {
+        const pins = fixture();
+        Object.assign(pins.entries[0], { putOff });
+        expect(validateList(pins, { root })).toEqual([]);
+        Object.assign(pins.entries[0], { putOff: { ...putOff, since: '2026-12-01' } });
+        expect(validateList(pins, { root })).toEqual([]);
+      });
+    });
+
+    it.each([
+      ['since', { ...putOff, since: '2026-11' }],
+      ['since', { ...putOff, since: '2026-12-06' }],
+      ['times', { ...putOff, times: 0 }],
+      ['times', { ...putOff, times: 1.5 }],
+      ['reason', { ...putOff, reason: ' ' }],
+      ['unknown', { ...putOff, until: '2026-12-29' }],
+      ['putOff', 'later'],
+      ['putOff', null],
+    ])('refuses a wrong %s', (word, value) => {
+      withSkill('0.1.0-beta.20', root => {
+        const pins = fixture();
+        Object.assign(pins.entries[0], { putOff: value });
+        expect(validateList(pins, { root })).toEqual([expect.stringMatching(new RegExp('putOff.*' + word + '|' + word + '.*putOff|^ui-sdk-react: putOff'))]);
+      });
+    });
+
+    it('refuses it on a held or retired row', () => {
+      withSkill('0.1.0-beta.20', root => {
+        const pins = fixture();
+        Object.assign(pins.entries[0], { putOff, status: 'retired', usedBy: [] });
+        expect(validateList(pins, { root })).toEqual([expect.stringContaining('putOff is only allowed on entries in use')]);
+      });
+    });
+
+    it('shows put-off rows first on the page, the longest list of delays on top', () => {
+      const pins = fixture();
+      const [entry] = pins.entries;
+      pins.entries = [
+        { ...entry, id: 'a-once', putOff: { ...putOff, times: 1 } } as typeof entry,
+        { ...entry, id: 'b-never' },
+        { ...entry, id: 'c-twice', putOff } as typeof entry,
+      ];
+      const page: string = renderPage(pins);
+      const section = page.slice(page.indexOf('## Put off'), page.indexOf('## npm'));
+      expect(section).toContain('| c-twice | 2026-11-22 | 2 | The fixed release is 4 days old. |');
+      expect(section.indexOf('c-twice')).toBeLessThan(section.indexOf('a-once'));
+      expect(section).not.toContain('b-never');
+      expect(renderPage(fixture())).not.toContain('## Put off');
+    });
+  });
+
   describe('recorded latest-release policy', () => {
     const decided = { by: 'maintainer', on: '2026-12-12', adr: 'docs/adr/0090-comfy-mcp-follows-latest.md' };
     const policy = { cadence: 'weekly', track: 'latest', decided };
