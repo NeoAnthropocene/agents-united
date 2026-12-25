@@ -61,7 +61,7 @@ export const COORDINATOR_SUPPORT = ['references/job.md', 'references/dispatch.md
   'references/contract-authoring.md', 'scripts/check-contract-return.mjs', 'assets/contract-task.schema.json', 'assets/contract-return.schema.json',
   'references/host-sync.md', 'references/contribution.md',
   'references/bundle-authoring.md', 'scripts/check-bundle-return.mjs', 'assets/bundle-task.schema.json', 'assets/bundle-return.schema.json',
-  'references/branch-drafts.md'] as const;
+  'references/branch-drafts.md', 'references/pull-request.md', 'scripts/pull-request.mjs'] as const;
 export const COORDINATOR_RULES = ['skill-attribution.md', 'git-guardrails.md', 'test-driven-development.md', 'clean-code-and-architecture.md', 'domain-modeling-and-adr.md', 'multi-agent-coordination.md', 'quality-aesthetics-accessibility.md'] as const;
 const COORDINATOR_INSTALLED = [
   '.claude/agents/factory-realizer.md', '.claude/agents/factory-evaluator.md', '.claude/agents/factory-sync.md',

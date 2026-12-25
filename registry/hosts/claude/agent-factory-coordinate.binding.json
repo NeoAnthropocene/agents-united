@@ -53,7 +53,9 @@
     "scripts/check-bundle-return.mjs",
     "assets/bundle-task.schema.json",
     "assets/bundle-return.schema.json",
-    "references/branch-drafts.md"
+    "references/branch-drafts.md",
+    "references/pull-request.md",
+    "scripts/pull-request.mjs"
   ],
   "references": [
     {

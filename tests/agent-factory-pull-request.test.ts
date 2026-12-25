@@ -114,6 +114,26 @@ describe('prepare', () => {
   });
 });
 
+describe('the texts of the route', () => {
+  const read = (file: string): string => fs.readFileSync(path.resolve(file), 'utf8').replace(/\r\n/g, '\n');
+  const ROUTE = 'registry/skills/coordinate-artifact/references/pull-request.md';
+
+  it('the lead and the runbook ask for a yes to each pull request, and neither names main as a target', () => {
+    const lead = read('registry/hosts/claude/agents/orchestrator-agent-factory.md');
+    const section = lead.slice(lead.indexOf('## One pull request'), lead.indexOf('## Following tested pins'));
+    for (const needle of ['Only when the maintainer asks', 'references/pull-request.md', 'every pull request needs its own', 'opens a draft to `dev`', 'never to `main`', 'never merge, force-push or rebase', 'A refusal is a stop']) expect(section, needle).toContain(needle);
+    const route = read(ROUTE);
+    for (const needle of ['ask for a yes to this one pull request', 'No answer means no', 'the script cannot see a yes', 'never `git add -A`', 'never go around it', 'Do not run `open` twice', 'Never read, print or pass a token']) expect(route, needle).toContain(needle);
+    expect(route.indexOf('7. Ask:')).toBeLessThan(route.indexOf('8. Open, only after that yes'));
+  });
+
+  it('both entries link the route, and the commands that must work in a cloud session use no gh pr', () => {
+    for (const file of ['registry/skills/coordinate-artifact/SKILL.md', 'registry/hosts/claude/skills/coordinate-artifact/SKILL.md']) expect(read(file), file).toContain('](references/pull-request.md)');
+    expect(read('registry/skills/repo-doctor/scripts/doctor.mjs')).not.toMatch(/'gh', \['pr'/);
+    expect(read('registry/skills/coordinate-artifact/references/contribution.md')).not.toContain('gh pr ');
+  });
+});
+
 describe('open', () => {
   it('pushes the shown commit without force and opens a draft to dev', async () => {
     const { prepare, open } = await load();
