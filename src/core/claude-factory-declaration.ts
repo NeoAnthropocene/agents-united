@@ -242,7 +242,7 @@ export function assertClaudeFactoryRoleMechanics(text: string, name: string, ski
   const facts = inspectNativeAgent(text);
   const shape = z.object({ name: z.literal(name), description: z.string().min(1), model: z.literal('inherit'),
     effort: z.literal('medium'), background: z.literal(false), tools: z.string().min(1),
-    skills: z.tuple([z.literal(skill)]), hooks: z.unknown() }).strict();
+    skills: z.tuple([z.literal(skill)]), hooks: z.unknown().optional() }).strict();
   if (!shape.safeParse(facts.meta).success) mechanicsFail(name === 'orchestrator-agent-factory' ? 'coordinate-artifact main must retain its exact reviewed posture and preload' : `critical role posture or preload differs for ${name}`);
   const base = ['Glob', 'Grep', 'ListMcpResourcesTool', 'Read', 'ReadMcpResourceTool', 'ReportFindings'];
   const tools = name === 'orchestrator-agent-factory' ? normalizeClaudeFactoryCoordinatorTools(facts.tools) : facts.tools;

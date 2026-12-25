@@ -26,11 +26,7 @@ const SEMVER = /^\d+\.\d+\.\d+$/;
 
 function describeIssues(error: z.ZodError): string {
   return error.issues
-    .map(issue => {
-      const where = issue.path.join('.') || '(root)';
-      const extra = issue.code === 'unrecognized_keys' ? ` ${issue.keys.join(', ')}` : '';
-      return `${where}: ${issue.message}${extra}`;
-    })
+    .map(issue => `${issue.path.join('.') || '(root)'}: ${issue.message}`)
     .join('; ');
 }
 
@@ -74,14 +70,14 @@ const ProfileSchema = z
           .object({
             manifestKeys: uniqueList('artifacts.plugin.manifestKeys'),
             ignoredAgentKeys: uniqueList('artifacts.plugin.ignoredAgentKeys', true),
-            layout: z.record(z.string().min(1)),
+            layout: z.record(z.string(), z.string().min(1)),
           })
           .strict(),
         mcp: z.object({ scopes: uniqueList('artifacts.mcp.scopes'), transports: uniqueList('artifacts.mcp.transports') }).strict(),
         permissions: z.object({ modes: uniqueList('artifacts.permissions.modes') }).strict(),
       })
       .strict(),
-    features: z.record(z.object({ status: z.string().min(1), note: z.string().min(1), since: z.string().regex(/^\d+\.\d+\.\d+$/, 'since must be a x.y.z version').optional() }).strict()),
+    features: z.record(z.string(), z.object({ status: z.string().min(1), note: z.string().min(1), since: z.string().regex(/^\d+\.\d+\.\d+$/, 'since must be a x.y.z version').optional() }).strict()),
     unsupportedSkills: z
       .array(UnsupportedSkillSchema)
       .superRefine((items, ctx) => {
