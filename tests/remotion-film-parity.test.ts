@@ -10,8 +10,8 @@ const OFFICIAL = `${REMOTION}/references/official-agent-skills.md`;
 const SETUP = `${REMOTION}/references/setup-and-elements.md`;
 const LESSONS = `${SKILLS}/motion-design-direction/references/film-lessons.md`;
 const ADR = 'docs/adr/0101-remotion-follows-latest-and-its-skills-are-read-at-a-pin.md';
-const SKILLS_COMMIT = '5aa7ec5dea3e3f8dcb97345393b05a4f43648e1a';
-const VERSION = '4.0.550';
+const SKILLS_COMMIT = '2d814248b8204fd4ee081ec67a8d334f020a3b88';
+const VERSION = '4.0.551';
 
 const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 
@@ -42,7 +42,7 @@ function expectLink(file: string, target: string): void {
 
 describe('Remotion follows the latest release after a security check', () => {
   it('records the new default with the latest track and the maintainer decision', () => {
-    const row = rows().find(entry => entry.id === 'remotion-4-0-550');
+    const row = rows().find(entry => entry.id === 'remotion-npm');
     expect(row?.pin.version).toBe(VERSION);
     expect(row?.status).toBe('current');
     expect(row?.policy).toEqual({ cadence: 'weekly', track: 'latest', decided: { by: 'maintainer', on: '2026-12-18', adr: ADR } });
@@ -50,6 +50,14 @@ describe('Remotion follows the latest release after a security check', () => {
     for (const part of ['no npm provenance', 'no install script', 'osv.dev', 'GHSA-rfgr-cjwv-66j6', 'licenseKey']) {
       expect(evidence, part).toContain(part);
     }
+  });
+
+  it('keeps the last default for existing projects, without the latest track', () => {
+    const row = rows().find(entry => entry.id === 'remotion-4-0-550');
+    expect(row?.pin.version).toBe('4.0.550');
+    expect(row?.policy).toEqual({ cadence: 'weekly', minAgeDays: 14 });
+    expect(row?.notes).toContain('existing projects only');
+    expect(row?.notes).toContain('GHSA-rfgr-cjwv-66j6');
   });
 
   it('keeps older versions for locked projects and names their ws advisory', () => {
@@ -60,6 +68,9 @@ describe('Remotion follows the latest release after a security check', () => {
       expect(row?.policy.track, id).toBeUndefined();
     }
     expect(read(`${REMOTION}/references/runtime.md`)).toContain('GHSA-37g9-w4hg-h9qr');
+    for (const file of [`${REMOTION}/SKILL.md`, `${REMOTION}/references/runtime.md`, `${REMOTION}/references/preflight.md`, SETUP]) {
+      expect(read(file), file).toMatch(/updateNeeded[\s\S]{0,200}recommend[\s\S]{0,200}user decides/);
+    }
   });
 
   it('states in the ADR what is weaker than for HyperFrames', () => {
@@ -84,7 +95,7 @@ describe('the official Remotion Skills are read at a pin, on demand', () => {
   it('gives the fixed address, the folder and the maker version', () => {
     const guide = read(OFFICIAL);
     expect(guide).toContain(`https://raw.githubusercontent.com/remotion-dev/skills/${SKILLS_COMMIT}/skills/`);
-    expect(guide).toContain('.agents-united/external-skills/remotion@5aa7ec5/');
+    expect(guide).toContain('.agents-united/external-skills/remotion@2d81424/');
     expect(guide).toContain(VERSION);
     expect(guide).toMatch(/only the file the shot needs/i);
     expect(guide).toMatch(/never .*(?:commit|copy).*(?:repository|project's git)/i);

@@ -48,9 +48,9 @@ describe('Remotion production guidance', () => {
     const source = fs.readFileSync('registry/skills/remotion-production/scripts/project.mjs', 'utf8');
     const runtime = fs.readFileSync('registry/skills/remotion-production/references/runtime.md', 'utf8');
     const checker = fs.readFileSync('registry/skills/remotion-production/scripts/check-release.mjs', 'utf8');
-    expect(source).toContain("REMOTION_VERSION = '4.0.550'");
-    expect(source).toContain("['4.0.539', '4.0.540', '4.0.541', REMOTION_VERSION]");
-    for (const version of ['4.0.539', '4.0.540', '4.0.541', '4.0.550']) expect(runtime).toContain(version);
+    expect(source).toContain("REMOTION_VERSION = '4.0.551'");
+    expect(source).toContain("['4.0.539', '4.0.540', '4.0.541', '4.0.550', REMOTION_VERSION]");
+    for (const version of ['4.0.539', '4.0.540', '4.0.541', '4.0.550', '4.0.551']) expect(runtime).toContain(version);
     expect(runtime).not.toContain('4.0.538');
     expect(checker).toContain('registry.npmjs.org/remotion/latest');
     expect(checker).toMatch(/compareReleaseVersions/);

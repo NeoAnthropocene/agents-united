@@ -21,15 +21,17 @@ Other hosts' execution remains unverified until separately demonstrated.
 
 Scaffold writes a private package in `media/remotion/package.json` using the exact supported
 version in the project's reviewed `media/remotion-license.json`. New projects select the
-current reviewed release `4.0.550` after a fresh registry check. Existing `4.0.539`,
-`4.0.540` and `4.0.541` projects retain their matching licence record, dependencies and lockfile; all four are supported.
-The three older ones need `ws` 8.21.0, which has a high-severity advisory (GHSA-37g9-w4hg-h9qr: a hostile server can fill the
-memory). In a render `ws` talks only to the local browser. Tell the user and offer the upgrade; do not make it silently.
+current reviewed release `4.0.551` after a fresh registry check. Existing `4.0.539`,
+`4.0.540`, `4.0.541` and `4.0.550` projects retain their matching licence record, dependencies and lockfile; all five are supported.
+The three oldest need `ws` 8.21.0, which has a high-severity advisory (GHSA-37g9-w4hg-h9qr: a hostile server can fill the
+memory). In a render `ws` talks only to the local browser. All four older ones bring `semver` 7.5.3 (GHSA-rfgr-cjwv-66j6, moderate), and `4.0.539`
+also brings `zod` 4.5.4 (GHSA-mrhx-c7xc-m3w5, high); both belong to Studio, not to a render. For `4.0.541` and older, preflight returns
+`updateNeeded`: tell the user about the high advisories and recommend the update to `4.0.551`; the user decides. Never make it silently.
 The defaults for a newly reviewed project are:
 
 | Package | Version |
 | --- | --- |
-| `remotion`, `@remotion/bundler`, `@remotion/renderer`, `@remotion/cli` | `4.0.550` each |
+| `remotion`, `@remotion/bundler`, `@remotion/renderer`, `@remotion/cli` | `4.0.551` each |
 | `react`, `react-dom` | `19.0.0` each |
 
 Within the selected Remotion setup scope, install within `media/remotion/` using the chosen
@@ -88,7 +90,9 @@ with `4.0.539` on 2026-11-04 and is identical. The tagged `4.0.541`
 [licence](https://github.com/remotion-dev/remotion/blob/v4.0.541/LICENSE.md) was compared
 with `4.0.540` on 2026-11-05 and is identical. The tagged `4.0.550`
 [licence](https://github.com/remotion-dev/remotion/blob/v4.0.550/LICENSE.md) was compared
-with `4.0.541` on 2026-12-18: same terms, only two links moved from remotion.pro to remotion.dev. The saved 4.0.541 host record includes
+with `4.0.541` on 2026-12-18: same terms, only two links moved from remotion.pro to remotion.dev. The tagged `4.0.551`
+[licence](https://github.com/remotion-dev/remotion/blob/v4.0.551/LICENSE.md) was compared
+with `4.0.550` on 2026-12-25 and is identical. The saved 4.0.541 host record includes
 successful renders with a project-local helper patch; the current preview and installed
 helper workflow at this version remains unverified in a real render.
 These sources informed the integration; this source MIT

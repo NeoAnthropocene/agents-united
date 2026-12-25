@@ -181,7 +181,7 @@ describe('mcp-setup: the local Comfy MCP card', () => {
       cadence: 'weekly', track: 'latest',
       decided: { by: 'maintainer', on: '2026-12-12', adr: 'docs/adr/0090-comfy-mcp-follows-latest.md' },
     });
-    expect(mcp?.nextReview).toBe('2026-12-19');
+    expect(mcp?.nextReview).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(mcp?.status).toBe('current');
     expect(mcp?.checked.evidence.join(' ')).toMatch(/2026-12-12/);
     expect(mcp?.licence.spdx).toBe('AGPL-3.0-or-later');

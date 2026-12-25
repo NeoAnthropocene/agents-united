@@ -147,8 +147,8 @@
     },
     "hyperframes": {
       "repo": "heygen-com/hyperframes",
-      "commit": "3eaf9df9fe76660a16ca1715b683817d8ee8c83e",
-      "readOn": "2026-12-18",
+      "commit": "207bc8dae54dc9e51a3846787afb14b8b9fb8eac",
+      "readOn": "2026-12-25",
       "licence": "Apache-2.0",
       "licenceFile": "LICENSE",
       "licenceClass": "permissive",

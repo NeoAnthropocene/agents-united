@@ -23,8 +23,8 @@ describe('the shared tested pins', () => {
 
   it('keeps the 14-day floor on every npm and PyPI entry except comfy-mcp, hyperframes-npm and the newest Remotion (ADRs 0090, 0099, 0101)', () => {
     const packages = list().entries.filter(entry => ['npm', 'pypi'].includes(entry.kind));
-    expect(packages.filter(entry => entry.policy.track === 'latest').map(entry => entry.id).sort()).toEqual(['comfy-mcp', 'hyperframes-npm', 'remotion-4-0-550']);
-    for (const entry of packages.filter(entry => !['comfy-mcp', 'hyperframes-npm', 'remotion-4-0-550'].includes(entry.id))) {
+    expect(packages.filter(entry => entry.policy.track === 'latest').map(entry => entry.id).sort()).toEqual(['comfy-mcp', 'hyperframes-npm', 'remotion-npm']);
+    for (const entry of packages.filter(entry => !['comfy-mcp', 'hyperframes-npm', 'remotion-npm'].includes(entry.id))) {
       expect(entry.policy.minAgeDays, entry.id).toBeGreaterThanOrEqual(14);
     }
   });
@@ -76,8 +76,9 @@ describe('the shared tested pins', () => {
   it.each([
     ['react-19-0-0', 'references/runtime.md', '| `react`, `react-dom` | `19.0.0` each |'],
     ['react-19-0-0', 'scripts/project.mjs', "react: '19.0.0', 'react-dom': '19.0.0'"],
-    ['remotion-4-0-550', 'references/preflight.md', '`4.0.550` for new setups'],
-    ['remotion-4-0-541', 'references/preflight.md', '`4.0.541` for existing projects'],
+    ['remotion-npm', 'references/preflight.md', '`4.0.551` for new setups'],
+    ['remotion-4-0-550', 'references/preflight.md', '`4.0.550` for existing projects'],
+    ['remotion-4-0-541', 'references/preflight.md', '`4.0.541`'],
     ['remotion-4-0-540', 'references/runtime.md', '`4.0.540`'],
     ['remotion-4-0-540', 'references/preflight.md', '`4.0.540`'],
     ['remotion-4-0-539', 'references/runtime.md', 'Existing `4.0.539`'],
@@ -299,6 +300,61 @@ describe('tested pins enforcement', () => {
       expect(validateList(pins, { root })).toEqual([expect.stringContaining('minAgeDays')]);
       pins.entries[0].checked.on = '2026-12-04';
       expect(validateList(pins, { root })).toEqual([]);
+    });
+  });
+
+  describe('a put-off update', () => {
+    const putOff = { since: '2026-11-22', times: 2, reason: 'The fixed release is 4 days old.' };
+
+    it('accepts a dated reason on a row in use, also when the pin itself was checked earlier', () => {
+      withSkill('0.1.0-beta.20', root => {
+        const pins = fixture();
+        Object.assign(pins.entries[0], { putOff });
+        expect(validateList(pins, { root })).toEqual([]);
+        Object.assign(pins.entries[0], { putOff: { ...putOff, since: '2026-12-01' } });
+        expect(validateList(pins, { root })).toEqual([]);
+      });
+    });
+
+    it.each([
+      ['since', { ...putOff, since: '2026-11' }],
+      ['since', { ...putOff, since: '2026-12-06' }],
+      ['times', { ...putOff, times: 0 }],
+      ['times', { ...putOff, times: 1.5 }],
+      ['reason', { ...putOff, reason: ' ' }],
+      ['unknown', { ...putOff, until: '2026-12-29' }],
+      ['putOff', 'later'],
+      ['putOff', null],
+    ])('refuses a wrong %s', (word, value) => {
+      withSkill('0.1.0-beta.20', root => {
+        const pins = fixture();
+        Object.assign(pins.entries[0], { putOff: value });
+        expect(validateList(pins, { root })).toEqual([expect.stringMatching(new RegExp('putOff.*' + word + '|' + word + '.*putOff|^ui-sdk-react: putOff'))]);
+      });
+    });
+
+    it('refuses it on a held or retired row', () => {
+      withSkill('0.1.0-beta.20', root => {
+        const pins = fixture();
+        Object.assign(pins.entries[0], { putOff, status: 'retired', usedBy: [] });
+        expect(validateList(pins, { root })).toEqual([expect.stringContaining('putOff is only allowed on entries in use')]);
+      });
+    });
+
+    it('shows put-off rows first on the page, the longest list of delays on top', () => {
+      const pins = fixture();
+      const [entry] = pins.entries;
+      pins.entries = [
+        { ...entry, id: 'a-once', putOff: { ...putOff, times: 1 } } as typeof entry,
+        { ...entry, id: 'b-never' },
+        { ...entry, id: 'c-twice', putOff } as typeof entry,
+      ];
+      const page: string = renderPage(pins);
+      const section = page.slice(page.indexOf('## Put off'), page.indexOf('## npm'));
+      expect(section).toContain('| c-twice | 2026-11-22 | 2 | The fixed release is 4 days old. |');
+      expect(section.indexOf('c-twice')).toBeLessThan(section.indexOf('a-once'));
+      expect(section).not.toContain('b-never');
+      expect(renderPage(fixture())).not.toContain('## Put off');
     });
   });
 
