@@ -34,3 +34,6 @@ host-library/** -text
 # Packaged frozen skill-quality corpus (Plan 033 P8a): skill-check pins its exact SHA-256, so the
 # bytes must be LF on every platform and in the npm package.
 registry/quality/skill-boilerplate-corpus.txt text eol=lf
+
+# A script with Windows line ends on every platform, for tests/script-line-ends.test.ts
+tests/fixtures/line-ends/crlf-hashbang.mjs text eol=crlf
