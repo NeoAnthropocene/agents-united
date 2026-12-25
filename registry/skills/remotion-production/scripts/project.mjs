@@ -12,6 +12,16 @@ import {
 
 export const REMOTION_VERSION = '4.0.551';
 export const SUPPORTED_REMOTION_VERSIONS = Object.freeze(['4.0.539', '4.0.540', '4.0.541', '4.0.550', REMOTION_VERSION]);
+/** Below this version a package that Remotion brings has a known high advisory (read 2026-12-25). */
+export const SAFE_FROM = Object.freeze({
+  version: '4.0.550',
+  why: '4.0.541 and older bring packages with known high advisories (ws: GHSA-37g9-w4hg-h9qr; 4.0.539 also zod: GHSA-mrhx-c7xc-m3w5).',
+});
+/** What to tell the user about a kept version, or null. It never blocks the work and never changes the project. */
+export function updateNeeded(version) {
+  if (SUPPORTED_REMOTION_VERSIONS.indexOf(version) >= SUPPORTED_REMOTION_VERSIONS.indexOf(SAFE_FROM.version)) return null;
+  return `${SAFE_FROM.why} It needs an update to ${SAFE_FROM.version} or later (new setups use ${REMOTION_VERSION}); the project's owner decides.`;
+}
 export const LICENSE_URL = `https://github.com/remotion-dev/remotion/blob/v${REMOTION_VERSION}/LICENSE.md`;
 export function dependenciesForVersion(version) {
   if (!SUPPORTED_REMOTION_VERSIONS.includes(version)) throw new Error('Unsupported reviewed Remotion version.');
@@ -86,7 +96,8 @@ export function preflight(preferences, license, { purpose = 'evaluation' } = {})
   requireValid(errors);
   requireValid(validatePreferences(preferences));
   requireValid(preferences.renderer !== 'remotion' ? [issue('preferences.renderer', 'preferences.renderer', 'The selected project must explicitly choose remotion.')] : []);
-  return { allowed: true, purpose, licenseStatus: license.status, remotionVersion: license.remotionVersion,
+  const update = updateNeeded(license.remotionVersion);
+  return { allowed: true, ...(update ? { updateNeeded: update } : {}), purpose, licenseStatus: license.status, remotionVersion: license.remotionVersion,
     entitlementVerified: false, productionAuthorized: false, dependencies: dependenciesForVersion(license.remotionVersion) };
 }
 

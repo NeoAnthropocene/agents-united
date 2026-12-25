@@ -25,7 +25,8 @@ current reviewed release `4.0.551` after a fresh registry check. Existing `4.0.5
 `4.0.540`, `4.0.541` and `4.0.550` projects retain their matching licence record, dependencies and lockfile; all five are supported.
 The three oldest need `ws` 8.21.0, which has a high-severity advisory (GHSA-37g9-w4hg-h9qr: a hostile server can fill the
 memory). In a render `ws` talks only to the local browser. All four older ones bring `semver` 7.5.3 (GHSA-rfgr-cjwv-66j6, moderate), and `4.0.539`
-also brings `zod` 4.5.4 (GHSA-mrhx-c7xc-m3w5, high); both belong to Studio, not to a render. Tell the user and offer the upgrade; do not make it silently.
+also brings `zod` 4.5.4 (GHSA-mrhx-c7xc-m3w5, high); both belong to Studio, not to a render. For `4.0.541` and older, preflight returns
+`updateNeeded`: tell the user about the high advisories and recommend the update to `4.0.551`; the user decides. Never make it silently.
 The defaults for a newly reviewed project are:
 
 | Package | Version |

@@ -248,6 +248,16 @@ test('Remotion render passes imageFormat png and yuv420p pixelFormat to avoid de
   }
 });
 
+test('preflight names the update that a kept version with a high advisory needs, and never makes it', async () => {
+  const ask = version => remotion.preflight(preferences(), {...eligibility(),remotionVersion:version,licenseUrl:`https://github.com/remotion-dev/remotion/blob/v${version}/LICENSE.md`});
+  for (const version of ['4.0.539','4.0.540','4.0.541']) {
+    const result = ask(version);
+    assert.equal(result.allowed,true); assert.equal(result.remotionVersion,version); assert.equal(result.dependencies.remotion,version);
+    assert.match(result.updateNeeded,/4\.0\.541 and older .*GHSA-37g9-w4hg-h9qr.*GHSA-mrhx-c7xc-m3w5.*needs an update to 4\.0\.550 or later \(new setups use 4\.0\.551\); the project's owner decides\./);
+  }
+  for (const version of ['4.0.550','4.0.551']) assert.equal('updateNeeded' in ask(version),false);
+});
+
 test('new default pins 4.0.551 while retaining the four reviewed older versions', async () => {
   assert.equal(remotion.REMOTION_VERSION,'4.0.551');
   assert.deepEqual(remotion.SUPPORTED_REMOTION_VERSIONS,['4.0.539','4.0.540','4.0.541','4.0.550','4.0.551']);

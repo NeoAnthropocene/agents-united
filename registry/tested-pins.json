@@ -79,7 +79,8 @@
         "evidence": [
           "npm registry read 2026-11-29: 4.1.1 published 2026-09-14T14:52:39.435Z, licence MIT, latest then 4.9.1",
           "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), registry/skills/mcp-setup/references/claude-code.md",
-          "Review 2026-12-25: npm registry read: latest 4.9.19, published 2026-12-22 (https://registry.npmjs.org/@upstash%2Fcontext7-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 4.1.1; https://github.com/upstash/context7/security/advisories lists none; release notes on GitHub searched for security fixes: 33. hold for review: 4.7.1 brings security fixes of its HTTP server parts; our setup talks over stdio and opens no port. 4.9.9 also sends the conversation id of the client to Context7. A person decides on that new data flow."
+          "Review 2026-12-25: npm registry read: latest 4.9.19, published 2026-12-22 (https://registry.npmjs.org/@upstash%2Fcontext7-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 4.1.1; https://github.com/upstash/context7/security/advisories lists none; release notes on GitHub searched for security fixes: 33. hold for review: 4.7.1 brings security fixes of its HTTP server parts; our setup talks over stdio and opens no port. 4.9.9 also sends the conversation id of the client to Context7. A person decides on that new data flow.",
+          "Packages it brings, 2026-12-25 (the registry tree of a fresh install, each package looked up at osv.dev; nothing installed): @modelcontextprotocol/server 2.0.0 and node 2.0.0 (high) and @hono/node-server 1.19.20 (moderate), all in the HTTP server parts and all gone in 4.9.9"
         ]
       },
       "policy": {
@@ -189,7 +190,8 @@
         "evidence": [
           "npm registry read 2026-11-29: 3.27.3 published 2026-10-02T18:46:20.082Z, licence MIT, latest then 3.42.0",
           "repo record: pinned 2026-10-06 in registry/skills/mcp-setup/references/claude-code.md; not run (needs the user's key)",
-          "Review 2026-12-25: npm registry read: latest 3.47.0, published 2026-12-22 (https://registry.npmjs.org/firecrawl-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 3.27.3; https://github.com/firecrawl/firecrawl-mcp-server/security/advisories lists none; release notes on GitHub searched for security fixes: 1. hold for review: 3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first."
+          "Review 2026-12-25: npm registry read: latest 3.47.0, published 2026-12-22 (https://registry.npmjs.org/firecrawl-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 3.27.3; https://github.com/firecrawl/firecrawl-mcp-server/security/advisories lists none; release notes on GitHub searched for security fixes: 1. hold for review: 3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first.",
+          "Packages it brings, 2026-12-25 (the registry tree of a fresh install, each package looked up at osv.dev; nothing installed): axios 1.18.0 with 14 advisories (8 high) and zod 3.25.76 with GHSA-mrhx-c7xc-m3w5 (high). In 3.43.1 the zod one and 2 of the axios ones remain"
         ]
       },
       "policy": {
@@ -201,7 +203,7 @@
       "putOff": {
         "since": "2026-12-25",
         "times": 1,
-        "reason": "3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first"
+        "reason": "3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first. The answer matters: 3.43.1 also ends 12 of the 14 known advisories of the axios 1.18.0 that the pin brings"
       }
     },
     {
@@ -264,7 +266,8 @@
         "evidence": [
           "npm registry read 2026-11-29: 1.0.12 published 2025-12-12T08:08:12.010Z, licence MIT, latest then 1.0.12",
           "repo record: the community alternative used in H6, which passed (registry/skills/mcp-setup/references/claude-code.md)",
-          "Review 2026-12-25: npm registry read: latest 1.0.12, published 2025-12-12 (https://registry.npmjs.org/@executeautomation%2Fplaywright-mcp-server, 2026-12-25T10:07:08Z); osv.dev lists no advisory for 1.0.12; https://github.com/executeautomation/mcp-playwright/security/advisories lists none. Nothing newer."
+          "Review 2026-12-25: npm registry read: latest 1.0.12, published 2025-12-12 (https://registry.npmjs.org/@executeautomation%2Fplaywright-mcp-server, 2026-12-25T10:07:08Z); osv.dev lists no advisory for 1.0.12; https://github.com/executeautomation/mcp-playwright/security/advisories lists none. Nothing newer, but not clean: see the packages it brings.",
+          "Packages it brings, 2026-12-25 (the registry tree of a fresh install, each package looked up at osv.dev; nothing installed): @modelcontextprotocol/sdk 1.24.3 with 8 advisories (6 high), undici 5.29.0 with 16 (5 high) and nine other packages with known ones. 1.0.12 is still the newest release, a year old, so no update ends them"
         ]
       },
       "policy": {
@@ -272,7 +275,12 @@
         "minAgeDays": 14
       },
       "nextReview": "2027-01-01",
-      "status": "current"
+      "status": "current",
+      "putOff": {
+        "since": "2026-12-25",
+        "times": 1,
+        "reason": "There is no newer release than this one of December 2025, and it brings old packages with known high advisories (MCP SDK 1.24.3, undici 5.29.0). The page now warns and prefers the official server. A person decides if this alternative is retired"
+      }
     },
     {
       "id": "playwright-1-57",
@@ -386,6 +394,7 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-25: 4.0.551 published 2026-12-21 by the publisher of 4.0.550; no install script in any of the 36 Remotion packages of the test tree, 72 archives match the hashes of registry and lockfile. There is no npm provenance and no commit named in the package (as before), so nothing proves which source it was built from. Only esbuild 0.28.1 in the tree has an install script, the same as with 4.0.550",
+          "Four days old when it became the default for new setups on 2026-12-25; ADR 0101 lets Remotion follow the latest release without the 14 days. The render test below is what stands in for that wait",
           "GitHub read 2026-12-25: tag v4.0.551 is commit 987c54d6fab4b8e3c35d1b6702a53fe99297d175 (not signed). LICENSE.md is byte for byte the one of 4.0.550",
           "Dependency changes: semver 7.5.3 to 7.8.6, mediabunny and its encoders 1.66.0 to 1.66.8. osv.dev 2026-12-25: no advisory for any package of the 4.0.551 tree; the project itself has published none",
           "npm audit 2026-12-25: no finding. 4.0.550 had 5 moderate ones from semver 7.5.3 (GHSA-rfgr-cjwv-66j6), which this release ends",
@@ -550,7 +559,7 @@
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Supported for existing projects only; new setups use remotion-npm. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: offer the upgrade."
+      "notes": "Supported for existing projects only; new setups use remotion-npm. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: preflight returns updateNeeded, and the agent recommends the update. Kept because the measured scenes in shots.md and a saved host record were made with it."
     },
     {
       "id": "remotion-4-0-540",
@@ -601,7 +610,7 @@
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Supported for existing projects only; new setups use remotion-npm. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: offer the upgrade."
+      "notes": "Supported for existing projects only; new setups use remotion-npm. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: preflight returns updateNeeded, and the agent recommends the update. Kept because a real render and the cold-setup eval of November 2026 were made with it."
     },
     {
       "id": "remotion-4-0-539",
@@ -652,7 +661,7 @@
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Supported for existing projects only; new setups use remotion-npm. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr, and zod 4.5.4, which its Studio packages bring, has GHSA-mrhx-c7xc-m3w5 (high, memory exhaustion; read 2026-12-25): offer the upgrade."
+      "notes": "Supported for existing projects only; new setups use remotion-npm. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr, and zod 4.5.4, which its Studio packages bring, has GHSA-mrhx-c7xc-m3w5 (high, memory exhaustion; read 2026-12-25): preflight returns updateNeeded, and the agent recommends the update. Kept because the committed revision eval and the refresh test use it."
     },
     {
       "id": "react-19-0-0",

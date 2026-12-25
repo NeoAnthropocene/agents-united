@@ -68,6 +68,9 @@ describe('Remotion follows the latest release after a security check', () => {
       expect(row?.policy.track, id).toBeUndefined();
     }
     expect(read(`${REMOTION}/references/runtime.md`)).toContain('GHSA-37g9-w4hg-h9qr');
+    for (const file of [`${REMOTION}/SKILL.md`, `${REMOTION}/references/runtime.md`, `${REMOTION}/references/preflight.md`, SETUP]) {
+      expect(read(file), file).toMatch(/updateNeeded[\s\S]{0,200}recommend[\s\S]{0,200}user decides/);
+    }
   });
 
   it('states in the ADR what is weaker than for HyperFrames', () => {

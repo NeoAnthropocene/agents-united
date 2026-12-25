@@ -66,6 +66,9 @@ records are never project review evidence.
 | `licenseUrl` | Exactly the tagged licence URL matching `remotionVersion`, e.g. `https://github.com/remotion-dev/remotion/blob/v4.0.551/LICENSE.md`. |
 | `evaluationScope` | Required as `internal-suitability-test` for `automated-evaluation`; optional for owner/representative records. No other value is accepted. |
 
+A kept version with a known high advisory passes, and the result then has `updateNeeded`: tell the user why
+and recommend the update; the user decides.
+
 Unknown fields and missing/invalid required values fail. Evaluation records only pass
 evaluation requests; they cannot authorize production. Production requests require a
 production review with a `free-license` or `company-license` status from the actual
