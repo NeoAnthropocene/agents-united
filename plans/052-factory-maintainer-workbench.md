@@ -56,6 +56,35 @@ Each step: its own branch from fresh `origin/dev` and worktree; tests first; foc
 6. **Local bundle versions for contributors (ADR 0046 Workspace Source Registry):** the selector and the installer, lockfile and doctor behaviour. The largest step; needs its own design review before building.
 7. **Contributor runbook (`prepare-artifact-contribution`)** as an installed Skill, from `docs/artifact-contribution.md`, using the repo doctor (D5) and PR creation (D6).
 
+## What the first journeys showed (2026-12-25)
+
+Step 3 and step 4 ran on the merged version, on the maintainer's PC, in sessions without a window (`claude -p`, Sonnet 5.6). A team lead session wrote all messages to the factory lead; no person typed them.
+
+**Journey 1, one new rule, up to the question.** Wish, brief, typed `/author-rule`, own check, independent review, commit, clean branch, `prepare`, question. It stopped there on purpose. It led to these fixes in PRs 475 and 477: writing a rule no longer starts the full test suite; the reviewer sees which Bundle gets the rule; the repo doctor script writes the commit into its report, not the lead.
+
+**Journey 2, the zod security fix, from finding to merge (PR 480).** The library check found the advisory. A worker made the change, a second one reviewed it, both outside the factory lead. The lead took it from the gate to the draft. The maintainer merged it.
+
+| What worked | Seen |
+|---|---|
+| The lead read the diff, ran the gate and the repo doctor, and wrote the body with its limits | first try, 91 seconds |
+| It named what it had not run again and that the branch had no separate red commit | yes |
+| It stopped at the question and named the digest | twice |
+| A corrected line in the body gave a new digest, and the lead said that the old one no longer counts | yes |
+| `open` pushed one commit and opened a draft to `dev` with the approved text | first try, no refusal |
+| CI on Linux | passed, 11 minutes after the draft was opened |
+
+**How long the prepared state stayed valid:** `prepare` ran at 16:25:20 UTC and `open` at 17:04:58 UTC, 39 minutes and 38 seconds later, with the same digest. There is no time limit in the script. The state is valid until the commit, the body, the diff or `dev` changes. `dev` did not move in that time; on a busy day a merge in between makes `open` refuse, and the lead must prepare and ask again.
+
+**What needed a person or another session:**
+
+- The start: the maintainer chose this fix as the first pull request, and starts the library check.
+- The yes to `open`. The maintainer delegated this one to the orchestrating session, which inspected the change and decided. The lead recorded that it could not check the delegation itself. The script cannot see a yes at all.
+- One wrong number in the body. The lead took it from the facts it was given; the team lead noticed that the comparison was older than the commit. The lead checks that facts fit the diff, not whether a measurement is out of date.
+- The code change itself. No factory route changes a dependency; the factory prepared and opened the pull request only.
+- The merge, always the maintainer.
+
+**Not shown yet:** a session with a window; the guard hooks in the agent files (a session without a window skips them, a guard in the settings was used); `open` in the cloud; a refusal by `open` in a real journey (tests cover it); the Skill, contract, Bundle, workflow and host-sync routes on this version.
+
 ## Not in scope
 
 The Codex, Antigravity and Cline factory stages (Plan 033 order); any merge; changes to how `agents doctor` checks an installed workspace.
