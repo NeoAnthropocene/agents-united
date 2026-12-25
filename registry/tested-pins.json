@@ -7977,43 +7977,47 @@
       "id": "pypi-3d-convert-pyyaml",
       "kind": "pypi",
       "name": "PyYAML",
-      "source": "https://pypi.org/project/PyYAML/6.0.4/",
+      "source": "https://pypi.org/project/PyYAML/6.0.5/",
       "pin": {
-        "version": "6.0.4",
-        "publishedAt": "2026-11-20"
+        "version": "6.0.5",
+        "publishedAt": "2026-12-15"
       },
       "licence": {
         "spdx": "MIT",
-        "note": "read from the PyPI JSON of 6.0.4: info.license MIT"
+        "note": "read from the PyPI JSON of 6.0.5: info.license MIT; the licence file equals the one of 6.0.4"
       },
       "usedBy": [
         {
           "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
-          "match": "\"version\": \"6.0.4\""
+          "match": "\"version\": \"6.0.5\""
         }
       ],
       "checked": {
-        "on": "2026-11-30",
-        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "on": "2026-12-25",
+        "by": "Team Agents-Factory (security audit)",
         "method": "upstream-evidence",
         "evidence": [
-          "https://pypi.org/pypi/PyYAML/6.0.4/json read 2026-11-30: 75 files, every sha256 copied from urls[].digests into the stack's convert.requirements (75 hashes); requires_python >=3.10",
-          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
-          "not installed, not run: uv was not run on any machine",
-          "Review 2026-12-25: PyPI read: latest 6.0.5, published 2026-12-15 (https://pypi.org/pypi/PyYAML/json, 2026-12-25T10:07:18Z); osv.dev lists no advisory for 6.0.4; https://github.com/yaml/pyyaml/security/advisories lists none; release notes on GitHub searched for security fixes: 1. hold: 6.0.5 fixes CVE-2026-142207 and is 10 days old; it moves after its audit once it is 14 days old."
+          "https://pypi.org/pypi/PyYAML/6.0.5/json read 2026-12-25: 75 files, not yanked, every sha256 copied into convert.requirements and into the 14 locked Python sets of TripoSG and TripoSR; three downloaded files match; requires_python >=3.10; no dependency",
+          "the release notes of 6.0.5 name CVE-2026-142207; the fix (at most 1000 places in a base-60 number) was seen in the code and works in the installed package; osv.dev and the advisory page of the project list nothing for 6.0.5",
+          "publisher: same three owners as 6.0.4; no provenance on PyPI for either version, so nothing proves the source of the compiled files; the compiled Windows file has the same size and imports the same system libraries as in 6.0.4",
+          "every changed line of the source archive read against 6.0.4: merge keys, the base-60 limit, tests; no new network target, process start or install step; the Python files of the Windows wheel equal the source archive",
+          "the 14 locked Python sets: a fitting wheel exists for each, and no package of the sets forbids 6.0.5; none of the sets was installed",
+          "fresh install of the ten pinned packages with --require-hashes and wheels only (uv 0.12.23, Python 3.12, Windows) in a throwaway environment; uv pip check clean",
+          "convert-stack.mjs ran from start to end with the real converter scripts at the pinned commit: 8 files to f16 and q8_0, byte-identical to a run with PyYAML 6.0.4 and urllib3 2.8.0. The inputs were small test files made for this check; no model file of a maker was converted"
         ]
       },
       "policy": {
         "cadence": "weekly",
-        "minAgeDays": 14
+        "minAgeDays": 14,
+        "ageLifted": {
+          "version": "6.0.5",
+          "by": "maintainer",
+          "on": "2026-12-25",
+          "adr": "docs/adr/0122-minimum-age-lifted-for-named-versions.md"
+        }
       },
-      "nextReview": "2026-12-29",
-      "status": "candidate",
-      "putOff": {
-        "since": "2026-12-25",
-        "times": 1,
-        "reason": "6.0.5 fixes CVE-2026-142207 and is 10 days old; it moves after its audit once it is 14 days old"
-      }
+      "nextReview": "2027-01-01",
+      "status": "candidate"
     },
     {
       "id": "pypi-3d-convert-requests",
@@ -8241,43 +8245,46 @@
       "id": "pypi-3d-convert-urllib3",
       "kind": "pypi",
       "name": "urllib3",
-      "source": "https://pypi.org/project/urllib3/2.8.0/",
+      "source": "https://pypi.org/project/urllib3/2.8.1/",
       "pin": {
-        "version": "2.8.0",
-        "publishedAt": "2026-09-15"
+        "version": "2.8.1",
+        "publishedAt": "2026-12-15"
       },
       "licence": {
         "spdx": "MIT",
-        "note": "read from the PyPI JSON of 2.8.0: info.license_expression MIT"
+        "note": "read from the PyPI JSON of 2.8.1: info.license_expression MIT; the licence file equals the one of 2.8.0"
       },
       "usedBy": [
         {
           "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
-          "match": "\"version\": \"2.8.0\""
+          "match": "\"version\": \"2.8.1\""
         }
       ],
       "checked": {
-        "on": "2026-11-30",
-        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "on": "2026-12-25",
+        "by": "Team Agents-Factory (security audit)",
         "method": "upstream-evidence",
         "evidence": [
-          "https://pypi.org/pypi/urllib3/2.8.0/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.10",
-          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
-          "not installed, not run: uv was not run on any machine",
-          "Review 2026-12-25: PyPI read: latest 2.8.1, published 2026-12-15 (https://pypi.org/pypi/urllib3/json, 2026-12-25T10:07:20Z); osv.dev and the project's page: GHSA-rhw4-jf8v-p749, GHSA-8qhf-47q9-4g2j, GHSA-3964-798m-7ccq, GHSA-c576-wqhc-7pm8 for 2.8.0; 19 published advisories on https://github.com/urllib3/urllib3/security/advisories compared; release notes on GitHub searched for security fixes: 1. hold: 2.8.1 fixes four advisories (three high) and is 10 days old; it moves after its audit once it is 14 days old."
+          "https://pypi.org/pypi/urllib3/2.8.1/json read 2026-12-25: 2 files, not yanked, every sha256 copied into convert.requirements; downloaded bytes match; requires_python >=3.10; no required dependency",
+          "ends the four advisories that https://github.com/urllib3/urllib3/security/advisories lists for 2.8.0: GHSA-rhw4-jf8v-p749, GHSA-8qhf-47q9-4g2j, GHSA-3964-798m-7ccq (high), GHSA-c576-wqhc-7pm8 (medium); that page lists none for 2.8.1",
+          "publisher: same three owners as 2.8.0; PyPI names urllib3/urllib3, workflow publish.yml, as the source of the build for both versions (its statement was read, its signature was not verified)",
+          "every changed line of the wheel read against 2.8.0 (16 files, 230 added, 111 removed): the fixes, stricter header and length parsing; no new network target, process start or install step; the wheel equals the source archive",
+          "fresh install of the ten pinned packages with --require-hashes and wheels only (uv 0.12.23, Python 3.12, Windows) in a throwaway environment; uv pip check clean",
+          "convert-stack.mjs ran from start to end with the real converter scripts at the pinned commit: 8 files to f16 and q8_0, byte-identical to a run with PyYAML 6.0.4 and urllib3 2.8.0. The inputs were small test files made for this check; no model file of a maker was converted"
         ]
       },
       "policy": {
         "cadence": "weekly",
-        "minAgeDays": 14
+        "minAgeDays": 14,
+        "ageLifted": {
+          "version": "2.8.1",
+          "by": "maintainer",
+          "on": "2026-12-25",
+          "adr": "docs/adr/0122-minimum-age-lifted-for-named-versions.md"
+        }
       },
-      "nextReview": "2026-12-29",
-      "status": "candidate",
-      "putOff": {
-        "since": "2026-12-25",
-        "times": 1,
-        "reason": "2.8.1 fixes four advisories (three high) and is 10 days old; it moves after its audit once it is 14 days old"
-      }
+      "nextReview": "2027-01-01",
+      "status": "candidate"
     },
     {
       "id": "mflux-0-24-0",
