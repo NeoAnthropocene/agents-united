@@ -5,7 +5,7 @@ Upstream intent only prepares the pinned `.github/PULL_REQUEST_TEMPLATE/artifact
 Only for upstream intent. A local draft stops at the candidate and needs none of this. Without the checkout's guide and template, report the missing prerequisite; invent no equivalent.
 
 ## Common steps
-1. The draft, evidence and producer roots stay outside the checkout and every managed Host folder until a human moves the reviewed files. `[script: check-skill-return.mjs, check-contract-return.mjs, check-bundle-return.mjs, check-job.mjs; the move is prose]`
+1. The draft, evidence and producer roots stay outside the checkout and every managed Host folder until a human moves the reviewed files; only a rule or workflow draft is written into the checkout. `[script: check-skill-return.mjs, check-contract-return.mjs, check-bundle-return.mjs, check-job.mjs; the move is prose]`
 2. Search prior art: `registry/` artifacts and cores, `registry/hosts/` profiles, `host-library/` guides and observations, `tests/`, `docs/adr/`, and open and closed pull requests with `gh pr list --state all --repo github.com/NeoAnthropocene/agents-united`. Record the reuse or the reason for a new artifact. `[prose]`
 3. The human cuts a branch from a fresh `origin/dev`; the pull request base is `dev`, never `main`; Conventional Commits. `[prose]`
 4. Provenance and licence: carry the draft's recorded disposition. An original or inspired Skill omits `metadata.source`; an inspired one credits the reviewed inspiration truthfully and does not claim its text was copied. An adapted Skill pins `metadata.source` (https and a 40-character commit SHA), ships `LICENSE` and `NOTICE.md` where `docs/skill-intake.md` asks, and adds a `README.md` section 5 credit with the author or project, an upstream link and, if substantially changed, "adapted from X by Y". `[script: agents skill-check; legal truth and the credit are prose]`
@@ -36,6 +36,20 @@ Only for upstream intent. A local draft stops at the candidate and needs none of
 4. Place the agent in `registry/hosts/claude/agents/<name>.md` beside its pair in `registry/core/`. Regenerate generated blocks only with `UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts`; never edit one by hand. Wire a bundle or binding only when the contribution asks for it. Run `npm run build`. `[prose]`
 5. In the checkout, run `node <checkout>/dist/cli.js factory-check --registry <checkout>/registry --definition <stem> --host claude --artifact <checkout>/registry/hosts/claude/agents/<name>.md`, adding `--loading main` or `--required-skills '<JSON array>'` when they apply. `[script: agents factory-check]`
 6. Template: one Claude host row (surface, observed version, native path, bindings and deltas, offline checks, live `unverified` or a sanitized record); the shared pair box; each preloaded Skill's loading role; the guard box naming mechanism versus prose, input visibility and limits. `[prose]`
+
+## Rule
+The coordinator's route ([branch drafts](branch-drafts.md)) writes into the contributor's branch.
+1. Collect: the brief, the baseline, the fork's report, the final diff and hashes, the `rule-check` output and exit, and the P5 `rule` review result with its checker output. `[script: agents rule-check, check-review.mjs; collecting the output is prose]`
+2. Place: nothing to move; `registry/rules/<name>.md` and the bundle's `rules[]` entry are already in the branch, uncommitted. `[prose]`
+3. After `npm run build`, run `node <checkout>/dist/cli.js rule-check --artifact <absolute rule path>`. Exit 0 passed, 1 failed, 2 unavailable. `[script: agents rule-check]`
+4. Template: name, need and scope in Artifact and purpose; the bundle that lists the rule; provenance; one Claude host row with offline checks and the live column `unverified`; Antigravity is not covered. `[prose]`
+
+## Workflow
+The same route ([branch drafts](branch-drafts.md)).
+1. Collect: the brief, the baseline, the fork's report, the final diff and hashes, the `workflow-check` output and exit, and the P5 `workflow` review result with its checker output. `[script: agents workflow-check, check-review.mjs; collecting the output is prose]`
+2. Place: nothing to move; `registry/hosts/claude/workflows/<name>.js` is already in the branch, uncommitted. `[prose]`
+3. After `npm run build`, run `node <checkout>/dist/cli.js workflow-check --artifact <absolute workflow path>`. Exit 0 passed, 1 failed, 2 unavailable. `[script: agents workflow-check]`
+4. Template: name, need and scope; the paired Skill and the bundle that lists it; each unresolved agent type as not verified; one Claude host row with the live column `unverified`; Cline and Antigravity are not covered. `[prose]`
 
 ## Bundle proposal
 The coordinator's route ([bundle authoring](bundle-authoring.md)) ends in `bundle-check` on the draft; the contributor reruns it in the checkout (step 4).

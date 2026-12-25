@@ -92,16 +92,16 @@ async function repositoryFacts(): Promise<{ cliSource: string; known: Parameters
 }
 
 describe('the contribution runbook is a seventeenth coordinator support path', () => {
-  it('exists and is the seventeenth declared support path and required support of the binding, followed only by the four Bundle route paths', async () => {
+  it('exists and is the seventeenth declared support path and required support of the binding, followed by the four Bundle route paths and the branch drafts reference', async () => {
     expect(await fs.pathExists(path.resolve(RUNBOOK_FILE))).toBe(true);
     const bundleRoute = ['references/bundle-authoring.md', 'scripts/check-bundle-return.mjs', 'assets/bundle-task.schema.json', 'assets/bundle-return.schema.json'];
-    expect(DECLARED_SUPPORT).toHaveLength(21);
+    expect(DECLARED_SUPPORT).toHaveLength(22);
     expect(DECLARED_SUPPORT[16]).toBe(RUNBOOK);
-    expect(DECLARED_SUPPORT.slice(17)).toEqual(bundleRoute);
+    expect(DECLARED_SUPPORT.slice(17)).toEqual([...bundleRoute, 'references/branch-drafts.md']);
     const binding = await fs.readJson(path.resolve('registry', COORDINATOR_DECLARATION)) as { requiredSupport: string[] };
-    expect(binding.requiredSupport).toHaveLength(21);
+    expect(binding.requiredSupport).toHaveLength(22);
     expect(binding.requiredSupport[16]).toBe(RUNBOOK);
-    expect(binding.requiredSupport.slice(17)).toEqual(bundleRoute);
+    expect(binding.requiredSupport.slice(17)).toEqual([...bundleRoute, 'references/branch-drafts.md']);
     expect([...COORDINATOR_SUPPORT]).toEqual([...DECLARED_SUPPORT]);
   });
 
@@ -271,13 +271,13 @@ describe('one canonical upstream clause in every factory Skill', () => {
 
 describe('the runbook states the route plainly', () => {
   it('is short enough to be read at the hand-off', async () => {
-    expect((await read(RUNBOOK_FILE)).length).toBeLessThanOrEqual(11300);
+    expect((await read(RUNBOOK_FILE)).length).toBeLessThanOrEqual(13300);
   });
 
   it('names the template, the guide, base dev, sent false, a branch from origin/dev, never main, and each artifact kind', async () => {
     const text = await read(RUNBOOK_FILE);
     for (const needle of ['.github/PULL_REQUEST_TEMPLATE/artifact-contribution.md', 'docs/artifact-contribution.md', 'base `dev`', '`sent: false`', 'origin/dev', 'never `main`',
-      '## Skill', '## Shared pair', '## Claude agent', '## Bundle proposal']) expect(text, needle).toContain(needle);
+      '## Skill', '## Shared pair', '## Claude agent', '## Rule', '## Workflow', '## Bundle proposal']) expect(text, needle).toContain(needle);
   });
 
   it('names every existing check command of each artifact kind, the three policies and the gate before a pull request', async () => {

@@ -1,6 +1,7 @@
 # ADR 0082: Authoring routes for rules, workflows and hooks
 
 - **Status**: Proposed, 2026-11-26. Decisions 1 to 4 were made by the maintainer on 2026-11-26 after the read-only prep of [Plan 052](../../plans/052-factory-maintainer-workbench.md) step 5. Decisions 5 to 10 are proposed defaults from that prep, recorded here so the maintainer can revise them.
+- **Update, 2026-12-25**: the `agent-factory` lead now routes to `author-rule` and `author-workflow`; `author-hook` is not built.
 - **Context**:
   - The `agent-factory` bundle authors Skills (`author-skill`), shared pairs, Claude agent drafts and Bundle proposals, but has no route for rules, workflows or hooks ([ADR 0080](0080-factory-maintainer-workbench.md) context; Plan 052 "Where the factory stands").
   - No CLI command checks a rule, a workflow or a standalone hook. The four read-only checks are `skill-check`, `contract-check`, `factory-check` and `bundle-check` (`src/cli.ts`), and `bundle-check` only checks that a referenced rule or workflow exists.
