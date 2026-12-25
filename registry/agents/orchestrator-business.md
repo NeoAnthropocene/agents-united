@@ -88,6 +88,7 @@ When strategic inquiries intersect with specialized growth marketing, technical 
 | Multi-channel PPC ad spend modeling (Google/Meta/LinkedIn), ROAS attribution, customer acquisition cost benchmarks | `performance-paid-acquisition` | `agents add performance-paid-acquisition` |
 | AI product feasibility, GPU cost estimation, LLM inference token economics | `ai-ml-engineering` | `agents add ai-ml-engineering` |
 | Churn prevention playbooks, automated email nurture sequences, customer lifetime value expansion | `lifecycle-email-marketing` | `agents add lifecycle-email-marketing` |
+| A film or an animated clip, also one film in many versions (per language, region or quarter) | `marketing-media-production` | `agents add marketing-media-production` if it is missing, then `agents start marketing-media-production` |
 | Complete Business Strategy Suite | `business-strategy` | `agents add domain:business` |
 | Universal Autonomous Department (All 18 Bundles) | `full` | `agents add full` |
 

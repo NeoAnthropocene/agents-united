@@ -88,6 +88,7 @@ When a user request requires specialized frontend code implementation, visual ma
 | Interactive Next.js / React 19 App Router implementation, Server Components, Web Vitals optimization (LCP/INP), DOM hydration, Tailwind setup | `frontend-engineering` | `agents add frontend-engineering` | `subagent-frontend-architect`, `frontend-component-design`, `performance-optimization` |
 | Visual marketing ad creatives, social media banner campaigns, multi-platform aspect ratio graphics (`1:1`, `4:5`, `9:16`, `16:9`, `1.91:1`), OG share cards | `performance-paid-acquisition` | `agents add performance-paid-acquisition` | `subagent-marketing-creative-designer`, `social-media-campaign`, `ab-test-setup` |
 | In-app onboarding UX, signup friction reduction, activation flows, paywall UX, viral referral loops | `product-led-growth` | `agents add product-led-growth` | `subagent-marketing-growth-strategist`, `subagent-marketing-conversion-specialist`, `signup-flow-cro` |
+| A film or an animated clip, also one film in many versions (per language, region or quarter) | `marketing-media-production` | `agents add marketing-media-production` if it is missing, then `agents start marketing-media-production` | `subagent-motion-designer` |
 | Complete Product Design Suite | `product-design` | `agents add domain:design` | All 8 design subagents, 16 design skills, 21 design workflows |
 
 ### 2. Dynamic Recommendation Workflow

@@ -1,5 +1,6 @@
 {
   "title": "A year in one line",
   "subtitle": "Words and colour come from this file",
-  "accent": "#E8B020"
+  "accent": "#E8B020",
+  "format": "16:9"
 }

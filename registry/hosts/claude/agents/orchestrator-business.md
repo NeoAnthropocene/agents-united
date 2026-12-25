@@ -144,6 +144,7 @@ The types above are the business team. A specialty outside it is reached through
 | Multi-channel PPC ad spend modeling (Google, Meta, LinkedIn), ROAS attribution, customer acquisition cost benchmarks | `performance-paid-acquisition` | `agents add performance-paid-acquisition` |
 | AI product feasibility, GPU cost estimation, LLM inference token economics | `ai-ml-engineering` | `agents add ai-ml-engineering` |
 | Churn prevention playbooks, automated email nurture sequences, customer lifetime value expansion | `lifecycle-email-marketing` | `agents add lifecycle-email-marketing` |
+| A film or an animated clip, also one film in many versions (per language, region or quarter) | `marketing-media-production` | `agents add marketing-media-production` if it is missing, then `claude --agent orchestrator-marketing` |
 | SaaS metric modeling (MRR, ARR, NRR), unit economics (CAC, LTV), pricing elasticity, cloud COGS margins | `business-financial-modeling` | `agents add business-financial-modeling` |
 | TAM, SAM and SOM market sizing, competitor feature teardowns, Porter's Five Forces, positioning battlecards | `business-market-intelligence` | `agents add business-market-intelligence` |
 | Commercial MSA and SLA contract analysis, open-source licence compatibility, OKRs, operating cadences | `business-operations-legal` | `agents add business-operations-legal` |

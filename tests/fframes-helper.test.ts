@@ -99,6 +99,7 @@ describe('plan and setup', () => {
     const project = temp();
     const d = deps({ buildTools: async () => ({ msvc: false, sdk: true }) });
     expect(await helper.main(['plan', '--project', project], d)).toBe(0);
+    expect(d.out.join('\n')).toContain('Not checked: a graphics card with a Vulkan driver');
     expect(fs.readdirSync(project)).toEqual([]);
     expect(d.out.join('\n')).toMatch(/3 GB/);
     expect(d.out.join('\n')).toMatch(/several GB more/);
@@ -362,6 +363,140 @@ describe('new, build and render', () => {
     expect(await helper.main([...run, 'frame', '50%', '--vars', 'de.json'], d)).toBe(0);
     expect(d.calls.at(-1)!.args).toEqual(['frame', '50%', '--vars', path.join(project, 'de.json')]);
     expect(await helper.main([...run, 'frame', '50%', '-o', '../../../out'], d)).toBe(2);
+  });
+});
+
+describe('rows', () => {
+  const command = (project: string, table = 'list.csv', out = 'versions') =>
+    ['rows', '--project', project, '--table', table, '--out', out];
+
+  it('writes one version per row before setup, with BOM, CRLF and quoted text', async () => {
+    const project = temp();
+    const d = deps();
+    fs.writeFileSync(path.join(project, 'list.csv'),
+      '\uFEFFname; title ;caption\r\nş ł ß é;  hello  ;example\r\n' +
+      'second;"  comma, semicolon; and ""quotes""  ";"two\r\nlines"\r\n\r\n');
+    expect(await helper.main(command(project), d)).toBe(0);
+    expect(d.out).toEqual(['2 version files in versions']);
+    expect(d.calls).toEqual([]);
+    expect(fs.readdirSync(project).sort()).toEqual(['list.csv', 'versions']);
+    expect(fs.readdirSync(path.join(project, 'versions')).sort()).toEqual(['second.json', 'ş ł ß é.json']);
+    expect(JSON.parse(read(project, 'versions/ş ł ß é.json'))).toEqual({ title: 'hello', caption: 'example' });
+    expect(JSON.parse(fs.readFileSync(path.join(project, 'versions/second.json'), 'utf8'))).toEqual({
+      title: 'comma, semicolon; and "quotes"', caption: 'two\r\nlines',
+    });
+  });
+
+  it.each([',', '\t'])('reads LF with separator %j and replaces an existing version with --force', async (separator) => {
+    const project = temp();
+    fs.mkdirSync(path.join(project, 'versions'));
+    fs.writeFileSync(path.join(project, 'versions/one.json'), 'old');
+    fs.writeFileSync(path.join(project, 'list.csv'),
+      ['name', '"other,;;;."', '__proto__'].join(separator) + '\n' +
+      ['one', 'value', 'text'].join(separator));
+    expect(await helper.main([...command(project), '--force'], deps())).toBe(0);
+    expect(JSON.parse(read(project, 'versions/one.json'))).toEqual({ 'other,;;;.': 'value', ['__proto__']: 'text' });
+  });
+
+  it.each([
+    ['invalid UTF-8 bytes', Buffer.from([0xc3, 0x28]), /save the table as "CSV UTF-8"/],
+    ['no separator outside quotes', '"name,title"\none\n', /row 1.*separator/i],
+    ['an unclosed quote in the header', 'name,"title\n', /row 1.*quote/i],
+    ['an unclosed quote in a later row', 'name,title\none,ok\ntwo,"open\n', /row 3.*quote/i],
+    ['text after a closing quote', 'name,title\none,ok\ntwo,"text"more\n', /row 3.*closing quote/i],
+    ['a quote in unquoted text', 'name,title\none,ok\ntwo,te"xt\n', /row 3.*quote/i],
+    ['a missing name key', 'id,title\none,ok\n', /row 1.*name/i],
+    ['an empty key', 'name, ,title\none,ok,text\n', /row 1.*column 2.*empty/i],
+    ['a repeated key', 'name,title, title \none,ok,text\n', /row 1.*column 3.*title.*repeat/i],
+    ['a missing cell', 'name,title\none,ok\ntwo\n', /row 3.*column 2.*title/i],
+    ['an extra cell', 'name,title\none,ok\ntwo,text,extra\n', /row 3.*column 3/i],
+    ['an empty cell after a multiline row', 'name,title\none,"first\nsecond"\ntwo,"  "\n', /row 3.*column 2.*title.*empty/i],
+    ['an empty line between rows', 'name,title\none,ok\n\ntwo,text\n', /row 3.*column/i],
+    ['a table without rows', 'name,title\n\n', /no rows/],
+    ['an unsafe name', 'name,title\none,ok\n../two,text\n', /row 3.*column 1.*name/i],
+    ['a device name', 'name,title\none,ok\nLpT9,text\n', /row 3.*column 1.*name/i],
+    ['a name ending in a space', 'name,title\none,ok\ntwo ,text\n', /row 3.*column 1.*name/i],
+    ['a case-insensitive duplicate name', 'name,title\nŞ ł,text\nş Ł,more\n', /row 3.*column 1.*name.*repeat/i],
+    ['a duplicate with a final sigma', 'name,title\nΟΣ,text\nοσ,more\n', /row 3.*column 1.*name.*repeat/i],
+  ])('refuses %s before writing any file', async (_label, csv, message) => {
+    const project = temp();
+    const d = deps();
+    fs.writeFileSync(path.join(project, 'list.csv'), csv);
+    expect(await helper.main(command(project), d)).toBe(2);
+    expect(d.out.join('\n')).toMatch(message);
+    expect(fs.readdirSync(project)).toEqual(['list.csv']);
+  });
+
+  it.each([
+    ['table outside the project', '../list.csv', 'versions', /inside the project/],
+    ['output outside the project', 'list.csv', '../versions', /inside the project/],
+    ['table inside the tool folder', '.agents-united/fframes/list.csv', 'versions', /inside the tool folder/],
+    ['output inside the tool folder', 'list.csv', '.agents-united/fframes/versions', /inside the tool folder/],
+    ['missing table file', 'missing.csv', 'versions', /No table file/],
+    ['a file as output folder', 'list.csv', 'list.csv', /Not an output folder/],
+  ])('refuses %s without writing any file', async (_label, table, out, message) => {
+    const project = temp();
+    const d = deps();
+    fs.writeFileSync(path.join(project, 'list.csv'), 'name,title\none,ok\n');
+    expect(await helper.main(command(project, table, out), d)).toBe(2);
+    expect(d.out.join('\n')).toMatch(message);
+    expect(fs.readdirSync(project)).toEqual(['list.csv']);
+  });
+
+  it.each([
+    ['table', ['--out', 'versions'], /--table <list.csv> is missing/],
+    ['output', ['--table', 'list.csv'], /--out <folder> is missing/],
+  ])('refuses a missing %s option without writing any file', async (_label, options, message) => {
+    const project = temp();
+    const d = deps();
+    fs.writeFileSync(path.join(project, 'list.csv'), 'name,title\none,ok\n');
+    expect(await helper.main(['rows', '--project', project, ...options], d)).toBe(2);
+    expect(d.out.join('\n')).toMatch(message);
+    expect(fs.readdirSync(project)).toEqual(['list.csv']);
+  });
+
+  it('refuses an output junction leading outside the project', async () => {
+    const project = temp();
+    const outside = temp();
+    const d = deps();
+    fs.writeFileSync(path.join(project, 'list.csv'), 'name,title\none,ok\n');
+    fs.symlinkSync(outside, path.join(project, 'versions'), 'junction');
+    expect(await helper.main(command(project), d)).toBe(2);
+    expect(d.out.join('\n')).toMatch(/inside the project/);
+    expect(fs.readdirSync(outside)).toEqual([]);
+    expect(fs.readdirSync(project).sort()).toEqual(['list.csv', 'versions']);
+  });
+
+  it('refuses an existing target without writing earlier versions', async () => {
+    const project = temp();
+    const d = deps();
+    fs.writeFileSync(path.join(project, 'list.csv'), 'name,title\none,ok\ntwo,text\n');
+    fs.mkdirSync(path.join(project, 'versions'));
+    fs.writeFileSync(path.join(project, 'versions/two.json'), 'keep');
+    expect(await helper.main(command(project), d)).toBe(2);
+    expect(d.out.join('\n')).toMatch(/two\.json exists.*--force/);
+    expect(fs.readdirSync(path.join(project, 'versions'))).toEqual(['two.json']);
+    expect(read(project, 'versions/two.json')).toBe('keep');
+  });
+
+  it('refuses a directory at a target even with --force', async () => {
+    const project = temp();
+    const d = deps();
+    fs.writeFileSync(path.join(project, 'list.csv'), 'name,title\none,ok\ntwo,text\n');
+    fs.mkdirSync(path.join(project, 'versions/two.json'), { recursive: true });
+    expect(await helper.main([...command(project), '--force'], d)).toBe(2);
+    expect(d.out.join('\n')).toMatch(/two\.json.*regular file/);
+    expect(fs.readdirSync(path.join(project, 'versions'))).toEqual(['two.json']);
+    expect(fs.readdirSync(path.join(project, 'versions/two.json'))).toEqual([]);
+  });
+
+  it('keeps the Windows platform gate', async () => {
+    const project = temp();
+    const d = deps({ platform: 'linux' });
+    fs.writeFileSync(path.join(project, 'list.csv'), 'name,title\none,ok\n');
+    expect(await helper.main(command(project), d)).toBe(2);
+    expect(d.out.join('\n')).toMatch(/Windows x64/);
+    expect(fs.readdirSync(project)).toEqual(['list.csv']);
   });
 });
 

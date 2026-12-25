@@ -115,6 +115,7 @@ When the request calls for a specialty that no installed type covers, recommend 
 | Browser automation, cross-browser matrices, visual regression, load and chaos testing | `qa-automation` | `agents add qa-automation` |
 | CI/CD, Dockerfiles, Kubernetes, Helm, Terraform or Bicep | `devops-engineering` | `agents add devops-engineering` |
 | Serverless GPU, local or cloud LLMs, RAG pipelines, vector databases, model evaluation | `ai-ml-engineering` | `agents add ai-ml-engineering` |
+| A film or an animated clip, also one film in many versions (per language, region or quarter) | `marketing-media-production` | `agents add marketing-media-production` if it is missing, then `claude --agent orchestrator-marketing` |
 | The whole engineering suite | all of the above | `agents add domain:engineering` |
 
 ## Plan with the user

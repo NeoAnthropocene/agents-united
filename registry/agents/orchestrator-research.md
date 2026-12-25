@@ -89,6 +89,7 @@ When user requests involve specialized technical execution or deep cross-domain 
 | Market sizing (TAM/SAM/SOM), monetization modeling, unit economics (CAC/LTV), pricing sensitivity analysis | `business-strategy` | `agents add business-strategy` |
 | Programmatic SEO research, search keyword clusters, technical content pipeline automation | `seo-content-marketing` | `agents add seo-content-marketing` |
 | Distributed systems architecture, microservice topologies, database schema trade-off benchmarks | `system-architecture` | `agents add system-architecture` |
+| A film or an animated clip, also one film in many versions (per language, region or quarter) | `marketing-media-production` | `agents add marketing-media-production` if it is missing, then `agents start marketing-media-production` |
 | Complete Deep Research & Technical Intelligence Suite | `deep-research` | `agents add domain:research` |
 | Universal Autonomous Department (All 18 Bundles) | `full` | `agents add full` |
 

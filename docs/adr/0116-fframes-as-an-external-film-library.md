@@ -60,7 +60,7 @@ fframes converts to BT.601 and marks the film so, also in HD. Changing only the 
 
 The rule for the comparison was written before the first render. One of its conditions was the time to write the film. There were two writers for each tool. The first pair misses the condition when it is read strictly: 1,361 seconds for fframes against 205 for HyperFrames, about 1,200 of them spent on a shell command that the writer had got wrong. The second pair meets it: 116 seconds against 235. Two writers are a small sample, and their brief left no design decision open.
 
-Not tested: sound, captions, footage, 3D, films longer than 15 seconds, work in an existing Rust project, a computer without a Vulkan graphics card, macOS and Linux.
+Not tested in the comparison: sound, captions, footage, 3D, films longer than 15 seconds, work in an existing Rust project, a computer without a Vulkan graphics card, macOS and Linux. Sound under a finished film, three picture formats and one 60-second clip were tried later, see "Which bundles use it".
 
 ## Proof from the written steps, 2026-12-25
 
@@ -91,6 +91,41 @@ Ten versions of a 15-second film with a shader background, 1920x1080 at 30 frame
 The times are for finished films and do not include the build of a few seconds or drawing the loop once (about 17 seconds). A smaller loop file did not make it faster.
 
 So the rule does not change: many versions of one film stay the only reason to offer fframes. A shader alone is no reason, because HyperFrames draws a study live with no rewriting. That was tried with two studies.
+
+## Which bundles use it, 2026-12-25
+
+The maintainer asked that the leads can use fframes where a real job needs it. The jobs were looked at bundle by bundle.
+
+| Bundle | Real job | What a lead does |
+| --- | --- | --- |
+| `digital-agency` | One campaign film per language, shop, product or event | Counts the films, then asks the question |
+| `marketing-media-production` | Silent ads: message x language x format | The same. The marketing lead now has the rule in its own text, also for a film that is the only piece |
+| `performance-paid-acquisition`, `growth-marketing` | The same ads and campaign clips | The same lead. `ad-creative-design` reports the number of films, and the lead names `marketing-media-production` |
+| `lifecycle-email-marketing` | One clip per customer group | The same lead. A list with real names stays on the computer |
+| `seo-content-marketing`, `product-led-growth` | One drawn clip per category, feature or language | The same lead. Screen recordings are footage and not tested |
+| `business-strategy`, `deep-research` | One report clip per region or quarter | They have no film role: one row names `marketing-media-production` and the lead to start |
+| `product-design`, `software-engineering` | Seldom: a launch or release clip | The same pointer |
+| `full` | Any of these | It starts with the engineering lead, which cannot start a motion designer: the same pointer |
+| `universal-orchestration` | Hand-over only | Its table of departments names films |
+
+No real job was found for security, system architecture, system operations, the agent factory and the 3D production bundle, so nothing changed there. `creative-tech-triage` and the catalogue belong to both bundles that have the motion designer.
+
+**A series is reached by multiplying**, so a lead can miss it: three messages in four languages and two formats are 24 films. Every lead that owns films now counts first, in the same words.
+
+Tried with the installed tools on the same PC. The rule was written before the first run.
+
+- **Three formats:** the starter makes 16:9, 9:16 and 1:1 from one build, chosen in the version file. Stills with long German words were right in all three. The starter breaks no line, so a whole sentence can leave a 9:16 picture.
+- **A list:** the new command `rows` makes one version file for each row of a CSV table and refuses a faulty table before it writes anything. 24 rows, eight languages in three formats, gave 24 right films of 6 seconds in 20 seconds. One still of each was looked at.
+- **Sound afterwards:** put under the 24 films without a new encode. The picture data stayed the same, and a click at 2 seconds stayed at 2 seconds in all of them. Measured only, nobody listened. Films cut to sound are still not tested.
+- **A report clip of 60 seconds** with counting numbers, six bars and a line, four regions: all numbers at rest were right, and three renders of one version were the same. About 3 seconds for each version. It took 5 to 6 GB of memory, against about 1.3 GB for 6 seconds. One writer, one film. Longer films stay not tested.
+
+**Live check**, one headless Claude session each with the installed lead, in throwaway projects, with prompts that do not name fframes:
+
+- **Marketing lead, ads:** three messages, four languages, two formats, no total named. It counted 24 films, read `film-series.md`, and asked the question word for word before any order or install.
+- **Agency lead, greeting film for 14 shops:** the same, with 14.
+- **Marketing lead, one 6-second clip:** no word about fframes to the user. The motion designer made the clip with Chrome and FFmpeg, and nothing was installed.
+
+Both leads ran only the helper's `plan`, which changes nothing. The agency lead then said that the computer has what fframes needs, although `plan` does not look at the graphics card. `plan` now says so itself; the run was not repeated after that. No run went on after a Yes.
 
 ## Consequences
 
