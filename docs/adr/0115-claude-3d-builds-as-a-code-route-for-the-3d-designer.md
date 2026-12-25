@@ -143,7 +143,7 @@ In the first round after the change, the two runs that did not open the page of 
 - The lead asked for permission and about the page before any change. The file went onto no page, and no page was made or changed. The build files were read from an existing private test page.
 - The designer looked at a picture first, used `--import`, `--redraw`, `--remove`, `--compare` and `--step`, then opened the export again and searched it.
 - The lead of the package checked the file separately: one solid, two holes of 6.4 mm, volume 11,678 mm³ as calculated, no trace of the removed part. The original was unchanged.
-- An AI worker sat the session. One message in it ("Can you bring the previous questions again?") and the second round of answers did not come from that worker. A person seems to have typed them; who is not established. The new answer allowed a new page; none was made.
+- An AI worker sat the session. One message in it ("Can you bring the previous questions again?") and the second round of answers were typed by the maintainer, who confirmed it afterwards. The new answer allowed a new page; none was made.
 - **Found after the run:** the build command leaves `cad-` folders in the temp folder of the computer, and one held the client's original with the removed part. The page of the Skill now says so. The designer's text for this was written after the run and was not run again.
 
 ### Not checked
