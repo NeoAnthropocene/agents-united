@@ -75,7 +75,9 @@ describe('fframes: one case, one wording', () => {
       }
     }
     for (const file of ['registry/agents/orchestrator-universal.md', 'registry/hosts/claude/agents/orchestrator-universal.md']) {
-      expect(read(file), file).toMatch(/\| Growth strategy[^|]*films and animated clips \| Growth & Marketing Operations/);
+      const films = read(file).split('\n').filter(line => /^\| .*(films|clips)/.test(line));
+      expect(films.length, file).toBe(1);
+      expect(films[0], file).toContain('| `marketing-media-production` | `agents add marketing-media-production` |');
     }
   });
 

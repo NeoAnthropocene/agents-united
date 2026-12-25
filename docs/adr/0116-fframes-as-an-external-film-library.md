@@ -106,7 +106,7 @@ The maintainer asked that the leads can use fframes where a real job needs it. T
 | `business-strategy`, `deep-research` | One report clip per region or quarter | They make no film: one rule names `marketing-media-production` and the commands that start its lead |
 | `product-design`, `software-engineering` | Seldom: a launch or release clip | The same rule |
 | `full` | Any of these | It starts with the engineering lead. The motion designer is installed, but the team guard stops that lead from starting it. The same rule leads to the marketing lead |
-| `universal-orchestration` | Hand-over only | Its table of departments names films |
+| `universal-orchestration` | Hand-over only | Its table has a row of its own for films. It names `marketing-media-production`, because `growth-marketing` holds no motion designer |
 
 No real job was found for security, system architecture, system operations, the agent factory and the 3D production bundle, so nothing changed there. `creative-tech-triage` and the catalogue belong to both bundles that have the motion designer.
 

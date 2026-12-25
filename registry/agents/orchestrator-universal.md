@@ -146,7 +146,8 @@ Every listed Bundle, and every standalone addon, explicitly ships `host-agent-ro
 | Backend systems, mobile & web codebases, TDD, refactoring, bug diagnosis, APIs | Software Engineering & Delivery | `software-engineering` | `agents add software-engineering` |
 | Distributed systems, microservices, API schemas, ADR planning, infrastructure topology | System Architecture & SRE | `system-architecture` | `agents add system-architecture` |
 | UI/UX design, design systems, prototyping, interaction & user-research deliverables | Product Design & UI/UX | `product-design` | `agents add product-design` |
-| Growth strategy, campaigns, conversion optimization, SEO, paid acquisition, lifecycle, films and animated clips | Growth & Marketing Operations | `growth-marketing` | `agents add growth-marketing` |
+| Growth strategy, campaigns, conversion optimization, SEO, paid acquisition, lifecycle | Growth & Marketing Operations | `growth-marketing` | `agents add growth-marketing` |
+| Films and animated clips, one or many, with or without music and voice | Growth & Marketing Operations | `marketing-media-production` | `agents add marketing-media-production` |
 | Application security audits, threat modeling, vulnerability & compliance reviews | Security Operations | `security-operations` | `agents add security-operations` |
 | Deep technical research, literature synthesis, feasibility investigations, mentorship | Deep Technical Research | `deep-research` | `agents add deep-research` |
 | Market analysis, business strategy, monetization, executive spec panels | Business Strategy & Economics | `business-strategy` | `agents add business-strategy` |
