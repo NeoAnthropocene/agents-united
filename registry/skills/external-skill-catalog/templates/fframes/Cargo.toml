@@ -1,0 +1,37 @@
+# A film for fframes 1.5.0 on Windows x64. Built and rendered through scripts/fframes.mjs.
+# No preview window: see frames with the `frame` and `strip` commands.
+[package]
+name = "film"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+fframes = { version = "=1.5.0", features = ["compile-time-svgtree", "cli"] }
+fframes_skia_renderer = { version = "=1.5.0", features = ["vulkan"] }
+# Already part of the lock file; reads the words and colour of --vars.
+serde_json = "1"
+
+[lib]
+name = "film"
+path = "src/lib.rs"
+doctest = false
+
+# The script looks for this program name.
+[[bin]]
+name = "film"
+path = "src/main.rs"
+
+# Keeps the film out of any Cargo workspace in the folders above.
+[workspace]
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+# Cache scene edits with the usual release optimizations and codegen unit count.
+[profile.release]
+incremental = true
+codegen-units = 16

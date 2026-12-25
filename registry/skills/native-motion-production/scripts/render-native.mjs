@@ -69,7 +69,7 @@ export async function readRenderPreferences(project, timeline) {
   if (!errors.length) errors.push(...validatePreferences(preferences)); // Includes validatePreset.
   if (!errors.length) {
     if (preferences.renderer !== 'native') errors.push({ code: 'preferences.rendererMismatch', path: 'preferences.renderer',
-      message: preferences.renderer === 'hyperframes' ? 'HyperFrames project not checked by the Native helper.'
+      message: ['hyperframes', 'fframes'].includes(preferences.renderer) ? `${preferences.renderer === 'fframes' ? 'fframes' : 'HyperFrames'} project not checked by the Native helper.`
         : 'The project selects Remotion. Confirm and record a native choice before using this renderer.' });
   }
   requireValidContract(errors);

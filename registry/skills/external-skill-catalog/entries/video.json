@@ -481,6 +481,38 @@
       "modality": "video"
     },
     {
+      "id": "fframes/fframes-video",
+      "source": "fframes",
+      "path": "skills/fframes-video",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Many versions of one film (about ten or more) drawn in shapes and words, after the user's yes to the question in creative-tech-triage references/film-series.md. How to write the film in Rust and SVG. Read references/fframes.md first: it has our own set-up and render steps.",
+      "notFor": "Any other film: HyperFrames stays first. Do not follow sections 1 and 2 of the Skill (Install, Create a project): they run a script from a moving branch and install machine-wide. Our starter has no preview window, so skip its `preview` steps.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "needs": [
+        "Windows x64",
+        "a graphics card with Vulkan",
+        "Microsoft C++ build tools",
+        "node",
+        "the files in assets/fframes/downloads.json, through scripts/fframes.mjs"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
       "id": "reelforge/reelforge",
       "source": "reelforge",
       "path": "skills/reelforge",
@@ -1528,7 +1560,7 @@
       "path": "skills/shader-art-coding",
       "visible": true,
       "option": "C",
-      "useWhen": "Video uses: an animated procedural background, title plate, transition or abstract loop written as a GLSL shader, then rendered from its preview page at fixed times and placed in the HyperFrames or Remotion route as frames or a clip. Look for a ready study in the pinned glsl-studies/study-video entry first.",
+      "useWhen": "Video uses: an animated procedural background, title plate, transition or abstract loop written as a GLSL shader, then rendered from its preview page at fixed times and placed in the HyperFrames or Remotion route as frames or a clip. In an fframes series place it as a loop or a picture: none of the 5 bundled example shaders ran there (references/fframes.md). A shader alone is no reason to choose fframes. Look for a ready study in the pinned glsl-studies/study-video entry first.",
       "notFor": "Photographs, logos and text. Anything that must work without WebGL2: the preview and the checker assume a WebGL2 browser. HLSL, Unity ShaderLab, CSS-only graphics and non-graphics compute. The Skill's step 1 sends the reader to the GLSL Studies repository on a moving branch: never follow that link, and use the pinned glsl-studies entry (glsl-studies/study-video) instead. The library-wide check (glsl_tools.py check with no file), the multipass studies page and the showcase builder need the multipass/ and showcases/ folders, which are not fetched.",
       "licenceNote": "Keep the root LICENSE (MIT, as the Skill's frontmatter says). The root CREDITS.md records the technique sources and states that no third-party shader source is copied: cite it when a shader is delivered. The repository's worlds/ folder has its own notices and is never fetched.",
       "bundles": [
@@ -1588,7 +1620,7 @@
       "path": ".",
       "visible": true,
       "option": "C",
-      "useWhen": "Video uses: a ready animated WebGL2 study as a background, plate or loop. Studies animate with uTime. Name the collection, fetch its README.md, choose one study, then fetch only that study file and the notices.",
+      "useWhen": "Video uses: a ready animated WebGL2 study as a background, plate or loop. Studies animate with uTime. Name the collection, fetch its README.md, choose one study, then fetch only that study file and the notices. HyperFrames can draw a study live in a WebGL2 canvas. In an fframes series place it as a loop or a picture: only 2 of 10 studies ran there as a shader (references/fframes.md). A shader alone is no reason to choose fframes.",
       "notFor": "Photographs, logos and text. Anything that must work without WebGL2. The whole repository is about 380 MB, so never fetch it, an archive of it, a collection folder, the showcases/ folder or the previews. The Credits link in a study header and the guide in AGENTS.md point to a moving branch and need a full checkout: do not follow them. Showcase files use a different 16:9 host and are not part of this entry.",
       "licenceNote": "Keep the root LICENSE (MIT) and THIRD_PARTY_NOTICES.md with every study file. The notices cover borrowed helpers under MIT, CC0 and public domain terms, for example the Hoskins hash, and a study header says when one applies. credit.md holds the per-file provenance (about 560 KB) and is skipped.",
       "bundles": [

@@ -1906,6 +1906,100 @@
       "notes": "Community Skills of the HyperFrames maker, fetched on demand through external-skill-catalog after hyperframes/hyperframes."
     },
     {
+      "id": "fframes",
+      "kind": "git-commit",
+      "name": "dmtrKovalenko/fframes",
+      "source": "https://github.com/dmtrKovalenko/fframes",
+      "pin": {
+        "commit": "7182563714adf1390bb7a23a34c714c3c6509b94",
+        "publishedAt": "2026-12-16"
+      },
+      "licence": {
+        "spdx": "MIT"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/sources.json",
+          "match": "7182563714adf1390bb7a23a34c714c3c6509b94"
+        },
+        {
+          "path": "registry/skills/external-skill-catalog/assets/fframes/downloads.json",
+          "match": "7182563714adf1390bb7a23a34c714c3c6509b94"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-25",
+        "by": "Plan 059 Team FFRAMES; reading by workers and the team lead, build and renders by the team lead",
+        "method": "live-smoke-test",
+        "evidence": [
+          "Read 2026-12-24: tag v1.5.0 is this commit, on main; the crates.io packages of fframes 1.5.0 name it and match it; root licence MIT; every build script and macro of the Windows packages searched or read, no network code but the FFmpeg and Skia downloads, which our steps do not use",
+          "Seven files with a pinned SHA-256 in assets/fframes/downloads.json: rustup 1.29.3, Rust 1.100.1 (rustc, cargo, rust-std), FFmpeg n9.0.2-39-g7adfbe40dc (BtbN, GPL shared), Skia 0.153.3 (the maker's build does not check this file), libclang 18.1.1; all seven matched on 2026-12-25",
+          "Advisories (OSV 2026-12-24): our lock file moves serde_json, anyhow, crossbeam-epoch and memmap2 to the fixed versions; paste, pin-utils, rustybuzz and ttf-parser are only no longer maintained",
+          "Built and rendered 2026-12-25 on one Windows PC with an RTX card: first build 44.5 s, ten versions of a silent 15-second film 16.4 s against 149.2 s in HyperFrames 0.10.46"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-25",
+      "status": "current",
+      "notes": "For many versions of one film only (ADR 0116). The maintainer lifted the minimum age for v1.5.0 on 2026-12-24; the words stand in ADR 0116, because policy.ageLifted is for npm and PyPI rows. A move of this pin also moves downloads.json, the project template and its lock file, and needs a new build and render."
+    },
+    {
+      "id": "rust-1-100-1",
+      "kind": "github-release",
+      "name": "rust-lang/rust",
+      "source": "https://github.com/rust-lang/rust",
+      "pin": {
+        "tag": "1.100.1",
+        "commit": "20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+        "publishedAt": "2026-11-27",
+        "assets": [
+          {
+            "file": "rustc-1.100.1-x86_64-pc-windows-msvc.tar.xz",
+            "bytes": 77822808,
+            "sha256": "89d7f3846c892f5c025dfbb8b9a0291895cf51c80441b9e9e4a1139b7218ea6c"
+          },
+          {
+            "file": "cargo-1.100.1-x86_64-pc-windows-msvc.tar.xz",
+            "bytes": 9830032,
+            "sha256": "2b11b1e1838b7a4725d3a1c9a8ada9224725a288a7aefaa2f63a172f2428fc1c"
+          },
+          {
+            "file": "rust-std-1.100.1-x86_64-pc-windows-msvc.tar.xz",
+            "bytes": 23408020,
+            "sha256": "d0c5ef973943cc926f5d57716ffbaec82f94f30557da4607a668ba9b09b922a6"
+          }
+        ]
+      },
+      "licence": {
+        "spdx": "MIT OR Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/external-skill-catalog/assets/fframes/downloads.json",
+          "match": "\"rust\": \"1.100.1\""
+        }
+      ],
+      "checked": {
+        "on": "2026-12-25",
+        "by": "Plan 059 Team FFRAMES",
+        "method": "live-smoke-test",
+        "evidence": [
+          "Tag 1.100.1 points to this commit (git ls-remote, 2026-12-25); rustc reports 1.100.1 (20ddd0171 2026-11-25)",
+          "The three archives come from static.rust-lang.org, folder dist/2026-11-27; their SHA-256 matched on 2026-12-25, and fframes 1.5.0 was built with them on Windows x64"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly",
+        "humanReview": true
+      },
+      "nextReview": "2027-01-25",
+      "status": "current",
+      "notes": "Compiler for the fframes set-up only (ADR 0116), kept in the project's own tool folder. Moves together with the fframes row."
+    },
+    {
       "id": "reelforge",
       "kind": "git-commit",
       "name": "gongnyang/reelforge",

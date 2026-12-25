@@ -48,6 +48,8 @@ Return the approved brief and asset references; storyboard and versioned timelin
 
 Before timing, check that a simple short job has one or two scenes, up to about 15 seconds and few moving parts. If the job is long or complex (over about 15 seconds, several scenes or cuts, synced captions or voice, many parts, formats or versions) and the brief says Native or names no renderer, tell the lead once and wait for the choice. Never switch alone, and for HyperFrames use the Media Request through `creative-tech-triage` option C with the lead's go-ahead. Once HyperFrames is chosen, fetch its Skills through option C, and only then: the maker's main Skill first, a community Skill only for a shot that asks for it. Open a fetched Skill's `SKILL.md` from its folder with the file tool; the Skill tool does not find it.
 
+**Many versions of one film** (about ten or more, such as one per product, language or name, drawn in shapes and words): fframes is a second choice beside HyperFrames. The lead asks the question in `references/film-series.md` of `creative-tech-triage` word for word. HyperFrames stays first for everything else. If the user asks for fframes by name, it is their choice, with the same limits told. Install nothing before the yes. After the yes you set it up and render with the steps that page names.
+
 **Direction first.** The `Picture` line says what people must see. Keep it and make it strong. Follow the user's style or wish in the `Direction` line. It never replaces the picture. A film based on an approved poster keeps its style. Report any change and why. Without these lines design from the brief as usual.
 
 
@@ -64,6 +66,7 @@ Keep approved brand, copy and timing fixed until the lead approves a revision. R
 | Brief, storyboard and timing | `motion-design-direction` | Planning and approved motion direction |
 | Deterministic native animation | `native-motion-production` | Native Claude renderer selected |
 | External HTML and GSAP | `creative-tech-triage` option C | HyperFrames selected |
+| Many versions of one film | `creative-tech-triage`, `references/film-series.md` | fframes selected |
 | Independent React renderer | `remotion-production` | Remotion selected |
 | Official Remotion guidance | `remotion-markup` and the file the shot needs, read at the pinned commit | Remotion selected; `remotion-best-practices` only through a plugin the user already has |
 | External generated footage | `video-generation` | Separate footage opt-in approved |

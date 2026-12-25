@@ -13,7 +13,7 @@ brandRefs (arrays of project-relative references), positive durationSeconds, num
 dependencies (unique IDs), proposedRoute, finite nonnegative costCeilingUsd, nonempty
 acceptance criteria and decision (`pending|include|defer|decline`). A request may have empty
 asset arrays while consultation discovers gaps; that does not imply production readiness.
-proposedRoute has renderer (`native|hyperframes|remotion`, or null for audio-only), audio
+proposedRoute has renderer (`native|hyperframes|remotion|fframes`, or null for audio-only), audio
 (`none|local|api|hybrid`) and an independent generatedFootage boolean. Video requires a
 renderer. Reuse approved assets before proposing generation. Static briefs can decline all
 media; no helper spawns a role, installs dependencies or connects a provider.
@@ -24,7 +24,7 @@ It checks schema and reference syntax; it does not inspect assets or establish a
 
 ## Nonsecret `media/project.json`
 
-Required fields: schemaVersion 1, renderer (`native|hyperframes|remotion`), audioRoute
+Required fields: schemaVersion 1, renderer (`native|hyperframes|remotion|fframes`), audioRoute
 (`local|api|hybrid`), generatedFootage boolean, providers array, output and spend objects.
 `providers` holds at most one selected provider per modality:
 `{provider,model,modality:'audio'|'video',route:'api'|'mcp'}`. Provider IDs are higgsfield,
