@@ -310,7 +310,7 @@ describe('follow-pins compare: two packages read in memory', () => {
 
 describe('follow-pins scripts: limits', () => {
   it('neither installs nor writes package content, and reads no credential', () => {
-    for (const file of ['detect-pins.mjs', 'compare-packages.mjs']) {
+    for (const file of ['detect-pins.mjs', 'compare-packages.mjs', 'take-answer.mjs']) {
       const text = fs.readFileSync(path.join(SCRIPTS, file), 'utf8');
       expect(text).not.toMatch(/npm install|npm i |pip install|\bnpx\b|\buvx\b/);
       expect(text).not.toMatch(/GITHUB_TOKEN|HF_TOKEN|NPM_TOKEN|authorization/i);

@@ -4,7 +4,7 @@ Read this before the `fframes/fframes-video` entry. The rule, the question to th
 
 fframes 1.5.0 (MIT, `dmtrKovalenko/fframes` at commit `7182563714adf1390bb7a23a34c714c3c6509b94`) draws each frame as SVG from Rust code. The decision and the figures are in [ADR 0116](../../../../docs/adr/0116-fframes-as-an-external-film-library.md).
 
-**Not tested by us:** long pieces from data or sound, 3D, footage, captions, an existing Rust project, macOS and Linux.
+**Not tested by us:** films over 60 seconds, films cut to sound, 3D, footage, captions, an existing Rust project, macOS and Linux.
 
 ## Set it up
 
@@ -26,13 +26,36 @@ node "${CLAUDE_SKILL_DIR}/scripts/fframes.mjs" build --project . --film media/ff
 
 ## Write the film
 
-Fetch the maker's Skill for the way to write scenes, text and motion: entry `fframes/fframes-video` in `entries/video.json`, commit in `sources.json`, steps in [fetching.md](fetching.md). For motion values that change with the version import `fframes::AnimateRuntimeInput` and `fframes::animation::AnimationRuntime`; the maker's page does not say where they are. When an API is unclear, read the source under `.agents-united/fframes/cargo/registry/src/`. Do not follow sections 1 and 2 of its `SKILL.md` (Install, Create a project): they run a script from a moving branch and install for the whole computer. Its `preview` command opens a window that our starter leaves out; look at still frames.
+Fetch the maker's Skill for the way to write scenes, text and motion: entry `fframes/fframes-video` in `entries/video.json`, commit in `sources.json`, steps in [fetching.md](fetching.md). For motion values that change with the version, see "Numbers from data". When an API is unclear, read the source under `.agents-united/fframes/cargo/registry/src/`. Do not follow sections 1 and 2 of its `SKILL.md` (Install, Create a project): they run a script from a moving branch and install for the whole computer. Its `preview` command opens a window that our starter leaves out; look at still frames.
 
 - Keep everything that differs between versions (words, numbers, colours, file names) in one JSON file for each version. The code stays the same for all. The starter refuses a file with a missing or unknown key: keep that when you add keys, or a version shows a placeholder.
-- The starter makes long words smaller but never breaks a line. Plan for the longest language.
+- The starter makes long words smaller, down to 24 px, but never breaks a line: a whole sentence can still leave a 9:16 picture. Plan for the longest language.
+- **Picture formats:** the key `format` is `"16:9"` (1920x1080), `"9:16"` (1080x1920) or `"1:1"` (1080x1080), and one build makes all three. Take positions and sizes from `W` and `H`, as the starter does, and look at a still in each format.
 - Take each pose from the frame alone, so that every render is the same.
 - Put every font into `media/` of the film. Use only media the user trusts: FFmpeg reads it while the film is built.
 - Leave `color_matrix: YuvMatrix::Bt709` in `src/main.rs`. Without it the film is converted and marked with the older BT.601, and a player that ignores the mark shows slightly wrong colours. Never change only the mark afterwards.
+
+## The versions from a table
+
+With about ten or more versions, let the user keep one table and make the version files from it:
+
+```sh
+node "${CLAUDE_SKILL_DIR}/scripts/fframes.mjs" rows --project . --table versions/list.csv --out versions/list
+```
+
+The first row holds the keys. The column `name` gives the file name, such as `de-tall`; every other column is a key of the film, as text. From Excel save it as "CSV UTF-8". The helper checks all rows first and names the row and column of an error, so it writes all files or none. `render` then takes them all: `--vars versions/list/*.json` (in PowerShell: `--vars (Get-ChildItem versions/list/*.json).FullName`). Tried with 24 rows, eight languages in three formats.
+
+A list with real names or customer data stays on this computer: keep it and its version files out of the repository, and try the film with made-up names.
+
+## Numbers from data
+
+We tried one report clip of 60 seconds: counting numbers, six bars and a line over twelve months, four regions. All numbers at rest were right.
+
+- `frame.animate_runtime(AnimateRuntimeInput { on_second, from, to, animation_runtime })` with `AnimationRuntime::new(seconds, &Easing::EaseOut)`; import `fframes::AnimateRuntimeInput` and `fframes::animation::AnimationRuntime`. The example in the crate's own comment does not compile.
+- Count in `f64`: an `f32` cannot hold 2047913.55. Give decimals, decimal mark and thousands mark in the version file, never by the language of the computer.
+- Digits have different widths in many fonts, so a counting number trembles. Set it from the right with one width for each digit, and look at a number such as 1 111.
+- Refuse text in place of a number and a wrong number of bars or months.
+- Longer films need more memory: about 1.3 GB of memory for 6 seconds and 5 to 6 GB for 60 seconds at 1920x1080 (20 processor threads).
 
 ## A shader background
 
@@ -67,6 +90,12 @@ node "${CLAUDE_SKILL_DIR}/scripts/fframes.mjs" render --project . --film media/f
 - `render` writes one MP4 for each JSON file and checks size, frame count and colour marks.
 - fframes leaves its parts in the temporary folder. The helper gives each render its own folder inside `.agents-united/fframes/tmp` and removes only that one. Never clean the user's Temp folder with a wildcard.
 - Render the longest and the shortest text first and look at stills of both. Then render the rest, and look at one still of each version: right language, every special letter of the font, nothing cut off.
-- The film is silent. Add sound with the project's usual mix step.
+- The film is silent. Make the sound with the project's usual mix step, as long as the film, and put it under each version without a new encode of the picture. A voice or words in the sound need one file for each language.
+
+```sh
+.agents-united/fframes/ffmpeg/bin/ffmpeg -i media/final/de.mp4 -i media/audio/mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -movflags +faststart media/final/de-sound.mp4
+```
+
+  Checked by measurement on 24 films: the picture stays the same, and a click at 2 seconds stays at 2 seconds.
 
 To remove it all, delete `.agents-united/fframes/`. The film source and the MP4 files stay.

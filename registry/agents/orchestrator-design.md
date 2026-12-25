@@ -90,6 +90,8 @@ When a user request requires specialized frontend code implementation, visual ma
 | In-app onboarding UX, signup friction reduction, activation flows, paywall UX, viral referral loops | `product-led-growth` | `agents add product-led-growth` | `subagent-marketing-growth-strategist`, `subagent-marketing-conversion-specialist`, `signup-flow-cro` |
 | Complete Product Design Suite | `product-design` | `agents add domain:design` | All 8 design subagents, 16 design skills, 21 design workflows |
 
+**A film or an animated clip, one or many,** is made by the team of `orchestrator-marketing` with the bundle `marketing-media-production`. This team makes none and starts no motion designer, also when one is installed, and the short path does not change that. Say so before any plan, recommend these two commands and let the user decide: `agents add marketing-media-production`, then `agents start marketing-media-production`.
+
 ### 2. Dynamic Recommendation Workflow
 1. **Detect**: Analyze the prompt for requirements requiring cross-domain implementation (e.g., building full-stack frontend React components, generating advertising banner sets, or designing viral growth loops).
 2. **Explain**: Inform the user why specialized engineering or marketing addons provide dedicated execution tooling and workflows.

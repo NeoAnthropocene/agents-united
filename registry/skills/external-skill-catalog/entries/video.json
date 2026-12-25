@@ -11,7 +11,8 @@
       "useWhen": "Composed video written as HTML and GSAP and rendered to MP4 by headless Chrome and FFmpeg: title cards, captions, data scenes, product films. HyperFrames is option C beside Remotion; read references/hyperframes.md first.",
       "notFor": "Photoreal or live-action shots (Option A or B). A project that already runs Remotion under its licence review keeps remotion-production.",
       "bundles": [
-        "digital-agency"
+        "digital-agency",
+        "marketing-media-production"
       ],
       "fetch": [
         "SKILL.md",
@@ -54,7 +55,8 @@
       "useWhen": "The HyperFrames command line: create a project, preview, lint and render to MP4. Fetch with hyperframes/hyperframes.",
       "notFor": "Any install that is not the exact CLI version in references/hyperframes.md.",
       "bundles": [
-        "digital-agency"
+        "digital-agency",
+        "marketing-media-production"
       ],
       "fetch": [
         "SKILL.md",
@@ -489,7 +491,8 @@
       "useWhen": "Many versions of one film (about ten or more) drawn in shapes and words, after the user's yes to the question in creative-tech-triage references/film-series.md. How to write the film in Rust and SVG. Read references/fframes.md first: it has our own set-up and render steps.",
       "notFor": "Any other film: HyperFrames stays first. Do not follow sections 1 and 2 of the Skill (Install, Create a project): they run a script from a moving branch and install machine-wide. Our starter has no preview window, so skip its `preview` steps.",
       "bundles": [
-        "digital-agency"
+        "digital-agency",
+        "marketing-media-production"
       ],
       "fetch": [
         "SKILL.md",

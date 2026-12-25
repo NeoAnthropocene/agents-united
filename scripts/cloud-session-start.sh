@@ -22,3 +22,6 @@ fi
 
 npm ci
 npm run build
+
+# Only in an environment whose setup script chose the agent-factory Bundle (docs/agent-factory-in-the-cloud.md).
+node scripts/cloud-factory.mjs session --home "$HOME" --checkout "$PWD"

@@ -20,11 +20,27 @@ const RULE = '**Many versions of one film** (about ten or more, such as one per 
 
 const PLACES = [
   'registry/agents/orchestrator-digital-agency.md',
+  'registry/agents/orchestrator-marketing.md',
+  'registry/hosts/claude/agents/orchestrator-marketing.md',
   'registry/skills/workflow-agency-motion-production/references/lead-production.md',
   'registry/agents/subagent-motion-designer.md',
   'registry/hosts/claude/agents/agency-motion-designer.md',
   SERIES,
 ];
+
+/** How a lead finds out that a job is a series: the number is reached by multiplying. */
+const COUNT = 'Count the films before you plan: messages x languages x formats, because each one is its own file. Real names and customer data stay on this computer; try the film with made-up names first.';
+/** Every place where a lead reads the rule before it plans. */
+const LEAD_PLACES = [
+  'registry/agents/orchestrator-digital-agency.md',
+  'registry/agents/orchestrator-marketing.md',
+  'registry/hosts/claude/agents/orchestrator-marketing.md',
+  'registry/skills/workflow-agency-motion-production/references/lead-production.md',
+  SERIES,
+];
+/** A lead whose team makes no film names the bundle that does. In `full` the designer is installed, but the team guard stops these leads from starting it. */
+const FILM_ELSEWHERE = '**A film or an animated clip, one or many,** is made by the team of `orchestrator-marketing` with the bundle `marketing-media-production`. This team makes none and starts no motion designer, also when one is installed, and the short path does not change that. Say so before any plan, recommend these two commands and let the user decide: `agents add marketing-media-production`, then `agents start marketing-media-production`.';
+const LEADS_WITHOUT_FILM = ['business', 'design', 'engineering', 'research'];
 
 interface PinRow {
   id: string;
@@ -41,6 +57,48 @@ describe('fframes: one case, one wording', () => {
     for (const file of PLACES) expect(read(file).split(RULE).length, file).toBe(2);
   });
 
+  it('makes each lead count the films, in the same words', () => {
+    for (const file of LEAD_PLACES) expect(read(file).split(COUNT).length, file).toBe(2);
+  });
+
+  it('gives the marketing lead on Claude the path of the question, also for a film alone', () => {
+    const text = read('registry/hosts/claude/agents/orchestrator-marketing.md');
+    expect(text).toContain('.claude/skills/creative-tech-triage/references/film-series.md');
+    expect(text).toMatch(/also when a film is the only piece/);
+  });
+
+  it('lets a lead without a film role name the bundle and the lead to start', () => {
+    for (const lead of LEADS_WITHOUT_FILM) {
+      for (const folder of ['registry/agents', 'registry/hosts/claude/agents']) {
+        const file = `${folder}/orchestrator-${lead}.md`;
+        expect(read(file).split(FILM_ELSEWHERE).length, file).toBe(2);
+      }
+    }
+    for (const file of ['registry/agents/orchestrator-universal.md', 'registry/hosts/claude/agents/orchestrator-universal.md']) {
+      const films = read(file).split('\n').filter(line => /^\| .*(films|clips)/.test(line));
+      expect(films.length, file).toBe(1);
+      expect(films[0], file).toContain('| `marketing-media-production` | `agents add marketing-media-production` |');
+    }
+  });
+
+  it('brings the number of films up where a series starts', () => {
+    expect(read('registry/skills/ad-creative-design/SKILL.md')).toContain('messages x languages x formats');
+    expect(read('registry/skills/ad-creative-design/SKILL.md').length).toBeLessThanOrEqual(6000);
+    const crew = read('registry/skills/workflow-creative-production/SKILL.md');
+    expect(crew).toContain('messages x languages x formats');
+    expect(crew).toContain('references/film-series.md');
+  });
+
+  it('is in the catalogue for both bundles that have the motion designer', () => {
+    const { entries } = JSON.parse(read(`${CATALOG}/entries/video.json`)) as { entries: Array<{ id: string; bundles: string[] }> };
+    for (const id of ['hyperframes/hyperframes', 'hyperframes/hyperframes-cli', 'fframes/fframes-video']) {
+      expect(entries.find(entry => entry.id === id)!.bundles, id).toEqual(['digital-agency', 'marketing-media-production']);
+    }
+    const section = read(`${CATALOG}/references/picking.md`).split('## `marketing-media-production`')[1]?.split('\n## ')[0] ?? '';
+    expect(section).toContain('hyperframes/hyperframes');
+    expect(section).toContain('fframes/fframes-video');
+  });
+
   it('is never offered on the A to D card, which appears for every film', () => {
     expect(read('registry/skills/creative-tech-triage/references/stacks/video.json')).not.toMatch(/fframes/i);
     expect(read(`${CATALOG}/references/hyperframes.md`)).toContain('[fframes.md](fframes.md)');
@@ -50,8 +108,14 @@ describe('fframes: one case, one wording', () => {
     for (const file of [PAGE, SERIES]) {
       const text = read(file);
       expect(text, file).toMatch(/not tested|untested/i);
-      for (const word of ['data or sound', 'Rust project', 'captions', 'footage', '3D']) expect(text, `${file}: ${word}`).toContain(word);
+      for (const word of ['over 60 seconds', 'cut to sound', 'Rust project', 'captions', 'footage', '3D']) expect(text, `${file}: ${word}`).toContain(word);
     }
+  });
+
+  it('gives the steps for a list, three formats, sound and a report clip', () => {
+    const page = read(PAGE);
+    for (const part of ['rows --project', 'CSV UTF-8', '"16:9"', '"9:16"', '"1:1"', '-c:v copy', 'AnimateRuntimeInput', 'f64', 'GB of memory']) expect(page, part).toContain(part);
+    expect(read(`${CATALOG}/templates/fframes/vars.json`)).toContain('"format"');
   });
 
   it('says what the shader test supports and no more', () => {

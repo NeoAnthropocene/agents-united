@@ -91,6 +91,8 @@ When strategic inquiries intersect with specialized growth marketing, technical 
 | Complete Business Strategy Suite | `business-strategy` | `agents add domain:business` |
 | Universal Autonomous Department (All 18 Bundles) | `full` | `agents add full` |
 
+**A film or an animated clip, one or many,** is made by the team of `orchestrator-marketing` with the bundle `marketing-media-production`. This team makes none and starts no motion designer, also when one is installed, and the short path does not change that. Say so before any plan, recommend these two commands and let the user decide: `agents add marketing-media-production`, then `agents start marketing-media-production`.
+
 ### 2. Recommendation Execution Workflow
 1. **Detect Need**: Identify when business inquiries require specialized execution subagents (e.g. signup flow CRO runbooks, ad creative testing, infrastructure cost analyzers).
 2. **Explain Advantage**: Clarify how adding the target bundle equips the workspace with specialized domain skills and automated workflows.

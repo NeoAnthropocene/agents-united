@@ -155,7 +155,7 @@ describe('native orchestrator-universal: the bundle facts it relies on', () => {
 describe('native orchestrator-universal: the Domain Atlas', () => {
   it('carries the rows of the canonical routing matrix, in the same order and with the same words', () => {
     const wanted = canonicalMatrix();
-    expect(wanted).toHaveLength(9);
+    expect(wanted).toHaveLength(10);
     const held = nativeMatrix();
     expect(held.map(row => row.slice(0, 3).map(strip))).toEqual(wanted.map(row => row.slice(0, 3).map(strip)));
     expect(held.map(row => strip(row[3]!))).toEqual(wanted.map(row => strip(row[3]!)));
@@ -200,7 +200,7 @@ describe('native orchestrator-universal: the Domain Atlas', () => {
       expect(registryBundles()[bundle].orchestrator, bundle).toBe(`${lead}.md`);
       leads[bundle] = lead;
     }
-    expect(Object.keys(leads)).toHaveLength(8);
+    expect(Object.keys(leads)).toHaveLength(9);
     expect(leads['full']).toBe('orchestrator-engineering');
     expect(leads['software-engineering']).toBe('orchestrator-engineering');
   });
