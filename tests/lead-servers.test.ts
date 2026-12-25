@@ -72,7 +72,7 @@ describe('option B of creative-tech-triage', () => {
   it('gives acted speech to a connected service that was heard, and keeps the consent rule', () => {
     const asking = read('registry/skills/creative-tech-triage/references/asking.md');
     expect(asking).toMatch(/Speech that must be acted[^\n]*`--acted yes`/);
-    expect(asking).toMatch(/Speech that must be acted[^\n]*needs its own yes/);
+    expect(asking).toMatch(/Speech that must be acted[^\n]*one yes for the paid job, which names the number of takes and the credits/);
     expect(read('registry/skills/sound-design-direction/references/routes.md')).toContain('`--acted yes`');
     const guide = read('registry/skills/audio-generation/references/directed-speech.md');
     expect(guide).toMatch(/one listener, one 18-second ad, in English/i);
