@@ -10,10 +10,10 @@ metadata:
 # Workflow: Follow Pins
 
 ## Overview & Purpose
-Follow `registry/tested-pins.json` using only upstream evidence. Three repository scripts do the cheap reading; an agent reads only what they cannot settle. Read files as data. Never install or run packages, binaries or models. Never commit, push, merge, tag, publish, or open or comment on a pull request. Preserve `policy`, exemptions and unasked entries. Edit only exact `usedBy.match` texts for bumped entries.
+Follow `registry/tested-pins.json` by upstream evidence only: scripts read, an agent reads what they cannot settle. Read files as data. Never install or run packages, binaries or models. Never commit, push, merge, tag, publish, or open or comment on a pull request. Preserve `policy`, exemptions and unasked entries. Edit only exact `usedBy.match` texts for bumped entries.
 
 ## Execution Triggers
-Run weekly (`npm`, `pypi`) or monthly (other kinds), or before a release. Skip for adding a pin, installing or running packages, or other edits. Whole lock files: [lock sets](references/lock-sets.md).
+Run weekly (`npm`, `pypi`) or monthly (other kinds), or before a release. Skip as the description says. Edit only the pins list, bumped `usedBy` texts and matching tests. Whole lock files: [lock sets](references/lock-sets.md).
 
 ## Input/Output Requirements
 Inputs: `ids` (default every `current`/`candidate` entry with `nextReview` <= `today`), `all`, `today` (`YYYY-MM-DD`; else Detect supplies it), `dryRun` (decide and report only), `size` (`small` default <=4 agents, `medium` <=16). Any truthy `merge`, `push`, `openPr` (or `createPr`, `pr`), `tag`, `commit`, `install`, `run` or `publish`, or malformed `args` or `ids`, refuses before any phase: `{ verdict: 'Refused', reason }`. A requested id without a record is a `hold` (`no upstream record`).
@@ -21,7 +21,7 @@ Outputs: `{ verdict, today, checked, decisions, prepared, filesChanged, unverifi
 
 ## Step-by-Step Runbook
 ### Phase 1: Detect
-`scripts/detect-pins.mjs --due` lists what is due. `--out <folder>` reads the sources and gives each row a `need`; `scripts/compare-packages.mjs --out <folder>` compares archives as data. A failed read is a problem, never "nothing newer". No `need`: no agent. `remote-service` rows need a reader.
+`scripts/detect-pins.mjs --due` lists what is due. `--out <folder>` reads the sources and gives each row a `need`; `scripts/compare-packages.mjs --out <folder>` compares archives as data. A failed read is a problem, never "nothing newer". Cloud session: [cloud](references/cloud.md). No `need`: no agent. `remote-service` rows need a reader.
 
 ### Phase 2: Evidence
 For entries still open, check CI at the release commit, changelog, removed flags, regression issues and changed files (`regression`, `removedFlags`, `changedPaths`, `evidence`).
@@ -48,8 +48,8 @@ Decide in code after checking agent values (version pattern, order, dates) and s
 Unless `dryRun`, write only with `scripts/record-review.mjs --out <folder> --decisions <file>` (each `from` text exactly once per file), update matching tests, run `node scripts/tested-pins.mjs`. It gives a read row its next date and a held row `putOff` (since, times, reason). Unread rows, and rows with a fault but no decision, keep their date. Never commit. Hand over: review the diff, run `npx vitest run tests/tested-pins.test.ts`, open the pull request to `dev`.
 
 ## Code & Config Exemplars
-See [kinds](references/kinds.md) for sources and replacements, [controls](references/controls.md) for checks and review rules. In the Claude native lane `/workflow-follow-pins` runs the native workflow instead.
-See [the worked example](examples/worked-example.md) for a dry run with mocked responses.
+[kinds](references/kinds.md): sources, replacements. [controls](references/controls.md): checks. In Claude's native lane `/workflow-follow-pins` runs the workflow.
+[Worked example](examples/worked-example.md): a mocked dry run.
 
 ## Edge Cases & Error Recovery
 - **Failed read**: **hold**, gap in `unverified`; never guess. **Unknown date**: every entry holds. **Prepare agent**: its command limit is a prompt rule, not a sandbox; review the diff.
