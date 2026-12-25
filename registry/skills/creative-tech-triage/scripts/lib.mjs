@@ -1256,6 +1256,7 @@ function validateEntryA(entry, runtimes, modality, bad) {
   if (entry.route !== undefined && !isSafeSegment(entry.route)) bad(`entry ${entry.id}: route must be a safe path segment`);
   if (entry.offerAlone !== undefined && (entry.offerAlone !== true || !isText(entry.alternative))) bad(`entry ${entry.id}: offerAlone must be true and needs an alternative label`);
   if (entry.untested !== undefined && entry.untested !== true) bad(`entry ${entry.id}: untested must be true when present`);
+  if (entry.actedNote !== undefined && (!isText(entry.actedNote) || !entry.tasks?.includes('speech'))) bad(`entry ${entry.id}: actedNote must be non-empty text on a speech entry`);
   if (entry.markedWhileUntested !== undefined && entry.markedWhileUntested !== true) bad(`entry ${entry.id}: markedWhileUntested must be true when present`);
   else if (entry.markedWhileUntested === true && (entry.untested !== true || !isText(entry.fitNote))) bad(`entry ${entry.id}: markedWhileUntested requires untested: true and a fitNote`);
   if (entry.cpuPrefer !== undefined && !Object.hasOwn(RANK, entry.cpuPrefer)) bad(`entry ${entry.id}: cpuPrefer must be a known precision`);

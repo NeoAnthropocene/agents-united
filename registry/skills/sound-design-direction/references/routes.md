@@ -13,7 +13,7 @@ Read existing `media/project.json` first. Its `audioRoute` is local, api or hybr
 
 Ask the lead for one concrete decision when blocked: "Can the supplied voice recording be used in paid social for this campaign? Evidence is missing; an owned new recording avoids using that source." the lead consolidates the human question. Do not initiate account connection, install a model, upload a source or substitute a cloud provider while waiting. A failed local route leads to a documented option and explicit route approval, never a hidden fallback.
 
-For a spoken ad, a connected speech service is an equal choice next to a local model: name both, as [the A to D question](../../creative-tech-triage/references/asking.md) says under "The recommended one".
+For speech that must be acted (an ad, a story film, a character), run the triage with `--acted yes`: a connected speech service that a person has heard is then recommended, and the local voice stays a choice ([the rule](../../creative-tech-triage/references/asking.md)).
 
 For optional models, the audio-generation Skill contains a dated source-based preflight. Select a project-scoped environment only after hardware, storage, licence, language and usage review. Installation and successful inference are separate evidence from source research. For API/hybrid, use the installed approved provider setup and its capability card; a Skill title alone does not prove configuration, credentials or account access.
 

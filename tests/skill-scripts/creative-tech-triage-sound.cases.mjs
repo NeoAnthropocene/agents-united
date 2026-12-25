@@ -500,6 +500,49 @@ test('--editable no matches unsaid, takes yes or no, and is for music only', asy
   assert.match(speech.err, /--editable is for music/);
 });
 
+test('speech that must be acted: a connected service that was heard takes the mark, the local voice is one that can be directed', async t => {
+  const letter = r => r.options.find(o => o.recommended).letter;
+  const card = (r, l) => r.options.find(o => o.letter === l);
+  const plain = await run(t, 'nvidia-24', 'speech', ['--language', 'en', '--connected', 'elevenlabs']);
+  assert.equal(letter(plain.result), 'A', 'neutral narration keeps the local mark');
+  const acted = await run(t, 'nvidia-24', 'speech', ['--language', 'en', '--connected', 'elevenlabs', '--acted', 'yes']);
+  assert.equal(letter(acted.result), 'B');
+  assert.equal(card(acted.result, 'A').picks[0].entry, 'sound.a.voxcpm2', 'Kokoro cannot be directed');
+  assert.ok(card(acted.result, 'A').available, 'the local way stays an open choice');
+  assert.match(card(acted.result, 'A').description, /usable for an ad, but less natural/);
+  assert.match(card(acted.result, 'B').description, /One listener .*one 18-second ad in English/);
+});
+
+test('--acted yes: nothing connected keeps the local mark and says what connecting gives; an unheard service gets no mark', async t => {
+  const none = await run(t, 'nvidia-24', 'speech', ['--language', 'en', '--acted', 'yes']);
+  assert.equal(none.result.options.find(o => o.recommended).letter, 'A');
+  assert.match(none.result.options.find(o => o.letter === 'B').description, /first step.*One listener/);
+  const fish = await run(t, 'nvidia-24', 'speech', ['--language', 'en', '--acted', 'yes', '--connected', 'fish-audio']);
+  assert.equal(fish.result.options.find(o => o.recommended).letter, 'A');
+  assert.doesNotMatch(fish.result.options.find(o => o.letter === 'B').description, /One listener/);
+  const both = await run(t, 'nvidia-24', 'speech,transcription', ['--language', 'en', '--acted', 'yes', '--connected', 'elevenlabs']);
+  assert.equal(both.result.options.find(o => o.recommended).letter, 'A', 'the service does not cover the second need');
+});
+
+test('--acted yes: a computer where only Kokoro fits says that this voice cannot be directed', async t => {
+  const { result } = await run(t, 'cpu-only-16', 'speech', ['--language', 'en', '--acted', 'yes']);
+  const a = result.options.find(o => o.letter === 'A');
+  if (a.picks[0]?.entry === 'sound.a.kokoro-82m') assert.match(a.description, /cannot be directed/);
+  else assert.equal(a.picks[0].entry, 'sound.a.voxcpm2');
+});
+
+test('--acted no matches unsaid, takes yes or no, and is for speech only', async t => {
+  const said = await run(t, 'nvidia-8', 'speech', ['--acted', 'no', '--connected', 'elevenlabs']);
+  const unsaid = await run(t, 'nvidia-8', 'speech', ['--connected', 'elevenlabs']);
+  assert.deepEqual(said.result, unsaid.result);
+  const { deps } = makeDeps(useDir(t));
+  const call = (need, value) => triage.runCli(['options', '--sheet', sheetPath('nvidia-8'), '--stack', SOUND, '--need', need, '--acted', value], deps);
+  assert.match((await call('speech', 'maybe')).err, /--acted must be yes or no/);
+  const music = await call('music', 'yes');
+  assert.equal(music.code, 2);
+  assert.match(music.err, /--acted is for speech/);
+});
+
 test('speech: Kokoro keeps its languages, VoxCPM2 speaks German, Turkish and the others that Kokoro lacks', async t => {
   const pick = async (sheet, language) => {
     const { result } = await run(t, sheet, 'speech', language ? ['--language', language] : []);

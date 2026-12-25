@@ -4,7 +4,7 @@
  * `ask-user` request that the lead asks word for word. Read-only except `--out` and `page`. Node 20+, built-ins only.
  *
  *   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--project <dir>] [--language en] [--use personal|company]
- *                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--editable yes|no] [--connected elevenlabs,...] [--catalog <dir>] [--json] [--out <file>]
+ *                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--editable yes|no] [--acted yes|no] [--connected elevenlabs,...] [--catalog <dir>] [--json] [--out <file>]
  *                           [--comfyui-patch <pull request number>[,...]]
  *
  * Option C points at entries of the external-skill-catalog Skill by id; the licence line and the caution are read from
@@ -50,6 +50,8 @@ const QUESTION_NOUN = { image: 'images', '3d': '3D models', video: 'video clips'
 // can do the request (TripoSR for realistic 3D alone), with its fit note shown. Set false to give that fallback mark to D.
 const UNTESTED_A_TAKES_FALLBACK_MARK = true;
 const EDITABLE_NEED_ERROR = '--editable is for music: ask for the music or music-vocals need with it';
+const ACTED_NEED_ERROR = '--acted is for speech: ask for the speech need with it';
+const NOT_DIRECTED = 'This voice reads evenly and cannot be directed';
 const REALISM_3D_ERROR = '--realism is not used for 3D: ask for the 3d-realistic need instead';
 const GOOD_VERDICTS = ['fits', 'fits-offload'];
 /** ADR 0115: said when a gated entry is the only option left, so that its card text still reaches the user. */
@@ -538,7 +540,7 @@ export function resolveComfySameModel({ stack, machine, needs, language = null, 
   };
 }
 
-function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr, regionUs, realism, editable, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches, host, pageTypes }) {
+function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr, regionUs, realism, editable, acted, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches, host, pageTypes }) {
   // ADR 0115: a gated entry is offered only when the caller names its host and the account lists its page type.
   const offered = e => !e.gate || (host === e.gate.host && pageTypes.includes(e.gate.pageType));
   const closed = stack.entries.filter(e => !offered(e) && e.tasks.some(t => needs.includes(t)));
@@ -711,6 +713,16 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
   if (keepsC) notes.push('music that can be changed later was asked, so an external Skill that covers it keeps the recommended mark');
 
   const options = [a.card, b, c?.card, d.card].filter(Boolean);
+  // Speech that must be acted: a connected service that a person heard takes the mark (`actedNote` in the stack).
+  const heardActed = new Set(stack.entries.filter(e => isText(e.actedNote)).map(e => e.id));
+  const actedB = acted === 'yes' && Boolean(b) && needs.every(n => b.services.some(s => s.connected && s.covers.includes(n) && (n !== 'speech' || heardActed.has(s.entry))));
+  if (acted === 'yes') {
+    const say = (card, lines) => { if (lines.length) card.description = `${card.description.replace(/\.$/, '')}. ${unique(lines).join('. ')}.`; };
+    const noteOf = id => stack.entries.find(e => e.id === id)?.actedNote;
+    if (a.card.available) say(a.card, picked.picks.filter(p => p.need === 'speech').map(p => noteOf(p.entry) ?? NOT_DIRECTED));
+    if (b) say(b, b.services.filter(s => s.connected || !b.available).map(s => noteOf(s.entry)).filter(isText));
+  }
+
   const allFits = a.uncovered.length === 0 && picked.picks.length > 0;
   const cpuOnly = machine.machineClass === 'cpu-only';
   // An untested pick needs markedWhileUntested to qualify as a full good fit.
@@ -723,7 +735,8 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
 
   // Full coding coverage leads, then a good local fit, then connected services. Fall back to what covers the remaining needs.
   let recommended;
-  if (cCounts) recommended = 'C';
+  if (actedB) recommended = 'B';
+  else if (cCounts) recommended = 'C';
   else if (dCounts) recommended = 'D';
   else if (aGood) recommended = 'A';
   else if (b && needs.every(n => b.services.some(s => s.connected && s.covers.includes(n)))) recommended = 'B';
@@ -763,14 +776,18 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
 /**
  * Pure builder for the four options A to D and the `ask-user` choice list (and `askRoute` when option A has more than one way).
  */
-export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', realism, editable, connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null, comfyuiPatches = [], host = null, pageTypes = [] }) {
+export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', realism, editable, acted, connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null, comfyuiPatches = [], host = null, pageTypes = [] }) {
   if (![undefined, 'unknown', 'yes', 'no'].includes(regionUs)) throw new Error(`regionUs must be unknown, yes or no, not ${JSON.stringify(regionUs)}`);
   if (![undefined, 'yes', 'no'].includes(regionEuUkKr)) throw new Error(`regionEuUkKr must be yes or no, not ${JSON.stringify(regionEuUkKr)}`);
   if (realism !== undefined && stack.modality === '3d') throw new Error(REALISM_3D_ERROR);
   if (![undefined, 'yes', 'no'].includes(realism)) throw new Error(`realism must be yes or no, not ${JSON.stringify(realism)}`);
   if (![undefined, 'yes', 'no'].includes(editable)) throw new Error(`editable must be yes or no, not ${JSON.stringify(editable)}`);
   if (editable !== undefined && !needs.some(n => MUSIC_NEEDS.includes(n))) throw new Error(EDITABLE_NEED_ERROR);
-  const args = { sheet, needs, language, use, regionEuUkKr, regionUs, realism, editable, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches, host, pageTypes };
+  if (![undefined, 'yes', 'no'].includes(acted)) throw new Error(`acted must be yes or no, not ${JSON.stringify(acted)}`);
+  if (acted !== undefined && !needs.includes('speech')) throw new Error(ACTED_NEED_ERROR);
+  // A voice that can be directed is tried first; one that cannot stays as the fallback where nothing else fits.
+  if (acted === 'yes') stack = { ...stack, entries: [...stack.entries.filter(e => isText(e.actedNote)), ...stack.entries.filter(e => !isText(e.actedNote))] };
+  const args = { sheet, needs, language, use, regionEuUkKr, regionUs, realism, editable, acted, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches, host, pageTypes };
   const rStatic = buildOptionsForStack({ ...args, stack });
   const family = sheet?.os?.family;
   if (!OS_FAMILIES.includes(family)) return rStatic;
@@ -1198,7 +1215,7 @@ async function loadRecordedEncoderBytes(deps, cwd, projectInput, stack) {
 const HELP = `creative-tech-triage: option cards from a system-specs sheet and a stack file.
 
   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
-                          [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--editable yes|no] [--connected elevenlabs,...]
+                          [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--editable yes|no] [--acted yes|no] [--connected elevenlabs,...]
                           [--addendum <file>] [--catalog <dir>] [--project <dir>] [--json] [--out <file>]
                           [--comfyui-patch <pull request number>[,...]] (a ComfyUI development build that includes it)
                           [--host claude --page-types "3D Builds"] (only after the account's type list showed it; default: not available)
@@ -1208,7 +1225,7 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
   node triage.mjs helpers <stack.json> [--sheet <json>] [--allow-comfyui-install] [--project <dir>]
   node triage.mjs help
 
-Needs, per modality: ${Object.entries(NEEDS_BY_MODALITY).map(([m, n]) => `${m}: ${n.join(', ')}`).join('; ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown, --realism no (3D uses the 3d-realistic need), --editable no (music only).
+Needs, per modality: ${Object.entries(NEEDS_BY_MODALITY).map(([m, n]) => `${m}: ${n.join(', ')}`).join('; ')}. Without an answer: --use company, --region-eu-uk-kr yes, --region-us unknown, --realism no (3D uses the 3d-realistic need), --editable no (music only), --acted no (speech only).
 Exit codes: 0 done, 1 an input could not be used or page --check differs, 2 a usage error or a refused --out.
 `;
 
@@ -1247,7 +1264,7 @@ export async function runCli(argv, deps) {
 
   const parsed = parseArgv(rest, {
     sheet: 'value', stack: 'value', need: 'value', language: 'value', use: 'value', 'region-eu-uk-kr': 'value', 'region-us': 'value',
-    realism: 'value', editable: 'value', connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', project: 'value', json: 'bool', out: 'value',
+    realism: 'value', editable: 'value', acted: 'value', connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', project: 'value', json: 'bool', out: 'value',
     'comfyui-patch': 'value', host: 'value', 'page-types': 'value',
   });
   if (parsed.error) return usage(parsed.error);
@@ -1291,6 +1308,9 @@ export async function runCli(argv, deps) {
   const { editable } = opts;
   if (editable !== undefined && !YES_NO.includes(editable)) return usage('--editable must be yes or no');
   if (editable !== undefined && !needs.some(n => MUSIC_NEEDS.includes(n))) return usage(EDITABLE_NEED_ERROR);
+  const { acted } = opts;
+  if (acted !== undefined && !YES_NO.includes(acted)) return usage('--acted must be yes or no');
+  if (acted !== undefined && !needs.includes('speech')) return usage(ACTED_NEED_ERROR);
   const recorded = opts.project === undefined ? { bytes: null }
     : await loadRecordedEncoderBytes(deps, cwd, opts.project, stack.stack);
   if (recorded.error) return refuse(recorded.error);
@@ -1310,7 +1330,7 @@ export async function runCli(argv, deps) {
   if (foreign.length) return usage(`not ${/^[aeiou]/i.test(stack.stack.modality) ? 'an' : 'a'} ${stack.stack.modality} need: ${foreign.map(cleanLabel).join(', ')}; use ${allowed.join(', ')}`);
 
   const result = buildOptions({
-    sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs, realism, editable,
+    sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs, realism, editable, acted,
     connected, balances, today: deps.now?.(), overlaid, recordedEncoderBytes: recorded.bytes, comfyuiPatches: comfyuiPatches.patches,
     host: opts.host ?? null, pageTypes: splitList(opts['page-types']),
     catalog: loadCatalog(deps, opts.catalog !== undefined ? path.resolve(cwd, opts.catalog) : DEFAULT_CATALOG, stack.stack.modality),

@@ -69,10 +69,13 @@ describe('option B of creative-tech-triage', () => {
     expect(asking).toMatch(/no second question/);
   });
 
-  it('names a connected speech service as an equal choice for a spoken ad', () => {
+  it('gives acted speech to a connected service that was heard, and keeps the consent rule', () => {
     const asking = read('registry/skills/creative-tech-triage/references/asking.md');
-    expect(asking).toMatch(/A spoken ad[^\n]*A and B are equal choices/);
-    expect(asking).toMatch(/A spoken ad[^\n]*a paid take needs its own yes/);
-    expect(read('registry/skills/sound-design-direction/references/routes.md')).toContain('a connected speech service is an equal choice next to a local model');
+    expect(asking).toMatch(/Speech that must be acted[^\n]*`--acted yes`/);
+    expect(asking).toMatch(/Speech that must be acted[^\n]*needs its own yes/);
+    expect(read('registry/skills/sound-design-direction/references/routes.md')).toContain('`--acted yes`');
+    const guide = read('registry/skills/audio-generation/references/directed-speech.md');
+    expect(guide).toMatch(/one listener, one 18-second ad, in English/i);
+    expect(guide).toMatch(/never.*(as|for) (the )?reference/i);
   });
 });
