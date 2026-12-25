@@ -13,7 +13,7 @@ const read = (file: string): string => fs.readFileSync(path.resolve(file), 'utf8
 const DESIGNER = 'agency-3d-designer';
 const LEAD = 'orchestrator-digital-agency';
 /** The one wording of what the go-ahead question of this type adds, wherever the rule is restated. */
-const GO_AHEAD = "It is a beta, it counts toward your plan's limits, and the design leaves the project for a private page on your claude.ai account. It makes print and cutting files. The page itself makes no GLB; our converter makes one from the exported object, to show it on a web page or in a film. Strength figures are estimates. Commercial use: yes. No third-party model licence; the terms of your Claude plan apply.";
+const GO_AHEAD = "It is a beta, it counts toward your plan's limits, and the design, with any client file in it, leaves the project for a private page on your claude.ai account. It makes print and cutting files (STL, 3MF, STEP, DXF, SVG). The page itself makes no GLB; our converter makes one from the exported object, to show it on a web page or in a film. Strength figures are estimates. Commercial use: yes. No third-party model licence; the terms of your Claude plan apply.";
 /** What is true about a GLB (the maintainer, 2026-12-24): the page makes none, our converter does, for showing the object only. */
 const GLB_FACT = 'The page itself makes no GLB; our converter makes one from the exported object, to show it on a web page or in a film.';
 const block = (role: string): string => {

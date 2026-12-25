@@ -27,6 +27,20 @@ A dry run of the old workflow on those rows showed four faults:
 8. **The lead of the agent-factory Bundle has the route.** It runs the scripts. It still has no Workflow tool, so the maintainer types `/workflow-follow-pins` for the rows that need a reader.
 9. **Nothing starts by itself.** `detect-pins.mjs --due` prints one line about what is due, and the lead names it at the start of a session in this repository. The line also names every security fix that waits, with the day from which it can be installed. **There is no schedule**: no scheduled task and no CI job. The maintainer decided on 2026-12-25: "The weekly library check: No, I'll start it." What to type is in [CONTRIBUTING.md](../../CONTRIBUTING.md#check-the-library-pins).
 
+## Lock files
+
+Added 2026-12-25.
+
+The pin list follows single pins. The whole locked sets (the npm lock, the Python sets of the 3D converters, the label scripts, the fframes `Cargo.lock`) were not checked, and a reading on 2026-12-25 found known flaws in several of them.
+
+`check-lock-sets.mjs` now asks osv.dev about every package of the sets in `registry/lock-sets.json`. The names of one flaw count once. A dated note says why a flaw does not hit our use; only new and changed flaws are shown. A failed or partial read is a problem, never "clean".
+
+- osv.dev alone missed four flaws in that reading, so the output says that "none known" is not "clean". The project pages are not read for whole sets yet.
+- Development packages of the npm lock are counted and listed in the JSON. They do not change the exit code.
+- The check changes no lock. An update is a separate change with its own review.
+- The Python packages of the ComfyUI packs are not locked and are not checked.
+- Many Pillow findings of the 3D converters come from other picture formats. They can get a note once the runner opens PNG, JPEG and WebP only.
+
 ## Consequences
 
 - Reading 452 rows took 99 seconds and no agent.
@@ -41,3 +55,19 @@ A dry run of the old workflow on those rows showed four faults:
 - **A weekly scheduled task.** It was recommended, and the maintainer decided against it (decision 9). The cost: a session without the factory lead gives no reminder. The tests are the last net; they fail when a row is more than 30 days late.
 - **A CI job that checks the rows.** The tests already fail when a row is more than 30 days late. A job that writes would need rights that this repository does not give.
 - **The Workflow tool for the lead.** The maintainer decided against it, and the installer enforces that.
+
+## Update 2026-12-25: the check in a cloud session
+
+In a Claude Code cloud session the GitHub proxy answers 403 for the API of every project that is not attached to the session, and an own token does not help. Claude can fetch with a connector, but a script cannot call one.
+
+- `detect-pins.mjs` lists the pages that it could not read in `unread-pages.json`, each with the call and the command that fetch it. They are built from a checked repository name, never from an answer.
+- Advisories, releases and the latest release come from the typed GitHub records of the Firecrawl connector. The raw page of the API is not used for them: the connector removes everything from `<` and a letter up to the next `>`, so in Pillow's advisories two lost their names, and a list could lose one and stay valid JSON. Only commits/HEAD is scraped. The file comparison of two commits has no record and stays unread.
+- `take-answer.mjs` accepts one answer for one listed page: repository, shape, count and, for records, the SHA-256 that the workspace printed. It maps the record to the fields of GitHub in one place.
+- `detect-pins.mjs --answers` uses a stored answer only after a direct read failed, and only for 24 hours. The row says where it came from.
+- A refused or missing answer stays "not read". A list is complete only when the record says that nothing follows.
+
+The hash catches a copying mistake between the workspace and the saved file. It does not prove that the record is what GitHub holds, that the command ran unchanged, or anything against whoever writes both file and hash. The row names the route, so the maintainer can weigh it.
+
+The same change closes a fault of the range check: in `0.2.0 <= 0.38.0` the first number was read as "equals", which cleared every later version. Such a range is now "not understood".
+
+The steps are in the Skill's [cloud reference](../../registry/skills/workflow-follow-pins/references/cloud.md). Not yet tried in a cloud session.

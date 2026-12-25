@@ -52,6 +52,8 @@ describe('the lead routes to every Skill of its Bundle', () => {
     const text = section('One rule or workflow draft');
     for (const needle of ['references/branch-drafts.md', '`/author-rule <absolute brief path>`', '`/author-workflow <absolute brief path>`',
       'This main has no Skill tool', 'run `rule-check` or `workflow-check` yourself', 'P5 `rule` or `workflow` review']) expect(text, needle).toContain(needle);
+    // Live 2026-12-25: a short diff did not name the bundle, so the review of a sound rule stayed inconclusive.
+    expect(read(REFERENCE)).toContain('a diff of `registry/bundles.json` that shows the bundle key');
     expect(LEAD.indexOf('## One Bundle proposal')).toBeLessThan(LEAD.indexOf('## One rule or workflow draft'));
     expect(LEAD.indexOf('## One rule or workflow draft')).toBeLessThan(LEAD.indexOf('## Repository health'));
   });

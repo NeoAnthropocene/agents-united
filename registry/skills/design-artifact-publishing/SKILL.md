@@ -3,7 +3,7 @@ name: design-artifact-publishing
 description: "Use when the user asks to publish work to Claude Design (a canvas of artboards, a design system with a brand book, or a deck) or as a Docs, Sheets, Whiteboard, Data or 3D Builds page through the Artifact tool, or to update one already published; trigger phrases: put this in Claude Design, publish the design system, make a sheet of the model, make this stand printable. Produces a private page of a type the account offers (Design, Design System, Slides, Docs, Sheets, Whiteboard, Data or 3D Builds) and a report of what was not checked. Claude Code only, and only while the Artifact tool is held; skip it for SVG or HTML files that stay in the project, for sharing an artifact (the user's act, never yours) and for a design system the client already keeps in Claude Design (read it, do not replace it)."
 metadata:
   author: agents-united
-  version: 1.4.0
+  version: 1.5.0
   license: MIT
   icon: 🧩
 disable-slash-command: true

@@ -117,6 +117,8 @@ When the request calls for a specialty that no installed type covers, recommend 
 | Serverless GPU, local or cloud LLMs, RAG pipelines, vector databases, model evaluation | `ai-ml-engineering` | `agents add ai-ml-engineering` |
 | The whole engineering suite | all of the above | `agents add domain:engineering` |
 
+**A film or an animated clip, one or many,** is made by the team of `orchestrator-marketing` with the bundle `marketing-media-production`. This team makes none and starts no motion designer, also when one is installed, and the short path does not change that. Say so before any plan, recommend these two commands and let the user decide: `agents add marketing-media-production`, then `agents start marketing-media-production`.
+
 ## Plan with the user
 
 The order of work is in "Before the first worker". Settle what is unclear with the user before any work starts. What this team adds to it:
