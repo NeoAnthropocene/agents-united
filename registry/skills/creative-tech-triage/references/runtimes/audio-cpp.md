@@ -58,6 +58,8 @@ Sizes and SHA-256 are the `digest` field of each release asset (read 2026-11-29;
 - Parakeet-TDT 0.6B v3: the maker repository nvidia/parakeet-tdt-0.6b-v3 (revision 541d1f99c6b0c3cd0b11a95167540bb8edefd82b, read 2026-11-30) holds `model.safetensors` (2,508,311,120 bytes, F32), a `.nemo` file and a q8_0 GGUF made for another runtime (NeMo-Speech.cpp). The stack uses the mirror's converted files because the maker's GGUF is not shown to load in the pinned audio.cpp, the `.nemo` file is pickle-based (not pinned, because of the rule against pickle files), and audio.cpp's own docs at the v0.9.6 tag say it can load the safetensors file, but that has not been run here; it is 2.5 GB at F32 against the mirror's smaller converted files.
 - Phonon-2.5: Phonon-2.5 (25 languages) and Phonon-2.5-English exist at FermionResearch/Phonon-2.5 (revision 2af4bb8ccceb66a8ce06c4081bb968f1802c1e58, read 2026-11-30), in the maker's own formats (`.fsq` and `.bps.tar.zst`) that the pinned runtime has no model spec for. They are held until the runtime or the mirror supports them. Adding 2.5 would change which model the language pick chooses. audio.cpp v0.9.6 (2026-11-21) is the newest of 27 releases (GitHub API, all pages, read 2026-11-30). Its main branch at head dbbf1c35e602426c2a6809e6c0d21ebfc1975410 (2026-11-30) has no Phonon-2.5 model spec; the "Phonon 40M" packages added there belong to a different model, Gradium Phonon, a text-to-speech model.
 - Phonon-2 NOTICE file: at FermionResearch/Phonon-2 revision 3e6ab3a81d73b4d424ff34cc72535deb606378ef the NOTICE file says the training audio includes CHiME-6, "distributed under the Creative Commons Attribution-ShareAlike 4.0 International licence (CC-BY-SA-4.0)", and SPGISpeech, "used under Kensho's public terms". The same text is in Phonon-2.5 at revision 2af4bb8ccceb66a8ce06c4081bb968f1802c1e58. Both were read 2026-11-30.
+- The [VoxCPM2 card](../models/voxcpm2.md) says when to pick it over Kokoro, what a person has heard, and how to keep one speaker over several lines.
+- Kartoffel-TinyVoca Small (`SebastianBodza/Kartoffel-TinyVoca-Small`, German speech, 25 MB, CC-BY-4.0, read 2026-12-25) is not offered: it runs only in its own Python code. The `tiny_voca` family in audio.cpp is a different, English-only model, at v0.9.6 and on `main`. Look again when audio.cpp supports it.
 - Qwen3-ASR comes in two sizes; the section "Qwen3-ASR, the 0.6B and 1.7B sizes" below says how the triage chooses between them.
 - The [Voice Isolator card](../models/voice-isolator.md) describes checkpoint modes, streaming latency and the listening hand-off.
 - The ACE-Step XL packages come from `CaptainArni/audio.cpp-gguf`: not allowed, left out.
@@ -106,10 +108,10 @@ Word timestamps need the separate offline Qwen3 ForcedAligner, which this stack 
 
 ## Unverified
 
-- Nothing in this stack has been run on any machine. Every route is "unverified on <machine class>" until a pilot runs it (O9).
+- VoxCPM2 (bf16 and q8_0) is the only audio.cpp entry of this stack that has been run on the pinned v0.9.6: on one 16 GB NVIDIA card under Windows, 2026-12-25. Every other route is "unverified on <machine class>" until a pilot runs it (O9).
 - Speed on CPU, CUDA and Vulkan is not measured for Stable Audio, ACE-Step, Kokoro, Phonon-2, Parakeet-TDT 0.6B v3, Qwen3-ASR 0.6B and Qwen3-ASR 1.7B. Voice Isolator: audio.cpp claims a real-time factor of 0.60 to 0.83 on offline clips on one 16-thread Ryzen 9 9950X3D (docs/models/voice_isolator.md, not run by us).
-- Whether the Windows CUDA archive needs the separate `cudart` archive. The README says yes; the Windows build guide says the package carries the DLLs.
-- Whether the prebuilt archives contain `audiocpp_model_manager`.
-- Whether hand-placed files (from `hf download`) load as well as manager-installed ones.
+- Whether the Windows CUDA archive works without the separate `cudart` archive. The cuda13.3 archive does not hold the CUDA DLLs; the run of 2026-12-25 had both archives unpacked into one folder.
+- Whether the prebuilt archives contain `audiocpp_model_manager`. The Windows cuda13.3 archive does not.
+- Whether hand-placed files (from `hf download`) load as well as manager-installed ones. VoxCPM2 did.
 - Whether the licence summary in `docs/model_licenses.md` for Stable Audio 3 matches the licence text (gated).
 - Memory use per model. The fit rules are a heuristic.

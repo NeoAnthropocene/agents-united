@@ -140,6 +140,18 @@ Evidence: verified-listing. Pilots: none (unverified).
 | kokoro_82m_bf16 | bf16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Kokoro-82M-GGUF/kokoro-82m-bf16.gguf | 211956384 | 0d2c2afac39b0ff0... |
 | kokoro_82m_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf | 189550976 | 9a4ca6176460cdc8... |
 
+### VoxCPM2 (speech) (`sound.a.voxcpm2`)
+
+Tasks: speech. Languages: zh, en, ar, my, da, nl, fi, fr, de, el, he, hi, id, it, ja, km, ko, lo, ms, no, pl, pt, ru, es, sw, sv, tl, th, tr, vi. Maker: openbmb/VoxCPM2.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
+Run on 2026-12-25 with the pinned audio.cpp 0.9.6 on a 16 GB NVIDIA card: about 1 s for a short line and 10 s for a text of about 1 minute. Peak card memory above idle, long text included: 6.7 GiB (bf16) and 4.6 GiB (q8_0). One listener found q8_0 worse than bf16 in German (one man's voice, way B, four lines). For several lines by one speaker, use way B of the [model card](../models/voxcpm2.md).
+Evidence: verified-listing. Pilots: nvidia-16gb.
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| voxcpm2_bf16 | bf16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | VoxCPM2-GGUF/voxcpm2-bf16.gguf | 4772295296 | dc48028ebf08b9fd... |
+| voxcpm2_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | VoxCPM2-GGUF/voxcpm2-q8_0.gguf | 2955007488 | 8df1faf274e1bdee... |
+
 ### Voice Isolator v1 (offline) (`sound.a.voice-isolator`)
 
 Tasks: isolation. Languages: any. Maker: inworld/voice-isolator.
