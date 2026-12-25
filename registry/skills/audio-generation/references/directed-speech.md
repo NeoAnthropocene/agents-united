@@ -33,6 +33,6 @@ A direction can be read as a sound effect: describe the voice ("low, soft voice"
 1. Choose one designed take as the reference voice and use it for every line. Do not send its transcript: with a transcript the voice also copies the mood of the reference.
 2. Write the direction in round brackets before the line: `(sleepy, close to the microphone, slow)No alarm this morning.`
 3. Use `num_inference_steps` 30 and `guidance_scale` 3.0. Make two or three takes per line.
-4. Listen for a noise band above 8 kHz in the vowels.
+4. Listen for noise above 8 kHz in the vowels. The model hears the reference only up to 8 kHz and makes the rest itself, so a clean reference makes the noise weaker but does not remove it (measured on 2026-12-25, no listener). A dynamic cut from about 7.5 kHz that leaves s and sh alone hides it; say so when you use one.
 
 Never use audio from ElevenLabs or another service as the reference for a local model, and never the voice of a real person without their written consent.
