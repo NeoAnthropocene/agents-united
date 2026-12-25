@@ -158,12 +158,15 @@ function validatePin(kind, pin, minAgeDays, check) {
 function validatePutOff({ putOff, nextReview, status }, check) {
   if (!check(isInUse({ status }), 'putOff is only allowed on entries in use')) return;
   if (!check(isObject(putOff), 'putOff must be an object')) return;
-  for (const key of Object.keys(putOff)) check(['since', 'times', 'reason'].includes(key), 'unknown putOff key ' + key);
+  for (const key of Object.keys(putOff)) check(['since', 'times', 'reason', 'securityFix'].includes(key), 'unknown putOff key ' + key);
   if (check(isDate(putOff.since), 'putOff.since must be a valid YYYY-MM-DD date') && isDate(nextReview)) {
     check(putOff.since < nextReview, 'putOff.since must be before nextReview');
   }
   check(isCount(putOff.times) && putOff.times >= 1, 'putOff.times must be an integer of at least 1');
   check(isText(putOff.reason), 'putOff.reason must be a non-empty string');
+  if (putOff.securityFix === undefined) return;
+  const { version, from, ...rest } = isObject(putOff.securityFix) ? putOff.securityFix : {};
+  check(isText(version) && (from === undefined || isDate(from)) && Object.keys(rest).length === 0, 'putOff.securityFix must be { version, from? } with a YYYY-MM-DD date');
 }
 
 /** Advisories that a person judged to be about another package; the review script does not count them. */

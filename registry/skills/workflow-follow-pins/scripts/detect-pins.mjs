@@ -734,11 +734,15 @@ export function summarize(result) {
 
 /** The reminder: what is due by the list alone. The test on the list allows 30 days after the review date. */
 export function dueLine(list, today) {
-  const dates = selectEntries(list, { all: true }).map(entry => entry.nextReview).sort();
+  const entries = selectEntries(list, { all: true });
+  const fixes = entries.filter(entry => entry.putOff?.securityFix).map(({ name, putOff: { securityFix: { version, from } } }) =>
+    `${name} ${version} ${from ? `can be installed ${from > today ? 'from' : 'since'} ${from}` : 'waits for a decision by a person'}`);
+  const waiting = fixes.length > 0 ? ` Security fixes are waiting: ${fixes.join('; ')}.` : '';
+  const dates = entries.map(entry => entry.nextReview).sort();
   const due = dates.filter(date => date <= today);
-  if (due.length === 0) return `No tested pin is due for review.${dates.length > 0 ? ` The next date is ${dates[0]}.` : ''}`;
+  if (due.length === 0) return `No tested pin is due for review.${dates.length > 0 ? ` The next date is ${dates[0]}.` : ''}${waiting}`;
   const red = addDays(due[0], 31);
-  return `${due.length} tested ${due.length === 1 ? 'pin is' : 'pins are'} due for review, the oldest since ${due[0]}. The tests fail ${red > today ? 'from' : 'since'} ${red}.`;
+  return `${due.length} tested ${due.length === 1 ? 'pin is' : 'pins are'} due for review, the oldest since ${due[0]}. The tests fail ${red > today ? 'from' : 'since'} ${red}.${waiting}`;
 }
 
 export function parseArgs(argv) {

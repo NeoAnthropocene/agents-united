@@ -346,6 +346,8 @@ describe('tested pins enforcement', () => {
       ['times', { ...putOff, times: 1.5 }],
       ['reason', { ...putOff, reason: ' ' }],
       ['unknown', { ...putOff, until: '2026-12-29' }],
+      ['securityFix', { ...putOff, securityFix: { version: '' } }],
+      ['securityFix', { ...putOff, securityFix: { version: '1.0.1', from: 'soon' } }],
       ['putOff', 'later'],
       ['putOff', null],
     ])('refuses a wrong %s', (word, value) => {

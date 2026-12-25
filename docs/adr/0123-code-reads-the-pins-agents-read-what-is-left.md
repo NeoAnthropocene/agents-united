@@ -25,7 +25,7 @@ A dry run of the old workflow on those rows showed four faults:
 6. **A put-off update stays visible.** The row records since when, how often and why. The second time, a person decides.
 7. **A changed owner never moves on its own**, and new data flows and risky new default tools count as findings.
 8. **The lead of the agent-factory Bundle has the route.** It runs the scripts. It still has no Workflow tool, so the maintainer types `/workflow-follow-pins` for the rows that need a reader.
-9. **Nothing starts by itself.** `detect-pins.mjs --due` prints one line about what is due, and the lead names it at the start of a session in this repository. A schedule is the maintainer's decision.
+9. **Nothing starts by itself.** `detect-pins.mjs --due` prints one line about what is due, and the lead names it at the start of a session in this repository. The line also names every security fix that waits, with the day from which it can be installed. **There is no schedule**: no scheduled task and no CI job. The maintainer decided on 2026-12-25: "The weekly library check: No, I'll start it." What to type is in [CONTRIBUTING.md](../../CONTRIBUTING.md#check-the-library-pins).
 
 ## Consequences
 
@@ -38,5 +38,6 @@ A dry run of the old workflow on those rows showed four faults:
 
 ## Not chosen
 
+- **A weekly scheduled task.** It was recommended, and the maintainer decided against it (decision 9). The cost: a session without the factory lead gives no reminder. The tests are the last net; they fail when a row is more than 30 days late.
 - **A CI job that checks the rows.** The tests already fail when a row is more than 30 days late. A job that writes would need rights that this repository does not give.
 - **The Workflow tool for the lead.** The maintainer decided against it, and the installer enforces that.

@@ -51,7 +51,10 @@
       "putOff": {
         "since": "2026-12-25",
         "times": 1,
-        "reason": "0.20.1 updates ws and cross-spawn after security advisories, but 0.19.0 and 0.20.0 also change which image models every quality preset calls. A person decides, after one test image with a key; the pages name the old models"
+        "reason": "0.20.1 updates ws and cross-spawn after security advisories, but 0.19.0 and 0.20.0 also change which image models every quality preset calls. A person decides, after one test image with a key; the pages name the old models",
+        "securityFix": {
+          "version": "0.20.1"
+        }
       }
     },
     {
@@ -203,7 +206,10 @@
       "putOff": {
         "since": "2026-12-25",
         "times": 1,
-        "reason": "3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first. The answer matters: 3.43.1 also ends 12 of the 14 known advisories of the axios 1.18.0 that the pin brings"
+        "reason": "3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first. The answer matters: 3.43.1 also ends 12 of the 14 known advisories of the axios 1.18.0 that the pin brings",
+        "securityFix": {
+          "version": "3.43.1"
+        }
       }
     },
     {
@@ -7911,7 +7917,11 @@
       "putOff": {
         "since": "2026-12-25",
         "times": 1,
-        "reason": "6.0.5 fixes CVE-2026-142207 and is 10 days old; it moves after its audit once it is 14 days old"
+        "reason": "6.0.5 fixes CVE-2026-142207 and is 10 days old; it moves after its audit once it is 14 days old",
+        "securityFix": {
+          "version": "6.0.5",
+          "from": "2026-12-29"
+        }
       }
     },
     {
@@ -8175,7 +8185,11 @@
       "putOff": {
         "since": "2026-12-25",
         "times": 1,
-        "reason": "2.8.1 fixes four advisories (three high) and is 10 days old; it moves after its audit once it is 14 days old"
+        "reason": "2.8.1 fixes four advisories (three high) and is 10 days old; it moves after its audit once it is 14 days old",
+        "securityFix": {
+          "version": "2.8.1",
+          "from": "2026-12-29"
+        }
       }
     },
     {
@@ -16809,7 +16823,11 @@
       "putOff": {
         "since": "2026-12-25",
         "times": 1,
-        "reason": "2.8.3 replaces a slow regular expression that a long text can exploit (found by CodeQL, no advisory) and is 11 days old; it moves after its audit once it is 14 days old"
+        "reason": "2.8.3 replaces a slow regular expression that a long text can exploit (found by CodeQL, no advisory) and is 11 days old; it moves after its audit once it is 14 days old",
+        "securityFix": {
+          "version": "2.8.3",
+          "from": "2026-12-28"
+        }
       }
     },
     {

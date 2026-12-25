@@ -3,7 +3,7 @@
  *
  *   node record-review.mjs --out <folder with detect.json> [--decisions <file>] [--root <checkout>] [--dry-run]
  *
- * <file> is the result of workflow-follow-pins, or a list written by a person: { decisions: [{ id, decision, reason, waitUntil? }], prepared?: [...] }.
+ * <file> is the result of workflow-follow-pins, or a list written by a person: { decisions: [{ id, decision, reason, waitUntil?, securityFix? }], prepared?: [...] }.
  * A row that was not read keeps its date. A row whose pinned version has a fault keeps it too, until a decision is given.
  * It edits files in the checkout only; it installs nothing and commits nothing.
  */
@@ -82,6 +82,8 @@ export function applyReview({ list, detected, decisions = {}, files = {} }) {
     if (/^hold/.test(decision?.decision ?? '')) {
       const sameDay = entry.checked.evidence.some(text => text.startsWith(`Review ${today}: `));
       entry.putOff = { since: entry.putOff?.since ?? today, times: Math.max(1, (entry.putOff?.times ?? 0) + (sameDay ? 0 : 1)), reason: clean(decision.reason) };
+      const fix = record.newer && (decision.securityFix ?? (record.securityFix || (record.alerts ?? []).some(text => text.startsWith('security: '))));
+      if (fix) entry.putOff.securityFix = { version: record.latest, ...(decision.waitUntil > today ? { from: decision.waitUntil } : {}) };
       if (entry.putOff.times > 1) report.putOff.push(`${record.id}: held since ${entry.putOff.since}, put off ${entry.putOff.times} times: ${entry.putOff.reason}`);
     } else delete entry.putOff;
     entry.checked.evidence = [...entry.checked.evidence.filter(text => !/^Review \d{4}-\d{2}-\d{2}: /.test(text)), reviewLine(today, record, why)];

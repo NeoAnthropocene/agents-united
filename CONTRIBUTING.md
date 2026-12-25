@@ -122,6 +122,18 @@ The repository health review is the [`repo-doctor` Skill](./registry/skills/repo
 
 `agents doctor` is a different tool: it checks an installed workspace, not this repository.
 
+## Check the library pins
+
+Nothing starts this check by itself. Open a Claude Code session in the folder of this repository and type:
+
+```text
+Check the library pins as CONTRIBUTING.md says.
+```
+
+You get a short report: first the pins that stay on a version with a known advisory and until when, then what moved, what is held and why, and what needs your decision. The moves are prepared on a branch, and nothing is merged.
+
+For the session: work on a new branch from `origin/dev`, follow "Following tested pins" in [the lead of the factory](./registry/hosts/claude/agents/orchestrator-agent-factory.md), and give rows that need a reader to read-only workers when `/workflow-follow-pins` is not installed. To see only what is due, run `node registry/skills/workflow-follow-pins/scripts/detect-pins.mjs --due`.
+
 ## The pull request route
 
 All work lands on `dev` through a reviewed pull request. `main` receives releases only. The full branch and release flow is in [docs/workflow-guide.md](./docs/workflow-guide.md).

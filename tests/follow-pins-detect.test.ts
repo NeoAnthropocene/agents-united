@@ -633,6 +633,31 @@ describe('the reminder', () => {
     Object.assign(list.entries[2], { kind: 'unpinned-exception' });
     expect(dueLine(list, TODAY)).toMatch(/^No tested pin is due/);
   });
+
+  it('names the security fixes that wait, with the day they can be installed, also when nothing is due', () => {
+    const list = rows('2026-12-29', '2026-12-29', '2026-12-30', '2026-12-29');
+    const wait = (index: number, name: string, securityFix?: object) => Object.assign(list.entries[index], { name, putOff: { since: TODAY, times: 1, reason: 'x', ...(securityFix ? { securityFix } : {}) } });
+    wait(0, 'urllib3', { version: '2.8.1', from: '2026-12-29' });
+    wait(1, 'demo-mcp', { version: '3.0.0' });
+    wait(2, 'plain');
+    wait(3, 'gone', { version: '9.0.0', from: '2026-12-29' });
+    Object.assign(list.entries[3], { status: 'retired' });
+    expect(dueLine(list, TODAY)).toBe('No tested pin is due for review. The next date is 2026-12-29. Security fixes are waiting: urllib3 2.8.1 can be installed from 2026-12-29; demo-mcp 3.0.0 waits for a decision by a person.');
+    expect(dueLine(list, '2026-12-29')).toMatch(/^2 tested pins are due.*urllib3 2\.8\.1 can be installed since 2026-12-29;/);
+  });
+
+  it('a held security fix is recorded with its version and day, an ordinary held update without', () => {
+    const review = (record: object, decision: object) => applyReview({
+      list: { entries: [entry({ checked: { on: '2026-12-01', by: 'x', evidence: [] } })] },
+      detected: { today: TODAY, records: [{ id: 'demo', ok: true, newer: true, pinned: '1.0.0', latest: '1.0.1', alerts: [], evidence: [], ...record }] },
+      decisions: { decisions: [{ id: 'demo', decision: 'hold for review', reason: 'too young', ...decision }] },
+    }).list.entries[0].putOff.securityFix;
+    expect(review({ securityFix: true }, { waitUntil: '2026-12-29' })).toEqual({ version: '1.0.1', from: '2026-12-29' });
+    expect(review({ alerts: ['security: 1.0.1 fixes CVE-2026-1'] }, {})).toEqual({ version: '1.0.1' });
+    expect(review({}, { waitUntil: '2026-12-29' })).toBeUndefined();
+    expect(review({ alerts: ['security: a harmless line'] }, { securityFix: false })).toBeUndefined();
+    expect(review({ securityFix: true, newer: false }, {})).toBeUndefined();
+  });
 });
 
 describe('security fixes that only the release notes name (PyYAML 6.0.5, 2026-12-25)', () => {
