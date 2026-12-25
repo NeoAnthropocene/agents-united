@@ -29,7 +29,7 @@ A dry run of the old workflow on those rows showed four faults:
 
 ## Consequences
 
-- Reading 452 rows took 51 seconds and no agent.
+- Reading 452 rows took 99 seconds and no agent.
 - Agents are still costly. The new workflow used three of them for 11 difficult rows: about 6 minutes and 544,000 tokens. More than half of that is what each agent loads before it starts. So give it only the rows that need a reader.
 - For a routine release the scripts look for security fixes only. An ordinary fault in the pinned version can stay unseen until someone reads the notes.
 - The word search also finds harmless lines. In the first run most hits were harmless, and each needed a short look.
