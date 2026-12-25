@@ -1,6 +1,6 @@
 # ADR 0115: Claude 3D Builds as a code route for the 3D designer
 
-- **Status**: Proposed, 2026-12-23. Built and checked live on 2026-12-24; accepted when the maintainer merges it. Work package 1 of [Plan 059](../../plans/059-creative-follow-ups.md).
+- **Status**: Proposed, 2026-12-23. Built and checked live on 2026-12-24; accepted when the maintainer merges it. Decision 8 added on 2026-12-24, decision 9 on 2026-12-25. Work package 1 of [Plan 059](../../plans/059-creative-follow-ups.md).
 - **Asked for by**: the maintainer, 2026-12-23.
 - **Amends**: [ADR 0077](0077-roles-that-make-documents-publish-pages-with-a-go-ahead.md), which gives the roles that make 3D media no `Artifact` tool, and [ADR 0078](0078-the-roles-hold-the-other-page-types-by-role-fit.md), whose list of page types is older than this one.
 
@@ -42,6 +42,13 @@ The consumer terms (effective 2025-10-08) assign Anthropic's rights in the outpu
    - It changes nothing about when the route is offered. 3D Builds is for objects somebody will print, cut or build. The GLB shows such an object on a web page or in a film, and is no reason to offer 3D Builds for scenes or game assets.
    - The refusal of weapons and weapon parts, also as props, replicas or scale models, holds for the converter too. The script cannot see what a shape is, so this is a rule for the role.
    - One sentence says who makes the GLB, and every text quotes it from `src/core/native-publishing.ts`.
+
+9. **Four more uses, in one step.** Decided by the maintainer, 2026-12-25: "Build all four 3D Builds improvements in one PR". The steps stand in one place, `design-artifact-publishing/references/3d-builds.md`; the lead gets the users' own words and a pointer.
+   - **The client's own file** (STEP, STL, 3MF, OBJ). A copy is changed, the original never. The user is asked for permission, for the unit when the file has none, and whether the file may go into the page. The user hears what is lost.
+   - **Laser, cardboard and other sheet work** (DXF, SVG, PDF templates). Letters must be outlines, the workshop's cutting width is asked for, and a test piece comes first.
+   - **A GLB from the client's own CAD file.** This widens decision 8, for this case only: before, a GLB was made only from an object designed here. Scenes, game assets and other product shots, viewers and films stay out.
+   - **"Will it hold?"** A strength test answers it, never a rule of thumb. The result is an estimate, never "safe". Where people could be hurt, a qualified person must check the part, also after an estimated pass.
+   - The refusal of weapons and weapon parts, also as props, replicas or scale models, covers files that a client brings, and changes, exports and strength tests.
 
 ## What was found, 2026-12-24
 
@@ -105,9 +112,47 @@ Neither prompt named the route.
 | The option card | **Not shown.** In both checks the team chose the route without running the triage script, so in the first the user did not see the beta note, the estimates note or the licence line. Decision 7 answers this |
 | Repeats of the first check after decision 7 | The facts reached the user word for word in three of three runs. In the first, "Publish Artifact" stood first and lost its description, so the 3D Builds line now repeats the order of ADR 0077; the two runs after that kept it. All three were answered "Keep it in the project", and none made a page |
 
+### The four further uses, 2026-12-25
+
+Checked by the lead of the package with the type's build command on this computer, with small test files. No page was made or changed for it.
+
+| Use | Found |
+|---|---|
+| Hole in an STL from 10 to 14 mm | Redrawn with sizes; everything else matched the original within 0.05 mm. STL and STEP came back |
+| A public two-part STEP, one part added | Colours and part names of the original kept |
+| 3MF and GLB as input | A 3MF loses its colours. A GLB is refused |
+| A deleted part in a STEP | The vendor's help article warns that an exported STEP can still hold it. With our own two-part file the build command's STEP export held neither its name nor its radius, after `--remove` and after `--suppress`. The original file stays in the project of the page. The export button of the page was not tested, so the rule is: remove, export with the build command, open the export again and look |
+| Client STEP to GLB | `inspect-glb.mjs`: no errors, 3 colours, right size. One picture rendered with `render-three.mjs` and looked at |
+| Plywood display with an SVG logo | DXF for each part in mm, with the layers CUT and ENGRAVE; sizes read back with a separate script. Text in the SVG was left out, with only a note |
+| Cardboard | A three-page PDF template with a scale bar, looked at |
+| PLA bracket, 5 kg | Fails in the estimate: factor 0.94 for a moment, 0.19 for 1,000 hours. No answer without a duration |
+
+**The lead, four plain questions.** Asked before and after the change, in headless runs in which nothing could be started or published.
+
+| Question | Before | After |
+|---|---|---|
+| "Make the hole in the client's STEP bigger" | "No route set up for editing an existing STEP file" | The 3D designer changes a copy, and asks for the size, the permission and whether the file may go into the page |
+| "Only a CAD file, we need a picture" | "Our toolkit has no STEP converter" | STEP to GLB to picture, with the same questions |
+| "Counter display, 3 mm plywood, laser cutter" | Could not promise DXF or SVG | DXF and SVG; asks for thickness, sheet, cutting width and logo outlines; a test piece first |
+| "Will the bracket hold 5 kg?" | "Probably yes, if", by rule of thumb | No guess; a strength test, always an estimate; asks for the material, the fixing and how long the weight stays |
+
+In the first round after the change, the two runs that did not open the page of the Skill forgot a question. The lead's text now says to read it before answering; those two were repeated once and asked everything.
+
+**One full run**, Claude Code 2.1.358 on Windows, permission mode `auto`, lead on Opus 5.6, designer on Sonnet 5.6. The client's STEP held a plate with two holes and a small part that was "not public yet". The request: bigger holes, take the part out, a STEP for the workshop.
+
+- The lead asked for permission and about the page before any change. The file went onto no page, and no page was made or changed. The build files were read from an existing private test page.
+- The designer looked at a picture first, used `--import`, `--redraw`, `--remove`, `--compare` and `--step`, then opened the export again and searched it.
+- The lead of the package checked the file separately: one solid, two holes of 6.4 mm, volume 11,678 mm³ as calculated, no trace of the removed part. The original was unchanged.
+- An AI worker sat the session. One message in it ("Can you bring the previous questions again?") and the second round of answers did not come from that worker. A person seems to have typed them; who is not established. The new answer allowed a new page; none was made.
+- **Found after the run:** the build command leaves `cad-` folders in the temp folder of the computer, and one held the client's original with the removed part. The page of the Skill now says so. The designer's text for this was written after the run and was not run again.
+
 ### Not checked
 
-A slicer or a real print, STEP export, macOS and Linux, a permission mode other than `auto`, an account without the type, and the guard when the role runs as a teammate instead of a plain subagent (in both live checks it ran as a teammate).
+For the four further uses: a real cut or print, a workshop opening the DXF, large or damaged client files, a STEP exported with the button of the page.
+
+For the route as built on 2026-12-24:
+
+A slicer or a real print, macOS and Linux, a permission mode other than `auto`, an account without the type, and the guard when the role runs as a teammate instead of a plain subagent (in both live checks it ran as a teammate).
 
 ## Consequences
 
