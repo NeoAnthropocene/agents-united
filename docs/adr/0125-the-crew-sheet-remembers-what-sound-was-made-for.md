@@ -17,6 +17,17 @@ The study made a 15-second film with a voice and music and changed it to 18 seco
 5. **What the team cannot make is said before production.** An order that is left open needs the user's choice in `told`. The end says "Finished without voice", and a silent film passes only when the user chose it.
 6. **Older sheets still open and pass as before.** New rules bind `crew-sheet/2`; for `crew-sheet/1` one note says what is missing.
 
+## What was tested
+
+2026-12-25, headless Claude Code sessions with the installed Bundles, Sonnet 5.6 leads, one run each.
+
+- **The lamp film again** (`digital-agency`), this time without the request to hear the voice. The lead put "you hear one or two voice takes before the picture is timed" into its plan by itself, and gave two takes to the client before anything was timed. The client accepted one without listening; the sheet and the final check say so.
+- **15 to 18 seconds halfway.** `check` named the voice (the new line), the music (length, screens, cues, strongest screen) and the mix. The three good lines were kept. The finished film is 18.00 seconds long at -16.1 LUFS, and its four lines start less than half a frame from the timeline. With a 15-second mix put in its place, `check --done` refuses it.
+- **An ad with a voice in `growth-marketing`**, which has no sound role. The lead said so before production and offered text only, an own recording or no music, and named the other Bundle. The client's choice stood in `told`. Production was not started.
+- A review that tried to break the sheet found nine faults, among them a crash and picture changes that went unnoticed. Each has a test now. The scripts in the lamp project were replaced by the repaired ones before the voice was handed over.
+
+Not tested: whether the voice says the right words and sounds good (nobody listened), effects in a real film, a talking clip from a video model, other hosts than Claude, and a second run of either job.
+
 ## Consequences
 
 - One more command for each file. In return nobody writes the timeline, the captions or the manifest.
