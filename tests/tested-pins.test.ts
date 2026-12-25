@@ -303,6 +303,29 @@ describe('tested pins enforcement', () => {
     });
   });
 
+  describe('an advisory recorded as a false match', () => {
+    const known = { id: 'GHSA-562r-8445-54r2', on: '2026-12-25', why: 'It is about another package.' };
+    const problems = (falseMatches: unknown) => {
+      let found: string[] = [];
+      withSkill('0.1.0-beta.20', root => {
+        const pins = fixture();
+        Object.assign(pins.entries[0], { falseMatches });
+        found = validateList(pins, { root });
+      });
+      return found;
+    };
+    it('needs the advisory, the day and the reason', () => {
+      expect(problems([known])).toEqual([]);
+      for (const bad of [[], 'x', [null], [{ ...known, id: 'zod' }], [{ ...known, on: 'today' }], [{ ...known, why: ' ' }], [{ ...known, until: 'x' }]]) {
+        expect(problems(bad).join(), JSON.stringify(bad)).toContain('falseMatches');
+      }
+    });
+    it('stands on the real comfy-cli row', () => {
+      const row = JSON.parse(fs.readFileSync(path.resolve('registry/tested-pins.json'), 'utf8')).entries.find((item: any) => item.id === 'comfy-cli');
+      expect(row.falseMatches).toEqual([expect.objectContaining({ id: 'GHSA-562r-8445-54r2', why: expect.stringContaining('ComfyUI-Manager') })]);
+    });
+  });
+
   describe('a put-off update', () => {
     const putOff = { since: '2026-11-22', times: 2, reason: 'The fixed release is 4 days old.' };
 
@@ -323,6 +346,8 @@ describe('tested pins enforcement', () => {
       ['times', { ...putOff, times: 1.5 }],
       ['reason', { ...putOff, reason: ' ' }],
       ['unknown', { ...putOff, until: '2026-12-29' }],
+      ['securityFix', { ...putOff, securityFix: { version: '' } }],
+      ['securityFix', { ...putOff, securityFix: { version: '1.0.1', from: 'soon' } }],
       ['putOff', 'later'],
       ['putOff', null],
     ])('refuses a wrong %s', (word, value) => {

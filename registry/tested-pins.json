@@ -51,7 +51,10 @@
       "putOff": {
         "since": "2026-12-25",
         "times": 1,
-        "reason": "0.20.1 updates ws and cross-spawn after security advisories, but 0.19.0 and 0.20.0 also change which image models every quality preset calls. A person decides, after one test image with a key; the pages name the old models"
+        "reason": "0.20.1 updates ws and cross-spawn after security advisories, but 0.19.0 and 0.20.0 also change which image models every quality preset calls. A person decides, after one test image with a key; the pages name the old models",
+        "securityFix": {
+          "version": "0.20.1"
+        }
       }
     },
     {
@@ -79,7 +82,7 @@
         "evidence": [
           "npm registry read 2026-11-29: 4.1.1 published 2026-09-14T14:52:39.435Z, licence MIT, latest then 4.9.1",
           "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), registry/skills/mcp-setup/references/claude-code.md",
-          "Review 2026-12-25: npm registry read: latest 4.9.19, published 2026-12-22 (https://registry.npmjs.org/@upstash%2Fcontext7-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 4.1.1; https://github.com/upstash/context7/security/advisories lists none; release notes on GitHub searched for security fixes: 33. hold for review: 4.7.1 brings security fixes of its HTTP server parts; our setup talks over stdio and opens no port. 4.9.9 also sends the conversation id of the client to Context7. A person decides on that new data flow.",
+          "Review 2026-12-25: npm registry read: latest 4.9.19, published 2026-12-22 (https://registry.npmjs.org/@upstash%2Fcontext7-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 4.1.1; https://github.com/upstash/context7/security/advisories lists none; release notes on GitHub searched for security fixes: 38 (read again later that day to the date of the pin; the first read stopped after 100 releases). hold for review: 4.7.1 brings security fixes of its HTTP server parts; our setup talks over stdio and opens no port. 4.9.9 also sends the conversation id of the client to Context7. A person decides on that new data flow.",
           "Packages it brings, 2026-12-25 (the registry tree of a fresh install, each package looked up at osv.dev; nothing installed): @modelcontextprotocol/server 2.0.0 and node 2.0.0 (high) and @hono/node-server 1.19.20 (moderate), all in the HTTP server parts and all gone in 4.9.9"
         ]
       },
@@ -190,7 +193,7 @@
         "evidence": [
           "npm registry read 2026-11-29: 3.27.3 published 2026-10-02T18:46:20.082Z, licence MIT, latest then 3.42.0",
           "repo record: pinned 2026-10-06 in registry/skills/mcp-setup/references/claude-code.md; not run (needs the user's key)",
-          "Review 2026-12-25: npm registry read: latest 3.47.0, published 2026-12-22 (https://registry.npmjs.org/firecrawl-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 3.27.3; https://github.com/firecrawl/firecrawl-mcp-server/security/advisories lists none; release notes on GitHub searched for security fixes: 1. hold for review: 3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first.",
+          "Review 2026-12-25: npm registry read: latest 3.47.0, published 2026-12-22 (https://registry.npmjs.org/firecrawl-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 3.27.3; https://github.com/firecrawl/firecrawl-mcp-server/security/advisories lists none; release notes on GitHub searched for security fixes: 1, and there are none for 3.43.1. hold for review: 3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first.",
           "Packages it brings, 2026-12-25 (the registry tree of a fresh install, each package looked up at osv.dev; nothing installed): axios 1.18.0 with 14 advisories (8 high) and zod 3.25.76 with GHSA-mrhx-c7xc-m3w5 (high). In 3.43.1 the zod one and 2 of the axios ones remain"
         ]
       },
@@ -203,7 +206,10 @@
       "putOff": {
         "since": "2026-12-25",
         "times": 1,
-        "reason": "3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first. The answer matters: 3.43.1 also ends 12 of the 14 known advisories of the axios 1.18.0 that the pin brings"
+        "reason": "3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first. The answer matters: 3.43.1 also ends 12 of the 14 known advisories of the axios 1.18.0 that the pin brings",
+        "securityFix": {
+          "version": "3.43.1"
+        }
       }
     },
     {
@@ -253,12 +259,7 @@
       "licence": {
         "spdx": "MIT"
       },
-      "usedBy": [
-        {
-          "path": "registry/skills/mcp-setup/references/claude-code.md",
-          "match": "@executeautomation/playwright-mcp-server@1.0.12"
-        }
-      ],
+      "usedBy": [],
       "checked": {
         "on": "2026-11-29",
         "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
@@ -275,12 +276,8 @@
         "minAgeDays": 14
       },
       "nextReview": "2027-01-01",
-      "status": "current",
-      "putOff": {
-        "since": "2026-12-25",
-        "times": 1,
-        "reason": "There is no newer release than this one of December 2025, and it brings old packages with known high advisories (MCP SDK 1.24.3, undici 5.29.0). The page now warns and prefers the official server. A person decides if this alternative is retired"
-      }
+      "status": "retired",
+      "notes": "Retired for new setups on 2026-12-25 by the orchestrator of the maintenance task: a year without a release, no fix for the known high advisories of the packages it brings, and the official @playwright/mcp does the job. The MCP page keeps one sentence for people who already have it."
     },
     {
       "id": "playwright-1-57",
@@ -294,12 +291,7 @@
       "licence": {
         "spdx": "Apache-2.0"
       },
-      "usedBy": [
-        {
-          "path": "registry/skills/mcp-setup/references/claude-code.md",
-          "match": "playwright@1.57.0"
-        }
-      ],
+      "usedBy": [],
       "checked": {
         "on": "2026-11-29",
         "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
@@ -315,8 +307,8 @@
         "minAgeDays": 14
       },
       "nextReview": "2027-01-01",
-      "status": "current",
-      "notes": "Differs from playwright-1-62 on purpose: it follows the community server's own pin."
+      "status": "retired",
+      "notes": "It followed the pin of the community Playwright MCP server, which was retired on 2026-12-25."
     },
     {
       "id": "markitdown-mcp",
@@ -343,7 +335,7 @@
         "evidence": [
           "PyPI JSON API read 2026-11-29: 0.0.1a7 published 2026-09-14T16:50:59.998219Z, licence MIT, latest then (0.0.1a7)",
           "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), run through uvx",
-          "Review 2026-12-25: PyPI read: latest 0.0.1a9, published 2026-12-03 (https://pypi.org/pypi/markitdown-mcp/json, 2026-12-25T10:07:17Z); osv.dev lists no advisory for 0.0.1a7; https://github.com/microsoft/markitdown/security/advisories lists none; release notes on GitHub searched for security fixes: 21. keep: The hits belong to the package markitdown and to pdfminer.six (GHSA-wf5f-4jwr-ppcp). This server names markitdown by a range, so a fresh uvx run already takes the fixed one."
+          "Review 2026-12-25: PyPI read: latest 0.0.1a9, published 2026-12-03 (https://pypi.org/pypi/markitdown-mcp/json, 2026-12-25T10:07:17Z); osv.dev lists no advisory for 0.0.1a7; https://github.com/microsoft/markitdown/security/advisories lists none; release notes on GitHub searched for security fixes: 21, and there are none for 0.0.1a9. keep: The hits belong to the package markitdown and to pdfminer.six (GHSA-wf5f-4jwr-ppcp). This server names markitdown by a range, so a fresh uvx run already takes the fixed one."
         ]
       },
       "policy": {
@@ -1469,7 +1461,14 @@
       },
       "nextReview": "2026-12-31",
       "status": "current",
-      "notes": "Moved to the newest release on 2026-12-24, when the maintainer lifted the minimum age for it (ADR 0122); the next release waits 14 days again. The uv install form is ours. Comfy's docs use pip."
+      "notes": "Moved to the newest release on 2026-12-24, when the maintainer lifted the minimum age for it (ADR 0122); the next release waits 14 days again. The uv install form is ours. Comfy's docs use pip.",
+      "falseMatches": [
+        {
+          "id": "GHSA-562r-8445-54r2",
+          "on": "2026-12-25",
+          "why": "The advisory is about ComfyUI-Manager. osv.dev lists it under the name comfy-cli with the version numbers of ComfyUI-Manager (fixed in 3.39.2 and 4.0.5), and comfy-cli has no such versions"
+        }
+      ]
     },
     {
       "id": "comfy-mcp",
@@ -3514,6 +3513,86 @@
         "cadence": "monthly"
       },
       "nextReview": "2026-12-29",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-voxcpm2-bf16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/VoxCPM2-GGUF/voxcpm2-bf16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "VoxCPM2-GGUF/voxcpm2-bf16.gguf",
+        "bytes": 4772295296,
+        "sha256": "dc48028ebf08b9fd2456cbf5fa1ab52568d16660e34d0fa418c35e251ca1ecab",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.voxcpm2"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-25",
+        "by": "Team SOUND",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-12-25: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/VoxCPM2-GGUF?recursive=1 -> VoxCPM2-GGUF/voxcpm2-bf16.gguf: 4772295296 bytes, lfs.oid dc48028ebf08b9fd2456cbf5fa1ab52568d16660e34d0fa418c35e251ca1ecab",
+          "local file with the same size and SHA-256, run in audio.cpp 0.9.4 and in the pinned 0.9.6 on 2026-12-25",
+          "package voxcpm2_bf16 of entry sound.a.voxcpm2"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-25",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-voxcpm2-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/VoxCPM2-GGUF/voxcpm2-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "VoxCPM2-GGUF/voxcpm2-q8_0.gguf",
+        "bytes": 2955007488,
+        "sha256": "8df1faf274e1bdeedef1fd9ddd6aba6632536f66f2e080991d2352af35ceef72",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.voxcpm2"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-25",
+        "by": "Team SOUND",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-12-25: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/VoxCPM2-GGUF?recursive=1 -> VoxCPM2-GGUF/voxcpm2-q8_0.gguf: 2955007488 bytes, lfs.oid 8df1faf274e1bdeedef1fd9ddd6aba6632536f66f2e080991d2352af35ceef72",
+          "downloaded at the pinned commit on 2026-12-25, size and SHA-256 equal, run in the pinned audio.cpp 0.9.6",
+          "package voxcpm2_q8_0 of entry sound.a.voxcpm2"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-25",
       "status": "candidate"
     },
     {
@@ -7977,43 +8056,47 @@
       "id": "pypi-3d-convert-pyyaml",
       "kind": "pypi",
       "name": "PyYAML",
-      "source": "https://pypi.org/project/PyYAML/6.0.4/",
+      "source": "https://pypi.org/project/PyYAML/6.0.5/",
       "pin": {
-        "version": "6.0.4",
-        "publishedAt": "2026-11-20"
+        "version": "6.0.5",
+        "publishedAt": "2026-12-15"
       },
       "licence": {
         "spdx": "MIT",
-        "note": "read from the PyPI JSON of 6.0.4: info.license MIT"
+        "note": "read from the PyPI JSON of 6.0.5: info.license MIT; the licence file equals the one of 6.0.4"
       },
       "usedBy": [
         {
           "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
-          "match": "\"version\": \"6.0.4\""
+          "match": "\"version\": \"6.0.5\""
         }
       ],
       "checked": {
-        "on": "2026-11-30",
-        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "on": "2026-12-25",
+        "by": "Team Agents-Factory (security audit)",
         "method": "upstream-evidence",
         "evidence": [
-          "https://pypi.org/pypi/PyYAML/6.0.4/json read 2026-11-30: 75 files, every sha256 copied from urls[].digests into the stack's convert.requirements (75 hashes); requires_python >=3.10",
-          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
-          "not installed, not run: uv was not run on any machine",
-          "Review 2026-12-25: PyPI read: latest 6.0.5, published 2026-12-15 (https://pypi.org/pypi/PyYAML/json, 2026-12-25T10:07:18Z); osv.dev lists no advisory for 6.0.4; https://github.com/yaml/pyyaml/security/advisories lists none; release notes on GitHub searched for security fixes: 1. hold: 6.0.5 fixes CVE-2026-142207 and is 10 days old; it moves after its audit once it is 14 days old."
+          "https://pypi.org/pypi/PyYAML/6.0.5/json read 2026-12-25: 75 files, not yanked, every sha256 copied into convert.requirements and into the 14 locked Python sets of TripoSG and TripoSR; three downloaded files match; requires_python >=3.10; no dependency",
+          "the release notes of 6.0.5 name CVE-2026-142207; the fix (at most 1000 places in a base-60 number) was seen in the code and works in the installed package; osv.dev and the advisory page of the project list nothing for 6.0.5",
+          "publisher: same three owners as 6.0.4; no provenance on PyPI for either version, so nothing proves the source of the compiled files; the compiled Windows file has the same size and imports the same system libraries as in 6.0.4",
+          "every changed line of the source archive read against 6.0.4: merge keys, the base-60 limit, tests; no new network target, process start or install step; the Python files of the Windows wheel equal the source archive",
+          "the 14 locked Python sets: a fitting wheel exists for each, and no package of the sets forbids 6.0.5; none of the sets was installed, and their pilot runs of December 2026 used 6.0.4",
+          "fresh install of the ten pinned packages with --require-hashes and wheels only (uv 0.12.23, Python 3.12, Windows) in a throwaway environment; uv pip check clean",
+          "convert-stack.mjs ran from start to end with the real converter scripts at the pinned commit: 8 files to f16 and q8_0, byte-identical to a run with PyYAML 6.0.4 and urllib3 2.8.0. The inputs were small test files made for this check; no model file of a maker was converted"
         ]
       },
       "policy": {
         "cadence": "weekly",
-        "minAgeDays": 14
+        "minAgeDays": 14,
+        "ageLifted": {
+          "version": "6.0.5",
+          "by": "maintainer",
+          "on": "2026-12-25",
+          "adr": "docs/adr/0122-minimum-age-lifted-for-named-versions.md"
+        }
       },
-      "nextReview": "2026-12-29",
-      "status": "candidate",
-      "putOff": {
-        "since": "2026-12-25",
-        "times": 1,
-        "reason": "6.0.5 fixes CVE-2026-142207 and is 10 days old; it moves after its audit once it is 14 days old"
-      }
+      "nextReview": "2027-01-01",
+      "status": "candidate"
     },
     {
       "id": "pypi-3d-convert-requests",
@@ -8241,43 +8324,46 @@
       "id": "pypi-3d-convert-urllib3",
       "kind": "pypi",
       "name": "urllib3",
-      "source": "https://pypi.org/project/urllib3/2.8.0/",
+      "source": "https://pypi.org/project/urllib3/2.8.1/",
       "pin": {
-        "version": "2.8.0",
-        "publishedAt": "2026-09-15"
+        "version": "2.8.1",
+        "publishedAt": "2026-12-15"
       },
       "licence": {
         "spdx": "MIT",
-        "note": "read from the PyPI JSON of 2.8.0: info.license_expression MIT"
+        "note": "read from the PyPI JSON of 2.8.1: info.license_expression MIT; the licence file equals the one of 2.8.0"
       },
       "usedBy": [
         {
           "path": "registry/skills/creative-tech-triage/references/stacks/3d.json",
-          "match": "\"version\": \"2.8.0\""
+          "match": "\"version\": \"2.8.1\""
         }
       ],
       "checked": {
-        "on": "2026-11-30",
-        "by": "Team GAP (Plan 053 3D-2), Haiku 5.5 lookup worker",
+        "on": "2026-12-25",
+        "by": "Team Agents-Factory (security audit)",
         "method": "upstream-evidence",
         "evidence": [
-          "https://pypi.org/pypi/urllib3/2.8.0/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.10",
-          "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
-          "not installed, not run: uv was not run on any machine",
-          "Review 2026-12-25: PyPI read: latest 2.8.1, published 2026-12-15 (https://pypi.org/pypi/urllib3/json, 2026-12-25T10:07:20Z); osv.dev and the project's page: GHSA-rhw4-jf8v-p749, GHSA-8qhf-47q9-4g2j, GHSA-3964-798m-7ccq, GHSA-c576-wqhc-7pm8 for 2.8.0; 19 published advisories on https://github.com/urllib3/urllib3/security/advisories compared; release notes on GitHub searched for security fixes: 1. hold: 2.8.1 fixes four advisories (three high) and is 10 days old; it moves after its audit once it is 14 days old."
+          "https://pypi.org/pypi/urllib3/2.8.1/json read 2026-12-25: 2 files, not yanked, every sha256 copied into convert.requirements; downloaded bytes match; requires_python >=3.10; no required dependency",
+          "ends the four advisories that https://github.com/urllib3/urllib3/security/advisories lists for 2.8.0: GHSA-rhw4-jf8v-p749, GHSA-8qhf-47q9-4g2j, GHSA-3964-798m-7ccq (high), GHSA-c576-wqhc-7pm8 (medium); that page lists none for 2.8.1",
+          "publisher: same three owners as 2.8.0; PyPI names urllib3/urllib3, workflow publish.yml, as the source of the build for both versions (its statement was read, its signature was not verified)",
+          "every changed line of the wheel read against 2.8.0 (16 files, 230 added, 111 removed): the fixes, stricter header and length parsing; no new network target, process start or install step; the wheel equals the source archive",
+          "fresh install of the ten pinned packages with --require-hashes and wheels only (uv 0.12.23, Python 3.12, Windows) in a throwaway environment; uv pip check clean",
+          "convert-stack.mjs ran from start to end with the real converter scripts at the pinned commit: 8 files to f16 and q8_0, byte-identical to a run with PyYAML 6.0.4 and urllib3 2.8.0. The inputs were small test files made for this check; no model file of a maker was converted"
         ]
       },
       "policy": {
         "cadence": "weekly",
-        "minAgeDays": 14
+        "minAgeDays": 14,
+        "ageLifted": {
+          "version": "2.8.1",
+          "by": "maintainer",
+          "on": "2026-12-25",
+          "adr": "docs/adr/0122-minimum-age-lifted-for-named-versions.md"
+        }
       },
-      "nextReview": "2026-12-29",
-      "status": "candidate",
-      "putOff": {
-        "since": "2026-12-25",
-        "times": 1,
-        "reason": "2.8.1 fixes four advisories (three high) and is 10 days old; it moves after its audit once it is 14 days old"
-      }
+      "nextReview": "2027-01-01",
+      "status": "candidate"
     },
     {
       "id": "mflux-0-24-0",
@@ -16910,7 +16996,11 @@
       "putOff": {
         "since": "2026-12-25",
         "times": 1,
-        "reason": "2.8.3 replaces a slow regular expression that a long text can exploit (found by CodeQL, no advisory) and is 11 days old; it moves after its audit once it is 14 days old"
+        "reason": "2.8.3 replaces a slow regular expression that a long text can exploit (found by CodeQL, no advisory) and is 11 days old; it moves after its audit once it is 14 days old",
+        "securityFix": {
+          "version": "2.8.3",
+          "from": "2026-12-28"
+        }
       }
     },
     {
@@ -16982,7 +17072,7 @@
         "evidence": [
           "npm registry read 2026-12-18: 0.15.38 published 2026-11-22, licence file in the package read, provenance attestation present, repository https://github.com/assistant-ui/assistant-ui",
           "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
-          "Review 2026-12-25: npm registry read: latest 0.16.0, published 2026-12-24 (https://registry.npmjs.org/@assistant-ui%2Freact, 2026-12-25T10:07:15Z); osv.dev lists no advisory for 0.15.38; 4 published advisories on https://github.com/assistant-ui/assistant-ui/security/advisories compared; release notes on GitHub searched for security fixes: 4. 0.15.40 of 2026-12-10 is out; routine, the pin stays."
+          "Review 2026-12-25: npm registry read: latest 0.16.0, published 2026-12-24 (https://registry.npmjs.org/@assistant-ui%2Freact, 2026-12-25T10:07:15Z); osv.dev lists no advisory for 0.15.38; 4 published advisories on https://github.com/assistant-ui/assistant-ui/security/advisories compared; release notes on GitHub searched for security fixes: 9 (read again later that day to the date of the pin; the first read stopped after 100 releases). 0.15.40 of 2026-12-10 is out; routine, the pin stays."
         ]
       },
       "policy": {

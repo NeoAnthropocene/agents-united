@@ -29,7 +29,18 @@ fframes has its own work and its own record.
 
 No other row in use waits for its age alone. The candidate for the Hugging Face client chose 2.4.0 because 2.5.0 was too young then. That is over, but the row waits for a test of its commands, so it stays as it is.
 
+## Result, 2026-12-25
+
+The maintainer lifted the age for two security fixes: "Actually you can make this security fixes right now."
+
+| Library | Pin | Age that day | What the check found |
+| --- | --- | --- | --- |
+| urllib3 | 2.8.1, before 2.8.0 | 10 days | It ends four advisories, three of them high. Every changed line was read; nothing against it. |
+| PyYAML | 6.0.5, before 6.0.4 | 10 days | It fixes CVE-2026-142207. Every changed line was read; nothing against it. As before, PyPI has no provenance for it. |
+
+Both are used by the 3D converter. It gives the same files with the old and the new versions, tested with small files made for the check.
+
 ## Consequences
 
-- A young version can carry a fault that nobody has reported yet. These rows are looked at again on 2026-12-31.
+- A young version can carry a fault that nobody has reported yet. These rows are looked at again on 2026-12-31, the two of 2026-12-25 on 2027-01-01.
 - npm audit and OSV did not know the Conform advisories ten days after they came out. The project's own page must be read as well.

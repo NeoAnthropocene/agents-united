@@ -23,7 +23,7 @@ const PIN_VALUES = {
 const KINDS = Object.keys(PIN_VALUES);
 const STATUSES = ['current', 'candidate', 'held', 'retired'];
 const ENTRY_KEYS = new Set([
-  'id', 'kind', 'name', 'source', 'pin', 'licence', 'usedBy', 'checked', 'policy', 'nextReview', 'status', 'packages', 'notes', 'putOff',
+  'id', 'kind', 'name', 'source', 'pin', 'licence', 'usedBy', 'checked', 'policy', 'nextReview', 'status', 'packages', 'notes', 'putOff', 'falseMatches',
 ]);
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -158,12 +158,27 @@ function validatePin(kind, pin, minAgeDays, check) {
 function validatePutOff({ putOff, nextReview, status }, check) {
   if (!check(isInUse({ status }), 'putOff is only allowed on entries in use')) return;
   if (!check(isObject(putOff), 'putOff must be an object')) return;
-  for (const key of Object.keys(putOff)) check(['since', 'times', 'reason'].includes(key), 'unknown putOff key ' + key);
+  for (const key of Object.keys(putOff)) check(['since', 'times', 'reason', 'securityFix'].includes(key), 'unknown putOff key ' + key);
   if (check(isDate(putOff.since), 'putOff.since must be a valid YYYY-MM-DD date') && isDate(nextReview)) {
     check(putOff.since < nextReview, 'putOff.since must be before nextReview');
   }
   check(isCount(putOff.times) && putOff.times >= 1, 'putOff.times must be an integer of at least 1');
   check(isText(putOff.reason), 'putOff.reason must be a non-empty string');
+  if (putOff.securityFix === undefined) return;
+  const { version, from, ...rest } = isObject(putOff.securityFix) ? putOff.securityFix : {};
+  check(isText(version) && (from === undefined || isDate(from)) && Object.keys(rest).length === 0, 'putOff.securityFix must be { version, from? } with a YYYY-MM-DD date');
+}
+
+/** Advisories that a person judged to be about another package; the review script does not count them. */
+function validateFalseMatches(items, check) {
+  if (!check(Array.isArray(items) && items.length > 0, 'falseMatches must be a non-empty array')) return;
+  for (const item of items) {
+    if (!check(isObject(item), 'falseMatches must contain objects')) continue;
+    for (const key of Object.keys(item)) check(['id', 'on', 'why'].includes(key), 'unknown falseMatches key ' + key);
+    check(/^(?:CVE|GHSA|PYSEC|MAL|SNYK)-[\w-]+$/.test(item.id), 'falseMatches.id must be the id of an advisory');
+    check(isDate(item.on), 'falseMatches.on must be a valid YYYY-MM-DD date');
+    check(isText(item.why), 'falseMatches.why must be a non-empty string');
+  }
 }
 
 /**
@@ -295,6 +310,7 @@ export function validateList(list, { root }) {
       if (policy?.humanReview !== undefined) check(typeof policy.humanReview === 'boolean', 'policy.humanReview must be a boolean');
 
       if (entry.putOff !== undefined) validatePutOff(entry, check);
+      if (entry.falseMatches !== undefined) validateFalseMatches(entry.falseMatches, check);
 
       if (!check(Array.isArray(entry.usedBy), 'usedBy must be an array')) return;
       if (entry.status === 'current') {

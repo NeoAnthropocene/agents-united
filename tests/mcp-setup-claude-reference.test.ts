@@ -66,17 +66,25 @@ describe('mcp-setup: references/claude-code.md', () => {
     expect(text).not.toMatch(/npx -y [^\s`]+@latest/);
   });
 
-  it('says that @playwright/mcp uses the installed Chrome with no browser download, and keeps the community server as an alternative with its facts', () => {
+  it('says that @playwright/mcp uses the installed Chrome with no browser download, and what it needs', () => {
     const text = REF();
     expect(text).toMatch(/uses the installed Chrome/);
     expect(text).toMatch(/no browser download/);
-    expect(text).toContain('@executeautomation/playwright-mcp-server@1.0.12');
-    expect(text).toContain('npx -y playwright@1.57.0 install chromium');
-    expect(text).toMatch(/Chromium build 1200/);
-    expect(text).toContain('PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1');
-    expect(text).toMatch(/178 MB/);
     expect(text).toMatch(/Chrome installed/);
     expect(text).toMatch(/`uv`/);
+  });
+
+  // Retired on 2026-12-25: a year without a release, and it brings packages with known high advisories.
+  it('sets up the official Playwright server everywhere, and names the retired community server only for people who have it', () => {
+    const line = REF().split('\n').filter(text => text.includes('@executeautomation/'));
+    expect(line).toHaveLength(1);
+    expect(line[0]).toMatch(/retired[^\n]*do not set it up[^\n]*known high advisories[^\n]*recommend[^\n]*the user decides/);
+    expect(line[0]).not.toMatch(/npx|1\.0\.12/);
+    for (const file of ['registry/skills/mcp-setup/SKILL.md', 'registry/hosts/antigravity/mcp/servers.json', 'src/core/prerequisites.ts']) {
+      const text = fs.readFileSync(path.resolve(file), 'utf8');
+      expect(text, file).not.toContain('@executeautomation/');
+      expect(text, file).toMatch(/['"]@playwright\/mcp['"]/);
+    }
   });
 
   it('holds the four credentialed servers as commands with placeholders, in a scope that stays out of the shared file', () => {

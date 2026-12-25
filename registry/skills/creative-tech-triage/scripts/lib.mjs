@@ -1276,6 +1276,7 @@ function validateEntryA(entry, runtimes, modality, bad) {
       bad(`entry ${entry.id}: a package needs id, precision and files`);
       continue;
     }
+    if (pkg.heardNote !== undefined && !isText(pkg.heardNote)) bad(`entry ${entry.id}: the heardNote of package ${pkg.id} must be non-empty text`);
     for (const f of pkg.files) {
       if (!isObject(f) || !isText(f.repo) || !isText(f.revision) || !isText(f.path) || !isCount(f.bytes) || !(python && entry.status === 'held' && f.sha256 === undefined || isDigest(f.sha256))) {
         bad(`entry ${entry.id}: a file needs repo, revision, path, bytes and a sha256`);

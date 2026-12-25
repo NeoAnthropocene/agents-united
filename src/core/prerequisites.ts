@@ -460,7 +460,7 @@ export class PrerequisiteChecker {
       case 'playwright':
         return {
           command: 'npx',
-          args: ['-y', '@executeautomation/playwright-mcp-server'],
+          args: ['-y', '@playwright/mcp'],
         };
       case 'markitdown':
         return {
