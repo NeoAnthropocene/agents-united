@@ -75,6 +75,8 @@ describe('author-rule source gates', () => {
     expect(text).toMatch(/Antigravity/);
     expect(text).toMatch(/200 lines|line budget|Claude budget/i);
     expect(text).toMatch(/never pushes|no commit, push/i);
+    // Live 2026-12-25: with upstream intent the fork ran the whole suite for one short draft.
+    expect(text).toContain('Run no test suite, whatever the intent');
   });
 
   it('separates create from repair in the shared entry and the native loader: only create needs a free name and the helper', () => {
