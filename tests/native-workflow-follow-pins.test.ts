@@ -817,7 +817,7 @@ describe('workflow-follow-pins: detect and compare in code', () => {
   });
 
   it('a row whose advisory page was not read is held for a person', async () => {
-    const { result } = await run(dry, answering(allOf([pkg(1, { latest: '0.18.0', newer: false, need: 'advisories unread', alerts: ['advisories: osv.dev lists none, but the page was not read'] })])));
+    const { result } = await run(dry, answering(allOf([pkg(1, { latest: '0.18.0', newer: false, need: 'not fully read', alerts: ['advisories: osv.dev lists none, but the page was not read'] })])));
     expect(byId(result, 'pkg-1')).toMatchObject({ decision: 'hold for review' });
   });
 

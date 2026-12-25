@@ -1367,7 +1367,14 @@
       },
       "nextReview": "2026-12-31",
       "status": "current",
-      "notes": "Moved to the newest release on 2026-12-24, when the maintainer lifted the minimum age for it (ADR 0122); the next release waits 14 days again. The uv install form is ours. Comfy's docs use pip."
+      "notes": "Moved to the newest release on 2026-12-24, when the maintainer lifted the minimum age for it (ADR 0122); the next release waits 14 days again. The uv install form is ours. Comfy's docs use pip.",
+      "falseMatches": [
+        {
+          "id": "GHSA-562r-8445-54r2",
+          "on": "2026-12-25",
+          "why": "The advisory is about ComfyUI-Manager. osv.dev lists it under the name comfy-cli with the version numbers of ComfyUI-Manager (fixed in 3.39.2 and 4.0.5), and comfy-cli has no such versions"
+        }
+      ]
     },
     {
       "id": "comfy-mcp",

@@ -23,7 +23,7 @@ const PIN_VALUES = {
 const KINDS = Object.keys(PIN_VALUES);
 const STATUSES = ['current', 'candidate', 'held', 'retired'];
 const ENTRY_KEYS = new Set([
-  'id', 'kind', 'name', 'source', 'pin', 'licence', 'usedBy', 'checked', 'policy', 'nextReview', 'status', 'packages', 'notes', 'putOff',
+  'id', 'kind', 'name', 'source', 'pin', 'licence', 'usedBy', 'checked', 'policy', 'nextReview', 'status', 'packages', 'notes', 'putOff', 'falseMatches',
 ]);
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -166,6 +166,18 @@ function validatePutOff({ putOff, nextReview, status }, check) {
   check(isText(putOff.reason), 'putOff.reason must be a non-empty string');
 }
 
+/** Advisories that a person judged to be about another package; the review script does not count them. */
+function validateFalseMatches(items, check) {
+  if (!check(Array.isArray(items) && items.length > 0, 'falseMatches must be a non-empty array')) return;
+  for (const item of items) {
+    if (!check(isObject(item), 'falseMatches must contain objects')) continue;
+    for (const key of Object.keys(item)) check(['id', 'on', 'why'].includes(key), 'unknown falseMatches key ' + key);
+    check(/^(?:CVE|GHSA|PYSEC|MAL|SNYK)-[\w-]+$/.test(item.id), 'falseMatches.id must be the id of an advisory');
+    check(isDate(item.on), 'falseMatches.on must be a valid YYYY-MM-DD date');
+    check(isText(item.why), 'falseMatches.why must be a non-empty string');
+  }
+}
+
 /**
  * Validate the list and its Skill references. Review staleness is checked separately.
  * @param {unknown} list
@@ -295,6 +307,7 @@ export function validateList(list, { root }) {
       if (policy?.humanReview !== undefined) check(typeof policy.humanReview === 'boolean', 'policy.humanReview must be a boolean');
 
       if (entry.putOff !== undefined) validatePutOff(entry, check);
+      if (entry.falseMatches !== undefined) validateFalseMatches(entry.falseMatches, check);
 
       if (!check(Array.isArray(entry.usedBy), 'usedBy must be an array')) return;
       if (entry.status === 'current') {

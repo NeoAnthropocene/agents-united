@@ -189,13 +189,14 @@ function repositoryOf(text) {
 export function createReader({ fetchImpl = fetch, timeoutMs = 30_000, gh = false } = {}) {
   const cache = new Map();
   async function read(url, { body, as }) {
+    if (gh && as === 'page' && url.startsWith('https://api.github.com/')) return ghPage(url.slice('https://api.github.com/'.length));
     if (gh && as === 'json' && !body && url.startsWith('https://api.github.com/')) return ghRead(url.slice('https://api.github.com/'.length));
     let last;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
         const response = await fetchImpl(url, {
           method: body ? 'POST' : 'GET',
-          headers: { accept: as === 'manifest' ? 'application/vnd.npm.install-v1+json' : as === 'json' ? 'application/json' : '*/*', 'user-agent': 'tested-pins-detect', ...(body ? { 'content-type': 'application/json' } : {}) },
+          headers: { accept: as === 'manifest' ? 'application/vnd.npm.install-v1+json' : as === 'json' || as === 'page' ? 'application/json' : '*/*', 'user-agent': 'tested-pins-detect', ...(body ? { 'content-type': 'application/json' } : {}) },
           ...(body ? { body: JSON.stringify(body) } : {}),
           signal: AbortSignal.timeout(timeoutMs),
         });
@@ -204,6 +205,7 @@ export function createReader({ fetchImpl = fetch, timeoutMs = 30_000, gh = false
           if (response.status < 500) break;
           continue;
         }
+        if (as === 'page') return { list: await response.json(), next: nextPage(response.headers.get('link')) };
         if (as === 'address') return response.url;
         if (as === 'sha256') return createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex');
         return as === 'json' || as === 'manifest' ? await response.json() : await response.text();
@@ -218,16 +220,51 @@ export function createReader({ fetchImpl = fetch, timeoutMs = 30_000, gh = false
     if (!cache.has(key)) cache.set(key, read(url, { body, as }));
     return cache.get(key);
   };
-  return { json: cached('json'), manifest: cached('manifest'), text: cached('text'), sha256: cached('sha256'), address: cached('address') };
+  return { json: cached('json'), manifest: cached('manifest'), text: cached('text'), sha256: cached('sha256'), address: cached('address'), page: cached('page') };
+}
+
+/** The next page that GitHub names in its answer, or null at the end. */
+function nextPage(link) {
+  const next = /<([^>]+)>;\s*rel="next"/.exec(link ?? '')?.[1];
+  if (next && !next.startsWith('https://api.github.com/')) throw new Error('the next page is at another address');
+  return next ?? null;
+}
+
+const PAGE_LIMIT = 20;
+
+/** Reads a GitHub list page by page until it ends or `enough` says so. `complete` is false when the limit came first. */
+async function readPages(url, web, enough = () => false) {
+  const list = [];
+  let next = url;
+  for (let count = 0; next && count < PAGE_LIMIT; count += 1) {
+    const page = await web.page(next);
+    if (!Array.isArray(page.list)) throw new Error('the answer is no list');
+    list.push(...page.list);
+    if (enough(page.list)) return { list, complete: true };
+    next = page.next;
+  }
+  return { list, complete: !next };
 }
 
 /** A read-only GET through the GitHub CLI, which signs in by itself; this script never sees the token. */
 function ghRead(endpoint) {
+  return ghCall([endpoint], text => JSON.parse(text));
+}
+
+/** The same with the headers of the answer, which name the next page. */
+function ghPage(endpoint) {
+  return ghCall(['--include', endpoint], text => {
+    const end = /\r?\n\r?\n/.exec(text);
+    return { list: JSON.parse(text.slice(end.index)), next: nextPage(/^link: (.*)$/im.exec(text.slice(0, end.index))?.[1]) };
+  });
+}
+
+function ghCall(args, parse) {
   return new Promise((resolve, reject) => {
-    execFile('gh', ['api', '--method', 'GET', endpoint], { timeout: 60_000, maxBuffer: 64 * 1024 * 1024, windowsHide: true }, (error, stdout, stderr) => {
+    execFile('gh', ['api', '--method', 'GET', ...args], { timeout: 60_000, maxBuffer: 64 * 1024 * 1024, windowsHide: true }, (error, stdout, stderr) => {
       if (error) return reject(new Error(`${/HTTP (\d{3})/.exec(stderr)?.[1] ?? 'no answer'} from api.github.com`));
       try {
-        return resolve(JSON.parse(stdout));
+        return resolve(parse(stdout));
       } catch {
         return reject(new Error('api.github.com gave no usable answer'));
       }
@@ -260,7 +297,12 @@ async function readAdvisories(record, ecosystem, versions, repository, web, fact
   };
   for (const version of versions) {
     const answer = checked(await web.json('https://api.osv.dev/v1/query', { package: { name: record.name, ecosystem }, version }), 'osv.dev');
+    if (answer.next_page_token) throw new Error('osv.dev answered in part');
     out[version] = (answer.vulns ?? []).map(item => ({ id: item.id, summary: clean(item.summary || item.details, 160), severity: clean(item.database_specific?.severity, 20), url: advisoryUrl(item.id) }));
+  }
+  for (const known of record.falseMatches ?? []) {
+    if (Object.values(out).some(list => list.some(item => item.id === known.id))) facts.read.push(`${known.id} not counted, a false match since ${known.on}: ${clean(known.why, 300)}`);
+    for (const version of versions) out[version] = out[version].filter(item => item.id !== known.id);
   }
   if (!repository) {
     return unproved('no GitHub repository named by the package, so the advisory page of the project was not read');
@@ -277,8 +319,8 @@ async function readAdvisories(record, ecosystem, versions, repository, web, fact
     return out;
   }
   try {
-    const list = checked(await web.json(`https://api.github.com/repos/${repository}/security-advisories?state=published&per_page=100`), 'the advisory list');
-    if (!Array.isArray(list)) throw new Error('the advisory list gave no list');
+    const { list, complete } = await readPages(`https://api.github.com/repos/${repository}/security-advisories?state=published&per_page=100`, web);
+    if (!complete) throw new Error('the list did not end');
     facts.read.push(`${list.length} published advisories on https://github.com/${repository}/security/advisories compared`);
     for (const item of list) {
       const rows = (item.vulnerabilities ?? []).filter(row => String(row.package?.name).toLowerCase() === record.name.toLowerCase());
@@ -418,11 +460,18 @@ const FIX_WORDS = /security|vulnerab|prototype pollution|path traversal|redos|\b
 async function readNotes(record, name, web) {
   if (!record.repository || compareVersions(record.newest, record.pinned) !== 1) return;
   const { facts, repository } = record;
-  const list = await web.json(`https://api.github.com/repos/${repository}/releases?per_page=100`).catch(error => {
-    if (/^404 /.test(error.message)) return [];
+  // A big shared repository can publish 100 releases in a week, so pages are read until a whole one is older than the pin.
+  const dayOf = item => day(item.published_at ?? item.created_at) ?? '';
+  const older = page => Boolean(record.pinnedPublishedAt) && page.length > 0 && page.every(item => dayOf(item) !== '' && dayOf(item) < day(record.pinnedPublishedAt));
+  const { list, complete } = await readPages(`https://api.github.com/repos/${repository}/releases?per_page=100`, web, older).catch(error => {
+    if (/^404 /.test(error.message)) return { list: [], complete: true };
     throw new Error(`release notes of ${repository} not read (${error.message})`);
   });
-  if (!Array.isArray(list)) throw new Error(`release notes of ${repository} not read (no list)`);
+  if (!complete) {
+    const why = `release notes of ${repository} read back to ${list.map(dayOf).filter(Boolean).sort()[0]} only, and the pin is of ${day(record.pinnedPublishedAt) ?? 'an unknown date'}`;
+    facts.unread.push(why);
+    record.alerts.push(`unread: ${why}`);
+  }
   const later = list.filter(item => {
     const [, owner, version] = /^(?:(.+)@)?v?(\d[^@]*)$/.exec(item.tag_name ?? '') ?? [];
     return version && (!owner || owner.split('/').at(-1) === name.split('/').at(-1)) && compareVersions(version, record.pinned) === 1;
@@ -432,6 +481,7 @@ async function readNotes(record, name, web) {
     return;
   }
   facts.read.push(`release notes on GitHub searched for security fixes: ${later.length}`);
+  if (record.newer && !later.some(item => new RegExp(`(?:^|[@v])${record.latest.replace(/[.+]/g, '\\$&')}$`).test(item.tag_name))) facts.unread.push(`no release notes on GitHub for ${record.latest}`);
   for (const item of later) {
     const body = String(item.body ?? '');
     const ids = [...new Set(body.match(FIX_ID) ?? [])];
@@ -575,6 +625,7 @@ async function compareCommits(entry, record, web) {
     const answer = await web.json(`https://api.github.com/repos/${github}/compare/${record.pinned}...${record.latest}`);
     const files = (answer.files ?? []).map(file => file.filename);
     record.latestPublishedAt = answer.commits?.at(-1)?.commit?.committer?.date ?? null;
+    if (files.length >= 300) record.facts.unread.push('GitHub lists 300 changed files at most, so more may have changed');
     record.changedPaths = files.filter(file => RISKY_PATH.test(file)).map(file => clean(file, 160));
     record.facts.facts.push(`${answer.ahead_by} commits ahead, ${answer.behind_by} behind, ${files.length}${files.length >= 300 ? ' or more' : ''} files changed, ${record.changedPaths.length} of them scripts, pages, hooks, lockfiles or licences`);
     if (answer.behind_by > 0) record.facts.findings.push('the pinned commit is not an ancestor of the default branch (history was rewritten)');
@@ -595,18 +646,18 @@ export function selectEntries(list, { ids, all, today, ahead = 0 }) {
   return all ? inUse : inUse.filter(entry => entry.nextReview <= addDays(today, ahead));
 }
 
-/** Why a row needs more than a new review date; null when it does not. */
 /** The ids of the known advisories that a pinned version has itself, brings along, or that a later release says it fixed. */
 export function knownAdvisories(alerts) {
   const own = (alerts ?? []).filter(text => /^(?:advisory for the pinned version|security): /.test(text));
   return [...new Set(own.flatMap(text => text.match(/\b(?:CVE|GHSA|PYSEC|MAL|SNYK)-[\w-]+/g) ?? []))];
 }
 
+/** Why a row needs more than a new review date; null when it does not. */
 export function needOf({ kind, newer, alerts, advisories, pinned, policy }) {
   if (advisories?.[pinned]?.length || alerts.some(text => text.startsWith('security: '))) return 'security';
   if (alerts.some(text => text.startsWith('owner: '))) return 'owner';
-  if (alerts.some(text => !text.startsWith('advisories: '))) return 'withdrawn';
-  if (alerts.length > 0) return 'advisories unread';
+  if (alerts.some(text => !/^(?:advisories|unread): /.test(text))) return 'withdrawn';
+  if (alerts.length > 0) return 'not fully read';
   if (!newer) return null;
   if (policy.track === 'latest') return 'follows latest';
   return kind === 'npm' || kind === 'pypi' ? 'routine' : 'case for a person';
@@ -633,7 +684,7 @@ export async function detect(entries, { today, web = createReader(), remote = ls
         id: entry.id, kind: entry.kind, name: entry.name, status: entry.status, source: entry.source,
         pinned: entry.pin[PIN_FIELD[entry.kind]] ?? null, pinField: PIN_FIELD[entry.kind],
         latest: null, latestPublishedAt: null, pinnedPublishedAt: entry.pin.publishedAt ?? null, newer: false, securityFix: false,
-        policy: entry.policy, usedBy: entry.usedBy, ...(entry.putOff ? { putOff: entry.putOff } : {}), alerts: [], advisories: {}, facts: { facts: [], findings: [], read: [], unread: [] }, ok: false, evidence: [],
+        policy: entry.policy, usedBy: entry.usedBy, ...(entry.putOff ? { putOff: entry.putOff } : {}), ...(entry.falseMatches ? { falseMatches: entry.falseMatches } : {}), alerts: [], advisories: {}, facts: { facts: [], findings: [], read: [], unread: [] }, ok: false, evidence: [],
       };
       const lists = record.facts;
       try {

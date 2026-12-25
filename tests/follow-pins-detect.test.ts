@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 const SCRIPTS = path.resolve('registry/skills/workflow-follow-pins/scripts');
 const detectModule: any = await import(pathToFileURL(path.join(SCRIPTS, 'detect-pins.mjs')).href);
 const compareModule: any = await import(pathToFileURL(path.join(SCRIPTS, 'compare-packages.mjs')).href);
-const { compareVersions, detect, dueLine, inRange, npmFacts, parseArgs, pickTarget, satisfies, selectEntries, summarize } = detectModule;
+const { compareVersions, createReader, detect, dueLine, inRange, npmFacts, parseArgs, pickTarget, satisfies, selectEntries, summarize } = detectModule;
 const { chooseFile, comparePackage, compareProfiles, hashMatches, profile, readTar, readZip } = compareModule;
 
 const TODAY = '2026-12-25';
@@ -36,7 +36,7 @@ const web = (answers: Record<string, unknown>) => {
     if (answer instanceof Error) throw answer;
     return answer;
   };
-  return { json: read, text: read };
+  return { json: read, text: read, page: async (url: string) => ({ list: await read(url), next: null }) };
 };
 const NO_ADVISORY = { 'https://api.github.com/repos/demo/demo/releases': [], 'https://api.osv.dev/': {}, 'https://github.com/demo/demo/security/advisories': '<h2>Security Advisories</h2> none published' };
 const one = async (item: any, answers: Record<string, unknown>, remote = async () => ({})) => (await detect([item], { today: TODAY, web: web(answers), remote })).records[0];
@@ -379,17 +379,103 @@ describe('follow-pins detect: osv.dev alone never makes a row clean', () => {
     const page = 'https://github.com/urllib3/urllib3/security/advisories';
     for (const answer of [new Error('404 from github.com'), '<html>something else</html>']) {
       const record = await urllib3({ [page]: answer });
-      expect(record.need, String(answer)).toBe('advisories unread');
+      expect(record.need, String(answer)).toBe('not fully read');
       expect(record.alerts.join(), String(answer)).toMatch(/^advisories: osv\.dev lists none, but/);
     }
     const none = npmDocument({ '1.0.0': ['2026-10-01'] }, '1.0.0') as any;
     delete none.repository;
-    expect((await one(entry(), { 'https://registry.npmjs.org/demo': none, ...NO_ADVISORY })).need).toBe('advisories unread');
+    expect((await one(entry(), { 'https://registry.npmjs.org/demo': none, ...NO_ADVISORY })).need).toBe('not fully read');
   });
 
   it('names a pin with a known advisory right after the count', async () => {
     const lines = summarize({ today: TODAY, records: [await one(entry(), {}), await urllib3()] }).split('\n');
     expect(lines[1]).toMatch(/^KNOWN ADVISORY  pypi-3d-convert-urllib3 is on 2\.8\.0: .*GHSA-rhw4-jf8v-p749/);
+  });
+});
+
+/** The case of 2026-12-25: the newest 100 releases of assistant-ui went back six days only, so the notes after the pin were missing. */
+describe('follow-pins detect: a list that is cut off is not a list that was read', () => {
+  const API = 'https://api.github.com/repos/assistant-ui/assistant-ui';
+  const release = (tag_name: string, date: string, body = 'Patch changes') => ({ tag_name, body, published_at: `${date}T10:00:00Z` });
+  const others = (date: string) => Array.from({ length: 3 }, (_, index) => release(`@assistant-ui/other@9.0.${index}`, date));
+  const row = entry({ id: 'ui-lib-assistant-ui-react', name: '@assistant-ui/react', pin: { version: '0.15.38', publishedAt: '2026-12-05' } });
+  const readRow = async (pages: Record<string, { list: unknown; next: string | null }>, advisories = '<h2>Security Advisories</h2> none published') => {
+    const document = { ...npmDocument({ '0.15.38': ['2026-12-05'], '0.15.39': ['2026-12-08'], '0.15.40': ['2026-12-10'] }, '0.15.40'), repository: { url: 'https://github.com/assistant-ui/assistant-ui' } };
+    const base = web({ 'https://registry.npmjs.org/': document, 'https://api.osv.dev/': {}, 'https://github.com/assistant-ui/assistant-ui/security/advisories': advisories });
+    const asked: string[] = [];
+    const page = async (url: string) => {
+      asked.push(url);
+      if (!pages[url]) throw new Error('500 from test');
+      return pages[url];
+    };
+    return { asked, record: (await detect([row], { today: TODAY, web: { ...base, page }, remote: async () => ({}) })).records[0] };
+  };
+  const first = `${API}/releases?per_page=100`;
+
+  it('reads further pages of releases until they are older than the pin, and no further', async () => {
+    const { asked, record } = await readRow({
+      [first]: { list: others('2026-12-20'), next: 'p2' },
+      p2: { list: [release('@assistant-ui/react@0.15.40', '2026-12-10'), release('@assistant-ui/react@0.15.39', '2026-12-08', 'Fixes CVE-2026-1111')], next: 'p3' },
+      p3: { list: others('2026-12-01'), next: 'p4' },
+    });
+    expect(asked.filter(url => !url.includes('advisories'))).toEqual([first, 'p2', 'p3']);
+    expect(record.need).toBe('security');
+    expect(record.alerts.join()).toContain('the notes of @assistant-ui/react@0.15.39 name CVE-2026-1111');
+    expect(record.evidence.join()).toMatch(/release notes on GitHub searched for security fixes: 2/);
+  });
+
+  it('marks the row as not fully read when the limit comes first', async () => {
+    const pages: Record<string, any> = { [first]: { list: others('2026-12-20'), next: 'p1' } };
+    for (let index = 1; index < 200; index += 1) pages[`p${index}`] = { list: others('2026-12-20'), next: `p${index + 1}` };
+    const { asked, record } = await readRow(pages);
+    expect(asked.length).toBeLessThan(40);
+    expect(record.need).toBe('not fully read');
+    expect(record.facts.unread.join()).toMatch(/release notes of assistant-ui\/assistant-ui read back to 2026-12-20 only/);
+  });
+
+  it('a later page that fails makes the row not read, and a missing note of the new version is named', async () => {
+    expect((await readRow({ [first]: { list: others('2026-12-20'), next: 'gone' } })).record.ok).toBe(false);
+    const { record } = await readRow({ [first]: { list: [release('@assistant-ui/react@0.15.39', '2026-12-08')], next: null } });
+    expect(record.facts.unread.join()).toMatch(/no release notes on GitHub for 0\.15\.40/);
+  });
+
+  it('reads every page of advisories, and a list that does not end is not read', async () => {
+    const notes = { [first]: { list: [], next: null } };
+    const advisory = (id: string, range: string) => ({ ghsa_id: id, severity: 'high', summary: 'x', html_url: 'https://github.com/x', vulnerabilities: [{ package: { name: '@assistant-ui/react' }, vulnerable_version_range: range }] });
+    const list = `${API}/security-advisories?state=published&per_page=100`;
+    const { record } = await readRow({ ...notes, [list]: { list: [advisory('GHSA-aaaa-bbbb-cccc', '< 0.1.0')], next: 'a2' }, a2: { list: [advisory('GHSA-dddd-eeee-ffff', '< 0.15.40')], next: null } }, 'GHSA-aaaa-bbbb-cccc');
+    expect(record.advisories['0.15.38'].map((item: any) => item.id)).toEqual(['GHSA-dddd-eeee-ffff']);
+    const endless = await readRow({ ...notes, [list]: { list: [], next: list } }, 'GHSA-aaaa-bbbb-cccc');
+    expect(endless.record).toMatchObject({ ok: false });
+    expect(endless.record.problem).toMatch(/advisories .* not compared .*did not end/);
+  });
+
+  it('an osv.dev answer that goes on elsewhere is not a complete answer', async () => {
+    const record = await one(entry(), { 'https://registry.npmjs.org/demo': npmDocument({ '1.0.0': ['2026-10-01'] }, '1.0.0'), ...NO_ADVISORY, 'https://api.osv.dev/': { vulns: [], next_page_token: 'x' } });
+    expect(record.ok).toBe(false);
+  });
+
+  it('takes the address of the next page from the answer, and only one of api.github.com', async () => {
+    const reader = (link: string | null) => createReader({ fetchImpl: async () => ({ ok: true, json: async () => [1], headers: new Headers(link ? { link } : {}) }) });
+    const next = 'https://api.github.com/repositories/1/releases?page=2';
+    expect(await reader(`<https://api.github.com/x?page=1>; rel="prev", <${next}>; rel="next"`).page(first)).toEqual({ list: [1], next });
+    expect(await reader(null).page(first)).toEqual({ list: [1], next: null });
+    await expect(reader('<https://example.com/x>; rel="next"').page(first)).rejects.toThrow(/next page/);
+  });
+});
+
+/** An advisory that a person judged to be about another package: it stays named, but it no longer counts. */
+describe('follow-pins detect: a recorded false match', () => {
+  const read = (id: string) => one(entry({ falseMatches: [{ id: 'GHSA-562r-8445-54r2', on: '2026-12-25', why: 'It is about ComfyUI-Manager' }] }), {
+    'https://registry.npmjs.org/demo': npmDocument({ '1.0.0': ['2026-10-01'] }, '1.0.0'), ...NO_ADVISORY, 'https://api.osv.dev/': { vulns: [{ id, summary: 'CRLF', database_specific: { severity: 'HIGH' } }] },
+  });
+  it('does not return every week, and still stands in the evidence', async () => {
+    const record = await read('GHSA-562r-8445-54r2');
+    expect(record).toMatchObject({ ok: true, need: null, alerts: [] });
+    expect(record.evidence.join()).toMatch(/GHSA-562r-8445-54r2 not counted, a false match since 2026-12-25: It is about ComfyUI-Manager/);
+  });
+  it('covers that one advisory only', async () => {
+    expect((await read('GHSA-aaaa-bbbb-cccc')).need).toBe('security');
   });
 });
 

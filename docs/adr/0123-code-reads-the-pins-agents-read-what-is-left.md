@@ -18,7 +18,7 @@ A dry run of the old workflow on those rows showed four faults:
 ## Decision
 
 1. **Scripts read, code decides, agents judge.** `detect-pins.mjs` reads every source except remote services. `compare-packages.mjs` compares the archives without running them. An agent gets only a row that the scripts cannot settle.
-2. **Every read is proved** with address, version, date and time. A failed, empty or limited answer is "not read". It is never "nothing newer", and the row keeps its date.
+2. **Every read is proved** with address, version, date and time. A failed, empty or limited answer is "not read". It is never "nothing newer", and the row keeps its date. The same holds for a list that is cut off: the newest 100 releases of assistant-ui reached back six days only, so the notes after our pin were missing. The script now reads further pages until they are older than the pin.
 3. **osv.dev alone never makes a row clean.** On 2026-12-25 it listed nothing for urllib3 2.8.0, while the project's own page had listed four advisories for ten days. Without that page a row goes to a person. The first lines of every report name the pins that stay on a version with a known advisory, and until when.
 4. **Release notes are searched for security fixes.** PyYAML 6.0.5 fixes a CVE that neither OSV nor the advisory page listed that day.
 5. **The packages that a pin brings count too.** For npm the script resolves the tree of a fresh install by reading the registry, and looks every package up at osv.dev. The case that showed the need: Remotion 4.0.539 is clean, but its Studio packages bring zod 4.5.4, which has a high advisory. On the first full read this also showed old packages with high advisories behind `firecrawl-mcp` and `executeautomation-playwright-mcp-server`.

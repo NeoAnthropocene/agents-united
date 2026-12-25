@@ -32,7 +32,7 @@ const PARALLEL = 4
 const KNOWN_KINDS = ['npm', 'pypi', 'github-release', 'git-commit', 'hf-file', 'remote-service']
 // Never prepared here: a person gets a case to read.
 const CASE_KINDS = ['git-commit', 'hf-file']
-const FLAG_NEEDS = ['security', 'withdrawn', 'owner', 'advisories unread']
+const FLAG_NEEDS = ['security', 'withdrawn', 'owner', 'not fully read']
 const SCRIPTS = 'registry/skills/workflow-follow-pins/scripts'
 const COUNTS = ['checked', 'unchanged', 'routine', 'notRead']
 const PIN_FIELDS = ['version', 'tag', 'commit', 'revision']
