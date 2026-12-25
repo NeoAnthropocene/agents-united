@@ -87,7 +87,7 @@ describe('entries/video.json', () => {
     expect(videoFile, 'entries/video.json is missing').toBeDefined();
     expect(videoFile?.schema).toBe('external-skill-entries/1');
     expect(videoFile?.domain).toBe('video');
-    expect(entries.length).toBe(50);
+    expect(entries.length).toBe(51);
   });
 
   it('holds seven HyperFrames community Skills, fetched on demand and never the X licence card', () => {

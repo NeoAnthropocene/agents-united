@@ -43,8 +43,8 @@ function requireValid(errors) {
 }
 
 function checkRenderer(preferences) {
-  if (preferences?.renderer === 'hyperframes') {
-    requireValid([issue('preferences.renderer', 'preferences.renderer', 'HyperFrames project not checked by the Remotion helper.')]);
+  if (['hyperframes', 'fframes'].includes(preferences?.renderer)) {
+    requireValid([issue('preferences.renderer', 'preferences.renderer', `${preferences.renderer === 'fframes' ? 'fframes' : 'HyperFrames'} project not checked by the Remotion helper.`)]);
   }
 }
 

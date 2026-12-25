@@ -481,6 +481,38 @@
       "modality": "video"
     },
     {
+      "id": "fframes/fframes-video",
+      "source": "fframes",
+      "path": "skills/fframes-video",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Many versions of one film (about ten or more) drawn in shapes and words, after the user's yes to the question in creative-tech-triage references/film-series.md. How to write the film in Rust and SVG. Read references/fframes.md first: it has our own set-up and render steps.",
+      "notFor": "Any other film: HyperFrames stays first. Do not follow sections 1 and 2 of the Skill (Install, Create a project): they run a script from a moving branch and install machine-wide. Our starter has no preview window, so skip its `preview` steps.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "needs": [
+        "Windows x64",
+        "a graphics card with Vulkan",
+        "Microsoft C++ build tools",
+        "node",
+        "the files in assets/fframes/downloads.json, through scripts/fframes.mjs"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
       "id": "reelforge/reelforge",
       "source": "reelforge",
       "path": "skills/reelforge",

@@ -1,5 +1,7 @@
 # Video: the fit rule, the licence card and the smoke test
 
+Many versions of one film drawn in code: [film series](film-series.md).
+
 The video stack is [stacks/video.json](stacks/video.json), readable as [stacks/video.md](stacks/video.md) (generated). Wan shares its [stable-diffusion.cpp](runtimes/stable-diffusion-cpp.md) pin with image. Wan needs: `text-to-video` (a clip from a text prompt) and `image-to-video` (a clip from a still image). The user reads them as "video from a text prompt" and "video from a still image". Every figure here is a starting heuristic, **unverified** until a pilot runs on the machine class (O9). The one exception is the capped ComfyUI runs, which are measured figures and carry their own label.
 
 ## The default set (D33)

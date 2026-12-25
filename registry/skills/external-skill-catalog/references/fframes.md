@@ -1,0 +1,48 @@
+# fframes card (option C, many versions of one film)
+
+Read this before the `fframes/fframes-video` entry. The rule, the question to the user and the limits are in [film-series.md](../../creative-tech-triage/references/film-series.md) of `creative-tech-triage`. Go on only after a Yes to that question, or when the user asked for fframes by name.
+
+fframes 1.5.0 (MIT, `dmtrKovalenko/fframes` at commit `7182563714adf1390bb7a23a34c714c3c6509b94`) draws each frame as SVG from Rust code. The decision and the figures are in [ADR 0116](../../../../docs/adr/0116-fframes-as-an-external-film-library.md).
+
+**Not tested by us:** long pieces from data or sound, shaders, 3D, footage, captions, an existing Rust project, macOS and Linux.
+
+## Set it up
+
+Our helper does it all. It needs Node 24 and works on 64-bit Windows. Everything goes into `.agents-united/fframes/` of the project: nothing on PATH, nothing in the registry. It downloads the seven files of `assets/fframes/downloads.json` and Rust's own version list, compares each SHA-256 before a file is used, and stops at the first difference.
+
+```sh
+node "${CLAUDE_SKILL_DIR}/scripts/fframes.mjs" plan --project .
+node "${CLAUDE_SKILL_DIR}/scripts/fframes.mjs" setup --project . --yes
+node "${CLAUDE_SKILL_DIR}/scripts/fframes.mjs" new --project . --film media/fframes/film --font fonts/Brand.ttf
+node "${CLAUDE_SKILL_DIR}/scripts/fframes.mjs" build --project . --film media/fframes/film
+```
+
+1. `plan` changes nothing. It shows the sizes, the free space and whether Microsoft's C++ build tools are there. If they are missing, stop and tell the user.
+2. `setup` needs `--yes`, and that stands for the user's yes. Never add it before. With `--downloads <folder>` it takes files that are already there, after the same check. `--font` and `--downloads` count from the folder you are in, the other paths from the project.
+3. `new` copies a small starter film and the project's own font file.
+4. `build` fetches the Rust packages by our lock file and compiles. The first build took under a minute on our PC, later ones a few seconds. Build again after each change in the film. Never delete or update the lock file: it holds four security fixes that the maker's own lock file lacks.
+
+## Write the film
+
+Fetch the maker's Skill for the way to write scenes, text and motion: entry `fframes/fframes-video` in `entries/video.json`, commit in `sources.json`, steps in [fetching.md](fetching.md). For motion values that change with the version import `fframes::AnimateRuntimeInput` and `fframes::animation::AnimationRuntime`; the maker's page does not say where they are. When an API is unclear, read the source under `.agents-united/fframes/cargo/registry/src/`. Do not follow sections 1 and 2 of its `SKILL.md` (Install, Create a project): they run a script from a moving branch and install for the whole computer. Its `preview` command opens a window that our starter leaves out; look at still frames.
+
+- Keep everything that differs between versions (words, numbers, colours, file names) in one JSON file for each version. The code stays the same for all. The starter refuses a file with a missing or unknown key: keep that when you add keys, or a version shows a placeholder.
+- The starter makes long words smaller but never breaks a line. Plan for the longest language.
+- Take each pose from the frame alone, so that every render is the same.
+- Put every font into `media/` of the film. Use only media the user trusts: FFmpeg reads it while the film is built.
+- Leave `color_matrix: YuvMatrix::Bt709` in `src/main.rs`. Without it the film is converted and marked with the older BT.601, and a player that ignores the mark shows slightly wrong colours. Never change only the mark afterwards.
+
+## Render and check
+
+```sh
+node "${CLAUDE_SKILL_DIR}/scripts/fframes.mjs" run --project . --film media/fframes/film -- frame 50% --vars versions/de.json
+node "${CLAUDE_SKILL_DIR}/scripts/fframes.mjs" render --project . --film media/fframes/film --vars versions/de.json versions/tr.json --out media/final
+```
+
+- Stills of `run` land in the film folder. `inspect` in place of `frame 50%` reports missing fonts and text that leaves the picture.
+- `render` writes one MP4 for each JSON file and checks size, frame count and colour marks.
+- fframes leaves its parts in the temporary folder. The helper gives each render its own folder inside `.agents-united/fframes/tmp` and removes only that one. Never clean the user's Temp folder with a wildcard.
+- Render the longest and the shortest text first and look at stills of both. Then render the rest, and look at one still of each version: right language, every special letter of the font, nothing cut off.
+- The film is silent. Add sound with the project's usual mix step.
+
+To remove it all, delete `.agents-united/fframes/`. The film source and the MP4 files stay.

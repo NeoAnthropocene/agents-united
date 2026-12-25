@@ -43,6 +43,8 @@ Status, 2026-12-24: built and checked live, waiting for the maintainer's merge. 
 
 **Done when** it is listed with measured figures, or recorded as looked at and not offered.
 
+**Built, 2026-12-25.** Offered for one case, many versions of one film: ten versions took 16.4 seconds against 149.2 in HyperFrames, and the maintainer saw no difference in the picture. The other cases are not measured and not offered. The figures and the limits are in ADR 0116.
+
 ## Package 3: Opus for the coded step
 
 1. Check that a lead's `effort` and `model` reach a normal subagent and a named teammate.
