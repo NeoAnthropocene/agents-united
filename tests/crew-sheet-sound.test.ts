@@ -419,6 +419,8 @@ describe('what a review found', () => {
     await delivered();
     const sheet = read(); order(sheet, 'voice').chosen = 'Take A, 2026-12-25: the user accepted it without listening and said to go on'; save(sheet);
     expect((await run('check', '--done')).out).toMatch(/note +order voice: nobody heard the voice/);
+    order(sheet, 'voice').chosen = 'the user declined to listen, 2026-12-25'; save(sheet);
+    expect((await run('check', '--done')).out).toMatch(/note +order voice: nobody heard the voice/);
     order(sheet, 'voice').chosen = 'take 2, the user listened to both'; save(sheet);
     expect((await run('check', '--done')).out).not.toMatch(/nobody heard the voice/);
   });

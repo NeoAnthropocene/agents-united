@@ -525,8 +525,8 @@ async function checkDone(sheet, project) {
     known(where, order.made, files, `deliver --order ${order.id} --file ${files.join(',')}`);
     if (order.craft === 'music') { const wrong = wrongLength(sheet, order, layers(project, files)); if (wrong) problem(where, `${wrong}: make it again`); }
     if (order.craft === 'voice' && typeof sheet.seconds === 'number') {
-      if (!text(order.chosen)) (isNew(sheet) ? problem : note)(where, 'write into "chosen" what the user said to the first takes, or that they skipped them');
-      else if (/^(nobody|no one|none)|without (listening|hearing)|(not|n't) (yet )?(listen|hear)|skip/i.test(text(order.chosen))) note(where, `nobody heard the voice before the film was made: ${order.chosen}`);
+      if (!text(order.chosen)) (isNew(sheet) ? problem : note)(where, 'write into "chosen" what the user said to the first takes, or that they declined to listen');
+      else if (/^(nobody|no one|none)|without (listening|hearing)|(not|n't) (yet )?(listen|hear)|declin|skip/i.test(text(order.chosen))) note(where, `nobody heard the voice before the film was made: ${order.chosen}`);
     }
   }
   if (typeof sheet.seconds !== 'number') return found;
@@ -591,7 +591,7 @@ function manifestOurs(file, foreign) {
 async function follow(project, sheet, print, found) {
   const foreign = name => found.push({ level: 'problem', where: name, say: 'it was not written from this sheet, so it can say something else. Give it another name and run "check" again; this script then writes it' });
   if (typeof sheet.seconds !== 'number' || !isNew(sheet)) return null;
-  if (voiceWaits(sheet)) { print('Voice first: the user hears one or two short takes, or skips them, before anybody times the picture. Their answer goes into "chosen"; then the timeline and the captions are written from this sheet.'); return null; }
+  if (voiceWaits(sheet)) { print('Voice first: the user hears one or two short takes, or declines to listen, before anybody times the picture. Their answer goes into "chosen"; then the timeline and the captions are written from this sheet.'); return null; }
   const at = name => path.join(project, name), there = name => fs.existsSync(at(name));
   let ours = true, last = '', old = null;
   if (there(TIMELINE)) try { old = JSON.parse(fs.readFileSync(at(TIMELINE), 'utf8')); last = String(old.revision); ours = last.startsWith('sheet-'); } catch { ours = false; }
@@ -780,7 +780,7 @@ function printOrder(sheet, order, print) {
   if (order.craft === 'voice') {
     const described = text(order.speaker), sample = /\.(wav|flac|mp3|ogg|m4a)$/i.test(described) ? described : filesOf(order.file)[0] ? `${filesOf(order.file)[0]}${described ? ` (${described})` : ''}` : described;
     print(sample ? `The same speaker as in ${sample}: use it as the reference, also for later lines, films and languages.` : 'A new speaker. The file of the chosen take is kept as the reference for later lines, films and languages.');
-    if (film && !text(order.chosen)) print('First make one or two short takes and hand their paths to the lead. The user hears them before the picture is timed, or skips that. Say that you have not listened when you have not.');
+    if (film && !text(order.chosen)) print('First make one or two short takes and hand their paths to the lead. The user hears them before the picture is timed, or declines to listen. Say that you have not listened when you have not.');
     else if (text(order.chosen)) print(`The user about the takes: ${order.chosen}`);
   }
   print(`What the viewer should take from it (the meaning, not words to speak or to write): ${sheet.theme?.says}`);

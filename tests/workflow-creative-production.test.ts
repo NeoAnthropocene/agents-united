@@ -66,7 +66,7 @@ describe('the page', () => {
 // ADR 0125: one rule has one wording in every place that a lead reads.
 describe('voice first, and what the team cannot make', () => {
   const EARLY = "**What nobody in this team can make is said before production, not at the end.** The user chooses: a film without it, their own file, or another Bundle that has the role. Write the choice into `told` of that order.";
-  const VOICE = "**The voice comes first.** In a film with a voice, the user hears one or two short takes before the picture is timed, or says that this can be skipped. Write the answer into `chosen` of the voice order. Nobody says that they listened who did not.";
+  const VOICE = "**The voice comes first.** In a film with a voice, the user hears one or two short takes before the picture is timed, or declines to listen. Write the answer into `chosen` of the voice order. Nobody says that they listened who did not.";
   it.each([`registry/skills/${SKILL}/SKILL.md`, 'registry/agents/orchestrator-digital-agency.md', 'registry/hosts/claude/agents/orchestrator-digital-agency.md', 'registry/agents/orchestrator-marketing.md', 'registry/hosts/claude/agents/orchestrator-marketing.md'])('stand word for word in %s', file => {
     expect(read(file)).toContain(EARLY);
     expect(read(file)).toContain(VOICE);
