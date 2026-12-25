@@ -1011,7 +1011,7 @@
     },
     {
       "id": "sound.a.voxcpm2",
-      "actedNote": "It follows a written direction for each line; one listener found it usable for an ad, but less natural than ElevenLabs",
+      "actedNote": "It follows a written direction for each line; one listener found the acting usable for an ad, with noise in the voice, and less natural than ElevenLabs",
       "option": "A",
       "label": "VoxCPM2 (speech)",
       "tasks": [
@@ -1545,7 +1545,7 @@
     },
     {
       "id": "sound.b.elevenlabs",
-      "actedNote": "One listener found its directed voice much better than the local one, in one 18-second ad in English on 2026-12-25",
+      "actedNote": "One listener found the directed voice of ElevenLabs much better than the local one, in one 18-second ad in English on 2026-12-25",
       "option": "B",
       "label": "ElevenLabs (online service)",
       "tasks": [

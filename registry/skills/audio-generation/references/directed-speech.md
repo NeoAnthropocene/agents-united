@@ -2,7 +2,7 @@
 
 For speech that must carry feeling: an ad, a story film, a character. Neutral narration does not need this.
 
-Evidence: one listener, one 18-second ad, in English, 2026-12-25. The same script without directions was "no emotions". With one direction for each line the local voice became usable. The ElevenLabs takes below were judged much better than the local ones. Nothing is known here about other languages.
+Evidence: one listener, one 18-second ad, in English, 2026-12-25. The same script without directions was "no emotions". With one direction for each line the local voice was "much more better", and usable if its sound quality improves. The ElevenLabs takes below were judged much better than the local ones. Nothing is known here about other languages.
 
 ## Write the direction first
 

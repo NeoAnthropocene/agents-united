@@ -509,7 +509,7 @@ test('speech that must be acted: a connected service that was heard takes the ma
   assert.equal(letter(acted.result), 'B');
   assert.equal(card(acted.result, 'A').picks[0].entry, 'sound.a.voxcpm2', 'Kokoro cannot be directed');
   assert.ok(card(acted.result, 'A').available, 'the local way stays an open choice');
-  assert.match(card(acted.result, 'A').description, /usable for an ad, but less natural/);
+  assert.match(card(acted.result, 'A').description, /usable for an ad, with noise in the voice, and less natural/);
   assert.match(card(acted.result, 'B').description, /One listener .*one 18-second ad in English/);
 });
 
