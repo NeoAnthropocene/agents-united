@@ -52,7 +52,8 @@
     "references/bundle-authoring.md",
     "scripts/check-bundle-return.mjs",
     "assets/bundle-task.schema.json",
-    "assets/bundle-return.schema.json"
+    "assets/bundle-return.schema.json",
+    "references/branch-drafts.md"
   ],
   "references": [
     {

@@ -18,7 +18,8 @@ export const COORDINATOR_SUPPORT = ['references/job.md', 'references/dispatch.md
   'references/skill-authoring.md', 'scripts/check-skill-return.mjs', 'assets/skill-task.schema.json', 'assets/skill-return.schema.json',
   'references/contract-authoring.md', 'scripts/check-contract-return.mjs', 'assets/contract-task.schema.json', 'assets/contract-return.schema.json',
   'references/host-sync.md', 'references/contribution.md',
-  'references/bundle-authoring.md', 'scripts/check-bundle-return.mjs', 'assets/bundle-task.schema.json', 'assets/bundle-return.schema.json'] as const;
+  'references/bundle-authoring.md', 'scripts/check-bundle-return.mjs', 'assets/bundle-task.schema.json', 'assets/bundle-return.schema.json',
+  'references/branch-drafts.md'] as const;
 export const coordinatorTree = bundleTemplateTree;
 
 /** Disposable owning factory, with the existing approved worker closures. */
