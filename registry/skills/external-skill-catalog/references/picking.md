@@ -82,7 +82,7 @@ Two entry shapes need care at the fetch step. A `fetch` item with a `<placeholde
 | Many versions of one film (about ten or more), drawn in shapes and words, after the user's yes to its own question. | `entries/video.json` | `fframes/fframes-video` (read `references/fframes.md` first) |
 | Talking-head edit: cut silences, cut flubs, short-form vertical. | `entries/video.json` | `hyperframes-student-kit/cut-silences`, `cut-mistakes`, `short-form-edit` (local Whisper first) |
 | A picture made with code: a procedural GLSL still, poster, texture or SDF scene. Look in the studies first. | `entries/image.json` | `glsl-studies/study` (one study file per use), then `shader-skills/shader-art-coding` to write, fix or port a shader |
-| An animated procedural background, plate or loop from a shader. | `entries/video.json` | `glsl-studies/study-video`, then `shader-skills/shader-art-coding-video` |
+| An animated procedural background, plate or loop from a shader. | `entries/video.json` | `glsl-studies/study-video`, then `shader-skills/shader-art-coding-video`. In an fframes series: as a loop or a picture, see [fframes.md](fframes.md) |
 | Explainer film, 9:16 reel or browser screen recording from the HTML route. | `entries/video.json` | `mengto/html-explainer-video`, `mengto/html-reel`, `mengto/browser-video-recording` |
 | Previs or first and last frames before a long download or a paid video run. | `entries/video.json` | `blockout/blockout`, or `seedance-camera-control/cinematic-previs` to pick a named camera move |
 | Original instrumental music composed locally (editable notes, sampled instruments, stems, MIDI, game loops, no generation model). | `entries/sound.json` | `owoevan/music-production` (hand stems to `audio-post-production`) |

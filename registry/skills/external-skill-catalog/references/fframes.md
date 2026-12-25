@@ -4,7 +4,7 @@ Read this before the `fframes/fframes-video` entry. The rule, the question to th
 
 fframes 1.5.0 (MIT, `dmtrKovalenko/fframes` at commit `7182563714adf1390bb7a23a34c714c3c6509b94`) draws each frame as SVG from Rust code. The decision and the figures are in [ADR 0116](../../../../docs/adr/0116-fframes-as-an-external-film-library.md).
 
-**Not tested by us:** long pieces from data or sound, shaders, 3D, footage, captions, an existing Rust project, macOS and Linux.
+**Not tested by us:** long pieces from data or sound, 3D, footage, captions, an existing Rust project, macOS and Linux.
 
 ## Set it up
 
@@ -31,6 +31,28 @@ Fetch the maker's Skill for the way to write scenes, text and motion: entry `ffr
 - Take each pose from the frame alone, so that every render is the same.
 - Put every font into `media/` of the film. Use only media the user trusts: FFmpeg reads it while the film is built.
 - Leave `color_matrix: YuvMatrix::Bt709` in `src/main.rs`. Without it the film is converted and marked with the older BT.601, and a player that ignores the mark shows slightly wrong colours. Never change only the mark afterwards.
+
+## A shader background
+
+A shader alone is no reason for fframes: HyperFrames draws a study live in a WebGL2 canvas (tried with two). In a series that already uses fframes, **place the background as a loop or a picture**. That worked for the study we tried, and any study that our WebGL2 renderer draws can go this way.
+
+1. Draw the study with `render-coded-art.mjs` of `coded-art-production`: one PNG, or the frames of a loop (`--times` with all moments; it names each file by its time, so number the files in order before you encode them). We drew our loop with the same `shader-host.js` through a small script, not with this command. Check that the last frame leads back to the first: most studies do not repeat by themselves.
+2. A PNG goes into `media/` and is read with `ctx.get_image("back.png").cloned()`.
+3. A loop goes into `clips/`, not into `media/`: the build stops at a video file there. Make an H.264 file marked BT.709 at the frame rate of the film. In `main.rs` read the folder with `MediaDirectory::read_folder(...)` and `process_media_source()`, and join it to the film's media with `CombinedMediaProvider::from([&media as &dyn MediaProvider, &clips])`. In the scene: `frame.get_synced_video_frame(ctx, "loop.mp4", &SyncVideoFrameInput { looping: true, ..Default::default() })`, then `into_image()`.
+4. Both give an `<image href={image.href()} .../>`. The background is then the same in all versions. For other colours in each version draw it once for each.
+
+**As a shader** (`Shader::shadertoy(include_str!("shaders/back.glsl"))`) a study rarely works. Skia knows only an older, smaller GLSL. We tried 15 pinned files: none ran unchanged. After mechanical changes (no `#version`, `precision` and `out` lines, `mainImage` for `main`, `iTime` and `iResolution`, one uniform on each line, no boolean uniforms, no function named like a built-in) 2 of 10 studies ran: `metals/01` and `vfx_animated/04`. Of the examples bundled with Shader Skills it was 0 of 5. The usual reasons are `uint` and bit operations in the noise function, `dFdx` and `fwidth`, and loops whose step is not constant. Do not rewrite a study for this.
+
+A shader that does not compile gives a black background, and the render still reports success. So check it in `main.rs` before the render, stop on an error, and look at a still:
+
+```rust
+if let Err(error) = fframes_skia_renderer::render::compile_shader(video.shader()) {
+    eprintln!("The shader does not compile, nothing was rendered:\n{error}");
+    return ExitCode::FAILURE;
+}
+```
+
+`video.shader()` stands for a function of your film that returns its `Shader`. Keep the licence and the notices of the study beside the film.
 
 ## Render and check
 

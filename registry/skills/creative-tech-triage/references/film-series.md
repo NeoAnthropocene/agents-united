@@ -23,7 +23,8 @@ No answer is a No. A Yes covers this set-up in this project and nothing else.
 ## Limits to tell
 
 - Measured on one Windows PC with an RTX card, for a silent 15-second film of drawn shapes and words. macOS and Linux are not covered by our steps.
-- Not tested: long pieces built from data or sound, shaders, 3D, footage, captions, and work inside an existing Rust project. Propose fframes for none of them.
+- Not tested: long pieces built from data or sound, 3D, footage, captions, and work inside an existing Rust project. Propose fframes for none of them.
+- A shader background alone is no reason for fframes: HyperFrames shows the same shaders. In a series it goes in as a loop or a picture, because most of our shader studies do not run in fframes.
 - If the user asks for fframes by name for such a film, do it and say first that nobody here has tested it.
 
 ## After the yes

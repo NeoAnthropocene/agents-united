@@ -50,7 +50,20 @@ describe('fframes: one case, one wording', () => {
     for (const file of [PAGE, SERIES]) {
       const text = read(file);
       expect(text, file).toMatch(/not tested|untested/i);
-      for (const word of ['data or sound', 'shaders', 'Rust project', 'captions', 'footage', '3D']) expect(text, `${file}: ${word}`).toContain(word);
+      for (const word of ['data or sound', 'Rust project', 'captions', 'footage', '3D']) expect(text, `${file}: ${word}`).toContain(word);
+    }
+  });
+
+  it('says what the shader test supports and no more', () => {
+    const page = read(PAGE);
+    for (const part of ['compile_shader', '2 of 10', '0 of 5', 'loop or a picture', 'clips/', 'uint', 'dFdx', 'look at a still']) expect(page, part).toContain(part);
+    expect(read(SERIES)).toContain('A shader background alone is no reason for fframes');
+    expect(read(`${CATALOG}/references/picking.md`)).toMatch(/glsl-studies\/study-video.*fframes\.md/);
+    const { entries } = JSON.parse(read(`${CATALOG}/entries/video.json`)) as { entries: Array<{ id: string; useWhen: string }> };
+    for (const id of ['glsl-studies/study-video', 'shader-skills/shader-art-coding-video']) {
+      const { useWhen } = entries.find(entry => entry.id === id)!;
+      expect(useWhen, id).toContain('A shader alone is no reason to choose fframes');
+      expect(useWhen, id).toContain('references/fframes.md');
     }
   });
 
@@ -128,6 +141,6 @@ describe('ADR 0116', () => {
 
   it('is accepted with the measured figures, the lift of the age and the limits', () => {
     expect(adr).toMatch(/\*\*Status\*\*: Accepted, 2026-12-25/);
-    for (const part of ['149.2', '16.4', 'Bypass minimum age for these libraries waits on your list.', 'One Windows PC', 'silent', 'two writers', '1,361', 'LLVM was not needed', '44.5']) expect(adr, part).toContain(part);
+    for (const part of ['149.2', '16.4', 'Bypass minimum age for these libraries waits on your list.', 'One Windows PC', 'silent', 'two writers', '1,361', 'LLVM was not needed', '44.5', '2 of 10', '181.2', '22.8']) expect(adr, part).toContain(part);
   });
 });

@@ -60,7 +60,7 @@ fframes converts to BT.601 and marks the film so, also in HD. Changing only the 
 
 The rule for the comparison was written before the first render. One of its conditions was the time to write the film. There were two writers for each tool. The first pair misses the condition when it is read strictly: 1,361 seconds for fframes against 205 for HyperFrames, about 1,200 of them spent on a shell command that the writer had got wrong. The second pair meets it: 116 seconds against 235. Two writers are a small sample, and their brief left no design decision open.
 
-Not tested: sound, captions, footage, 3D, shaders, films longer than 15 seconds, work in an existing Rust project, a computer without a Vulkan graphics card, macOS and Linux.
+Not tested: sound, captions, footage, 3D, films longer than 15 seconds, work in an existing Rust project, a computer without a Vulkan graphics card, macOS and Linux.
 
 ## Proof from the written steps, 2026-12-25
 
@@ -70,6 +70,27 @@ A Sonnet worker in an empty folder on the same PC had only the two Skills, a fon
 - It found a false warning in the helper, a starter that kept a placeholder when a key was missing, and unclear sentences. All are fixed, and the fixed starter was built and rendered again. The whole proof was not repeated.
 
 Three Sonnet workers also read the lead's text for one job each. For a silent film in fourteen languages the lead asked the fframes question. For one 10-second film it chose Native, and for a 25-minute podcast video it asked about HyperFrames, Remotion and Native, both without naming fframes. That is one run each, outside a full team session.
+
+## Shaders, tested 2026-12-25
+
+The maintainer asked whether fframes can use the two shader libraries that the catalogue already has, GLSL Studies and Shader Skills. The rule was written before the first run. Fifteen pinned files were tried, one from each of ten collections and five examples that come with Shader Skills.
+
+- **As shaders inside fframes:** none ran unchanged. After mechanical changes 2 of 10 studies ran (`metals/01`, `vfx_animated/04`) and 0 of 5 bundled examples. Skia accepts only an older GLSL: no whole-number (`uint`) operations, no `dFdx` or `fwidth`, no loops with a changing step. The two that ran look the same as in our WebGL2 renderer, with an average brightness difference below 0.1 of 255. One frame took 0.9 and 1.6 ms, against 1.4 and 1.6 ms in WebGL2.
+- **Our WebGL2 renderer** (`shader-host.js` of `coded-art-production`, run by a small script and not by the Skill's own command) draws all fifteen, fourteen of them in under 10 ms for each frame and the terrain study in 120 ms.
+- **As a loop or a picture** in the fframes film: worked for the one study that was tried (`fluids`), with the right frame at each moment and average colours within 3 of 255. By the rule this is the normal way, because two or fewer studies ran.
+- **A silent failure:** a shader that does not compile gives a black background, and the render still ends without an error. The written steps ask for a check before the render.
+
+Ten versions of a 15-second film with a shader background, 1920x1080 at 30 frames a second, in seconds, average of two runs on the same PC:
+
+| Background | HyperFrames 0.10.46, drawn live | fframes 1.5.0 |
+| --- | --- | --- |
+| Nebula sphere, as a shader in both | 181.2 | 22.8 |
+| Fluids, as a 3-second loop in fframes | 178.2 | 68.5 |
+| Fluids, as a still picture in fframes | (178.2, moving) | 17.2 |
+
+The times are for finished films and do not include the build of a few seconds or drawing the loop once (about 17 seconds). A smaller loop file did not make it faster.
+
+So the rule does not change: many versions of one film stay the only reason to offer fframes. A shader alone is no reason, because HyperFrames draws a study live with no rewriting. That was tried with two studies.
 
 ## Consequences
 
