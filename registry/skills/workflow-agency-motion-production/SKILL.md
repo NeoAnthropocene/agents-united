@@ -20,7 +20,7 @@ Require accepted brief/map/request, approved brand/assets/exact copy, rights, de
 
 ## Start from the crew sheet
 
-When `media/crew.json` exists and `crew.mjs check` of the Skill `workflow-creative-production` passes, Phase 0 is done and the sheet is the accepted brief and storyboard. Do not ask its questions again: screens become scenes, cue points become timeline cues, the tools are chosen. Go on with the preferences that are still missing and with exact frames. When the user, or the lead with the user's delegation, accepted the sheet, its timing is approved too.
+When `media/crew.json` exists and `crew.mjs check` of the Skill `workflow-creative-production` passes, Phase 0 is done and the sheet is the accepted brief and storyboard. Do not ask its questions again: screens become scenes, cue points become timeline cues, the tools are chosen. Go on with the preferences that are still missing. `crew.mjs` writes `media/timeline.json` and the captions from the sheet, after the user heard the voice or skipped it; change times in the sheet only. When the user, or the lead with the user's delegation, accepted the sheet, its timing is approved too.
 
 ## Treatment and approval
 

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 type Row = Record<string, unknown>;
 interface Sheet {
-  schema: string; job: string; seconds: number | null; theme: { says: string; feeling: string; words: Row[] };
+  schema: string; where?: string; format?: Row; job: string; seconds: number | null; theme: { says: string; feeling: string; words: Row[] };
   screens: Row[]; orders: Row[]; tools: Row[]; final: string; heard: string;
 }
 interface Finding { level: 'problem' | 'note'; where: string; say: string }
@@ -531,12 +531,16 @@ describe('an order that this team cannot make', () => {
     const sheet = read();
     sheet.theme = { says: 'a', feeling: 'b', words: [] };
     for (const screen of sheet.screens) screen.see = 'x';
-    Object.assign(sheet.orders[0]!, { subject: 'a', frame: 'b', style: 'c', keep: 'd', file: ['media/1.png', 'media/2.png'] });
+    sheet.where = 'our page';
+    Object.assign(sheet.orders[0]!, { subject: 'a', frame: 'b', style: 'c', keep: 'd' });
     Object.assign(sheet.tools[0]!, { kind: 'model', tool: 'ComfyUI', agreed: 'creative designer' });
     sheet.orders[1]!.left = 'no sound creative here';
+    expect(problems(sheet).join()).toMatch(/^order music: .*the user, who chooses/);
+    sheet.orders[1]!.told = 'pictures without music, 2026-12-25';
     expect(problems(sheet)).toEqual([]);
     save(sheet);
     for (const name of ['1.png', '2.png']) fs.writeFileSync(path.join(project, 'media', name), 'x');
+    expect((await run(['deliver', '--order', 'picture', '--file', 'media/1.png,media/2.png'])).code).toBe(0);
     expect((await run(['check', '--done'])).code).toBe(0);
     fs.rmSync(path.join(project, 'media', '2.png'));
     expect((await run(['check', '--done'])).out).toContain('2.png');
@@ -778,6 +782,7 @@ describe('the people and where they stand', () => {
     const sheet = read();
     sheet.theme = { says: 'Cold.', feeling: 'fresh', words: [] };
     Object.assign(sheet.screens[0]!, { see: 'The can turns. Water runs down its side.', moves: 'The hand pours. A manual pump, a human scale, a snowman, a man-made shelf, the theatre, seen in person.', hear: 'ice' });
+    Object.assign(sheet, { where: 'our page', format: { fps: 30, width: 1920, height: 1080 } });
     Object.assign(sheet.orders[0]!, { action: 'turn', keep: 'the can' });
     Object.assign(sheet.tools[0]!, { kind: 'code', tool: 'HyperFrames', agreed: 'motion designer' });
     expect(crew.checkSheet(sheet)).toEqual([]);
