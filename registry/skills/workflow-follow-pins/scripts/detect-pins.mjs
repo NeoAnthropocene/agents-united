@@ -1,0 +1,488 @@
+#!/usr/bin/env node
+/**
+ * Detect: read the upstream record of the tested pins that are due, in code and without an agent.
+ *
+ *   node detect-pins.mjs --out <folder> [--root <checkout>] [--today YYYY-MM-DD] [--ids a,b] [--all] [--ahead <days>]
+ *
+ * Only public read requests. Nothing is installed, unpacked or run, and no token is read or sent.
+ * Writes <folder>/detect.json. A read that fails is a problem on its row; it is never taken as "nothing newer".
+ */
+import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+
+const DAY_MS = 86_400_000;
+const PIN_FIELD = { npm: 'version', pypi: 'version', 'github-release': 'tag', 'git-commit': 'commit', 'hf-file': 'revision' };
+const AGE_FLOOR = { npm: 14, pypi: 14 };
+const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall'];
+const SHA = /^[0-9a-f]{40}$/;
+const RISKY_PATH = /(^|\/)(scripts?|hooks?|bin|\.github)\/|\.(?:m?js|cjs|ts|py|sh|ps1|bat|cmd|html)$|(^|\/)(package(-lock)?\.json|pnpm-lock\.yaml|yarn\.lock|requirements[^/]*\.txt|pyproject\.toml|setup\.py|uv\.lock|LICEN[CS]E[^/]*)$/i;
+
+const day = value => (typeof value === 'string' ? value.slice(0, 10) : null);
+const addDays = (date, count) => new Date(Date.parse(date) + count * DAY_MS).toISOString().slice(0, 10);
+const clean = (text, max = 300) => String(text ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+
+/** Numeric release parts plus a prerelease text. PEP 440 `.postN` counts as a release after its base. */
+export function parseVersion(text) {
+  const found = /^v?(\d{1,9}(?:\.\d{1,9}){0,3})(?:[.-]?post(\d+)|[.-]?((?:a|b|rc|alpha|beta|dev|canary|next|[A-Za-z])[0-9A-Za-z.-]*)|-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/i.exec(String(text));
+  if (!found) return null;
+  return { release: found[1].split('.').map(Number), post: found[2] ? Number(found[2]) : 0, pre: found[3] ?? found[4] ?? '' };
+}
+
+/** 1, 0 or -1; null when the pair cannot be ordered. */
+export function compareVersions(left, right) {
+  const a = parseVersion(left);
+  const b = parseVersion(right);
+  if (!a || !b) return null;
+  for (let index = 0; index < 4; index += 1) {
+    const delta = (a.release[index] ?? 0) - (b.release[index] ?? 0);
+    if (delta !== 0) return Math.sign(delta);
+  }
+  if (a.pre !== b.pre) {
+    if (a.pre === '') return 1;
+    if (b.pre === '') return -1;
+    const x = a.pre.split(/[.-]|(?<=[A-Za-z])(?=\d)/);
+    const y = b.pre.split(/[.-]|(?<=[A-Za-z])(?=\d)/);
+    for (let index = 0; index < Math.max(x.length, y.length); index += 1) {
+      if (x[index] === y[index]) continue;
+      if (x[index] === undefined) return -1;
+      if (y[index] === undefined) return 1;
+      const numbers = /^\d+$/.test(x[index]) && /^\d+$/.test(y[index]);
+      return numbers ? Math.sign(Number(x[index]) - Number(y[index])) : x[index] > y[index] ? 1 : -1;
+    }
+  }
+  return Math.sign(a.post - b.post);
+}
+
+/**
+ * Whether a GitHub advisory range such as ">= 1.0.0, < 1.2.3" holds the version; null when the range is not understood.
+ * Many projects leave the upper end open and name only the patched version, so that one ends the range too.
+ */
+export function inRange(version, range, patched) {
+  const fixed = String(patched ?? '').split(/[\s,]+/).map(text => text.replace(/^[>=]+/, '')).filter(text => parseVersion(text));
+  if (fixed.length > 0 && fixed.every(text => (compareVersions(version, text) ?? -1) >= 0)) return false;
+  const parts = String(range ?? '').split(/,|\s+(?=[<>=])/).map(part => part.trim()).filter(Boolean);
+  if (parts.length === 0) return null;
+  for (const part of parts) {
+    const found = /^(<=|>=|<|>|=)?\s*(\S+)$/.exec(part);
+    const order = found ? compareVersions(version, found[2]) : null;
+    if (order === null) return null;
+    const operator = found[1] ?? '=';
+    const holds = { '<': order < 0, '<=': order <= 0, '>': order > 0, '>=': order >= 0, '=': order === 0 }[operator];
+    if (!holds) return false;
+  }
+  return true;
+}
+
+/**
+ * The version a review may move to. `track: "latest"` takes the newest release. Otherwise it is the newest stable
+ * release that is old enough, so that a package with a release every few days does not wait for ever.
+ */
+export function pickTarget({ pinned, latest, releases, minAgeDays, track, today }) {
+  if (track === 'latest' || compareVersions(latest, pinned) !== 1) return latest;
+  const cutoff = addDays(today, -minAgeDays);
+  const old = releases.filter(item => item.publishedAt && day(item.publishedAt) <= cutoff && !item.withdrawn
+    && parseVersion(item.version) && (parseVersion(item.version).pre === '' || parseVersion(pinned)?.pre)
+    && compareVersions(item.version, pinned) === 1 && compareVersions(item.version, latest) !== 1);
+  if (old.length === 0) return latest;
+  return old.reduce((best, item) => (compareVersions(item.version, best.version) === 1 ? item : best)).version;
+}
+
+/** Names that were added, removed or changed between two dependency maps. */
+export function diffMaps(before = {}, after = {}) {
+  const changes = [];
+  for (const name of [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()) {
+    if (before[name] === after[name]) continue;
+    if (before[name] === undefined) changes.push(`added ${name} ${after[name]}`);
+    else if (after[name] === undefined) changes.push(`removed ${name} ${before[name]}`);
+    else changes.push(`${name} ${before[name]} to ${after[name]}`);
+  }
+  return changes;
+}
+
+const publisherOf = manifest => (manifest?._npmUser?.trustedPublisher ? `trusted publisher ${manifest._npmUser.trustedPublisher.id ?? ''}`.trim() : manifest?._npmUser?.name ? 'account' : 'unknown');
+
+/** Facts that need no judgement, and the ones among them that are a finding. */
+export function npmFacts(document, pinned, target) {
+  const before = document.versions?.[pinned];
+  const after = document.versions?.[target];
+  const facts = [];
+  const findings = [];
+  if (!before || !after) return { facts, findings: [`the registry has no manifest for ${!before ? pinned : target}`] };
+  if (before.license !== after.license) findings.push(`licence field changed from ${clean(before.license, 60)} to ${clean(after.license, 60)}`);
+  else facts.push(`licence field ${clean(after.license, 60)} in both`);
+  const attested = [before, after].map(item => Boolean(item.dist?.attestations?.provenance));
+  if (attested[0] && !attested[1]) findings.push('provenance attestation lost');
+  else facts.push(`provenance attestation: ${attested[1] ? (attested[0] ? 'present in both' : 'new') : 'none in both'}`);
+  const people = [before, after].map(item => publisherOf(item));
+  const samePerson = before._npmUser?.name === after._npmUser?.name;
+  if (samePerson) facts.push(`same publisher (${people[1]})`);
+  else if (after._npmUser?.trustedPublisher || (before.maintainers ?? []).some(item => item.name === after._npmUser?.name)) facts.push(`publisher changed to ${after._npmUser?.trustedPublisher ? people[1] : 'an account that was a maintainer at the pin'}`);
+  else findings.push('published by an account that was no maintainer at the pin');
+  const newPeople = (after.maintainers ?? []).filter(item => !(before.maintainers ?? []).some(old => old.name === item.name)).length;
+  const gone = (before.maintainers ?? []).filter(item => !(after.maintainers ?? []).some(now => now.name === item.name)).length;
+  facts.push(newPeople + gone === 0 ? 'maintainer list unchanged' : `maintainer list: ${newPeople} added, ${gone} removed`);
+  const added = INSTALL_SCRIPTS.filter(name => after.scripts?.[name] && after.scripts[name] !== before.scripts?.[name]);
+  if (added.length > 0 || (after.hasInstallScript && !before.hasInstallScript)) findings.push(`new or changed install script: ${added.map(name => `${name}: ${clean(after.scripts[name], 80)}`).join('; ') || 'flag set'}`);
+  else facts.push(INSTALL_SCRIPTS.some(name => after.scripts?.[name]) ? 'install script present, unchanged' : 'no install script');
+  for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    const changes = diffMaps(before[field], after[field]);
+    if (changes.length > 0) facts.push(`${field}: ${changes.slice(0, 15).join(', ')}${changes.length > 15 ? ` and ${changes.length - 15} more` : ''}`);
+  }
+  const sizes = [before.dist?.unpackedSize, after.dist?.unpackedSize];
+  if (sizes.every(Number.isFinite)) {
+    const growth = Math.round((sizes[1] / sizes[0] - 1) * 100);
+    (growth > 25 ? findings : facts).push(`unpacked size ${sizes[0]} to ${sizes[1]} bytes (${growth >= 0 ? '+' : ''}${growth} percent)`);
+  }
+  return { facts, findings };
+}
+
+export function pypiFacts(before, after) {
+  const facts = [];
+  const findings = [];
+  const licence = item => clean(item.info?.license_expression || (item.info?.classifiers ?? []).filter(text => text.startsWith('License')).join('; ') || item.info?.license, 80);
+  if (licence(before) !== licence(after)) findings.push(`licence field changed from ${licence(before)} to ${licence(after)}`);
+  else facts.push(`licence field ${licence(after)} in both`);
+  const needs = item => Object.fromEntries((item.info?.requires_dist ?? []).map(text => [text.split(/[\s;<>=!~([]/)[0] + (/extra\s*==/.test(text) ? ` (${text.split(';')[1]?.trim()})` : ''), text]));
+  const changes = diffMaps(needs(before), needs(after));
+  facts.push(changes.length > 0 ? `requires_dist: ${changes.slice(0, 15).join(', ')}` : 'requires_dist unchanged');
+  const size = item => Math.max(0, ...(item.urls ?? []).filter(file => file.packagetype === 'bdist_wheel').map(file => file.size));
+  if (size(before) > 0 && size(after) > 0) {
+    const growth = Math.round((size(after) / size(before) - 1) * 100);
+    (growth > 25 ? findings : facts).push(`largest wheel ${size(before)} to ${size(after)} bytes (${growth >= 0 ? '+' : ''}${growth} percent)`);
+  }
+  return { facts, findings };
+}
+
+function repositoryOf(text) {
+  const found = /github\.com[/:]([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[/#?].*)?$/i.exec(String(text ?? ''));
+  return found ? `${found[1]}/${found[2]}` : null;
+}
+
+/** The default way to read the web: plain GET or POST, a time limit, one retry, no credentials. */
+export function createReader({ fetchImpl = fetch, timeoutMs = 30_000 } = {}) {
+  const cache = new Map();
+  async function read(url, { body, as }) {
+    let last;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await fetchImpl(url, {
+          method: body ? 'POST' : 'GET',
+          headers: { accept: as === 'json' ? 'application/json' : '*/*', 'user-agent': 'tested-pins-detect', ...(body ? { 'content-type': 'application/json' } : {}) },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (!response.ok) {
+          last = new Error(`${response.status} from ${new URL(url).host}`);
+          if (response.status < 500) break;
+          continue;
+        }
+        if (as === 'sha256') return createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex');
+        return as === 'json' ? await response.json() : await response.text();
+      } catch (error) {
+        last = new Error(`${clean(error.message, 80)} from ${new URL(url).host}`);
+      }
+    }
+    throw last;
+  }
+  const cached = as => (url, body) => {
+    const key = `${as} ${url} ${body ? JSON.stringify(body) : ''}`;
+    if (!cache.has(key)) cache.set(key, read(url, { body, as }));
+    return cache.get(key);
+  };
+  return { json: cached('json'), text: cached('text'), sha256: cached('sha256') };
+}
+
+/** `git ls-remote` reads the refs of a public repository and downloads no file. */
+export function lsRemote(url) {
+  return new Promise((resolve, reject) => {
+    execFile('git', ['-c', 'credential.helper=', 'ls-remote', '--symref', '--', url, 'HEAD', 'refs/tags/*'], {
+      timeout: 60_000, maxBuffer: 32 * 1024 * 1024, windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    }, (error, stdout) => {
+      if (error) return reject(new Error('git ls-remote failed'));
+      const refs = Object.fromEntries(stdout.split('\n').filter(line => /^[0-9a-f]{40}\t/.test(line)).map(line => line.split('\t').reverse()));
+      return resolve(refs);
+    });
+  });
+}
+
+const advisoryUrl = id => `https://osv.dev/vulnerability/${id}`;
+
+async function readAdvisories(record, ecosystem, versions, repository, web, facts) {
+  const out = {};
+  for (const version of versions) {
+    const answer = await web.json('https://api.osv.dev/v1/query', { package: { name: record.name, ecosystem }, version });
+    out[version] = (answer.vulns ?? []).map(item => ({ id: item.id, summary: clean(item.summary || item.details, 160), severity: clean(item.database_specific?.severity, 20), url: advisoryUrl(item.id) }));
+  }
+  if (!repository) {
+    facts.unread.push('no GitHub repository named by the package, so the advisory page of the project was not read');
+    return out;
+  }
+  // npm audit and OSV can miss an advisory that only the project itself published, so its own page is read too.
+  const page = await web.text(`https://github.com/${repository}/security/advisories`).catch(error => {
+    if (!/^404 /.test(error.message)) throw new Error(`advisory page of ${repository} not read (${error.message})`);
+    facts.unread.push(`advisory page of ${repository} not read (${error.message})`);
+    return null;
+  });
+  if (page === null) return out;
+  if (!/GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}/.test(page)) {
+    if (/security\/advisories|Security Advisories|security advisories/i.test(page)) facts.read.push(`https://github.com/${repository}/security/advisories lists none`);
+    else facts.unread.push(`advisory page of ${repository} not understood`);
+    return out;
+  }
+  try {
+    const list = await web.json(`https://api.github.com/repos/${repository}/security-advisories?state=published&per_page=100`);
+    facts.read.push(`${list.length} published advisories on https://github.com/${repository}/security/advisories compared`);
+    for (const item of list) {
+      const rows = (item.vulnerabilities ?? []).filter(row => String(row.package?.name).toLowerCase() === record.name.toLowerCase());
+      for (const version of versions) {
+        for (const row of rows) {
+          const hit = inRange(version, row.vulnerable_version_range, row.patched_versions);
+          if (hit === null) facts.unread.push(`${item.ghsa_id}: range ${clean(row.vulnerable_version_range, 60) || 'missing'} not understood`);
+          if (hit && !out[version].some(known => known.id === item.ghsa_id)) {
+            out[version].push({ id: item.ghsa_id, summary: clean(item.summary, 160), severity: clean(item.severity, 20), url: clean(item.html_url, 200) });
+          }
+        }
+      }
+    }
+  } catch (error) {
+    // The page lists advisories, so a row whose ranges were not compared is not reviewed: ask again later.
+    throw new Error(`published advisories of ${repository} not compared (${error.message})`);
+  }
+  return out;
+}
+
+const READERS = {
+  async npm(entry, record, { web, today }) {
+    const document = await web.json(`https://registry.npmjs.org/${entry.name.replace('/', '%2F')}`);
+    const newest = document['dist-tags']?.latest;
+    if (!newest) throw new Error('the registry names no latest version');
+    const releases = Object.keys(document.versions ?? {}).map(version => ({ version, publishedAt: document.time?.[version], withdrawn: Boolean(document.versions[version].deprecated) }));
+    const target = pickTarget({ pinned: record.pinned, latest: newest, releases, minAgeDays: Math.max(AGE_FLOOR.npm, entry.policy.minAgeDays ?? 0), track: entry.policy.track, today });
+    Object.assign(record, { newest, newestPublishedAt: document.time?.[newest], latest: target, latestPublishedAt: document.time?.[target], pinnedPublishedAt: document.time?.[record.pinned] ?? null });
+    const own = document.versions?.[record.pinned];
+    if (!own) record.alerts.push('the pinned version is no longer in the registry');
+    else if (own.deprecated) record.alerts.push(`the pinned version is deprecated: ${clean(own.deprecated, 160)}`);
+    record.repository = repositoryOf(document.repository?.url ?? document.repository);
+    record.newer = compareVersions(target, record.pinned) === 1;
+    if (record.newer) {
+      Object.assign(record.facts, npmFacts(document, record.pinned, target));
+      record.files = [record.pinned, target].map(version => document.versions[version]?.dist).map(dist => ({ url: dist?.tarball, integrity: dist?.integrity }));
+    }
+    record.advisories = await readAdvisories(entry, 'npm', record.newer ? [record.pinned, target] : [record.pinned], record.repository, web, record.facts);
+    return `npm registry read: latest ${newest}, published ${day(document.time?.[newest])}`;
+  },
+  async pypi(entry, record, { web, today }) {
+    const base = `https://pypi.org/pypi/${entry.name}`;
+    const document = await web.json(`${base}/json`);
+    const newest = document.info?.version;
+    if (!newest) throw new Error('PyPI names no latest version');
+    const published = version => (document.releases?.[version] ?? []).map(file => file.upload_time_iso_8601).sort()[0];
+    const releases = Object.keys(document.releases ?? {}).map(version => ({ version, publishedAt: published(version), withdrawn: (document.releases[version] ?? []).every(file => file.yanked) }));
+    const target = pickTarget({ pinned: record.pinned, latest: newest, releases, minAgeDays: Math.max(AGE_FLOOR.pypi, entry.policy.minAgeDays ?? 0), track: entry.policy.track, today });
+    Object.assign(record, { newest, newestPublishedAt: published(newest), latest: target, latestPublishedAt: published(target), pinnedPublishedAt: published(record.pinned) ?? null });
+    const own = document.releases?.[record.pinned];
+    if (!own?.length) record.alerts.push('the pinned version has no file on PyPI any more');
+    else if (own.every(file => file.yanked)) record.alerts.push(`the pinned version was yanked: ${clean(own[0].yanked_reason, 160)}`);
+    record.repository = Object.values(document.info?.project_urls ?? {}).map(repositoryOf).find(Boolean) ?? repositoryOf(document.info?.home_page);
+    record.newer = compareVersions(target, record.pinned) === 1;
+    if (record.newer) {
+      const [before, after] = await Promise.all([record.pinned, target].map(version => web.json(`${base}/${version}/json`)));
+      Object.assign(record.facts, pypiFacts(before, after));
+      record.files = [before, after].map(item => (item.urls ?? []).map(file => ({ url: file.url, sha256: file.digests?.sha256, bytes: file.size, type: file.packagetype })));
+    }
+    record.advisories = await readAdvisories(entry, 'PyPI', record.newer ? [record.pinned, target] : [record.pinned], record.repository, web, record.facts);
+    return `PyPI read: latest ${newest}, published ${day(published(newest))}`;
+  },
+  async 'git-commit'(entry, record, { web, refsOf }) {
+    if (/^https:\/\/huggingface\.co\//.test(entry.source)) {
+      const model = await web.json(`https://huggingface.co/api/models/${entry.name}`);
+      Object.assign(record, { latest: model.sha, latestPublishedAt: model.lastModified, latestCommit: model.sha, newer: model.sha !== record.pinned });
+      return `Hugging Face read: head ${model.sha}`;
+    }
+    const url = repositoryUrl(entry);
+    const refs = await refsOf(url);
+    const head = refs.HEAD;
+    if (!SHA.test(head ?? '')) throw new Error('the repository names no HEAD');
+    Object.assign(record, { latest: head, latestCommit: head, newer: head !== record.pinned });
+    if (record.newer) await compareCommits(entry, record, web);
+    return `git ls-remote read: default branch at ${head}`;
+  },
+  async 'github-release'(entry, record, { web, refsOf }) {
+    const url = repositoryUrl(entry);
+    const github = repositoryOf(url);
+    const [refs, release] = await Promise.all([
+      refsOf(url),
+      web.json(github ? `https://api.github.com/repos/${github}/releases/latest` : `${new URL(url).origin}/api/v1/repos/${entry.name}/releases/latest`),
+    ]);
+    const tag = release.tag_name;
+    const commitOf = name => refs[`refs/tags/${name}^{}`] ?? refs[`refs/tags/${name}`] ?? null;
+    Object.assign(record, { latest: tag, latestPublishedAt: release.published_at, latestCommit: commitOf(tag), pinnedPublishedAt: entry.pin.publishedAt, newer: tag !== record.pinned, repository: github });
+    const now = commitOf(record.pinned);
+    if (now === null) record.alerts.push('the pinned tag is gone');
+    else if (now !== entry.pin.commit) record.alerts.push(`the pinned tag now names another commit: ${now}`);
+    return `releases read: latest ${tag}, published ${day(release.published_at)}`;
+  },
+  async 'hf-file'(entry, record, { web }) {
+    const model = await web.json(`https://huggingface.co/api/models/${entry.name}`);
+    const info = await web.json(`https://huggingface.co/api/models/${entry.name}/paths-info/${model.sha}`, { paths: [entry.pin.path] });
+    const file = info.find(item => item.path === entry.pin.path);
+    Object.assign(record, { latestPublishedAt: model.lastModified, headRevision: model.sha });
+    if (!file) {
+      record.alerts.push('the pinned file is gone from the head revision');
+      Object.assign(record, { latest: model.sha, newer: true });
+      return `Hugging Face read: head ${model.sha}, file missing there`;
+    }
+    let hash = file.lfs?.oid;
+    if (!hash && file.size <= 1_000_000 && file.size === entry.pin.bytes) hash = await web.sha256(`https://huggingface.co/${entry.name}/resolve/${model.sha}/${entry.pin.path}`).catch(() => undefined);
+    const same = file.size === entry.pin.bytes && (!hash || hash.toLowerCase() === entry.pin.sha256.toLowerCase());
+    Object.assign(record, { latest: same ? record.pinned : model.sha, newer: !same });
+    if (!same) record.facts.facts.push(`file at head: ${file.size} bytes, sha256 ${hash ?? 'not published'}; pinned: ${entry.pin.bytes} bytes, ${entry.pin.sha256}`);
+    if (same && !hash) record.facts.unread.push('the file has no published SHA-256, only its size was compared');
+    return `Hugging Face read: head ${model.sha}, the file there is ${same ? 'the same as the pinned one' : 'different'}`;
+  },
+  async 'remote-service'(entry, record, { today }) {
+    Object.assign(record, { latest: null, newer: false, readOn: entry.pin.readOn });
+    record.facts.unread.push('a remote service: a person or an agent reads its changelog and price page');
+    return `not read in code on ${today}`;
+  },
+};
+
+function repositoryUrl(entry) {
+  const found = /^(https:\/\/[^/]+\/[\w.-]+\/[\w.-]+?)(?:\.git)?(?:\/.*)?$/.exec(entry.source);
+  if (!found) throw new Error('source is no repository address');
+  return found[1];
+}
+
+async function compareCommits(entry, record, web) {
+  const github = repositoryOf(entry.source);
+  if (!github) return;
+  try {
+    const answer = await web.json(`https://api.github.com/repos/${github}/compare/${record.pinned}...${record.latest}`);
+    const files = (answer.files ?? []).map(file => file.filename);
+    record.latestPublishedAt = answer.commits?.at(-1)?.commit?.committer?.date ?? null;
+    record.changedPaths = files.filter(file => RISKY_PATH.test(file)).map(file => clean(file, 160));
+    record.facts.facts.push(`${answer.ahead_by} commits ahead, ${answer.behind_by} behind, ${files.length}${files.length >= 300 ? ' or more' : ''} files changed, ${record.changedPaths.length} of them scripts, pages, hooks, lockfiles or licences`);
+    if (answer.behind_by > 0) record.facts.findings.push('the pinned commit is not an ancestor of the default branch (history was rewritten)');
+    if (files.some(file => /(^|\/)LICEN[CS]E/i.test(file))) record.facts.findings.push('a licence file changed');
+  } catch (error) {
+    record.facts.unread.push(`changed files not listed (${error.message})`);
+  }
+}
+
+/** The entries a run looks at: the named ids, all in use, or the ones that are due (up to `ahead` days early). */
+export function selectEntries(list, { ids, all, today, ahead = 0 }) {
+  const inUse = list.entries.filter(entry => (entry.status === 'current' || entry.status === 'candidate') && entry.kind !== 'unpinned-exception');
+  if (ids?.length) {
+    const unknown = ids.filter(id => !inUse.some(entry => entry.id === id));
+    if (unknown.length > 0) throw new Error(`no entry in use has the id ${unknown.join(', ')}`);
+    return inUse.filter(entry => ids.includes(entry.id));
+  }
+  return all ? inUse : inUse.filter(entry => entry.nextReview <= addDays(today, ahead));
+}
+
+/** Why a row needs more than a new review date; null when it does not. */
+export function needOf({ kind, newer, alerts, advisories, pinned, policy }) {
+  if (advisories?.[pinned]?.length) return 'security';
+  if (alerts.length > 0) return 'withdrawn';
+  if (!newer) return null;
+  if (policy.track === 'latest') return 'follows latest';
+  return kind === 'npm' || kind === 'pypi' ? 'routine' : 'case for a person';
+}
+
+/** GitHub answers 60 anonymous API requests an hour, so the reads that find faults go first and file lists last. */
+const ORDER = ['github-release', 'npm', 'pypi', 'git-commit', 'hf-file', 'remote-service'];
+
+export async function detect(entries, { today, web = createReader(), remote = lsRemote, workers = 8 }) {
+  const refs = new Map();
+  const refsOf = url => {
+    if (!refs.has(url)) refs.set(url, remote(url));
+    return refs.get(url);
+  };
+  const records = new Array(entries.length);
+  const queue = entries.map((entry, index) => index).sort((a, b) => ORDER.indexOf(entries[a].kind) - ORDER.indexOf(entries[b].kind));
+  let next = 0;
+  async function work() {
+    while (next < entries.length) {
+      const index = queue[next];
+      next += 1;
+      const entry = entries[index];
+      const record = {
+        id: entry.id, kind: entry.kind, name: entry.name, status: entry.status, source: entry.source,
+        pinned: entry.pin[PIN_FIELD[entry.kind]] ?? null, pinField: PIN_FIELD[entry.kind],
+        latest: null, latestPublishedAt: null, pinnedPublishedAt: entry.pin.publishedAt ?? null, newer: false, securityFix: false,
+        policy: entry.policy, usedBy: entry.usedBy, alerts: [], advisories: {}, facts: { facts: [], findings: [], read: [], unread: [] }, ok: false, evidence: [],
+      };
+      const lists = record.facts;
+      try {
+        const line = await READERS[entry.kind](entry, record, { web, refsOf, today });
+        record.facts = { ...lists, ...record.facts, read: lists.read, unread: lists.unread };
+        const own = record.advisories[record.pinned];
+        const next_ = record.advisories[record.latest];
+        record.securityFix = Boolean(own?.length && record.newer && own.some(item => !next_?.some(other => other.id === item.id)));
+        for (const item of own ?? []) record.alerts.push(`advisory for the pinned version: ${item.id}${item.severity ? ` (${item.severity})` : ''} ${item.summary}`);
+        record.evidence.push(`${today}: ${line}`);
+        if (own) record.evidence.push(`${today}: osv.dev ${own.length === 0 ? `lists no advisory for ${record.pinned}` : `and the project's page: ${own.map(item => item.id).join(', ')} for ${record.pinned}`}`);
+        record.evidence.push(...lists.read.map(text => `${today}: ${text}`));
+        record.ok = entry.kind !== 'remote-service';
+      } catch (error) {
+        record.problem = clean(error.message, 160);
+      }
+      record.need = record.ok ? needOf(record) : null;
+      records[index] = record;
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(workers, entries.length) }, work));
+  return { schema: 'pins-detect/1', today, records };
+}
+
+export function summarize(result) {
+  const { records } = result;
+  const newer = records.filter(record => record.ok && record.newer);
+  const lines = [`Checked ${records.length} rows on ${result.today}: ${records.filter(record => record.ok && !record.newer).length} with nothing newer, ${newer.length} with something newer, ${records.filter(record => !record.ok).length} not read.`];
+  for (const record of newer) {
+    const short = value => (SHA.test(value ?? '') ? value.slice(0, 10) : value);
+    lines.push(`newer  ${record.id} [${record.need}]: ${short(record.pinned)} -> ${short(record.latest)} (${day(record.latestPublishedAt) ?? 'no date'})${record.newest && record.newest !== record.latest ? `, newest ${record.newest} (${day(record.newestPublishedAt)})` : ''}${record.facts.findings.length ? ` FINDINGS: ${record.facts.findings.join('; ')}` : ''}`);
+  }
+  for (const record of records) for (const alert of record.alerts) lines.push(`alert  ${record.id}: ${alert}`);
+  for (const record of records) for (const text of record.facts.unread) lines.push(`unread ${record.id}: ${text}`);
+  for (const record of records.filter(item => !item.ok)) lines.push(`FAILED ${record.id}: ${record.problem ?? 'needs a reader'}`);
+  return lines.join('\n');
+}
+
+export function parseArgs(argv) {
+  const options = { root: process.cwd(), today: new Date().toISOString().slice(0, 10), ids: undefined, all: false, ahead: 0, out: undefined };
+  for (let index = 0; index < argv.length; index += 1) {
+    const name = argv[index];
+    if (name === '--all') { options.all = true; continue; }
+    const value = argv[index + 1];
+    if (!['--root', '--today', '--ids', '--ahead', '--out'].includes(name) || value === undefined) throw new Error(`unknown or incomplete option ${name}`);
+    index += 1;
+    if (name === '--ids') options.ids = value.split(',').map(id => id.trim()).filter(Boolean);
+    else if (name === '--ahead') options.ahead = Number(value);
+    else options[name.slice(2)] = value;
+  }
+  if (!options.out) throw new Error('--out <folder> is required');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(options.today) || Number.isNaN(Date.parse(options.today))) throw new Error('--today must be YYYY-MM-DD');
+  if (!Number.isInteger(options.ahead) || options.ahead < 0 || options.ahead > 60) throw new Error('--ahead must be 0 to 60 days');
+  return options;
+}
+
+async function main() {
+  const options = parseArgs(process.argv.slice(2));
+  const list = JSON.parse(fs.readFileSync(path.join(options.root, 'registry/tested-pins.json'), 'utf8'));
+  const result = await detect(selectEntries(list, options), { today: options.today });
+  fs.mkdirSync(options.out, { recursive: true });
+  fs.writeFileSync(path.join(options.out, 'detect.json'), JSON.stringify(result, null, 2) + '\n');
+  console.log(summarize(result));
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}
