@@ -27,6 +27,20 @@ A dry run of the old workflow on those rows showed four faults:
 8. **The lead of the agent-factory Bundle has the route.** It runs the scripts. It still has no Workflow tool, so the maintainer types `/workflow-follow-pins` for the rows that need a reader.
 9. **Nothing starts by itself.** `detect-pins.mjs --due` prints one line about what is due, and the lead names it at the start of a session in this repository. The line also names every security fix that waits, with the day from which it can be installed. **There is no schedule**: no scheduled task and no CI job. The maintainer decided on 2026-12-25: "The weekly library check: No, I'll start it." What to type is in [CONTRIBUTING.md](../../CONTRIBUTING.md#check-the-library-pins).
 
+## Lock files
+
+Added 2026-12-25.
+
+The pin list follows single pins. The whole locked sets (the npm lock, the Python sets of the 3D converters, the label scripts, the fframes `Cargo.lock`) were not checked, and a reading on 2026-12-25 found known flaws in several of them.
+
+`check-lock-sets.mjs` now asks osv.dev about every package of the sets in `registry/lock-sets.json`. The names of one flaw count once. A dated note says why a flaw does not hit our use; only new and changed flaws are shown. A failed or partial read is a problem, never "clean".
+
+- osv.dev alone missed four flaws in that reading, so the output says that "none known" is not "clean". The project pages are not read for whole sets yet.
+- Development packages of the npm lock are counted and listed in the JSON. They do not change the exit code.
+- The check changes no lock. An update is a separate change with its own review.
+- The Python packages of the ComfyUI packs are not locked and are not checked.
+- Many Pillow findings of the 3D converters come from other picture formats. They can get a note once the runner opens PNG, JPEG and WebP only.
+
 ## Consequences
 
 - Reading 452 rows took 99 seconds and no agent.
