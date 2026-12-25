@@ -415,6 +415,14 @@ describe('what a review found', () => {
     expect(out).toMatch(/deliver --order video .*--times/);
   });
 
+  it('says at the end that the user went on without listening', async () => {
+    await delivered();
+    const sheet = read(); order(sheet, 'voice').chosen = 'Take A, 2026-12-25: the user accepted it without listening and said to go on'; save(sheet);
+    expect((await run('check', '--done')).out).toMatch(/note +order voice: nobody heard the voice/);
+    order(sheet, 'voice').chosen = 'take 2, the user listened to both'; save(sheet);
+    expect((await run('check', '--done')).out).not.toMatch(/nobody heard the voice/);
+  });
+
   it('wants new times with a new take', async () => {
     await delivered(); put('voice.wav', wav(15, 9));
     const { code, out } = await voice('--file', 'media/voice.wav');

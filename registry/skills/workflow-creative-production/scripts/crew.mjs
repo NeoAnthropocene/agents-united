@@ -526,7 +526,7 @@ async function checkDone(sheet, project) {
     if (order.craft === 'music') { const wrong = wrongLength(sheet, order, layers(project, files)); if (wrong) problem(where, `${wrong}: make it again`); }
     if (order.craft === 'voice' && typeof sheet.seconds === 'number') {
       if (!text(order.chosen)) (isNew(sheet) ? problem : note)(where, 'write into "chosen" what the user said to the first takes, or that they skipped them');
-      else if (/^(nobody|no one|none)/i.test(text(order.chosen))) note(where, `nobody heard the voice before the film was made: ${order.chosen}`);
+      else if (/^(nobody|no one|none)|without (listening|hearing)|(not|n't) (yet )?(listen|hear)|skip/i.test(text(order.chosen))) note(where, `nobody heard the voice before the film was made: ${order.chosen}`);
     }
   }
   if (typeof sheet.seconds !== 'number') return found;
