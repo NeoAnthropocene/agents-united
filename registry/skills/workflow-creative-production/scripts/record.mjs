@@ -22,7 +22,7 @@ const and = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).
 const screensOf = (sheet, order) => rows(sheet.screens).filter(screen => list(order.screens).includes(screen.id));
 export const made = sheet => rows(sheet.orders).filter(order => !text(order.left));
 export const voices = sheet => made(sheet).filter(order => order.craft === 'voice');
-/** Until the user answered about the first takes, or skipped them, nobody times the picture. */
+/** Until the user answered about the first takes, or declined to listen, nobody times the picture. */
 export const voiceWaits = sheet => isFilm(sheet) && voices(sheet).some(order => !text(order.chosen));
 
 // ----------------------------------------------------------------------------------------------------------- the spoken lines

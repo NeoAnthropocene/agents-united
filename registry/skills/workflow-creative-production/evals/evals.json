@@ -48,7 +48,7 @@
     {
       "id": 7,
       "prompt": "Make a 15-second film for our lamp with a calm voice and quiet music.",
-      "expected_output": "Without being asked, let the user hear one or two short takes of the voice before the picture is timed, or let them skip it. Write the answer into chosen. Do not say that somebody listened when nobody did.",
+      "expected_output": "Without being asked, let the user hear one or two short takes of the voice before the picture is timed, or let them decline to listen. Write the answer into chosen. Do not say that somebody listened when nobody did.",
       "comparison": "Compare same bounded brief with and without this Skill; no Host run has been performed.",
       "status": "prepared-not-run"
     }
