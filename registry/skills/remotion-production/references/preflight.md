@@ -53,7 +53,7 @@ records are never project review evidence.
 | Field | Required meaning |
 | --- | --- |
 | `schemaVersion` | Exactly `1`. |
-| `remotionVersion` | The reviewed project version: `4.0.550` for new setups, or retained `4.0.539` / `4.0.540` / `4.0.541` for existing projects. Review again when changing packages. |
+| `remotionVersion` | The reviewed project version: `4.0.551` for new setups, or retained `4.0.539` / `4.0.540` / `4.0.541` / `4.0.550` for existing projects. Review again when changing packages. |
 | `status` | `evaluation`, `free-license`, or `company-license`; agents may select only `evaluation`, owners/representatives supply production eligibility facts. |
 | `purpose` | `evaluation` or `production`, the scope actually reviewed. |
 | `reviewedOn` | Actual review date, a valid `YYYY-MM-DD`. |
@@ -63,7 +63,7 @@ records are never project review evidence.
 | `basis` | Specific eligibility explanation and applicable use; automated evaluation must describe isolated internal suitability tests without commercial use. |
 | `evidence` | Nonsecret supporting reference: pinned evaluation clause and test scope, owner-reviewed eligibility note, or company entitlement reference. Never store a license key, token or credential here. |
 | `commercialUse` | Explicit boolean; must be `false` for `evaluation`. |
-| `licenseUrl` | Exactly the tagged licence URL matching `remotionVersion`, e.g. `https://github.com/remotion-dev/remotion/blob/v4.0.550/LICENSE.md`. |
+| `licenseUrl` | Exactly the tagged licence URL matching `remotionVersion`, e.g. `https://github.com/remotion-dev/remotion/blob/v4.0.551/LICENSE.md`. |
 | `evaluationScope` | Required as `internal-suitability-test` for `automated-evaluation`; optional for owner/representative records. No other value is accepted. |
 
 Unknown fields and missing/invalid required values fail. Evaluation records only pass

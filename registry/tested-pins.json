@@ -322,6 +322,72 @@
       "status": "current"
     },
     {
+      "id": "remotion-npm",
+      "kind": "npm",
+      "name": "remotion",
+      "source": "https://www.npmjs.com/package/remotion",
+      "pin": {
+        "version": "4.0.551",
+        "publishedAt": "2026-12-21"
+      },
+      "licence": {
+        "spdx": "LicenseRef-Remotion",
+        "note": "Remotion licence (LICENSE.md at the tag); company use may need a paid licence"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/remotion-production/scripts/project.mjs",
+          "match": "REMOTION_VERSION = '4.0.551'"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/runtime.md",
+          "match": "`4.0.551` each"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/preflight.md",
+          "match": "`4.0.551` for new setups"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/shots.md",
+          "match": "@remotion/three@4.0.551"
+        },
+        {
+          "path": "registry/skills/remotion-production/assets/license-review.example.json",
+          "match": "\"remotionVersion\": \"4.0.551\""
+        }
+      ],
+      "checked": {
+        "on": "2026-12-25",
+        "by": "Team Agents-Factory; audit and render test by a worker (Claude Sonnet 5.6), tag, licence, provenance, dependencies and Skills head checked again by the team lead (Claude Opus 5.6)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-25: 4.0.551 published 2026-12-21 by the publisher of 4.0.550; no install script in any of the 36 Remotion packages of the test tree, 72 archives match the hashes of registry and lockfile. There is no npm provenance and no commit named in the package (as before), so nothing proves which source it was built from. Only esbuild 0.28.1 in the tree has an install script, the same as with 4.0.550",
+          "GitHub read 2026-12-25: tag v4.0.551 is commit 987c54d6fab4b8e3c35d1b6702a53fe99297d175 (not signed). LICENSE.md is byte for byte the one of 4.0.550",
+          "Dependency changes: semver 7.5.3 to 7.8.6, mediabunny and its encoders 1.66.0 to 1.66.8. osv.dev 2026-12-25: no advisory for any package of the 4.0.551 tree; the project itself has published none",
+          "npm audit 2026-12-25: no finding. 4.0.550 had 5 moderate ones from semver 7.5.3 (GHSA-rfgr-cjwv-66j6), which this release ends",
+          "Package text searched, not read in full: a usage event still goes out only when a licenseKey is passed, and our helper passes none; the update check of Studio is unchanged; new is a Studio button that opens Antigravity and reads the project list of that editor. None of these runs in our render",
+          "Render test 2026-12-25 on Windows with headless shell 1248 and one browser tab: two scenes of 60 frames (text, shapes, matter-js, roughjs, MorphSVG, three, sound) are equal in 4.0.550 and 4.0.551: 120 of 120 pictures, 120 of 120 decoded film frames, and the sound samples. Not run: four tabs, macOS, Linux, Studio"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "track": "latest",
+        "decided": {
+          "by": "maintainer",
+          "on": "2026-12-18",
+          "adr": "docs/adr/0101-remotion-follows-latest-and-its-skills-are-read-at-a-pin.md"
+        }
+      },
+      "nextReview": "2027-01-01",
+      "status": "current",
+      "packages": [
+        "@remotion/bundler",
+        "@remotion/renderer",
+        "@remotion/cli"
+      ],
+      "notes": "Follows the latest release after a security check, by the maintainer's decision of 2026-12-18 (ADR 0101), confirmed on 2026-12-25. Move the remotion-skills pin together with it."
+    },
+    {
       "id": "remotion-4-0-550",
       "kind": "npm",
       "name": "remotion",
@@ -337,23 +403,15 @@
       "usedBy": [
         {
           "path": "registry/skills/remotion-production/scripts/project.mjs",
-          "match": "REMOTION_VERSION = '4.0.550'"
+          "match": "'4.0.550'"
         },
         {
           "path": "registry/skills/remotion-production/references/runtime.md",
-          "match": "`4.0.550` each"
+          "match": "`4.0.550` projects"
         },
         {
           "path": "registry/skills/remotion-production/references/preflight.md",
-          "match": "`4.0.550` for new setups"
-        },
-        {
-          "path": "registry/skills/remotion-production/references/shots.md",
-          "match": "@remotion/three@4.0.550"
-        },
-        {
-          "path": "registry/skills/remotion-production/assets/license-review.example.json",
-          "match": "\"remotionVersion\": \"4.0.550\""
+          "match": "`4.0.550` for existing projects"
         }
       ],
       "checked": {
@@ -371,21 +429,16 @@
       },
       "policy": {
         "cadence": "weekly",
-        "track": "latest",
-        "decided": {
-          "by": "maintainer",
-          "on": "2026-12-18",
-          "adr": "docs/adr/0101-remotion-follows-latest-and-its-skills-are-read-at-a-pin.md"
-        }
+        "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
-      "status": "current",
+      "nextReview": "2026-12-28",
+      "status": "candidate",
       "packages": [
         "@remotion/bundler",
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Follows the latest release after a security check, by the maintainer's decision of 2026-12-18 (ADR 0101)."
+      "notes": "Supported for existing projects only; new setups use remotion-npm. It was the default from 2026-12-18 to 2026-12-25 under ADR 0101. Without the latest track a current row must be 14 days old, so this one is a candidate until 2026-12-28. Its semver 7.5.3 has the advisory GHSA-rfgr-cjwv-66j6 (moderate, Studio only): offer the upgrade."
     },
     {
       "id": "remotion-skills",
@@ -393,8 +446,8 @@
       "name": "remotion-dev/skills",
       "source": "https://github.com/remotion-dev/skills",
       "pin": {
-        "commit": "5aa7ec5dea3e3f8dcb97345393b05a4f43648e1a",
-        "publishedAt": "2026-12-14"
+        "commit": "2d814248b8204fd4ee081ec67a8d334f020a3b88",
+        "publishedAt": "2026-12-21"
       },
       "licence": {
         "spdx": "NOASSERTION",
@@ -403,23 +456,24 @@
       "usedBy": [
         {
           "path": "registry/skills/remotion-production/references/official-agent-skills.md",
-          "match": "5aa7ec5dea3e3f8dcb97345393b05a4f43648e1a"
+          "match": "2d814248b8204fd4ee081ec67a8d334f020a3b88"
         }
       ],
       "checked": {
-        "on": "2026-12-18",
-        "by": "Plan 054 Team SCOUT lead (Claude Opus 5.5)",
+        "on": "2026-12-25",
+        "by": "Team Agents-Factory; audit and render test by a worker (Claude Sonnet 5.6), tag, licence, provenance, dependencies and Skills head checked again by the team lead (Claude Opus 5.6)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub read 2026-12-18: 255 files in 14 Skill folders, all marked 4.0.550; code files only for maps (Cesium, MapTiler) and one path script, none of which we run",
-          "The folders were searched for downloads, uploads, keys, sign-in, floating installs and remote media. The main markup, create and captions pages were read; the maps, SaaS and licence-purchase pages were searched, not read in full. The guide lists what our rules replace"
+          "GitHub read 2026-12-25: one commit after 5aa7ec5. Changed are Markdown pages, openai.yaml files, package.json and scripts/sync-readme.ts (it writes README text; we run none of them). All 14 Skill folders say 4.0.551, and the files that our guide names exist",
+          "The changed pages were read: they are stricter than before (they ask before an install, a scaffold and the use of an Element). New page: remotion-studio/markers.md",
+          "Earlier, on 5aa7ec5 (2026-12-18): 255 files in 14 folders; the folders were searched for downloads, uploads, keys, sign-in, floating installs and remote media. The maps, SaaS and licence-purchase pages were searched, not read in full. The guide lists what our rules replace"
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2027-01-18",
+      "nextReview": "2027-01-24",
       "status": "current",
       "notes": "Opened as files on demand, never installed and never copied into this repository. Move it together with the Remotion version."
     },
@@ -443,11 +497,11 @@
         },
         {
           "path": "registry/skills/remotion-production/references/runtime.md",
-          "match": "`4.0.541` projects"
+          "match": "`4.0.541` and"
         },
         {
           "path": "registry/skills/remotion-production/references/preflight.md",
-          "match": "`4.0.541` for existing projects"
+          "match": "`4.0.541`"
         }
       ],
       "checked": {
@@ -471,7 +525,7 @@
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Supported for existing projects only; new setups use remotion-4-0-550. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: offer the upgrade."
+      "notes": "Supported for existing projects only; new setups use remotion-npm. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: offer the upgrade."
     },
     {
       "id": "remotion-4-0-540",
@@ -521,7 +575,7 @@
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Supported for existing projects only; new setups use remotion-4-0-550. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: offer the upgrade."
+      "notes": "Supported for existing projects only; new setups use remotion-npm. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: offer the upgrade."
     },
     {
       "id": "remotion-4-0-539",
@@ -571,7 +625,7 @@
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Supported for existing projects only; new setups use remotion-4-0-550. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: offer the upgrade."
+      "notes": "Supported for existing projects only; new setups use remotion-npm. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr, and zod 4.5.4, which its Studio packages bring, has GHSA-mrhx-c7xc-m3w5 (high, memory exhaustion; read 2026-12-25): offer the upgrade."
     },
     {
       "id": "react-19-0-0",
@@ -1840,8 +1894,8 @@
       "name": "heygen-com/hyperframes",
       "source": "https://github.com/heygen-com/hyperframes",
       "pin": {
-        "commit": "3eaf9df9fe76660a16ca1715b683817d8ee8c83e",
-        "publishedAt": "2026-12-15"
+        "commit": "207bc8dae54dc9e51a3846787afb14b8b9fb8eac",
+        "publishedAt": "2026-12-24"
       },
       "licence": {
         "spdx": "Apache-2.0"
@@ -1849,26 +1903,26 @@
       "usedBy": [
         {
           "path": "registry/skills/external-skill-catalog/sources.json",
-          "match": "3eaf9df9fe76660a16ca1715b683817d8ee8c83e"
+          "match": "207bc8dae54dc9e51a3846787afb14b8b9fb8eac"
         }
       ],
       "checked": {
-        "on": "2026-12-18",
-        "by": "Plan 054 Team SCOUT; security check by a worker, checked by the team lead",
+        "on": "2026-12-25",
+        "by": "Team Agents-Factory; audit and render test by a worker (Claude Sonnet 5.6), tag, licence, provenance, dependencies and Skills head checked again by the team lead (Claude Opus 5.6)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-12-18: tag v0.10.46 is commit 3eaf9df9fe76660a16ca1715b683817d8ee8c83e (committed 2026-12-15), reachable from main and 932 commits after c740a50; root licence Apache-2.0; the six indexed Skill paths and their listed folders exist at the commit",
-          "Changed scripts of the hyperframes Skill read: link-safe-write.mjs (one export), trusted-package.mjs and plugin-cli.mjs (defensive hardening, CLI floor 0.10.33); bake-basemap.mjs (map tiles, a jsDelivr maplibre link) and locate.mjs (Gemini) are unchanged and network-capable",
-          "skills/community/agent-wrapped is new at the tag and not indexed: it reads private agent history, sends a usage event and loads GSAP from a CDN"
+          "GitHub read 2026-12-25: tag v0.10.70 is commit 207bc8dae54dc9e51a3846787afb14b8b9fb8eac (committed 2026-12-24), on main and 460 commits after v0.10.46; root licence Apache-2.0, unchanged; the six indexed Skill paths exist at the commit",
+          "Changed scripts of the indexed Skills: only bake-basemap.mjs, the text of an FFmpeg message. The other script changes are in Skills that are not indexed. The 460 commits were not read in full",
+          "Earlier, at v0.10.46 (2026-12-18): bake-basemap.mjs (map tiles, a jsDelivr maplibre link) and locate.mjs (Gemini) can use the network; skills/community/agent-wrapped is not indexed: it reads private agent history, sends a usage event and loads GSAP from a CDN"
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-24",
       "status": "current",
-      "notes": "Source of external-skill-catalog; the maker repository at its latest release tag v0.10.46, moved after a security check (ADR 0099). The npm CLI pin hyperframes-npm matches this tag."
+      "notes": "Source of external-skill-catalog; the maker repository at release tag v0.10.70, moved after a security check (ADR 0099). The npm CLI pin hyperframes-npm matches this tag."
     },
     {
       "id": "hyperframes-community",
@@ -2319,8 +2373,8 @@
       "name": "hyperframes",
       "source": "https://www.npmjs.com/package/hyperframes",
       "pin": {
-        "version": "0.10.46",
-        "publishedAt": "2026-12-15"
+        "version": "0.10.70",
+        "publishedAt": "2026-12-25"
       },
       "licence": {
         "spdx": "Apache-2.0"
@@ -2328,19 +2382,19 @@
       "usedBy": [
         {
           "path": "registry/skills/external-skill-catalog/references/hyperframes.md",
-          "match": "hyperframes@0.10.46"
+          "match": "hyperframes@0.10.70"
         }
       ],
       "checked": {
-        "on": "2026-12-18",
-        "by": "Plan 054 Team SCOUT; security check by a worker, provenance and smoke test by the team lead",
+        "on": "2026-12-25",
+        "by": "Team Agents-Factory; audit and render test by a worker (Claude Sonnet 5.6), tag, licence, provenance, dependencies and Skills head checked again by the team lead (Claude Opus 5.6)",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-12-18: 0.10.46 published 2026-12-15T11:23Z by GitHub Actions, licence Apache-2.0, no install scripts, maintainers unchanged, integrity sha512-MckyJzFvTk4r31/O9+Uq3+yNmQAzLgqvEFimCzM8C/SnCeM3lNn29l5Xgt/aMj4Cwa0pUjfi4kV4tp9bU9xTuw==; the SLSA provenance names commit 3eaf9df9fe76660a16ca1715b683817d8ee8c83e",
-          "Dependencies as in 0.9.106 except undici 7.30.1 to 8.13.0; osv.dev query 2026-12-18: no advisory for hyperframes 0.10.46 or undici 8.13.0",
-          "Source read at the tag: HYPERFRAMES_NO_TELEMETRY=1 or DO_NOT_TRACK=1 still turn telemetry off; snapshot --describe is still opt-in and sends frames to Gemini; HYPERFRAMES_NO_UPDATE_CHECK=1 stops the update check",
-          "Earlier, on 0.9.106 (2026-12-17, Team FRAMES): the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames and in native-motion-production; a 10-second film rendered with 1 and with 2 workers: 0 of 300 decoded frames differ",
-          "Smoke test 2026-12-18 by the team lead on Windows: a copy of the 45-second test film (1080p, 30 fps) with hyperframes@0.10.46 installed exactly: lint 0 errors (1 size warning), check passed with CI=1 and left no browser running, a full render on the CPU with one worker in 187 s; all 1,350 decoded frames equal the 0.9.106 render (PSNR infinite on every frame)"
+          "npm registry read 2026-12-25: 0.10.70 published 2026-12-25T00:16Z by GitHub Actions, licence Apache-2.0, no install scripts, integrity sha512-ZJGNdCHv1d8ppdhaXzxbUwag8iMOoqe8W+DOPSaQr/JZgsRle1a7KOXrSpzgYoQzDu0OqWiJag1e+N+qiaTGXg==; the SLSA provenance names commit 207bc8dae54dc9e51a3846787afb14b8b9fb8eac. Its signature was not verified. 0.10.71 came out while this check ran and waits for the next review",
+          "Dependencies as in 0.10.46 plus yazl ^3.3.1 (MIT, no install scripts, needs buffer-crc32 1.0.0, MIT, no install scripts); osv.dev 2026-12-25: no advisory for hyperframes, yazl or buffer-crc32; the project has published none",
+          "Package text of both versions compared, the bundled code not read in full: no new network host; HYPERFRAMES_NO_TELEMETRY and HYPERFRAMES_NO_UPDATE_CHECK are still read, and telemetry status showed disabled. The command usage reads the sign-in of Claude Code, Codex or Grok and calls that provider (also in 0.10.46): the card says not to run it",
+          "Smoke test 2026-12-25 on Windows 11 with Node 24: a 4-second composition (1280x720) installed exactly: lint 0 errors, check passed, a full render with one worker; all 120 decoded frames equal the 0.10.46 render. Not run: sound, a longer film, macOS, Linux",
+          "Earlier, on 0.9.106 (2026-12-17, Team FRAMES): the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames and in native-motion-production; a 10-second film rendered with 1 and with 2 workers: 0 of 300 decoded frames differ"
         ]
       },
       "policy": {
@@ -2352,9 +2406,9 @@
           "adr": "docs/adr/0099-hyperframes-follows-latest-after-a-security-check.md"
         }
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
-      "notes": "Follows the latest release after a security check, by the maintainer's decision of 2026-12-18 (ADR 0099). Matches the hyperframes git-commit pin (tag v0.10.46)."
+      "notes": "Follows the latest release after a security check, by the maintainer's decision of 2026-12-18 (ADR 0099). Matches the hyperframes git-commit pin (tag v0.10.70)."
     },
     {
       "id": "music-skill",

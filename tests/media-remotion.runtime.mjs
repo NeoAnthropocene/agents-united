@@ -26,8 +26,8 @@ async function fixture(project, {prefs=preferences(),clock=timeline,license=elig
 }
 
 test('new reviewed release scaffolds exact 550 while legacy records retain their pins', async () => {
-  assert.equal(remotion.REMOTION_VERSION, '4.0.550');
-  for (const version of ['4.0.539', '4.0.540', '4.0.541', '4.0.550']) {
+  assert.equal(remotion.REMOTION_VERSION, '4.0.551');
+  for (const version of ['4.0.539', '4.0.540', '4.0.541', '4.0.550', '4.0.551']) {
     const project = await fs.mkdtemp(path.join(os.tmpdir(), 'remotion release '));
     try {
       const license = {...eligibility(), remotionVersion: version,
@@ -248,9 +248,9 @@ test('Remotion render passes imageFormat png and yuv420p pixelFormat to avoid de
   }
 });
 
-test('new default pins 4.0.550 while retaining the three reviewed older versions', async () => {
-  assert.equal(remotion.REMOTION_VERSION,'4.0.550');
-  assert.deepEqual(remotion.SUPPORTED_REMOTION_VERSIONS,['4.0.539','4.0.540','4.0.541','4.0.550']);
+test('new default pins 4.0.551 while retaining the four reviewed older versions', async () => {
+  assert.equal(remotion.REMOTION_VERSION,'4.0.551');
+  assert.deepEqual(remotion.SUPPORTED_REMOTION_VERSIONS,['4.0.539','4.0.540','4.0.541','4.0.550','4.0.551']);
   for (const version of remotion.SUPPORTED_REMOTION_VERSIONS) {
     const license={...eligibility(),remotionVersion:version,licenseUrl:`https://github.com/remotion-dev/remotion/blob/v${version}/LICENSE.md`};
     assert.equal(remotion.preflight(preferences(),license).remotionVersion,version);

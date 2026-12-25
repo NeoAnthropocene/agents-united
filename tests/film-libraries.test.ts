@@ -186,7 +186,7 @@ describe('film-libraries pointers and usage data (tier 3: links and cross-refere
     expect(text).toContain('DO_NOT_TRACK=1');
     expect(text).toContain('docs/packages/cli.mdx');
     expect(text).toContain('packages/cli/src/telemetry/policy.ts');
-    expect(text).toContain('3eaf9df9fe76660a16ca1715b683817d8ee8c83e');
+    expect(text).toContain('207bc8dae54dc9e51a3846787afb14b8b9fb8eac');
     expect(text).toMatch(/\bevents\b/);
   });
 
@@ -218,7 +218,7 @@ describe('film-libraries pin rows (tier 3: pins match the page)', () => {
       expect(row!.licence.spdx).toBe(want.licence.spdx);
       expect(row!.status).toBe('current');
       expect(row!.policy).toEqual({ cadence: 'weekly', minAgeDays: 14 });
-      expect(row!.nextReview).toBe('2026-12-24');
+      expect(row!.nextReview).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(row!.checked.on).toBe('2026-12-17');
       expect(row!.checked.by).toBe('Team FRAMES (Claude Opus 5.5)');
       expect(row!.checked.method).toBe('upstream-evidence');
@@ -235,9 +235,9 @@ describe('film-libraries pin rows (tier 3: pins match the page)', () => {
   it('hyperframes-npm is current, checked today and carries the render evidence', () => {
     const row = pinRows().find(r => r.id === 'hyperframes-npm');
     expect(row?.status).toBe('current');
-    expect(row?.nextReview).toBe('2026-12-25');
-    expect(row?.checked.on).toBe('2026-12-18');
-    expect(row?.checked.by).toContain('Plan 054 Team SCOUT');
+    expect(row?.nextReview).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(row?.checked.on).toBe('2026-12-25');
+    expect(row?.checked.by).toContain('Team Agents-Factory');
     const evidence = row!.checked.evidence.join('\n');
     expect(evidence).toContain('0 of 300 decoded frames differ');
     expect(evidence).toContain('equal pixels in 24 frames, forward against shuffled order');

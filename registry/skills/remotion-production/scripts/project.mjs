@@ -10,8 +10,8 @@ import {
   timelineFingerprint, validateAudioManifest, validateMediaFiles, validatePreferences, validateTimeline,
 } from '../../audiovisual-review/scripts/review.mjs';
 
-export const REMOTION_VERSION = '4.0.550';
-export const SUPPORTED_REMOTION_VERSIONS = Object.freeze(['4.0.539', '4.0.540', '4.0.541', REMOTION_VERSION]);
+export const REMOTION_VERSION = '4.0.551';
+export const SUPPORTED_REMOTION_VERSIONS = Object.freeze(['4.0.539', '4.0.540', '4.0.541', '4.0.550', REMOTION_VERSION]);
 export const LICENSE_URL = `https://github.com/remotion-dev/remotion/blob/v${REMOTION_VERSION}/LICENSE.md`;
 export function dependenciesForVersion(version) {
   if (!SUPPORTED_REMOTION_VERSIONS.includes(version)) throw new Error('Unsupported reviewed Remotion version.');
