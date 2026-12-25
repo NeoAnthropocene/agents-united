@@ -144,13 +144,14 @@ The types above are the business team. A specialty outside it is reached through
 | Multi-channel PPC ad spend modeling (Google, Meta, LinkedIn), ROAS attribution, customer acquisition cost benchmarks | `performance-paid-acquisition` | `agents add performance-paid-acquisition` |
 | AI product feasibility, GPU cost estimation, LLM inference token economics | `ai-ml-engineering` | `agents add ai-ml-engineering` |
 | Churn prevention playbooks, automated email nurture sequences, customer lifetime value expansion | `lifecycle-email-marketing` | `agents add lifecycle-email-marketing` |
-| A film or an animated clip, also one film in many versions (per language, region or quarter) | `marketing-media-production` | `agents add marketing-media-production` if it is missing, then `claude --agent orchestrator-marketing` |
 | SaaS metric modeling (MRR, ARR, NRR), unit economics (CAC, LTV), pricing elasticity, cloud COGS margins | `business-financial-modeling` | `agents add business-financial-modeling` |
 | TAM, SAM and SOM market sizing, competitor feature teardowns, Porter's Five Forces, positioning battlecards | `business-market-intelligence` | `agents add business-market-intelligence` |
 | Commercial MSA and SLA contract analysis, open-source licence compatibility, OKRs, operating cadences | `business-operations-legal` | `agents add business-operations-legal` |
 | Technical literature review (papers, standards, vendor documentation) | `deep-research` (the `deep-research` type) | `agents add deep-research` |
 | The complete business strategy suite | all of the business domain | `agents add domain:business` |
 | Every department at once | `full` | `agents add full` |
+
+**A film or an animated clip, one or many,** is made by the team of `orchestrator-marketing` with the bundle `marketing-media-production`. This team makes none and starts no motion designer, also when one is installed, and the short path does not change that. Say so before any plan, recommend these two commands and let the user decide: `agents add marketing-media-production`, then `agents start marketing-media-production`.
 
 If the user declines to install, you do not do that slice; what you may do instead is said above.
 

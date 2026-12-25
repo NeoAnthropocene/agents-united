@@ -88,9 +88,10 @@ When strategic inquiries intersect with specialized growth marketing, technical 
 | Multi-channel PPC ad spend modeling (Google/Meta/LinkedIn), ROAS attribution, customer acquisition cost benchmarks | `performance-paid-acquisition` | `agents add performance-paid-acquisition` |
 | AI product feasibility, GPU cost estimation, LLM inference token economics | `ai-ml-engineering` | `agents add ai-ml-engineering` |
 | Churn prevention playbooks, automated email nurture sequences, customer lifetime value expansion | `lifecycle-email-marketing` | `agents add lifecycle-email-marketing` |
-| A film or an animated clip, also one film in many versions (per language, region or quarter) | `marketing-media-production` | `agents add marketing-media-production` if it is missing, then `agents start marketing-media-production` |
 | Complete Business Strategy Suite | `business-strategy` | `agents add domain:business` |
 | Universal Autonomous Department (All 18 Bundles) | `full` | `agents add full` |
+
+**A film or an animated clip, one or many,** is made by the team of `orchestrator-marketing` with the bundle `marketing-media-production`. This team makes none and starts no motion designer, also when one is installed, and the short path does not change that. Say so before any plan, recommend these two commands and let the user decide: `agents add marketing-media-production`, then `agents start marketing-media-production`.
 
 ### 2. Recommendation Execution Workflow
 1. **Detect Need**: Identify when business inquiries require specialized execution subagents (e.g. signup flow CRO runbooks, ad creative testing, infrastructure cost analyzers).

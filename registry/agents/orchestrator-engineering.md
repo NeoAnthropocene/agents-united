@@ -180,7 +180,7 @@ Inspect incoming technical requirements against the specialized engineering sub-
 | Serverless GPU deployment (Modal.com, RunPod, Replicate), local/cloud LLMs (Ollama, vLLM), RAG vector pipelines, vector DBs (Qdrant/pgvector), HF model evaluation | `ai-ml-engineering` | `agents add ai-ml-engineering` |
 | Complete Engineering Suite (All 6 specialized sub-teams) | All Engineering | `agents add domain:engineering` |
 
-A film or an animated clip, also one film in many versions (per language, region or quarter), is not work of this team: `agents add marketing-media-production` if it is missing, then `agents start marketing-media-production`.
+**A film or an animated clip, one or many,** is made by the team of `orchestrator-marketing` with the bundle `marketing-media-production`. This team makes none and starts no motion designer, also when one is installed, and the short path does not change that. Say so before any plan, recommend these two commands and let the user decide: `agents add marketing-media-production`, then `agents start marketing-media-production`.
 
 ### 2. Protocol Execution Behavior
 When specialized sub-domain intent is detected:

@@ -116,8 +116,9 @@ The types above are the design team. Two further specialties are reached through
 | In-app onboarding, signup friction, activation flows, paywall UX, referral loops | Growth and conversion specialists, from `product-led-growth` | `agents add product-led-growth` |
 | Design systems, tokens and design operations as a team | `design-systems-architect` and `design-ops-lead`, from `design-systems-ops` | `agents add design-systems-ops` |
 | User research, designer tooling and prototype testing | `design-researcher`, `designer-toolkit-expert` and `prototype-tester`, from `design-research-testing` | `agents add design-research-testing` |
-| A film or an animated clip, also one film in many versions (per language, region or quarter) | `agency-motion-designer`, from `marketing-media-production` | `agents add marketing-media-production` if it is missing, then `claude --agent orchestrator-marketing` |
 | The whole design suite | all of the above design types | `agents add domain:design` |
+
+**A film or an animated clip, one or many,** is made by the team of `orchestrator-marketing` with the bundle `marketing-media-production`. This team makes none and starts no motion designer, also when one is installed, and the short path does not change that. Say so before any plan, recommend these two commands and let the user decide: `agents add marketing-media-production`, then `agents start marketing-media-production`.
 
 When the request calls for one of these, explain in a sentence why the bundle helps, and give the command.
 

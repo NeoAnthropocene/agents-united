@@ -38,8 +38,8 @@ const LEAD_PLACES = [
   'registry/skills/workflow-agency-motion-production/references/lead-production.md',
   SERIES,
 ];
-/** A lead whose team makes no film names the bundle that does, and the lead to start. */
-const FILM_NEED = 'A film or an animated clip, also one film in many versions (per language, region or quarter)';
+/** A lead whose team makes no film names the bundle that does. In `full` the designer is installed, but the team guard stops these leads from starting it. */
+const FILM_ELSEWHERE = '**A film or an animated clip, one or many,** is made by the team of `orchestrator-marketing` with the bundle `marketing-media-production`. This team makes none and starts no motion designer, also when one is installed, and the short path does not change that. Say so before any plan, recommend these two commands and let the user decide: `agents add marketing-media-production`, then `agents start marketing-media-production`.';
 const LEADS_WITHOUT_FILM = ['business', 'design', 'engineering', 'research'];
 
 interface PinRow {
@@ -69,10 +69,10 @@ describe('fframes: one case, one wording', () => {
 
   it('lets a lead without a film role name the bundle and the lead to start', () => {
     for (const lead of LEADS_WITHOUT_FILM) {
-      const base = read(`registry/agents/orchestrator-${lead}.md`).split('\n').find(line => line.includes(FILM_NEED));
-      expect(base, lead).toMatch(/`agents add marketing-media-production`.*`agents start marketing-media-production`/);
-      const native = read(`registry/hosts/claude/agents/orchestrator-${lead}.md`).split('\n').find(line => line.includes(FILM_NEED));
-      expect(native, lead).toMatch(/`agents add marketing-media-production`.*`claude --agent orchestrator-marketing`/);
+      for (const folder of ['registry/agents', 'registry/hosts/claude/agents']) {
+        const file = `${folder}/orchestrator-${lead}.md`;
+        expect(read(file).split(FILM_ELSEWHERE).length, file).toBe(2);
+      }
     }
     for (const file of ['registry/agents/orchestrator-universal.md', 'registry/hosts/claude/agents/orchestrator-universal.md']) {
       expect(read(file), file).toMatch(/\| Growth strategy[^|]*films and animated clips \| Growth & Marketing Operations/);

@@ -103,9 +103,9 @@ The maintainer asked that the leads can use fframes where a real job needs it. T
 | `performance-paid-acquisition`, `growth-marketing` | The same ads and campaign clips | The same lead. `ad-creative-design` reports the number of films, and the lead names `marketing-media-production` |
 | `lifecycle-email-marketing` | One clip per customer group | The same lead. A list with real names stays on the computer |
 | `seo-content-marketing`, `product-led-growth` | One drawn clip per category, feature or language | The same lead. Screen recordings are footage and not tested |
-| `business-strategy`, `deep-research` | One report clip per region or quarter | They have no film role: one row names `marketing-media-production` and the lead to start |
-| `product-design`, `software-engineering` | Seldom: a launch or release clip | The same pointer |
-| `full` | Any of these | It starts with the engineering lead, which cannot start a motion designer: the same pointer |
+| `business-strategy`, `deep-research` | One report clip per region or quarter | They make no film: one rule names `marketing-media-production` and the commands that start its lead |
+| `product-design`, `software-engineering` | Seldom: a launch or release clip | The same rule |
+| `full` | Any of these | It starts with the engineering lead. The motion designer is installed, but the team guard stops that lead from starting it. The same rule leads to the marketing lead |
 | `universal-orchestration` | Hand-over only | Its table of departments names films |
 
 No real job was found for security, system architecture, system operations, the agent factory and the 3D production bundle, so nothing changed there. `creative-tech-triage` and the catalogue belong to both bundles that have the motion designer.
@@ -117,15 +117,19 @@ Tried with the installed tools on the same PC. The rule was written before the f
 - **Three formats:** the starter makes 16:9, 9:16 and 1:1 from one build, chosen in the version file. Stills with long German words were right in all three. The starter breaks no line, so a whole sentence can leave a 9:16 picture.
 - **A list:** the new command `rows` makes one version file for each row of a CSV table and refuses a faulty table before it writes anything. 24 rows, eight languages in three formats, gave 24 right films of 6 seconds in 20 seconds. One still of each was looked at.
 - **Sound afterwards:** put under the 24 films without a new encode. The picture data stayed the same, and a click at 2 seconds stayed at 2 seconds in all of them. Measured only, nobody listened. Films cut to sound are still not tested.
-- **A report clip of 60 seconds** with counting numbers, six bars and a line, four regions: all numbers at rest were right, and three renders of one version were the same. About 3 seconds for each version. It took 5 to 6 GB of memory, against about 1.3 GB for 6 seconds. One writer, one film. Longer films stay not tested.
+- **A report clip of 60 seconds** with counting numbers, six bars and a line, four regions: all numbers at rest were right, and three renders of one version were the same. About 3 seconds for each version. It took 5 to 6 GB of memory, against about 1.3 GB for 6 seconds. Longer films stay not tested.
+- **The same report clip in HyperFrames 0.10.46**, two runs each: one version 29.6 seconds against 2.9, all four versions 112.0 against 11.4. The fframes build of about 5 seconds is not included. The stills look the same. One writer for each tool; the HyperFrames page has 170 lines, the Rust film 558 with its checks of the data file. HyperFrames took less memory, about 2.7 GB.
+
+**What that changes:** a series of report clips up to 60 seconds now belongs to the one case, because the gain is as clear as for the 15-second film. "About ten or more" stays: with four versions the gain is under two minutes, less than the set-up takes.
 
 **Live check**, one headless Claude session each with the installed lead, in throwaway projects, with prompts that do not name fframes:
 
 - **Marketing lead, ads:** three messages, four languages, two formats, no total named. It counted 24 films, read `film-series.md`, and asked the question word for word before any order or install.
 - **Agency lead, greeting film for 14 shops:** the same, with 14.
 - **Marketing lead, one 6-second clip:** no word about fframes to the user. The motion designer made the clip with Chrome and FFmpeg, and nothing was installed.
+- **Engineering lead in `full`, one 6-second clip, two runs.** In the first run the pointer was a row in the table of missing bundles. The lead did not use it and gave the job to the motion designer, because that role is installed and a headless run has no team limit without the session guard. The row became a rule of its own that covers this case. In the second run, with the guard installed, the lead started nobody, named the two commands and gave a brief to paste. The commands were tried in `full`: they start `orchestrator-marketing`.
 
-Both leads ran only the helper's `plan`, which changes nothing. The agency lead then said that the computer has what fframes needs, although `plan` does not look at the graphics card. `plan` now says so itself; the run was not repeated after that. No run went on after a Yes.
+In the two series jobs both leads used only the helper's `plan`, which changes nothing. The agency lead then said that the computer has what fframes needs, although `plan` does not look at the graphics card. `plan` now says so itself; the run was not repeated after that. No run went on after a Yes.
 
 ## Consequences
 

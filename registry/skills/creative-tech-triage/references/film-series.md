@@ -24,7 +24,7 @@ No answer is a No. A Yes covers this set-up in this project and nothing else.
 
 ## Limits to tell
 
-- The times in the question were measured on one Windows PC with an RTX card, for a silent 15-second film of drawn shapes and words. A 60-second report clip with counting numbers, bars and a line also worked, tried once with four versions; it took about 6 GB of memory. macOS and Linux are not covered by our steps.
+- The times in the question were measured on one Windows PC with an RTX card, for a silent 15-second film of drawn shapes and words. A 60-second report clip with counting numbers, bars and a line also worked: four versions took 11 seconds, and 112 in HyperFrames. It took about 6 GB of memory. macOS and Linux are not covered by our steps.
 - Not tested: films over 60 seconds, films cut to sound, 3D, footage, captions, and work inside an existing Rust project. Propose fframes for none of them.
 - A shader background alone is no reason for fframes: HyperFrames shows the same shaders. In a series it goes in as a loop or a picture, because most of our shader studies do not run in fframes.
 - If the user asks for fframes by name for such a film, do it and say first that nobody here has tested it.

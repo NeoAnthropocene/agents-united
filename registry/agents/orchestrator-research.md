@@ -89,9 +89,10 @@ When user requests involve specialized technical execution or deep cross-domain 
 | Market sizing (TAM/SAM/SOM), monetization modeling, unit economics (CAC/LTV), pricing sensitivity analysis | `business-strategy` | `agents add business-strategy` |
 | Programmatic SEO research, search keyword clusters, technical content pipeline automation | `seo-content-marketing` | `agents add seo-content-marketing` |
 | Distributed systems architecture, microservice topologies, database schema trade-off benchmarks | `system-architecture` | `agents add system-architecture` |
-| A film or an animated clip, also one film in many versions (per language, region or quarter) | `marketing-media-production` | `agents add marketing-media-production` if it is missing, then `agents start marketing-media-production` |
 | Complete Deep Research & Technical Intelligence Suite | `deep-research` | `agents add domain:research` |
 | Universal Autonomous Department (All 18 Bundles) | `full` | `agents add full` |
+
+**A film or an animated clip, one or many,** is made by the team of `orchestrator-marketing` with the bundle `marketing-media-production`. This team makes none and starts no motion designer, also when one is installed, and the short path does not change that. Say so before any plan, recommend these two commands and let the user decide: `agents add marketing-media-production`, then `agents start marketing-media-production`.
 
 ### 2. Recommendation Execution Workflow
 1. **Detect Need**: Identify when user queries require deep implementation skills, dedicated cloud tools, or specialized sub-agents.

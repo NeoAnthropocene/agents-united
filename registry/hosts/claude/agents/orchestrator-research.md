@@ -137,8 +137,9 @@ When the request calls for a specialty that no installed type covers, recommend 
 | Monetization modeling, unit economics, pricing sensitivity | `business-financial-modeling` | `agents add business-financial-modeling` |
 | Programmatic SEO research, keyword clusters, content pipeline automation | `seo-content-marketing` | `agents add seo-content-marketing` |
 | Distributed systems architecture, microservice topologies, database schema trade-off benchmarks | `system-architecture` | `agents add system-architecture` |
-| A film or an animated clip, also one film in many versions (per language, region or quarter) | `marketing-media-production` | `agents add marketing-media-production` if it is missing, then `claude --agent orchestrator-marketing` |
 | The whole research suite | all of the research domain | `agents add domain:research` |
+
+**A film or an animated clip, one or many,** is made by the team of `orchestrator-marketing` with the bundle `marketing-media-production`. This team makes none and starts no motion designer, also when one is installed, and the short path does not change that. Say so before any plan, recommend these two commands and let the user decide: `agents add marketing-media-production`, then `agents start marketing-media-production`.
 
 If the user declines to install, you do not do that slice; what you may do instead is said above.
 
