@@ -293,6 +293,16 @@ describe('the repo-doctor script writes its report only at the checkout root, as
     expect(stdout).toMatch(/is not a plain file/);
   });
 
+  it('names the branch, the commit and uncommitted changes in the report itself', () => {
+    const root = gitFixture();
+    const report = path.join(root, '.repo-doctor-report.md');
+    const head = spawnSync('git', ['rev-parse', '--short=12', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+    const line = (): string => { run(root, '--out', report); return fs.readFileSync(report, 'utf8').split('\n').find(item => item.startsWith('Checkout: '))!; };
+    expect(line()).toMatch(new RegExp(`at \`${head}\` \\(uncommitted changes: no\\)$`));
+    write(root, 'new.md', '# new\n');
+    expect(line()).toMatch(new RegExp(`at \`${head}\` \\(uncommitted changes: yes\\)$`));
+  });
+
   it('refuses a report with another hard link, and leaves the other file as it was', () => {
     const root = gitFixture();
     const other = path.join(root, 'docs', 'keep.md');

@@ -92,16 +92,16 @@ async function repositoryFacts(): Promise<{ cliSource: string; known: Parameters
 }
 
 describe('the contribution runbook is a seventeenth coordinator support path', () => {
-  it('exists and is the seventeenth declared support path and required support of the binding, followed by the four Bundle route paths and the branch drafts reference', async () => {
+  it('exists and is the seventeenth declared support path and required support of the binding, followed by the four Bundle route paths the branch drafts reference and the pull request route', async () => {
     expect(await fs.pathExists(path.resolve(RUNBOOK_FILE))).toBe(true);
     const bundleRoute = ['references/bundle-authoring.md', 'scripts/check-bundle-return.mjs', 'assets/bundle-task.schema.json', 'assets/bundle-return.schema.json'];
-    expect(DECLARED_SUPPORT).toHaveLength(22);
+    expect(DECLARED_SUPPORT).toHaveLength(24);
     expect(DECLARED_SUPPORT[16]).toBe(RUNBOOK);
-    expect(DECLARED_SUPPORT.slice(17)).toEqual([...bundleRoute, 'references/branch-drafts.md']);
+    expect(DECLARED_SUPPORT.slice(17)).toEqual([...bundleRoute, 'references/branch-drafts.md', 'references/pull-request.md', 'scripts/pull-request.mjs']);
     const binding = await fs.readJson(path.resolve('registry', COORDINATOR_DECLARATION)) as { requiredSupport: string[] };
-    expect(binding.requiredSupport).toHaveLength(22);
+    expect(binding.requiredSupport).toHaveLength(24);
     expect(binding.requiredSupport[16]).toBe(RUNBOOK);
-    expect(binding.requiredSupport.slice(17)).toEqual([...bundleRoute, 'references/branch-drafts.md']);
+    expect(binding.requiredSupport.slice(17)).toEqual([...bundleRoute, 'references/branch-drafts.md', 'references/pull-request.md', 'scripts/pull-request.mjs']);
     expect([...COORDINATOR_SUPPORT]).toEqual([...DECLARED_SUPPORT]);
   });
 
@@ -287,7 +287,7 @@ describe('the runbook states the route plainly', () => {
       'check-contract-return.mjs', 'contract-check', 'registry/core/',
       'check-job.mjs', 'check-handback.mjs', 'factory-check', 'UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts', 'registry/hosts/claude/agents/',
       'npm run hostlib:verify', 'npm run typecheck && npm test', 'AGENTS_CI_FULL=1 npx vitest run tests/e2e-domain-conformance.test.ts',
-      'gh pr list --state all --repo github.com/NeoAnthropocene/agents-united', 'git diff --cached', "command's own exit code",
+      'repos/NeoAnthropocene/agents-united/pulls?state=all', 'git diff --cached', "command's own exit code",
     ]) expect(text, needle).toContain(needle);
   });
 
@@ -313,7 +313,7 @@ describe('the runbook states the route plainly', () => {
 
   // Each refusal is pinned on its own, inside its own section only, so dropping or softening one fails exactly one test.
   it.each([
-    'No commit, push, force-push, pull request or merge by the factory.',
+    'No merge, force-push or rebase by the factory; no commit, push or pull request outside the [pull request](pull-request.md) route.',
     'No install into a managed Host folder (for example',
     'no rerun of `draft.mjs` or `draft-pair.mjs`',
     'No paid Host, model or provider session',
