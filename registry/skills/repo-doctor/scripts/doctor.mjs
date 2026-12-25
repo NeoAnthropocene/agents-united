@@ -318,8 +318,16 @@ function writeReport(resolved, text) {
   try { fs.renameSync(temp, resolved); } catch (error) { fs.rmSync(temp, { force: true }); throw error; }
 }
 
+/** The branch, commit and state that the checks saw, so a report cannot stand for another commit by mistake. */
+function gitState(root) {
+  const git = (...args) => spawnSync('git', ['--no-optional-locks', ...args], { cwd: root, encoding: 'utf8', windowsHide: true });
+  const branch = git('rev-parse', '--abbrev-ref', 'HEAD'), head = git('rev-parse', '--short=12', 'HEAD'), changes = git('status', '--porcelain');
+  if ([branch, head, changes].some(result => result.error || result.status !== 0)) return ' (branch and commit could not be read)';
+  return ` on \`${branch.stdout.trim()}\` at \`${head.stdout.trim()}\` (uncommitted changes: ${changes.stdout.trim() === '' ? 'no' : 'yes'})`;
+}
+
 function report(result) {
-  const lines = ['# Repo doctor report', '', `Checkout: \`${result.root}\``, `Checks run: ${result.checks.join(', ')}`];
+  const lines = ['# Repo doctor report', '', `Checkout: \`${result.root}\`${gitState(result.root)}`, `Checks run: ${result.checks.join(', ')}`];
   if (result.skipped.length) lines.push(`Skipped: ${result.skipped.join('; ')}`);
   lines.push('', result.findings.length ? `## Findings (${result.findings.length})` : '## Findings', '');
   if (!result.findings.length) lines.push('None from the fast checks.');

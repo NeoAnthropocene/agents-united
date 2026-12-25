@@ -91,6 +91,7 @@ export function readState({ checkout, title, body, doctor }, run = runProgram) {
   if (!/^#+ .*repo doctor|^repo doctor:/im.test(bodyText)) refuse('the body has no line "Repo doctor: <result>" (ADR 0080, decision 5)');
   const checked = /^Checkout: .* at `([0-9a-f]{7,40})`/m.exec(report)?.[1];
   if (!checked || !head.startsWith(checked)) refuse('the repo doctor report is not about this commit; run it again');
+  if (/^Checkout: .*\(uncommitted changes: yes\)/m.test(report)) refuse('the repo doctor ran with uncommitted changes; run it again on the commit');
 
   const pulls = run('gh', ['api', '--method', 'GET', `repos/${target.owner}/${target.name}/pulls`, '-f', `head=${origin.owner}:${branch}`, '-f', 'state=all', '-f', 'per_page=100']);
   if (pulls.status !== 0) refuse('the pull requests of this branch could not be read, so nothing is prepared or opened');

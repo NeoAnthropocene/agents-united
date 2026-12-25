@@ -79,6 +79,7 @@ describe('prepare', () => {
     ['a title that is no Conventional Commit', () => { options.title = 'My change'; }, /Conventional Commit/],
     ['a body without the doctor line', () => fs.writeFile(options.body!, 'x'.repeat(200)), /Repo doctor/],
     ['a doctor report about another commit', () => commit('b.md', 'later'), /not about this commit/],
+    ['a doctor report made with uncommitted changes', async () => { await doctor(); const file = options.doctor!; await fs.writeFile(file, (await fs.readFile(file, 'utf8')).replace(/^(Checkout: .*?)( \(uncommitted.*\))?$/m, '$1 (uncommitted changes: yes)')); }, /ran with uncommitted changes/],
     ['an environment file', async () => { await commit('.env', 'A=1'); await doctor(); }, /secrets/],
     ['install output', async () => { await commit('.claude/agents/x.md', 'x'); await doctor(); }, /install output/],
     ['a merged pull request of the branch', () => { pulls = [{ number: 3, state: 'closed', merged_at: '2026-01-01' }]; }, /#3 \(merged\)/],
