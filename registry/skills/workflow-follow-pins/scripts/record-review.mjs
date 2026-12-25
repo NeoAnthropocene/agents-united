@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Record a review: write new review dates and the prepared moves into the pins list and the texts that name a pin.
  *

@@ -62,6 +62,16 @@ describe('workflow-follow-pins wiring', () => {
     expect(text).toContain('/workflow-follow-pins');
   });
 
+  it('documents the scripts, the put-off record and the rules of the first full run', () => {
+    const skill = read(`skills/${NAME}/SKILL.md`);
+    for (const script of ['detect-pins.mjs', 'compare-packages.mjs', 'record-review.mjs', '--due']) expect(skill, script).toContain(script);
+    expect(skill).toContain('putOff');
+    const controls = read(`skills/${NAME}/references/controls.md`);
+    for (const text of ['remotion-npm', 'ADR 0101', 'release notes', 'putOff', 'owner', 'data of the user or the session']) expect(controls, text).toContain(text);
+    expect(controls).not.toContain('Two pins have this approval');
+    expect(read(`skills/${NAME}/references/kinds.md`)).toContain('newest stable release that is old enough');
+  });
+
   it('ships at least six paired evals, including a refused pull request and a refused install or run', () => {
     const file = JSON.parse(read(`skills/${NAME}/evals/evals.json`)) as { evals: Array<{ expected_output: string; runs: Array<{ condition: string }> }> };
     expect(file.evals.length).toBeGreaterThanOrEqual(6);

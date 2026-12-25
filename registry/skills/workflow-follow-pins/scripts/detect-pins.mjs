@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Detect: read the upstream record of the tested pins that are due, in code and without an agent.
  *
@@ -196,7 +195,7 @@ export function createReader({ fetchImpl = fetch, timeoutMs = 30_000, gh = false
       try {
         const response = await fetchImpl(url, {
           method: body ? 'POST' : 'GET',
-          headers: { accept: as === 'json' ? 'application/json' : '*/*', 'user-agent': 'tested-pins-detect', ...(body ? { 'content-type': 'application/json' } : {}) },
+          headers: { accept: as === 'manifest' ? 'application/vnd.npm.install-v1+json' : as === 'json' ? 'application/json' : '*/*', 'user-agent': 'tested-pins-detect', ...(body ? { 'content-type': 'application/json' } : {}) },
           ...(body ? { body: JSON.stringify(body) } : {}),
           signal: AbortSignal.timeout(timeoutMs),
         });
@@ -207,7 +206,7 @@ export function createReader({ fetchImpl = fetch, timeoutMs = 30_000, gh = false
         }
         if (as === 'address') return response.url;
         if (as === 'sha256') return createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex');
-        return as === 'json' ? await response.json() : await response.text();
+        return as === 'json' || as === 'manifest' ? await response.json() : await response.text();
       } catch (error) {
         last = new Error(`${clean(error.message, 80)} from ${new URL(url).host}`);
       }
@@ -219,7 +218,7 @@ export function createReader({ fetchImpl = fetch, timeoutMs = 30_000, gh = false
     if (!cache.has(key)) cache.set(key, read(url, { body, as }));
     return cache.get(key);
   };
-  return { json: cached('json'), text: cached('text'), sha256: cached('sha256'), address: cached('address') };
+  return { json: cached('json'), manifest: cached('manifest'), text: cached('text'), sha256: cached('sha256'), address: cached('address') };
 }
 
 /** A read-only GET through the GitHub CLI, which signs in by itself; this script never sees the token. */
@@ -296,6 +295,115 @@ async function readAdvisories(record, ecosystem, versions, repository, web, fact
   return out;
 }
 
+/** Whether npm would accept `version` for `range`; null when the range is no version range (a tag, an address). */
+export function satisfies(version, range) {
+  const text = String(range).trim().replace(/(\S+)\s+-\s+(\S+)/g, '>=$1 <=$2').replace(/([<>=~^])\s+/g, '$1');
+  let known = true;
+  const fits = text.split('||').some(part => part.trim().split(/\s+/).every(token => {
+    if (/^(?:[x*])?$/i.test(token)) return true;
+    const found = /^(\^|~>?|>=|<=|>|<|=)?v?(\d+)(?:\.(\d+|[x*]))?(?:\.(\d+|[x*]))?(-[\w.-]+)?(?:\+\S+)?$/i.exec(token);
+    if (!found) {
+      known = false;
+      return false;
+    }
+    const [, sign = '', ...rest] = found;
+    const parts = rest.slice(0, 3).map(item => (/^\d+$/.test(item ?? '') ? Number(item) : null));
+    const [major, minor, patch] = parts;
+    const floor = `${major}.${minor ?? 0}.${patch ?? 0}${rest[3] ?? ''}`;
+    // The end of the span that the written parts leave open, with "-0" so that its own prereleases stay out.
+    const span = minor === null ? `${major + 1}.0.0-0` : patch === null ? `${major}.${minor + 1}.0-0` : null;
+    const from = compareVersions(version, floor);
+    const below = end => compareVersions(version, end) === -1;
+    if (sign === '>=') return from >= 0;
+    if (sign === '<') return from === -1;
+    if (sign === '>') return span ? !below(span) : from === 1;
+    if (sign === '<=') return span ? below(span) : from <= 0;
+    if (sign.startsWith('~')) return from >= 0 && below(minor === null ? span : `${major}.${minor + 1}.0-0`);
+    if (sign === '^') {
+      if (major > 0 || minor === null) return from >= 0 && below(`${major + 1}.0.0-0`);
+      return from >= 0 && below(minor > 0 || patch === null ? `0.${minor + 1}.0-0` : `0.0.${patch + 1}-0`);
+    }
+    return span ? from >= 0 && below(span) : from === 0;
+  }));
+  return known ? fits : null;
+}
+
+const TREE_LIMIT = 1500;
+
+/**
+ * The packages that a project gets today with these names at `version`, found by reading the registry only.
+ * It takes the newest version that fits each range. Peer dependencies are the choice of the project and are left out.
+ */
+async function broughtBy(names, version, web, unread) {
+  const tree = new Map();
+  let level = names.map(name => ({ name, range: version }));
+  while (level.length > 0) {
+    const found = await Promise.all(level.map(async ({ name, range }) => {
+      const alias = /^npm:(@?[^@]+)@(.+)$/.exec(range);
+      const [real, wanted] = alias ? [alias[1], alias[2]] : [name, range];
+      const tag = /^[a-z][\w-]*$/i.test(wanted) && wanted !== 'x';
+      if (!tag && satisfies('0.0.0', wanted) === null && !parseVersion(wanted)) {
+        unread.add(`${real} ${clean(wanted, 60)}`);
+        return null;
+      }
+      const document = checked(await (web.manifest ?? web.json)(`https://registry.npmjs.org/${real.replace('/', '%2F')}`), `the npm registry for ${real}`);
+      const all = Object.keys(document.versions ?? {});
+      const newestOf = list => list.reduce((best, item) => (best === null || compareVersions(item, best) === 1 ? item : best), null);
+      const fitting = all.filter(item => satisfies(item, wanted));
+      const chosen = tag ? document['dist-tags']?.[wanted] : all.includes(wanted) ? wanted : newestOf(fitting.filter(item => !parseVersion(item)?.pre)) ?? newestOf(fitting);
+      if (!chosen || !document.versions?.[chosen]) throw new Error(`no version of ${real} fits ${clean(wanted, 60)}`);
+      return { name: real, version: chosen, needs: { ...document.versions[chosen].dependencies, ...document.versions[chosen].optionalDependencies } };
+    }));
+    level = [];
+    for (const item of found) {
+      if (!item || tree.has(`${item.name}@${item.version}`)) continue;
+      tree.set(`${item.name}@${item.version}`, item);
+      level.push(...Object.entries(item.needs).map(([name, range]) => ({ name, range })));
+    }
+    if (tree.size > TREE_LIMIT) throw new Error(`more than ${TREE_LIMIT} packages come with it`);
+  }
+  return [...tree.values()];
+}
+
+/** The advisories of a tree, as { id, name, version }. */
+async function treeAdvisories(tree, web) {
+  if (tree.length === 0) return [];
+  const answer = checked(await web.json('https://api.osv.dev/v1/querybatch', { queries: tree.map(item => ({ package: { name: item.name, ecosystem: 'npm' }, version: item.version })) }), 'osv.dev');
+  if (answer.results?.length !== tree.length) throw new Error('osv.dev did not answer for every package');
+  if (answer.results.some(item => item?.next_page_token)) throw new Error('osv.dev answered in part');
+  return answer.results.flatMap((item, index) => (item?.vulns ?? []).map(({ id }) => ({ id, name: tree[index].name, version: tree[index].version })));
+}
+
+/** A pin can be clean itself and still bring a package with a known fault: Remotion 4.0.539 brings zod 4.5.4. */
+async function readBrought(entry, record, web) {
+  const names = [entry.name, ...(entry.packages ?? [])];
+  const unread = new Set();
+  const look = async version => {
+    const tree = (await broughtBy(names, version, web, unread)).filter(item => !(item.version === version && names.includes(item.name)));
+    return { size: tree.length, hits: await treeAdvisories(tree, web) };
+  };
+  const now = await look(record.pinned);
+  record.facts.read.push(`${now.size} packages that a fresh install of ${record.pinned} brings were looked up at osv.dev`);
+  for (const text of unread) record.facts.unread.push(`a package it brings: ${text}`);
+  if (now.hits.length === 0) return;
+  const after = record.newer ? new Set((await look(record.latest)).hits.map(item => item.id)) : null;
+  const packages = new Map();
+  for (const hit of now.hits) {
+    const detail = checked(await web.json(`https://api.osv.dev/v1/vulns/${hit.id}`), 'osv.dev');
+    const key = `${hit.name} ${hit.version}`;
+    packages.set(key, [...(packages.get(key) ?? []), { id: hit.id, severity: clean(detail.database_specific?.severity, 20).toLowerCase(), summary: clean(detail.summary || detail.details, 160) }]);
+  }
+  for (const [name, list] of packages) {
+    const left = after ? list.filter(item => after.has(item.id)).length : 0;
+    const grave = list.filter(item => item.severity === 'high' || item.severity === 'critical');
+    const what = list.length === 1
+      ? `${list[0].id}${list[0].severity ? ` (${list[0].severity})` : ''} ${list[0].summary}`
+      : `${list.length} advisories (${grave.length} high): ${[...new Set([...grave, ...list])].slice(0, 3).map(item => item.id).join(', ')}${list.length > 3 ? ' and more' : ''}`;
+    const end = !after ? '' : left === 0 ? `; gone in ${record.latest}` : list.length === 1 ? `; still in ${record.latest}` : `; ${left} of them still in ${record.latest}`;
+    record.alerts.push(`security: it brings ${name} with ${what}${end}`);
+  }
+}
+
 const FIX_ID = /CVE-\d{4}-\d{3,}|GHSA(?:-[0-9a-z]{4}){3}/g;
 const FIX_WORDS = /security|vulnerab|prototype pollution|path traversal|redos|\bxss\b|\brce\b|code execution|sandbox escape|\bssrf\b/i;
 
@@ -349,6 +457,7 @@ const READERS = {
       record.files = [record.pinned, target].map(version => document.versions[version]?.dist).map(dist => ({ url: dist?.tarball, integrity: dist?.integrity }));
     }
     record.advisories = await readAdvisories(entry, 'npm', record.newer ? [record.pinned, target] : [record.pinned], record.repository, web, record.facts);
+    await readBrought(entry, record, web);
     await readNotes(record, entry.name, web);
     return `npm registry read: latest ${newest}, published ${day(document.time?.[newest])}`;
   },
@@ -375,6 +484,7 @@ const READERS = {
       record.files = [before, after].map(item => (item.urls ?? []).map(file => ({ url: file.url, sha256: file.digests?.sha256, bytes: file.size, type: file.packagetype })));
     }
     record.advisories = await readAdvisories(entry, 'PyPI', record.newer ? [record.pinned, target] : [record.pinned], record.repository, web, record.facts);
+    record.facts.unread.push('the advisories of the packages that it brings');
     await readNotes(record, entry.name, web);
     return `PyPI read: latest ${newest}, published ${day(published(newest))}`;
   },

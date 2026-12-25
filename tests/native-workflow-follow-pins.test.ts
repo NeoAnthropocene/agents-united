@@ -626,6 +626,14 @@ describe('workflow-follow-pins second review decisions (Plan 053 PIN-2)', () => 
     expect(byId(same.result, 'mcp-image').reason).not.toContain('publish date after today');
   });
 
+  it('the security prompt makes a new data flow or a new tool that is on by default a finding, so it holds', async () => {
+    const { calls } = await run({ today: '2026-11-29' }, answering(happy({})));
+    const prompt = calls.find(call => stage(call) === 'security')!.prompt;
+    expect(prompt).toMatch(/sends more data of the user or the session/);
+    expect(prompt).toMatch(/a new tool that is on by default and writes, deletes, spends money or changes instructions/);
+    expect(prompt).toMatch(/is a finding, not a check/);
+  });
+
   it('the prepare prompt and the controls page drop an age exception when the pin moves', async () => {
     const source = fs.readFileSync(path.resolve('registry/hosts/claude/workflows/workflow-follow-pins.js'), 'utf8');
     const controls = fs.readFileSync(path.resolve('registry/skills/workflow-follow-pins/references/controls.md'), 'utf8');

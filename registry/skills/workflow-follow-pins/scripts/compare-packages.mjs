@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Compare the pinned and the newer package of every npm and PyPI row that detect-pins.mjs found newer.
  *

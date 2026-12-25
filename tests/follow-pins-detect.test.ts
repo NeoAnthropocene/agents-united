@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 const SCRIPTS = path.resolve('registry/skills/workflow-follow-pins/scripts');
 const detectModule: any = await import(pathToFileURL(path.join(SCRIPTS, 'detect-pins.mjs')).href);
 const compareModule: any = await import(pathToFileURL(path.join(SCRIPTS, 'compare-packages.mjs')).href);
-const { compareVersions, detect, dueLine, inRange, npmFacts, parseArgs, pickTarget, selectEntries, summarize } = detectModule;
+const { compareVersions, detect, dueLine, inRange, npmFacts, parseArgs, pickTarget, satisfies, selectEntries, summarize } = detectModule;
 const { chooseFile, comparePackage, compareProfiles, hashMatches, profile, readTar, readZip } = compareModule;
 
 const TODAY = '2026-12-25';
@@ -73,6 +73,81 @@ describe('follow-pins detect: versions and advisory ranges', () => {
     expect(pickTarget({ ...ask, track: 'latest' })).toBe('1.3.0');
     expect(pickTarget({ ...ask, releases: releases.map(item => (item.version === '1.2.0' ? { ...item, withdrawn: true } : item)) })).toBe('1.1.0');
     expect(pickTarget({ ...ask, releases: releases.slice(2) })).toBe('1.3.0');
+  });
+});
+
+/** The case of 2026-12-25: Remotion 4.0.539 itself is clean, but its Studio package fixes zod to a version with a high advisory. */
+describe('follow-pins detect: packages that a pin brings along', () => {
+  const packument = (versions: Record<string, Record<string, unknown>>) => ({ 'dist-tags': { latest: Object.keys(versions).at(-1) }, versions });
+  const studio = (over: Record<string, unknown> = {}, advisories: Record<string, string[]> = { 'zod@4.5.4': ['GHSA-mrhx-c7xc-m3w5'] }) => {
+    const answers: Record<string, unknown> = {
+      'https://registry.npmjs.org/remotion': npmDocument({ '4.0.539': ['2026-10-01'], '4.0.540': ['2026-11-02'] }, '4.0.540'),
+      'https://registry.npmjs.org/@remotion%2Fcli': packument({ '4.0.539': { dependencies: { '@remotion/studio': '4.0.539' } }, '4.0.540': { dependencies: { '@remotion/studio': '4.0.540' } } }),
+      'https://registry.npmjs.org/@remotion%2Fstudio': packument({ '4.0.539': { dependencies: { zod: '4.5.4', ms: '^2.0.0' } }, '4.0.540': { dependencies: { zod: '4.6.7' } } }),
+      'https://registry.npmjs.org/zod': packument({ '4.5.4': {}, '4.6.7': {} }),
+      'https://registry.npmjs.org/ms': packument({ '2.0.0': {}, '2.1.3': {}, '3.0.0': {} }),
+      'https://api.osv.dev/v1/vulns/': { id: 'GHSA-mrhx-c7xc-m3w5', summary: 'Memory exhaustion', database_specific: { severity: 'HIGH' } },
+      ...NO_ADVISORY, ...over,
+    };
+    const base = web(answers);
+    const asked: string[] = [];
+    const json = async (url: string, body?: any) => {
+      if (!url.endsWith('/v1/querybatch') || over['https://api.osv.dev/v1/querybatch']) return base.json(url);
+      asked.push(...body.queries.map((item: any) => `${item.package.name}@${item.version}`));
+      return { results: body.queries.map((item: any) => ({ vulns: advisories[`${item.package.name}@${item.version}`]?.map(id => ({ id })) })) };
+    };
+    return { asked, reader: { ...base, json } };
+  };
+  const row = entry({ id: 'remotion-4-0-539', name: 'remotion', pin: { version: '4.0.539', publishedAt: '2026-10-01' }, packages: ['@remotion/cli'] });
+  const readRow = async (reader: any, item = row) => (await detect([item], { today: TODAY, web: reader, remote: async () => ({}) })).records[0];
+
+  it('finds the advisory two packages down, names the package and says if the newer release ends it', async () => {
+    const { asked, reader } = studio();
+    const record = await readRow(reader);
+    expect(record).toMatchObject({ ok: true, need: 'security', advisories: { '4.0.539': [] } });
+    expect(record.alerts).toEqual(['security: it brings zod 4.5.4 with GHSA-mrhx-c7xc-m3w5 (high) Memory exhaustion; gone in 4.0.540']);
+    expect(asked).toContain('ms@2.1.3');
+    expect(asked).not.toContain('ms@3.0.0');
+    expect(record.evidence.join('\n')).toMatch(/packages that a fresh install of 4\.0\.539 brings were looked up at osv\.dev/);
+  });
+
+  it('says one line per package, however many advisories it has', async () => {
+    const { reader } = studio({}, { 'zod@4.5.4': ['GHSA-a', 'GHSA-b', 'GHSA-c', 'GHSA-d'], 'zod@4.6.7': ['GHSA-d'] });
+    const record = await readRow(reader);
+    expect(record.alerts).toEqual(['security: it brings zod 4.5.4 with 4 advisories (4 high): GHSA-a, GHSA-b, GHSA-c and more; 1 of them still in 4.0.540']);
+  });
+
+  it('follows a dependency on a tag such as latest', async () => {
+    const { asked, reader } = studio({ 'https://registry.npmjs.org/@remotion%2Fstudio': packument({ '4.0.539': { dependencies: { zod: 'latest' } }, '4.0.540': {} }) });
+    const record = await readRow(reader);
+    expect(asked).toContain('zod@4.6.7');
+    expect(record.facts.unread.join()).not.toMatch(/a package it brings/);
+  });
+
+  it('a package it brings that cannot be read makes the row "not read", never clean', async () => {
+    for (const broken of ['https://registry.npmjs.org/zod', 'https://api.osv.dev/v1/querybatch']) {
+      for (const answer of [new Error('429 from test'), {}]) {
+        const record = await readRow(studio({ [broken]: answer }).reader);
+        expect(record.ok, `${broken} ${answer}`).toBe(false);
+        expect(record.need).toBeNull();
+      }
+    }
+  });
+
+  it('says which kinds of dependency it could not follow', async () => {
+    const { reader } = studio({ 'https://registry.npmjs.org/@remotion%2Fstudio': packument({ '4.0.539': { dependencies: { odd: 'github:a/b' } }, '4.0.540': {} }) });
+    const record = await readRow(reader);
+    expect(record.ok).toBe(true);
+    expect(record.facts.unread.join()).toMatch(/odd github:a\/b/);
+  });
+
+  it('chooses versions by range as npm does', () => {
+    for (const [version, range, want] of [
+      ['1.9.0', '^1.2.3', true], ['2.0.0', '^1.2.3', false], ['1.2.2', '^1.2.3', false], ['0.2.9', '^0.2.3', true], ['0.3.0', '^0.2.3', false], ['0.0.4', '^0.0.3', false],
+      ['1.2.9', '~1.2.3', true], ['1.3.0', '~1.2.3', false], ['1.4.0', '1.x', true], ['2.0.0', '1', false], ['5.0.0', '*', true], ['5.0.0', '', true],
+      ['3.1.0', '^2.0.0 || ^3.0.0', true], ['1.5.0', '>=1.0.0 <2.0.0', true], ['2.0.0', '>= 1.0.0 < 2.0.0', false], ['1.5.0', '1.0.0 - 2.0.0', true], ['2.0.0-rc.1', '^1.0.0', false],
+    ] as const) expect(satisfies(version, range), `${version} in ${range}`).toBe(want);
+    expect(satisfies('1.0.0', 'github:a/b')).toBeNull();
   });
 });
 
