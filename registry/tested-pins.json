@@ -37,16 +37,22 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 0.18.0 published 2026-10-08T05:15:00.597Z, licence MIT, latest then 0.19.0",
-          "repo record: the 'Why this version' review in registry/skills/mcp-setup/references/claude-code.md (pinned 2026-10-09, latest tag that day; started and called 2026-10-13)"
+          "repo record: the 'Why this version' review in registry/skills/mcp-setup/references/claude-code.md (pinned 2026-10-09, latest tag that day; started and called 2026-10-13)",
+          "Review 2026-12-25: npm registry read: latest 0.21.0, published 2026-12-24 (https://registry.npmjs.org/mcp-image, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 0.18.0; https://github.com/shinpr/mcp-image/security/advisories lists none; release notes on GitHub searched for security fixes: 9. hold for review: 0.20.1 updates ws and cross-spawn after security advisories, but 0.19.0 and 0.20.0 also change which image models every quality preset calls. A person decides, after one test image with a key; the pages name the old models."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2027-01-01",
       "status": "current",
-      "notes": "Adopted the day after release by the maintainer's choice (the 'Why this version' paragraph); it is past the 14-day age now."
+      "notes": "Adopted the day after release by the maintainer's choice (the 'Why this version' paragraph); it is past the 14-day age now.",
+      "putOff": {
+        "since": "2026-12-25",
+        "times": 1,
+        "reason": "0.20.1 updates ws and cross-spawn after security advisories, but 0.19.0 and 0.20.0 also change which image models every quality preset calls. A person decides, after one test image with a key; the pages name the old models"
+      }
     },
     {
       "id": "context7-mcp",
@@ -72,15 +78,22 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 4.1.1 published 2026-09-14T14:52:39.435Z, licence MIT, latest then 4.9.1",
-          "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), registry/skills/mcp-setup/references/claude-code.md"
+          "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), registry/skills/mcp-setup/references/claude-code.md",
+          "Review 2026-12-25: npm registry read: latest 4.9.19, published 2026-12-22 (https://registry.npmjs.org/@upstash%2Fcontext7-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 4.1.1; https://github.com/upstash/context7/security/advisories lists none; release notes on GitHub searched for security fixes: 33. hold for review: 4.7.1 brings security fixes of its HTTP server parts; our setup talks over stdio and opens no port. 4.9.9 also sends the conversation id of the client to Context7. A person decides on that new data flow.",
+          "Packages it brings, 2026-12-25 (the registry tree of a fresh install, each package looked up at osv.dev; nothing installed): @modelcontextprotocol/server 2.0.0 and node 2.0.0 (high) and @hono/node-server 1.19.20 (moderate), all in the HTTP server parts and all gone in 4.9.9"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
-      "status": "current"
+      "nextReview": "2027-01-01",
+      "status": "current",
+      "putOff": {
+        "since": "2026-12-25",
+        "times": 1,
+        "reason": "4.7.1 brings security fixes of its HTTP server parts; our setup talks over stdio and opens no port. 4.9.9 also sends the conversation id of the client to Context7. A person decides on that new data flow"
+      }
     },
     {
       "id": "playwright-mcp",
@@ -106,14 +119,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 0.0.83 published 2026-09-28T23:19:13.609Z, licence Apache-2.0, latest then 0.0.86",
-          "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), registry/skills/mcp-setup/references/claude-code.md"
+          "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), registry/skills/mcp-setup/references/claude-code.md",
+          "Review 2026-12-25: npm registry read: latest 0.0.88, published 2026-12-17 (https://registry.npmjs.org/@playwright%2Fmcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 0.0.83; https://github.com/microsoft/playwright-mcp/security/advisories lists none; release notes on GitHub searched for security fixes: 5. keep: 0.0.87: A worker audited it without a finding, but nothing in it fixes a fault that touches us, and no test of ours covers a move. The security words in its notes are the container image, which we do not use, and an option that the maker calls a convenience."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2027-01-01",
       "status": "current"
     },
     {
@@ -140,14 +154,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 1.10.1 published 2026-09-23T10:42:53.202Z, licence Apache-2.0, latest then 1.14.0",
-          "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), registry/skills/mcp-setup/references/claude-code.md"
+          "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), registry/skills/mcp-setup/references/claude-code.md",
+          "Review 2026-12-25: npm registry read: latest 1.17.0, published 2026-12-17 (https://registry.npmjs.org/chrome-devtools-mcp, 2026-12-25T10:07:10Z); osv.dev lists no advisory for 1.10.1; 5 published advisories on https://github.com/ChromeDevTools/chrome-devtools-mcp/security/advisories compared; not read: no release notes on GitHub for the versions after 1.10.1. keep: 1.16.0: A worker audited it without a finding, but nothing in it fixes a fault that touches us, and no test of ours covers a move. It would also turn on the comment tools and read a config file from the user folder by default."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2027-01-01",
       "status": "current"
     },
     {
@@ -174,15 +189,22 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 3.27.3 published 2026-10-02T18:46:20.082Z, licence MIT, latest then 3.42.0",
-          "repo record: pinned 2026-10-06 in registry/skills/mcp-setup/references/claude-code.md; not run (needs the user's key)"
+          "repo record: pinned 2026-10-06 in registry/skills/mcp-setup/references/claude-code.md; not run (needs the user's key)",
+          "Review 2026-12-25: npm registry read: latest 3.47.0, published 2026-12-22 (https://registry.npmjs.org/firecrawl-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 3.27.3; https://github.com/firecrawl/firecrawl-mcp-server/security/advisories lists none; release notes on GitHub searched for security fixes: 1. hold for review: 3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first.",
+          "Packages it brings, 2026-12-25 (the registry tree of a fresh install, each package looked up at osv.dev; nothing installed): axios 1.18.0 with 14 advisories (8 high) and zod 3.25.76 with GHSA-mrhx-c7xc-m3w5 (high). In 3.43.1 the zod one and 2 of the axios ones remain"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
-      "status": "current"
+      "nextReview": "2027-01-01",
+      "status": "current",
+      "putOff": {
+        "since": "2026-12-25",
+        "times": 1,
+        "reason": "3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first. The answer matters: 3.43.1 also ends 12 of the 14 known advisories of the axios 1.18.0 that the pin brings"
+      }
     },
     {
       "id": "ai-figma-mcp",
@@ -208,14 +230,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 1.0.8 published 2025-06-01T23:41:05.208Z, licence MIT, latest then 1.0.8",
-          "repo record: pinned 2026-10-06 in registry/skills/mcp-setup/references/claude-code.md; not run (needs the user's key)"
+          "repo record: pinned 2026-10-06 in registry/skills/mcp-setup/references/claude-code.md; not run (needs the user's key)",
+          "Review 2026-12-25: npm registry read: latest 1.0.8, published 2025-06-01 (https://registry.npmjs.org/ai-figma-mcp, 2026-12-25T10:07:08Z); osv.dev lists no advisory for 1.0.8; not read: advisory page of sethford/mcp-figma not read (404 from github.com). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2027-01-01",
       "status": "current"
     },
     {
@@ -242,15 +265,22 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 1.0.12 published 2025-12-12T08:08:12.010Z, licence MIT, latest then 1.0.12",
-          "repo record: the community alternative used in H6, which passed (registry/skills/mcp-setup/references/claude-code.md)"
+          "repo record: the community alternative used in H6, which passed (registry/skills/mcp-setup/references/claude-code.md)",
+          "Review 2026-12-25: npm registry read: latest 1.0.12, published 2025-12-12 (https://registry.npmjs.org/@executeautomation%2Fplaywright-mcp-server, 2026-12-25T10:07:08Z); osv.dev lists no advisory for 1.0.12; https://github.com/executeautomation/mcp-playwright/security/advisories lists none. Nothing newer, but not clean: see the packages it brings.",
+          "Packages it brings, 2026-12-25 (the registry tree of a fresh install, each package looked up at osv.dev; nothing installed): @modelcontextprotocol/sdk 1.24.3 with 8 advisories (6 high), undici 5.29.0 with 16 (5 high) and nine other packages with known ones. 1.0.12 is still the newest release, a year old, so no update ends them"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
-      "status": "current"
+      "nextReview": "2027-01-01",
+      "status": "current",
+      "putOff": {
+        "since": "2026-12-25",
+        "times": 1,
+        "reason": "There is no newer release than this one of December 2025, and it brings old packages with known high advisories (MCP SDK 1.24.3, undici 5.29.0). The page now warns and prefers the official server. A person decides if this alternative is retired"
+      }
     },
     {
       "id": "playwright-1-57",
@@ -276,14 +306,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 1.57.0 published 2025-11-25T11:17:08.230Z, licence Apache-2.0, latest then 1.65.1",
-          "repo record: the Playwright that @executeautomation/playwright-mcp-server 1.0.12 pins (Chromium build 1200), registry/skills/mcp-setup/references/claude-code.md"
+          "repo record: the Playwright that @executeautomation/playwright-mcp-server 1.0.12 pins (Chromium build 1200), registry/skills/mcp-setup/references/claude-code.md",
+          "Review 2026-12-25: npm registry read: latest 1.66.1, published 2026-12-17 (https://registry.npmjs.org/playwright, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 1.57.0; https://github.com/microsoft/playwright/security/advisories lists none; release notes on GitHub searched for security fixes: 18. keep: The hit is the name of an API method. This pin follows the version that the community server pins."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "Differs from playwright-1-62 on purpose: it follows the community server's own pin."
     },
@@ -311,15 +342,83 @@
         "method": "upstream-evidence",
         "evidence": [
           "PyPI JSON API read 2026-11-29: 0.0.1a7 published 2026-09-14T16:50:59.998219Z, licence MIT, latest then (0.0.1a7)",
-          "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), run through uvx"
+          "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), run through uvx",
+          "Review 2026-12-25: PyPI read: latest 0.0.1a9, published 2026-12-03 (https://pypi.org/pypi/markitdown-mcp/json, 2026-12-25T10:07:17Z); osv.dev lists no advisory for 0.0.1a7; https://github.com/microsoft/markitdown/security/advisories lists none; release notes on GitHub searched for security fixes: 21. keep: The hits belong to the package markitdown and to pdfminer.six (GHSA-wf5f-4jwr-ppcp). This server names markitdown by a range, so a fresh uvx run already takes the fixed one."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2027-01-01",
       "status": "current"
+    },
+    {
+      "id": "remotion-npm",
+      "kind": "npm",
+      "name": "remotion",
+      "source": "https://www.npmjs.com/package/remotion",
+      "pin": {
+        "version": "4.0.551",
+        "publishedAt": "2026-12-21"
+      },
+      "licence": {
+        "spdx": "LicenseRef-Remotion",
+        "note": "Remotion licence (LICENSE.md at the tag); company use may need a paid licence"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/remotion-production/scripts/project.mjs",
+          "match": "REMOTION_VERSION = '4.0.551'"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/runtime.md",
+          "match": "`4.0.551` each"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/preflight.md",
+          "match": "`4.0.551` for new setups"
+        },
+        {
+          "path": "registry/skills/remotion-production/references/shots.md",
+          "match": "@remotion/three@4.0.551"
+        },
+        {
+          "path": "registry/skills/remotion-production/assets/license-review.example.json",
+          "match": "\"remotionVersion\": \"4.0.551\""
+        }
+      ],
+      "checked": {
+        "on": "2026-12-25",
+        "by": "Team Agents-Factory; audit and render test by a worker (Claude Sonnet 5.6), tag, licence, provenance, dependencies and Skills head checked again by the team lead (Claude Opus 5.6)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "npm registry read 2026-12-25: 4.0.551 published 2026-12-21 by the publisher of 4.0.550; no install script in any of the 36 Remotion packages of the test tree, 72 archives match the hashes of registry and lockfile. There is no npm provenance and no commit named in the package (as before), so nothing proves which source it was built from. Only esbuild 0.28.1 in the tree has an install script, the same as with 4.0.550",
+          "Four days old when it became the default for new setups on 2026-12-25; ADR 0101 lets Remotion follow the latest release without the 14 days. The render test below is what stands in for that wait",
+          "GitHub read 2026-12-25: tag v4.0.551 is commit 987c54d6fab4b8e3c35d1b6702a53fe99297d175 (not signed). LICENSE.md is byte for byte the one of 4.0.550",
+          "Dependency changes: semver 7.5.3 to 7.8.6, mediabunny and its encoders 1.66.0 to 1.66.8. osv.dev 2026-12-25: no advisory for any package of the 4.0.551 tree; the project itself has published none",
+          "npm audit 2026-12-25: no finding. 4.0.550 had 5 moderate ones from semver 7.5.3 (GHSA-rfgr-cjwv-66j6), which this release ends",
+          "Package text searched, not read in full: a usage event still goes out only when a licenseKey is passed, and our helper passes none; the update check of Studio is unchanged; new is a Studio button that opens Antigravity and reads the project list of that editor. None of these runs in our render",
+          "Render test 2026-12-25 on Windows with headless shell 1248 and one browser tab: two scenes of 60 frames (text, shapes, matter-js, roughjs, MorphSVG, three, sound) are equal in 4.0.550 and 4.0.551: 120 of 120 pictures, 120 of 120 decoded film frames, and the sound samples. Not run: four tabs, macOS, Linux, Studio"
+        ]
+      },
+      "policy": {
+        "cadence": "weekly",
+        "track": "latest",
+        "decided": {
+          "by": "maintainer",
+          "on": "2026-12-18",
+          "adr": "docs/adr/0101-remotion-follows-latest-and-its-skills-are-read-at-a-pin.md"
+        }
+      },
+      "nextReview": "2027-01-01",
+      "status": "current",
+      "packages": [
+        "@remotion/bundler",
+        "@remotion/renderer",
+        "@remotion/cli"
+      ],
+      "notes": "Follows the latest release after a security check, by the maintainer's decision of 2026-12-18 (ADR 0101), confirmed on 2026-12-25. Move the remotion-skills pin together with it."
     },
     {
       "id": "remotion-4-0-550",
@@ -337,23 +436,15 @@
       "usedBy": [
         {
           "path": "registry/skills/remotion-production/scripts/project.mjs",
-          "match": "REMOTION_VERSION = '4.0.550'"
+          "match": "'4.0.550'"
         },
         {
           "path": "registry/skills/remotion-production/references/runtime.md",
-          "match": "`4.0.550` each"
+          "match": "`4.0.550` projects"
         },
         {
           "path": "registry/skills/remotion-production/references/preflight.md",
-          "match": "`4.0.550` for new setups"
-        },
-        {
-          "path": "registry/skills/remotion-production/references/shots.md",
-          "match": "@remotion/three@4.0.550"
-        },
-        {
-          "path": "registry/skills/remotion-production/assets/license-review.example.json",
-          "match": "\"remotionVersion\": \"4.0.550\""
+          "match": "`4.0.550` for existing projects"
         }
       ],
       "checked": {
@@ -371,21 +462,16 @@
       },
       "policy": {
         "cadence": "weekly",
-        "track": "latest",
-        "decided": {
-          "by": "maintainer",
-          "on": "2026-12-18",
-          "adr": "docs/adr/0101-remotion-follows-latest-and-its-skills-are-read-at-a-pin.md"
-        }
+        "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
-      "status": "current",
+      "nextReview": "2026-12-28",
+      "status": "candidate",
       "packages": [
         "@remotion/bundler",
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Follows the latest release after a security check, by the maintainer's decision of 2026-12-18 (ADR 0101)."
+      "notes": "Supported for existing projects only; new setups use remotion-npm. It was the default from 2026-12-18 to 2026-12-25 under ADR 0101. Without the latest track a current row must be 14 days old, so this one is a candidate until 2026-12-28. Its semver 7.5.3 has the advisory GHSA-rfgr-cjwv-66j6 (moderate, Studio only): offer the upgrade."
     },
     {
       "id": "remotion-skills",
@@ -393,8 +479,8 @@
       "name": "remotion-dev/skills",
       "source": "https://github.com/remotion-dev/skills",
       "pin": {
-        "commit": "5aa7ec5dea3e3f8dcb97345393b05a4f43648e1a",
-        "publishedAt": "2026-12-14"
+        "commit": "2d814248b8204fd4ee081ec67a8d334f020a3b88",
+        "publishedAt": "2026-12-21"
       },
       "licence": {
         "spdx": "NOASSERTION",
@@ -403,23 +489,24 @@
       "usedBy": [
         {
           "path": "registry/skills/remotion-production/references/official-agent-skills.md",
-          "match": "5aa7ec5dea3e3f8dcb97345393b05a4f43648e1a"
+          "match": "2d814248b8204fd4ee081ec67a8d334f020a3b88"
         }
       ],
       "checked": {
-        "on": "2026-12-18",
-        "by": "Plan 054 Team SCOUT lead (Claude Opus 5.5)",
+        "on": "2026-12-25",
+        "by": "Team Agents-Factory; audit and render test by a worker (Claude Sonnet 5.6), tag, licence, provenance, dependencies and Skills head checked again by the team lead (Claude Opus 5.6)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub read 2026-12-18: 255 files in 14 Skill folders, all marked 4.0.550; code files only for maps (Cesium, MapTiler) and one path script, none of which we run",
-          "The folders were searched for downloads, uploads, keys, sign-in, floating installs and remote media. The main markup, create and captions pages were read; the maps, SaaS and licence-purchase pages were searched, not read in full. The guide lists what our rules replace"
+          "GitHub read 2026-12-25: one commit after 5aa7ec5. Changed are Markdown pages, openai.yaml files, package.json and scripts/sync-readme.ts (it writes README text; we run none of them). All 14 Skill folders say 4.0.551, and the files that our guide names exist",
+          "The changed pages were read: they are stricter than before (they ask before an install, a scaffold and the use of an Element). New page: remotion-studio/markers.md",
+          "Earlier, on 5aa7ec5 (2026-12-18): 255 files in 14 folders; the folders were searched for downloads, uploads, keys, sign-in, floating installs and remote media. The maps, SaaS and licence-purchase pages were searched, not read in full. The guide lists what our rules replace"
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2027-01-18",
+      "nextReview": "2027-01-24",
       "status": "current",
       "notes": "Opened as files on demand, never installed and never copied into this repository. Move it together with the Remotion version."
     },
@@ -443,11 +530,11 @@
         },
         {
           "path": "registry/skills/remotion-production/references/runtime.md",
-          "match": "`4.0.541` projects"
+          "match": "`4.0.541` and"
         },
         {
           "path": "registry/skills/remotion-production/references/preflight.md",
-          "match": "`4.0.541` for existing projects"
+          "match": "`4.0.541`"
         }
       ],
       "checked": {
@@ -457,21 +544,22 @@
         "evidence": [
           "npm registry read 2026-11-29: 4.0.541 published 2026-11-05T08:00:25.694Z, licence LicenseRef-Remotion, latest then 4.0.547",
           "repo record: tagged licence compared with 4.0.540 on 2026-11-05 and identical (registry/skills/remotion-production/references/runtime.md)",
-          "npm read 2026-12-18: needs ws 8.21.0, which has the high-severity advisory GHSA-37g9-w4hg-h9qr (a hostile server can fill the memory), fixed in 8.23.0; in a render ws talks only to the local browser"
+          "npm read 2026-12-18: needs ws 8.21.0, which has the high-severity advisory GHSA-37g9-w4hg-h9qr (a hostile server can fill the memory), fixed in 8.23.0; in a render ws talks only to the local browser",
+          "Review 2026-12-25: npm registry read: latest 4.0.551, published 2026-12-21 (https://registry.npmjs.org/remotion, 2026-12-25T10:07:10Z); osv.dev lists no advisory for 4.0.541; https://github.com/remotion-dev/remotion/security/advisories lists none; release notes on GitHub searched for security fixes: 10. keep: Kept for existing projects with their lockfile only, never for a new setup; its advisories stand in the notes, and the page tells the agent to offer the upgrade."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "packages": [
         "@remotion/bundler",
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Supported for existing projects only; new setups use remotion-4-0-550. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: offer the upgrade."
+      "notes": "Supported for existing projects only; new setups use remotion-npm. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: preflight returns updateNeeded, and the agent recommends the update. Kept because the measured scenes in shots.md and a saved host record were made with it."
     },
     {
       "id": "remotion-4-0-540",
@@ -507,21 +595,22 @@
         "evidence": [
           "npm registry read 2026-11-29: 4.0.540 published 2026-11-02T08:32:34.576Z, licence LicenseRef-Remotion, latest then 4.0.547",
           "repo record: retained for existing projects with their lockfile; licence compared with 4.0.539 on 2026-11-04 and identical",
-          "npm read 2026-12-18: needs ws 8.21.0, which has the high-severity advisory GHSA-37g9-w4hg-h9qr (a hostile server can fill the memory), fixed in 8.23.0; in a render ws talks only to the local browser"
+          "npm read 2026-12-18: needs ws 8.21.0, which has the high-severity advisory GHSA-37g9-w4hg-h9qr (a hostile server can fill the memory), fixed in 8.23.0; in a render ws talks only to the local browser",
+          "Review 2026-12-25: npm registry read: latest 4.0.551, published 2026-12-21 (https://registry.npmjs.org/remotion, 2026-12-25T10:07:10Z); osv.dev lists no advisory for 4.0.540; https://github.com/remotion-dev/remotion/security/advisories lists none; release notes on GitHub searched for security fixes: 11. keep: Kept for existing projects with their lockfile only, never for a new setup; its advisories stand in the notes, and the page tells the agent to offer the upgrade."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "packages": [
         "@remotion/bundler",
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Supported for existing projects only; new setups use remotion-4-0-550. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: offer the upgrade."
+      "notes": "Supported for existing projects only; new setups use remotion-npm. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: preflight returns updateNeeded, and the agent recommends the update. Kept because a real render and the cold-setup eval of November 2026 were made with it."
     },
     {
       "id": "remotion-4-0-539",
@@ -557,21 +646,22 @@
         "evidence": [
           "npm registry read 2026-11-29: 4.0.539 published 2026-10-26T11:11:59.958Z, licence LicenseRef-Remotion, latest then 4.0.547",
           "repo record: the original reviewed scaffold; exact availability confirmed on the npm registry (registry/skills/remotion-production/references/preflight.md)",
-          "npm read 2026-12-18: needs ws 8.21.0, which has the high-severity advisory GHSA-37g9-w4hg-h9qr (a hostile server can fill the memory), fixed in 8.23.0; in a render ws talks only to the local browser"
+          "npm read 2026-12-18: needs ws 8.21.0, which has the high-severity advisory GHSA-37g9-w4hg-h9qr (a hostile server can fill the memory), fixed in 8.23.0; in a render ws talks only to the local browser",
+          "Review 2026-12-25: npm registry read: latest 4.0.551, published 2026-12-21 (https://registry.npmjs.org/remotion, 2026-12-25T10:07:10Z); osv.dev lists no advisory for 4.0.539; https://github.com/remotion-dev/remotion/security/advisories lists none; release notes on GitHub searched for security fixes: 12. keep: Kept for existing projects with their lockfile only, never for a new setup; its advisories stand in the notes, and the page tells the agent to offer the upgrade."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "packages": [
         "@remotion/bundler",
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Supported for existing projects only; new setups use remotion-4-0-550. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr: offer the upgrade."
+      "notes": "Supported for existing projects only; new setups use remotion-npm. Its ws 8.21.0 has the advisory GHSA-37g9-w4hg-h9qr, and zod 4.5.4, which its Studio packages bring, has GHSA-mrhx-c7xc-m3w5 (high, memory exhaustion; read 2026-12-25): preflight returns updateNeeded, and the agent recommends the update. Kept because the committed revision eval and the refresh test use it."
     },
     {
       "id": "react-19-0-0",
@@ -605,18 +695,24 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 19.0.0 published 2024-12-05T18:10:21.804Z, licence MIT, latest then 19.3.1",
-          "repo record: pinned by the Remotion scaffold within the declared >=16.8.0 peer range (registry/skills/remotion-production/references/preflight.md)"
+          "repo record: pinned by the Remotion scaffold within the declared >=16.8.0 peer range (registry/skills/remotion-production/references/preflight.md)",
+          "Review 2026-12-25: npm registry read: latest 19.3.1, published 2026-10-14 (https://registry.npmjs.org/react, 2026-12-25T10:07:11Z); osv.dev lists no advisory for 19.0.0; 10 published advisories on https://github.com/react/react/security/advisories compared; release notes on GitHub searched for security fixes: 32. hold for review: The repository of React moved from facebook/react to react/react. The publisher on npm must be looked at by a person before any later move; the pinned version is unchanged and clean."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2027-01-01",
       "status": "current",
       "packages": [
         "react-dom"
-      ]
+      ],
+      "putOff": {
+        "since": "2026-12-25",
+        "times": 1,
+        "reason": "The repository of React moved from facebook/react to react/react. The publisher on npm must be looked at by a person before any later move; the pinned version is unchanged and clean"
+      }
     },
     {
       "id": "playwright-1-62",
@@ -658,14 +754,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 1.62.1 published 2026-07-30T16:38:49.134Z, licence Apache-2.0, latest then 1.65.1",
-          "repo record: the B1 fixture reused bundled Playwright 1.62.1 (registry/skills/native-motion-production/references/runtime.md)"
+          "repo record: the B1 fixture reused bundled Playwright 1.62.1 (registry/skills/native-motion-production/references/runtime.md)",
+          "Review 2026-12-25: npm registry read: latest 1.66.1, published 2026-12-17 (https://registry.npmjs.org/playwright, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 1.62.1; https://github.com/microsoft/playwright/security/advisories lists none; release notes on GitHub searched for security fixes: 8. 1.66.0 of 2026-12-10 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2027-01-01",
       "status": "current"
     },
     {
@@ -700,14 +797,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 0.180.0 published 2025-09-03T11:48:29.425Z, licence MIT, latest then 0.187.0",
-          "repo record: the shared 3D runtime pins (registry/skills/threejs-scene-production/scripts/shared-3d-runtime.mjs)"
+          "repo record: the shared 3D runtime pins (registry/skills/threejs-scene-production/scripts/shared-3d-runtime.mjs)",
+          "Review 2026-12-25: npm registry read: latest 0.188.0, published 2026-12-21 (https://registry.npmjs.org/three, 2026-12-25T10:07:11Z); osv.dev lists no advisory for 0.180.0; https://github.com/mrdoob/three.js/security/advisories lists none; not read: no release notes on GitHub for the versions after 0.180.0. keep: The scenes and the checker are written for this version, and each 0.x release may break them. A move is a task of its own."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2027-01-01",
       "status": "current"
     },
     {
@@ -739,14 +837,15 @@
         "evidence": [
           "npm registry read 2026-12-17: 0.20.0 published 2024-06-23, licence MIT, 0 dependencies, no install script, build/matter.min.js 83,476 bytes with no Math.random in it",
           "osv.dev returned no known advisory for matter-js 0.20.0 on 2026-12-17",
-          "2026-12-17, Windows 11, Node 24.19.0, chrome-headless-shell 158.0.8127.88, software rendering: installed in a scratch project; the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames 0.9.106 and in native-motion-production"
+          "2026-12-17, Windows 11, Node 24.19.0, chrome-headless-shell 158.0.8127.88, software rendering: installed in a scratch project; the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames 0.9.106 and in native-motion-production",
+          "Review 2026-12-25: npm registry read: latest 0.20.0, published 2024-06-23 (https://registry.npmjs.org/matter-js, 2026-12-25T10:07:10Z); osv.dev lists no advisory for 0.20.0; https://github.com/liabru/matter-js/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-24",
+      "nextReview": "2027-01-01",
       "status": "current"
     },
     {
@@ -778,14 +877,15 @@
         "evidence": [
           "npm registry read 2026-12-17: 4.6.6 published 2023-11-20, licence MIT, 4 dependencies (hachure-fill, path-data-parser, points-on-curve, points-on-path) bundled in bundled/rough.js 27,762 bytes, no install script",
           "osv.dev returned no known advisory for roughjs 4.6.6 on 2026-12-17",
-          "2026-12-17, Windows 11, Node 24.19.0, chrome-headless-shell 158.0.8127.88, software rendering: installed in a scratch project; the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames 0.9.106 and in native-motion-production"
+          "2026-12-17, Windows 11, Node 24.19.0, chrome-headless-shell 158.0.8127.88, software rendering: installed in a scratch project; the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames 0.9.106 and in native-motion-production",
+          "Review 2026-12-25: npm registry read: latest 4.6.6, published 2023-11-20 (https://registry.npmjs.org/roughjs, 2026-12-25T10:07:10Z); osv.dev lists no advisory for 4.6.6; https://github.com/pshihn/rough/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-24",
+      "nextReview": "2027-01-01",
       "status": "current"
     },
     {
@@ -819,14 +919,15 @@
           "npm registry read 2026-12-17: 3.15.0 published 2026-04-13T13:15:35.800Z, licence field \"Standard 'no charge' license: https://gsap.com/standard-license\", no dependencies, no install script, latest then 3.15.1",
           "licence page https://gsap.com/standard-license read 2026-12-17: states that commercial usage is covered and that the plugins formerly members-only, MorphSVG among them, are free to use; excludes tools that compete with Webflow's visual animation builder",
           "osv.dev query 2026-12-17: no advisory returned for gsap 3.15.0",
-          "2026-12-17, Windows 11, Node 24.19.0, chrome-headless-shell 158.0.8127.88, software rendering: installed in a scratch project; the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames 0.9.106 and in native-motion-production"
+          "2026-12-17, Windows 11, Node 24.19.0, chrome-headless-shell 158.0.8127.88, software rendering: installed in a scratch project; the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames 0.9.106 and in native-motion-production",
+          "Review 2026-12-25: npm registry read: latest 3.15.1, published 2026-11-04 (https://registry.npmjs.org/gsap, 2026-12-25T10:07:11Z); osv.dev lists no advisory for 3.15.0; https://github.com/greensock/GSAP/security/advisories lists none; not read: no release notes on GitHub for the versions after 3.15.0. 3.15.1 of 2026-11-04 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-24",
+      "nextReview": "2027-01-01",
       "status": "current"
     },
     {
@@ -861,14 +962,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29: 2.0.0-dev.3.10 published 2024-10-22T14:21:47.401Z, licence Apache-2.0, latest then 2.0.0-dev.3.10",
-          "repo record: the validator that 3d-asset-review checks by file hash (registry/skills/3d-asset-review/scripts/inspect-glb.mjs)"
+          "repo record: the validator that 3d-asset-review checks by file hash (registry/skills/3d-asset-review/scripts/inspect-glb.mjs)",
+          "Review 2026-12-25: npm registry read: latest 2.0.0-dev.3.10, published 2024-10-22 (https://registry.npmjs.org/gltf-validator, 2026-12-25T10:07:10Z); osv.dev lists no advisory for 2.0.0-dev.3.10; https://github.com/KhronosGroup/glTF-Validator/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "A pre-release version string, compared exactly."
     },
@@ -1412,7 +1514,8 @@
           "Pilot 2026-12-12 (Team SCOUT) with comfy-mcp 0.11.0 and comfy-cli 1.29.0 in a scratch venv on the same machine and both telemetry opt-outs set: a plain MCP client listed 41 tools, server_info returned the COMFY_PROJECT workspace, run_workflow ran the Z-Image Turbo API workflow from ComfyUI's cache in 0.54 s and fetch_outputs copied the 1,031,046-byte image",
           "PyPI read 2026-12-12. Latest release 0.12.0 published 2026-12-12T05:28:39Z. comfy_mcp-0.12.0-py3-none-any.whl SHA-256 122499f74f139699cc8a2634e341b4faf479e7369cf702287e402f85928d42c7. Licence unchanged (AGPL-3.0-or-later OR LicenseRef-Comfy-Commercial), Python >=3.10, dependencies mcp<3,>=2.3, pydantic>=2, anyio>=4.9.",
           "Release notes read 2026-12-12 for 0.12.0. New read-only tools check_template and workflow_models. The server still needs comfy-cli >=1.14.0. workflow_models requires >=1.31.0 and can return arguments for download_model, which stays denied. list_workflow_slots accepts node, failures give reasons, data results are structured and the server discovers Comfy Desktop's port when unconfigured.",
-          "Pilot 2026-12-12 (Team SCOUT lead, Windows 11, 16 GB NVIDIA card, ComfyUI 0.48.2). In a scratch venv with comfy-mcp 0.12.0, comfy-cli 1.29.0, mcp 2.3.0 and both telemetry opt-outs set, a plain MCP client listed 43 tools. server_info and search_templates succeeded. run_workflow generated a fresh Z-Image Turbo image with a new seed in 3.2 s and fetch_outputs copied the 1,054,056-byte image."
+          "Pilot 2026-12-12 (Team SCOUT lead, Windows 11, 16 GB NVIDIA card, ComfyUI 0.48.2). In a scratch venv with comfy-mcp 0.12.0, comfy-cli 1.29.0, mcp 2.3.0 and both telemetry opt-outs set, a plain MCP client listed 43 tools. server_info and search_templates succeeded. run_workflow generated a fresh Z-Image Turbo image with a new seed in 3.2 s and fetch_outputs copied the 1,054,056-byte image.",
+          "Review 2026-12-25: PyPI read: latest 0.14.0, published 2026-12-23 (https://pypi.org/pypi/comfy-mcp/json, 2026-12-25T10:07:17Z); osv.dev lists no advisory for 0.12.0; https://github.com/Comfy-Org/comfy-mcp/security/advisories lists none; release notes on GitHub searched for security fixes: 2. hold: 0.14.0 passed the reading, but the generation part of the pilot that ADR 0090 asks for was not run, because ComfyUI was not running. Its new tool install_comfyui must also join the denied tools."
         ]
       },
       "policy": {
@@ -1424,9 +1527,14 @@
           "adr": "docs/adr/0090-comfy-mcp-follows-latest.md"
         }
       },
-      "nextReview": "2026-12-19",
+      "nextReview": "2027-01-01",
       "status": "current",
-      "notes": "Follows the latest release at each weekly review by the maintainer's decision of 2026-12-12 (ADR 0090). Check the licence and pilot each move with the pinned comfy-cli. Keep all seven denied tools blocked."
+      "notes": "Follows the latest release at each weekly review by the maintainer's decision of 2026-12-12 (ADR 0090). Check the licence and pilot each move with the pinned comfy-cli. Keep all seven denied tools blocked.",
+      "putOff": {
+        "since": "2026-12-25",
+        "times": 1,
+        "reason": "0.14.0 passed the reading, but the generation part of the pilot that ADR 0090 asks for was not run, because ComfyUI was not running. Its new tool install_comfyui must also join the denied tools"
+      }
     },
     {
       "id": "blender-lab-mcp",
@@ -1586,14 +1694,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29 at about 22:50 UTC: 5.1.2 is the latest stable, published 2026-11-25, licence MIT, provenance attestations present, no install hooks",
-          "Real-install eval 2026-12-17: installed at exactly 5.1.2 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 22 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that"
+          "Real-install eval 2026-12-17: installed at exactly 5.1.2 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 22 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that",
+          "Review 2026-12-25: npm registry read: latest 5.1.2, published 2026-11-25 (https://registry.npmjs.org/vitest, 2026-12-25T10:07:11Z); osv.dev lists no advisory for 5.1.2; 10 published advisories on https://github.com/vitest-dev/vitest/security/advisories compared. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-24",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "Test set for projects without a test stack (UI SDK decision 9a); current since 2026-12-17 with the UI SDK, 22 days old that day, past the 14-day minimum age. Only React was run: the Testing Library packages for Vue, Svelte and Solid were not."
     },
@@ -1621,14 +1730,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29 at about 22:50 UTC: 31.0.1 is the latest stable, published 2026-11-13, licence MIT, provenance attestations present, no install hooks",
-          "Real-install eval 2026-12-17: installed at exactly 31.0.1 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 34 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that"
+          "Real-install eval 2026-12-17: installed at exactly 31.0.1 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 34 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that",
+          "Review 2026-12-25: npm registry read: latest 31.3.0, published 2026-12-13 (https://registry.npmjs.org/jsdom, 2026-12-25T10:07:11Z); osv.dev lists no advisory for 31.0.1; https://github.com/jsdom/jsdom/security/advisories lists none; release notes on GitHub searched for security fixes: 3. keep: 31.2.0: a worker audited it without a finding, but nothing in it fixes a fault that touches us. The test set was proved by a real install at this version; a move needs that run again."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-24",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "Test set for projects without a test stack (UI SDK decision 9a); current since 2026-12-17 with the UI SDK, 34 days old that day, past the 14-day minimum age. Only React was run: the Testing Library packages for Vue, Svelte and Solid were not."
     },
@@ -1656,14 +1766,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29 at about 22:50 UTC: 16.3.3 is the latest stable, published 2026-08-27, licence MIT, provenance attestations present, no install hooks",
-          "Real-install eval 2026-12-17: installed at exactly 16.3.3 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 112 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that"
+          "Real-install eval 2026-12-17: installed at exactly 16.3.3 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 112 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that",
+          "Review 2026-12-25: npm registry read: latest 16.3.3, published 2026-08-27 (https://registry.npmjs.org/@testing-library%2Freact, 2026-12-25T10:07:10Z); osv.dev lists no advisory for 16.3.3; https://github.com/testing-library/react-testing-library/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-24",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "Test set for projects without a test stack (UI SDK decision 9a); current since 2026-12-17 with the UI SDK, 112 days old that day, past the 14-day minimum age. Only React was run: the Testing Library packages for Vue, Svelte and Solid were not."
     },
@@ -1691,14 +1802,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29 at about 22:50 UTC: 10.4.2 is the latest stable, published 2026-09-13, licence MIT, provenance attestations present, no install hooks",
-          "Real-install eval 2026-12-17: installed at exactly 10.4.2 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 95 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that"
+          "Real-install eval 2026-12-17: installed at exactly 10.4.2 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 95 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that",
+          "Review 2026-12-25: npm registry read: latest 10.4.2, published 2026-09-13 (https://registry.npmjs.org/@testing-library%2Fdom, 2026-12-25T10:07:10Z); osv.dev lists no advisory for 10.4.2; https://github.com/testing-library/dom-testing-library/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-24",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "Test set for projects without a test stack (UI SDK decision 9a); current since 2026-12-17 with the UI SDK, 95 days old that day, past the 14-day minimum age. Only React was run: the Testing Library packages for Vue, Svelte and Solid were not."
     },
@@ -1726,14 +1838,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-11-29 at about 22:50 UTC: 14.6.13 is the latest stable, published 2026-11-18, licence MIT, provenance attestations present, no install hooks",
-          "Real-install eval 2026-12-17: installed at exactly 14.6.13 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 29 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that"
+          "Real-install eval 2026-12-17: installed at exactly 14.6.13 as a dev dependency after the user's yes in the scratch React 19.3.1 app (Vite 8.4.1, TypeScript 7.0.2) outside the repository; the tests ran serially and vitest 12 of 12 passed (exit 0). Only React was run. The version is 29 days old that day, past the 14-day minimum. Newer versions of this package were not read on 2026-12-17; the weekly check does that",
+          "Review 2026-12-25: npm registry read: latest 14.6.15, published 2026-12-10 (https://registry.npmjs.org/@testing-library%2Fuser-event, 2026-12-25T10:07:11Z); osv.dev lists no advisory for 14.6.13; https://github.com/testing-library/user-event/security/advisories lists none; release notes on GitHub searched for security fixes: 2. keep: 14.6.15: a worker audited it without a finding, but nothing in it fixes a fault that touches us. The test set was proved by a real install at this version; a move needs that run again."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-24",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "Test set for projects without a test stack (UI SDK decision 9a); current since 2026-12-17 with the UI SDK, 29 days old that day, past the 14-day minimum age. Only React was run: the Testing Library packages for Vue, Svelte and Solid were not."
     },
@@ -1847,8 +1960,8 @@
       "name": "heygen-com/hyperframes",
       "source": "https://github.com/heygen-com/hyperframes",
       "pin": {
-        "commit": "3eaf9df9fe76660a16ca1715b683817d8ee8c83e",
-        "publishedAt": "2026-12-15"
+        "commit": "207bc8dae54dc9e51a3846787afb14b8b9fb8eac",
+        "publishedAt": "2026-12-24"
       },
       "licence": {
         "spdx": "Apache-2.0"
@@ -1856,26 +1969,26 @@
       "usedBy": [
         {
           "path": "registry/skills/external-skill-catalog/sources.json",
-          "match": "3eaf9df9fe76660a16ca1715b683817d8ee8c83e"
+          "match": "207bc8dae54dc9e51a3846787afb14b8b9fb8eac"
         }
       ],
       "checked": {
-        "on": "2026-12-18",
-        "by": "Plan 054 Team SCOUT; security check by a worker, checked by the team lead",
+        "on": "2026-12-25",
+        "by": "Team Agents-Factory; audit and render test by a worker (Claude Sonnet 5.6), tag, licence, provenance, dependencies and Skills head checked again by the team lead (Claude Opus 5.6)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-12-18: tag v0.10.46 is commit 3eaf9df9fe76660a16ca1715b683817d8ee8c83e (committed 2026-12-15), reachable from main and 932 commits after c740a50; root licence Apache-2.0; the six indexed Skill paths and their listed folders exist at the commit",
-          "Changed scripts of the hyperframes Skill read: link-safe-write.mjs (one export), trusted-package.mjs and plugin-cli.mjs (defensive hardening, CLI floor 0.10.33); bake-basemap.mjs (map tiles, a jsDelivr maplibre link) and locate.mjs (Gemini) are unchanged and network-capable",
-          "skills/community/agent-wrapped is new at the tag and not indexed: it reads private agent history, sends a usage event and loads GSAP from a CDN"
+          "GitHub read 2026-12-25: tag v0.10.70 is commit 207bc8dae54dc9e51a3846787afb14b8b9fb8eac (committed 2026-12-24), on main and 460 commits after v0.10.46; root licence Apache-2.0, unchanged; the six indexed Skill paths exist at the commit",
+          "Changed scripts of the indexed Skills: only bake-basemap.mjs, the text of an FFmpeg message. The other script changes are in Skills that are not indexed. The 460 commits were not read in full",
+          "Earlier, at v0.10.46 (2026-12-18): bake-basemap.mjs (map tiles, a jsDelivr maplibre link) and locate.mjs (Gemini) can use the network; skills/community/agent-wrapped is not indexed: it reads private agent history, sends a usage event and loads GSAP from a CDN"
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-24",
       "status": "current",
-      "notes": "Source of external-skill-catalog; the maker repository at its latest release tag v0.10.46, moved after a security check (ADR 0099). The npm CLI pin hyperframes-npm matches this tag."
+      "notes": "Source of external-skill-catalog; the maker repository at release tag v0.10.70, moved after a security check (ADR 0099). The npm CLI pin hyperframes-npm matches this tag."
     },
     {
       "id": "hyperframes-community",
@@ -2326,8 +2439,8 @@
       "name": "hyperframes",
       "source": "https://www.npmjs.com/package/hyperframes",
       "pin": {
-        "version": "0.10.46",
-        "publishedAt": "2026-12-15"
+        "version": "0.10.70",
+        "publishedAt": "2026-12-25"
       },
       "licence": {
         "spdx": "Apache-2.0"
@@ -2335,19 +2448,19 @@
       "usedBy": [
         {
           "path": "registry/skills/external-skill-catalog/references/hyperframes.md",
-          "match": "hyperframes@0.10.46"
+          "match": "hyperframes@0.10.70"
         }
       ],
       "checked": {
-        "on": "2026-12-18",
-        "by": "Plan 054 Team SCOUT; security check by a worker, provenance and smoke test by the team lead",
+        "on": "2026-12-25",
+        "by": "Team Agents-Factory; audit and render test by a worker (Claude Sonnet 5.6), tag, licence, provenance, dependencies and Skills head checked again by the team lead (Claude Opus 5.6)",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-12-18: 0.10.46 published 2026-12-15T11:23Z by GitHub Actions, licence Apache-2.0, no install scripts, maintainers unchanged, integrity sha512-MckyJzFvTk4r31/O9+Uq3+yNmQAzLgqvEFimCzM8C/SnCeM3lNn29l5Xgt/aMj4Cwa0pUjfi4kV4tp9bU9xTuw==; the SLSA provenance names commit 3eaf9df9fe76660a16ca1715b683817d8ee8c83e",
-          "Dependencies as in 0.9.106 except undici 7.30.1 to 8.13.0; osv.dev query 2026-12-18: no advisory for hyperframes 0.10.46 or undici 8.13.0",
-          "Source read at the tag: HYPERFRAMES_NO_TELEMETRY=1 or DO_NOT_TRACK=1 still turn telemetry off; snapshot --describe is still opt-in and sends frames to Gemini; HYPERFRAMES_NO_UPDATE_CHECK=1 stops the update check",
-          "Earlier, on 0.9.106 (2026-12-17, Team FRAMES): the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames and in native-motion-production; a 10-second film rendered with 1 and with 2 workers: 0 of 300 decoded frames differ",
-          "Smoke test 2026-12-18 by the team lead on Windows: a copy of the 45-second test film (1080p, 30 fps) with hyperframes@0.10.46 installed exactly: lint 0 errors (1 size warning), check passed with CI=1 and left no browser running, a full render on the CPU with one worker in 187 s; all 1,350 decoded frames equal the 0.9.106 render (PSNR infinite on every frame)"
+          "npm registry read 2026-12-25: 0.10.70 published 2026-12-25T00:16Z by GitHub Actions, licence Apache-2.0, no install scripts, integrity sha512-ZJGNdCHv1d8ppdhaXzxbUwag8iMOoqe8W+DOPSaQr/JZgsRle1a7KOXrSpzgYoQzDu0OqWiJag1e+N+qiaTGXg==; the SLSA provenance names commit 207bc8dae54dc9e51a3846787afb14b8b9fb8eac. Its signature was not verified. 0.10.71 came out while this check ran and waits for the next review",
+          "Dependencies as in 0.10.46 plus yazl ^3.3.1 (MIT, no install scripts, needs buffer-crc32 1.0.0, MIT, no install scripts); osv.dev 2026-12-25: no advisory for hyperframes, yazl or buffer-crc32; the project has published none",
+          "Package text of both versions compared, the bundled code not read in full: no new network host; HYPERFRAMES_NO_TELEMETRY and HYPERFRAMES_NO_UPDATE_CHECK are still read, and telemetry status showed disabled. The command usage reads the sign-in of Claude Code, Codex or Grok and calls that provider (also in 0.10.46): the card says not to run it",
+          "Smoke test 2026-12-25 on Windows 11 with Node 24: a 4-second composition (1280x720) installed exactly: lint 0 errors, check passed, a full render with one worker; all 120 decoded frames equal the 0.10.46 render. Not run: sound, a longer film, macOS, Linux",
+          "Earlier, on 0.9.106 (2026-12-17, Team FRAMES): the test scenes gave equal pixels in 24 frames, forward against shuffled order, in HyperFrames and in native-motion-production; a 10-second film rendered with 1 and with 2 workers: 0 of 300 decoded frames differ"
         ]
       },
       "policy": {
@@ -2359,9 +2472,9 @@
           "adr": "docs/adr/0099-hyperframes-follows-latest-after-a-security-check.md"
         }
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
-      "notes": "Follows the latest release after a security check, by the maintainer's decision of 2026-12-18 (ADR 0099). Matches the hyperframes git-commit pin (tag v0.10.46)."
+      "notes": "Follows the latest release after a security check, by the maintainer's decision of 2026-12-18 (ADR 0099). Matches the hyperframes git-commit pin (tag v0.10.70)."
     },
     {
       "id": "music-skill",
@@ -3841,14 +3954,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "PyPI JSON API https://pypi.org/pypi/huggingface_hub/json read 2026-11-29T22:45Z: 2.5.0 latest stable (uploaded 2026-11-26, below the 14-day minimum age); 2.4.0 uploaded 2026-10-29T15:30:10Z, licence Apache-2.0, re-read by the lead at https://pypi.org/pypi/huggingface_hub/2.4.0/json on 2026-11-29: not yanked",
-          "not installed and not run: the hf commands used by fetch-stack were not tried"
+          "not installed and not run: the hf commands used by fetch-stack were not tried",
+          "Review 2026-12-25: PyPI read: latest 2.8.0, published 2026-12-17 (https://pypi.org/pypi/huggingface_hub/json, 2026-12-25T10:07:18Z); osv.dev lists no advisory for 2.4.0; https://github.com/huggingface/huggingface_hub/security/advisories lists none; release notes on GitHub searched for security fixes: 4. keep: The hit is the name of a field. The pin is the version the commands were tested with."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-06",
+      "nextReview": "2027-01-01",
       "status": "candidate",
       "notes": "Team TRI lead picked 2.4.0 over the newer 2.5.0 because 2.4.0 already meets the 14-day minimum age; candidate until the hf commands are run on a real machine."
     },
@@ -7724,14 +7838,15 @@
         "evidence": [
           "https://pypi.org/pypi/gguf/0.19.0/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.10",
           "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
-          "not installed, not run: uv was not run on any machine"
+          "not installed, not run: uv was not run on any machine",
+          "Review 2026-12-25: PyPI read: latest 0.19.0, published 2026-05-06 (https://pypi.org/pypi/gguf/json, 2026-12-25T10:07:18Z); osv.dev lists no advisory for 0.19.0; 13 published advisories on https://github.com/ggml-org/llama.cpp/security/advisories compared. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-07",
+      "nextReview": "2027-01-01",
       "status": "candidate"
     },
     {
@@ -7760,14 +7875,15 @@
         "evidence": [
           "https://pypi.org/pypi/numpy/2.2.6/json read 2026-11-30: 55 files, every sha256 copied from urls[].digests into the stack's convert.requirements (55 hashes); requires_python >=3.10",
           "chosen for the trellis.cpp converter (gguf and its non-extra dependencies); numpy is the newest version that still supports Python 3.10",
-          "not installed, not run: uv was not run on any machine"
+          "not installed, not run: uv was not run on any machine",
+          "Review 2026-12-25: PyPI read: latest 2.5.5, published 2026-11-15 (https://pypi.org/pypi/numpy/json, 2026-12-25T10:07:19Z); osv.dev lists no advisory for 2.2.6; https://github.com/numpy/numpy/security/advisories lists none; release notes on GitHub searched for security fixes: 23. keep: 2.5.5 needs Python 3.12 or later, the pin supports 3.10; a move would break setups on 3.10 and 3.11."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-07",
+      "nextReview": "2027-01-01",
       "status": "candidate"
     },
     {
@@ -7796,15 +7912,21 @@
         "evidence": [
           "https://pypi.org/pypi/PyYAML/6.0.4/json read 2026-11-30: 75 files, every sha256 copied from urls[].digests into the stack's convert.requirements (75 hashes); requires_python >=3.10",
           "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
-          "not installed, not run: uv was not run on any machine"
+          "not installed, not run: uv was not run on any machine",
+          "Review 2026-12-25: PyPI read: latest 6.0.5, published 2026-12-15 (https://pypi.org/pypi/PyYAML/json, 2026-12-25T10:07:18Z); osv.dev lists no advisory for 6.0.4; https://github.com/yaml/pyyaml/security/advisories lists none; release notes on GitHub searched for security fixes: 1. hold: 6.0.5 fixes CVE-2026-142207 and is 10 days old; it moves after its audit once it is 14 days old."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-07",
-      "status": "candidate"
+      "nextReview": "2026-12-29",
+      "status": "candidate",
+      "putOff": {
+        "since": "2026-12-25",
+        "times": 1,
+        "reason": "6.0.5 fixes CVE-2026-142207 and is 10 days old; it moves after its audit once it is 14 days old"
+      }
     },
     {
       "id": "pypi-3d-convert-requests",
@@ -7832,14 +7954,15 @@
         "evidence": [
           "https://pypi.org/pypi/requests/2.34.2/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.10",
           "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
-          "not installed, not run: uv was not run on any machine"
+          "not installed, not run: uv was not run on any machine",
+          "Review 2026-12-25: PyPI read: latest 2.34.2, published 2026-05-14 (https://pypi.org/pypi/requests/json, 2026-12-25T10:07:18Z); osv.dev lists no advisory for 2.34.2; 4 published advisories on https://github.com/psf/requests/security/advisories compared. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-07",
+      "nextReview": "2027-01-01",
       "status": "candidate"
     },
     {
@@ -7868,14 +7991,15 @@
         "evidence": [
           "https://pypi.org/pypi/tqdm/4.70.1/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.8",
           "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
-          "not installed, not run: uv was not run on any machine"
+          "not installed, not run: uv was not run on any machine",
+          "Review 2026-12-25: PyPI read: latest 4.70.2, published 2026-12-15 (https://pypi.org/pypi/tqdm/json, 2026-12-25T10:07:19Z); osv.dev lists no advisory for 4.70.1; 1 published advisories on https://github.com/tqdm/tqdm/security/advisories compared; release notes on GitHub searched for security fixes: 1. keep: The hit is a changed contact address, not a fix."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-07",
+      "nextReview": "2027-01-01",
       "status": "candidate"
     },
     {
@@ -7904,14 +8028,15 @@
         "evidence": [
           "https://pypi.org/pypi/colorama/0.4.6/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python !=3.0.*,!=3.1.*,!=3.2.*,!=3.3.*,!=3.4.*,!=3.5.*,!=3.6.*,>=2.7",
           "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
-          "not installed, not run: uv was not run on any machine"
+          "not installed, not run: uv was not run on any machine",
+          "Review 2026-12-25: PyPI read: latest 0.4.6, published 2022-10-25 (https://pypi.org/pypi/colorama/json, 2026-12-25T10:07:18Z); osv.dev lists no advisory for 0.4.6; https://github.com/tartley/colorama/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-07",
+      "nextReview": "2027-01-01",
       "status": "candidate"
     },
     {
@@ -7940,14 +8065,15 @@
         "evidence": [
           "https://pypi.org/pypi/certifi/2026.11.20/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.7",
           "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
-          "not installed, not run: uv was not run on any machine"
+          "not installed, not run: uv was not run on any machine",
+          "Review 2026-12-25: PyPI read: latest 2026.11.20, published 2026-11-20 (https://pypi.org/pypi/certifi/json, 2026-12-25T10:07:19Z); osv.dev lists no advisory for 2026.11.20; 4 published advisories on https://github.com/certifi/python-certifi/security/advisories compared. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-07",
+      "nextReview": "2027-01-01",
       "status": "candidate"
     },
     {
@@ -7976,14 +8102,15 @@
         "evidence": [
           "https://pypi.org/pypi/charset-normalizer/3.5.3/json read 2026-11-30: 172 files, every sha256 copied from urls[].digests into the stack's convert.requirements (172 hashes); requires_python >=3.7",
           "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
-          "not installed, not run: uv was not run on any machine"
+          "not installed, not run: uv was not run on any machine",
+          "Review 2026-12-25: PyPI read: latest 3.5.3, published 2026-11-23 (https://pypi.org/pypi/charset-normalizer/json, 2026-12-25T10:07:18Z); osv.dev lists no advisory for 3.5.3; https://github.com/jawah/charset_normalizer/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-07",
+      "nextReview": "2027-01-01",
       "status": "candidate"
     },
     {
@@ -8012,14 +8139,15 @@
         "evidence": [
           "https://pypi.org/pypi/idna/3.20/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.9",
           "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
-          "not installed, not run: uv was not run on any machine"
+          "not installed, not run: uv was not run on any machine",
+          "Review 2026-12-25: PyPI read: latest 3.22, published 2026-12-10 (https://pypi.org/pypi/idna/json, 2026-12-25T10:07:20Z); osv.dev lists no advisory for 3.20; 2 published advisories on https://github.com/kjd/idna/security/advisories compared; release notes on GitHub searched for security fixes: 2. keep: 3.22 needs Python 3.10 or later, the pin supports 3.9; no security fix in between."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-07",
+      "nextReview": "2027-01-01",
       "status": "candidate"
     },
     {
@@ -8048,15 +8176,21 @@
         "evidence": [
           "https://pypi.org/pypi/urllib3/2.8.0/json read 2026-11-30: 2 files, every sha256 copied from urls[].digests into the stack's convert.requirements (2 hashes); requires_python >=3.10",
           "a dependency of gguf 0.19.0 (or of requests or tqdm) without extras",
-          "not installed, not run: uv was not run on any machine"
+          "not installed, not run: uv was not run on any machine",
+          "Review 2026-12-25: PyPI read: latest 2.8.1, published 2026-12-15 (https://pypi.org/pypi/urllib3/json, 2026-12-25T10:07:20Z); osv.dev and the project's page: GHSA-rhw4-jf8v-p749, GHSA-8qhf-47q9-4g2j, GHSA-3964-798m-7ccq, GHSA-c576-wqhc-7pm8 for 2.8.0; 19 published advisories on https://github.com/urllib3/urllib3/security/advisories compared; release notes on GitHub searched for security fixes: 1. hold: 2.8.1 fixes four advisories (three high) and is 10 days old; it moves after its audit once it is 14 days old."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-07",
-      "status": "candidate"
+      "nextReview": "2026-12-29",
+      "status": "candidate",
+      "putOff": {
+        "since": "2026-12-25",
+        "times": 1,
+        "reason": "2.8.1 fixes four advisories (three high) and is 10 days old; it moves after its audit once it is 14 days old"
+      }
     },
     {
       "id": "mflux-0-24-0",
@@ -8085,14 +8219,15 @@
         "by": "Catalog review",
         "method": "upstream-evidence",
         "evidence": [
-          "PyPI listing read 2026-12-01 for version 0.24.0: mflux-0.24.0-py3-none-any.whl, 1735010 bytes, SHA-256 682368f04a1b2b0871144a8d57b7f7866e84dd0fd2bc3a765d1d57918e21237e; Python >=3.11."
+          "PyPI listing read 2026-12-01 for version 0.24.0: mflux-0.24.0-py3-none-any.whl, 1735010 bytes, SHA-256 682368f04a1b2b0871144a8d57b7f7866e84dd0fd2bc3a765d1d57918e21237e; Python >=3.11.",
+          "Review 2026-12-25: PyPI read: latest 0.25.0, published 2026-12-18 (https://pypi.org/pypi/mflux/json, 2026-12-25T10:07:19Z); osv.dev lists no advisory for 0.24.0; https://github.com/mflux-community/mflux/security/advisories lists none; not read: no release notes on GitHub for the versions after 0.24.0. 0.25.0 of 2026-12-18 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-08",
+      "nextReview": "2027-01-01",
       "status": "candidate",
       "notes": "The wheel is pinned. Dependencies are not pinned by hash here. The runtime has no local pilot."
     },
@@ -9451,14 +9586,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "https://pypi.org/pypi/comfy-kitchen/0.2.42/json lists the wheel bytes and SHA-256 values.",
-          "https://github.com/Comfy-Org/comfy-kitchen/blob/v0.2.42/LICENSE is Apache-2.0. Tag v0.2.42 points to 6022b48b7e39fdd31f0124de268a8267af46d4e0."
+          "https://github.com/Comfy-Org/comfy-kitchen/blob/v0.2.42/LICENSE is Apache-2.0. Tag v0.2.42 points to 6022b48b7e39fdd31f0124de268a8267af46d4e0.",
+          "Review 2026-12-25: PyPI read: latest 0.2.45, published 2026-12-22 (https://pypi.org/pypi/comfy-kitchen/json, 2026-12-25T10:07:19Z); osv.dev lists no advisory for 0.2.42; https://github.com/Comfy-Org/comfy-kitchen/security/advisories lists none; not read: no release notes on GitHub for the versions after 0.2.42. 0.2.43 of 2026-12-09 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-08",
+      "nextReview": "2027-01-01",
       "status": "candidate",
       "notes": "Candidate below the 14-day minimum age for a current PyPI pin on the read date. Installation and wheel selection are manual."
     },
@@ -10516,14 +10652,15 @@
         "by": "Team FLOW (Plan 053 VID-3)",
         "method": "upstream-evidence",
         "evidence": [
-          "PyPI listing read 2026-12-03 for version 0.2.1: fastvideo-0.2.1-py3-none-any.whl, 3743484 bytes, SHA-256 47e97668dc7b9f3fdeef7f2790e8057646913d344b79d0ff807a0ddcf9e68738, uploaded 2026-08-28; Python >=3.10. Licence Apache-2.0 from the code repository hao-ai-lab/FastVideo."
+          "PyPI listing read 2026-12-03 for version 0.2.1: fastvideo-0.2.1-py3-none-any.whl, 3743484 bytes, SHA-256 47e97668dc7b9f3fdeef7f2790e8057646913d344b79d0ff807a0ddcf9e68738, uploaded 2026-08-28; Python >=3.10. Licence Apache-2.0 from the code repository hao-ai-lab/FastVideo.",
+          "Review 2026-12-25: PyPI read: latest 0.2.5, published 2026-12-24 (https://pypi.org/pypi/fastvideo/json, 2026-12-25T10:07:20Z); osv.dev lists no advisory for 0.2.1; https://github.com/hao-ai-lab/FastVideo/security/advisories lists none; release notes on GitHub searched for security fixes: 2. keep: The hit is a new policy document. 0.2.5 is one day old."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-10",
+      "nextReview": "2027-01-01",
       "status": "candidate",
       "notes": "The wheel is pinned. Whether it holds the MLX modules the FastMetal scripts import is unverified, so both FastMetal entries are held. Dependencies are not pinned by hash here. No local pilot."
     },
@@ -12288,14 +12425,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "https://pypi.org/pypi/diso/0.1.4/json read 2026-12-03: one file, diso-0.1.4.tar.gz, 24153 bytes, sha256 2ada1c21b84f72fdcec6abc3c4e09200824a7cc9d5de9623a28052e8b1f22c95, uploaded 2024-05-24T19:26:52Z; the only locally built package of TripoSG",
-          "not downloaded, not built: no pilot yet"
+          "not downloaded, not built: no pilot yet",
+          "Review 2026-12-25: PyPI read: latest 0.1.4, published 2024-05-24 (https://pypi.org/pypi/diso/json, 2026-12-25T10:07:19Z); osv.dev lists no advisory for 0.1.4; not read: no GitHub repository named by the package, so the advisory page of the project was not read. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-10",
+      "nextReview": "2027-01-01",
       "status": "candidate"
     },
     {
@@ -15563,14 +15701,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 4.24.0 published 2026-12-03, licence file in the package read, provenance attestation present, repository https://github.com/shadcn-ui/ui",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Its own dependencies are ranges; a normal install on that day resolved to fixed versions. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Its own dependencies are ranges; a normal install on that day resolved to fixed versions. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 4.24.1, published 2026-12-04 (https://registry.npmjs.org/shadcn, 2026-12-25T10:07:12Z); osv.dev lists no advisory for 4.24.0; https://github.com/shadcn-ui/ui/security/advisories lists none; release notes on GitHub searched for security fixes: 1. 4.24.1 of 2026-12-04 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -15602,14 +15741,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 1.9.0 published 2026-10-09, licence file in the package read, provenance attestation present, repository https://github.com/mui/base-ui",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 1.10.0, published 2026-12-18 (https://registry.npmjs.org/@base-ui%2Freact, 2026-12-25T10:07:11Z); osv.dev lists no advisory for 1.9.0; https://github.com/mui/base-ui/security/advisories lists none; release notes on GitHub searched for security fixes: 1. 1.10.0 of 2026-12-18 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -15641,14 +15781,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 0.7.1 published 2024-11-26, licence file in the package read, no provenance attestation, repository https://github.com/joe-bell/cva",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 0.7.1, published 2024-11-26 (https://registry.npmjs.org/class-variance-authority, 2026-12-25T10:07:11Z); osv.dev lists no advisory for 0.7.1; https://github.com/joe-bell/cva/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -15680,16 +15821,22 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 1.4.0 published 2025-09-24, licence file in the package read, provenance attestation present, repository https://github.com/Wombosvideo/tw-animate-css",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 1.5.0, published 2026-12-15 (https://registry.npmjs.org/tw-animate-css, 2026-12-25T10:07:12Z); osv.dev lists no advisory for 1.4.0; https://github.com/Wombosvideo/tw-animate-css/security/advisories lists none; release notes on GitHub searched for security fixes: 1. hold: 1.4.0 is marked as no longer maintained; 1.5.0 is 10 days old and moves after its audit once it is 14 days old."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2026-12-29",
       "status": "current",
-      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055.",
+      "putOff": {
+        "since": "2026-12-25",
+        "times": 1,
+        "reason": "1.4.0 is marked as no longer maintained; 1.5.0 is 10 days old and moves after its audit once it is 14 days old"
+      }
     },
     {
       "id": "ui-lib-cn",
@@ -15719,14 +15866,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 0.5.2 published 2026-11-02, licence file in the package read, provenance attestation present, repository https://github.com/shadcn-ui/cn",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 0.5.2, published 2026-11-02 (https://registry.npmjs.org/cn, 2026-12-25T10:07:11Z); osv.dev lists no advisory for 0.5.2; https://github.com/shadcn-ui/cn/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -15758,14 +15906,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 1.87.0 published 2026-12-03, licence file in the package read, provenance attestation present, repository https://github.com/lucide-icons/lucide",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 1.96.0, published 2026-12-23 (https://registry.npmjs.org/lucide-react, 2026-12-25T10:07:13Z); osv.dev lists no advisory for 1.87.0; https://github.com/lucide-icons/lucide/security/advisories lists none; release notes on GitHub searched for security fixes: 9. 1.90.0 of 2026-12-11 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -15805,14 +15954,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 1.23.0 published 2026-12-02, licence file in the package read, no provenance attestation, repository https://github.com/adobe/react-spectrum",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 1.23.0, published 2026-12-02 (https://registry.npmjs.org/react-aria-components, 2026-12-25T10:07:12Z); osv.dev lists no advisory for 1.23.0; https://github.com/adobe/react-spectrum/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -15844,14 +15994,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 2.0.8 published 2026-08-09, licence file in the package read, no provenance attestation, repository https://github.com/emilkowalski/sonner",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 2.0.8, published 2026-08-09 (https://registry.npmjs.org/sonner, 2026-12-25T10:07:12Z); osv.dev lists no advisory for 2.0.8; https://github.com/emilkowalski/sonner/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -15883,14 +16034,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 1.1.1 published 2025-03-14, licence file in the package read, no provenance attestation, repository https://github.com/pacocoursey/cmdk",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 1.1.1, published 2025-03-14 (https://registry.npmjs.org/cmdk, 2026-12-25T10:07:12Z); osv.dev lists no advisory for 1.1.1; https://github.com/pacocoursey/cmdk/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -15922,14 +16074,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 7.92.0 published 2026-11-11, licence file in the package read, no provenance attestation, repository https://github.com/react-hook-form/react-hook-form",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 7.94.0, published 2026-12-18 (https://registry.npmjs.org/react-hook-form, 2026-12-25T10:07:13Z); osv.dev lists no advisory for 7.92.0; https://github.com/react-hook-form/react-hook-form/security/advisories lists none; release notes on GitHub searched for security fixes: 10. 7.93.0 of 2026-12-05 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -15961,14 +16114,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 7.0.10 published 2026-11-30, licence file in the package read, no provenance attestation, repository https://github.com/react-hook-form/resolvers",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 7.0.29, published 2026-12-24 (https://registry.npmjs.org/@hookform%2Fresolvers, 2026-12-25T10:07:13Z); osv.dev lists no advisory for 7.0.10; https://github.com/react-hook-form/resolvers/security/advisories lists none; release notes on GitHub searched for security fixes: 19. 7.0.13 of 2026-12-09 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16000,14 +16154,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 4.6.7 published 2026-10-12, licence file in the package read, provenance attestation present, repository https://github.com/colinhacks/zod",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 4.6.7, published 2026-10-12 (https://registry.npmjs.org/zod, 2026-12-25T10:07:12Z); osv.dev lists no advisory for 4.6.7; https://github.com/colinhacks/zod/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16039,14 +16194,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 1.33.6 published 2026-11-26, licence file in the package read, provenance attestation present, repository https://github.com/TanStack/form",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 1.33.6, published 2026-11-26 (https://registry.npmjs.org/@tanstack%2Freact-form, 2026-12-25T10:07:12Z); osv.dev lists no advisory for 1.33.6; https://github.com/TanStack/form/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16173,14 +16329,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 10.0.2 published 2026-09-30, licence file in the package read, provenance attestation present, repository https://github.com/gpbl/react-day-picker",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 10.0.3, published 2026-12-13 (https://registry.npmjs.org/react-day-picker, 2026-12-25T10:07:13Z); osv.dev lists no advisory for 10.0.2; https://github.com/gpbl/react-day-picker/security/advisories lists none; release notes on GitHub searched for security fixes: 1. 10.0.3 of 2026-12-13 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16212,14 +16369,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 4.4.0 published 2026-05-29, licence file in the package read, no provenance attestation, repository https://github.com/date-fns/date-fns",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 4.4.0, published 2026-05-29 (https://registry.npmjs.org/date-fns, 2026-12-25T10:07:12Z); osv.dev lists no advisory for 4.4.0; https://github.com/date-fns/date-fns/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16251,14 +16409,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 2.1.10 published 2025-05-22, licence file in the package read, no provenance attestation, repository https://github.com/phosphor-icons/react",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 2.1.10, published 2025-05-22 (https://registry.npmjs.org/@phosphor-icons%2Freact, 2026-12-25T10:07:12Z); osv.dev lists no advisory for 2.1.10; https://github.com/phosphor-icons/react/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16290,14 +16449,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 3.55.0 published 2026-12-01, licence file in the package read, provenance attestation present, repository https://github.com/tabler/tabler-icons",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 3.62.0, published 2026-12-24 (https://registry.npmjs.org/@tabler%2Ficons-react, 2026-12-25T10:07:13Z); osv.dev lists no advisory for 3.55.0; https://github.com/tabler/tabler-icons/security/advisories lists none; release notes on GitHub searched for security fixes: 7. 3.57.0 of 2026-12-10 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16329,14 +16489,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 9.3.1 published 2026-10-12, licence file in the package read, provenance attestation present, repository https://github.com/TanStack/table",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 9.3.8, published 2026-12-25 (https://registry.npmjs.org/@tanstack%2Freact-table, 2026-12-25T10:07:13Z); osv.dev lists no advisory for 9.3.1; https://github.com/TanStack/table/security/advisories lists none; release notes on GitHub searched for security fixes: 6. 9.3.8 of 2026-12-25 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16368,14 +16529,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 36.3.0 published 2026-11-04, licence file in the package read, provenance attestation present, repository https://github.com/ag-grid/ag-grid",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 37.0.0, published 2026-12-09 (https://registry.npmjs.org/ag-grid-react, 2026-12-25T10:07:14Z); osv.dev lists no advisory for 36.3.0; https://github.com/ag-grid/ag-grid/security/advisories lists none; not read: no release notes on GitHub for the versions after 36.3.0. keep: 37.0.0 is a major release that drops React 16, which our page names; a move needs new page text and goes together with ag-grid-community."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16407,14 +16569,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 36.3.0 published 2026-11-04, licence file in the package read, provenance attestation present, repository https://github.com/ag-grid/ag-grid",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 37.0.0, published 2026-12-09 (https://registry.npmjs.org/ag-grid-community, 2026-12-25T10:07:14Z); osv.dev lists no advisory for 36.3.0; https://github.com/ag-grid/ag-grid/security/advisories lists none; not read: no release notes on GitHub for the versions after 36.3.0. keep: 37.0.0 is a major release with a new package layout; it goes together with ag-grid-react."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16446,14 +16609,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 3.11.3 published 2026-11-29, licence file in the package read, provenance attestation present, repository https://github.com/recharts/recharts",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 3.11.3, published 2026-11-29 (https://registry.npmjs.org/recharts, 2026-12-25T10:07:13Z); osv.dev lists no advisory for 3.11.3; https://github.com/recharts/recharts/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16485,14 +16649,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 6.1.0 published 2026-05-19, licence file in the package read, no provenance attestation, repository https://github.com/apache/echarts",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 6.1.0, published 2026-05-19 (https://registry.npmjs.org/echarts, 2026-12-25T10:07:13Z); osv.dev lists no advisory for 6.1.0; https://github.com/apache/echarts/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16524,14 +16689,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 3.14.32 published 2026-12-03, licence file in the package read, provenance attestation present, repository https://github.com/TanStack/virtual",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 3.15.4, published 2026-12-18 (https://registry.npmjs.org/@tanstack%2Freact-virtual, 2026-12-25T10:07:14Z); osv.dev lists no advisory for 3.14.32; https://github.com/TanStack/virtual/security/advisories lists none; release notes on GitHub searched for security fixes: 7. 3.14.34 of 2026-12-10 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16563,14 +16729,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 4.18.24 published 2026-11-20, licence file in the package read, provenance attestation present, repository https://github.com/petyosi/react-virtuoso",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 4.18.27, published 2026-12-17 (https://registry.npmjs.org/react-virtuoso, 2026-12-25T10:07:14Z); osv.dev lists no advisory for 4.18.24; https://github.com/petyosi/react-virtuoso/security/advisories lists none; release notes on GitHub searched for security fixes: 3. 4.18.26 of 2026-12-11 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16602,14 +16769,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 0.3.1 published 2026-08-31, licence file in the package read, provenance attestation present, repository https://github.com/shadcn-ui/ui",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 0.3.1, published 2026-08-31 (https://registry.npmjs.org/@shadcn%2Freact, 2026-12-25T10:07:13Z); osv.dev lists no advisory for 0.3.1; https://github.com/shadcn-ui/ui/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16641,16 +16809,22 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 2.8.1 published 2026-11-24, licence file in the package read, provenance attestation present, repository https://github.com/vercel/streamdown",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 2.8.4, published 2026-12-22 (https://registry.npmjs.org/streamdown, 2026-12-25T10:07:14Z); osv.dev lists no advisory for 2.8.1; https://github.com/vercel/streamdown/security/advisories lists none; release notes on GitHub searched for security fixes: 3. hold: 2.8.3 replaces a slow regular expression that a long text can exploit (found by CodeQL, no advisory) and is 11 days old; it moves after its audit once it is 14 days old."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2026-12-28",
       "status": "current",
-      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055.",
+      "putOff": {
+        "since": "2026-12-25",
+        "times": 1,
+        "reason": "2.8.3 replaces a slow regular expression that a long text can exploit (found by CodeQL, no advisory) and is 11 days old; it moves after its audit once it is 14 days old"
+      }
     },
     {
       "id": "ui-lib-shiki",
@@ -16680,14 +16854,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 4.6.0 published 2026-11-02, licence file in the package read, provenance attestation present, repository https://github.com/shikijs/shiki",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 4.8.2, published 2026-12-22 (https://registry.npmjs.org/shiki, 2026-12-25T10:07:14Z); osv.dev lists no advisory for 4.6.0; https://github.com/shikijs/shiki/security/advisories lists none; release notes on GitHub searched for security fixes: 6. 4.6.1 of 2026-12-07 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16719,14 +16894,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 0.15.38 published 2026-11-22, licence file in the package read, provenance attestation present, repository https://github.com/assistant-ui/assistant-ui",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 0.16.0, published 2026-12-24 (https://registry.npmjs.org/@assistant-ui%2Freact, 2026-12-25T10:07:15Z); osv.dev lists no advisory for 0.15.38; 4 published advisories on https://github.com/assistant-ui/assistant-ui/security/advisories compared; release notes on GitHub searched for security fixes: 4. 0.15.40 of 2026-12-10 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16758,14 +16934,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 3.35.1 published 2026-11-27, licence file in the package read, provenance attestation present, repository https://github.com/ueberdosis/tiptap",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 3.35.3, published 2026-12-18 (https://registry.npmjs.org/@tiptap%2Freact, 2026-12-25T10:07:15Z); osv.dev lists no advisory for 3.35.1; 3 published advisories on https://github.com/ueberdosis/tiptap/security/advisories compared; release notes on GitHub searched for security fixes: 2. 3.35.2 of 2026-12-07 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16797,14 +16974,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 3.35.1 published 2026-11-27, licence file in the package read, provenance attestation present, repository https://github.com/ueberdosis/tiptap",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 3.35.3, published 2026-12-18 (https://registry.npmjs.org/@tiptap%2Fstarter-kit, 2026-12-25T10:07:15Z); osv.dev lists no advisory for 3.35.1; 3 published advisories on https://github.com/ueberdosis/tiptap/security/advisories compared; release notes on GitHub searched for security fixes: 2. 3.35.2 of 2026-12-07 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16836,14 +17014,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 3.35.1 published 2026-11-27, licence file in the package read, provenance attestation present, repository https://github.com/ueberdosis/tiptap",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. It bundles ProseMirror, whose own advisories were read from npm and OSV only. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. It bundles ProseMirror, whose own advisories were read from npm and OSV only. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 3.35.3, published 2026-12-18 (https://registry.npmjs.org/@tiptap%2Fpm, 2026-12-25T10:07:15Z); osv.dev lists no advisory for 3.35.1; 3 published advisories on https://github.com/ueberdosis/tiptap/security/advisories compared; release notes on GitHub searched for security fixes: 2. 3.35.2 of 2026-12-07 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16875,14 +17054,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 0.54.0 published 2026-12-02, licence file in the package read, provenance attestation present, repository https://github.com/meta/lexical",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 0.54.0, published 2026-12-02 (https://registry.npmjs.org/lexical, 2026-12-25T10:07:15Z); osv.dev lists no advisory for 0.54.0; https://github.com/meta/lexical/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16914,14 +17094,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 0.54.0 published 2026-12-02, licence file in the package read, provenance attestation present, repository https://github.com/meta/lexical",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 0.54.0, published 2026-12-02 (https://registry.npmjs.org/@lexical%2Freact, 2026-12-25T10:07:15Z); osv.dev lists no advisory for 0.54.0; https://github.com/meta/lexical/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16953,14 +17134,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 0.5.3 published 2026-10-31, licence file in the package read, provenance attestation present, repository https://github.com/clauderic/dnd-kit",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 0.5.4, published 2026-12-12 (https://registry.npmjs.org/@dnd-kit%2Freact, 2026-12-25T10:07:16Z); osv.dev lists no advisory for 0.5.3; https://github.com/clauderic/dnd-kit/security/advisories lists none; release notes on GitHub searched for security fixes: 1. 0.5.4 of 2026-12-12 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -16992,14 +17174,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 0.5.3 published 2026-10-31, licence file in the package read, provenance attestation present, repository https://github.com/clauderic/dnd-kit",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 0.5.4, published 2026-12-12 (https://registry.npmjs.org/@dnd-kit%2Fhelpers, 2026-12-25T10:07:16Z); osv.dev lists no advisory for 0.5.3; https://github.com/clauderic/dnd-kit/security/advisories lists none; release notes on GitHub searched for security fixes: 1. 0.5.4 of 2026-12-12 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -17031,14 +17214,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 4.0.0 published 2026-09-24, licence file in the package read, no provenance attestation, repository https://github.com/atlassian/pragmatic-drag-and-drop",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 4.0.2, published 2026-12-20 (https://registry.npmjs.org/@atlaskit%2Fpragmatic-drag-and-drop, 2026-12-25T10:07:16Z); osv.dev lists no advisory for 4.0.0; https://github.com/atlassian/pragmatic-drag-and-drop/security/advisories lists none; not read: no release notes on GitHub for the versions after 4.0.0. 4.0.1 of 2026-12-11 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -17070,14 +17254,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 20.2.1 published 2026-11-19, licence file in the package read, provenance attestation present, repository https://github.com/react-dropzone/react-dropzone",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 20.2.3, published 2026-12-14 (https://registry.npmjs.org/react-dropzone, 2026-12-25T10:07:17Z); osv.dev lists no advisory for 20.2.1; https://github.com/react-dropzone/react-dropzone/security/advisories lists none; release notes on GitHub searched for security fixes: 2. 20.2.3 of 2026-12-14 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -17109,14 +17294,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 6.3.2 published 2026-11-18, licence file in the package read, no provenance attestation, repository https://github.com/transloadit/uppy",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 6.5.0, published 2026-12-24 (https://registry.npmjs.org/@uppy%2Fcore, 2026-12-25T10:07:18Z); osv.dev lists no advisory for 6.3.2; 1 published advisories on https://github.com/transloadit/uppy/security/advisories compared; release notes on GitHub searched for security fixes: 2. 6.5.0 of 2026-12-24 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -17148,14 +17334,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 6.1.1 published 2026-11-03, licence file in the package read, no provenance attestation, repository https://github.com/transloadit/uppy",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 6.2.1, published 2026-12-24 (https://registry.npmjs.org/@uppy%2Freact, 2026-12-25T10:07:18Z); osv.dev lists no advisory for 6.1.1; 1 published advisories on https://github.com/transloadit/uppy/security/advisories compared; release notes on GitHub searched for security fixes: 2. 6.2.1 of 2026-12-24 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -17187,14 +17374,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 8.6.0 published 2025-04-04, licence file in the package read, no provenance attestation, repository https://github.com/davidjerleke/embla-carousel",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 8.6.0, published 2025-04-04 (https://registry.npmjs.org/embla-carousel-react, 2026-12-25T10:07:16Z); osv.dev lists no advisory for 8.6.0; https://github.com/davidjerleke/embla-carousel/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -17226,14 +17414,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 14.5.0 published 2026-11-27, licence file in the package read, no provenance attestation, repository https://github.com/nolimits4web/Swiper",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 14.5.0, published 2026-11-27 (https://registry.npmjs.org/swiper, 2026-12-25T10:07:16Z); osv.dev lists no advisory for 14.5.0; 1 published advisories on https://github.com/nolimits4web/Swiper/security/advisories compared. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -17265,14 +17454,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 4.9.0 published 2026-01-29, licence file in the package read, no provenance attestation, repository https://github.com/Remix-Design/RemixIcon",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. The package holds no licence file; it was read in the repository. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. The package holds no licence file; it was read in the repository. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 4.9.0, published 2026-01-29 (https://registry.npmjs.org/@remixicon%2Freact, 2026-12-25T10:07:16Z); osv.dev lists no advisory for 4.9.0; https://github.com/Remix-Design/remixicon/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -17304,14 +17494,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 3.7.3 published 2026-12-01, licence file in the package read, provenance attestation present, repository https://github.com/dcastil/tailwind-merge",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 3.7.3, published 2026-12-01 (https://registry.npmjs.org/tailwind-merge, 2026-12-25T10:07:16Z); osv.dev lists no advisory for 3.7.3; https://github.com/dcastil/tailwind-merge/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -17343,14 +17534,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 0.6.2 published 2026-07-18, licence file in the package read, no provenance attestation, repository https://github.com/barvian/number-flow",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 0.6.2, published 2026-07-18 (https://registry.npmjs.org/@number-flow%2Freact, 2026-12-25T10:07:16Z); osv.dev lists no advisory for 0.6.2; https://github.com/barvian/number-flow/security/advisories lists none. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -17382,14 +17574,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 14.14.0 published 2026-11-13, licence file in the package read, no provenance attestation, repository https://github.com/motiondivision/motion",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 15.0.3, published 2026-12-15 (https://registry.npmjs.org/motion, 2026-12-25T10:07:17Z); osv.dev lists no advisory for 14.14.0; https://github.com/motiondivision/motion/security/advisories lists none; not read: no release notes on GitHub for the versions after 14.14.0. keep: 15 is a major release; the page is written for 14."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
@@ -17421,14 +17614,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "npm registry read 2026-12-18: 2.4.6 published 2026-11-15, licence file in the package read, no provenance attestation, repository https://github.com/imskyleen/animate-ui",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install."
+          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
+          "Review 2026-12-25: npm registry read: latest 2.5.2, published 2026-12-21 (https://registry.npmjs.org/@animate-ui%2Freact, 2026-12-25T10:07:17Z); osv.dev lists no advisory for 2.4.6; https://github.com/imskyleen/animate-ui/security/advisories lists none; not read: no release notes on GitHub for the versions after 2.4.6. 2.5.1 of 2026-12-11 is out; routine, the pin stays."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-25",
+      "nextReview": "2027-01-01",
       "status": "current",
       "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },

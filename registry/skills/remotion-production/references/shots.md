@@ -1,4 +1,4 @@
-# Which shot needs what (Remotion 4.0.550)
+# Which shot needs what (Remotion 4.0.551)
 
 Read this before you write a scene. Start with React, SVG and `interpolate()`. Take a package only for a shot in this list. Read the [film lessons](../../motion-design-direction/references/film-lessons.md) too.
 
@@ -22,7 +22,7 @@ Read this before you write a scene. Start with React, SVG and `interpolate()`. T
 ## Get a package
 
 - Show the licence line and wait for the user's yes, unless the setup scope already covers it.
-- Install in `media/remotion/`: `npm install --save-exact --ignore-scripts @remotion/three@4.0.550`. Every `@remotion/*` package has the exact version of the project's `remotion`. Never `npx remotion add`: it runs install scripts.
+- Install in `media/remotion/`: `npm install --save-exact --ignore-scripts @remotion/three@4.0.551`. Every `@remotion/*` package has the exact version of the project's `remotion`. Never `npx remotion add`: it runs install scripts.
 - For the last three rows copy `assets/film-drivers.js` of `external-skill-catalog` to `media/remotion/lib/`.
 
 ## The three libraries in a component

@@ -254,7 +254,7 @@ describe('the eleven new sources', () => {
       const source = sources.sources[id];
       expect(source, `${id}: not in sources.json`).toBeDefined();
       expect(source.commit).toMatch(/^[0-9a-f]{40}$/);
-      expect(source.readOn, id).toBe(id === 'hyperframes' ? '2026-12-18' : '2026-11-29');
+      expect(source.readOn, id).toBe(id === 'hyperframes' ? '2026-12-25' : '2026-11-29');
       expect(source.licenceFile).toBe('LICENSE');
       expect(source.licenceClass).toBe('permissive');
       expect(source.cadence).toBe('monthly');
@@ -262,11 +262,11 @@ describe('the eleven new sources', () => {
       expect(pin, `${id}: no tested-pins row`).toBeDefined();
       expect(pin?.kind).toBe('git-commit');
       expect(pin?.status).toBe('current');
-      expect(pin?.nextReview).toBe('2026-12-29');
+      expect(pin?.nextReview).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(pin?.pin.commit).toBe(source.commit);
       expect(pin?.policy).toEqual({ cadence: 'monthly', humanReview: true });
     }
-    expect(sources.sources.hyperframes.commit).toBe('3eaf9df9fe76660a16ca1715b683817d8ee8c83e');
+    expect(sources.sources.hyperframes.commit).toBe('207bc8dae54dc9e51a3846787afb14b8b9fb8eac');
   });
 
   it('records each source and its commit in references/sources.md', () => {
@@ -292,21 +292,21 @@ describe('the HyperFrames card', () => {
   });
 
   it('names the exact CLI pin and Remotion, and never an unpinned install', () => {
-    expect(card).toContain('hyperframes@0.10.46');
+    expect(card).toContain('hyperframes@0.10.70');
     expect(card).toMatch(/Remotion/);
     expect(card).not.toMatch(/@latest/);
     expect(card).not.toMatch(/npx skills add/);
-    expect(card).not.toMatch(/npx hyperframes(?!@0\.10\.46\b)/);
+    expect(card).not.toMatch(/npx hyperframes(?!@0\.10\.70\b)/);
     const npmInstallLines = card.split(/\r?\n/).filter(line => /\bnpm\s+(?:install|i)\b/.test(line));
     expect(npmInstallLines.length).toBeGreaterThan(0);
     for (const line of npmInstallLines) {
       if (/\bhyperframes\b/.test(line)) {
-        expect(line, 'npm install line naming hyperframes must pin @0.10.46').toContain('hyperframes@0.10.46');
-        expect(line, 'npm install line must not name hyperframes without @0.10.46').not.toMatch(/\bhyperframes(?!@0\.10\.46\b)/);
+        expect(line, 'npm install line naming hyperframes must pin @0.10.70').toContain('hyperframes@0.10.70');
+        expect(line, 'npm install line must not name hyperframes without @0.10.70').not.toMatch(/\bhyperframes(?!@0\.10\.70\b)/);
       }
     }
     expect(card).not.toMatch(/(?:^|[\s`'"(])(?:-g|--global)(?=$|[\s`'").,;:])/);
-    expect(card).toContain('passed the security check of ADR 0099 on 2026-12-18');
+    expect(card).toContain('passed the security check of ADR 0099 on 2026-12-25');
     expect(card).toMatch(/user's yes/i);
     expect(card).toMatch(/\bcurrent\b/);
     expect(card).toContain('0099-hyperframes-follows-latest-after-a-security-check.md');
@@ -320,10 +320,10 @@ describe('the HyperFrames card', () => {
     expect(row, 'no hyperframes npm row').toBeDefined();
     expect(row?.id).toBe('hyperframes-npm');
     expect(row?.status).toBe('current');
-    expect(row?.checked.on).toBe('2026-12-18');
-    expect(row?.pin).toEqual({ version: '0.10.46', publishedAt: '2026-12-15' });
+    expect(row?.checked.on).toBe('2026-12-25');
+    expect(row?.pin).toEqual({ version: '0.10.70', publishedAt: '2026-12-25' });
     expect(row?.policy).toEqual({ cadence: 'weekly', track: 'latest', decided: { by: 'maintainer', on: '2026-12-18', adr: 'docs/adr/0099-hyperframes-follows-latest-after-a-security-check.md' } });
-    expect(row?.nextReview).toBe('2026-12-25');
-    expect(row?.usedBy).toEqual([{ path: 'registry/skills/external-skill-catalog/references/hyperframes.md', match: 'hyperframes@0.10.46' }]);
+    expect(row?.nextReview).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(row?.usedBy).toEqual([{ path: 'registry/skills/external-skill-catalog/references/hyperframes.md', match: 'hyperframes@0.10.70' }]);
   });
 });

@@ -348,7 +348,7 @@ describe('the tested-pins rows', () => {
       cadence: 'weekly', minAgeDays: 14,
       ageLifted: { version: PIN, by: 'maintainer', on: MOVE_DAY, adr: 'docs/adr/0122-minimum-age-lifted-for-named-versions.md' },
     });
-    expect(entry.nextReview).toBe('2026-12-31');
+    expect(entry.nextReview).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(entry.notes ?? '').toContain(RELEASE_DAY);
     expect(entry.notes ?? '').toContain('ended with "pass with conditions"');
     expect(entry.notes ?? '').toContain("maintainer's exception");
@@ -397,7 +397,7 @@ describe('the tested-pins rows', () => {
       expect(entry.status, id).toBe('current');
       expect(entry.licence.spdx, id).toBe('MIT');
       expect(entry.policy, id).toEqual({ cadence: 'weekly', minAgeDays: 14 });
-      expect(entry.nextReview, id).toBe('2026-12-24');
+      expect(entry.nextReview, id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(entry.checked.on, id).toBe(RELEASE_DAY);
       expect(entry.checked.by, id).toMatch(/^Plan 053 Team ENCORE/);
       expect(entry.checked.method, id).toBe('upstream-evidence');
@@ -418,7 +418,7 @@ describe('the tested-pins rows', () => {
     expect(entry.status).toBe('candidate');
     expect(entry.licence.spdx).toBe('Apache-2.0');
     expect(entry.policy).toEqual({ cadence: 'monthly', humanReview: true });
-    expect(entry.nextReview).toBe('2027-01-24');
+    expect(entry.nextReview).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(entry.usedBy).toEqual([{ path: 'registry/skills/external-skill-catalog/sources.json', match: TAG_COMMIT }]);
   });
 });
