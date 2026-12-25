@@ -169,8 +169,8 @@ export function validateAudioManifest(timeline, manifest, preset = DEFAULT_PRESE
   return errors;
 }
 
-export function validateMuxSyncReview(timeline, manifest, sync) {
-  const errors = [...validateTimeline(timeline), ...validateAudioManifest(timeline, manifest)];
+export function validateMuxSyncReview(timeline, manifest, sync, preset = DEFAULT_PRESET) {
+  const errors = [...validateTimeline(timeline), ...validateAudioManifest(timeline, manifest, preset)];
   if (errors.length) return errors;
   const allowed = [
     'schemaVersion', 'timelineRevision', 'timelineFingerprint', 'videoPath', 'videoSha256',

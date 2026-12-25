@@ -5,21 +5,24 @@
  *   node crew.mjs new --job "<what>" (--seconds <n> | --pictures <n>) --crafts <craft,craft>   an empty sheet, never over an old one
  *   node crew.mjs lanes [--write] [--server <url>]     what is ready on this computer for each craft, in one table
  *   node crew.mjs check                                before production: is everything said, and do the tools fit together?
+ *   node crew.mjs deliver --order <id> --file <a,b>    hand over a file; a voice adds --times w1=0.5-3.9,w2=... and --chosen "<the user's answer>"
+ *   node crew.mjs deliver --mix <wav> --stems vo=<wav>,music=<wav> --lufs <n> --peak <n>     and at the end: deliver --final <mp4>
  *   node crew.mjs check --done                         at the end: one finished film, with sound, from the files that were ordered
  *   node crew.mjs orders --for <craft, owner or all>   the orders, ready to paste into a brief
  *
- * Every command takes --project <folder>; without it the current folder counts. It writes only the sheet. It installs,
- * downloads and renders nothing. Exit codes: 0 ok, 1 the check found a problem, 2 wrong call or no readable sheet.
+ * Every command takes --project <folder>; without it the current folder counts. It writes the sheet and,
+ * from it, media/timeline.json, media/captions.srt and media/audio-manifest.json. It installs, downloads and renders nothing. Exit codes: 0 ok, 1 the check found a problem, 2 wrong call or no readable sheet.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { SOUND, WORDS_A_SECOND, buildManifest, buildTimeline, captionsOf, crowded, goodFormat, hashFile, isNew, list, made, oldParts, recordFor, round, rows, sameWords, spokenLines, text, timesCommand, voiceWaits, voices, whyOld, wrongLength } from './record.mjs';
 
 class Refusal extends Error {}
 
-const SCHEMA = 'crew-sheet/1';
+const SCHEMA = 'crew-sheet/2';
 const SHEET = 'media/crew.json';
-const WORDS_A_SECOND = 2.5;
+const TIMELINE = 'media/timeline.json', CAPTIONS = 'media/captions.srt', MANIFEST = 'media/audio-manifest.json', SYNC = 'media/specs/mux-sync.json';
 
 /** What each craft must be told, who makes it, and where a ready workflow would be listed. `choose`: the owner decides between code and a model. */
 const CRAFTS = {
@@ -33,10 +36,7 @@ const CRAFTS = {
 const names = Object.keys(CRAFTS);
 const MODEL_RUNTIMES = /^(comfy|stable-?diffusion|sd\.?cpp|sd-cli|audio\.?cpp|trellis|mflux|diffusers|ace-?step|stable audio|kokoro|llama|whisper|ollama)/i;
 
-const text = value => (typeof value === 'string' ? value.trim() : '');
 const clearYes = answer => /^["'“‘]?yes\b/i.test(answer) && !/[?？]|\/\s*no\b|\bor\s+no\b|\b(?:but|if|unless)\b|^\W*yes\W+once\b/i.test(answer);
-const list = value => (Array.isArray(value) ? value : []);
-const rows = value => list(value).filter(item => item && typeof item === 'object');
 /** "comfyui 0.49.0" and "ComfyUI" are one runtime, and so are "sd.cpp" and "stable-diffusion.cpp". */
 const ALIASES = [[/^comfy/i, 'ComfyUI'], [/^(stable-?diffusion\.?cpp|sd\.?cpp|sd-cli)/i, 'stable-diffusion.cpp'], [/^audio\.?cpp/i, 'audio.cpp']];
 const runtime = tool => ALIASES.find(([name]) => name.test(text(tool)))?.[1] ?? text(tool).replace(/\s+v?\d[\d.]*$/i, '').toLowerCase();
@@ -52,7 +52,7 @@ const FIELDS = {
   view: ['id', 'what', 'from'],
   thing: ['id', 'what', 'from'],
   stage: ['who', 'side', 'spot', 'turned', 'looks', 'does', 'holds'],
-  order: ['id', 'craft', 'owner', 'screens', 'words', 'from', 'cues', 'quiet', 'strongest', 'tempo', 'file', 'left', ...new Set(Object.values(CRAFTS).flatMap(craft => craft.say))],
+  order: ['id', 'craft', 'owner', 'screens', 'words', 'from', 'cues', 'quiet', 'strongest', 'tempo', 'speaker', 'chosen', 'file', 'left', 'told', 'made', ...new Set(Object.values(CRAFTS).flatMap(craft => craft.say))],
   tool: ['craft', 'kind', 'tool', 'with', 'reason', 'open', 'yes', 'agreed', 'objection', 'decision'],
 };
 /** How the two fields are written that crews got wrong in live runs. */
@@ -61,6 +61,9 @@ const CAST_SHAPE = '{ "id": "p1", "who": "", "wears": "", "from": "" }';
 const KEPT_SHAPE = { place: '{ "id": "shop", "what": "", "from": "" }', thing: '{ "id": "radio", "what": "", "from": "" }' };
 const VIEW_SHAPE = '"views": [ { "id": "close", "what": "", "from": "" } ]';
 const STAGE_SHAPE = '{ "who": "p1", "side": "left", "spot": "", "turned": "", "looks": "", "does": "", "holds": "" }';
+const WAYS = 'Before anybody produces, the lead tells the user and lets them choose: a silent film or one without this part; their own sound (then clear "left" and give the tool the kind "supplied"); or another Bundle that has a sound role, marketing-media-production or digital-agency. Write the answer into "told"';
+const OTHER_WAYS = 'Before anybody produces, the lead tells the user, who chooses: without this part, their own file, or another Bundle. Write the answer into "told"';
+const sayOf = order => (known(order.craft) ? CRAFTS[order.craft].say : []);
 const SIDES = ['left', 'centre', 'right'];
 /** Words that put a person into a picture. Whole words only: "snowman", "manual", "man-made" and "in person" name nobody. */
 const PERSON = /(?<![\p{L}\p{N}-])(she|he|woman|women|man|men|girl|boy|child|children|(?<!\bin )person|people|couple)(?![\p{L}\p{N}-])/iu;
@@ -96,7 +99,6 @@ const isFile = id => /\.[a-z0-9]{2,5}$/i.test(id);
 /** An order for one tone in place of music. Heard blind, such a tone made a calm tea clip sound like a thriller. */
 const TONE = /^(a |an |one |the )?(single |one |low |warm |soft |long |quiet |deep |sustained |held )*(tone|drone|hum|note)\b/i;
 const NOISE = /\b(water|pour(s|ed|ing)?|steam(s|ing)?|hiss(es|ing)?|bubbl(e|es|ing)|boil(s|ing)?|wind|rain|breeze|sea|waves|fire|crackl(e|es|ing)|applause)\b/i;
-const round = number => Math.round(number * 100) / 100;
 
 // ----------------------------------------------------------------------------------------------------------- the sheet file
 
@@ -119,7 +121,8 @@ function blankOrder(craft, screens, film) {
   if (craft === 'music') Object.assign(order, { cues: [{ at: 0, what: '' }], strongest: '', quiet: [] });
   if (craft === 'effects') order.cues = [{ at: 0, what: '' }];
   if (craft === 'voice' || (craft === 'video' && film)) order.words = [];
-  return { ...order, from: [], file: '', left: '' };
+  if (craft === 'voice') Object.assign(order, { speaker: '', chosen: '' });
+  return { ...order, from: [], file: '', left: '', told: '' };
 }
 
 function fresh(opts) {
@@ -131,13 +134,16 @@ function fresh(opts) {
   if (!(size > 0) || size > 3600 || (!film && !Number.isInteger(size))) throw new Refusal('say the length of a film with --seconds <n>, or the number of pictures with --pictures <n>');
   const crafts = [...new Set(text(opts.crafts).toLowerCase().split(',').map(item => item.trim()).filter(Boolean))];
   if (!crafts.length || crafts.some(craft => !known(craft))) throw new Refusal(`--crafts takes one or more of: ${names.join(', ')}`);
+  const [, width, height] = /^(\d+)x(\d+)$/i.exec(text(opts.size)) ?? [null, 0, 0];
+  if (opts.size !== undefined && !Number(width)) throw new Refusal('--size is width x height in pixels, such as 1080x1080');
   const count = film ? Math.max(1, Math.round(size / 5)) : size;
   const screens = Array.from({ length: count }, (_, i) => ({
     id: `s${i + 1}`, ...(film ? { from: Math.min(size, i * 5), to: i === count - 1 ? size : (i + 1) * 5 } : {}), see: '', ...(film ? { moves: '', hear: '' } : {}), words: [], place: '', camera: '', things: [], stage: [],
   }));
   const ids = screens.map(item => item.id);
   return {
-    schema: SCHEMA, job, seconds: film ? size : null,
+    schema: SCHEMA, job, seconds: film ? size : null, language: text(opts.language), where: text(opts.where),
+    ...(film ? { format: { fps: 30, width: Number(width), height: Number(height) }, loudness: { lufs: -16, peak: -1 } } : {}),
     theme: { says: '', feeling: '', words: [] }, cast: [], places: [], things: [],
     screens, orders: crafts.map(craft => blankOrder(craft, ids, film)),
     tools: crafts.map(craft => ({ craft, kind: '', tool: '', with: '', reason: '', open: 'none', yes: '', agreed: '', objection: '', decision: '' })),
@@ -157,6 +163,16 @@ function sequence(orders) {
     done.push(...left.splice(next, 1));
   }
   return done;
+}
+
+/** What a sheet must say once for everybody: where the piece is shown, its language, its size and its loudness. */
+function lacking(sheet) {
+  const film = typeof sheet.seconds === 'number', lacks = [];
+  if (!text(sheet.language) && rows(sheet.theme?.words).length) lacks.push(['language', 'the language of the words, such as "German"']);
+  if (!text(sheet.where)) lacks.push(['where', 'where it will be shown, and to whom: that decides the size and the loudness']);
+  if (film && !goodFormat(sheet.format)) lacks.push(['format', 'pictures a second and the size in even numbers: { "fps": 30, "width": 1080, "height": 1080 }']);
+  if (film && ![sheet.loudness?.lufs, sheet.loudness?.peak].every(Number.isFinite)) lacks.push(['loudness', '{ "lufs": -16, "peak": -1 }, or what the place of showing asks for']);
+  return lacks;
 }
 
 /** `has` says whether a supplied file is there; without it every name of a file is taken. */
@@ -181,6 +197,9 @@ export function checkSheet(sheet, has = () => true) {
   if (!film && sheet.seconds !== null) problem('seconds', 'the length of a film is a number without quotes, and null for pictures');
   else if (film && !(sheet.seconds > 0)) problem('seconds', 'the length of a film is a number above 0');
   else if (!film && screens.some(screen => 'from' in screen || 'to' in screen)) problem('seconds', 'the screens have times, so this is a film: give its length as a number');
+
+  // where it is shown, in which language, how large
+  if (isNew(sheet)) for (const [where, say] of lacking(sheet)) problem(where, `it is empty: ${say}`);
 
   // 1 the theme
   if (!text(sheet.theme?.says)) problem('theme', '"says" is empty: one sentence with the meaning of the piece, from the copy owner. Words that are spoken or shown go into "words"');
@@ -345,7 +364,11 @@ export function checkSheet(sheet, has = () => true) {
   for (const order of orders) {
     const where = `order ${order.id}`, craft = known(order.craft) ? CRAFTS[order.craft] : null;
     shape('order', where, order);
-    if (text(order.left)) { note(where, `not made here: ${order.left}. The lead tells the user`); if (craft) continue; }
+    if (text(order.left)) {
+      if (text(order.told)) note(where, `not made here: ${order.left}. The user's choice: ${order.told}`);
+      else (isNew(sheet) ? problem : note)(where, `not made here: ${order.left}. ${film && SOUND.includes(order.craft) ? WAYS : OTHER_WAYS}`);
+      if (craft) continue;
+    }
     if (!craft) { problem(where, `"craft" is one of: ${names.join(', ')}`); continue; }
     need(where, order, ['owner', ...craft.say]);
     if (!list(order.screens).length) problem(where, 'it serves no screen');
@@ -386,11 +409,12 @@ export function checkSheet(sheet, has = () => true) {
     if (!film) continue;
     const makers = orders.filter(order => list(order.words).includes(word.id));
     if (!on.length) problem(`word ${word.id}`, 'it is on no screen');
-    if (!makers.length) problem(`word ${word.id}`, 'nobody speaks it: put it into the "words" of one voice or video order');
+    if (!makers.length && !orders.some(order => order.craft === 'voice' && text(order.left))) problem(`word ${word.id}`, 'nobody speaks it: put it into the "words" of one voice or video order');
     if (makers.length > 1) problem(`word ${word.id}`, `it would be spoken twice: ${makers.map(item => item.id).join(' and ')}`);
     const takes = round(text(word.text).split(/\s+/).length / WORDS_A_SECOND), has = round(on.reduce((sum, screen) => sum + (screen.to - screen.from), 0));
     if (film && on.length && takes > has) problem(`word ${word.id}`, `speaking it takes about ${takes} seconds, its screens have ${has}`);
   }
+  if (film) for (const say of crowded(sheet)) (isNew(sheet) ? problem : note)('words', say);
 
   // 5 the tools: one shared model runtime. Work in code is no runtime and is never refused.
   // The shared one is the runtime of the rows without a reason; of two such runtimes the one that more crafts use, then ComfyUI.
@@ -418,6 +442,7 @@ export function checkSheet(sheet, has = () => true) {
     }
     if (text(row.objection) && !text(row.decision)) problem(where, `there is an objection (${row.objection}), and the lead has not written a decision`);
   }
+  for (const old of oldParts(sheet, sayOf)) found.push({ level: 'again', ...old });
   return found;
 }
 
@@ -462,34 +487,207 @@ export function mp4Facts(file) {
   } finally { fs.closeSync(fd); }
 }
 
-function checkDone(sheet, project) {
+/** Why a name is no file of this project; empty when it is one. */
+function badFile(project, file) {
+  const full = path.resolve(project, file);
+  const leaves = (from, to) => { const way = path.relative(from, to); return way === '..' || way.startsWith(`..${path.sep}`) || path.isAbsolute(way); };
+  if (path.isAbsolute(file) || leaves(project, full) || (fs.existsSync(full) && leaves(fs.realpathSync(project), fs.realpathSync(full)))) return `${file}: name a file inside the project`;
+  return !fs.existsSync(full) || !fs.statSync(full).isFile() || !fs.statSync(full).size ? `${file} is not there` : '';
+}
+const filesOf = value => [].concat(value ?? []).map(text).filter(Boolean);
+const layers = (project, files) => files.map(name => ({ name, full: path.resolve(project, name) }));
+const leftOut = sheet => rows(sheet.orders).filter(order => text(order.left));
+/** The user chose a film without sound: every order for sound is left, and the answer is in the sheet. */
+const silent = sheet => { const sound = rows(sheet.orders).filter(order => SOUND.includes(order.craft)); return sound.length > 0 && sound.every(order => text(order.left) && text(order.told)); };
+
+/** A Skill beside this one, or null when it is not installed. */
+async function beside(file) {
+  const script = fileURLToPath(new URL(`../../${file}`, import.meta.url));
+  return fs.existsSync(script) ? import(pathToFileURL(script).href) : null;
+}
+
+async function checkDone(sheet, project) {
   const found = [], problem = (where, say) => found.push({ level: 'problem', where, say }), note = (where, say) => found.push({ level: 'note', where, say });
-  const real = (where, file) => {
-    const full = path.resolve(project, file);
-    const leaves = (from, to) => { const way = path.relative(from, to); return way === '..' || way.startsWith(`..${path.sep}`) || path.isAbsolute(way); };
-    if (path.isAbsolute(file) || leaves(project, full) || (fs.existsSync(full) && leaves(fs.realpathSync(project), fs.realpathSync(full)))) { problem(where, `${file}: name a file inside the project`); return null; }
-    if (!fs.existsSync(full) || !fs.statSync(full).isFile() || !fs.statSync(full).size) { problem(where, `${file} is not there`); return null; }
-    return full;
+  const real = (where, file) => { const bad = badFile(project, file); if (bad) problem(where, bad); return bad ? null : path.resolve(project, file); };
+  /** Is this still the file that was handed over, and does the sheet know what it was made for? */
+  const known = (where, record, files, command) => {
+    if (files.some(file => badFile(project, file))) return;
+    if (!record?.for) { if (isNew(sheet)) problem(where, `nothing says what ${files.join(', ')} was made for: hand it over with "crew.mjs ${command}"`); return; }
+    for (const file of files) {
+      if (!record.files?.[file]) problem(where, `${file} was not handed over: run "crew.mjs ${command}"`);
+      else if (record.files[file] !== hashFile(path.resolve(project, file))) problem(where, `${file} changed after it was handed over: hand it over again with "crew.mjs ${command}"`);
+    }
   };
   for (const order of rows(sheet.orders).filter(item => !text(item.left))) {
-    const files = [].concat(order.file ?? []).map(text).filter(Boolean);
-    if (!files.length) problem(`order ${order.id}`, 'no file was handed over: write it into "file", a list when there are several, or say in "left" why it was not made');
-    for (const file of files) real(`order ${order.id}`, file);
+    const where = `order ${order.id}`, files = filesOf(order.file);
+    if (!files.length) problem(where, 'no file was handed over: run "crew.mjs deliver", with a list when there are several, or say in "left" why it was not made');
+    if (!files.map(file => real(where, file)).every(Boolean) || !files.length) continue;
+    known(where, order.made, files, `deliver --order ${order.id} --file ${files.join(',')}`);
+    if (order.craft === 'music') { const wrong = wrongLength(sheet, order, layers(project, files)); if (wrong) problem(where, `${wrong}: make it again`); }
+    if (order.craft === 'voice' && typeof sheet.seconds === 'number') {
+      if (!text(order.chosen)) (isNew(sheet) ? problem : note)(where, 'write into "chosen" what the user said to the first takes, or that they declined to listen');
+      else if (/^(nobody|no one|none)|without (listening|hearing)|(not|n't) (yet )?(listen|hear)|declin|skip/i.test(text(order.chosen))) note(where, `nobody heard the voice before the film was made: ${order.chosen}`);
+    }
   }
   if (typeof sheet.seconds !== 'number') return found;
+  const sound = made(sheet).filter(order => SOUND.includes(order.craft)), mix = text(sheet.mix?.file);
+  if (sound.length && isNew(sheet)) {
+    const planned = spokenLines(sheet).filter(line => !line.measured && !line.away).map(line => line.word.id);
+    if (planned.length) problem('words', `${planned.join(', ')}: nobody measured when it is spoken. Run "${timesCommand(sheet, planned)}"`);
+    const how = 'deliver --mix <wav> --stems vo=<wav>,music=<wav> --lufs <n> --peak <n>';
+    if (!mix) problem('mix', `the sound was not handed over as one mix: run "crew.mjs ${how}"`);
+    else if (real('mix', mix)) {
+      known('mix', sheet.mix.made, [mix, ...Object.values(sheet.mix.stems ?? {})], how);
+      const wrong = wrongLength(sheet, 'mix', layers(project, [mix]));
+      if (wrong) problem('mix', `${wrong}: make it again`);
+    }
+  }
   if (!text(sheet.final)) { problem('final', 'name the one finished film, with picture and sound'); return found; }
   const file = real('final', sheet.final);
   const facts = file && mp4Facts(file);
+  if (file) known('final', sheet.made, [sheet.final], `deliver --final ${sheet.final}`);
   if (file && !facts) note('final', 'its header could not be read here (only mp4 and mov can): look at its sound and its length yourself');
   if (facts) {
     if (!facts.video) problem('final', 'it has no picture');
-    if (!facts.sound) problem('final', 'it has no sound');
+    if (!facts.sound && !silent(sheet)) problem('final', 'it has no sound');
     if (facts.seconds === null) note('final', 'its length is not in its header: look at it yourself');
     if (facts.seconds !== null && Math.abs(facts.seconds - sheet.seconds) > 1) problem('final', `it is ${facts.seconds} seconds long, the sheet says ${sheet.seconds}`);
   }
+  if (file && mix && isNew(sheet)) await checkSync(sheet, project, file, problem, note);
   if (!text(sheet.heard)) problem('heard', 'say who listened to the finished film, or "nobody": a model can speak where nobody should, and no picture shows it');
   else if (/^(nobody|no one|none)/i.test(text(sheet.heard))) note('heard', 'nobody listened: ask the user to, and name the places');
   return found;
+}
+
+const presetOf = sheet => ({ integratedLufs: sheet.loudness?.lufs ?? -16, toleranceLu: 1, truePeakDbtp: sheet.loudness?.peak ?? -1 });
+
+/** Does the finished film hold this mix, at the right moment? Measured by film-sync.mjs, judged by the shared check. */
+async function checkSync(sheet, project, film, problem, note) {
+  const review = await beside('audiovisual-review/scripts/review.mjs');
+  if (!review) { note('sync', 'the Skill audiovisual-review is not installed, so nobody measured whether picture and sound fit: look and listen'); return; }
+  const preset = presetOf(sheet), command = `node .../audiovisual-review/scripts/film-sync.mjs --project . --film ${sheet.final}${preset.integratedLufs === -16 ? '' : ` --target-lufs ${preset.integratedLufs}`}${preset.truePeakDbtp === -1 ? '' : ` --max-true-peak ${preset.truePeakDbtp}`}`;
+  const own = name => { try { return JSON.parse(fs.readFileSync(path.join(project, name), 'utf8')); } catch { return null; } };
+  const timeline = own(TIMELINE), manifest = own(MANIFEST), sync = own(SYNC);
+  if (!timeline || !manifest) return problem('sync', `${timeline ? MANIFEST : TIMELINE} is missing: hand the mix over with "crew.mjs deliver --mix", which writes it`);
+  if (!sync) return problem('sync', `nobody measured whether picture and sound fit in the finished film: run "${command}"`);
+  if (sync.videoSha256 !== hashFile(film)) return problem('sync', `it was measured on another version of the film: run "${command}" again`);
+  const wrong = review.validateMuxSyncReview(timeline, manifest, sync, preset);
+  if (wrong.length) problem('sync', `${wrong.slice(0, 3).map(item => item.message).join(' ')} Repair it, then run "${command}" again`);
+}
+
+// ------------------------------------------------------------------------------------------ the files that follow from the sheet
+
+const writeText = (project, name, body) => { const full = path.join(project, name); fs.mkdirSync(path.dirname(full), { recursive: true }); fs.writeFileSync(full, body); };
+const asJson = value => `${JSON.stringify(value, null, 2)}\n`;
+
+function manifestOurs(file, foreign) {
+  if (!fs.existsSync(file)) return true;
+  try { if (String(JSON.parse(fs.readFileSync(file, 'utf8')).timelineRevision).startsWith('sheet-')) return true; } catch { /* not a manifest of ours */ }
+  foreign(MANIFEST);
+  return false;
+}
+
+/** Writes the timeline, the captions and the sound manifest again, so that they never differ from the sheet. Files of somebody else stay. */
+async function follow(project, sheet, print, found) {
+  const foreign = name => found.push({ level: 'problem', where: name, say: 'it was not written from this sheet, so it can say something else. Give it another name and run "check" again; this script then writes it' });
+  if (typeof sheet.seconds !== 'number' || !isNew(sheet)) return null;
+  if (voiceWaits(sheet)) { print('Voice first: the user hears one or two short takes, or declines to listen, before anybody times the picture. Their answer goes into "chosen"; then the timeline and the captions are written from this sheet.'); return null; }
+  const at = name => path.join(project, name), there = name => fs.existsSync(at(name));
+  let ours = true, last = '', old = null;
+  if (there(TIMELINE)) try { old = JSON.parse(fs.readFileSync(at(TIMELINE), 'utf8')); last = String(old.revision); ours = last.startsWith('sheet-'); } catch { ours = false; }
+  if (!ours) { foreign(TIMELINE); return null; }
+  const plain = name => fs.readFileSync(at(name), 'utf8').replaceAll('\r\n', '\n');
+  const captionsOurs = !there(CAPTIONS) || (old && plain(CAPTIONS) === captionsOf(old));
+  const built = buildTimeline(sheet);
+  writeText(project, TIMELINE, asJson(built.timeline));
+  if (!captionsOurs) { if (built.captions) foreign(CAPTIONS); }
+  else if (built.captions) writeText(project, CAPTIONS, built.captions); else if (there(CAPTIONS)) fs.rmSync(at(CAPTIONS));
+  if (last !== built.timeline.revision || built.planned.length) print(`${TIMELINE}${built.captions ? ` and ${CAPTIONS} are` : ' is'} written from the sheet, revision ${built.timeline.revision}.${built.planned.length ? ` ${built.planned.join(', ')}: the time is only planned until the voice hands over the measured one.` : ''} Do not change ${built.captions ? 'them' : 'it'} by hand.`);
+  const review = await beside('audiovisual-review/scripts/review.mjs');
+  if (review && text(sheet.mix?.file) && !built.planned.length && !whyOld(sheet, 'mix', [], sheet.mix.made).length && manifestOurs(at(MANIFEST), foreign)) writeText(project, MANIFEST, asJson(buildManifest(sheet, built, review.timelineFingerprint(built.timeline))));
+  return built;
+}
+
+function readTimes(sheet, order, given, another) {
+  const words = rows(sheet.theme?.words), mine = words.filter(word => word.use === 'spoken' && list(order.words).includes(word.id)), times = new Map();
+  for (const part of text(given).split(',').map(item => item.trim()).filter(Boolean)) {
+    const [, id, from, to] = /^(.+?)=(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(part) ?? [];
+    if (!id || !(Number(to) > Number(from))) throw new Refusal(`"${part}": write the start and the end in seconds of the film, such as --times w1=0.5-3.9,w2=5.3-9`);
+    if (!mine.some(word => word.id === id)) throw new Refusal(`${id} is no spoken line of the order ${order.id}`);
+    times.set(id, { from: Number(from), to: Number(to) });
+  }
+  const lines = spokenLines(sheet).filter(line => line.maker === order), open = lines.filter(line => ((another && !times.size) || !line.measured) && !times.has(line.word.id)).map(line => line.word.id);
+  if (order.craft === 'voice' && open.length) throw new Refusal(`${another && !times.size ? 'this is a new file: ' : ''}say when ${open.join(', ')} ${open.length > 1 ? 'are' : 'is'} spoken, measured in the film: --times ${open[0]}=<start>-<end>`);
+  const all = spokenLines(sheet).map(line => ({ id: line.word.id, line, ...(times.get(line.word.id) ?? (line.measured ? { from: line.start, to: line.end } : {})) })).filter(item => item.from !== undefined).sort((a, b) => a.from - b.from);
+  for (const [i, item] of all.entries()) {
+    if (item.to > sheet.seconds) throw new Refusal(`${item.id} ends at ${item.to} s, and the film at ${sheet.seconds} s`);
+    if (all[i + 1] && all[i + 1].from < item.to) throw new Refusal(`${item.id} and ${all[i + 1].id} overlap`);
+  }
+  for (const { id, line, from, to } of all) if (times.has(id) && (from < line.from - 0.5 || from >= line.to || to > line.to + 0.5)) throw new Refusal(`${id} at ${from} to ${to} s is not on its screen, ${line.from} to ${line.to} s: place it there, or move the screen in the sheet first`);
+  return times;
+}
+
+/** Hands over a file: the sheet writes down what it was made for, and a voice when each line is spoken. */
+async function deliver(project, opts, print) {
+  const kinds = ['order', 'mix', 'final'].filter(key => opts[key] !== undefined);
+  if (kinds.length !== 1) throw new Refusal('say what you hand over: --order <id> --file <path>, --mix <wav> or --final <mp4>');
+  const kind = kinds[0], stems = {};
+  let sheet = load(project);
+  const find = from => rows(from.orders).find(item => item.id === opts.order);
+  if (kind === 'order' && !find(sheet)) throw new Refusal(`there is no order "${opts.order}". The orders: ${rows(sheet.orders).map(item => item.id).join(', ')}`);
+  if (kind === 'order' && text(find(sheet).left)) throw new Refusal(`the order ${opts.order} is left open: clear "left" first`);
+  if (kind !== 'order' && typeof sheet.seconds !== 'number') throw new Refusal('these are pictures: hand over the orders, there is no mix and no film');
+  if (kind === 'mix') for (const part of text(opts.stems).split(',').map(item => item.trim()).filter(Boolean)) {
+    const [, stem, file] = /^(vo|music|sfx)=(.+)$/.exec(part) ?? [];
+    if (!stem) throw new Refusal(`"${part}": write --stems vo=<wav>,music=<wav>,sfx=<wav>, each as long as the film`);
+    stems[stem] = file.replaceAll('\\', '/');
+  }
+  const files = (kind === 'order' ? text(opts.file).split(',') : [opts[kind], ...Object.values(stems)]).map(item => item.trim().replaceAll('\\', '/')).filter(Boolean);
+  if (!files.length) throw new Refusal('name the file: --file media/voice.wav, several with a comma between them');
+  for (const file of files) { const bad = badFile(project, file); if (bad) throw new Refusal(bad); }
+  const hashes = Object.fromEntries(files.map(file => [file, hashFile(path.resolve(project, file))]));
+  sheet = load(project); // somebody else may have handed over a file in the meantime
+  const order = kind === 'order' ? find(sheet) : kind, say = kind === 'order' ? sayOf(order) : [], before = kind === 'order' ? order.made : kind === 'mix' ? sheet.mix?.made : sheet.made;
+  if (kind === 'mix' || order.craft === 'music') { const wrong = wrongLength(sheet, order, layers(project, kind === 'mix' ? files.slice(0, 1) : files)); if (wrong) throw new Refusal(wrong); }
+  const why = whyOld(sheet, order, say, before), kept = Object.values(before?.files ?? {});
+  if (why.length && !text(opts.same) && Object.values(hashes).every(hash => kept.includes(hash))) throw new Refusal(`this is the same file as before, and it no longer fits. ${why.join('; ')}. Make it again; only when it still fits, add --same "<why>"`);
+  if (kind === 'mix' && isNew(sheet)) {
+    if (checkSheet(sheet, file => fs.existsSync(path.resolve(project, file))).some(item => item.level === 'problem')) throw new Refusal('the sheet has open points: run "crew.mjs check" and settle them first');
+    const empty = made(sheet).find(item => SOUND.includes(item.craft) && !filesOf(item.file).length);
+    if (empty) throw new Refusal(`the order ${empty.id} has no file yet: hand it over first`);
+  }
+  const another = Boolean(before?.files) && Object.values(hashes).some(hash => !kept.includes(hash));
+  const times = kind === 'order' ? readTimes(sheet, order, opts.times, another) : new Map();
+  if (kind === 'order') {
+    order.file = files.length > 1 ? files : files[0];
+    if (order.craft === 'voice') { if (text(opts.chosen)) order.chosen = text(opts.chosen); if (!text(order.speaker)) order.speaker = files[0]; }
+    if (another && order.craft === 'video') for (const line of spokenLines(sheet).filter(item => item.maker === order)) { delete line.word.from; delete line.word.to; }
+    for (const word of rows(sheet.theme?.words)) if (times.has(word.id)) Object.assign(word, times.get(word.id));
+    order.made = recordFor(sheet, order, say, hashes, text(opts.same));
+  } else if (kind === 'mix') {
+    const [lufs, peak] = [Number(opts.lufs), Number(opts.peak)];
+    if (opts.lufs === undefined || opts.peak === undefined || ![lufs, peak].every(Number.isFinite)) throw new Refusal('add the measured loudness and true peak of the mix: --lufs -16.1 --peak -1.4');
+    sheet.mix = { file: files[0], stems, lufs, peak };
+    sheet.mix.made = recordFor(sheet, 'mix', [], hashes, text(opts.same));
+    if (isNew(sheet) && goodFormat(sheet.format)) {
+      const built = buildTimeline(sheet), review = await beside('audiovisual-review/scripts/review.mjs');
+      if (built.planned.length) throw new Refusal(`nobody measured when ${built.planned.join(', ')} is spoken: run "${timesCommand(sheet, built.planned)}" first`);
+      const lacks = [...new Set(built.timeline.cues.map(cue => cue.kind))].filter(stem => !stems[stem]);
+      if (lacks.length) throw new Refusal(`name the layer of each kind of sound, as long as the film: --stems ${lacks.map(stem => `${stem}=<wav>`).join(',')}`);
+      const wrong = review ? review.validateAudioManifest(built.timeline, buildManifest(sheet, built, review.timelineFingerprint(built.timeline)), presetOf(sheet)) : [];
+      if (wrong.length) throw new Refusal(`the mix does not fit yet. ${[...new Set(wrong.map(item => `${item.message} (${item.path})`))].slice(0, 4).join(' ')}`);
+    }
+  } else { sheet.final = files[0]; sheet.made = recordFor(sheet, 'final', [], hashes, text(opts.same)); }
+  store(project, sheet);
+  print(`${kind === 'order' ? `Order ${order.id}` : kind === 'mix' ? 'The mix' : 'The finished film'} is handed over: ${files.join(', ')}. The sheet knows what it was made for.`);
+  const stay = another && times.size ? spokenLines(sheet).filter(line => line.maker === order && line.measured && !times.has(line.word.id)).map(line => line.word.id) : [];
+  if (stay.length) print(`${stay.join(', ')}: the time stays as it was measured before. If the new file has another, hand it over again with --times.`);
+  if (kind === 'order' && order.craft === 'voice' && !text(order.chosen)) print('The user has not heard it yet: the lead asks, then writes the answer into "chosen".');
+  const found = checkSheet(sheet, file => fs.existsSync(path.resolve(project, file)));
+  if (found.some(item => item.level === 'problem')) print('The sheet has open points, so the timeline was not written: "check" names them.');
+  else { const foreign = []; await follow(project, sheet, print, foreign); for (const item of foreign) print(`PROBLEM  ${item.where}: ${item.say}`); }
+  for (const item of found.filter(one => one.level === 'again')) print(`AGAIN    ${item.where}: ${item.say}`);
+  return 0;
 }
 
 // -------------------------------------------------------------------------------------------------- what is ready, the orders
@@ -573,6 +771,18 @@ function printOrder(sheet, order, print) {
   const words = rows(sheet.theme?.words).filter(word => list(order.words).includes(word.id)), cast = rows(sheet.cast);
   print(`\nORDER ${order.id}: ${order.craft}, for the ${order.owner}`);
   print(`Piece: ${sheet.job}${film ? `, ${sheet.seconds} seconds` : ''}. Feeling: ${sheet.theme?.feeling}.`);
+  if (text(sheet.where) || text(sheet.language)) print([['Shown', sheet.where], ['Language', sheet.language]].filter(([, value]) => text(value)).map(([key, value]) => `${key}: ${text(value).replace(/\.+$/, '')}.`).join(' '));
+  if (order.craft === 'video' && goodFormat(sheet.format)) print(`Size: ${sheet.format.fps} frames a second, ${sheet.format.width} x ${sheet.format.height}.`);
+  if (SOUND.includes(order.craft) && film && Number.isFinite(sheet.loudness?.lufs)) print(`Loudness of the finished mix: ${sheet.loudness.lufs} LUFS, true peak at most ${sheet.loudness.peak} dBTP.`);
+  const old = oldParts(sheet, sayOf).filter(item => item.where === `order ${order.id}` || list(order.words).some(id => item.where === `word ${id}`));
+  if (old.length) print(`MAKE AGAIN: ${old.map(item => `${item.where.startsWith('word') ? `${item.where}: ` : ''}${item.say}`).join(' ').replace(/\.*("?)$/, '$1.')}${sameWords(sheet, order).length && order.craft === 'voice' ? ` ${sameWords(sheet, order).join(', ')} did not change: keep ${sameWords(sheet, order).length > 1 ? 'those lines' : 'that line'}.` : ''}`);
+  if (order.craft === 'video' && voiceWaits(sheet)) print('WAIT WITH THE TIMING: the user has not heard the voice yet. Draw, build and look at stills; the times come from the voice, and media/timeline.json is written then.');
+  if (order.craft === 'voice') {
+    const described = text(order.speaker), sample = /\.(wav|flac|mp3|ogg|m4a)$/i.test(described) ? described : filesOf(order.file)[0] ? `${filesOf(order.file)[0]}${described ? ` (${described})` : ''}` : described;
+    print(sample ? `The same speaker as in ${sample}: use it as the reference, also for later lines, films and languages.` : 'A new speaker. The file of the chosen take is kept as the reference for later lines, films and languages.');
+    if (film && !text(order.chosen)) print('First make one or two short takes and hand their paths to the lead. The user hears them before the picture is timed, or declines to listen. Say that you have not listened when you have not.');
+    else if (text(order.chosen)) print(`The user about the takes: ${order.chosen}`);
+  }
   print(`What the viewer should take from it (the meaning, not words to speak or to write): ${sheet.theme?.says}`);
   for (const screen of screens) {
     print(`Screen ${screen.id}${film ? `, ${screen.from} to ${screen.to} s` : ''}: ${screen.see}${film ? ` Moves: ${screen.moves} We hear: ${screen.hear}.` : ''}`);
@@ -590,6 +800,7 @@ function printOrder(sheet, order, print) {
   if (film && order.craft === 'music') print(`It ends, it is not cut: the last note has died away at ${sheet.seconds} s.`);
   if (film && words.some(word => word.use === 'spoken')) print(`The last spoken word is over by ${sheet.seconds - 1} s.`);
   for (const word of words) print(`the exact words: "${word.text}" (${word.use}, on ${screens.filter(screen => list(screen.words).includes(word.id)).map(screen => screen.id).join(', ')})`);
+  if (film && order.craft === 'video' && !voiceWaits(sheet)) for (const line of spokenLines(sheet).filter(item => item.on.some(screen => screens.includes(screen)))) print(`caption ${line.start} to ${line.end} s (${line.measured ? 'measured' : 'only planned'}): "${text(line.word.text)}"`);
   for (const row of rows(sheet.tools).filter(item => item.craft === order.craft)) print(`tool: ${row.tool}${text(row.with) ? `, ${row.with}` : ''} (${row.kind})`);
   if (order.craft === 'video' && rows(sheet.tools).some(item => item.craft === 'video' && item.kind === 'model')) print('A video model can talk where nobody should: give every second a part and write who is silent, mouth closed.');
   // A picture of one person, place or thing is a reference. Any other picture of a film is a start picture.
@@ -609,11 +820,15 @@ function printOrder(sheet, order, print) {
   }
   if (['picture', 'video'].includes(order.craft)) print('Compare each thing in "keep" with its own picture, once a second, and count its parts: one spout, one handle, one cup. Do it before the next shot starts from this one, because that shot copies the fault.');
   print('Hand back: the path of the file, how it was made, what you checked by looking and listening, and what is unverified.');
+  if (isNew(sheet)) print(`When it is ready, run: crew.mjs deliver --order ${order.id} --file <path>${film && list(order.words).length ? ` --times ${list(order.words).map(id => `${id}=<start>-<end>`).join(',')} (seconds in the film, measured)` : ''}`);
+  if (isNew(sheet) && film && SOUND.includes(order.craft)) print('When all sound is ready, one mix with its layers: crew.mjs deliver --mix <wav> --stems vo=<wav>,music=<wav>,sfx=<wav> --lufs <measured> --peak <measured>. It writes the sound manifest.');
+  if (isNew(sheet) && film && order.craft === 'video') print('Take times and captions from media/timeline.json and media/captions.srt, which the script writes; never change them by hand. The finished film with its sound: crew.mjs deliver --final <mp4>, then film-sync.mjs of the Skill audiovisual-review measures picture against sound.');
 }
 
 // --------------------------------------------------------------------------------------------------------------- the commands
 
-const FLAGS = { project: false, job: false, seconds: false, pictures: false, crafts: false, for: false, server: false, write: true, done: true };
+const FLAGS = { project: false, job: false, seconds: false, pictures: false, crafts: false, for: false, server: false, write: true, done: true,
+  order: false, file: false, times: false, chosen: false, same: false, mix: false, stems: false, lufs: false, peak: false, final: false, size: false, where: false, language: false };
 
 function parse(argv) {
   const opts = {}, words = [];
@@ -651,16 +866,22 @@ export async function main(argv, print = console.log, deps = {}) {
       for (const order of mine) printOrder(sheet, order, print);
       return 0;
     }
+    if (command === 'deliver') return await deliver(project, opts, print);
     if (command === 'check') {
-      const sheet = load(project), found = [...checkSheet(sheet, file => fs.existsSync(path.resolve(project, file))), ...(opts.done ? checkDone(sheet, project) : [])];
-      for (const item of found) print(`${item.level === 'problem' ? 'PROBLEM' : 'note   '}  ${item.where}: ${item.say}`);
+      const sheet = load(project), found = checkSheet(sheet, file => fs.existsSync(path.resolve(project, file)));
+      if (!isNew(sheet)) found.push({ level: 'note', where: 'sheet', say: `it was made with an older version of this script and lacks: ${[...lacking(sheet).map(([where]) => where), 'what each file was made for'].join(', ')}. It still works. To get the timeline, the captions and the check for old sound, fill these in and write "schema": "${SCHEMA}"` });
+      if (!found.some(item => item.level === 'problem')) await follow(project, sheet, print, found);
+      if (opts.done) { for (const item of found) if (item.level === 'again') item.level = 'problem'; found.push(...await checkDone(sheet, project)); }
+      for (const item of found) print(`${{ problem: 'PROBLEM', again: 'AGAIN  ' }[item.level] ?? 'note   '}  ${item.where}: ${item.say}`);
       const problems = found.filter(item => item.level === 'problem').length;
       if (problems) { print(`\n${problems} to settle before ${opts.done ? 'this is finished' : 'anybody produces'}.`); return 1; }
-      if (opts.done) print('Finished: the files are there. What they look and sound like is for eyes and ears.');
+      const without = [...new Set(leftOut(sheet).map(order => order.craft))];
+      if (opts.done && without.length) print(`Finished without ${without.length > 1 ? `${without.slice(0, -1).join(', ')} and ${without.at(-1)}` : without[0]}: ${leftOut(sheet).map(order => text(order.told)).find(Boolean) || 'nobody wrote down what the user chose'}. The other files are there. What they look and sound like is for eyes and ears.`);
+      else if (opts.done) print('Finished: the files are there. What they look and sound like is for eyes and ears.');
       else print(`Agreed. The order of work, one job on the graphics card at a time: ${sequence(rows(sheet.orders).filter(order => !text(order.left))).map(order => `${order.id} (${order.owner})`).join(', then ')}. What does not wait for another may run beside it when it needs no graphics card.`);
       return 0;
     }
-    throw new Refusal('usage: crew.mjs new | lanes [--write] | check [--done] | orders --for <craft, owner or all>');
+    throw new Refusal('usage: crew.mjs new | lanes [--write] | check [--done] | deliver --order <id> --file <path> | orders --for <craft, owner or all>');
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;
     print(`Refused: ${error.message}`);
