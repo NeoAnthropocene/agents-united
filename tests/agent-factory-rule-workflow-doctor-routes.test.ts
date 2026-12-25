@@ -19,6 +19,8 @@ const section = (heading: string): string => {
   return LEAD.slice(start + 1).split('\n## ')[0]!;
 };
 const names = (text: string, name: string): boolean => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(text);
+/** Whether a text names a Skill. A one-word name such as `handoff` is also an English word, so it counts only as code or a path. */
+const namesSkill = (text: string, skill: string): boolean => (skill.includes('-') ? names(text, skill) : new RegExp(`[\`/]${skill}[\`/]`).test(text));
 /** One sentence of the lead, from its fixed opening words to the next full stop followed by a space or a line end. */
 const sentence = (opening: string): string => {
   const at = LEAD.indexOf(opening);
@@ -37,10 +39,10 @@ const NOT_NAMED: Record<string, string> = {
 
 describe('the lead routes to every Skill of its Bundle', () => {
   it('names each Skill of the agent-factory Bundle, or this test says why not', () => {
-    for (const skill of bundleSkills) expect(names(LEAD, skill) || skill in NOT_NAMED, skill).toBe(true);
+    for (const skill of bundleSkills) expect(namesSkill(LEAD, skill) || skill in NOT_NAMED, skill).toBe(true);
     for (const skill of Object.keys(NOT_NAMED)) {
       expect(bundleSkills, `stale exception ${skill}`).toContain(skill);
-      expect(names(LEAD, skill), `${skill} is named now; drop the exception`).toBe(false);
+      expect(namesSkill(LEAD, skill), `${skill} is named now; drop the exception`).toBe(false);
     }
     expect(read('registry/hosts/claude/agents/factory-realizer.md')).toContain('realize-artifact');
     expect(read('registry/hosts/claude/agents/factory-sync.md')).toContain('sync-host');
