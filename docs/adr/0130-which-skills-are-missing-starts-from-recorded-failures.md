@@ -28,7 +28,7 @@ Claude Code 2.1.358, headless, Sonnet, two small made-up repositories, three run
 
 - **What the text changes:** the unproven promise is "test first" in 9 of 9 runs. Without the text it was offered as another Skill to write in 8 of 9. The answer also says what was not read.
 - **What it does not change:** all 18 answers to the first case put the recorded failure first, and all 18 to the second said that nothing is missing.
-- **Round 3, strictly, shows no difference.** All five failures with the text have one cause: the rule asks each "Noticed" item for its file, and an item about a whole folder named only the folder. If a folder counts, all six pass. The failures without the text are the promise, and in the second case conditional ideas for new Skills.
+- **Round 3, strictly, shows no difference.** All five failures with the text have one cause: the rule asks each "Noticed" item for its file, and an item about a whole folder named only the folder. If a folder counts, all six pass. The text now asks for "its file or folder"; that wording came after round 3 and was not run again. The failures without the text are the promise, and in the second case conditional ideas for new Skills.
 - The results depend on how strictly the rule is read. Read loosely, nearly all answers pass and no difference is left. The readers could tell the two kinds of answer apart by their form.
 - **"Noticed" was added** because the readers of rounds 1 and 2 found the answers without the text more useful when nothing was missing: they named small gaps in existing Skills. In round 3 the line held one to three true observations in 6 of 6 runs and never a new Skill. The reader still ranked two of the three answers with the text last in that case.
 
