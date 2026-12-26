@@ -87,6 +87,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/run-template.mjs run utility_birefnet_v2_remove
 | "read this text aloud" (a real voice only with consent) | **speech**<br>triage: speech | - | - | -<br>(20 paid) |
 | "only the voice", "without the music" | **split-audio**<br>triage: isolation | - | - | -<br>(1 paid) |
 | "write down what is said" | **transcribe**<br>triage: transcription | - | - | -<br>(3 paid) |
+| "when is each word spoken", "captions that fit the voice" | **word-times**<br>triage: word-times | - | - | - |
 
 ## 3D
 

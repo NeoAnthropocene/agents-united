@@ -83,15 +83,21 @@ Memory needed is the file size x 1.25 + 1 GiB (see [fit rules](../fit-rules.md))
 - The language pick comes first, where it fits. Phonon-2 is the pick for English or when no language is given, for both company and personal requests, with an upstream training data note on the option card and stack page. Parakeet-TDT 0.6B v3 is picked for the 25 European languages it covers, and Qwen3-ASR for every other language in the list.
 - Inside Qwen3-ASR the 1.7B model is tried first, but only where it fits on a graphics card or the Apple chip. On a machine that would run it only on the processor, the 0.6B model is picked as before. The stack marks this with the entry flag `goodFitOnly`.
 - Worked on the fixture machines: a 4 GB NVIDIA card runs the 1.7B Q8_0 file (3.88 of 4 GiB); 8 GB and 24 GB NVIDIA cards, a 16 GB Apple silicon Mac (10.4 GiB available) and an 8 GB AMD card through Vulkan run the 1.7B 16-bit file; a 16 GB machine without a graphics card keeps the 0.6B Q8_0 file on the processor.
-- Nothing has run on any machine, so every route is unverified. Speed is not measured for either size.
+- The 1.7B Q8_0 file ran on 2026-12-26 on audio.cpp 0.9.4 (Windows, a 16 GB NVIDIA card) and 0.9.9 (processor), not on the pinned v0.9.6, so the route stays unverified. On the card it took about 3.7 GB there and 0.9 GB of memory; on the processor 4 GB of memory. The 0.6B size has not run.
+- In 405 one-take transcriptions it found real dropped endings and heard whispers. It often wrote an invented product name differently ("Luma" for "Lumo"), and numbers in other signs. Such a difference needs an ear, not a new take.
 
 ### Repackaged copies are not newer versions
 
 Qwen/Qwen3-ASR-0.6B-hf and Qwen/Qwen3-ASR-1.7B-hf are repackagings of the same models for the Transformers library, not newer versions (read 2026-11-30). The mirror's 0.6B file was built from Qwen/Qwen3-ASR-0.6B (revision 5eb144179a02acc5e5ba31e748d22b0cf3e303b0, unchanged on 2026-11-30). The mirror's own card names Qwen/Qwen3-ASR-1.7B-hf as the base of its 1.7B file (read 2026-11-30). The stack names Qwen/Qwen3-ASR-1.7B as the maker and takes the licence from that repository's card.
 
-### Not pinned
+### Qwen3 Forced Aligner 0.6B, the time of each word
 
-Word timestamps need the separate offline Qwen3 ForcedAligner, which this stack does not pin.
+- It gets the recording and the exact words and gives the start and end of each word (task `align`, route `POST /v1/audio/alignments`; fields `file`, `model`, `text`, `language`). `language` is required.
+- It times any text without a warning, also words that nobody said, and its `confidence` is always 0. Check the words first: `speech-words.mjs` of the Skill `audio-generation` does both steps.
+- Times come in steps of 0.08 s. Against the sound of 120 English takes, a line start was 0.01 s early in the middle case, and 88 % were within 0.1 s.
+- The maker lists 11 languages: Chinese, English, Cantonese, French, German, Italian, Japanese, Korean, Portuguese, Russian and Spanish. Turkish is not one of them, but 18 Turkish clips worked. German has not run here.
+- It worked up to 115 s and refused 116 s, although the maker says five minutes.
+- The Q8_0 file ran on 0.9.4 (card: about 1.7 GB, 4.6 GB for 115 s) and 0.9.9 (processor), not on the pinned v0.9.6.
 
 ## Release cadence
 
@@ -109,7 +115,7 @@ Word timestamps need the separate offline Qwen3 ForcedAligner, which this stack 
 ## Unverified
 
 - VoxCPM2 (bf16 and q8_0) is the only audio.cpp entry of this stack that has been run on the pinned v0.9.6: on one 16 GB NVIDIA card under Windows, 2026-12-25. Every other route is "unverified on <machine class>" until a pilot runs it (O9).
-- Speed on CPU, CUDA and Vulkan is not measured for Stable Audio, ACE-Step, Kokoro, Phonon-2, Parakeet-TDT 0.6B v3, Qwen3-ASR 0.6B and Qwen3-ASR 1.7B. Voice Isolator: audio.cpp claims a real-time factor of 0.60 to 0.83 on offline clips on one 16-thread Ryzen 9 9950X3D (docs/models/voice_isolator.md, not run by us).
+- Speed on CPU, CUDA and Vulkan is not measured for Stable Audio, ACE-Step, Kokoro, Phonon-2, Parakeet-TDT 0.6B v3 and Qwen3-ASR 0.6B. Voice Isolator: audio.cpp claims a real-time factor of 0.60 to 0.83 on offline clips on one 16-thread Ryzen 9 9950X3D (docs/models/voice_isolator.md, not run by us).
 - Whether the Windows CUDA archive works without the separate `cudart` archive. The cuda13.3 archive does not hold the CUDA DLLs; the run of 2026-12-25 had both archives unpacked into one folder.
 - Whether the prebuilt archives contain `audiocpp_model_manager`. The Windows cuda13.3 archive does not.
 - Whether hand-placed files (from `hf download`) load as well as manager-installed ones. VoxCPM2 did.

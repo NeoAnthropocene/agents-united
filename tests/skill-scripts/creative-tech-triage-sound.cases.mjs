@@ -422,12 +422,26 @@ test('shipped sound stack: option C carries the licence line and the caution of 
 });
 
 // A plan step id (TRI-3, SND-2, ...), a decision id (O9, D31) or a plan or ADR number. SHA-256, UTF-8 and GPL-3.0 are not step ids.
+test('shipped sound stack: the time of each spoken word comes from the pinned aligner, in its languages only', async t => {
+  const picks = { 'cpu-only-16': ['q8_0', 'cpu'], 'nvidia-4': ['f16', 'cuda'], 'nvidia-8': ['f16', 'cuda'], 'nvidia-24': ['f16', 'cuda'], 'apple-silicon-16': ['f16', 'metal'], 'amd-8': ['f16', 'vulkan'] };
+  for (const [sheet, [precision, device]] of Object.entries(picks)) {
+    for (const language of ['en', 'de', 'tr']) {
+      const { result } = await run(t, sheet, 'word-times', ['--language', language]);
+      assert.deepEqual(result.options[0].picks.map(p => [p.entry, p.precision, p.device]), [['sound.a.qwen3-forced-aligner-0-6b', precision, device]], `${sheet} ${language}`);
+    }
+  }
+  const { result } = await run(t, 'nvidia-8', 'word-times', ['--language', 'pl']);
+  assert.deepEqual(result.options[0].picks, []);
+  const entry = readJson(SOUND).entries.find(e => e.id === 'sound.a.qwen3-forced-aligner-0-6b');
+  assert.match(entry.languageNote, /maker does not list Turkish/);
+});
+
 // A need id said raw (sfx, music-vocals, isolation, transcription), but not inside a name such as owoevan-dev/sfx-skill; "voice isolation" is the plain name.
-const NEED_ID = /(?<![\w/.-])(?:sfx|music-vocals|transcription)(?![\w/.-])|(?<![\w/.-]|voice )isolation(?![\w/.-])/;
+const NEED_ID = /(?<![\w/.-])(?:sfx|music-vocals|transcription|word-times)(?![\w/.-])|(?<![\w/.-]|voice )isolation(?![\w/.-])/;
 const STEP_ID = /\b(?!SHA-|UTF-8\b)[A-Z]{2,5}-\d+\b(?!\.\d)|\b[OD]\d{1,2}\b|\bPlan \d+|\bADR \d+/;
 
 test('shipped sound stack: no printed card, note or ask-user field names a plan step, on every machine class and need', async t => {
-  const needSets = ['music', 'sfx', 'music,sfx', 'speech', 'music-vocals,speech,isolation', 'music,sfx,speech,music-vocals,isolation', 'transcription', 'music,transcription'];
+  const needSets = ['music', 'sfx', 'music,sfx', 'speech', 'music-vocals,speech,isolation', 'music,sfx,speech,music-vocals,isolation', 'transcription', 'music,transcription', 'transcription,word-times'];
   for (const sheet of [...CLASSES, 'intel-mac-16', 'unknown-memory']) {
     for (const need of needSets) {
       for (const extra of [[], ['--use', 'personal', '--region-us', 'yes', '--connected', 'elevenlabs']]) {
