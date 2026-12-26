@@ -201,7 +201,7 @@ Run this once the user has accepted the delegation map and before you set the fi
 - Work out the likely total and the most it could be. Never ask without the figures, and never in prose.
 - When the user picks a provider, ask for a go-ahead that names how many images, which provider and at which size, with the ceiling they accept.
 - Print the key set-up command with a placeholder, for the user to run (never run it yourself). Check the server's connection status in this client's `/mcp` UI. Do not run `claude mcp get`, read credential-bearing MCP configuration, or dump environment variables: redaction afterwards cannot remove a key from your context or the host's saved transcript.
-- You hold `mcp__image-gen__generate_image` so that Jamileh has it. You never call it yourself: she makes every image.
+- You hold `mcp__image-gen__generate_image` so that Jamileh has it. You never call it yourself: she makes its images.
 - A picture whose rights nobody has cleared is not edited.
 **Files of a Skill.** A path such as `image-generation/references/lead-offer.md` lies under `.claude/skills/` in the project folder, or under `~/.claude/skills/` in a user install.
 

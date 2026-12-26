@@ -419,3 +419,29 @@ describe('local provenance records and privacy/secret guards', () => {
     for (const f of report.findings) expect(f.detail).toMatch(/absolute path/i);
   });
 });
+
+describe('a picture from another connected service (route: service)', () => {
+  const other = (extra: Sidecar = {}, parameters: Sidecar = {}): Sidecar => sidecar('a.png', 'hero', 1,
+    { route: 'service', server: 'Example Pictures', tool: 'make_picture', model: 'not stated', ...extra }, { aspectRatio: '2:1', imageSize: 'not offered', ...parameters });
+
+  it('takes a ratio the image server does not offer, and no dollar price when a note says why', () => {
+    put('a.png', png(2000, 1000), other({ estimatedCostUsd: null, costNote: 'billed in credits; no dollar price published' }));
+    const out = run(dir);
+    expect(out.status, out.stdout).toBe(0);
+  });
+
+  it('still wants the tool, and a cost as a number or a note', () => {
+    put('a.png', png(2000, 1000), other({ tool: undefined, estimatedCostUsd: null }));
+    const out = run(dir);
+    expect(out.status).toBe(1);
+    expect(out.stdout).toContain('missing tool');
+    expect(out.stdout).toContain('estimatedCostUsd must be a number');
+  });
+
+  it('gives no such room to a record of the image server', () => {
+    put('a.png', png(2000, 1000), sidecar('a.png', 'hero', 1, { estimatedCostUsd: null, costNote: 'x' }, { aspectRatio: '2:1' }));
+    const out = run(dir);
+    expect(out.stdout).toContain('is not one the server offers');
+    expect(out.stdout).toContain('estimatedCostUsd must be a number');
+  });
+});

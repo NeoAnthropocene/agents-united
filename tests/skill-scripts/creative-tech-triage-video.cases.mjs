@@ -746,3 +746,50 @@ test('the maker repository itself is allowed only by its exact name', () => {
   assert.equal(fetchStack.repoAllowed('Wan-AI/Wan2.2-T2V-A14B', e, 'video'), false);
   assert.equal(fetchStack.repoAllowed('QuantStack/anything', e, 'video'), true, 'an allowed owner');
 });
+
+// A connected video service the stack does not list (`--service "<name>=<needs>"`).
+const cardOfB = result => result.options.find(o => o.letter === 'B');
+
+test('--service (video): only an unlisted service makes option B available, and says what may be sent to it', async t => {
+  const { result } = await run(t, 'nvidia-8', 'text-to-video', ['--service', 'Example Pictures=text-to-video']);
+  const b = cardOfB(result);
+  assert.equal(b.available, true);
+  assert.deepEqual(b.services.filter(s => s.connected).map(s => [s.label, s.unlisted]), [['Example Pictures', true]]);
+  assert.match(b.description, /Example Pictures is a connected service that makes .*, so your prompt and any input image may be sent to it; already connected; cost and terms not checked\.$/);
+  assert.ok(result.askUser.options.some(o => o.label.startsWith('B. Connected services')));
+});
+
+test('--service (video): it stands beside a listed service', async t => {
+  const { result } = await run(t, 'nvidia-8', 'text-to-video', ['--connected', 'higgsfield', '--service', 'Example Pictures=text-to-video']);
+  const b = cardOfB(result);
+  assert.equal(b.services.filter(s => s.connected).length, 2);
+  assert.match(b.description, /on its own servers/);
+  assert.match(b.description, /Example Pictures: cost and terms not checked/);
+});
+
+test('--service (video): a need of another kind of work is a usage error', async t => {
+  const { deps } = makeDeps(useDir(t));
+  const out = await triage.runCli(['options', '--sheet', sheetPath('nvidia-8'), '--stack', VIDEO, '--need', 'text-to-video', '--service', 'Example Pictures=image'], deps);
+  assert.equal(out.code, 2);
+  assert.match(out.err, /--service: unknown need: image/);
+});
+
+// Four users with four sets of connected services: the card names as connected exactly what that user has.
+for (const [who, args, connected] of [
+  ['nothing connected', [], []],
+  ['Higgsfield only', ['--connected', 'higgsfield'], ['Higgsfield']],
+  ['an unlisted service only', ['--service', `Example Pictures=${T2V}`], ['Example Pictures']],
+  ['Higgsfield and an unlisted service', ['--connected', 'higgsfield', '--service', `Example Pictures=${T2V}`], ['Higgsfield', 'Example Pictures']],
+]) {
+  test(`connected services (video): ${who}`, async t => {
+    const { result } = await run(t, 'nvidia-8', T2V, args);
+    const b = cardOfB(result);
+    assert.deepEqual(b.services.filter(s => s.connected).map(s => s.label.replace(/ \([^()]*\)$/, '')), connected);
+    assert.equal(b.available, connected.length > 0);
+    assert.equal(/already connected/.test(b.description), connected.length > 0);
+    if (!connected.length) return assert.match(b.description, /first steps?: /);
+    for (const name of ['Higgsfield', 'Kling', 'Comfy', 'Example Pictures']) {
+      assert.equal(b.description.includes(name), connected.some(c => c.startsWith(name)), name);
+    }
+  });
+}

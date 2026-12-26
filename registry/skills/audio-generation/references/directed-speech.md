@@ -6,7 +6,7 @@ Evidence: one listener, one 18-second ad, in English, 2026-12-25. The same scrip
 
 The order for acted speech:
 
-1. ElevenLabs stays the first offer when it is connected.
+1. Any connected speech service that can be directed. When several are connected, the user chooses; name ElevenLabs as the one that a person here has heard act. A service that nobody here has heard act is offered beside the local route, not ahead of it.
 2. On this computer: Qwen3-TTS.
 3. VoxCPM2 is no longer advised for an acted ad.
 
@@ -27,9 +27,17 @@ The table is the plan for the lines. A local model gets it through the voice des
 - Loudness steps of the accepted take: line 1 is 3 dB quieter than line 2, line 2 about 8 dB quieter than line 3, line 4 about as loud as line 3.
 - Do not ask for "extreme" or "theatrical". Such a take moved a lot inside every line, without a story between the lines, and the listener said "toning is not quite right".
 
-## With ElevenLabs, when it is connected
+## With a connected service
 
-First one yes from the user for the whole paid job: say how many takes, how many credits, and that the words are sent to the service.
+These steps hold for any service.
+
+1. First one yes from the user for the whole paid job: say how many takes, how many credits or what price, and that the words are sent to the service. Check its terms for commercial use.
+2. Read the tool's own guide or schema to find how it takes direction: tags in the text, a style or instruction field, an emotion setting, or none. If it offers no direction at all, say so and offer the local route.
+3. Use a library voice of the service, never a clone of a real person without their written consent. Put all lines in one request where the service allows it.
+4. When nobody here has heard this service act, ask for one short line before the whole job, and a person listens.
+5. Make three takes, give every candidate the same mix, and a person listens and chooses. Without a listener, say so.
+
+### ElevenLabs, the worked example
 
 1. Model `eleven_v4`, and a voice of the service that fits the part. The takes that were heard used the library voice "Hailey".
 2. Put all lines in **one** request, so that the speaker and the mood stay together. Write the directions in square brackets before each line, and `[long pause]` between the lines. This is the exact text that was heard:

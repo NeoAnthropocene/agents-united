@@ -133,7 +133,7 @@ export { HEX40, HEX64, GIB, isObject, isText, isCount, round2, isSafeSegment, is
 
 // ------------------------------------------------------------------------------------------------ arguments
 
-/** Parse value flags, booleans and repeatable pairs of values. */
+/** Parse value flags, booleans, repeatable values (`list`) and repeatable pairs of values. */
 export function parseArgv(argv, spec) {
   const opts = {};
   const positionals = [];
@@ -150,7 +150,8 @@ export function parseArgv(argv, spec) {
       const unit = argv[++i];
       if (!unit || unit.startsWith('--')) return { error: `${a} needs a value and a unit` };
       (opts[name] ??= []).push([value, unit]);
-    } else opts[name] = value;
+    } else if (kind === 'list') (opts[name] ??= []).push(value);
+    else opts[name] = value;
   }
   return { opts, positionals };
 }

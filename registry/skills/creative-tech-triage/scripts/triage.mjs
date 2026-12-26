@@ -5,8 +5,9 @@
  *
  *   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--project <dir>] [--language en] [--use personal|company]
  *                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--editable yes|no] [--acted yes|no] [--connected elevenlabs,...] [--catalog <dir>] [--json] [--out <file>]
- *                           [--comfyui-patch <pull request number>[,...]]
+ *                           [--service "<name>=<need>[,<need>...]"] (repeatable) [--comfyui-patch <pull request number>[,...]]
  *
+ * --service names a connected service that the stack does not list; its name is text from a server, so it is checked.
  * Option C points at entries of the external-skill-catalog Skill by id; the licence line and the caution are read from
  * that catalog (default: the sibling folder ../../external-skill-catalog), never copied into the stack.
  *   node triage.mjs page <stack.json> [--check]      # writes the sibling .md page; --check exits 1 when it differs
@@ -60,12 +61,23 @@ const ONLY_GATED_NOTE = 'There is no route question, because option D is the onl
 const SENT_WORDS = {
   sound: 'your text or audio is',
   image: 'your prompt and any input image are',
-  '3d': 'your brief and any reference image are',
+  '3d': 'your brief, any reference image and any 3D file are',
   video: 'your prompt and any input image are',
 };
 /** "a and b", "a, b and c". */
 const andList = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+const orList = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`);
 const sentence = text => `${text[0].toUpperCase()}${text.slice(1)}.`;
+/** A name a server gives itself: letters, digits, spaces and . & + -, 1 to 40 characters, starting with a letter or digit. */
+const SERVICE_NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .&+-]{0,39}$/u;
+const UNCHECKED = 'cost and terms not checked';
+/** The clause for connected services the stack does not list: nothing is claimed about their price or where they run. */
+function unlistedSentence(services, sent) {
+  const one = services.length === 1;
+  const who = one ? `${services[0].label} is a connected service that makes ${andList(services[0].covers.map(needName))}`
+    : `${andList(services.map(s => `${s.label} for ${andList(s.covers.map(needName))}`))} are connected services`;
+  return `${who}, so ${sent.replace(/ (is|are)$/, ' may be')} sent to ${one ? 'it' : 'them'}`;
+}
 /** Option B's first clause for one service ("X makes ... on its own servers") or several ("X for ... and Y for ... work on their own servers"). */
 function serviceSentence(services, sent) {
   if (services.length === 1) {
@@ -335,18 +347,26 @@ function datedCostNote(note, today) {
   return note;
 }
 
-function cardB({ stack, needs, connected, balances, today }) {
+function cardB({ stack, needs, connected, extra, balances, today }) {
   const names = new Set(connected.map(s => s.toLowerCase()));
   const services = stack.entries.filter(e => e.option === 'B' && e.tasks.some(t => needs.includes(t))).map(e => ({
     entry: e.id, label: e.label, server: e.server, connected: names.has(String(e.server).toLowerCase()),
     covers: needs.filter(n => e.tasks.includes(n)), connectStep: e.connectStep ?? null, costNote: datedCostNote(e.costNote, today),
   }));
+  // A service the stack does not list is connected by definition; one that covers no asked need gets no line.
+  for (const s of extra) {
+    const covers = needs.filter(n => s.needs.includes(n));
+    if (covers.length) services.push({ entry: null, label: s.name, server: null, connected: true, covers, connectStep: null, costNote: null, unlisted: true });
+  }
   if (!services.length) return null;
   const ready = services.filter(s => s.connected);
   const available = ready.length > 0;
   const steps = unique(services.filter(s => !s.connected && s.connectStep).map(s => s.connectStep));
   const shownServices = available ? ready : services;
-  const costNotes = shownServices.map(s => {
+  const listed = shownServices.filter(s => !s.unlisted);
+  const unlisted = shownServices.filter(s => s.unlisted);
+  const costNotes = !listed.length ? [] : shownServices.map(s => {
+    if (s.unlisted) return `${s.label}: ${UNCHECKED}`;
     const balance = balances.get(s.entry);
     const remaining = balance ? `you have ${balance} left` : s.connected && 'the balance could not be read';
     const details = [s.costNote, remaining].filter(Boolean).join(', ');
@@ -359,9 +379,10 @@ function cardB({ stack, needs, connected, balances, today }) {
     notes: services.filter(s => s.costNote).map(s => `${s.label}: ${s.costNote}`),
   };
   card.description = `${[
-    serviceSentence(shownServices, SENT_WORDS[stack.modality] ?? SENT_WORDS.sound),
+    listed.length ? serviceSentence(listed, SENT_WORDS[stack.modality] ?? SENT_WORDS.sound) : null,
+    unlisted.length ? unlistedSentence(unlisted, SENT_WORDS[stack.modality] ?? SENT_WORDS.sound) : null,
     available ? 'already connected' : `first step${steps.length > 1 ? 's' : ''}: ${steps.join('; ') || 'connect the service'}`,
-    costNotes.length ? `cost: ${costNotes.join('; ')}` : null,
+    costNotes.length ? `cost: ${costNotes.join('; ')}` : listed.length ? null : UNCHECKED,
   ].filter(Boolean).join('; ')}.`;
   return card;
 }
@@ -541,7 +562,7 @@ export function resolveComfySameModel({ stack, machine, needs, language = null, 
   };
 }
 
-function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr, regionUs, realism, editable, acted, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches, host, pageTypes }) {
+function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr, regionUs, realism, editable, acted, connected, services, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches, host, pageTypes }) {
   // ADR 0115: a gated entry is offered only when the caller names its host and the account lists its page type.
   const offered = e => !e.gate || (host === e.gate.host && pageTypes.includes(e.gate.pageType));
   const closed = stack.entries.filter(e => !offered(e) && e.tasks.some(t => needs.includes(t)));
@@ -695,7 +716,7 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
       ],
     };
   }
-  const b = cardB({ stack, needs, connected, balances, today });
+  const b = cardB({ stack, needs, connected, extra: services, balances, today });
   const cResult = cardC({ stack, needs, catalog });
   const c = cResult.card ? cResult : null;
   const notes = [];
@@ -721,7 +742,13 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
     const say = (card, lines) => { if (lines.length) card.description = `${card.description.replace(/\.$/, '')}. ${unique(lines).join('. ')}.`; };
     const noteOf = id => stack.entries.find(e => e.id === id)?.actedNote;
     if (a.card.available) say(a.card, picked.picks.filter(p => p.need === 'speech').map(p => noteOf(p.entry) ?? NOT_DIRECTED));
-    if (b) say(b, b.services.filter(s => s.connected || !b.available).map(s => noteOf(s.entry)).filter(isText));
+    if (b) {
+      const lines = b.services.filter(s => s.connected || !b.available).map(s => noteOf(s.entry)).filter(isText);
+      // The mark follows evidence: a connected voice nobody here has heard is offered, and heard on one line first.
+      const unheard = b.services.filter(s => s.connected && s.covers.includes('speech') && !heardActed.has(s.entry)).map(s => bare(s.label));
+      if (unheard.length) lines.push(`Nobody here has heard ${orList(unheard)} act: ask for one short line before the whole job`);
+      say(b, lines);
+    }
   }
 
   const allFits = a.uncovered.length === 0 && picked.picks.length > 0;
@@ -777,7 +804,7 @@ function buildOptionsForStack({ sheet, stack, needs, language, use, regionEuUkKr
 /**
  * Pure builder for the four options A to D and the `ask-user` choice list (and `askRoute` when option A has more than one way).
  */
-export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', realism, editable, acted, connected = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null, comfyuiPatches = [], host = null, pageTypes = [] }) {
+export function buildOptions({ sheet, stack, needs, language = null, use = 'company', regionEuUkKr = 'yes', regionUs = 'unknown', realism, editable, acted, connected = [], services = [], balances = new Map(), today = Date.now(), overlaid = [], catalog = null, recordedEncoderBytes = null, comfyuiPatches = [], host = null, pageTypes = [] }) {
   if (![undefined, 'unknown', 'yes', 'no'].includes(regionUs)) throw new Error(`regionUs must be unknown, yes or no, not ${JSON.stringify(regionUs)}`);
   if (![undefined, 'yes', 'no'].includes(regionEuUkKr)) throw new Error(`regionEuUkKr must be yes or no, not ${JSON.stringify(regionEuUkKr)}`);
   if (realism !== undefined && stack.modality === '3d') throw new Error(REALISM_3D_ERROR);
@@ -791,7 +818,7 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   stack = { ...stack, entries: stack.entries.filter(e => e.needsSample !== true) };
   const actedRank = e => (e.actedFirst === true ? 0 : isText(e.actedNote) ? 1 : 2);
   if (acted === 'yes') stack = { ...stack, entries: [...stack.entries].sort((a, b) => actedRank(a) - actedRank(b)) };
-  const args = { sheet, needs, language, use, regionEuUkKr, regionUs, realism, editable, acted, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches, host, pageTypes };
+  const args = { sheet, needs, language, use, regionEuUkKr, regionUs, realism, editable, acted, connected, services, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches, host, pageTypes };
   const rStatic = buildOptionsForStack({ ...args, stack });
   const family = sheet?.os?.family;
   if (!OS_FAMILIES.includes(family)) return rStatic;
@@ -1220,6 +1247,7 @@ const HELP = `creative-tech-triage: option cards from a system-specs sheet and a
 
   node triage.mjs options --sheet <json> --stack <json> --need music,sfx [--language en] [--use personal|company]
                           [--region-eu-uk-kr yes|no] [--region-us yes|no] [--realism yes|no] [--editable yes|no] [--acted yes|no] [--connected elevenlabs,...]
+                          [--service "<name>=<need>[,<need>...]"] (repeatable: a connected service the stack does not list)
                           [--addendum <file>] [--catalog <dir>] [--project <dir>] [--json] [--out <file>]
                           [--comfyui-patch <pull request number>[,...]] (a ComfyUI development build that includes it)
                           [--host claude --page-types "3D Builds"] (only after the account's type list showed it; default: not available)
@@ -1237,6 +1265,30 @@ const usage = message => ({ code: 2, out: '', err: `${message}\n\n${HELP}` });
 const refuse = message => ({ code: 2, out: '', err: `${message}\n` });
 const fail = message => ({ code: 1, out: '', err: `${message}\n` });
 const YES_NO = ['yes', 'no'];
+
+/** `--service "<name>=<need>[,<need>...]"`: connected services that the stack does not list. */
+function parseServices(values, stack) {
+  const services = [];
+  const seen = new Set();
+  const key = text => String(text).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+  const allowed = NEEDS_BY_MODALITY[stack.modality] ?? NEEDS;
+  for (const value of values) {
+    const at = value.indexOf('=');
+    const name = value.slice(0, Math.max(at, 0)).trimEnd();
+    const needs = at < 0 ? [] : unique(splitList(value.slice(at + 1)));
+    if (!needs.length) return { error: '--service needs "<name>=<need>[,<need>...]"' };
+    if (!SERVICE_NAME.test(name)) return { error: '--service: a name is 1 to 40 letters, digits, spaces and . & + -, starting with a letter or digit' };
+    const unknown = needs.filter(n => !allowed.includes(n));
+    if (unknown.length) return { error: `--service: unknown need: ${unknown.map(cleanLabel).join(', ')}; use ${allowed.join(', ')}` };
+    const known = stack.entries.find(e => e.option === 'B' && [e.server, bare(e.label)].some(k => key(k) === key(name)));
+    if (known) return { error: `--service: the stack lists ${bare(known.label)}: use --connected ${known.server}` };
+    const same = name.toLowerCase().replace(/ +/g, ' ');
+    if (seen.has(same)) return { error: '--service: give each name once' };
+    seen.add(same);
+    services.push({ name, needs });
+  }
+  return { services };
+}
 
 /** Run the command line against `deps`; returns `{ code, out, err }` and prints nothing itself. */
 export async function runCli(argv, deps) {
@@ -1268,7 +1320,7 @@ export async function runCli(argv, deps) {
 
   const parsed = parseArgv(rest, {
     sheet: 'value', stack: 'value', need: 'value', language: 'value', use: 'value', 'region-eu-uk-kr': 'value', 'region-us': 'value',
-    realism: 'value', editable: 'value', acted: 'value', connected: 'value', balance: 'pair', addendum: 'value', catalog: 'value', project: 'value', json: 'bool', out: 'value',
+    realism: 'value', editable: 'value', acted: 'value', connected: 'value', service: 'list', balance: 'pair', addendum: 'value', catalog: 'value', project: 'value', json: 'bool', out: 'value',
     'comfyui-patch': 'value', host: 'value', 'page-types': 'value',
   });
   if (parsed.error) return usage(parsed.error);
@@ -1319,6 +1371,8 @@ export async function runCli(argv, deps) {
     : await loadRecordedEncoderBytes(deps, cwd, opts.project, stack.stack);
   if (recorded.error) return refuse(recorded.error);
   const connected = splitList(opts.connected);
+  const extra = parseServices(opts.service ?? [], stack.stack);
+  if (extra.error) return usage(extra.error);
   const balances = new Map();
   for (const [assignment, unit] of opts.balance ?? []) {
     const parts = /^([^=]+)=(-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?)$/.exec(assignment);
@@ -1335,7 +1389,7 @@ export async function runCli(argv, deps) {
 
   const result = buildOptions({
     sheet: activeSheet, stack: stack.stack, needs, language: opts.language ?? null, use, regionEuUkKr, regionUs, realism, editable, acted,
-    connected, balances, today: deps.now?.(), overlaid, recordedEncoderBytes: recorded.bytes, comfyuiPatches: comfyuiPatches.patches,
+    connected, services: extra.services, balances, today: deps.now?.(), overlaid, recordedEncoderBytes: recorded.bytes, comfyuiPatches: comfyuiPatches.patches,
     host: opts.host ?? null, pageTypes: splitList(opts['page-types']),
     catalog: loadCatalog(deps, opts.catalog !== undefined ? path.resolve(cwd, opts.catalog) : DEFAULT_CATALOG, stack.stack.modality),
   });

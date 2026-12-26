@@ -9,6 +9,8 @@ const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const SHA256 = /^sha256:[a-f0-9]{64}$/;
 const KINDS = ['vo', 'music', 'sfx'];
 const PROVIDERS = ['higgsfield', 'kling', 'elevenlabs', 'fish-audio', 'kie', 'byteplus'];
+// Any other connected sound or video service is `other` with its name; the name rule is the one of `triage.mjs --service`.
+const SERVICE_NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .&+-]{0,39}$/u;
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const nonempty = value => typeof value === 'string' && value.trim().length > 0 && value.length <= 10000;
 const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
@@ -318,8 +320,11 @@ export function validatePreferences(preferences) {
   const modalities = new Set();
   array(preferences.providers, 'preferences.providers', errors).forEach((provider, i) => {
     const field = `preferences.providers[${i}]`;
-    if (!object(provider, ['provider', 'model', 'modality', 'route'], field, errors)) return;
-    if (!PROVIDERS.includes(provider.provider) || !['audio', 'video'].includes(provider.modality) || !['api', 'mcp'].includes(provider.route)) issue(errors, 'preferences.provider', field, 'Select a documented provider, audio/video modality and api/mcp route.');
+    if (!object(provider, ['provider', 'name', 'model', 'modality', 'route'], field, errors)) return;
+    const other = provider.provider === 'other';
+    if (other && (!['audio', 'video'].includes(provider.modality) || provider.route !== 'mcp' || typeof provider.name !== 'string' || !SERVICE_NAME.test(provider.name))) issue(errors, 'preferences.provider', field, 'Another service is for audio or video over mcp, with its name: letters, digits, spaces and . & + -, at most 40 characters.');
+    if (!other && provider.name !== undefined) issue(errors, 'preferences.provider', `${field}.name`, 'A documented provider takes no name.');
+    if (!(other || PROVIDERS.includes(provider.provider)) || !['audio', 'video'].includes(provider.modality) || !['api', 'mcp'].includes(provider.route)) issue(errors, 'preferences.provider', field, 'Select a documented provider, audio/video modality and api/mcp route.');
     if (typeof provider.model !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$/.test(provider.model) || /^(?:sk[-_]|Bearer\b)/i.test(provider.model)) issue(errors, 'preferences.model', `${field}.model`, 'Store only a nonsecret model identifier.');
     if (modalities.has(provider.modality)) issue(errors, 'preferences.provider', field, 'Store one selected provider per modality.');
     modalities.add(provider.modality);

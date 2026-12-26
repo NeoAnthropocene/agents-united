@@ -28,7 +28,9 @@ Required fields: schemaVersion 1, renderer (`native|hyperframes|remotion|fframes
 (`local|api|hybrid`), generatedFootage boolean, providers array, output and spend objects.
 `providers` holds at most one selected provider per modality:
 `{provider,model,modality:'audio'|'video',route:'api'|'mcp'}`. Provider IDs are higgsfield,
-kling, elevenlabs, fish-audio, kie and byteplus. Kie/BytePlus are API-only in this contract;
+kling, elevenlabs, fish-audio, kie and byteplus. Any other connected sound or video service is
+`{provider:'other',name,model,modality:'audio'|'video',route:'mcp'}`; its name holds letters,
+digits, spaces and `. & + -`, at most 40 characters. Kie/BytePlus are API-only in this contract;
 this does not assert a vendor MCP exists. Names/model identifiers are preferences, not
 verified capability, availability, auth or billing evidence. Consult the selected
 [provider card](../../mcp-setup/references/media-providers.md) before setup.

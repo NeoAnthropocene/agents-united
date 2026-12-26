@@ -693,3 +693,104 @@ test('the three new speech entries follow VoxCPM2, have no pilot and name the ve
     assert.deepEqual(e.packages.map(p => p.precision), ['bf16', 'q8_0'], id);
   }
 });
+
+// A connected sound service the stack does not list (`--service "<name>=<needs>"`): offered like a listed one, marked by evidence only.
+const optionB = result => result.options.find(o => o.letter === 'B');
+const marked = result => result.options.find(o => o.recommended).letter;
+const EXAMPLE = 'Example Voices';
+
+test('--service: only an unlisted service connected makes option B available, with cost and terms not checked', async t => {
+  const { result } = await run(t, 'nvidia-8', 'music,sfx', ['--service', `${EXAMPLE}=music,sfx`]);
+  const b = optionB(result);
+  assert.equal(b.available, true);
+  assert.equal(b.needsStep, null);
+  assert.deepEqual(b.services.filter(s => s.connected), [{ entry: null, label: EXAMPLE, server: null, connected: true, covers: ['music', 'sfx'], connectStep: null, costNote: null, unlisted: true }]);
+  assert.match(b.description, /Example Voices is a connected service that makes music and sound effects/);
+  assert.match(b.description, /cost and terms not checked/);
+  assert.doesNotMatch(b.description, /pay (it|them) per use|balance could not be read|ElevenLabs|first step/);
+  assert.ok(b.notes.every(n => !n.startsWith(EXAMPLE)));
+});
+
+test('--service: listed and unlisted connected services stand side by side', async t => {
+  const { result } = await run(t, 'nvidia-8', 'music', ['--connected', 'elevenlabs', '--service', `${EXAMPLE}=music`]);
+  const b = optionB(result);
+  assert.deepEqual(b.services.map(s => s.label), ['ElevenLabs (online service)', EXAMPLE]);
+  assert.match(b.description, /ElevenLabs makes music on its own servers, so your text or audio is sent to it and you pay it per use/);
+  assert.match(b.description, /Example Voices is a connected service that makes music/);
+  assert.match(b.description, /ElevenLabs: Starter USD 6 [^;]*.*the balance could not be read/);
+  assert.match(b.description, /Example Voices: cost and terms not checked/);
+  assert.doesNotMatch(b.description, /Example Voices: [^;.]*balance/);
+});
+
+test('--service: repeatable; only asked needs count, and a service that covers none gets no line', async t => {
+  const { result, out } = await run(t, 'nvidia-8', 'sfx', ['--service', `${EXAMPLE}=music,sfx`, '--service', 'Sample Songs=music', '--service', 'Demo Sounds & Co.=sfx']);
+  assert.deepEqual(optionB(result).services.filter(s => s.unlisted).map(s => [s.label, s.covers]), [[EXAMPLE, ['sfx']], ['Demo Sounds & Co.', ['sfx']]]);
+  assert.doesNotMatch(out, /Sample Songs/);
+});
+
+test('--service: option B exists for a need the stack has no service entry for', async t => {
+  const stack = readJson(SOUND);
+  stack.entries = stack.entries.filter(e => e.option !== 'B');
+  const file = writeJson(useDir(t), 'no-b.json', stack);
+  const none = await run(t, 'nvidia-8', 'speech', ['--language', 'en'], file);
+  assert.equal(optionB(none.result), undefined);
+  const { result } = await run(t, 'nvidia-8', 'speech', ['--language', 'en', '--service', `${EXAMPLE}=speech`], file);
+  assert.equal(optionB(result).available, true);
+  assert.ok(result.askUser.options.some(o => o.label.startsWith('B. Connected services')));
+});
+
+test('--service: it takes the recommended mark in the normal steps exactly as a connected stack service does', async t => {
+  const stack = readJson(SOUND);
+  stack.entries = stack.entries.filter(e => e.option === 'B');
+  const file = writeJson(useDir(t), 'only-b.json', stack);
+  const { result } = await run(t, 'nvidia-8', 'music', ['--service', `${EXAMPLE}=music`], file);
+  assert.equal(marked(result), 'B');
+  const text = triage.renderOptions(result);
+  assert.match(text, /B\. Connected services \[recommended\]/);
+});
+
+test('--service with --acted yes: no early mark, and the card says once that nobody here has heard it act', async t => {
+  const args = ['--language', 'en', '--acted', 'yes', '--service', `${EXAMPLE}=speech`];
+  const { result } = await run(t, 'nvidia-24', 'speech', args);
+  assert.equal(marked(result), 'A', 'the mark follows evidence, the offer does not');
+  const b = optionB(result);
+  assert.equal(b.available, true);
+  assert.equal(b.description.split('Nobody here has heard').length - 1, 1);
+  assert.match(b.description, /Nobody here has heard Example Voices act: ask for one short line before the whole job\./);
+  assert.doesNotMatch(b.description, /One listener/);
+
+  const both = await run(t, 'nvidia-24', 'speech', [...args, '--connected', 'elevenlabs,fish-audio']);
+  assert.equal(marked(both.result), 'B', 'the heard service keeps the early mark');
+  const card = optionB(both.result).description;
+  assert.match(card, /One listener/);
+  assert.match(card, /Nobody here has heard Fish Audio or Example Voices act: ask for one short line before the whole job\./);
+
+  const plain = await run(t, 'nvidia-24', 'speech', ['--language', 'en', '--service', `${EXAMPLE}=speech`]);
+  assert.doesNotMatch(optionB(plain.result).description, /Nobody here/);
+});
+
+test('--service: a bad name, a bad need, a repeat or a stack service is a usage error', async t => {
+  const { deps } = makeDeps(useDir(t));
+  const call = async (...services) => {
+    const out = await triage.runCli(['options', '--sheet', sheetPath('nvidia-8'), '--stack', SOUND, '--need', 'music', ...services.flatMap(s => ['--service', s])], deps);
+    return out;
+  };
+  for (const bad of ['=music', ' Lead=music', '-x=music', `${'a'.repeat(41)}=music`, 'Bad\nName=music', 'Bad\u202eName=music', 'Name (x)=music', 'a/b=music', 'a,b=music', 'No needs', 'No needs=']) {
+    const out = await call(bad);
+    assert.equal(out.code, 2, JSON.stringify(bad));
+    assert.match(out.err, /--service/, JSON.stringify(bad));
+    assert.doesNotMatch(out.err, /\u202e/);
+  }
+  for (const good of [`${'a'.repeat(40)}=music`, '4 Ton + Co. & Sons-2=music', 'Örnek Sesler=music', 'サウンド=music', 'हिन्दी आवाज़=music']) {
+    assert.equal((await call(good)).code, 0, good);
+  }
+  assert.match((await call(`${EXAMPLE}=dance`)).err, /--service: unknown need: dance/);
+  assert.match((await call(`${EXAMPLE}=image`)).err, /--service: unknown need: image/);
+  assert.match((await call(`${EXAMPLE}=music`, 'example voices=sfx')).err, /--service: give each name once/);
+  for (const [name, server] of [['ElevenLabs', 'elevenlabs'], ['elevenlabs', 'elevenlabs'], ['Fish Audio', 'fish-audio'], ['fish-audio', 'fish-audio']]) {
+    const out = await call(`${name}=music`);
+    assert.equal(out.code, 2, name);
+    assert.match(out.err, new RegExp(`use --connected ${server}`), name);
+  }
+  assert.match((await triage.runCli(['help'], deps)).out, /--service "<name>=<need>\[,<need>\.\.\.\]"/);
+});
