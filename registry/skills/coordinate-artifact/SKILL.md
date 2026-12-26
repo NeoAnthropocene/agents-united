@@ -39,4 +39,4 @@ Anti-patterns: editing the candidate instead of delegating; accepting a producer
 ## Verification Checklist
 - Original fixed values, supplied pair and immutable revision evidence remain independently pinned.
 - Caller execution, producer output, evaluator opinion, human acceptance and live proof stay distinct.
-- Prepared comparisons remain unrun; no Host/model/provider/private-record access or publication is authorized outside its route.
+- Prepared comparisons remain unrun; no Host/model/provider/private-record access or publication is authorized unless a route names it.

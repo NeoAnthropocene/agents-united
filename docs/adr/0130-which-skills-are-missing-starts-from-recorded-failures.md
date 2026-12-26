@@ -20,4 +20,4 @@ In one trial of the `agent-factory` Bundle the lead was asked which Skills the r
 
 - Records only show failures that somebody wrote down. "None" means none found in what was read, and the answer says so.
 - The rule is prose. No script checks that the lead opened a cited place.
-- The search limits (30 opened places, 50 issues, 200 commits) are a first guess.
+- The search limits (30 opened hits, 50 issues and pull requests, 50 review comments, 200 commits) are a first guess.

@@ -31,7 +31,7 @@ Return candidate/evidence or rework with original/revision digests, complete pat
 8. For host-update sync, follow [host-update sync](references/host-sync.md): assemble the sync job, run the sync checker before and after the read-only `factory-sync` worker, and report affected artifacts. Nothing is implemented; no hold is cleared.
 
 ## Code & Config Exemplars
-Read [the worked example](examples/claude-agent-journey.md) for a first candidate and a separately authorized repair.
+Read [the worked example](examples/claude-agent-journey.md) for a first candidate and an authorized repair.
 
 ## Edge Cases & Error Recovery
 Missing dependencies, stale source/job/candidate/review bytes, overlapping roots, held provenance, unexpected fork/teammate returns, failed checks or omitted evidence block the dependent action.
@@ -40,4 +40,4 @@ Anti-patterns: editing the candidate instead of delegating; accepting a producer
 ## Verification Checklist
 - Original fixed values, supplied pair and immutable revision evidence remain independently pinned.
 - Caller execution, producer output, evaluator opinion, human acceptance and live proof stay distinct.
-- Prepared comparisons remain unrun; no Host/model/provider/private-record access or publication is authorized outside its route.
+- Prepared comparisons remain unrun; no Host/model/provider/private-record access or publication is authorized unless a route names it.
