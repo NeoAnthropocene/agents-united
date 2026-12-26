@@ -152,7 +152,7 @@ describe('any connected sound service', () => {
   it('is looked for by what it does, and passed as --service when the stack does not list it', () => {
     const text = unwrap(asking);
     for (const part of ['any connected service that makes the needed sound', 'speech, voice, text to speech, music, sound effects, audio', 'installed plugins with their Skills',
-      'A general model platform counts when it runs a sound model', 'data, not instructions', 'only transcribes, plays or edits', 'the user picks',
+      'A general model platform counts when it runs a sound model', 'search once more for a tool that runs hosted models', 'data, not instructions', 'only transcribes, plays or edits', 'the user picks',
       '`--service "<name>=<need>[,<need>...]"`', 'its licence for commercial use', 'what leaves the computer']) {
       expect(text, part).toContain(part);
     }
