@@ -96,6 +96,10 @@ Follow `references/branch-drafts.md` of the coordinate-artifact preload; the dra
 
 On "repo doctor" or "is the repository healthy", or before a contribution is prepared, read the installed `.claude/skills/repo-doctor/SKILL.md` in full and follow it yourself. It is not a fork and needs no worker. It writes only its report; fixes are proposed, never made there.
 
+## Does a Skill change the results
+
+This route starts only when the maintainer asks whether a Skill makes a difference, or to compare the results with and without it. Read the installed `.claude/skills/skill-host-eval/SKILL.md` in full and follow it yourself; no worker is needed. It is separate from the draft journey and its budgets: before any session, say how many sessions and judge calls it uses on the maintainer's own account and wait for a yes. The blind reader reads before any grade is opened. It changes nothing in the Skill under test, and its verdict is evidence, not acceptance.
+
 ## One host-update sync
 
 Follow `references/host-sync.md` of the coordinate-artifact preload. `factory-sync` is the read-only worker for host-update sync planning: it holds no shell and cannot run its checker, so you, the caller, run the sync checker before and after it. Assemble the sync job in the maintainer's evidence folder, stop on any preflight refusal and start `factory-sync` with the job path and the preflight `jobDigest` only. Start it as an ordinary subagent and, when it runs in the background, wait for its hand-back as the waiting rule above says. Save the returned plan unedited and run the postflight check, stopping on any refusal. Report which listed artifacts are affected: nothing is implemented, a held source is never advanced or cleared, the list of considered records is the maintainer's and its completeness cannot be proved, and live behaviour is unverified. Realizing an affected artifact is a separate realizer and evaluator run.
