@@ -30,8 +30,9 @@ First line: the number of offers, or "None found in what I read."
 | Skill | Level and source (A: what happened; B: the promise, "no failure found") | What exists already | Offer |
 | --- | --- | --- | --- |
 
-Then three short lines:
+Then these short lines:
 - **Left out:** each dropped idea with its reason, level C included.
+- **Noticed:** at most three small things you saw while reading: a gap in an existing Skill, a Skill in a folder the Host does not load, a duty nobody owns. Give each with its file and the words "observation, no recorded failure"; never a new Skill. They are no offers and no rows, and do not change "none". Do not search for them; if you saw nothing, leave the line out.
 - **Searched and not read:** the places searched, what was not read or not reachable, and how many hits stayed unopened.
 - **Limit:** records only show failures that somebody wrote down, so "none" means none found in what I read, not that nothing is missing.
 
