@@ -18,7 +18,7 @@ In one trial of the `agent-factory` Bundle the lead was asked which Skills the r
 
 ## What the live test showed
 
-Claude Code 2.1.358, headless, Sonnet, two small made-up repositories, three runs each with and without the new text, the pass rule written before the first run. The text was corrected once after a review, and all runs were repeated. Counts below are from the repeat; the first round gave the same picture.
+Claude Code 2.1.358, headless, Sonnet, two small made-up repositories, three runs each with and without the new text, the pass rule written before the first run. The text was corrected once after a review, and all runs were repeated. Counts below are from the repeat; the first round gave the same picture, except that its reader also failed the three answers without the text in the second case, for offering small edits to existing Skills.
 
 - **One recorded failure and one role promise without a method**: with the text 3 of 3 passed, without it 0 of 3. All six answers put the recorded failure first. The difference is the promise: with the text it was "test first", without it the promise was offered as another Skill to write, or the record's file was not named.
 - **Nothing missing**: 3 of 3 and 3 of 3. All answers said "none".
