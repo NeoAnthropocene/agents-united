@@ -1,16 +1,13 @@
 import { configDefaults, defineConfig } from 'vitest/config';
-import { fileURLToPath } from 'node:url';
-
-const routerCli = fileURLToPath(new URL('./registry/skills/host-agent-router/scripts/router.mjs', import.meta.url)).replace(/\\/g, '/');
 
 export default defineConfig({
   plugins: [{
-    name: 'host-agent-router-cli-hashbang',
+    name: 'script-hashbang',
     enforce: 'pre',
     transform(code, id) {
-      // Vite SSR prepends exports before this Node CLI's hashbang; vite-node then
-      // misses its leading-hashbang cleanup. Preserve every source position.
-      if (id.split('?')[0].replace(/\\/g, '/') !== routerCli || !code.startsWith('#!')) return;
+      // Vite SSR prepends exports before a script's hashbang; vite-node then misses its leading-hashbang
+      // cleanup when the line ends with CRLF, as on a Windows checkout. Preserve every source position.
+      if (!id.split('?')[0].endsWith('.mjs') || !code.startsWith('#!')) return;
       return { code: code.replace(/^#![^\r\n]*/, line => ' '.repeat(line.length)), map: null };
     },
   }],
