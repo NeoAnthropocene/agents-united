@@ -23,5 +23,5 @@ One comparison of `slo-error-budget-setup` (Claude Code 2.1.358, Windows, 3 task
 
 - Each comparison spends sessions on the person's own account.
 - Bringing a second Skill along was not tried, and the latest additions to the reference were not followed in a run.
-- As the maintainer reports, a newcomer followed the Skill with `market-sizing-tam-sam-som` and got CANNOT TELL, because no run of one task used the Skill.
+- An agent of the team that tried the bundle, which had not written the Skill, followed it with `market-sizing-tam-sam-som` and got CANNOT TELL, because no run of one task used the Skill.
 - Known small points in the reference: the criteria check does not say that a criterion for something the user needs stays even where the Skill says otherwise; the reader command does not name its shell (it was run in Git Bash, and PowerShell does not take `<`).
