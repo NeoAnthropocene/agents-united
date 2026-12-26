@@ -360,6 +360,7 @@ _Avoid_: Unenforced warning lists, silent feature drops, per-host prose explanat
 - **Bundle Template**: a reusable authoring pattern for a Domain Bundle or Organization Bundle, stating the team's responsibilities and prerequisites (ADR 0048; templates pending).
 - **Repo Doctor** (ADR 0080, proposed): the `repo-doctor` factory Skill that reviews the repository's consistency (registry, generated native files, counts, ADR numbering, host library, stale references) and writes a report of findings, each with evidence and a proposed fix; it changes nothing else. Distinct from `agents doctor`, which checks an installed workspace.
 - **Skill comparison** (ADR 0128): running the same small tasks with and without one Skill on Claude Code (`claude plugin eval`, two arms), with the factory Skill `skill-host-eval`. The **blind reader** judges the shuffled, unlabeled answers before anyone opens a grade.
+- **Missing Skills step** (ADR 0130, proposed): the factory lead's answer to "which Skills are missing?". It looks for recorded failures first and gives at most four rows, or "none". Evidence level **A** is a recorded failure or work done by hand more than once, **B** is work a role promises without a method, **C** is only an idea.
 
 ### Semantic Core Architecture Terms (ADR 0021)
 
