@@ -8,7 +8,7 @@ For speech from a model, do only this:
 
 1. Clarity step (MossFormer2, see below).
 2. Tone: `ffmpeg -i in.wav -af "bass=g=3.5:f=160,equalizer=f=400:t=q:w=1.2:g=1.5,equalizer=f=280:t=q:w=0.9:g=-1.5,treble=g=2.5:f=9000,treble=g=1:f=10000,deesser" out.wav`
-3. One gain to -19 LUFS for the whole voice, then a limiter.
+3. Measure the whole voice with `ffmpeg -i out.wav -af ebur128 -f null -`, then one gain to -19 LUFS and a limiter: `-af "volume=<gain>dB,alimiter=limit=0.84:level=false"`. Without `level=false` the limiter raises the level again.
 
 Leave out DeepFilterNet3. It muted sentence ends within about 20 ms, where the raw voice fades over 60 to 100 ms: 11, 10, 16 and 11 hard cuts in four takes, against 0, 1, 2 and 0 before. A limit of 12 dB on it did not help. The listener heard "harsh digital sounds at the end of the sentences"; without it the endings were clean.
 

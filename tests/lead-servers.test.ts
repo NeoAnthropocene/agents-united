@@ -94,7 +94,7 @@ describe('option B of creative-tech-triage', () => {
   it('speaks acted lines locally with Qwen3-TTS, from a voice and a sample of our own', () => {
     const guide = read(`${speech}/directed-speech.md`);
     expect(guide).toContain('## On this computer, with Qwen3-TTS');
-    for (const part of ['`vdes`', '`clon`', '"instruct"', '"reference_text"', 'all lines in one run', 'measured, not heard by anybody', 'not exactly what was heard', 'sound.a.qwen3-tts-1-7b-voicedesign', 'sound.a.qwen3-tts-1-7b-base', 'sound.a.dots-tts-soar', 'audio.cpp 0.9.4']) {
+    for (const part of ['`vdes`', '`clon`', '"instruct"', '"reference_text"', 'all lines in one run', 'measured, not heard by anybody', '30 or more', 'cut the lines apart at the full stop', 'before the cleaning', 'not exactly what was heard', 'sound.a.qwen3-tts-1-7b-voicedesign', 'sound.a.qwen3-tts-1-7b-base', 'sound.a.dots-tts-soar', 'audio.cpp 0.9.4']) {
       expect(guide, part).toContain(part);
     }
   });
@@ -112,7 +112,7 @@ describe('option B of creative-tech-triage', () => {
   it('cleans a generated voice without the noise step, leveling or compression', () => {
     const cleanup = read(`${speech}/voice-cleanup.md`);
     const part = cleanup.split('## A generated voice\n')[1]?.split('\n## ')[0] ?? '';
-    for (const text of ['bass=g=3.5:f=160', 'deesser', 'limiter', 'DeepFilterNet3', 'no leveling and no compression', 'from 10.8 to 2.3 dB', '15 dB', '0.2 dB']) {
+    for (const text of ['bass=g=3.5:f=160', 'deesser', 'limiter', 'level=false', 'DeepFilterNet3', 'no leveling and no compression', 'from 10.8 to 2.3 dB', '15 dB', '0.2 dB']) {
       expect(part, text).toContain(text);
     }
     expect(cleanup).toMatch(/full chain[^\n]*real recordings with noise/);

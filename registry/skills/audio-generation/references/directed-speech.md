@@ -64,8 +64,8 @@ The recipe to use, with two Qwen models:
    ```
 
 2. Keep its fuller lines (3 and 4 in the chosen take) untouched.
-3. A quiet line needs a quiet sample of the same voice. Run VoiceDesign again on lines 1 and 2, with the same voice sentence and this direction: `Female voice actor, early thirties, warm, clear and natural. Voice-over for a cosy lamp advertisement, spoken very softly and quietly, low and unhurried, close microphone in a quiet studio.` Make many takes and keep the one that sounds like the same woman. This step is measured, not heard by anybody: 26 seeds were all fully voiced, and their likeness to line 3 was 0.60 to 0.79 (0.72 between lines 2 and 3 of the chosen take).
-4. Base (server task `clon`) speaks the quiet lines from this sample, together in one run, with the exact words of the sample as `reference_text`. Then cut the lines apart. The mood comes from the sample; Base takes no direction. Line 1 was made this way, there from line 2 as the sample.
+3. A quiet line needs a quiet sample of the same voice. Run VoiceDesign again on lines 1 and 2, with the same voice sentence and this direction: `Female voice actor, early thirties, warm, clear and natural. Voice-over for a cosy lamp advertisement, spoken very softly and quietly, low and unhurried, close microphone in a quiet studio.` Use the text `No alarm this morning... Just a small light, slowly growing warmer.` The voice changes a lot from seed to seed: with this direction, a speaker model gave 61 takes a likeness to line 3 of 0.35 to 0.78 (0.66 for line 2 of the chosen take). So make 30 or more, a take needs about a second, and listen to each next to line 3. Keep the three or four that sound like the same woman, quiet and not dull. This step is measured, not heard by anybody.
+4. Base (server task `clon`) speaks the quiet lines from this sample, together in one run, with the exact words of the sample as `reference_text`. Make about ten seeds from each sample. Then cut the lines apart at the full stop, not simply at the longest pause: that can be the one at the comma. The mood comes from the sample; Base takes no direction. Line 1 was made this way, there from line 2 as the sample.
 
    ```json
    { "model": "qwen3-base", "input": "No alarm this morning. Just a small light, slowly growing warmer.", "response_format": "wav", "seed": 2, "language": "English",
@@ -73,7 +73,7 @@ The recipe to use, with two Qwen models:
      "options": { "reference_text": "<exact words of the sample>" } }
    ```
 
-5. Set the loudness steps, pauses of about 0.9 s and room tone under the pauses. Check every word and listen.
+5. Set the loudness steps on the spoken parts alone, without the pauses, before the cleaning: Base speaks line 1 about as loud as line 2, or louder. Give the lines a fade of about 0.1 s at the end, and pauses of about 0.9 s. Put room tone under all of it: a quiet piece from a pause of the first run. Check every word and listen.
 
 The `model` value is the id that the server settings give the model. The same request with the same seed gave the same file again.
 
