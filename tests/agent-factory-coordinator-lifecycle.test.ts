@@ -50,10 +50,10 @@ describe('factory coordinator native production lifecycle', () => {
     expect(lock.projections?.['.claude/agents/orchestrator-agent-factory.md']?.canonical).toBeUndefined();
   });
 
-  it('owns, restores, protects and removes every one of the twenty-two declared support files, the skill-route, contract-route, bundle-route and branch-draft files included', async () => {
+  it('owns, restores, protects and removes every one of the 25 declared support files, the skill-route, contract-route, bundle-route and branch-draft files included', async () => {
     const resolver = new RegistryResolver(fixture.registry);
     await new InstallEngine(resolver).install('agent-factory', fixture.options);
-    expect(COORDINATOR_SUPPORT).toHaveLength(24);
+    expect(COORDINATOR_SUPPORT).toHaveLength(25);
     const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json')) as LockfileManifest;
     for (const rel of COORDINATOR_SUPPORT) expect(lock.projections?.[`${COORDINATOR_ROOT}/${rel}`]?.owners, rel).toContain('agent-factory');
     for (const name of ['check-skill-return.mjs', 'check-contract-return.mjs', 'check-bundle-return.mjs']) {
