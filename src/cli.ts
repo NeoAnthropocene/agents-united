@@ -4,6 +4,7 @@ import { intro, outro, spinner, note, log, select, multiselect, confirm, text } 
 import fs from 'fs-extra';
 import path from 'node:path';
 import { RegistryResolver } from './core/registry.js';
+import { ownPackageVersion } from './core/package-version.js';
 import { InstallEngine } from './core/installer.js';
 import { checkFactoryArtifact } from './core/factory-check.js';
 import { checkSharedPair } from './core/shared-pair.js';
@@ -3330,7 +3331,7 @@ export function renderClaudeActivationPlan(
 }
 
 cli.help();
-cli.version('1.0.0');
+cli.version(ownPackageVersion());
 
 /**
  * The read-only check commands whose every misuse is answered with their own JSON usage result and exit 2. Each maps to the
