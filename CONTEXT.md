@@ -359,6 +359,7 @@ _Avoid_: Unenforced warning lists, silent feature drops, per-host prose explanat
 - **Factory Evaluator**: a subagent delegated by the factory orchestrator to assess a bundle's host realization and report quality findings separately from deterministic checks and host evidence (ADR 0048; bounded Claude CLI/workspace/native implementation in progress). The initial evaluator reviews one shared pair, Skill or native Claude agent; complete Bundle coverage needs the pending coordinator/adapters. Actual invocation and usefulness remain unverified.
 - **Bundle Template**: a reusable authoring pattern for a Domain Bundle or Organization Bundle, stating the team's responsibilities and prerequisites (ADR 0048; templates pending).
 - **Repo Doctor** (ADR 0080, proposed): the `repo-doctor` factory Skill that reviews the repository's consistency (registry, generated native files, counts, ADR numbering, host library, stale references) and writes a report of findings, each with evidence and a proposed fix; it changes nothing else. Distinct from `agents doctor`, which checks an installed workspace.
+- **Skill comparison** (ADR 0128): running the same small tasks with and without one Skill on Claude Code (`claude plugin eval`, two arms), with the factory Skill `skill-host-eval`. The **blind reader** judges the shuffled, unlabeled answers before anyone opens a grade.
 
 ### Semantic Core Architecture Terms (ADR 0021)
 
@@ -519,7 +520,7 @@ The registry catalog maintains **62 agents** (9 orchestrators and 53 sub-agents)
 8. **🌐 Universal Autonomous Department** (`universal`):
    - `universal-orchestration` (Guided Front Door): Prime Orchestrator (`orchestrator-universal.md`) + `handoff` + `git-guardrails` + `grill-me` + `host-agent-router`; routes to the correct department Essentials bundle and hands off, and on request runs a slice on another host CLI.
    - `universal-skills` (Baseline): Domain-agnostic meta-skills; no agents.
-   - `full` (Complete Universal Suite): Lists 59 agent assets (7 orchestrators + 52 specialists) and 226 end-user Skills (154 domain + 72 workflow playbooks); contributor-only `author-skill`, `author-rule`, `author-workflow`, `realize-artifact`, `author-contract`, `evaluate-artifact`, `author-bundle`, `coordinate-artifact`, `sync-host`, `repo-doctor` and `workflow-follow-pins` and four optional 3D Skills are excluded. The physical registry totals 62 canonical agents and 241 Skills, plus a separately bound native-only factory main and three workers.
+   - `full` (Complete Universal Suite): Lists 59 agent assets (7 orchestrators + 52 specialists) and 226 end-user Skills (154 domain + 72 workflow playbooks); contributor-only `author-skill`, `author-rule`, `author-workflow`, `realize-artifact`, `author-contract`, `evaluate-artifact`, `author-bundle`, `coordinate-artifact`, `sync-host`, `repo-doctor`, `skill-host-eval` and `workflow-follow-pins` and four optional 3D Skills are excluded. The physical registry totals 62 canonical agents and 242 Skills, plus a separately bound native-only factory main and three workers.
 
 9. **🏢 Organization Bundles** (`organization`):
    - **Lead Orchestrator**: `orchestrator-digital-agency.md` (Campaign Director / Chris)

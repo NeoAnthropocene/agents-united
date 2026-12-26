@@ -1527,6 +1527,12 @@
       "recoveredAt": "2026-09-30",
       "skill": "signup-flow-cro"
     },
+    "skill-host-eval": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-26",
+      "skill": "skill-host-eval"
+    },
     "slo-error-budget-setup": {
       "declaredLicence": "MIT",
       "provenance": "in-house",

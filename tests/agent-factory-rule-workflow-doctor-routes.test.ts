@@ -64,9 +64,17 @@ describe('the lead routes to every Skill of its Bundle', () => {
       'not a fork', 'needs no worker', 'writes only its report', 'never made there']) expect(text, needle).toContain(needle);
   });
 
+  it('has a comparison route that starts only on request and only after a yes to the session count', () => {
+    const text = section('Does a Skill change the results');
+    for (const needle of ['`.claude/skills/skill-host-eval/SKILL.md` in full and follow it yourself', 'only when the maintainer asks', 'say how many sessions', 'wait for a yes', 'blind reader']) expect(text, needle).toContain(needle);
+    // The lead forbids other CLIs and paid evaluation elsewhere: the route and the closing sentence both name the exception.
+    for (const needle of ['one exception', '`claude plugin eval`', 'You start no reader yourself', 'no blind reading was done']) expect(text, needle).toContain(needle);
+    expect(sentence('Real Host/model')).toContain('"Does a Skill change the results"');
+  });
+
   it('keeps the sentences about routes, review kinds and typed forks in agreement', () => {
     const routes = sentence('Use only the current P2');
-    for (const needle of ['Skill draft', 'contract draft', 'Bundle proposal', 'rule or workflow draft', 'host-update sync', 'tested-pin', 'repository health']) expect(routes, needle).toContain(needle);
+    for (const needle of ['Skill draft', 'contract draft', 'Bundle proposal', 'rule or workflow draft', 'host-update sync', 'tested-pin', 'repository health', 'Skill comparison']) expect(routes, needle).toContain(needle);
     const kinds = sentence('The P5 kinds are');
     const builder = read('registry/skills/evaluate-artifact/scripts/review-job.mjs');
     for (const kind of ['claude-agent', 'skill', 'shared-pair', 'rule', 'workflow']) {
