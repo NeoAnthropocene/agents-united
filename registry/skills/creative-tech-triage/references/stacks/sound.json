@@ -1119,7 +1119,7 @@
       "id": "sound.a.qwen3-tts-1-7b-voicedesign",
       "goodFitOnly": true,
       "actedFirst": true,
-      "actedNote": "One listener preferred a take built with it among the local takes, in one English ad of four lines on 2026-12-26; that take also used Qwen3-TTS Base for its first line and dots.tts for its second, and this does not say that the take is good enough for an ad. Lines that must match need Qwen3-TTS Base too, 4.2 GB more",
+      "actedNote": "One listener accepted a take made with it and Qwen3-TTS Base as usable for an ad: one English ad of four lines, 2026-12-26; other languages, other voices and long texts were not judged. Lines that must match need Qwen3-TTS Base too, 4.2 GB more",
       "option": "A",
       "label": "Qwen3-TTS 1.7B VoiceDesign (acted speech)",
       "tasks": [

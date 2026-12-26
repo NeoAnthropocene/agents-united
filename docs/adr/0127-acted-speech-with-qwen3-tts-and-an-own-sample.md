@@ -18,13 +18,14 @@ An ad needs speech with feeling. The VoxCPM2 voice was rejected: the lines did n
 
 ## What was tested
 
-Heard, by one listener, one English ad of four lines (2026-12-26): VoiceDesign, Base and dots.tts together gave the preferred version. The listener did not say that it is good enough for an ad.
+Heard, by one listener, one English ad of four lines (2026-12-26): two takes made from the guide with VoiceDesign and Base alone, next to an earlier take that also used dots.tts. The listener accepted guide take 2 as usable for an ad. It uses the soft sample with seed 25 and Base with seed 10. It is livelier than guide take 1 in lines 1 and 2: 10 and 8 semitones of pitch movement against 7 and 5.
 
-Measured only: a quiet sample made with VoiceDesign alone. Nobody has heard it.
+Not judged: other languages, other voices, long texts, and this take next to ElevenLabs.
 
-Unknown: other languages, the pinned audio.cpp 0.9.6 (the runs used 0.9.4), the q8_0 files and the processor.
+Not run: the pinned audio.cpp 0.9.6 (the runs used 0.9.4), the q8_0 files and the processor.
 
 ## Consequences
 
-- The recipe in the guide is not exactly what was heard: one line used a sample from a test script that is not in the library.
+- The recipe in the guide is the one that was heard. dots.tts and the breath script are not needed.
+- Between samples that pass the checks, the guide prefers the livelier one over the calmest. This is drawn from one choice.
 - Quiet lines take more steps: a quiet sample first, then the copy.

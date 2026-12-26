@@ -510,7 +510,7 @@ test('speech that must be acted: a connected service that was heard takes the ma
   assert.equal(letter(acted.result), 'B');
   assert.equal(card(acted.result, 'A').picks[0].entry, VOICEDESIGN, 'the voice heard best for acted speech comes first');
   assert.ok(card(acted.result, 'A').available, 'the local way stays an open choice');
-  assert.match(card(acted.result, 'A').description, /One listener preferred a take/);
+  assert.match(card(acted.result, 'A').description, /One listener accepted a take .* as usable for an ad/);
   assert.match(card(acted.result, 'B').description, /One listener .*one 18-second ad in English/);
 });
 
@@ -616,7 +616,7 @@ test('--acted yes: English and German take Qwen3-TTS VoiceDesign bf16 on a large
     const a = optionA((await actedRun(t, 'nvidia-24', language)).result);
     assert.deepEqual(a.picks.map(p => [p.entry, p.precision, p.device]), [[VOICEDESIGN, 'bf16', 'cuda']], language);
     assert.match(a.description, /Qwen3-TTS Base/);
-    assert.match(a.description, /does not say that the take is good enough for an ad/);
+    assert.match(a.description, /other languages, other voices and long texts were not judged/);
   }
 });
 

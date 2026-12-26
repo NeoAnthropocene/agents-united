@@ -2,7 +2,7 @@
 
 For speech that must carry feeling: an ad, a story film, a character. Neutral narration does not need this.
 
-Evidence: one listener, one 18-second ad, in English, 2026-12-25. The same script without directions was "no emotions". With one direction for each line the local voice was "much more better", and the ElevenLabs takes were judged much better than the local ones. On 2026-12-26 the same listener judged a version with four lines (about 14 s) made with other local models. Nothing is known here about other languages.
+Evidence: one listener, one 18-second ad, in English, 2026-12-25. The same script without directions was "no emotions". With one direction for each line the local voice was "much more better", and the ElevenLabs takes were judged much better than the local ones. On 2026-12-26 the same listener heard two takes with four lines (about 14 s each), made with Qwen3-TTS from this guide, next to an earlier local take. One of the two was accepted as usable for an ad. Nothing is known here about acted speech in other languages.
 
 The order for acted speech:
 
@@ -24,7 +24,7 @@ Use the approved words. Write one mood for each line, and the word that carries 
 The table is the plan for the lines. A local model gets it through the voice description or the sample, not as a text for each line.
 
 - Intimacy is a soft, quiet, fully voiced line, never a computed whisper. The listener heard one: "it sounds creepy instead intimate". No local model we tried (Qwen3-TTS, FireRedTTS 3, Ming) whispers when asked in words.
-- Loudness steps of the chosen take: line 1 is 3 dB quieter than line 2, line 2 about 8 dB quieter than line 3, line 4 about as loud as line 3.
+- Loudness steps of the accepted take: line 1 is 3 dB quieter than line 2, line 2 about 8 dB quieter than line 3, line 4 about as loud as line 3.
 - Do not ask for "extreme" or "theatrical". Such a take moved a lot inside every line, without a story between the lines, and the listener said "toning is not quite right".
 
 ## With ElevenLabs, when it is connected
@@ -46,15 +46,23 @@ Use plain words without hyphens in a direction, and describe how the line is spo
 
 ## On this computer, with Qwen3-TTS
 
-The chosen take, as it was heard:
+Two takes were made from the recipe below. The listener called take 2 the best and "perfectly usable in an ad production". This is how it was made:
 
-| Line | Model | Sample |
+| Line | Model | Made from |
 |---|---|---|
-| 1 | Qwen3-TTS Base | the finished line 2 |
-| 2 | dots.tts | made from line 2 of the VoiceDesign run, then changed by a test script |
-| 3 and 4 | Qwen3-TTS VoiceDesign | none, cut from the run |
+| 1 and 2, in one run | Qwen3-TTS Base, seed 10 | the soft sample, seed 25 (step 3) |
+| 3 and 4 | Qwen3-TTS VoiceDesign, seed 28 | the first run (step 1), cut out, then only cleaned with the rest |
 
-The recipe to use, with two Qwen models:
+Only the sample and the Base seed were different in take 1:
+
+| Take | Soft sample | Base seed | Pitch movement, line 1 / line 2 | Middle pitch, line 1 / line 2 | Length of line 1 |
+|---|---|---|---|---|---|
+| 1 | seed 32 | 5 | 7 / 5 semitones | 195 / 176 Hz | 1.49 s |
+| 2, accepted | seed 25 | 10 | 10 / 8 semitones | 229 / 182 Hz | 1.24 s |
+
+Both takes passed the checks: the same speaker, the right words, no hard cuts. So between samples that pass the checks, prefer the livelier one over the calmest. This rule is drawn from one choice.
+
+The recipe, with two Qwen models:
 
 1. VoiceDesign (server task `vdes`) speaks all lines in one run, with a description of the voice and the scene. Make many seeds (20 were made) and choose one. It fixes the voice.
 
@@ -63,12 +71,12 @@ The recipe to use, with two Qwen models:
      "options": { "instruct": "Female voice actor, early thirties, warm, clear and natural. Voice-over for a cosy lamp advertisement: affectionate and full of quiet wonder, the voice rises and falls expressively, unhurried, close microphone in a quiet studio." } }
    ```
 
-2. Keep its fuller lines (3 and 4 in the chosen take) untouched.
-3. A quiet line needs a quiet sample of the same voice. Run VoiceDesign again on lines 1 and 2, with the same voice sentence and this direction: `Female voice actor, early thirties, warm, clear and natural. Voice-over for a cosy lamp advertisement, spoken very softly and quietly, low and unhurried, close microphone in a quiet studio.` Use the text `No alarm this morning... Just a small light, slowly growing warmer.` The voice changes a lot from seed to seed: with this direction, a speaker model gave 61 takes a likeness to line 3 of 0.35 to 0.78 (0.66 for line 2 of the chosen take). So make 30 or more, a take needs about a second, and listen to each next to line 3. Keep the three or four that sound like the same woman, quiet and not dull. This step is measured, not heard by anybody.
-4. Base (server task `clon`) speaks the quiet lines from this sample, together in one run, with the exact words of the sample as `reference_text`. Make about ten seeds from each sample. Then cut the lines apart at the full stop, not simply at the longest pause: that can be the one at the comma. The mood comes from the sample; Base takes no direction. Line 1 was made this way, there from line 2 as the sample.
+2. Keep its fuller lines (3 and 4 in the accepted take) untouched.
+3. A quiet line needs a quiet sample of the same voice. Run VoiceDesign again on lines 1 and 2, with the same voice sentence and this direction: `Female voice actor, early thirties, warm, clear and natural. Voice-over for a cosy lamp advertisement, spoken very softly and quietly, low and unhurried, close microphone in a quiet studio.` Use the text `No alarm this morning... Just a small light, slowly growing warmer.` The voice changes a lot from seed to seed: with this direction, a speaker model gave 61 takes a likeness to line 3 of 0.35 to 0.78 (0.78 for the sample of the accepted take, 0.77 for take 1). So make 30 or more, a take needs about a second, and listen to each next to line 3. Keep the three or four that sound like the same woman, quiet and not dull.
+4. Base (server task `clon`) speaks the quiet lines from this sample, together in one run, with the exact words of the sample as `reference_text`. Make about ten seeds from each sample. Then cut the lines apart at the full stop, not simply at the longest pause: that can be the one at the comma. The mood comes from the sample; Base takes no direction.
 
    ```json
-   { "model": "qwen3-base", "input": "No alarm this morning. Just a small light, slowly growing warmer.", "response_format": "wav", "seed": 2, "language": "English",
+   { "model": "qwen3-base", "input": "No alarm this morning. Just a small light, slowly growing warmer.", "response_format": "wav", "seed": 10, "language": "English",
      "voice_ref": { "type": "path", "path": "soft-sample.wav" },
      "options": { "reference_text": "<exact words of the sample>" } }
    ```
@@ -77,10 +85,10 @@ The recipe to use, with two Qwen models:
 
 The `model` value is the id that the server settings give the model. The same request with the same seed gave the same file again.
 
-**Limits.** Line 2 of the chosen take came from dots.tts, with a sample that a test script of ours had turned half into breath. That script is not in the library, so the recipe above is not exactly what was heard. A version with VoiceDesign alone is possible and was not judged by ear. The listener preferred the chosen take, but did not say that it is good enough for an ad.
+**Limits.** The verdict covers one English ad, one listener, 2026-12-26. Other languages, other voices and long texts were not judged, and the take was not compared with ElevenLabs. A version with VoiceDesign alone is possible and was not judged by ear.
 
 - A sample made from a lively line gives a lively copy, and one long run of Base with one sample stays flat.
-- dots.tts is the optional third model. Its options for line 2: `reference_text` (the exact words of the sample), language `en`, `num_inference_steps` 20, `guidance_scale` 1.2.
+- dots.tts is the optional third model; the accepted take does not use it. Its options for a quiet line: `reference_text` (the exact words of the sample), language `en`, `num_inference_steps` 20, `guidance_scale` 1.2.
 - The models ran on audio.cpp 0.9.4, not on the pinned 0.9.6.
 - Sizes (bf16): about 4.2 GB each for the two Qwen models, 4.8 GB for dots.tts.
 - Triage entries: `sound.a.qwen3-tts-1-7b-voicedesign`, `sound.a.qwen3-tts-1-7b-base`, `sound.a.dots-tts-soar`.
