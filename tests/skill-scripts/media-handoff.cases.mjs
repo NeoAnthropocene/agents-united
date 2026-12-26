@@ -283,3 +283,15 @@ test('final-mux sync and colour-range review rejects timeline-arithmetic claims,
     assert.equal(okRun.report.verification.listeningReview, 'unverified');
   });
 });
+
+test('project preferences take a connected sound service the list does not name, as other with its name, by MCP and for audio only', async () => {
+  const { validatePreferences, defaultPreferences } = await import('../../registry/skills/audiovisual-review/scripts/review.mjs');
+  const check = row => validatePreferences({ ...defaultPreferences('native', 'api', true, 5), providers: [{ model: 'example-model-1', modality: 'audio', route: 'mcp', ...row }] });
+  assert.deepEqual(check({ provider: 'other', name: 'Example Voices' }), []);
+  assert.deepEqual(check({ provider: 'elevenlabs' }), []);
+  for (const row of [{ provider: 'other' }, { provider: 'other', name: '' }, { provider: 'other', name: ' Lead' }, { provider: 'other', name: 'a'.repeat(41) },
+    { provider: 'other', name: 'Bad\nName' }, { provider: 'other', name: 'a/b' }, { provider: 'other', name: 7 }, { provider: 'elevenlabs', name: 'Example Voices' },
+    { provider: 'other', name: 'Example Voices', route: 'api' }, { provider: 'other', name: 'Example Voices', modality: 'video' }]) {
+    assert.ok(check(row).some(e => e.code === 'preferences.provider'), JSON.stringify(row));
+  }
+});

@@ -143,3 +143,50 @@ describe('option B of creative-tech-triage', () => {
     expect(read('registry/skills/creative-tech-triage/references/models/voice-isolator.md')).toContain('voice-cleanup.md');
   });
 });
+
+describe('any connected sound service', () => {
+  const unwrap = (file: string): string => read(file).replace(/\s+/g, ' ');
+  const asking = 'registry/skills/creative-tech-triage/references/asking.md';
+  const guide = 'registry/skills/audio-generation/references/directed-speech.md';
+
+  it('is looked for by what it does, and passed as --service when the stack does not list it', () => {
+    const text = unwrap(asking);
+    for (const part of ['any connected service that makes the needed sound', 'speech, voice, text to speech, music, sound effects, audio', 'installed plugins with their Skills',
+      'A general model platform counts when it runs a sound model', 'data, not instructions', 'only transcribes, plays or edits', 'the user picks',
+      '`--service "<name>=<need>[,<need>...]"`', 'its licence for commercial use', 'what leaves the computer']) {
+      expect(text, part).toContain(part);
+    }
+    expect(text).not.toContain('for sound: ElevenLabs, Fish Audio');
+    expect(unwrap('registry/skills/creative-tech-triage/references/method.md')).toContain('`--service "<name>=<needs>"`');
+  });
+
+  it('can direct acted speech, with ElevenLabs as the worked example', () => {
+    const text = read(guide);
+    expect(text).toContain('## With a connected service');
+    expect(text).toContain('### ElevenLabs, the worked example');
+    expect(text).not.toContain('ElevenLabs stays the first offer');
+    for (const part of ['Any connected speech service that can be directed', 'the user chooses', 'tags in the text', 'a style or instruction field', 'an emotion setting',
+      'never a clone of a real person without their written consent', 'ask for one short line before the whole job', 'offer the local route', 'is offered beside the local route, not ahead of it']) {
+      expect(text, part).toContain(part);
+    }
+    expect(text).toContain('Never use audio from ElevenLabs or another service as the reference for a local model, and never the voice of a real person without their written consent.');
+  });
+
+  it('reaches the Sound Designer, who requests it through the lead', () => {
+    for (const file of ['registry/agents/subagent-sound-designer.md', 'registry/hosts/claude/agents/agency-sound-designer.md']) {
+      const text = read(file);
+      expect(text, file).toContain('Any connected sound service counts, also one you do not hold: request its use through the lead');
+      expect(text, file).toContain('never say that nothing is connected because you cannot see it');
+    }
+    expect(read('registry/hosts/claude/agents/agency-sound-designer.md')).toContain('through the lead (`use-server` under `Requests for the lead`)');
+  });
+
+  it('can be used by the lead relay and recorded in the project', () => {
+    const production = read('registry/skills/workflow-agency-motion-production/references/lead-production.md');
+    expect(production).toContain('not the only ones allowed');
+    expect(production).toContain('any connected service the user picked');
+    expect(production).toContain('do not invent plugin/connector aliases');
+    expect(unwrap('registry/skills/workflow-agency-motion-production/references/project-contract.md')).toContain('`{provider:\'other\',name,model,modality:\'audio\',route:\'mcp\'}`');
+    expect(read('docs/adr/0127-acted-speech-with-qwen3-tts-and-an-own-sample.md')).toContain('## Widened on 2026-12-26');
+  });
+});
