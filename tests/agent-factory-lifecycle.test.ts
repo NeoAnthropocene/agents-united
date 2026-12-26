@@ -12,7 +12,7 @@ import { UninstallEngine } from '../src/core/uninstaller.js';
 import type { InstallOptions, LockfileManifest } from '../src/core/types.js';
 
 // Exact reviewed factory declaration, including the P7 coordinator and dormant router companions.
-const factorySkills = ['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'coordinate-artifact', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'realize-artifact', 'repo-doctor', 'sync-host', 'workflow-follow-pins'];
+const factorySkills = ['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'coordinate-artifact', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'realize-artifact', 'repo-doctor', 'skill-host-eval', 'sync-host', 'workflow-follow-pins'];
 
 describe('shipped factory native lifecycle in fresh workspaces', () => {
   let root: string;
@@ -115,6 +115,11 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
       expect(await fs.pathExists(path.join(root, '.claude/skills/repo-doctor', rel)), rel).toBe(true);
     }
     expect(await fs.pathExists(path.join(root, '.claude/skills/repo-doctor/evals'))).toBe(false);
+    // ADR 0128: both scripts and both references of the comparison Skill arrive; its evals stay in the source.
+    for (const rel of ['scripts/verdict.mjs', 'scripts/blind-pack.mjs', 'references/claude-code.md', 'references/run-count.md']) {
+      expect(await fs.pathExists(path.join(root, '.claude/skills/skill-host-eval', rel)), rel).toBe(true);
+    }
+    expect(await fs.pathExists(path.join(root, '.claude/skills/skill-host-eval/evals'))).toBe(false);
     await new UninstallEngine().uninstall('agent-factory', { targetDir: state });
     for (const name of factorySkills) {
       expect(await fs.pathExists(path.join(root, '.claude/skills', name, 'SKILL.md')), name).toBe(false);

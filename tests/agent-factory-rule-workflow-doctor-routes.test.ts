@@ -64,6 +64,11 @@ describe('the lead routes to every Skill of its Bundle', () => {
       'not a fork', 'needs no worker', 'writes only its report', 'never made there']) expect(text, needle).toContain(needle);
   });
 
+  it('has a comparison route that starts only on request and only after a yes to the session count', () => {
+    const text = section('Does a Skill change the results');
+    for (const needle of ['`.claude/skills/skill-host-eval/SKILL.md` in full and follow it yourself', 'only when the maintainer asks', 'say how many sessions', 'wait for a yes', 'blind reader']) expect(text, needle).toContain(needle);
+  });
+
   it('keeps the sentences about routes, review kinds and typed forks in agreement', () => {
     const routes = sentence('Use only the current P2');
     for (const needle of ['Skill draft', 'contract draft', 'Bundle proposal', 'rule or workflow draft', 'host-update sync', 'tested-pin', 'repository health']) expect(routes, needle).toContain(needle);
