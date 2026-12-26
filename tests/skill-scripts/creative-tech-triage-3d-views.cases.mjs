@@ -39,7 +39,7 @@ const problemsWith = change => {
 // ------------------------------------------------------------------------------------------------ the shipped data
 
 test('3d-from-views is a 3D need with a plain label, listed before 3d-refine', () => {
-  assert.deepEqual(NEEDS_BY_MODALITY['3d'], ['3d-scene', '3d-from-image', '3d-realistic', '3d-from-views', '3d-refine', '3d-texture']);
+  assert.deepEqual(NEEDS_BY_MODALITY['3d'], ['3d-scene', '3d-from-image', '3d-realistic', '3d-from-views', '3d-refine', '3d-texture', '3d-buildable']);
   assert.equal(NEED_NAMES['3d-from-views'], 'a 3D mesh from two pictures of one object, the front and the back');
 });
 
