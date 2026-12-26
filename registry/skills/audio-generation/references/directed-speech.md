@@ -81,7 +81,7 @@ The recipe, with two Qwen models:
      "options": { "reference_text": "<exact words of the sample>" } }
    ```
 
-5. Set the loudness steps on the spoken parts alone, without the pauses, before the cleaning: Base speaks line 1 about as loud as line 2, or louder. Give the lines a fade of about 0.1 s at the end, and pauses of about 0.9 s. Put room tone under all of it: a quiet piece from a pause of the first run. Check every word and listen.
+5. Set the loudness steps on the spoken parts alone, without the pauses, before the cleaning: Base speaks line 1 about as loud as line 2, or louder. Give the lines a fade of about 0.1 s at the end, and pauses of about 0.9 s. Put room tone under all of it: a quiet piece from a pause of the first run. Check every word with [`speech-words.mjs check`](speech-words.md), and listen.
 
 The `model` value is the id that the server settings give the model. The same request with the same seed gave the same file again.
 

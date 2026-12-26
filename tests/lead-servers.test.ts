@@ -94,7 +94,7 @@ describe('option B of creative-tech-triage', () => {
   it('speaks acted lines locally with Qwen3-TTS, from a voice and a sample of our own', () => {
     const guide = read(`${speech}/directed-speech.md`);
     expect(guide).toContain('## On this computer, with Qwen3-TTS');
-    for (const part of ['`vdes`', '`clon`', '"instruct"', '"reference_text"', 'all lines in one run', 'accepted as usable for an ad', 'one English ad, one listener, 2026-12-26', 'were not judged', 'soft sample, seed 25', 'Base, seed 10', 'prefer the livelier one over the calmest', 'drawn from one choice', '30 or more', 'cut the lines apart at the full stop', 'before the cleaning', 'sound.a.qwen3-tts-1-7b-voicedesign', 'sound.a.qwen3-tts-1-7b-base', 'sound.a.dots-tts-soar', 'audio.cpp 0.9.4']) {
+    for (const part of ['`vdes`', '`clon`', '"instruct"', '"reference_text"', 'all lines in one run', 'accepted as usable for an ad', 'one English ad, one listener, 2026-12-26', 'were not judged', 'soft sample, seed 25', 'Base, seed 10', 'prefer the livelier one over the calmest', 'drawn from one choice', '30 or more', 'cut the lines apart at the full stop', 'before the cleaning', '(speech-words.md)', 'sound.a.qwen3-tts-1-7b-voicedesign', 'sound.a.qwen3-tts-1-7b-base', 'sound.a.dots-tts-soar', 'audio.cpp 0.9.4']) {
       expect(guide, part).toContain(part);
     }
     for (const old of ['not heard by anybody', 'not exactly what was heard', 'did not say that it is good enough']) {

@@ -34,7 +34,7 @@ const STACK_DIR = fileURLToPath(new URL('../references/stacks/', import.meta.url
 const COPYLEFT_CLASSES = ['share-alike', 'file-level-copyleft'];
 /** The words a person reads for each need id; the ids stay in the data only. */
 export const NEED_NAMES = {
-  music: 'music', 'music-vocals': 'music with vocals', 'music-cover': 'a cover of a song from your own or a public-domain recording', sfx: 'sound effects', speech: 'speech', transcription: 'speech to text', isolation: 'voice isolation',
+  music: 'music', 'music-vocals': 'music with vocals', 'music-cover': 'a cover of a song from your own or a public-domain recording', sfx: 'sound effects', speech: 'speech', transcription: 'speech to text', 'word-times': 'the time of each spoken word', isolation: 'voice isolation',
   image: 'images', 'image-edit': 'image edits', 'image-control': "images that follow a reference image's colour regions and depth",
   '3d-scene': '3D scenes from a written brief', '3d-from-image': '3D models from a reference image', '3d-realistic': 'realistic 3D models from a photo',
   '3d-from-views': 'a 3D mesh from two pictures of one object, the front and the back',

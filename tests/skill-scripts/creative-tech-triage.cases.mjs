@@ -1012,7 +1012,7 @@ test('printed options say needs in plain words and carry no doubled bracket', as
 // ------------------------------------------------------------------------------------------------ needs per modality
 
 test('needs are listed per modality: sound has transcription (speech to text) beside speech (text to speech)', () => {
-  assert.deepEqual(lib.NEEDS_BY_MODALITY.sound, ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'isolation', 'music-cover']);
+  assert.deepEqual(lib.NEEDS_BY_MODALITY.sound, ['music', 'music-vocals', 'sfx', 'speech', 'transcription', 'word-times', 'isolation', 'music-cover']);
   assert.ok(lib.NEEDS.includes('transcription'));
   assert.equal(triage.NEED_NAMES.transcription, 'speech to text');
   assert.equal(triage.NEED_NAMES.speech, 'speech');
@@ -1034,7 +1034,7 @@ test('a need of another modality, or no known need, is a usage error that lists 
   assert.equal(other.code, 2);
   assert.match(other.err, /unknown need: video/);
   const help = await triage.runCli(['help'], deps);
-  assert.match(help.out, /Needs, per modality: sound: music, music-vocals, sfx, speech, transcription, isolation/);
+  assert.match(help.out, /Needs, per modality: sound: music, music-vocals, sfx, speech, transcription, word-times, isolation/);
 });
 
 test('the stack validation refuses an entry task that is not a need of its modality', () => {

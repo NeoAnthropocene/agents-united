@@ -1617,7 +1617,7 @@
         "mk",
         "ro"
       ],
-      "languageNote": "The model spec also lists Chinese dialects. Word timestamps need the separate offline Qwen3 ForcedAligner, which this stack does not pin.",
+      "languageNote": "The model spec also lists Chinese dialects. For the time of each word, add the Qwen3 Forced Aligner (the need word-times).",
       "runtime": "audio-cpp",
       "maker": "Qwen/Qwen3-ASR-1.7B",
       "makerGated": false,
@@ -1665,9 +1665,9 @@
         "excludesRegions": []
       },
       "speed": {
-        "cpu": "not measured",
-        "gpu": "not measured",
-        "evidence": "none"
+        "cpu": "about as long as the recording: 205 s in 205 s",
+        "gpu": "a 14 s take in about 0.3 s, 205 s in 4.8 s, model already loaded",
+        "evidence": "measured 2026-12-26 with the q8_0 file on audio.cpp 0.9.4, not on the pinned 0.9.6"
       },
       "pilots": [],
       "evidence": {
@@ -1715,7 +1715,7 @@
         "mk",
         "ro"
       ],
-      "languageNote": "The model spec also lists Chinese dialects. Word timestamps need the separate offline Qwen3 ForcedAligner, which this stack does not pin.",
+      "languageNote": "The model spec also lists Chinese dialects. For the time of each word, add the Qwen3 Forced Aligner (the need word-times).",
       "runtime": "audio-cpp",
       "maker": "Qwen/Qwen3-ASR-0.6B",
       "makerGated": false,
@@ -1771,6 +1771,85 @@
         "status": "verified-listing",
         "source": "audio.cpp v0.9.6 model_specs/qwen3_asr.json; Hugging Face API tree for audio-cpp/audio.cpp-gguf at 260c7cdefe0c7508190235869deae079782dd5e4, read 2026-11-30T07:00Z; Qwen/Qwen3-ASR-0.6B README at 5eb144179a02acc5e5ba31e748d22b0cf3e303b0 lists Apache-2.0",
         "readOn": "2026-11-30"
+      }
+    },
+    {
+      "id": "sound.a.qwen3-forced-aligner-0-6b",
+      "option": "A",
+      "label": "Qwen3 Forced Aligner 0.6B",
+      "tasks": [
+        "word-times"
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "yue",
+        "fr",
+        "de",
+        "it",
+        "ja",
+        "ko",
+        "pt",
+        "ru",
+        "es",
+        "tr"
+      ],
+      "languageNote": "It needs the exact words and gives their times; it does not hear which words were said. The maker does not list Turkish: 18 Turkish clips worked in our test, 16 of 17 starts after a pause within 0.07 s. One recording must stay under two minutes.",
+      "runtime": "audio-cpp",
+      "maker": "Qwen/Qwen3-ForcedAligner-0.6B",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "packages": [
+        {
+          "id": "qwen3_forced_aligner_0_6b_f16",
+          "precision": "f16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-f16.gguf",
+              "bytes": 1852753568,
+              "sha256": "87661aa54c8c323fc6db1bc976165f3990295a8273bf1af1c46d84c095927cc7",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "qwen3_forced_aligner_0_6b_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf",
+              "bytes": 1142622368,
+              "sha256": "d37d7be5f34ee71a495fe7f391267f1cab88e91b7b7b257df07061eecdea936e",
+              "gated": false
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B/blob/c7cbfc2048c462b0d63a45797104fc9db3ad62b7/README.md",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "a 14 s take in about 5 s",
+        "gpu": "a 14 s take in about 0.06 s, 115 s in 0.4 s, model already loaded",
+        "evidence": "measured 2026-12-26 with the q8_0 file on audio.cpp 0.9.4, not on the pinned 0.9.6"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "audio.cpp v0.9.6 model_specs/qwen3_forced_aligner.json; Hugging Face listing for audio-cpp/audio.cpp-gguf at 260c7cdefe0c7508190235869deae079782dd5e4, read 2026-12-26: Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-f16.gguf and qwen3-forced-aligner-0.6b-q8_0.gguf; Qwen/Qwen3-ForcedAligner-0.6B README at c7cbfc2048c462b0d63a45797104fc9db3ad62b7 lists Apache-2.0",
+        "readOn": "2026-12-26"
       }
     },
     {

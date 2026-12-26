@@ -243,6 +243,17 @@ Evidence: verified-listing. Pilots: none (unverified).
 | qwen3_asr_0_6b_f16 | f16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-f16.gguf | 1880649568 | 490fefbe91b33e1a... |
 | qwen3_asr_0_6b_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf | 1151279968 | 5c53bbb9a6b2ade8... |
 
+### Qwen3 Forced Aligner 0.6B (`sound.a.qwen3-forced-aligner-0-6b`)
+
+Tasks: word-times. Languages: zh, en, yue, fr, de, it, ja, ko, pt, ru, es, tr. Maker: Qwen/Qwen3-ForcedAligner-0.6B.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| qwen3_forced_aligner_0_6b_f16 | f16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-f16.gguf | 1852753568 | 87661aa54c8c323f... |
+| qwen3_forced_aligner_0_6b_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-ForcedAligner-0.6B-GGUF/qwen3-forced-aligner-0.6b-q8_0.gguf | 1142622368 | d37d7be5f34ee71a... |
+
 ## Option B: online services
 
 - **ElevenLabs (online service)** (`sound.b.elevenlabs`): speech, sfx, music, isolation; server elevenlabs; connect ElevenLabs with your own key, about 5 minutes and a restart of the session. Cost: Starter USD 6 a month for 30k credits (elevenlabs.io/pricing); API: text to speech USD 0.08 per 1,000 characters, music USD 0.15 per minute, sound effects USD 0.12 per minute (elevenlabs.io/pricing/api); read 2026-12-01.

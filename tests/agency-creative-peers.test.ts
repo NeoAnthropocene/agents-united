@@ -158,6 +158,12 @@ describe('awareness: a role learns what its peers make without having to know it
       });
     }
   }
+  it('the 3D designer can ask the sound designer for the time of a spoken word', () => {
+    for (const file of ['registry/agents/subagent-3d-designer.md', 'registry/hosts/claude/agents/agency-3d-designer.md']) {
+      expect(section(read(file), HEADING, file)).toMatch(/You can ask[^\n]*the sound designer for the time of a spoken word/);
+    }
+  });
+
   it('the motion designer knows the coded artwork, the transcript and the local footage route', () => {
     for (const file of [ROLES[1].canonical, ROLES[1].native]) {
       expect(section(read(file), HEADING, file)).toMatch(/SVG[\s\S]*shader[\s\S]*transcript/);
