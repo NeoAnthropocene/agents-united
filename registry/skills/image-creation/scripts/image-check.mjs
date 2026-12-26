@@ -107,7 +107,11 @@ export function provenanceProblems(card) {
     if (!isText(get(card, key))) problems.push(`missing ${key}`);
   }
   if (!Number.isInteger(card.attempt) || card.attempt < 1) problems.push('attempt must be a positive whole number');
-  if (typeof card.estimatedCostUsd !== 'number' || !Number.isFinite(card.estimatedCostUsd) || card.estimatedCostUsd < 0) problems.push('estimatedCostUsd must be a number');
+  // Another connected service (`route: service`): its price may be in credits only, and its ratios are its own.
+  const service = card.route === 'service';
+  const unpriced = service && card.estimatedCostUsd === null && isText(card.costNote);
+  if (!unpriced && (typeof card.estimatedCostUsd !== 'number' || !Number.isFinite(card.estimatedCostUsd) || card.estimatedCostUsd < 0)) problems.push('estimatedCostUsd must be a number');
+  if (service && !isText(card.tool)) problems.push('missing tool');
   if (isText(card.server) && /^local/i.test(card.server.trim()) && card.route !== 'local') {
     problems.push('local server needs route: local');
   }
@@ -119,7 +123,7 @@ export function provenanceProblems(card) {
     if (typeof card.estimatedCostUsd === 'number' && Number.isFinite(card.estimatedCostUsd) && card.estimatedCostUsd !== 0) problems.push('local estimatedCostUsd must be 0');
   }
   const asked = get(card, 'parameters.aspectRatio');
-  if (isText(asked) && !RATIOS.includes(asked)) problems.push(`parameters.aspectRatio ${asked} is not one the server offers`);
+  if (!service && isText(asked) && !RATIOS.includes(asked)) problems.push(`parameters.aspectRatio ${asked} is not one the server offers`);
   problems.push(...privacyProblems(card));
   return problems;
 }

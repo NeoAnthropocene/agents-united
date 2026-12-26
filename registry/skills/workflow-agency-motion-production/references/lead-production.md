@@ -44,7 +44,7 @@ After the user accepts scope and choices, load `workflow-agency-motion-productio
 
 ## External providers
 
-Official manual server names are `higgsfield`, `klingai`, `elevenlabs` and `fish-audio`; these are the ones we document, not the only ones allowed: for sound, any connected service the user picked may be used by the lead's relay. Search the selected tool with `ToolSearch` in your main-thread pool before calling it, and for the four also in the delegated role's declared grant. These optional servers do not change the six-integration operating-mode calculation. The lead holds video/audio server grants to supply the restricted specialist pool, not as evidence of connection or consent.
+Official manual server names are `higgsfield`, `klingai`, `elevenlabs` and `fish-audio`; these are the ones we document, not the only ones allowed: for sound and video, any connected service the user picked may be used by the lead's relay. Search the selected tool with `ToolSearch` in your main-thread pool before calling it, and for the four also in the delegated role's declared grant. These optional servers do not change the six-integration operating-mode calculation. The lead holds video/audio server grants to supply the restricted specialist pool, not as evidence of connection or consent.
 
 If a selected official tool is absent, settle the missing setup or a supported lead relay of that same approved tool with explicit job id, budget, inputs and returned asset/provenance; do not invent plugin/connector aliases: use the real tool name the session shows. Kie/BytePlus use only the existing shell API helper, never an invented MCP.
 

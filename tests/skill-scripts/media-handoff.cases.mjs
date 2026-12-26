@@ -284,14 +284,27 @@ test('final-mux sync and colour-range review rejects timeline-arithmetic claims,
   });
 });
 
-test('project preferences take a connected sound service the list does not name, as other with its name, by MCP and for audio only', async () => {
+test('project preferences take a connected sound service the list does not name, as other with its name, by MCP only', async () => {
   const { validatePreferences, defaultPreferences } = await import('../../registry/skills/audiovisual-review/scripts/review.mjs');
   const check = row => validatePreferences({ ...defaultPreferences('native', 'api', true, 5), providers: [{ model: 'example-model-1', modality: 'audio', route: 'mcp', ...row }] });
   assert.deepEqual(check({ provider: 'other', name: 'Example Voices' }), []);
   assert.deepEqual(check({ provider: 'elevenlabs' }), []);
   for (const row of [{ provider: 'other' }, { provider: 'other', name: '' }, { provider: 'other', name: ' Lead' }, { provider: 'other', name: 'a'.repeat(41) },
     { provider: 'other', name: 'Bad\nName' }, { provider: 'other', name: 'a/b' }, { provider: 'other', name: 7 }, { provider: 'elevenlabs', name: 'Example Voices' },
-    { provider: 'other', name: 'Example Voices', route: 'api' }, { provider: 'other', name: 'Example Voices', modality: 'video' }]) {
+    { provider: 'other', name: 'Example Voices', route: 'api' }, { provider: 'other', name: 'Example Voices', modality: 'image' }]) {
     assert.ok(check(row).some(e => e.code === 'preferences.provider'), JSON.stringify(row));
   }
+});
+
+test('project preferences take a connected video service the list does not name, as other with its name, by MCP and only with the footage opt-in', async () => {
+  const { validatePreferences, defaultPreferences } = await import('../../registry/skills/audiovisual-review/scripts/review.mjs');
+  const row = { provider: 'other', name: 'Example Pictures', model: 'example-model-1', modality: 'video', route: 'mcp' };
+  const check = (footage, ...rows) => validatePreferences({ ...defaultPreferences('native', 'api', footage, 5), providers: rows });
+  assert.deepEqual(check(true, row), []);
+  assert.deepEqual(check(true, row, { ...row, name: 'Example Voices', modality: 'audio' }), []);
+  assert.ok(check(false, row).some(e => e.code === 'preferences.providerConsent'));
+  for (const bad of [{ ...row, route: 'api' }, { ...row, name: undefined }, { ...row, name: '' }, { ...row, name: 'a/b' }]) {
+    assert.ok(check(true, bad).some(e => e.code === 'preferences.provider'), JSON.stringify(bad));
+  }
+  assert.ok(check(true, row, { ...row, name: 'Sample Films' }).some(e => e.code === 'preferences.provider'), 'one provider per modality');
 });

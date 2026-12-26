@@ -1,6 +1,6 @@
 # The estimate for a go-ahead, the caps, and where the words go
 
-The server is named `image-gen`: the `mcp-image` package, pinned in `mcp-setup` (`references/claude-code.md`) and started with the user's own keys. It has one tool, `mcp__image-gen__generate_image`, and three providers: Gemini (the default), OpenAI and Seedream. The lead installs it after the user's yes; you never run, change or configure it. If `ToolSearch` does not list the tool, it is not connected. The parameters, the reply, the errors and the facts of each provider are in the skill `image-generation` (`references/parameters.md`, `references/providers.md`): load it before the go-ahead, because the go-ahead names a provider.
+The server is named `image-gen`: the `mcp-image` package, pinned in `mcp-setup` (`references/claude-code.md`) and started with the user's own keys. It has one tool, `mcp__image-gen__generate_image`, and three providers: Gemini (the default), OpenAI and Seedream. The lead installs it after the user's yes; you never run, change or configure it. If `ToolSearch` does not list the tool, it is not connected. This page is about `image-gen`; for [another connected image service](ladder.md#another-connected-image-service) the price and the terms are read from that service. The parameters, the reply, the errors and the facts of each provider are in the skill `image-generation` (`references/parameters.md`, `references/providers.md`): load it before the go-ahead, because the go-ahead names a provider.
 
 ## The estimate
 

@@ -32,4 +32,4 @@ Not run: the pinned audio.cpp 0.9.6 (the runs used 0.9.4), the q8_0 files and th
 
 ## Widened on 2026-12-26
 
-Any connected sound service is offered, not only the ones the stack lists: `triage.mjs options --service` names it, with cost and terms not checked. The mark for acted speech stays with a service that somebody has heard. For a connected service that nobody here has heard, the card says so and asks for one short line before the whole job.
+Any connected sound service is offered, not only the ones the stack lists: `triage.mjs options --service` names it, with cost and terms not checked. The mark for acted speech stays with a service that somebody has heard. For a connected service that nobody here has heard, the card says so and asks for one short line before the whole job. ADR 0129 extends the offer to images, video and 3D.

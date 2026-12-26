@@ -2772,3 +2772,30 @@ test('MoGe: on a stack without ComfyUI background removal, the install step stay
   const lines = mogeLines(await birLookup(deps, sheet, args, writeJson(dir, 'only-moge.json', only)));
   assert.deepEqual(lines.map(l => l.includes(lib.COMFY_INSTALL_STEP)), [true, false, false]);
 });
+
+// A connected image service the stack does not list (`--service "<name>=<needs>"`).
+const cardOfB = result => result.options.find(o => o.letter === 'B');
+
+test('--service (image): only an unlisted service makes option B available, and says what may be sent to it', async t => {
+  const { result } = await run(t, 'nvidia-8', 'image', ['--service', 'Example Pictures=image']);
+  const b = cardOfB(result);
+  assert.equal(b.available, true);
+  assert.deepEqual(b.services.filter(s => s.connected).map(s => [s.label, s.unlisted]), [['Example Pictures', true]]);
+  assert.match(b.description, /Example Pictures is a connected service that makes .*, so your prompt and any input image may be sent to it; already connected; cost and terms not checked\.$/);
+  assert.ok(result.askUser.options.some(o => o.label.startsWith('B. Connected services')));
+});
+
+test('--service (image): it stands beside a listed service', async t => {
+  const { result } = await run(t, 'nvidia-8', 'image', ['--connected', 'image-gen', '--service', 'Example Pictures=image']);
+  const b = cardOfB(result);
+  assert.equal(b.services.filter(s => s.connected).length, 2);
+  assert.match(b.description, /on its own servers/);
+  assert.match(b.description, /Example Pictures: cost and terms not checked/);
+});
+
+test('--service (image): a need of another kind of work is a usage error', async t => {
+  const { deps } = makeDeps(useDir(t));
+  const out = await triage.runCli(['options', '--sheet', sheetPath('nvidia-8'), '--stack', IMAGE, '--need', 'image', '--service', 'Example Pictures=text-to-video'], deps);
+  assert.equal(out.code, 2);
+  assert.match(out.err, /--service: unknown need: text-to-video/);
+});

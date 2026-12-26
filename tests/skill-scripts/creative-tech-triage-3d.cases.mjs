@@ -428,3 +428,27 @@ test('the consent journey in references/asking.md names the conversion go-ahead 
   const count = { 6: 'six', 7: 'seven', 8: 'eight' }[items.length];
   assert.match(journey, new RegExp(`not ${count} unrelated questions`), 'the closing sentence counts the steps');
 });
+
+// A connected 3d service the stack does not list (`--service "<name>=<needs>"`).
+const cardOfB = result => result.options.find(o => o.letter === 'B');
+
+test('--service (3d): only an unlisted service makes option B available, and says what may be sent to it', async t => {
+  const { result } = await run(t, 'nvidia-8', '3d-realistic', ['--service', 'Example Pictures=3d-realistic']);
+  const b = cardOfB(result);
+  assert.equal(b.available, true);
+  assert.deepEqual(b.services.filter(s => s.connected).map(s => [s.label, s.unlisted]), [['Example Pictures', true]]);
+  assert.match(b.description, /Example Pictures is a connected service that makes .*, so your brief, any reference image and any 3D file may be sent to it; already connected; cost and terms not checked\.$/);
+  assert.ok(result.askUser.options.some(o => o.label.startsWith('B. Connected services')));
+});
+
+test('--service (3d): the stack lists no service, so option B exists only with --service', async t => {
+  const { result } = await run(t, 'nvidia-8', '3d-realistic');
+  assert.equal(cardOfB(result), undefined);
+});
+
+test('--service (3d): a need of another kind of work is a usage error', async t => {
+  const { deps } = makeDeps(useDir(t));
+  const out = await triage.runCli(['options', '--sheet', sheetPath('nvidia-8'), '--stack', STACK, '--need', '3d-realistic', '--service', 'Example Pictures=image'], deps);
+  assert.equal(out.code, 2);
+  assert.match(out.err, /--service: unknown need: image/);
+});

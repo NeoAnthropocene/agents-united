@@ -11,7 +11,7 @@ safety: |
   - Preserve original and user-edited files; do not overwrite artifacts or expose credentials.
   - Do not upload assets, spend on providers, install globally or download assets without specific authorization and rights evidence.
   - For personal-private work record unknown rights as unverified; known restrictions block prohibited use. Public or commercial delivery requires scoped reviewer attestation and evidence; record provenance and credits.
-  - Blender, AR and providers are deferred. Missing runtime and unsupported assets are unverified, never fabricated.
+  - Blender and AR are deferred, and no provider adapter ships. Missing runtime and unsupported assets are unverified, never fabricated.
   - **Publish Artifact**: Publish a page to a hosted site only with the user's go-ahead for that page; an update to a page the user already approved needs no new go-ahead. Keep it private, leave who can see it to the user, and say in your report that project material has left the project.
 invariants:
   - "During planning consultation, answer with a bounded scope-of-work statement and write no deliverable."

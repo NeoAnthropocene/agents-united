@@ -61,7 +61,7 @@ const ONLY_GATED_NOTE = 'There is no route question, because option D is the onl
 const SENT_WORDS = {
   sound: 'your text or audio is',
   image: 'your prompt and any input image are',
-  '3d': 'your brief and any reference image are',
+  '3d': 'your brief, any reference image and any 3D file are',
   video: 'your prompt and any input image are',
 };
 /** "a and b", "a, b and c". */

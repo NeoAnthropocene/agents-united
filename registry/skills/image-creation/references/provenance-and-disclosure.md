@@ -22,6 +22,19 @@ Optional: `inputImages` (for each input file: its path, the row of the table in 
 
 A rejected attempt keeps its image and its file: the record of the attempts is how the cap is checked. Delete nothing.
 
+## Another connected service
+
+A picture from a connected service other than `image-gen` takes the same fields, adds `route: "service"` and differs here:
+
+| Field | What goes in it |
+|---|---|
+| `route` | `"service"` |
+| `server` | The service's real name, as the session shows it |
+| `tool` | The tool that was called, by its real name |
+| `model` | The model the reply names, else "not stated" |
+| `parameters` | `aspectRatio` and `imageSize` as asked, "not offered" for one the tool does not take, and `provider` as the service's name |
+| `estimatedCostUsd` | The price as a number. When no price in US dollars can be read, `null` with a `costNote` that says what is known (for example the credits charged) |
+
 ## Local generation fields
 
 For a local image made through `creative-tech-triage` (option A), write `<image>.provenance.json` using [../assets/provenance-template-local.json](../assets/provenance-template-local.json) beside the saved image:
