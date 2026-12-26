@@ -25,6 +25,8 @@ const NEW_BUNDLE_ROUTE_SUPPORT = ['references/bundle-authoring.md', 'scripts/che
 const NEW_BRANCH_DRAFT_SUPPORT = ['references/branch-drafts.md'] as const;
 /** The two support files the pull request route adds to the coordinator closure (ADR 0080, decision 6). */
 const NEW_PULL_REQUEST_SUPPORT = ['references/pull-request.md', 'scripts/pull-request.mjs'] as const;
+/** The one support file the Skill gap route adds to the coordinator closure (ADR 0130). */
+const NEW_SKILL_GAP_SUPPORT = ['references/skill-gaps.md'] as const;
 /** The installed files of the sync worker closure that the coordinator declares it depends on. */
 const SYNC_CLOSURE_INSTALLED = ['.claude/agents/factory-sync.md', '.claude/skills/sync-host/SKILL.md', '.claude/skills/sync-host/assets/claude-binding.json',
   '.claude/skills/sync-host/assets/sync-job.schema.json', '.claude/skills/sync-host/assets/sync-plan.schema.json', '.claude/skills/sync-host/scripts/check-sync.mjs'] as const;
@@ -51,8 +53,8 @@ describe('factory coordinator required native delivery through public installati
     const receipt = await fs.readJson(fixture.installed(`${COORDINATOR_ROOT}/assets/claude-binding.json`));
     expect(receipt.requiredRoles).toEqual(['factory-realizer', 'factory-evaluator', 'factory-sync']);
     expect(receipt.requiredSupport).toEqual([...COORDINATOR_SUPPORT]);
-    expect(receipt.requiredSupport).toHaveLength(24);
-    for (const rel of [...NEW_SKILL_ROUTE_SUPPORT, ...NEW_CONTRACT_ROUTE_SUPPORT, ...NEW_SYNC_ROUTE_SUPPORT, ...NEW_CONTRIBUTION_SUPPORT, ...NEW_BUNDLE_ROUTE_SUPPORT, ...NEW_BRANCH_DRAFT_SUPPORT, ...NEW_PULL_REQUEST_SUPPORT]) {
+    expect(receipt.requiredSupport).toHaveLength(25);
+    for (const rel of [...NEW_SKILL_ROUTE_SUPPORT, ...NEW_CONTRACT_ROUTE_SUPPORT, ...NEW_SYNC_ROUTE_SUPPORT, ...NEW_CONTRIBUTION_SUPPORT, ...NEW_BUNDLE_ROUTE_SUPPORT, ...NEW_BRANCH_DRAFT_SUPPORT, ...NEW_PULL_REQUEST_SUPPORT, ...NEW_SKILL_GAP_SUPPORT]) {
       expect(receipt.requiredSupport, rel).toContain(rel);
       expect(await fs.pathExists(fixture.installed(`${COORDINATOR_ROOT}/${rel}`)), rel).toBe(true);
     }
@@ -120,7 +122,7 @@ describe('factory coordinator required native delivery through public installati
     expect(await coordinatorTree(fixture.workspace)).toEqual(before);
   });
 
-  it.each([...NEW_SKILL_ROUTE_SUPPORT, ...NEW_CONTRACT_ROUTE_SUPPORT, ...NEW_SYNC_ROUTE_SUPPORT, ...NEW_CONTRIBUTION_SUPPORT, ...NEW_BUNDLE_ROUTE_SUPPORT, ...NEW_BRANCH_DRAFT_SUPPORT, ...NEW_PULL_REQUEST_SUPPORT])('refuses a coordinator declaration that drops the new support %s before writes', async rel => {
+  it.each([...NEW_SKILL_ROUTE_SUPPORT, ...NEW_CONTRACT_ROUTE_SUPPORT, ...NEW_SYNC_ROUTE_SUPPORT, ...NEW_CONTRIBUTION_SUPPORT, ...NEW_BUNDLE_ROUTE_SUPPORT, ...NEW_BRANCH_DRAFT_SUPPORT, ...NEW_PULL_REQUEST_SUPPORT, ...NEW_SKILL_GAP_SUPPORT])('refuses a coordinator declaration that drops the new support %s before writes', async rel => {
     const file = fixture.source(COORDINATOR_DECLARATION), binding = await fs.readJson(file);
     binding.requiredSupport = binding.requiredSupport.filter((item: string) => item !== rel);
     await fs.writeJson(file, binding);

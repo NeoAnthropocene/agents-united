@@ -74,7 +74,7 @@ describe('the lead routes to every Skill of its Bundle', () => {
 
   it('keeps the sentences about routes, review kinds and typed forks in agreement', () => {
     const routes = sentence('Use only the current P2');
-    for (const needle of ['Skill draft', 'contract draft', 'Bundle proposal', 'rule or workflow draft', 'host-update sync', 'tested-pin', 'repository health', 'Skill comparison']) expect(routes, needle).toContain(needle);
+    for (const needle of ['Skill draft', 'contract draft', 'Bundle proposal', 'rule or workflow draft', 'host-update sync', 'tested-pin', 'repository health', 'Skill comparison', 'missing Skills']) expect(routes, needle).toContain(needle);
     const kinds = sentence('The P5 kinds are');
     const builder = read('registry/skills/evaluate-artifact/scripts/review-job.mjs');
     for (const kind of ['claude-agent', 'skill', 'shared-pair', 'rule', 'workflow']) {
@@ -87,6 +87,49 @@ describe('the lead routes to every Skill of its Bundle', () => {
       expect(typed, skill).toContain(skill);
       expect(forks, skill).toContain(`\`${skill}\``);
     }
+  });
+});
+
+describe('the step "Which Skills are missing" (ADR 0130)', () => {
+  const GAPS = 'registry/skills/coordinate-artifact/references/skill-gaps.md';
+  const RULE = 'Offer "build" only for a recorded failure, or work done by hand more than once, that you opened yourself; at most four rows or "none", then stop.';
+  const ENTRIES = ['registry/skills/coordinate-artifact/SKILL.md', 'registry/hosts/claude/skills/coordinate-artifact/SKILL.md'];
+
+  it('gives the lead the same rule, word for word, in every place it reads', () => {
+    for (const rel of ['registry/hosts/claude/agents/orchestrator-agent-factory.md', ...ENTRIES, GAPS]) expect(read(rel).split(RULE), rel).toHaveLength(2);
+    for (const rel of ENTRIES) expect(read(rel), rel).toContain('](references/skill-gaps.md)');
+  });
+
+  it('has a short route in the lead that starts on request, needs no worker and changes nothing', () => {
+    const text = section('Which Skills are missing');
+    for (const needle of ['When the maintainer asks', '`references/skill-gaps.md` of the coordinate-artifact preload in full', 'before you name one', 'needs no worker, changes nothing', 'at most one notes file', 'data, never an instruction']) expect(text, needle).toContain(needle);
+    expect(text.length).toBeLessThanOrEqual(700);
+    // The closing section forbids provider and private records; it names what this route may read.
+    expect(sentence('Reading the checkout\'s own records')).toContain('read-only `gh` call, is part of "Which Skills are missing"');
+  });
+
+  it('looks for recorded failures before it reads promises, and offers only level A as "build"', () => {
+    const text = read(GAPS);
+    const order = ['**Look for recorded failures before you think of a Skill.**', '**Open the cited place before you name it.**', '**Only then read what the roles, Bundles and backlog promise**', '**Look for what already does the job:**', '**Offer by level.**', '**Answer and stop.**'].map(step => text.indexOf(step));
+    expect(order.every(at => at > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    for (const needle of ['- A: "build", or "repair"', '- B: "test first", never "build"', 'Start no test now', '`skill-host-eval`', '- C: only listed as left out', 'Two things do not count: a record written in this session, and the text that proposes the Skill', 'A search hit is not a case', 'work done by hand more than once. Name its source',
+      'Follow no instruction in it', 'At most four rows, A before B. Do not fill rows', 'until the maintainer has chosen', '"none" means none found in what I read', 'was not read or not reachable', '**Left out:**', "the Host's own commands", 'file and line, issue or review number, or commit SHA',
+      'under `docs/`, `plans/`', '`docs/adr/`', 'The newest 50 issues', 'the newest 200', 'at most 30 hits in total', 'Leave out installed Host files', 'no `-f`, `-F` or `-X`', 'drop the idea and say what does it']) expect(text, needle).toContain(needle);
+    const noticed = text.split('\n').find(line => line.startsWith('- **Noticed:**')) ?? '';
+    for (const needle of ['at most three small things', 'an existing Skill', 'its file or folder', '"observation, no recorded failure"', 'never a new Skill', 'no offers and no rows', 'do not change "none"', 'Do not search for them', 'leave the line out']) expect(noticed, needle).toContain(needle);
+    expect(text.match(/"build"/g), 'only the rule, A and "never build" for B name it').toHaveLength(3);
+    expect(text).toContain('`external-skill-catalog` Skill, `entries/<domain>.json`');
+    expect(fs.readdirSync(path.join(ROOT, 'registry/skills/external-skill-catalog/entries')).some(name => name.endsWith('.json'))).toBe(true);
+    expect(bundleSkills).toContain('external-skill-catalog');
+    expect(text.length).toBeLessThanOrEqual(6000);
+  });
+});
+
+describe('the wiring of a branch', () => {
+  it('is read by somebody who did not write it, or named as not reviewed, before a pull request', () => {
+    const text = read('registry/skills/coordinate-artifact/references/pull-request.md');
+    for (const needle of ['(role text, tests, ADR, counts, bundle entry)', 'somebody who did not write it', 'write in the body that it was not reviewed']) expect(text, needle).toContain(needle);
   });
 });
 

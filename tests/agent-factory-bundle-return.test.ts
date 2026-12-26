@@ -751,7 +751,9 @@ describe('the route is named where it is loaded', () => {
   const lf = async (rel: string): Promise<string> => (await fs.readFile(path.resolve(rel), 'utf8')).replace(/\r\n/g, '\n');
   it.each(['registry/skills/coordinate-artifact/SKILL.md', 'registry/hosts/claude/skills/coordinate-artifact/SKILL.md'])('%s names the reference at its trigger and the checker and schemas at step 7', async rel => {
     const text = await lf(rel);
-    expect(text).toContain('a Bundle proposal [bundle authoring](references/bundle-authoring.md); the maintainer types `/author-skill`, `/author-contract` or `/author-bundle <task path>`.');
+    // The typed `/author-*` commands stand in the lead's role and in each route's reference (ADR 0130 needed the room here).
+    expect(text).toContain('a Bundle proposal [bundle authoring](references/bundle-authoring.md).');
+    for (const kind of ['skill', 'contract', 'bundle']) expect(await lf(`registry/skills/coordinate-artifact/references/${kind}-authoring.md`), kind).toContain(`/author-${kind} <`);
     const step = text.split('\n').find(line => /^7\. /.test(line)) ?? '';
     for (const needle of ['`node "${CLAUDE_SKILL_DIR}/<checker>"`', 'Bundle `assets/bundle-task.schema.json`, `scripts/check-bundle-return.mjs`, `assets/bundle-return.schema.json`',
       'Skill `assets/skill-task.schema.json`, `scripts/check-skill-return.mjs`, `assets/skill-return.schema.json`',
