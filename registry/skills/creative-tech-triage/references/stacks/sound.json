@@ -1011,6 +1011,7 @@
     },
     {
       "id": "sound.a.voxcpm2",
+      "actedNote": "It follows a written direction for each line, but the listener rejected its cleaned voice for an ad; it stays the choice where Qwen3-TTS does not speak the language or does not fit",
       "option": "A",
       "label": "VoxCPM2 (speech)",
       "tasks": [
@@ -1112,6 +1113,236 @@
         "status": "verified-listing",
         "source": "audio.cpp v0.9.6 model_specs/voxcpm2.json; Hugging Face API tree for audio-cpp/audio.cpp-gguf at 260c7cdefe0c7508190235869deae079782dd5e4, read 2026-12-25; openbmb/VoxCPM2 card at 7936080b41163874f38610f46f438e2c0757f9fd: Apache-2.0, not gated, 30 languages",
         "readOn": "2026-12-25"
+      }
+    },
+    {
+      "id": "sound.a.qwen3-tts-1-7b-voicedesign",
+      "goodFitOnly": true,
+      "actedFirst": true,
+      "actedNote": "One listener accepted a take made with it and Qwen3-TTS Base as usable for an ad: one English ad of four lines, 2026-12-26; other languages, other voices and long texts were not judged. Lines that must match need Qwen3-TTS Base too, 4.2 GB more",
+      "option": "A",
+      "label": "Qwen3-TTS 1.7B VoiceDesign (acted speech)",
+      "tasks": [
+        "speech"
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "de",
+        "fr",
+        "ru",
+        "pt",
+        "es",
+        "it"
+      ],
+      "languageNote": "audio.cpp v0.9.6 model_specs/qwen3_tts.json lists these languages. Only English was heard.",
+      "runtime": "audio-cpp",
+      "maker": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "hardwareNote": "Run on 2026-12-26 with the bf16 file on audio.cpp 0.9.4 on a 16 GB NVIDIA card under Windows, not on the pinned 0.9.6: a 13.6 s take in 2.2 s, model already loaded. Peak card memory above idle: 4.9 GiB (bf16). It takes a written direction and no voice sample. The q8_0 file was not downloaded or run. Never run on the processor.",
+      "packages": [
+        {
+          "id": "qwen3_tts_1_7b_voicedesign_bf16",
+          "precision": "bf16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-bf16.gguf",
+              "bytes": 4179100352,
+              "sha256": "f12c79e8c492f006b04f5ba823bebe512c9d46e13a7837081f1d34803b4bac0e",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "qwen3_tts_1_7b_voicedesign_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf",
+              "bytes": 2817000064,
+              "sha256": "b86e03d1d2077bbaed157ab7a7fc646c3e309e69afa52c5e1c86b622b4715057",
+              "gated": false
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign/blob/5ecdb67327fd37bb2e042aab12ff7391903235d3/README.md",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "a 13.6 s take in 2.2 s, model already loaded",
+        "evidence": "measured 2026-12-26 with the bf16 file on audio.cpp 0.9.4, not on the pinned 0.9.6"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "audio.cpp v0.9.6 model_specs/qwen3_tts.json; Hugging Face API tree for audio-cpp/audio.cpp-gguf at 260c7cd, read 2026-12-26; Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign card at 5ecdb67327fd37bb2e042aab12ff7391903235d3: Apache-2.0, not gated",
+        "readOn": "2026-12-26"
+      }
+    },
+    {
+      "id": "sound.a.qwen3-tts-1-7b-base",
+      "needsSample": true,
+      "option": "A",
+      "label": "Qwen3-TTS 1.7B Base (speaks from a voice sample)",
+      "tasks": [
+        "speech"
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "de",
+        "fr",
+        "ru",
+        "pt",
+        "es",
+        "it"
+      ],
+      "languageNote": "audio.cpp v0.9.6 model_specs/qwen3_tts.json lists these languages. Only English was heard.",
+      "runtime": "audio-cpp",
+      "maker": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "hardwareNote": "Run on 2026-12-26 with the bf16 file on audio.cpp 0.9.4 on a 16 GB NVIDIA card under Windows, not on the pinned 0.9.6: 5 to 6 s of speech in about 0.9 s, model already loaded. Peak card memory above idle: 4.4 GiB (bf16). It needs a voice sample and the exact words of the sample. It takes no written direction: the mood comes from the sample. The q8_0 file was not downloaded or run. Never run on the processor.",
+      "packages": [
+        {
+          "id": "qwen3_tts_1_7b_base_bf16",
+          "precision": "bf16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-bf16.gguf",
+              "bytes": 4203169600,
+              "sha256": "db237375e0f04d10fd0ac0afc2855e6844fdcb04a7d471e8a4b6c36bdb6030d7",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "qwen3_tts_1_7b_base_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf",
+              "bytes": 2695186240,
+              "sha256": "92641a8022d521efd79a5db45e952589b3f2b781680f9abfcf26f075d37b86c6",
+              "gated": false
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/blob/fd4b254389122332181a7c3db7f27e918eec64e3/README.md",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "5 to 6 s of speech in about 0.9 s, model already loaded",
+        "evidence": "measured 2026-12-26 with the bf16 file on audio.cpp 0.9.4, not on the pinned 0.9.6"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "audio.cpp v0.9.6 model_specs/qwen3_tts.json; Hugging Face API tree for audio-cpp/audio.cpp-gguf at 260c7cd, read 2026-12-26; Qwen/Qwen3-TTS-12Hz-1.7B-Base card at fd4b254389122332181a7c3db7f27e918eec64e3: Apache-2.0, not gated",
+        "readOn": "2026-12-26"
+      }
+    },
+    {
+      "id": "sound.a.dots-tts-soar",
+      "needsSample": true,
+      "option": "A",
+      "label": "dots.tts SOAR (speaks from a voice sample)",
+      "tasks": [
+        "speech"
+      ],
+      "languages": [
+        "any"
+      ],
+      "languageNote": "The audio.cpp spec says only \"multilingual\". The maker tested 24 languages and says that Arabic, Hindi, Turkish and Vietnamese have more wrong words. Only English was heard.",
+      "runtime": "audio-cpp",
+      "maker": "dots-studio/dots.tts-soar",
+      "makerGated": false,
+      "needsSignIn": false,
+      "mode": null,
+      "hardwareNote": "Run on 2026-12-26 with the bf16 file on audio.cpp 0.9.4 on a 16 GB NVIDIA card under Windows, not on the pinned 0.9.6: with 20 steps, 5 s of speech in about 3.5 s, model already loaded. Peak card memory above idle: 6.9 GiB (bf16). It needs a voice sample and the exact words of the sample. The q8_0 file was not downloaded or run. Never run on the processor.",
+      "packages": [
+        {
+          "id": "dots_tts_soar_bf16",
+          "precision": "bf16",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "DotTTS-SOAR-GGUF/dots-tts-soar-bf16.gguf",
+              "bytes": 4788732064,
+              "sha256": "b4e028cf4b536b6a249799421738ed3b4c78794a9e9293c2f9da0448076bc0a1",
+              "gated": false
+            }
+          ]
+        },
+        {
+          "id": "dots_tts_soar_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+              "path": "DotTTS-SOAR-GGUF/dots-tts-soar-q8_0.gguf",
+              "bytes": 2962751232,
+              "sha256": "2ac144eacc02ff47b37988a924a0480ed2fe3756790c51c1943348eba34dae27",
+              "gated": false
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Apache License 2.0",
+        "spdx": "Apache-2.0",
+        "url": "https://huggingface.co/dots-studio/dots.tts-soar/blob/2f9b3e18d70d670d4c701da2dc55ded5755815ce/README.md",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "with 20 steps, 5 s of speech in about 3.5 s, model already loaded",
+        "evidence": "measured 2026-12-26 with the bf16 file on audio.cpp 0.9.4, not on the pinned 0.9.6"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "audio.cpp v0.9.6 model_specs; Hugging Face API tree for audio-cpp/audio.cpp-gguf at 260c7cd, read 2026-12-26; dots-studio/dots.tts-soar card at 2f9b3e18d70d670d4c701da2dc55ded5755815ce: Apache-2.0, not gated",
+        "readOn": "2026-12-26"
       }
     },
     {
@@ -1623,6 +1854,7 @@
     },
     {
       "id": "sound.b.elevenlabs",
+      "actedNote": "One listener found the directed voice of ElevenLabs much better than the local one, in one 18-second ad in English on 2026-12-25",
       "option": "B",
       "label": "ElevenLabs (online service)",
       "tasks": [

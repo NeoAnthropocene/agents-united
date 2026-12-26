@@ -30,7 +30,7 @@ What the docs read state, and what follows from them:
 - The offline checkpoint cannot stream. In streaming, 10 ms pushes did not keep up with real time on the CPU benchmarked in the audio.cpp docs; pushes of 40 ms or more did (claimed, not run by us).
 - Clipping repair, recovery of missing bandwidth and cleaning a music recording are not stated in the docs read; unverified.
 
-Treat the output as a dialogue clean-up pass and keep the original recording. Isolation never replaces listening.
+Treat the output as a dialogue clean-up pass and keep the original recording. Isolation never replaces listening. For a voice that also needs an even level and mastering, compare CrispVoice: [cleaning a voice](../../../audio-generation/references/voice-cleanup.md).
 
 ## Speed
 

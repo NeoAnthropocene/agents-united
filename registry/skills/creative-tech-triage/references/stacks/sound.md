@@ -152,6 +152,42 @@ Evidence: verified-listing. Pilots: nvidia-16gb.
 | voxcpm2_bf16 | bf16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | VoxCPM2-GGUF/voxcpm2-bf16.gguf | 4772295296 | dc48028ebf08b9fd... |
 | voxcpm2_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | VoxCPM2-GGUF/voxcpm2-q8_0.gguf | 2955007488 | 8df1faf274e1bdee... |
 
+### Qwen3-TTS 1.7B VoiceDesign (acted speech) (`sound.a.qwen3-tts-1-7b-voicedesign`)
+
+Tasks: speech. Languages: zh, en, ja, ko, de, fr, ru, pt, es, it. Maker: Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
+Run on 2026-12-26 with the bf16 file on audio.cpp 0.9.4 on a 16 GB NVIDIA card under Windows, not on the pinned 0.9.6: a 13.6 s take in 2.2 s, model already loaded. Peak card memory above idle: 4.9 GiB (bf16). It takes a written direction and no voice sample. The q8_0 file was not downloaded or run. Never run on the processor.
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| qwen3_tts_1_7b_voicedesign_bf16 | bf16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-bf16.gguf | 4179100352 | f12c79e8c492f006... |
+| qwen3_tts_1_7b_voicedesign_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf | 2817000064 | b86e03d1d2077bba... |
+
+### Qwen3-TTS 1.7B Base (speaks from a voice sample) (`sound.a.qwen3-tts-1-7b-base`)
+
+Tasks: speech. Languages: zh, en, ja, ko, de, fr, ru, pt, es, it. Maker: Qwen/Qwen3-TTS-12Hz-1.7B-Base.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
+Run on 2026-12-26 with the bf16 file on audio.cpp 0.9.4 on a 16 GB NVIDIA card under Windows, not on the pinned 0.9.6: 5 to 6 s of speech in about 0.9 s, model already loaded. Peak card memory above idle: 4.4 GiB (bf16). It needs a voice sample and the exact words of the sample. It takes no written direction: the mood comes from the sample. The q8_0 file was not downloaded or run. Never run on the processor.
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| qwen3_tts_1_7b_base_bf16 | bf16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-bf16.gguf | 4203169600 | db237375e0f04d10... |
+| qwen3_tts_1_7b_base_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf | 2695186240 | 92641a8022d521ef... |
+
+### dots.tts SOAR (speaks from a voice sample) (`sound.a.dots-tts-soar`)
+
+Tasks: speech. Languages: any. Maker: dots-studio/dots.tts-soar.
+Licence: Apache License 2.0 (Apache-2.0), commercial use yes.
+Run on 2026-12-26 with the bf16 file on audio.cpp 0.9.4 on a 16 GB NVIDIA card under Windows, not on the pinned 0.9.6: with 20 steps, 5 s of speech in about 3.5 s, model already loaded. Peak card memory above idle: 6.9 GiB (bf16). It needs a voice sample and the exact words of the sample. The q8_0 file was not downloaded or run. Never run on the processor.
+Evidence: verified-listing. Pilots: none (unverified).
+
+| Package | Precision | Slot | Repo | Revision | Path | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|---|
+| dots_tts_soar_bf16 | bf16 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | DotTTS-SOAR-GGUF/dots-tts-soar-bf16.gguf | 4788732064 | b4e028cf4b536b6a... |
+| dots_tts_soar_q8_0 | q8_0 | - | audio-cpp/audio.cpp-gguf | 260c7cdefe0c... | DotTTS-SOAR-GGUF/dots-tts-soar-q8_0.gguf | 2962751232 | 2ac144eacc02ff47... |
+
 ### Voice Isolator v1 (offline) (`sound.a.voice-isolator`)
 
 Tasks: isolation. Languages: any. Maker: inworld/voice-isolator.

@@ -68,4 +68,78 @@ describe('option B of creative-tech-triage', () => {
     expect(asking).toMatch(/`--connected elevenlabs`/);
     expect(asking).toMatch(/no second question/);
   });
+
+  it('gives acted speech to a connected service that was heard, and keeps the consent rule', () => {
+    const asking = read('registry/skills/creative-tech-triage/references/asking.md');
+    expect(asking).toMatch(/Speech that must be acted[^\n]*`--acted yes`/);
+    expect(asking).toMatch(/Speech that must be acted[^\n]*one yes for the paid job, which names the number of takes and the credits/);
+    expect(read('registry/skills/sound-design-direction/references/routes.md')).toContain('`--acted yes`');
+    const guide = read('registry/skills/audio-generation/references/directed-speech.md');
+    expect(guide).toMatch(/one listener, one 18-second ad, in English/i);
+    expect(guide).toMatch(/never.*(as|for) (the )?reference/i);
+  });
+
+  const speech = 'registry/skills/audio-generation/references';
+
+  it('directs one mood for each line and never asks for a computed whisper', () => {
+    const guide = read(`${speech}/directed-speech.md`);
+    expect(guide).toContain('2026-12-26');
+    expect(guide).toMatch(/one mood for each line/i);
+    expect(guide).toContain('soft, quiet, fully voiced, close, low, a small private smile');
+    expect(guide).not.toContain('almost a whisper, tender');
+    expect(guide).toContain('creepy instead intimate');
+    expect(guide).toMatch(/VoxCPM2 is no longer advised for an acted ad/);
+  });
+
+  it('speaks acted lines locally with Qwen3-TTS, from a voice and a sample of our own', () => {
+    const guide = read(`${speech}/directed-speech.md`);
+    expect(guide).toContain('## On this computer, with Qwen3-TTS');
+    for (const part of ['`vdes`', '`clon`', '"instruct"', '"reference_text"', 'all lines in one run', 'accepted as usable for an ad', 'one English ad, one listener, 2026-12-26', 'were not judged', 'soft sample, seed 25', 'Base, seed 10', 'prefer the livelier one over the calmest', 'drawn from one choice', '30 or more', 'cut the lines apart at the full stop', 'before the cleaning', '(speech-words.md)', 'sound.a.qwen3-tts-1-7b-voicedesign', 'sound.a.qwen3-tts-1-7b-base', 'sound.a.dots-tts-soar', 'audio.cpp 0.9.4']) {
+      expect(guide, part).toContain(part);
+    }
+    for (const old of ['not heard by anybody', 'not exactly what was heard', 'did not say that it is good enough']) {
+      expect(guide, old).not.toContain(old);
+    }
+  });
+
+  it('keeps VoxCPM2 only for a language that Qwen3-TTS does not speak, with a cleaned sample', () => {
+    const guide = read(`${speech}/directed-speech.md`);
+    expect(guide).toMatch(/only for a language that Qwen3-TTS does not speak/);
+    expect(guide).toMatch(/`guidance_scale` 1\.5 to 2\.0/);
+    expect(guide).not.toMatch(/`guidance_scale` 3\.0/);
+    expect(guide).toContain('-ar 16000');
+    expect(guide).toContain('(voice-cleanup.md)');
+    expect(guide).toContain('rejected');
+  });
+
+  it('cleans a generated voice without the noise step, leveling or compression', () => {
+    const cleanup = read(`${speech}/voice-cleanup.md`);
+    const part = cleanup.split('## A generated voice\n')[1]?.split('\n## ')[0] ?? '';
+    for (const text of ['bass=g=3.5:f=160', 'deesser', 'limiter', 'level=false', 'DeepFilterNet3', 'no leveling and no compression', 'from 10.8 to 2.3 dB', '15 dB', '0.2 dB']) {
+      expect(part, text).toContain(text);
+    }
+    expect(cleanup).toMatch(/full chain[^\n]*real recordings with noise/);
+    expect(cleanup).toMatch(/not tested on a real noisy recording[^\n]*ends of (the )?sentences/i);
+  });
+
+  it('lists the two Qwen3-TTS models and dots.tts, and records the decision', () => {
+    const local = read(`${speech}/local-models.md`);
+    expect(local).toMatch(/\| \[VoxCPM2\][^\n]*\n\| \[Qwen3-TTS[^\n]*VoiceDesign[^\n]*\n\| \[dots\.tts/);
+    const adr = read('docs/adr/0127-acted-speech-with-qwen3-tts-and-an-own-sample.md');
+    for (const text of ['Proposed, 2026-12-26', '`--acted yes`', '`needsSample`', 'DeepFilterNet3', '## What was tested']) {
+      expect(adr, text).toContain(text);
+    }
+  });
+
+  it('offers CrispVoice next to Voice Isolator, for a clean source only', () => {
+    const cleanup = read('registry/skills/audio-generation/references/voice-cleanup.md');
+    expect(cleanup).toContain('audio.cpp 0.9.9');
+    expect(cleanup).toMatch(/Voice Isolator/);
+    expect(cleanup).toMatch(/never use CrispVoice to hide hiss that a speech model made/i);
+    expect(cleanup).toMatch(/room noise, echo, uneven level and mastering/);
+    expect(cleanup).toContain('0367de4e94bb590b46f27dee2824383c51a59b73');
+    expect(cleanup).toContain('75e11fa16445f560cb6b021521ddb89e89270d13b83089705d98776f58fd7915');
+    expect(read('registry/skills/audio-generation/SKILL.md')).toContain('(references/voice-cleanup.md)');
+    expect(read('registry/skills/creative-tech-triage/references/models/voice-isolator.md')).toContain('voice-cleanup.md');
+  });
 });
