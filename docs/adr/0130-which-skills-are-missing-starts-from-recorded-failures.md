@@ -18,12 +18,19 @@ In one trial of the `agent-factory` Bundle the lead was asked which Skills the r
 
 ## What the live test showed
 
-Claude Code 2.1.358, headless, Sonnet, two small made-up repositories, three runs each with and without the new text, the pass rule written before the first run. The text was corrected once after a review, and all runs were repeated. Counts below are from the repeat; the first round gave the same picture, except that its reader also failed the three answers without the text in the second case, for offering small edits to existing Skills.
+Claude Code 2.1.358, headless, Sonnet, two small made-up repositories, three runs each with and without the new text, a written pass rule, a reader without labels. Three rounds of 12 runs; a text change always repeated all 12. Strict counts:
 
-- **One recorded failure and one role promise without a method**: with the text 3 of 3 passed, without it 0 of 3. All six answers put the recorded failure first. The difference is the promise: with the text it was "test first", without it the promise was offered as another Skill to write, or the record's file was not named.
-- **Nothing missing**: 3 of 3 and 3 of 3. All answers said "none".
+| Round | One recorded failure and one unproven promise: with / without | Nothing missing: with / without |
+| --- | --- | --- |
+| 1, first text | 3 of 3 / 0 of 3 | 3 of 3 / 0 of 3 (small edits to existing Skills counted as offers) |
+| 2, corrected text | 3 of 3 / 0 of 3 | 3 of 3 / 3 of 3 |
+| 3, with "Noticed", rule extended first | 1 of 3 / 0 of 3 | 0 of 3 / 0 of 3 |
 
-This is just at the limit of a claim (p = 0.05) and depends on a strict reading of the rule: read loosely, the answers without the text pass too. A reader without labels could tell the two kinds of answer apart by their form, and found the answers without the text more useful where nothing was missing, because they named small gaps inside existing Skills. The step does not look for those.
+- **What the text changes:** the unproven promise is "test first" in 9 of 9 runs. Without the text it was offered as another Skill to write in 8 of 9. The answer also says what was not read.
+- **What it does not change:** all 18 answers to the first case put the recorded failure first, and all 18 to the second said that nothing is missing.
+- **Round 3, strictly, shows no difference.** All five failures with the text have one cause: the rule asks each "Noticed" item for its file, and an item about a whole folder named only the folder. If a folder counts, all six pass. The failures without the text are the promise, and in the second case conditional ideas for new Skills.
+- The results depend on how strictly the rule is read. Read loosely, nearly all answers pass and no difference is left. The readers could tell the two kinds of answer apart by their form.
+- **"Noticed" was added** because the readers of rounds 1 and 2 found the answers without the text more useful when nothing was missing: they named small gaps in existing Skills. In round 3 the line held one to three true observations in 6 of 6 runs and never a new Skill. The reader still ranked two of the three answers with the text last in that case.
 
 ## Consequences and open points
 
