@@ -22,5 +22,6 @@ One comparison of `slo-error-budget-setup` (Claude Code 2.1.358, Windows, 3 task
 ## Consequences and open points
 
 - Each comparison spends sessions on the person's own account.
-- The method was not followed from start to end in its present form, and bringing a second Skill along was not tried.
-- Known small points: one sentence in the reference says "the script" where it means the verdict step; `aggregate-result.json` also holds grades and is not named among the files to leave closed; a refused blind packet has no named next step.
+- Bringing a second Skill along was not tried, and the latest additions to the reference were not followed in a run.
+- As the maintainer reports, a newcomer followed the Skill with `market-sizing-tam-sam-som` and got CANNOT TELL, because no run of one task used the Skill.
+- Known small points in the reference: the criteria check does not say that a criterion for something the user needs stays even where the Skill says otherwise; the reader command does not name its shell (it was run in Git Bash, and PowerShell does not take `<`).
