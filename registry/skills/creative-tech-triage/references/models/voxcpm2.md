@@ -9,6 +9,8 @@ VoxCPM2 speaks a text in a voice that you describe in words. It runs in audio.cp
   counts (about 0.2 GB). The triage picks it for those languages.
 - VoxCPM2 is the choice for German, Turkish and the other languages that Kokoro
   lacks. The triage picks it for those languages.
+- For speech that must be acted, such as an ad, see [directing a voice](../../../audio-generation/references/directed-speech.md)
+  first: VoxCPM2 is advised there only for a language that Qwen3-TTS does not speak.
 - In a language that both speak, offer VoxCPM2 by name where the better voice is
   worth a download of about 4.8 GB (bf16) or 3 GB (q8_0).
 - Take bf16 wherever it fits on the graphics card. Offer q8_0 only where bf16 does not

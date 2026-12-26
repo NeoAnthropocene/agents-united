@@ -3596,6 +3596,246 @@
       "status": "candidate"
     },
     {
+      "id": "hf-sound-qwen3-tts-1-7b-voicedesign-bf16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-bf16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-bf16.gguf",
+        "bytes": 4179100352,
+        "sha256": "f12c79e8c492f006b04f5ba823bebe512c9d46e13a7837081f1d34803b4bac0e",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.qwen3-tts-1-7b-voicedesign"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-26",
+        "by": "Team SOUND (Claude Opus 5.6)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-12-26: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF?recursive=1 -> Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-bf16.gguf: 4179100352 bytes, lfs.oid f12c79e8c492f006b04f5ba823bebe512c9d46e13a7837081f1d34803b4bac0e",
+          "Downloaded, size and SHA-256 match, ran on audio.cpp 0.9.4 under Windows, not on the pinned 0.9.6",
+          "package qwen3_tts_1_7b_voicedesign_bf16 of entry sound.a.qwen3-tts-1-7b-voicedesign"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-26",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-qwen3-tts-1-7b-voicedesign-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf",
+        "bytes": 2817000064,
+        "sha256": "b86e03d1d2077bbaed157ab7a7fc646c3e309e69afa52c5e1c86b622b4715057",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.qwen3-tts-1-7b-voicedesign"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-26",
+        "by": "Team SOUND (Claude Opus 5.6)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-12-26: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF?recursive=1 -> Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf: 2817000064 bytes, lfs.oid b86e03d1d2077bbaed157ab7a7fc646c3e309e69afa52c5e1c86b622b4715057",
+          "listing only, not downloaded or run",
+          "package qwen3_tts_1_7b_voicedesign_q8_0 of entry sound.a.qwen3-tts-1-7b-voicedesign"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-26",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-qwen3-tts-1-7b-base-bf16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-bf16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-bf16.gguf",
+        "bytes": 4203169600,
+        "sha256": "db237375e0f04d10fd0ac0afc2855e6844fdcb04a7d471e8a4b6c36bdb6030d7",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.qwen3-tts-1-7b-base"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-26",
+        "by": "Team SOUND (Claude Opus 5.6)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-12-26: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Qwen3-TTS-12Hz-1.7B-Base-GGUF?recursive=1 -> Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-bf16.gguf: 4203169600 bytes, lfs.oid db237375e0f04d10fd0ac0afc2855e6844fdcb04a7d471e8a4b6c36bdb6030d7",
+          "Downloaded, size and SHA-256 match, ran on audio.cpp 0.9.4 under Windows, not on the pinned 0.9.6",
+          "package qwen3_tts_1_7b_base_bf16 of entry sound.a.qwen3-tts-1-7b-base"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-26",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-qwen3-tts-1-7b-base-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf",
+        "bytes": 2695186240,
+        "sha256": "92641a8022d521efd79a5db45e952589b3f2b781680f9abfcf26f075d37b86c6",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.qwen3-tts-1-7b-base"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-26",
+        "by": "Team SOUND (Claude Opus 5.6)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-12-26: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Qwen3-TTS-12Hz-1.7B-Base-GGUF?recursive=1 -> Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf: 2695186240 bytes, lfs.oid 92641a8022d521efd79a5db45e952589b3f2b781680f9abfcf26f075d37b86c6",
+          "listing only, not downloaded or run",
+          "package qwen3_tts_1_7b_base_q8_0 of entry sound.a.qwen3-tts-1-7b-base"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-26",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-dots-tts-soar-bf16",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/DotTTS-SOAR-GGUF/dots-tts-soar-bf16.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "DotTTS-SOAR-GGUF/dots-tts-soar-bf16.gguf",
+        "bytes": 4788732064,
+        "sha256": "b4e028cf4b536b6a249799421738ed3b4c78794a9e9293c2f9da0448076bc0a1",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.dots-tts-soar"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-26",
+        "by": "Team SOUND (Claude Opus 5.6)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-12-26: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/DotTTS-SOAR-GGUF?recursive=1 -> DotTTS-SOAR-GGUF/dots-tts-soar-bf16.gguf: 4788732064 bytes, lfs.oid b4e028cf4b536b6a249799421738ed3b4c78794a9e9293c2f9da0448076bc0a1",
+          "Downloaded, size and SHA-256 match, ran on audio.cpp 0.9.4 under Windows, not on the pinned 0.9.6",
+          "package dots_tts_soar_bf16 of entry sound.a.dots-tts-soar"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-26",
+      "status": "candidate"
+    },
+    {
+      "id": "hf-sound-dots-tts-soar-q8-0",
+      "kind": "hf-file",
+      "name": "audio-cpp/audio.cpp-gguf",
+      "source": "https://huggingface.co/audio-cpp/audio.cpp-gguf/blob/260c7cdefe0c7508190235869deae079782dd5e4/DotTTS-SOAR-GGUF/dots-tts-soar-q8_0.gguf",
+      "pin": {
+        "revision": "260c7cdefe0c7508190235869deae079782dd5e4",
+        "path": "DotTTS-SOAR-GGUF/dots-tts-soar-q8_0.gguf",
+        "bytes": 2962751232,
+        "sha256": "2ac144eacc02ff47b37988a924a0480ed2fe3756790c51c1943348eba34dae27",
+        "stackRef": {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "entry": "sound.a.dots-tts-soar"
+        }
+      },
+      "licence": {
+        "spdx": "Apache-2.0"
+      },
+      "usedBy": [
+        {
+          "path": "registry/skills/creative-tech-triage/references/stacks/sound.json",
+          "match": "260c7cdefe0c7508190235869deae079782dd5e4"
+        }
+      ],
+      "checked": {
+        "on": "2026-12-26",
+        "by": "Team SOUND (Claude Opus 5.6)",
+        "method": "upstream-evidence",
+        "evidence": [
+          "Hub API tree read 2026-12-26: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/DotTTS-SOAR-GGUF?recursive=1 -> DotTTS-SOAR-GGUF/dots-tts-soar-q8_0.gguf: 2962751232 bytes, lfs.oid 2ac144eacc02ff47b37988a924a0480ed2fe3756790c51c1943348eba34dae27",
+          "listing only, not downloaded or run",
+          "package dots_tts_soar_q8_0 of entry sound.a.dots-tts-soar"
+        ]
+      },
+      "policy": {
+        "cadence": "monthly"
+      },
+      "nextReview": "2027-01-26",
+      "status": "candidate"
+    },
+    {
       "id": "hf-sound-denoiser",
       "kind": "hf-file",
       "name": "inworld/voice-isolator",

@@ -131,7 +131,8 @@ function pickModels({ machine, stack, needs, language, use, regionEuUkKr, region
   // Order-independent (finding 5): the need fewest option A entries cover is fitted first, then the modality's own order, so a
   // shared entry chosen for a constrained need can be reused for a broader one when the disk is tight. Picks are shown in the
   // order the needs were given.
-  const covering = need => stack.entries.filter(e => e.option === 'A' && e.status !== 'held' && e.tasks.includes(need)).length;
+  // An acted-first voice is not counted, so it does not change which need is fitted first.
+  const covering = need => stack.entries.filter(e => e.option === 'A' && e.status !== 'held' && !e.actedFirst && e.tasks.includes(need)).length;
   const order = NEEDS_BY_MODALITY[stack.modality] ?? [];
   const rank = n => (order.includes(n) ? order.indexOf(n) : Number.MAX_SAFE_INTEGER);
   const fitOrder = [...needs].sort((a, b) => covering(a) - covering(b) || rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
@@ -786,7 +787,10 @@ export function buildOptions({ sheet, stack, needs, language = null, use = 'comp
   if (![undefined, 'yes', 'no'].includes(acted)) throw new Error(`acted must be yes or no, not ${JSON.stringify(acted)}`);
   if (acted !== undefined && !needs.includes('speech')) throw new Error(ACTED_NEED_ERROR);
   // A voice that can be directed is tried first; one that cannot stays as the fallback where nothing else fits.
-  if (acted === 'yes') stack = { ...stack, entries: [...stack.entries.filter(e => isText(e.actedNote)), ...stack.entries.filter(e => !isText(e.actedNote))] };
+  // A voice that needs a sample is fetched by its id only, never picked here.
+  stack = { ...stack, entries: stack.entries.filter(e => e.needsSample !== true) };
+  const actedRank = e => (e.actedFirst === true ? 0 : isText(e.actedNote) ? 1 : 2);
+  if (acted === 'yes') stack = { ...stack, entries: [...stack.entries].sort((a, b) => actedRank(a) - actedRank(b)) };
   const args = { sheet, needs, language, use, regionEuUkKr, regionUs, realism, editable, acted, connected, balances, today, overlaid, catalog, recordedEncoderBytes, comfyuiPatches, host, pageTypes };
   const rStatic = buildOptionsForStack({ ...args, stack });
   const family = sheet?.os?.family;

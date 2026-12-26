@@ -2,18 +2,30 @@
 
 For speech that must carry feeling: an ad, a story film, a character. Neutral narration does not need this.
 
-Evidence: one listener, one 18-second ad, in English, 2026-12-25. The same script without directions was "no emotions". With one direction for each line the local voice was "much more better", and usable if its sound quality improves. The ElevenLabs takes below were judged much better than the local ones. Nothing is known here about other languages.
+Evidence: one listener, one 18-second ad, in English, 2026-12-25. The same script without directions was "no emotions". With one direction for each line the local voice was "much more better", and the ElevenLabs takes were judged much better than the local ones. On 2026-12-26 the same listener judged a version with four lines (about 14 s) made with other local models. Nothing is known here about other languages.
+
+The order for acted speech:
+
+1. ElevenLabs stays the first offer when it is connected.
+2. On this computer: Qwen3-TTS.
+3. VoxCPM2 is no longer advised for an acted ad.
 
 ## Write the direction first
 
-Use the approved words. For each line write one feeling, the pace and the one word that carries the line. Give each line its own. These are the directions that the local voice got; the ElevenLabs text is below.
+Use the approved words. Write one mood for each line, and the word that carries it. Stay calm inside the line: the change happens between the lines.
 
 | Line | Direction |
 |---|---|
-| No alarm this morning. | soft, sleepy and close, almost a whisper, tender, slow, stress on No |
+| No alarm this morning. | soft, quiet, fully voiced, close, low, a small private smile |
 | Just a small light, slowly growing warmer. | quiet wonder, amazed and gentle, slow, opening up towards the word warmer |
 | Lumo wakes you with slowly rising light, instead of an alarm. | smiling, happy and affectionate, lively melody, natural pace, stress on Lumo |
 | Lumo. Good morning. | bright warm smile, loving, greeting somebody dear, stress on morning |
+
+The table is the plan for the lines. A local model gets it through the voice description or the sample, not as a text for each line.
+
+- Intimacy is a soft, quiet, fully voiced line, never a computed whisper. The listener heard one: "it sounds creepy instead intimate". No local model we tried (Qwen3-TTS, FireRedTTS 3, Ming) whispers when asked in words.
+- Loudness steps of the chosen take: line 1 is 3 dB quieter than line 2, line 2 about 8 dB quieter than line 3, line 4 about as loud as line 3.
+- Do not ask for "extreme" or "theatrical". Such a take moved a lot inside every line, without a story between the lines, and the listener said "toning is not quite right".
 
 ## With ElevenLabs, when it is connected
 
@@ -32,22 +44,58 @@ First one yes from the user for the whole paid job: say how many takes, how many
 
 Use plain words without hyphens in a direction, and describe how the line is spoken, not what the person does: a direction can be read as a sound effect.
 
-## On this computer, with VoxCPM2
+## On this computer, with Qwen3-TTS
 
-1. Choose one designed take as the reference voice and use it for every line. Do not send its transcript: with a transcript the voice also copies the mood of the reference.
-2. Write the direction in round brackets before the line: `(soft, sleepy and close, almost a whisper, tender, slow, stress on No)No alarm this morning.`
-3. Clean the reference first. The model reads it at 16 kHz and copies its noise. An audio.cpp without `libsoxr` also converts it badly and says so in its log (`falling back to linear resampling`). Convert it yourself and cut the top:
+The chosen take, as it was heard:
 
-   ```bash
-   ffmpeg -i reference.wav -af "firequalizer=gain='if(gt(f,7000),-90,0)':delay=0.05" -ar 16000 -ac 1 reference-16k.wav
+| Line | Model | Sample |
+|---|---|---|
+| 1 | Qwen3-TTS Base | the finished line 2 |
+| 2 | dots.tts | made from line 2 of the VoiceDesign run, then changed by a test script |
+| 3 and 4 | Qwen3-TTS VoiceDesign | none, cut from the run |
+
+The recipe to use, with two Qwen models:
+
+1. VoiceDesign (server task `vdes`) speaks all lines in one run, with a description of the voice and the scene. Make many seeds (20 were made) and choose one. It fixes the voice.
+
+   ```json
+   { "model": "qwen3-voicedesign", "input": "No alarm this morning... Just a small light, slowly growing warmer... Lumo wakes you with slowly rising light, instead of an alarm... Lumo. Good morning.", "response_format": "wav", "seed": 28, "language": "English",
+     "options": { "instruct": "Female voice actor, early thirties, warm, clear and natural. Voice-over for a cosy lamp advertisement: affectionate and full of quiet wonder, the voice rises and falls expressively, unhurried, close microphone in a quiet studio." } }
    ```
 
-   In one test this lowered the noise peak just below 8 kHz by about 26 dB. A cut at 6000 lowered it by about 30 dB, with quieter s sounds.
-4. Use the default `num_inference_steps` 10 and `guidance_scale` 1.5 to 2.0. Higher guidance makes the same peak stronger. Make three takes or more per line and compare them.
-5. Listen for a hiss on the vowels at 7 to 10 kHz, and for dull s sounds. Repair hiss here, with a cleaner reference or another take, and not with a cleaning tool afterwards: see [cleaning a voice](voice-cleanup.md).
+2. Keep its fuller lines (3 and 4 in the chosen take) untouched.
+3. A quiet line needs a quiet sample of the same voice. Run VoiceDesign again on lines 1 and 2, with the same voice sentence and this direction: `Female voice actor, early thirties, warm, clear and natural. Voice-over for a cosy lamp advertisement, spoken very softly and quietly, low and unhurried, close microphone in a quiet studio.` Make many takes and keep the one that sounds like the same woman. This step is measured, not heard by anybody: 26 seeds were all fully voiced, and their likeness to line 3 was 0.60 to 0.79 (0.72 between lines 2 and 3 of the chosen take).
+4. Base (server task `clon`) speaks the quiet lines from this sample, together in one run, with the exact words of the sample as `reference_text`. Then cut the lines apart. The mood comes from the sample; Base takes no direction. Line 1 was made this way, there from line 2 as the sample.
 
-The numbers in steps 3 and 4 were measured on 2026-12-25, with one voice sample for step 3. The listener then rejected that voice: the lines did not sound like one voice, and flaws remained. So do not promise ad quality from VoxCPM2 with these settings, and do not filter it further.
+   ```json
+   { "model": "qwen3-base", "input": "No alarm this morning. Just a small light, slowly growing warmer.", "response_format": "wav", "seed": 2, "language": "English",
+     "voice_ref": { "type": "path", "path": "soft-sample.wav" },
+     "options": { "reference_text": "<exact words of the sample>" } }
+   ```
 
-Lines spoken in separate runs drift apart in pitch, loudness and brightness. Where the model allows it, speak all lines in one run with pauses in the text, then cut. Choose takes as a set that fits together, not the best take of each line.
+5. Set the loudness steps, pauses of about 0.9 s and room tone under the pauses. Check every word and listen.
+
+The `model` value is the id that the server settings give the model. The same request with the same seed gave the same file again.
+
+**Limits.** Line 2 of the chosen take came from dots.tts, with a sample that a test script of ours had turned half into breath. That script is not in the library, so the recipe above is not exactly what was heard. A version with VoiceDesign alone is possible and was not judged by ear. The listener preferred the chosen take, but did not say that it is good enough for an ad.
+
+- A sample made from a lively line gives a lively copy, and one long run of Base with one sample stays flat.
+- dots.tts is the optional third model. Its options for line 2: `reference_text` (the exact words of the sample), language `en`, `num_inference_steps` 20, `guidance_scale` 1.2.
+- The models ran on audio.cpp 0.9.4, not on the pinned 0.9.6.
+- Sizes (bf16): about 4.2 GB each for the two Qwen models, 4.8 GB for dots.tts.
+- Triage entries: `sound.a.qwen3-tts-1-7b-voicedesign`, `sound.a.qwen3-tts-1-7b-base`, `sound.a.dots-tts-soar`.
+
+## VoxCPM2
+
+For acted speech, use it only for a language that Qwen3-TTS does not speak, for example Turkish. Its voice was rejected for the ad: the lines did not sound like one voice, and flaws remained.
+
+- Put the direction in round brackets before the line. Use one reference voice for every line, without its transcript: with it, the voice also copies the mood.
+- Use the default `num_inference_steps` 10 and `guidance_scale` 1.5 to 2.0. Make three takes or more.
+- Clean the reference first: `ffmpeg -i reference.wav -af "firequalizer=gain='if(gt(f,7000),-90,0)':delay=0.05" -ar 16000 -ac 1 reference-16k.wav`. The model reads it at 16 kHz and copies its noise.
+- Repair hiss with a cleaner reference or another take, not with a cleaning tool afterwards.
+
+## For every model
+
+Lines spoken in separate runs drift apart in pitch, loudness and brightness. Where the model allows it, speak all lines in one run with pauses in the text, then cut. Choose takes as a set that fits together. Clean the result as [cleaning a voice](voice-cleanup.md) says.
 
 Never use audio from ElevenLabs or another service as the reference for a local model, and never the voice of a real person without their written consent.
