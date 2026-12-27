@@ -20,7 +20,7 @@
     [
       "@semantic-release/npm",
       {
-        "npmPublish": true,
+        "npmPublish": false,
         "pkgRoot": "."
       }
     ],
@@ -33,6 +33,13 @@
           "CHANGELOG.md"
         ],
         "message": "chore(release): ${nextRelease.version} [skip ci]"
+      }
+    ],
+    [
+      "@semantic-release/exec",
+      {
+        "verifyConditionsCmd": "node scripts/check-npm-link.mjs",
+        "publishCmd": "npx --no-install npm stage publish --tag latest"
       }
     ],
     [

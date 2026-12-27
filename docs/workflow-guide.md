@@ -9,7 +9,7 @@ For a new bundle, agent, skill, workflow or hook, use [the artifact contribution
 
 | Branch | Purpose |
 |---|---|
-| `main` | **The release line.** Only merges from `dev` via PR. semantic-release publishes versions from here. |
+| `main` | **The release line.** Only merges from `dev` via PR. semantic-release releases versions from here. |
 | `dev` | **The integration line.** Only changes via PR (protected). The "Sync main to dev" bot keeps it in lockstep with `main` after every release. |
 | `feat/…` `fix/…` `docs/…` `ci/…` | Short-lived work branches. Always branched from a **fresh `origin/dev`**. |
 
@@ -74,7 +74,8 @@ Open Pull Request #2: **base = `main`**, compare = `dev`. Merge → automation t
 1. **semantic-release** (Release workflow on `main`):
    - `feat: …` → minor version (`v0.6.0` → `v0.7.0`)
    - `fix: …` → patch version (`v0.6.0` → `v0.6.1`)
-   - Publishes the npm package, Git tag, and `CHANGELOG.md`.
+   - Publishes the Git tag, GitHub release and `CHANGELOG.md`, and stages the npm package.
+   - The new version is live on npm only after the maintainer approves it (npmjs.com → Staged Packages, with 2FA).
    - Reaches npm through trusted publishing; there is no npm token ([ADR 0134](adr/0134-publish-with-npm-trusted-publishing.md)).
 2. **Sync workflow** (`Sync main to dev`):
    - Merges upstream `main` changes into `dev` and pushes directly using the `Write` role bypass.
@@ -148,4 +149,4 @@ PR → base `main` → merge → release + auto-sync to `dev`.
 | CI fails on the PR but passes locally | Usually a Linux-only issue. Reproduce in WSL: `wsl -d Ubuntu`, `cd /mnt/c/github/agents-universe`, run `npm test`. |
 | Sync PR left open with a warning or "blocked" status | Auto-merge waited on skipped CI checks. The workflow now attempts an immediate merge with `--admin --merge`. To clear an existing one manually: click **Merge pull request** (admin bypass) or run `gh pr merge <PR_NUMBER> --admin --merge`. |
 | Version did not bump after merging to `main` | Only `feat:`, `fix:`, or `Release:` commits trigger a release. Check your commit types or `.releaserc.json` releaseRules. |
-| Release stops with `ENONPMTOKEN` or "Unable to authenticate" | The npm link is missing, expired after 2 days without a publish, or its fields differ. Delete it, make it again ([ADR 0134](adr/0134-publish-with-npm-trusted-publishing.md)), and re-run the Release workflow. |
+| Release stops with "npm link check failed" or "Unable to authenticate" | Read the message. Usually the npm link is missing, expired after 2 days without a publish, or its fields differ. Delete it, make it again ([ADR 0134](adr/0134-publish-with-npm-trusted-publishing.md)), and re-run the Release workflow. |
