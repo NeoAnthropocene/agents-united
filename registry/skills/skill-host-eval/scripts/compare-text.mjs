@@ -65,6 +65,8 @@ function commitOf(repo, name) {
 // CRLF to LF for working-tree files; a file with a NUL byte is binary and stays as it is.
 const lineEnds = (bytes) => (bytes.includes(0) ? bytes : Buffer.from(bytes.toString('latin1').replaceAll('\r\n', '\n'), 'latin1'));
 
+const unixEnds = (files) => new Map([...files].map(([file, bytes]) => [file, lineEnds(bytes)]));
+
 // The files at `from`: path below the repository -> bytes. commit null means the working tree.
 function filesAt(repo, commit, from) {
   const files = new Map();
@@ -123,6 +125,9 @@ function inside(child, parent) {
   return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
 
+// A settings file can name programs that Claude Code starts, whatever tools the session has.
+const isSettings = (file) => /^\.claude\/settings[^/]*\.json$/i.test(file);
+
 // --- plan
 
 function readPlan(planFile, out) {
@@ -155,6 +160,7 @@ function readPlan(planFile, out) {
     checkFields(text, ['from', 'to'], [], 'text');
     const to = relativePath(text.to, 'to');
     if (to.toLowerCase().split('/').includes('.git')) stop('to must not lie in .git');
+    if (isSettings(to)) stop('to must not be a settings file');
     return { from: relativePath(text.from, 'from'), to };
   });
   const tos = pairs.map((pair) => `${pair.to.toLowerCase()}/`);
@@ -175,6 +181,8 @@ function readPlan(planFile, out) {
       if (entry.isSymbolicLink()) stop(`case ${name}: symbolic link in the project`);
       if (entry.isDirectory()) dirs.add(file.toLowerCase());
     });
+    if (files.some(isSettings)) stop(`case ${name}: the project holds a settings file`);
+    if (files.some((file) => file.split('/').includes('.agents-united'))) stop(`case ${name}: the project holds the store of an install (.agents-united), remove that folder`);
     return { name, prompt, criteria, project, files, dirs };
   });
 
@@ -195,11 +203,10 @@ function buildArms(plan) {
   const same = (a, b) => a.size === b.size && [...a].every(([file, bytes]) => b.get(file)?.equals(bytes));
   let dirty = false;
   for (const { from, to } of plan.pairs) {
-    const found = { old: filesAt(plan.repo, oldCommit, from), new: filesAt(plan.repo, checkout ? null : newCommit, from) };
+    const found = { old: checkout ? unixEnds(filesAt(plan.repo, oldCommit, from)) : filesAt(plan.repo, oldCommit, from), new: filesAt(plan.repo, checkout ? null : newCommit, from) };
     if (found.old.size === 0 && found.new.size === 0) stop(`from is in neither version: ${oneLine(from)}`);
     if (checkout) {
-      const head = new Map([...filesAt(plan.repo, newCommit, from)].map(([file, bytes]) => [file, lineEnds(bytes)]));
-      dirty ||= !same(head, found.new);
+      dirty ||= !same(unixEnds(filesAt(plan.repo, newCommit, from)), found.new);
     }
     for (const arm of ['old', 'new']) {
       for (const [file, bytes] of found[arm]) {
@@ -227,6 +234,14 @@ function buildArms(plan) {
     const b = arms.new.get(target);
     return !a || !b || !a.equals(b);
   });
+  // A second copy of either version would show one side's text to both sides.
+  const texts = new Set(differs.flatMap((target) => [arms.old.get(target), arms.new.get(target)])
+    .filter((bytes) => bytes?.length > 0).map((bytes) => lineEnds(bytes).toString('latin1')));
+  for (const task of plan.tasks) {
+    for (const file of task.files.filter((name) => !targets.includes(name))) {
+      if (texts.has(lineEnds(fs.readFileSync(path.join(task.project, file))).toString('latin1'))) stop(`case ${task.name}: the project holds another copy of a text under test: ${oneLine(file)}`);
+    }
+  }
   const newLabel = checkout && dirty ? `${newCommit} plus uncommitted changes in the texts` : newCommit;
   return { arms, sources, targets, differs, oldCommit, newCommit: checkout ? null : newCommit, newLabel };
 }
@@ -311,7 +326,7 @@ function restDigest(files, targets) {
 function start(program, args, cwd, prompt, tracePath, seconds) {
   const script = /\.[cm]?js$/i.test(program);
   const env = { ...process.env };
-  for (const name of Object.keys(env)) if (name.toUpperCase() === 'CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS') delete env[name];
+  for (const name of Object.keys(env)) if (['CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS', 'CLAUDE_CODE_EFFORT_LEVEL'].includes(name.toUpperCase())) delete env[name];
   const trace = fs.openSync(tracePath, 'w');
   return new Promise((resolve) => {
     let timedOut = false;
@@ -374,7 +389,7 @@ function readTrace(tracePath, folder, plan, differs, seen) {
     seen.version ??= init.claude_code_version;
     if (!error && (init.model !== seen.model || init.claude_code_version !== seen.version)) error = 'the model or the Claude Code version differs from the first run';
   }
-  return { error, openedTexts: differs.filter((target) => opened.has(target)) };
+  return { error, openedTexts: differs.filter((target) => opened.has(target)), tools: Array.isArray(init?.tools) ? init.tools.map(oneLine).sort() : [] };
 }
 
 async function oneRun(job, plan, built, program, traces, seen) {
@@ -400,6 +415,7 @@ async function oneRun(job, plan, built, program, traces, seen) {
     const after = snapshot(folder);
     run.error = failed ?? read.error;
     run.openedTexts = read.openedTexts;
+    run.tools = read.tools;
     run.changedFiles = [...new Set([...before.keys(), ...after.keys()])]
       .filter((file) => !before.has(file) || !after.has(file) || !before.get(file).equals(after.get(file))).sort();
   } catch {
@@ -434,10 +450,15 @@ async function compare(planFile, out, yes, program) {
     stop('cannot create the output folder');
   }
   const always = ['CLAUDE.md', '.claude/CLAUDE.md', ...(plan.agent ? [`.claude/agents/${plan.agent}.md`] : [])].map((file) => file.toLowerCase());
-  const alwaysLoaded = built.differs.map((target) => target.toLowerCase()).some((target) => always.includes(target) || target.startsWith('.claude/rules/'));
+  // Loaded at the start on every side that has the file. A rule with `paths:` waits for a matching file.
+  const waits = (bytes) => bytes !== undefined && /^paths:/m.test(/^---\r?\n([\s\S]*?)\r?\n---/.exec(bytes.toString('utf8'))?.[1] ?? '');
+  const loadedAtStart = built.differs.filter((target) => always.includes(target.toLowerCase())
+    || (target.toLowerCase().startsWith('.claude/rules/') && !waits(built.arms.old.get(target)) && !waits(built.arms.new.get(target))));
+  const has = (arm) => built.differs.filter((target) => built.arms[arm].has(target));
   const result = {
     comparison: 'old-new', old: built.oldCommit, new: built.newLabel, identical: built.differs.length === 0, claudeVersion: null,
-    model: plan.model, effort: plan.effort, agent: plan.agent, tools: plan.tools, partial: true, differs: built.differs, alwaysLoaded,
+    model: plan.model, effort: plan.effort, agent: plan.agent, tools: plan.tools, partial: true,
+    differs: built.differs, loadedAtStart, sides: { new: has('new'), old: has('old') },
     cases: plan.tasks.map((task) => ({
       name: task.name, promptMarkdown: task.prompt, criteria: task.criteria,
       arms: { with: Array.from({ length: plan.runs }, () => ({ error: 'not run' })), without: Array.from({ length: plan.runs }, () => ({ error: 'not run' })) },

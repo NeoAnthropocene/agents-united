@@ -74,7 +74,7 @@ describe('the lead routes to every Skill of its Bundle', () => {
 
   it('compares the old and the new text of a role with the same Skill (ADR 0131)', () => {
     const text = section('Does a Skill change the results');
-    for (const needle of ['the old and the new text of a role, Skill or rule', '`compare-text.mjs`']) expect(text, needle).toContain(needle);
+    for (const needle of ['the old and the new text of a role, Skill or rule', '`compare-text.mjs --yes`']) expect(text, needle).toContain(needle);
     const skill = read('registry/skills/skill-host-eval/SKILL.md').replace(/\r\n/g, '\n');
     expect(skill.length).toBeLessThanOrEqual(6000);
     expect(skill.split('\n').find(line => line.startsWith('description:'))).toContain('compare the old and new role text');

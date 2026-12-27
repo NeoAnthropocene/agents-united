@@ -33,7 +33,7 @@ const role = files['${AGENT}'] || 'none';
 const isNew = role.includes('NEW-WORDS');
 const say = (entry) => console.log(JSON.stringify(entry));
 say({ type: 'system', subtype: 'init', cwd: process.cwd(), claude_code_version: '9.9.9',
-  tools: mode === 'tool' && isNew ? ['Read', 'Bash'] : ['Read'],
+  tools: mode === 'tool' && isNew ? ['Read', 'Bash'] : mode === 'fewer' && !isNew ? ['Read', 'Skill'] : ['Read'],
   mcp_servers: mode === 'mcp' && isNew ? [{ name: 'x' }] : [],
   model: mode === 'model' && isNew ? 'other-model' : 'made-up-model' });
 const use = (name, input, id) => say({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } });
@@ -157,7 +157,7 @@ describe('the skill-host-eval old-against-new comparison', () => {
       expect(fs.existsSync(s.cwd)).toBe(false);
     }
     const out = result('out');
-    expect(out).toMatchObject({ comparison: 'old-new', old, new: fresh, identical: false, partial: false, alwaysLoaded: true, claudeVersion: '9.9.9' });
+    expect(out).toMatchObject({ comparison: 'old-new', old, new: fresh, identical: false, partial: false, loadedAtStart: [AGENT], claudeVersion: '9.9.9' });
     expect(out.differs).toEqual([AGENT, '.claude/skills/desk/SKILL.md', '.claude/skills/desk/extra.md']);
     for (const run of allRuns('out')) {
       expect(run.error).toBeNull();
@@ -278,6 +278,51 @@ describe('the skill-host-eval old-against-new comparison', () => {
     expect(run.stdout).toMatch(/^graded \d+ answers/);
     return verdict('out');
   };
+
+  it('refuses a second copy of a text, an install store and settings in the project', () => {
+    const refused = (file: string, text: string, message: string) => {
+      put(file, text);
+      const run = compare(plan(), 'out');
+      expect(run.status, file).toBe(1);
+      expect(run.stderr, file).toContain(message);
+      fs.removeSync(at(file));
+    };
+    refused('proj/elsewhere/copy.md', 'desk old\r\n', 'the project holds another copy of a text under test');
+    refused('proj/.claude/.agents-united/agents-united.json', '{}', 'the project holds the store of an install');
+    refused('proj/.claude/settings.json', '{}', 'the project holds a settings file');
+    const target = compare(plan((p) => { p.texts[1] = { from: 'other.md', to: '.claude/settings.local.json' }; }), 'out');
+    expect(target.stderr).toContain('to must not be a settings file');
+    expect(seen()).toEqual([]);
+  });
+
+  it('names a changed text that no run opened, also beside a role that is always loaded', () => {
+    const out = chain(() => {}, () => true);
+    expect(out).toContain('not opened in any run, so not tested: .claude/skills/desk/SKILL.md, .claude/skills/desk/extra.md');
+    expect(out).toContain('VERDICT: NO DIFFERENCE SHOWN');
+  });
+
+  it('gives no verdict when only one side opened a text that is not always loaded', () => {
+    ran(plan((p) => { p.texts = [{ from: 'skills/desk', to: '.claude/skills/desk' }]; }), 'out', 'open');
+    expect(grade('out', grades(pack('out'), () => true)).status).toBe(0);
+    expect(verdict('out')).toContain('VERDICT: NO DIFFERENCE SHOWN');
+    const file = result('out');
+    for (const run of file.cases[0].arms.with) run.openedTexts = [];
+    fs.writeJsonSync(at('out', 'result.json'), file);
+    expect(verdict('out')).toContain('reason: case-one: no new run opened a changed text');
+  });
+
+  it('does not take a rule with paths as always loaded', () => {
+    put('repo/rules/r.md', '---\npaths: ["src/**"]\n---\nrule new\n');
+    git('add', '-A'); git('commit', '-qm', 'three');
+    ran(plan((p) => { p.new = git('rev-parse', 'HEAD'); p.texts = [{ from: 'rules', to: '.claude/rules' }]; p.runs = 1; }), 'out');
+    expect(result('out').loadedAtStart).toEqual([]);
+  });
+
+  it('says when the two sides had different tools', () => {
+    ran(plan((p) => { p.tools = ['Read', 'Skill', 'Bash'].slice(0, 2); }), 'out', 'fewer');
+    expect(grade('out', grades(pack('out'), () => true)).status).toBe(0);
+    expect(verdict('out')).toContain('note: the sides had different tools: new Read; old Read, Skill');
+  });
 
   it('puts the pass rule in the packet', () => {
     ran(plan(), 'out');

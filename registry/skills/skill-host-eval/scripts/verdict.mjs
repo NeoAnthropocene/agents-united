@@ -92,6 +92,8 @@ function readCase(entry, index) {
   };
 }
 
+const list = value => (Array.isArray(value) ? value : []);
+
 // comparison is null for a plugin eval result, else the old-new result itself.
 function cannotTell(partial, cases, skills, comparison) {
   const reasons = [];
@@ -102,8 +104,12 @@ function cannotTell(partial, cases, skills, comparison) {
     if (c.skipped > 0) reasons.push(`${c.name}: ${c.skipped} run(s) with skipped graders`);
     if (comparison) {
       if (c.ungraded > 0) reasons.push(`${c.name}: ${c.ungraded} run(s) without a grade`);
-      const unread = c.openedWith + c.openedWithout === 0;
-      if (unread && comparison.identical !== true && comparison.alwaysLoaded !== true) reasons.push(`${c.name}: no run opened a changed text`);
+      // A text loaded at the start needs no opening. Otherwise each side that has a changed text must have opened one.
+      if (comparison.identical !== true && list(comparison.loadedAtStart).length === 0) {
+        const unread = [['new', c.openedWith], ['old', c.openedWithout]].filter(([side, count]) => count === 0 && list(comparison.sides?.[side]).length > 0);
+        if (c.openedWith + c.openedWithout === 0) reasons.push(`${c.name}: no run opened a changed text`);
+        else for (const [side] of unread) reasons.push(`${c.name}: no ${side} run opened a changed text`);
+      }
     } else if (c.skills.length === 0) reasons.push(`${c.name}: no use check that names a Skill`);
     else if (c.used === 0) reasons.push(`${c.name}: no with-arm run used the Skill`);
   }
@@ -150,6 +156,12 @@ function main(args) {
   lines.push(`p (better ${words.betterWithout}): ${p.worse.toFixed(4)}`);
   if (comparison) {
     lines.push(`old: ${oneLine(comparison.old)}`, `new: ${oneLine(comparison.new)}`);
+    const runsOf = arm => result.cases.flatMap(c => c.arms[arm]);
+    const opened = new Set([...list(comparison.loadedAtStart), ...[...runsOf('with'), ...runsOf('without')].flatMap(run => list(run.openedTexts))]);
+    const unopened = list(comparison.differs).filter(file => !opened.has(file));
+    if (unopened.length > 0) lines.push(`not opened in any run, so not tested: ${unopened.map(oneLine).join(', ')}`);
+    const tools = arm => [...new Set(runsOf(arm).map(run => list(run.tools).join(', ') || 'none'))].sort().join(' / ');
+    if (tools('with') !== tools('without')) lines.push(`note: the sides had different tools: new ${oneLine(tools('with'))}; old ${oneLine(tools('without'))}`);
     if (verdict === 'NO DIFFERENCE SHOWN') lines.push('note: this does not show that the two texts are the same, or that a cut lost nothing');
     if (comparison.identical === true) lines.push('note: control, both texts are identical; any claim here is chance or a fault in the method');
   } else {
