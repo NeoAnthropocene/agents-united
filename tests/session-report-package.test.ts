@@ -33,6 +33,7 @@ describe('session reader from an actual offline npm installation', () => {
     const manifest = await fs.readJson(path.join(packageRoot, 'package.json')) as { bin: Record<string, string> };
     expect(manifest.bin['agents']).toBe('./dist/cli.js');
     expect(manifest.bin['agents-universe']).toBe('./dist/cli.js');
+    expect(manifest.bin['agents-united']).toBe('./dist/cli.js'); // the former command keeps working (ADR 0132)
     expect(typeof manifest.bin['agents-session-report']).toBe('string');
     const entry = path.resolve(packageRoot, manifest.bin['agents-session-report']!);
     const entryRelative = path.relative(packageRoot, entry);

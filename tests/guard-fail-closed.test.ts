@@ -171,7 +171,7 @@ describe('a role installed with an earlier destructive guard script is still see
 
   it('the old text really differs from the current script and keeps the marker', () => {
     expect(OLD_SCRIPT).not.toBe(GUARD_SCRIPT);
-    expect(OLD_SCRIPT).toContain('Blocked by agents-universe guard');
+    expect(OLD_SCRIPT).toContain('Blocked by agents-united guard'); // written before the rename (ADR 0132)
   });
   it('is read as a destructive guard by its exact text', () => {
     expect(inspectNativeAgent(roleWith(OLD_SCRIPT)).guard).toBe('destructive');

@@ -10,13 +10,13 @@ metadata:
 # External Skill Catalog
 
 ## Overview & Purpose
-Find outside Skills by domain and fetch just the chosen files at a recorded commit. The catalog contains no Blender Skills.
+Find outside Skills by domain and fetch only chosen files at a recorded commit. The catalog contains no Blender Skills.
 
 ## Execution Triggers
 Open the catalog when the user asks for an outside Skill or the job has a gap one may fill. Use [references/picking.md](references/picking.md) for job-to-entry hints by Bundle. Read [references/hyperframes.md](references/hyperframes.md) before any `hyperframes/` entry. Film shots: [film libraries](references/film-libraries.md), `assets/film-drivers.js`. A film series in fframes: [set-up](references/fframes.md), `node ${CLAUDE_SKILL_DIR}/scripts/fframes.mjs`, `assets/fframes/downloads.json`.
 
 ## Input/Output Requirements
-Use the job, project folder and its Bundle, if known. Read `sources.json` for pins and open only `entries/<domain>.json` for the job’s domain. Put fetched files in `.agents-universe/external-skills/<source>@<7-char commit>/<last path segment>/` inside the project. Read [references/sources.md](references/sources.md) for the upstream pin evidence, licence citations and notices.
+Use the job, project folder and its Bundle, if known. Read `sources.json` for pins and open only `entries/<domain>.json` for the job’s domain. Put fetched files in `.agents-universe/external-skills/<source>@<7-char commit>/<last path segment>/` in the project. Read [references/sources.md](references/sources.md) for the upstream pin evidence, licence citations and notices.
 
 ## Step-by-Step Runbook
 1. **Pick.** Choose at most two visible entries and prefer an in-house Skill named in `neighbours` when it covers the job. For a 3D reference image, offer img2threejs first. Entries with `visible: false` track paid services and are never offered.

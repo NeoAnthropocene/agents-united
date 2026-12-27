@@ -41,7 +41,8 @@ function frozenFiles(dir = FROZEN): string[] {
     ? frozenFiles(path.join(dir, entry.name))
     : [path.relative(FROZEN, path.join(dir, entry.name)).replace(/\\/g, '/').replace(/\.frozen$/, '')]);
 }
-const frozen = (rel: string): string => read(path.join(FROZEN, `${rel}.frozen`));
+// The snapshot predates the rename (ADR 0132) and stays as it was; it is read under today's name, which is what the generator writes.
+const frozen = (rel: string): string => read(path.join(FROZEN, `${rel}.frozen`)).replaceAll('agents-united', 'agents-universe').replaceAll('Agents United', 'Agents Universe');
 
 /**
  * A checkout as it was at 908c521: the frozen files, the devops-engineer coverage file, and one placeholder native file for each other role of

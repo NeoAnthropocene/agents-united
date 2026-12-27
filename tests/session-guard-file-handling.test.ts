@@ -92,7 +92,7 @@ describe('E: the native role guard is recognised by its exact script, not by the
   it('there is one list of earlier scripts and it holds the version before the unreadable-input change', () => {
     expect(EARLIER_GUARD_SCRIPTS.length).toBeGreaterThan(0);
     for (const script of EARLIER_GUARD_SCRIPTS) {
-      expect(script).toContain('Blocked by agents-universe guard');
+      expect(script).toContain('Blocked by agents-united guard'); // every earlier script was written before the rename (ADR 0132)
       expect(script).not.toBe(GUARD_SCRIPT);
     }
   });

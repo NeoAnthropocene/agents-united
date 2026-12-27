@@ -281,7 +281,10 @@ describe('the factory\'s checks use the same rules', () => {
   it('factory-check refuses the pilot\'s original candidate, naming each rule it breaks', async () => {
     const original = path.join(FIXTURES, 'original');
     const registry = await stage(original);
-    const result = await checkFactoryArtifact({ registryDir: registry, definition: STEM, host: 'claude', artifactPath: path.join(original, 'agent/devops-engineer.md'),
+    // The candidate is a record from before the rename (ADR 0132): its generated markers carry the former name, and are read here under today's.
+    const candidate = path.join(registry, 'devops-engineer.md');
+    await fs.writeFile(candidate, read(path.join(original, 'agent/devops-engineer.md')).replaceAll('agents-united', 'agents-universe'));
+    const result = await checkFactoryArtifact({ registryDir: registry, definition: STEM, host: 'claude', artifactPath: candidate,
       loading: 'subagent', requiredSkills: [], canonicalFile: path.join(registry, 'agents', `${STEM}.md`) });
     expect(result.ok).toBe(false);
     const text = result.findings.join('\n');

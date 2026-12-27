@@ -127,7 +127,7 @@ describe('the opening of a Tier-2 orchestrator is its Operation Mode information
     it('lifts the refusal of ADR 0044 and ADR 0051 to wait inside the hook, for the one reason and with the one limit: only the line releases a call', () => {
       expect(adr).toContain('No sleep or polling loop is added');
       expect(adr).toMatch(/only the line in the saved transcript releases a call/);
-      expect(adr).toContain('AGENTS_UNIVERSE_MODE_LINE_WAIT_MS');
+      expect(adr).toContain('AGENTS_UNITED_MODE_LINE_WAIT_MS'); // the record predates the rename (ADR 0132)
       expect(read('docs/adr/0044-release-the-mode-line-gate-only-on-recorded-evidence.md')).toMatch(/Amended in part by ADR 0053/);
       expect(read('docs/adr/0051-the-lead-writes-its-mode-line-before-its-first-gated-call.md')).toMatch(/ADR 0053/);
     });

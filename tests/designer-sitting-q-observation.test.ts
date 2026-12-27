@@ -253,7 +253,7 @@ describe("the Sitting Q observation: the lead's session, read from its own recor
   it('keeps the conversation of the session, without account details: the reasoning summaries that name the line but follow with a call and no text, the six errors, and the lead\'s last message', () => {
     const t = record('h10k2-gate-timeline.txt');
     expect(t.match(/ result \(ERROR\):/g) ?? []).toHaveLength(6);
-    expect(t.match(/PreToolUse:(Glob|Skill|Bash) hook error: \[node \$\{CLAUDE_PROJECT_DIR\}\/\.claude\/hooks\/agents-universe-mode-line-gate\.js\]: Mode line first\./g) ?? []).toHaveLength(6);
+    expect(t.match(/PreToolUse:(Glob|Skill|Bash) hook error: \[node \$\{CLAUDE_PROJECT_DIR\}\/\.claude\/hooks\/agents-united-mode-line-gate\.js\]: Mode line first\./g) ?? []).toHaveLength(6);
     for (const quote of [
       "I'll now retry the two held calls using this message's line.",
       "Since the hold is still active, I'll retry including the required line in this message.",

@@ -100,9 +100,9 @@ describe('the handler names a script file, with exactly four keys', () => {
   it('what the Host prints in front of a refusal is short and holds no failure-message text (G6)', () => {
     const notice = `PreToolUse:Bash hook error: [${[sessionGuardHandler('project').command, ...sessionGuardHandler('project').args].join(' ')}]: x`;
     expect(notice.length).toBeLessThan(160);
-    expect(notice).not.toContain('Blocked by agents-universe guard');
+    expect(notice).not.toContain('Blocked by agents-');
     expect(notice).not.toContain('To get out');
-    expect(JSON.stringify(sessionGuardHooks('project'))).not.toContain('Blocked by agents-universe guard');
+    expect(JSON.stringify(sessionGuardHooks('project'))).not.toContain('Blocked by agents-');
     expect(JSON.stringify(sessionGuardHooks('user'))).not.toContain('agents update');
   });
 
@@ -128,7 +128,7 @@ describe('mergeSessionGuard writes the script file and the entries that name it'
     expect(await fs.readFile(SCRIPT, 'utf8')).toBe(sessionGuardScriptContent('project'));
     const text = await fs.readFile(SETTINGS, 'utf8');
     expect(text).toContain(REFERENCE);
-    expect(text).not.toContain('Blocked by agents-universe guard');
+    expect(text).not.toContain('Blocked by agents-');
     expect(await inspectSessionGuard(SETTINGS)).toBe('wired');
     expect(await inspectSessionGuardScript(SETTINGS)).toBe('present');
   });
@@ -225,7 +225,7 @@ describe('earlier inline forms are outdated, and an update renews them in place 
     const result = await mergeSessionGuard(SETTINGS);
     expect(result.status).toBe('merged');
     expect(await inspectSessionGuard(SETTINGS)).toBe('wired');
-    expect(JSON.stringify(await groupsOf(SETTINGS))).not.toContain('Blocked by agents-universe guard');
+    expect(JSON.stringify(await groupsOf(SETTINGS))).not.toContain('Blocked by agents-');
     expect(await fs.readFile(SCRIPT, 'utf8')).toBe(sessionGuardScriptContent('project'));
   });
 
@@ -509,17 +509,17 @@ describe('the doctor line for the new states', () => {
 describe('the manual route inside the script is true for the file form', () => {
   const NEW_PROJECT = 'delete by hand the hook entries that run agents-universe-session-guard.js from .claude/settings.json or .claude/settings.local.json in the project, and then delete the script file .claude/hooks/agents-universe-session-guard.js in the project.';
   const NEW_USER = 'delete by hand the hook entries that run agents-universe-session-guard.js from settings.json in the .claude folder of your home directory, and then delete the script file agents-universe-session-guard.js in the hooks folder beside it.';
-  const OLD_PROJECT = "delete by hand the hook entries that contain 'agents-universe guard' from .claude/settings.json or .claude/settings.local.json in the project.";
-  const OLD_USER = "delete by hand the hook entries that contain 'agents-universe guard' from settings.json in the .claude folder of your home directory.";
-  /** The session script as the version before this change wrote it. */
+  const OLD_PROJECT = "delete by hand the hook entries that contain 'agents-united guard' from .claude/settings.json or .claude/settings.local.json in the project.";
+  const OLD_USER = "delete by hand the hook entries that contain 'agents-united guard' from settings.json in the .claude folder of your home directory.";
+  /** The session script as the version before this change wrote it, under the former name (ADR 0132). */
   const before = (kind: 'project' | 'user'): string =>
-    sessionGuardScript(kind).replace(GUARD_SCRIPT.slice(GUARD_SCRIPT.indexOf('const t=')), () => EARLIER_GUARD_SCRIPTS[2]!.slice(EARLIER_GUARD_SCRIPTS[2]!.indexOf('const t='))).split(kind === 'project' ? NEW_PROJECT : NEW_USER).join(kind === 'project' ? OLD_PROJECT : OLD_USER);
+    sessionGuardScript(kind).replace(GUARD_SCRIPT.slice(GUARD_SCRIPT.indexOf('const t=')), () => EARLIER_GUARD_SCRIPTS[2]!.slice(EARLIER_GUARD_SCRIPTS[2]!.indexOf('const t='))).split(kind === 'project' ? NEW_PROJECT : NEW_USER).join(kind === 'project' ? OLD_PROJECT : OLD_USER).split('Blocked by agents-universe guard').join('Blocked by agents-united guard');
 
   it('both failure messages carry the new sentence, and no script text keeps the old phrase', () => {
     expect(sessionGuardScript('project')).toContain(`Without the CLI, ${NEW_PROJECT}`);
     expect(sessionGuardScript('user')).toContain(`Without the CLI, ${NEW_USER}`);
     for (const kind of ['project', 'user'] as const) {
-      expect(sessionGuardScript(kind)).not.toContain("contain 'agents-universe guard'");
+      expect(sessionGuardScript(kind)).not.toContain('entries that contain');
       // In the unreadable-input message and in the uncaughtException message: twice.
       expect(sessionGuardScript(kind).split('delete by hand the hook entries that run agents-universe-session-guard.js').length - 1).toBe(2);
     }

@@ -39,7 +39,7 @@ describe('the script of the version before is an earlier form of ours', () => {
     expect(EARLIER_GUARD_SCRIPTS).toHaveLength(3);
     expect(sha(TODAYS_SCRIPT)).toBe('d3810f46621abe2b63b231c757efe7509e439dde94a4a877a45daf810e79db4a');
     expect(TODAYS_SCRIPT).not.toBe(GUARD_SCRIPT);
-    expect(TODAYS_SCRIPT).toContain('Blocked by agents-universe guard');
+    expect(TODAYS_SCRIPT).toContain('Blocked by agents-united guard'); // written before the rename (ADR 0132)
     expect(TODAYS_SCRIPT).not.toContain('sudo');
   });
 
@@ -51,10 +51,10 @@ describe('the script of the version before is an earlier form of ours', () => {
 
 describe('the session script written by today\'s version (the hazard: EARLIER_SESSION_SCRIPTS used to be built from the current script)', () => {
   const SENTENCE = 'so the guard cannot tell whether it is safe.';
-  /** The session script of the version before, composed the way that version composed it: its generic script plus the current hint. */
+  /** The session script of the version before, composed the way that version composed it: its generic script plus its hint, under the former name (ADR 0132). */
   const todays = (kind: 'project' | 'user'): string => {
-    const hint = sessionGuardHint(kind);
-    const failure = JSON.stringify(`Blocked by agents-universe guard: the guard failed while reading this tool call. ${hint}\n`).slice(1, -1);
+    const hint = sessionGuardHint(kind).split('agents-universe-session-guard.js').join('agents-united-session-guard.js');
+    const failure = JSON.stringify(`Blocked by agents-united guard: the guard failed while reading this tool call. ${hint}\n`).slice(1, -1);
     const inScript = JSON.stringify(hint).slice(1, -1);
     return `process.on("uncaughtException",()=>{process.stderr.write("${failure}");process.exit(2)});${TODAYS_SCRIPT.replace(SENTENCE, () => `${SENTENCE} ${inScript}`)}`;
   };
