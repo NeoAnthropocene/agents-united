@@ -268,7 +268,8 @@ async function plan(formerDir: string, stateDir: string, former: LockfileManifes
   if (edited.length > 0 && !force) {
     throw new Error(
       `This install was made as agents-united and cannot be moved to agents-universe: these were changed by hand:\n${edited.map(file => `  - ${file}`).join('\n')}\n` +
-        'Nothing was changed. Put them back as they were installed (or move your copy elsewhere) and run the command again, or add --force to move them with your changes.',
+        'Nothing was changed. Put them back as they were installed (or move your copy elsewhere) and run the command again. ' +
+        '--force goes ahead and treats them as it treats any edited file (add and update can replace them, remove deletes them), so copy what you want to keep first.',
     );
   }
   lock.carryOver = { moves: [...moves.values()] };

@@ -20,7 +20,7 @@ People have installs on their computers: a lockfile `agents-united.json`, the fo
 
 ## How an old install is carried over
 
-`src/core/carry-over.ts` runs before `add`, `update` or `remove` changes an old install. It moves only what the lockfile and the settings files show to be ours and needs no catalog, so a Bundle that no longer exists is moved too. If a file it would rewrite was edited by hand, it moves nothing and names the file; `--force` moves it with the edit, and it still counts as edited. It notes its moves in the new lockfile before the first one, writes the new files before it removes the old, and so a run that stops is finished by the next one. With an install under each name, the new one counts and the old one is left alone.
+`src/core/carry-over.ts` runs before `add`, `update` or `remove` changes an old install. It moves only what the lockfile and the settings files show to be ours and needs no catalog, so a Bundle that no longer exists is moved too. If a file it would rewrite was edited by hand, it moves nothing and names the file; with `--force` the move goes ahead, the file still counts as edited, and the command then treats it as `--force` treats any edited file. It notes its moves in the new lockfile before the first one, writes the new files before it removes the old, and so a run that stops is finished by the next one. With an install under each name, the new one counts and the old one is left alone.
 
 ## Rejected
 
