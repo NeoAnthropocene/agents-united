@@ -226,6 +226,26 @@ describe('release-preflight Skill', () => {
       expect(out.releaseCommand).toBe('npm run deploy:staging');
     });
 
+    it('reads a release.json and ignores a fetch folder made before the rename (ADR 0132), and the new file wins', () => {
+      const repo = createTempRepo('main');
+      const config = (folder: string, command: string) => {
+        fs.mkdirSync(path.join(repo, folder), { recursive: true });
+        fs.writeFileSync(path.join(repo, folder, 'release.json'), JSON.stringify({ environments: { staging: { command } } }), 'utf8');
+        execFileSync('git', ['add', `${folder}/release.json`], { cwd: repo });
+        execFileSync('git', ['commit', '-m', `add ${folder}`], { cwd: repo });
+      };
+      config('.agents-united', 'npm run deploy:former');
+      fs.mkdirSync(path.join(repo, '.agents-united', 'external-skills'), { recursive: true });
+      fs.writeFileSync(path.join(repo, '.agents-united', 'external-skills', 'fetched.md'), 'x', 'utf8');
+
+      const former = JSON.parse(runPreflight(['--env', 'staging'], repo).stdout) as { releaseCommand: string; verdict: string };
+      expect(former.releaseCommand).toBe('npm run deploy:former');
+      expect(former.verdict).toBe('pass');
+
+      config('.agents-universe', 'npm run deploy:current');
+      expect((JSON.parse(runPreflight(['--env', 'staging'], repo).stdout) as { releaseCommand: string }).releaseCommand).toBe('npm run deploy:current');
+    });
+
     type Report = {
       environment: string;
       checks: Array<{ id: string; status: string; detail: string }>;

@@ -1438,7 +1438,11 @@ export async function runCli(argv, deps) {
     return { code: 0, out: `${JSON.stringify(sheet, null, 2)}\n`, err: err ? `${err}\n` : '' };
   }
 
-  const plan = planOutput(io, opts.out, cwd, parsed.command === 'collect');
+  // `check` also reads a sheet made before the rename while there is no new one; `collect` writes only the new place.
+  const former = path.join('.agents-united', 'system-specs.md');
+  const missing = file => io.readText(path.resolve(cwd, file)) === null;
+  const out = parsed.command === 'check' && opts.out === DEFAULT_OUT && missing(DEFAULT_OUT) && !missing(former) ? former : opts.out;
+  const plan = planOutput(io, out, cwd, parsed.command === 'collect');
   if (plan.error) return refuse(plan.error);
   if (parsed.command === 'check') return checkSheet(plan, deps);
 

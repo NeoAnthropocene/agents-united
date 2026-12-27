@@ -31,7 +31,9 @@ function isDefaultReleaseBranch(branch) {
 }
 
 function readReleaseConfig(root, environment, checks) {
-  const configPath = path.join(root, '.agents-universe', 'release.json');
+  // A file made before the rename, under `.agents-united/`, counts while the new one is absent.
+  const places = ['.agents-universe', '.agents-united'].map((folder) => path.join(root, folder, 'release.json'));
+  const configPath = places.find((file) => fs.existsSync(file)) ?? places[0];
   let configuredCommand = null;
   let configuredBranch = null;
 
@@ -220,7 +222,7 @@ function runChecks(environment, checks) {
     });
 
     const porcelain = runGit(
-      ['status', '--porcelain', '--', '.', ':(exclude).agents-universe/external-skills'],
+      ['status', '--porcelain', '--', '.', ':(exclude).agents-universe/external-skills', ':(exclude).agents-united/external-skills'],
       root,
     ).trimEnd();
     if (porcelain.length === 0) {

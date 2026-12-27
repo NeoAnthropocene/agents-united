@@ -30,7 +30,7 @@ Load only when the user explicitly invokes `/release-preflight` or asks for a re
 
 ## Input/Output Requirements
 
-Gather `$environment` (`staging`, `production`, or another project environment name), injected git context, and optional `.agents-universe/release.json` or `package.json` scripts. Output the JSON preflight report as evidence, each check's status, the discovered `releaseCommand` (if any), and either remediation fixes on `fail` or the hand-off target on `pass`.
+Gather `$environment` (`staging`, `production`, or another project environment name), injected git context, and optional `.agents-universe/release.json` (or, made before the rename, `.agents-united/release.json`) or `package.json` scripts. Output the JSON preflight report as evidence, each check's status, the discovered `releaseCommand` (if any), and either remediation fixes on `fail` or the hand-off target on `pass`.
 
 ## Step-by-Step Runbook
 

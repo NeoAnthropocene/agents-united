@@ -79,7 +79,12 @@ export function insideProject(project, target, label = 'This path') {
   return full;
 }
 
-const toolFolder = (project) => insideProject(project, path.join('.agents-universe', 'fframes'), 'The tool folder');
+// Tools installed before the rename, under `.agents-united/`, are used where they are (about 3 GB) while there is no new folder.
+const toolFolder = (project) => {
+  const at = (folder) => insideProject(project, path.join(folder, 'fframes'), 'The tool folder');
+  const former = at('.agents-united');
+  return !fs.existsSync(at('.agents-universe')) && fs.existsSync(path.join(former, 'setup.json')) ? former : at('.agents-universe');
+};
 const forward = (file) => file.split(path.sep).join('/');
 const fileFor = (manifest, id) => manifest.files.find((file) => file.id === id);
 

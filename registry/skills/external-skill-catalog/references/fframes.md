@@ -8,7 +8,7 @@ fframes 1.5.0 (MIT, `dmtrKovalenko/fframes` at commit `7182563714adf1390bb7a23a3
 
 ## Set it up
 
-Our helper does it all. It needs Node 24 and works on 64-bit Windows. Everything goes into `.agents-universe/fframes/` of the project: nothing on PATH, nothing in the registry. It downloads the seven files of `assets/fframes/downloads.json` and Rust's own version list, compares each SHA-256 before a file is used, and stops at the first difference.
+Our helper does it all. It needs Node 24 and works on 64-bit Windows. Everything goes into `.agents-universe/fframes/` of the project (tools installed there before the rename, in `.agents-united/fframes/`, are used where they are): nothing on PATH, nothing in the registry. It downloads the seven files of `assets/fframes/downloads.json` and Rust's own version list, compares each SHA-256 before a file is used, and stops at the first difference.
 
 The programs it starts get a short list of environment variables, so keys and tokens that are set there do not reach the build scripts of the Rust packages. That is no sandbox: those scripts still run as the user and can read the user's files. A password inside a proxy address is passed on.
 

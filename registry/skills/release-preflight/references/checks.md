@@ -55,6 +55,8 @@ The preflight script looks up the environment's release command and optional bra
 }
 ```
 
+A file made before the rename, `.agents-united/release.json`, is read while the new one is absent, and the fetch folder there is ignored like the new one.
+
 If `.agents-universe/release.json` is absent or omits `environments.<env>.command`, `scripts/preflight.mjs` checks `package.json` `scripts` in this order:
 1. `release:<env>` -> `npm run release:<env>`
 2. `deploy:<env>` -> `npm run deploy:<env>`

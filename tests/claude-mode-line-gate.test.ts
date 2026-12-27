@@ -201,6 +201,16 @@ describe('the mode-line gate script', () => {
       return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(row => JSON.parse(row) as Record<string, unknown>) : [];
     };
 
+    it('still counts the variable set before the rename when the new one is not set, and the new one wins (ADR 0132)', async () => {
+      const former = await start(call({ tool_use_id: 'a' }), { ...waits(0), AGENTS_UNIVERSE_MODE_LINE_WAIT_MS: '', AGENTS_UNITED_MODE_LINE_WAIT_MS: '0' });
+      expect(former.status).toBe(2);
+      expect(logOf().filter(entry => entry.event === 'waiting')).toHaveLength(0);
+
+      const both = await start(call({ tool_use_id: 'b', session_id: 'sess-2' }), { ...waits(0), AGENTS_UNITED_MODE_LINE_WAIT_MS: '20000' });
+      expect(both.status).toBe(2);
+      expect(both.ms).toBeLessThan(15_000);
+    });
+
     it('releases a call whose line reaches the file while the hook waits, and keeps the session done', async () => {
       const hook = start(call({ tool_use_id: 'a' }), waits(20_000));
       await vi.waitFor(() => expect(logOf().filter(entry => entry.event === 'waiting')).toHaveLength(1), { timeout: 10_000, interval: 25 });
@@ -320,8 +330,8 @@ describe('the mode-line gate script', () => {
     it('has a default cap of 8 seconds: longer than the slowest save seen to be missing in Sittings P, T and U (6.0 s) and short enough that a session does not feel it', () => {
       const script = fs.readFileSync(SCRIPT, 'utf8');
 
-      expect(script).toMatch(/AGENTS_UNIVERSE_MODE_LINE_WAIT_MS \|\| 8000/);
-      expect(script).not.toMatch(/AGENTS_UNIVERSE_MODE_LINE_WAIT_MS \|\| 10000/);
+      expect(script).toMatch(/AGENTS_UNIVERSE_MODE_LINE_WAIT_MS \|\| process\.env\.AGENTS_UNITED_MODE_LINE_WAIT_MS \|\| 8000/); // the second: set before the rename (ADR 0132)
+      expect(script).not.toMatch(/\|\| 10000/);
       expect(script).toMatch(/const POLL_MS = 150;/);
     });
 

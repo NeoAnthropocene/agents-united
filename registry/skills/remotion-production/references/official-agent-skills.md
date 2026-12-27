@@ -12,7 +12,7 @@ The pin is commit `2d814248b8204fd4ee081ec67a8d334f020a3b88` of `remotion-dev/sk
 
 1. Choose the file from the table below. Take only the file the shot needs.
 2. Fetch it from `https://raw.githubusercontent.com/remotion-dev/skills/2d814248b8204fd4ee081ec67a8d334f020a3b88/skills/<Skill>/<file>`. Never a branch, never `npx skills add`: that takes the newest files and writes into the host's Skill folder.
-3. Keep it in `.agents-universe/external-skills/remotion@2d81424/<Skill>/` in the project, and see that git ignores this folder.
+3. Keep it in `.agents-universe/external-skills/remotion@2d81424/<Skill>/` in the project (a copy under `.agents-united/`, made before the rename, is as good), and see that git ignores this folder.
 4. Open it with the file tool. The Skill tool does not find it. Record it as **reference use**, which is not a Skill invocation.
 
 | The work | File |
