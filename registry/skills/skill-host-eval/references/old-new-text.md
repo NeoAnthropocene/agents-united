@@ -26,7 +26,7 @@ Each run has Read, Glob, Grep and, if named, Skill. It has no shell, no file wri
    ```
 
    A listed file that belongs to the change goes into `texts`; otherwise say that it was left out.
-5. **Say how many sessions will run** (2 x tasks x runs, plus one if the blind reader is a session), that they use the person's own Claude account, and wait for a yes. Ask now who will be the blind reader: without one there are no grades and the verdict is CANNOT TELL, so do not start. Then run the same line with `--yes`, in the background or in the person's own terminal: 12 sessions took over 2 minutes, and a stopped script leaves a partial result. It is done when it prints `next: blind-pack.mjs`.
+5. **Say how many sessions will run** (2 x tasks x runs, plus one if the blind reader is a session), that they use the person's own Claude account, and wait for a yes. If the script names a variable such as `ANTHROPIC_API_KEY` as set, repeat its name before the yes: the sessions may then be billed there and not to the subscription, and only the person decides whether to unset it. Ask now who will be the blind reader: without one there are no grades and the verdict is CANNOT TELL, so do not start. Then run the same line with `--yes`, in the background or in the person's own terminal: 12 sessions took over 2 minutes, and a stopped script leaves a partial result. It is done when it prints `next: blind-pack.mjs`.
 6. **Pack the answers** and give a blind reader `reader-input.md` only. Until the reader has answered, open no trace, no `label-key.json` and no `result.json`.
 
    ```

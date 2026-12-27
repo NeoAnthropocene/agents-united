@@ -66,6 +66,7 @@ describe('the skill-host-eval old-against-new comparison', () => {
   const put = (file: string, text: string) => fs.outputFileSync(at(file), text);
 
   beforeEach(async () => {
+    extraEnv = {};
     dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'au-old-new-')));
     repo = at('repo');
     await fs.ensureDir(repo);
@@ -100,8 +101,13 @@ describe('the skill-host-eval old-against-new comparison', () => {
     fs.writeFileSync(at('plan.json'), JSON.stringify(value));
     return at('plan.json');
   };
+  // The machine that runs the tests may have these set.
+  const BILLING = ['CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY', 'CLAUDE_CODE_USE_MANTLE', 'CLAUDE_CODE_USE_ANTHROPIC_AWS',
+    'CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY', 'ANTHROPIC_PROFILE', 'ANTHROPIC_FEDERATION_RULE_ID'];
+  let extraEnv: Record<string, string> = {};
+  const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([name]) => !BILLING.includes(name.toUpperCase())));
   const script = (name: string, args: string[], mode = '') => spawnSync(process.execPath, [path.join(SCRIPTS, name), ...args], {
-    encoding: 'utf8', env: { ...process.env, FAKE_LOG: at('log'), FAKE_MODE: mode, CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: '1' },
+    encoding: 'utf8', env: { ...cleanEnv(), ...extraEnv, FAKE_LOG: at('log'), FAKE_MODE: mode, CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: '1' },
   });
   const compare = (planFile: string, out: string, mode = '', extra = ['--yes']) =>
     script('compare-text.mjs', [planFile, at(out), ...extra, '--claude', at('fake.mjs')], mode);
@@ -322,6 +328,32 @@ describe('the skill-host-eval old-against-new comparison', () => {
     ran(plan((p) => { p.tools = ['Read', 'Skill', 'Bash'].slice(0, 2); }), 'out', 'fewer');
     expect(grade('out', grades(pack('out'), () => true)).status).toBe(0);
     expect(verdict('out')).toContain('note: the sides had different tools: new Read; old Read, Skill');
+  });
+
+  it('names each variable that can move the bill away from the subscription, before the yes', () => {
+    const plain = compare(plan(), 'out', '', []).stdout;
+    expect(plain).toContain('They use your own Claude account.');
+    expect(plain).not.toContain('may be billed');
+    for (const name of BILLING) {
+      extraEnv = { [name]: 'dummy-value-4417' };
+      const run = compare(plan(), 'out', '', []);
+      expect(run.status, run.stderr).toBe(0);
+      expect(run.stdout, name).toContain(`set in this shell: ${name}. The sessions may be billed there and not to your Claude subscription.`);
+      expect(run.stdout, name).not.toContain('They use your own Claude account.');
+      expect(run.stdout + run.stderr, name).not.toContain('dummy-value-4417');
+    }
+    extraEnv = { ANTHROPIC_API_KEY: '' };
+    expect(compare(plan(), 'out', '', []).stdout).not.toContain('may be billed');
+  });
+
+  it('passes such a variable on, and never shows or stores its value', () => {
+    extraEnv = { ANTHROPIC_API_KEY: 'dummy-value-4417', CLAUDE_CODE_USE_VERTEX: 'dummy-value-4418' };
+    const printed = ran(plan((p) => { p.runs = 1; }), 'out');
+    expect(printed).toContain('set in this shell: CLAUDE_CODE_USE_VERTEX, ANTHROPIC_API_KEY.');
+    for (const s of seen()) expect(s.env).toContain('ANTHROPIC_API_KEY');
+    const files = fs.readdirSync(at('out'), { recursive: true }).map(String);
+    expect([printed, ...files].join('\n')).not.toMatch(/dummy-value/);
+    for (const file of files.filter((name) => fs.statSync(at('out', name)).isFile())) expect(fs.readFileSync(at('out', file), 'utf8'), file).not.toContain('dummy-value');
   });
 
   it('puts the pass rule in the packet', () => {

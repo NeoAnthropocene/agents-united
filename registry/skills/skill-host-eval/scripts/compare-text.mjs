@@ -13,6 +13,9 @@ const TOOLS = ['Read', 'Glob', 'Grep', 'Skill'];
 const PLAN_FIELDS = ['repo', 'old', 'new', 'texts', 'model', 'effort', 'tools', 'runs', 'cases'];
 const PLAN_OPTIONAL = ['agent', 'timeoutSeconds', 'maxSessions'];
 const AT_ONCE = 3;
+// With `claude -p` each of these goes before the subscription login (code.claude.com/docs/en/authentication, "Authentication precedence").
+const BILLING = ['CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY', 'CLAUDE_CODE_USE_MANTLE', 'CLAUDE_CODE_USE_ANTHROPIC_AWS',
+  'CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY', 'ANTHROPIC_PROFILE', 'ANTHROPIC_FEDERATION_RULE_ID'];
 
 class Stop extends Error {}
 const stop = (message) => { throw new Stop(message); };
@@ -260,6 +263,7 @@ function textDiff(sources) {
 }
 
 function summary(plan, built, diff) {
+  const billing = BILLING.filter((name) => process.env[name]);
   const commits = [built.oldCommit, ...(built.newCommit ? [built.newCommit] : [])];
   const others = entries(git(['diff', '--name-only', '-z', ...commits, '--'], plan.repo))
     .filter((file) => !plan.pairs.some(({ from }) => file === from || file.startsWith(`${from}/`)));
@@ -275,7 +279,8 @@ function summary(plan, built, diff) {
     `tools: ${plan.tools.join(', ')}`,
     `runs per arm: ${plan.runs}`,
     `cases: ${plan.tasks.map((task) => task.name).join(', ')}`,
-    `sessions: ${plan.tasks.length * 2 * plan.runs} (plus one if the blind reader is a session). They use your own Claude account.`,
+    `sessions: ${plan.tasks.length * 2 * plan.runs} (plus one if the blind reader is a session).${billing.length ? '' : ' They use your own Claude account.'}`,
+    ...(billing.length ? [`set in this shell: ${billing.join(', ')}. The sessions may be billed there and not to your Claude subscription.`] : []),
   ].join('\n');
 }
 
