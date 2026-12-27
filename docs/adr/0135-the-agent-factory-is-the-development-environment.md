@@ -1,6 +1,6 @@
 # ADR 0135: The agent factory is the development environment of this repository
 
-- **Status**: Proposed, 2026-12-28. A design for the maintainer to accept or change. Nothing of it is built.
+- **Status**: Accepted, 2026-12-28. The maintainer accepted the design and asked for a role that sorts the repository's issues (section 7). Nothing of it is built yet.
 - **Changes**: [ADR 0080](0080-factory-maintainer-workbench.md) (the yes for a pull request, and what follows it), [ADR 0124](0124-factory-in-the-cloud.md) decision 4 (the maintainer's computer), and the exception of the factory lead in [ADR 0112](0112-the-leads-see-every-connected-server.md).
 
 ## Context
@@ -18,6 +18,7 @@ Today the Bundle does one narrow thing very strictly: one draft at a time, with 
 | Little typing for the person | an `/author-…` command for each Skill, contract, Bundle, rule or workflow |
 | A hook | no route |
 | Review of a whole change | only the files a job pins; a person has to read the wiring, tests and records |
+| Sorting issues | no route; issues are read only to find missing Skills |
 | After the pull request is open | stops; failed checks and conflicts are the maintainer's |
 | Proof with a real session | only the comparison of `skill-host-eval` |
 
@@ -39,9 +40,10 @@ Both use the same repository checks: `skill-check`, `contract-check`, `bundle-ch
 | `factory-author` (new) | Skills, role texts, contracts, rules, workflows, Bundle entries, guides | shell and editors; no web, no server | Sonnet |
 | `code-reviewer` (shared with software-engineering) | reads the whole branch against the goal and the repository rules; did not write it | read-only | Sonnet |
 | `deep-research` (shared) | documentation, repositories, licences, known faults; returns facts with sources | web and reading; editors for its report | Sonnet |
+| `factory-triager` (new) | sorts issues: kind, duplicates, what is missing, urgency, next step | read-only: files and search; no shell, no web, no server | Sonnet |
 | `factory-realizer`, `factory-evaluator`, `factory-sync` | the checked draft way and the host sync | unchanged | unchanged |
 
-- Two new roles, not one for each kind of artifact. `factory-author` reads the matching `author-…` Skill and its references as its guide. Nobody has to type a command; the commands stay for use by hand.
+- Two writing roles, not one for each kind of artifact. `factory-author` reads the matching `author-…` Skill and its references as its guide. Nobody has to type a command; the commands stay for use by hand.
 - The roles that write are told not to read the web, and the role that reads the web is told not to touch the repository. A hostile page then has a longer way to code. This lowers the risk and is no barrier: a shell can reach the network, `deep-research` holds editors for its report, and its findings pass through the lead, which treats them as data.
 - A hook is code with tests: `factory-builder` writes it, and the review names what it blocks and what it lets through.
 - At most five workers at a time. The lead may give a simple job, such as listing or counting, to a smaller model.
@@ -80,16 +82,31 @@ What a model cannot judge, such as the look of a picture or the sound of a voice
 One lead for both. It looks at whether the person can push to the repository.
 
 - **Contributor:** the pull request comes from a fork. An ADR stays "Proposed". The lead explains the rule behind a refusal and points to `CONTRIBUTING.md`.
-- **Maintainer:** also the pin check, the host sync, the health check and the missing Skills.
+- **Maintainer:** also the issues, the pin check, the host sync, the health check and the missing Skills.
 
 What everybody needs must stand in the repository, not in one person's memory. The lessons of the development so far, such as the order of the checks and the traps on Windows, move into `CONTRIBUTING.md` or the Skills. The maintainer sees the list first.
 
-### 7. Cloud
+### 7. Issues
+
+The repository has six issue forms and no issue yet. On "sort the issues", or for one issue number, the lead does this:
+
+1. It reads the open issues with read-only `gh api` calls and saves them as files. `factory-triager` gets these files and the repository, nothing else.
+2. The triager returns one row for each issue: kind (fault, wish, question, proposal, security, not for us), the part of the repository, a possible duplicate, what is missing to work on it, urgency with a reason, and the next step. It says what it took from the issue and what it checked in the code. It repairs nothing.
+3. The lead shows the table, the most urgent first, with the text of each proposed answer.
+4. After the maintainer's yes to the rows they name, the lead sets the labels, posts the answers or closes the issue. A yes to the table is not a yes to every answer.
+5. An issue worth doing becomes a job of section 3, and its pull request names the issue. A wish for a Skill goes through "Which Skills are missing". A wish is not a request of the maintainer.
+
+- **A role of its own,** because an issue is text from anybody. Its reader holds no shell, no web and no way to write, so an instruction hidden in an issue has nothing to act with. None of the present roles is that narrow and knows this repository's forms.
+- **Security.** When an issue describes a hole that is not yet closed, the lead tells the maintainer at once and proposes no public answer with details. The repository has no `SECURITY.md` that offers a private way; it gets one, and the maintainer decides which way.
+- **Labels.** The forms name labels that the repository does not have (`triage`, `proposal`, `catalog`, `agent`, `skill`, `workflow`, `bundle`). They are made once, after the maintainer's yes, or taken out of the forms.
+- There is no schedule and no automatic answer. With no real issue yet, the role is tried with invented ones: a clear fault, a duplicate, a report with nothing to go on, a security report, and one that gives orders to the reader.
+
+### 8. Cloud
 
 - The same Bundle and the same way of working. The cloud session builds, tests, reviews and opens the pull request without the maintainer's computer.
 - Work on a Bundle can need that computer, for example a try with ComfyUI. ADR 0124 kept it out of every factory session. Now: a session that is connected to the computer may do factory work, but does not read outside sites; what it needs from them comes from the job file. The library check never gets the computer. Only the maintainer turns the connection on.
 
-### 8. The lead's text gets smaller
+### 9. The lead's text gets smaller
 
 The lead's file holds about 25,000 characters, mostly one paragraph for each route. It becomes: who it is, the two ways of working, the job of section 3, the rules on what needs a yes, and a table that says which reference to read for which request. The route texts move into the references of `coordinate-artifact`. One rule has one wording in every place that loads it, held by a test.
 
@@ -97,11 +114,11 @@ The lead's file holds about 25,000 characters, mostly one paragraph for each rou
 
 Each is one pull request, and the factory stays usable after each.
 
-1. **The team.** The two new roles, the two shared roles, the lead without its `tools` line. The installer and its checks hold this Bundle to three fixed workers in code; that changes first.
+1. **The team.** The three new roles, the two shared roles, the lead without its `tools` line. The installer and its checks hold this Bundle to three fixed workers in code; that changes first.
 2. **The way of working.** The new lead text, the job file, worktrees from the right branch, joining and whole-branch review.
 3. **The pull request and after it.** The yes in the plan, repairs on the open pull request.
 4. **`live-try`,** and with it one real job from goal to pull request.
-5. **Contributors and lessons.** The fork way tried once; the lessons moved.
+5. **Issues, contributors and lessons.** The sorting of issues, the labels and `SECURITY.md`; the fork way tried once; the lessons moved.
 6. **Cloud.** The first cloud session with the finished Bundle, after the maintainer's yes.
 7. **A team of its own,** if slices 4 and 6 show that it is needed.
 
@@ -121,4 +138,4 @@ Each is one pull request, and the factory stays usable after each.
 - A lead that sees every connected server carries their names in its context, and its limit on worker types is a guard, which runs only in a trusted folder (ADR 0112). In the cloud the setup script must write that guard into the user settings too.
 - The shared roles bring their own texts. When the reviewer misses repository rules in the first real job, the rules go into the brief first, and only then into a role of its own.
 - More workers use up the plan's limits faster. The lead says before a large job how many workers it plans.
-- **Not checked:** whether the installer can share roles with this Bundle without a larger change, how the worktree way behaves in a cloud session, and whether the two new roles follow their limits in real sessions.
+- **Not checked:** whether the installer can share roles with this Bundle without a larger change, how the worktree way behaves in a cloud session, and whether the new roles follow their limits in real sessions.
