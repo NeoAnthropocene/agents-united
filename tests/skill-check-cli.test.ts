@@ -15,7 +15,7 @@ const invoiceSkill = `---
 name: invoice-action-csv
 description: 'Use when one supplied invoice must become an action CSV; trigger phrases: invoice action row, export invoice CSV. Skip payment execution, invoice discovery, and requests to infer missing purchase-order details.'
 metadata:
-  author: agents-united
+  author: agents-universe
   version: '1.0.0'
   license: MIT
 ---
@@ -97,7 +97,7 @@ Handoff: send the row and question back to the caller's accounts-payable owner w
 /** Plan 033 P9: the two new authorship policies, built from the same fixture as the original policy. */
 const SHA = '30d4553ecd46fbc5212fd0ff006ae43af522158b';
 const LICENSE_TEXT = 'MIT License\n\nCopyright (c) 2026 ExampleCorp\n';
-const privateSkill = invoiceSkill.replace('author: agents-united', 'author: someone-else');
+const privateSkill = invoiceSkill.replace('author: agents-universe', 'author: someone-else');
 const adaptedSkill = privateSkill.replace('  license: MIT\n', `  license: MIT\n  source: https://github.com/example/skills/tree/${SHA}/skills/demo\n`);
 
 interface Entry { path: string; bytes: number; sha256: string }
@@ -165,7 +165,7 @@ describe('skill-check through the real built public CLI', () => {
     return { status: actual.status, stdout: actual.stdout, stderr: actual.stderr, json: json as SkillCheckJson };
   }
   const full = (f: Fixture, overrides: Partial<Record<'artifact' | 'corpus' | 'policy', string>> = {}): string[] =>
-    ['--artifact', overrides.artifact ?? f.artifact, '--corpus', overrides.corpus ?? f.corpus, '--policy', overrides.policy ?? 'agents-united-original'];
+    ['--artifact', overrides.artifact ?? f.artifact, '--corpus', overrides.corpus ?? f.corpus, '--policy', overrides.policy ?? 'agents-universe-original'];
   const codes = (json: SkillCheckJson): string[] => [...json.findings.map(f => f.code), ...json.checks.flatMap(c => c.findings.map(f => f.code))];
 
   it('accepts an external original-source Skill against the exact frozen corpus without changing input bytes', () => {
@@ -173,7 +173,7 @@ describe('skill-check through the real built public CLI', () => {
     const r = run(f, full(f));
     expect(r.status, r.stdout + r.stderr).toBe(0);
     expect(r.json).toMatchObject({
-      version: 1, kind: 'deterministic', status: 'passed', policy: 'agents-united-original', artifact: f.artifact,
+      version: 1, kind: 'deterministic', status: 'passed', policy: 'agents-universe-original', artifact: f.artifact,
       corpus: { path: f.corpus, sha256: CORPUS_SHA256, expectedSha256: CORPUS_SHA256 },
       inventoryComplete: true, findingsComplete: true, quality: 'pending', live: 'unverified', acceptedDraft: false,
     });
@@ -192,7 +192,7 @@ describe('skill-check through the real built public CLI', () => {
   });
 
   it('fails a changed metadata.author as an ORIGINAL_POLICY finding', () => {
-    const f = build(files => { files['SKILL.md'] = invoiceSkill.replace('author: agents-united', 'author: someone-else'); });
+    const f = build(files => { files['SKILL.md'] = invoiceSkill.replace('author: agents-universe', 'author: someone-else'); });
     const r = run(f, full(f));
     expect(r.status, r.stdout + r.stderr).toBe(1);
     expect(r.json.status).toBe('failed');
@@ -274,7 +274,7 @@ describe('skill-check through the real built public CLI', () => {
   it('reports an --artifact with a .. segment as USAGE with exit 2', () => {
     const f = build();
     const dotted = `${f.artifact}${path.sep}..${path.sep}${path.basename(f.artifact)}`;
-    const r = run(f, ['--artifact', dotted, '--corpus', f.corpus, '--policy', 'agents-united-original']);
+    const r = run(f, ['--artifact', dotted, '--corpus', f.corpus, '--policy', 'agents-universe-original']);
     expect(r.status, r.stdout + r.stderr).toBe(2);
     expect(r.json, r.stdout).toBeDefined();
     expect(codes(r.json)).toContain('USAGE');

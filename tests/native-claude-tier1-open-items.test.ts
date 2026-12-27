@@ -9,7 +9,7 @@ import { loadNativeDeltas, nativeText } from './helpers/native-roles.js';
  */
 
 const TIER1_SPECIALISTS = ['backend-architect', 'code-reviewer', 'repo-index'];
-const afterFloor = (role: string): string => nativeText(role).split('<!-- agents-united:floor:end -->')[1] ?? '';
+const afterFloor = (role: string): string => nativeText(role).split('<!-- agents-universe:floor:end -->')[1] ?? '';
 
 describe.each(TIER1_SPECIALISTS)('Tier-1 specialist %s', role => {
   it('states in its own body that the report always ends with `Open items`', () => {
@@ -22,7 +22,7 @@ describe.each(TIER1_SPECIALISTS)('Tier-1 specialist %s', role => {
 
   it('sends a question for the user to the requests block, and a question for a peer to `Open items`', () => {
     expect(afterFloor(role)).toContain('Always end the report with an `Open items` section: what you could not do or verify, a question for a peer, or "none"; a question for the user goes under `Requests for the lead`.');
-    expect(nativeText(role)).toContain('<!-- agents-united:requests:start');
+    expect(nativeText(role)).toContain('<!-- agents-universe:requests:start');
     expect(afterFloor(role)).not.toContain('a question for the orchestrator');
   });
 

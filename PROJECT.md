@@ -1,4 +1,4 @@
-# Agents United — Master Project Guideline & Architecture Blueprint
+# Agents Universe — Master Project Guideline & Architecture Blueprint
 
 The universal package manager for AI agents. Curated teams of orchestrators, sub-agents, skills, and workflows — installed once, projected across **Google Antigravity 2.0 / Gemini**, **Anthropic Claude Code**, **Cursor**, **Cline**, **OpenCode**, and **Codex / AGENTS.md**.
 
@@ -29,13 +29,13 @@ AI assistants read different folder structures and frontmatter dialects:
 - **Google Antigravity**: Reads `./.agents/` natively in interactive sessions (CLI TUI panel + Antigravity 2.0 desktop). Headless CLI mode (`-p` / `agy agents`) reads only the user-global store (agy 1.1.15, reconfirmed 1.1.27) — see [ADR 0009](./docs/adr/0009-host-conformance-targets.md).
 - **Anthropic Claude Code**: Reads `./.claude/agents/` with `tools: [...]` frontmatter.
 - **Cursor**: Reads `./.cursor/agents/` and `.cursor/rules/*.mdc`.
-- **Cline**: Reads the canonical `.agents/skills/` store natively, plus per-bundle projections: configured-agent YAML in `.cline/agents/*.yml` (exposed as spawnable `subagent_*` tools), coordinator rules in `.cline/rules/`, workflows in `.cline/workflows/`, and agent-plugins.org packages (`plugin.json`, `skills/`, `agents-united/teams/`) in `.agents/plugins/<bundle>/`.
+- **Cline**: Reads the canonical `.agents/skills/` store natively, plus per-bundle projections: configured-agent YAML in `.cline/agents/*.yml` (exposed as spawnable `subagent_*` tools), coordinator rules in `.cline/rules/`, workflows in `.cline/workflows/`, and agent-plugins.org packages (`plugin.json`, `skills/`, `agents-universe/teams/`) in `.agents/plugins/<bundle>/`.
 - **OpenCode**: Reads `./.opencode/agent/`.
 - **Codex & AGENTS.md Readers**: Reads root `AGENTS.md` standard index.
 
-**Agents United** resolves this fragmentation:
+**Agents Universe** resolves this fragmentation:
 1. **Canonical Store (`.agents/`)**: The **main library** and single source of truth. Users and orchestrators author and edit only `.agents/`.
-2. **Deterministic Host Projections**: Translated machine-managed copies written to assistant-specific loader directories, tracked in the lockfile (`agents-united.json`), stamped with managed markers, refcounted across bundles, and kept in sync via `agents update`.
+2. **Deterministic Host Projections**: Translated machine-managed copies written to assistant-specific loader directories, tracked in the lockfile (`agents-universe.json`), stamped with managed markers, refcounted across bundles, and kept in sync via `agents update`.
 
 ### 1.2 Essentials-First Philosophy & Dynamic Auto-Installation
 Projects start **lean**. Installing a department domain installs only the **Essentials bundle** (Lead Orchestrator + core sub-agents + foundational skills). When a task exceeds the installed capability:
@@ -148,12 +148,12 @@ All foundational implementation plans (001–011) have been fully realized, test
 | :--- | :--- | :--- | :--- | :--- |
 | **[001](./plans/001-project-setup-and-ci-release.md)** | Project Scaffolding & CI Release | Tooling / CI | **DONE** | TypeScript ESM setup, `tsup` dual build (ESM + DTS), Vitest runner, ESLint/Prettier, GitHub Actions automated semantic-release pipeline. |
 | **[002](./plans/002-antigravity-2-agent-skills-workflows-porting.md)** | Antigravity 2.0 Porting & Schema | Core Catalog | **DONE** | Canonical agent definitions, 7 Lead Orchestrators, 38 subagents, 90 skills, 63 workflows, YAML frontmatter schemas, scoped AI safety policies. |
-| **[003](./plans/003-cli-core-engine-and-manifest-tracking.md)** | CLI Engine & Lockfile Manager | Core Engine | **DONE** | `RegistryResolver`, `InstallEngine`, `UninstallEngine`, deterministic lockfile tracking (`agents-united.json`), checksum verification, non-destructive removals. |
+| **[003](./plans/003-cli-core-engine-and-manifest-tracking.md)** | CLI Engine & Lockfile Manager | Core Engine | **DONE** | `RegistryResolver`, `InstallEngine`, `UninstallEngine`, deterministic lockfile tracking (`agents-universe.json`), checksum verification, non-destructive removals. |
 | **[004](./plans/004-tdd-unit-and-integration-suite.md)** | 4-Tier TDD Test Suite | Testing (TDD) | **DONE** | Tier 1 (Unit & schema checks), Tier 2 (Registry & installer logic), Tier 3 (E2E prompts & workflows), Tier 4 (Adversarial stress & CLI integration). |
 | **[005](./plans/005-scope-and-installation-methods.md)** | Installation Scope & Methods | CLI / Scope | **DONE** | Project scope (`./.agents/`), Global scope (`~/.agents/`), Symlink mode (instant sync), Copy mode (standalone isolation), host target adapters. |
 | **[006](./plans/006-sync-agent-structure-documentation.md)** | Ecosystem Docs & Attributions | Documentation | **DONE** | Complete ubiquitous domain vocabulary in `CONTEXT.md`, catalog tree visualizations, external platform attribution standards. |
 | **[007](./plans/007-universal-multi-agent-host-projection.md)** | Universal Host Projection Engine | Core Engine | **DONE** | Host projection engine (`HostProjector`), `--fanout` flag, `projectedTo` refcounting, managed marker stamps, root `AGENTS.md` bridge. |
-| **[008](./plans/008-cline-native-projection-and-team-activation.md)** | Cline Compound Projection & Team Activation | Runtime Integration | **DONE** | 4-part compound artifacts (`.cline/agents/`, `.cline/skills/`, `.cline/rules/`, `.cline/agents-united/teams/`), `lockfile.projections` refcounting, `ClineCapabilityProbe`, `ClineLauncher`. |
+| **[008](./plans/008-cline-native-projection-and-team-activation.md)** | Cline Compound Projection & Team Activation | Runtime Integration | **DONE** | 4-part compound artifacts (`.cline/agents/`, `.cline/skills/`, `.cline/rules/`, `.cline/agents-universe/teams/`), `lockfile.projections` refcounting, `ClineCapabilityProbe`, `ClineLauncher`. |
 | **[009](./plans/009-essentials-composition-audit.md)** | Essentials Bundle Composition Audit & Modularization | Architecture / Catalog | **DONE** | `universal-skills` extraction, `software-engineering` slimmed to 16 skills, `product-design` 2-addon decomposition, graduated to `stable`. |
 | **[010](./plans/010-antigravity-august-features-and-department-expansion.md)** | Antigravity August Features Adoption & Department Expansion | Core / Architecture | **DONE** | Scoped `rules:`, `inheritCustomizations`, `disable-slash-command: true`, `metadata.icon`, `manage_task`, URL preview cards, department roster expansion across Security, Business, Research, Architecture, and Continuous Stream-JSON Evals harness. |
 | **[011](./plans/011-cline-plugins-projection-migration.md)** | Migrate Cline Projection to Native Plugins (v4.0.0+) | Core / Runtime Integration | **SUPERSEDED (ADR 0013)** | The assumed "Cline 4.0.0+ plugin architecture" does not exist (latest CLI = 3.0.61); `cline plugin install` is a code-plugin installer and the `package.json` manifest contract was invalid. Replaced by ADR 0013 native discovery projection. |
@@ -171,9 +171,9 @@ All architectural decisions recorded in `docs/adr/` are indexed and summarized b
 
 | ADR | Title | Status | Core Architectural Decision |
 | :--- | :--- | :--- | :--- |
-| **[0001](./docs/adr/0001-cli-distribution-and-runtime.md)** | CLI Distribution & Runtime | Accepted | TypeScript Node.js ESM binary published to npm as `agents-united`, executed via `npx agents-united` or global CLI. |
+| **[0001](./docs/adr/0001-cli-distribution-and-runtime.md)** | CLI Distribution & Runtime | Accepted | TypeScript Node.js ESM binary published to npm as `agents-universe`, executed via `npx agents-universe` or global CLI. |
 | **[0002](./docs/adr/0002-antigravity-2-agent-specification.md)** | Antigravity 2.0 Agent Schema Adoption | Accepted | Adopt Antigravity 2.0 markdown + frontmatter standard (`model`, `tools`, `permissionMode`, `commandExecutionPolicy`, `hooks`) as canonical format. |
-| **[0003](./docs/adr/0003-manifest-and-bundle-architecture.md)** | Manifest & Installation Tracking | Accepted | Centralized `bundles.json` catalog and per-workspace `agents-united.json` lockfile to guarantee clean, deterministic uninstallation and drift detection. |
+| **[0003](./docs/adr/0003-manifest-and-bundle-architecture.md)** | Manifest & Installation Tracking | Accepted | Centralized `bundles.json` catalog and per-workspace `agents-universe.json` lockfile to guarantee clean, deterministic uninstallation and drift detection. |
 | **[0004](./docs/adr/0004-hierarchical-orchestrator-subagent-architecture.md)** | Hierarchical Orchestrator-Subagent Bundle Architecture | Accepted | Strict hierarchy: `orchestrator-<domain>.md` coordinating specialized `subagent-<role>.md`, guided by `workflow-<task>.md` and `skills/<skill>/SKILL.md`. |
 | **[0005](./docs/adr/0005-automated-release-and-semantic-versioning.md)** | Automated Release & Semantic Versioning | Accepted | Use `semantic-release` on `main` branch with GitHub Actions to automate versioning, changelog generation, git tagging, and npm package publishing. |
 | **[0006](./docs/adr/0006-scope-and-installation-methods-architecture.md)** | Installation Scope & Methods Architecture | Accepted | Dual scope (`project` vs `global`), dual installation methods (`symlink` vs `copy`), and multi-host target adapters (`agents`, `claude`, `cursor`, `gemini`). |
@@ -196,7 +196,7 @@ All architectural decisions recorded in `docs/adr/` are indexed and summarized b
 The ecosystem catalog maintains **62 canonical agents** (9 Lead/Prime/Organization Orchestrators + 53 Sub-Agents), and **242 modular skills & runbooks** (168 domain skills + 74 workflow playbooks) structured into **38 bundle entries in `registry/bundles.json`** (7 department Essentials, 24 Addons, the `full` suite, the two `universal-*` bundles, 3 organization bundles and the under-construction `agent-factory` contributor authoring toolkit). The README counts **36 end-user bundles**, excluding the contributor toolkit and `mock-organization-under-construction` placeholder. The registry has **8 end-user department domains**, plus the separate `organization` and `contributor` groups, for 10 distinct `domain` values; the README's department table has nine rows including Organization. A native-only factory main and three workers have shared pairs and native bindings without legacy carriers. Counts derive from the current registry:
 
 ```
-🌐 Agents United Registry Catalog Tree
+🌐 Agents Universe Registry Catalog Tree
 ├── 🛠️  Software Engineering & Delivery (7 bundles)
 │   ├── 📦 software-engineering (Essentials Base)
 │   │   ├── 🤖 Lead: orchestrator-engineering
@@ -297,7 +297,7 @@ When a user runs `agents add <bundle> --fanout claude,cursor,cline,opencode,code
    - `opencode`: Translates to OpenCode agent dialect in `.opencode/agent/`.
    - `codex`: Generates root `AGENTS.md` bridge indexing all canonical capabilities.
 3. **Managed Marker Stamping**: Every projected markdown file receives a top comment:
-   `<!-- managed-by: agents-united | profile: <profile> | canonical: .agents/... | do not edit -->`
+   `<!-- managed-by: agents-universe | profile: <profile> | canonical: .agents/... | do not edit -->`
 4. **Ownership Refcounting**: Recorded in `lockfile.projections[relPath].owners = [bundle1, bundle2]`. Removing `bundle1` preserves the file if `bundle2` still depends on it.
 
 ### 6.2 Safe Capability Probing & Optional Team-Session Launch
@@ -307,7 +307,7 @@ Every Bundle explicitly ships the shared `host-agent-router`, `handoff` and `git
 1. **Capability Probing (`ClineCapabilityProbe`)**:
    - Resolves executable via `CLINE_BIN_PATH`, Windows Node wrapper (`<shim>/node_modules/cline/bin/cline`), Windows `cmd.exe` bridge for `.cmd`/`.bat` shims (Node ≥18.20 rejects spawning them with `shell: false`), or the POSIX binary.
    - Executes read-only semantic versioning check (`version`).
-   - Executes parser probe (`--team-name agents-united-capability-probe version`) under 5000ms timeout.
+   - Executes parser probe (`--team-name agents-universe-capability-probe version`) under 5000ms timeout.
 2. **Launch Strategy**:
    - `named-team`: Uses `--team-name au-<bundle>-<hash8>` if probe succeeds.
    - `adaptive-session`: Falls back to standard session with coordinator prompt.
@@ -444,7 +444,7 @@ Every skill requires frontmatter and 7 mandatory sections:
 6. `Edge Cases & Error Recovery`
 7. `Verification Checklist`
 
-### 7.3 Team Manifest Schema (`.agents/plugins/<bundle>/agents-united/teams/<bundle>.yaml`)
+### 7.3 Team Manifest Schema (`.agents/plugins/<bundle>/agents-universe/teams/<bundle>.yaml`)
 ```yaml
 schema_version: 1
 bundle: software-engineering
@@ -508,7 +508,7 @@ export interface PlanningLoopConfig {
 - Enforces that `planner-orchestrator` bundles must **never** declare `budget` or `sidekicks` (throws validation errors during catalog load if violated).
 
 #### 7.4.4 Host Projection & Deterministic Evaluation
-- **Projection Rendering (`ClineProjector`)**: Automatically compiles the mode-specific rules into `.cline/rules/agents-united-<bundle>.md`, updates the Team Manifest (`.agents/plugins/<bundle>/agents-united/teams/<bundle>.yaml`), and maps `budget.maxIterations` into configured-agent frontmatter (`.cline/agents/*.yml`). Non-planning bundles remain byte-identical.
+- **Projection Rendering (`ClineProjector`)**: Automatically compiles the mode-specific rules into `.cline/rules/agents-universe-<bundle>.md`, updates the Team Manifest (`.agents/plugins/<bundle>/agents-universe/teams/<bundle>.yaml`), and maps `budget.maxIterations` into configured-agent frontmatter (`.cline/agents/*.yml`). Non-planning bundles remain byte-identical.
 - **Stage-1 Deterministic Gatekeepers (`tests/e2e-evals/judge.ts`)**:
   - `PlanningLoopGatekeeper`: Asserts `delegation_first`, `sidekick_used_when_ambiguous`, `council_scope_statements_present`, `budget_respected`, and `delegation_map_before_execution`.
   - `PlannerOrchestratorGatekeeper`: Asserts `solo_planning` (no pre-map spawns), `planning_aid_boundary_respected` (no pre-map write/edit tools), `delegation_map_before_execution`, and `execution_delegation_first`.
@@ -568,7 +568,7 @@ agents doctor --host cline
 ## 9. Codebase Layout & Component Map
 
 ```
-c:/github/agents-united/
+c:/github/agents-universe/
 ├── .agents/                      # Local Canonical Store (main library)
 │   └── plugins/                  # Local Cline Native Plugin Projections (package.json, skills, roles, rules)
 ├── registry/                     # Canonical Ecosystem Catalog

@@ -80,7 +80,7 @@ describe('the rule as data', () => {
   });
 
   it('counts model files only: no prompt, no picture and no name for the result', () => {
-    expect(matched(['a very fast H3 car', 'in the style of MiniMax H3', 'minimax_h3_frame.png', 'video/MiniMax_H3', 'agents-united/fasth3.mp4 [temp]'])).toEqual([]);
+    expect(matched(['a very fast H3 car', 'in the style of MiniMax H3', 'minimax_h3_frame.png', 'video/MiniMax_H3', 'agents-universe/fasth3.mp4 [temp]'])).toEqual([]);
   });
 
   it('knows every local template of the catalogue that names H3, and the api_ ones stay out', () => {
@@ -178,7 +178,7 @@ describe('a run of a model whose licence leaves out places', () => {
         if (route.startsWith('/templates/')) { response.statusCode = 404; return response.end(); }
         touched.push(route);
         if (route === '/queue') return answer({ queue_running: [], queue_pending: [] });
-        if (route === '/upload/image') return answer({ name: 'a.png', subfolder: 'agents-united' });
+        if (route === '/upload/image') return answer({ name: 'a.png', subfolder: 'agents-universe' });
         if (route === '/prompt') return answer({ prompt_id: 'p', node_errors: {} });
         if (route === '/history/p') return answer({ p: { status: { completed: true, status_str: 'success', messages: [] }, outputs: { 3: { images: [{ filename: 'x.png', subfolder: '', type: 'output' }] } } } });
         if (route === '/view') return response.end('a picture');

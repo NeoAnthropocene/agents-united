@@ -18,13 +18,13 @@ import { inspectNativeAgent } from '../src/core/native-guard.js';
  * ToolSearch and teammate calls stay outside the gate. I/O errors fail open; readable but delayed evidence keeps the call held.
  */
 
-const SCRIPT = path.resolve('registry/hosts/claude/hooks/agents-united-mode-line-gate.js');
+const SCRIPT = path.resolve('registry/hosts/claude/hooks/agents-universe-mode-line-gate.js');
 const LEAD = path.resolve('registry/hosts/claude/agents/orchestrator-digital-agency.md');
 const LINE = 'Mode: Limited Operational. Callable: Context7, Firecrawl. Missing: GitHub, Playwright, Chrome DevTools, Figma. Extras: Stitch.';
 
 const roots: string[] = [];
 const scratch = (): string => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-gate-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-gate-'));
   roots.push(dir);
   return dir;
 };
@@ -38,11 +38,11 @@ beforeEach(() => {
   fs.writeFileSync(transcript, '');
 });
 
-const markerOf = (session: string): string => path.join(tmp, 'agents-united', `mode-line-${session}`);
+const markerOf = (session: string): string => path.join(tmp, 'agents-universe', `mode-line-${session}`);
 
 interface Run { status: number | null; stderr: string; stdout: string }
 // The tests below judge the message and the release of a hold, so the hook does not wait for the transcript in them (the wait has a describe block of its own, with its own cap).
-const NO_WAIT = { AGENTS_UNITED_MODE_LINE_WAIT_MS: '0' };
+const NO_WAIT = { AGENTS_UNIVERSE_MODE_LINE_WAIT_MS: '0' };
 const run = (payload: object | string, env: Record<string, string> = {}): Run => {
   const result = spawnSync('node', [SCRIPT], {
     input: typeof payload === 'string' ? payload : JSON.stringify(payload),
@@ -123,8 +123,8 @@ describe('the mode-line gate script', () => {
   // round trip), and never on what the lead says it wrote. Round 1 asks for the line; round 2 lets a lead that wrote a text block repeat the call alone (the usual case of the host's save lagging, with no
   // second line for the user to read); round 3 and later ask for the line again and say what the hook sees in the saved transcript. The count changes the message and never the release (ADR 0044).
   describe('the message of a hold by the round of holds (Sitting S)', () => {
-    const newRound = { AGENTS_UNITED_MODE_LINE_ROUND_MS: '0' };
-    const sameRound = { AGENTS_UNITED_MODE_LINE_ROUND_MS: '600000' };
+    const newRound = { AGENTS_UNIVERSE_MODE_LINE_ROUND_MS: '0' };
+    const sameRound = { AGENTS_UNIVERSE_MODE_LINE_ROUND_MS: '600000' };
 
     it('round 2: repeat the call alone, with no text, if the last message opened a text block with the line; write the line if it did not', () => {
       expect(run(call(), newRound).status).toBe(2);
@@ -195,11 +195,21 @@ describe('the mode-line gate script', () => {
   // holds. It waits for evidence and not for the clock: the line releases the call, the end of the wait releases nothing (ADR 0044, which refused a sleep or a polling loop in its first fix, and ADR 0053,
   // which adds one for this reason only).
   describe('the wait for the saved transcript (Sittings P, T and U, ADR 0053)', () => {
-    const waits = (ms: number): Record<string, string> => ({ AGENTS_UNITED_MODE_LINE_WAIT_MS: String(ms) });
+    const waits = (ms: number): Record<string, string> => ({ AGENTS_UNIVERSE_MODE_LINE_WAIT_MS: String(ms) });
     const logOf = (): Array<Record<string, unknown>> => {
       const file = `${markerOf('sess-1')}.log`;
       return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(row => JSON.parse(row) as Record<string, unknown>) : [];
     };
+
+    it('still counts the variable set before the rename when the new one is not set, and the new one wins (ADR 0132)', async () => {
+      const former = await start(call({ tool_use_id: 'a' }), { ...waits(0), AGENTS_UNIVERSE_MODE_LINE_WAIT_MS: '', AGENTS_UNITED_MODE_LINE_WAIT_MS: '0' });
+      expect(former.status).toBe(2);
+      expect(logOf().filter(entry => entry.event === 'waiting')).toHaveLength(0);
+
+      const both = await start(call({ tool_use_id: 'b', session_id: 'sess-2' }), { ...waits(0), AGENTS_UNITED_MODE_LINE_WAIT_MS: '20000' });
+      expect(both.status).toBe(2);
+      expect(both.ms).toBeLessThan(15_000);
+    });
 
     it('releases a call whose line reaches the file while the hook waits, and keeps the session done', async () => {
       const hook = start(call({ tool_use_id: 'a' }), waits(20_000));
@@ -269,7 +279,7 @@ describe('the mode-line gate script', () => {
     });
 
     it('counts the round when it holds: a second message that is held at the end of its wait is round 2', async () => {
-      const env = { ...waits(300), AGENTS_UNITED_MODE_LINE_ROUND_MS: '0' };
+      const env = { ...waits(300), AGENTS_UNIVERSE_MODE_LINE_ROUND_MS: '0' };
       expect((await start(call({ tool_use_id: 'a' }), env)).status).toBe(2);
       const second = await start(call({ tool_use_id: 'b' }), env);
 
@@ -320,13 +330,13 @@ describe('the mode-line gate script', () => {
     it('has a default cap of 8 seconds: longer than the slowest save seen to be missing in Sittings P, T and U (6.0 s) and short enough that a session does not feel it', () => {
       const script = fs.readFileSync(SCRIPT, 'utf8');
 
-      expect(script).toMatch(/AGENTS_UNITED_MODE_LINE_WAIT_MS \|\| 8000/);
-      expect(script).not.toMatch(/AGENTS_UNITED_MODE_LINE_WAIT_MS \|\| 10000/);
+      expect(script).toMatch(/AGENTS_UNIVERSE_MODE_LINE_WAIT_MS \|\| 8000/);
+      expect(script).not.toMatch(/AGENTS_UNIVERSE_MODE_LINE_WAIT_MS \|\| 10000/);
       expect(script).toMatch(/const POLL_MS = 150;/);
     });
 
     it('counts calls that reach the hook close together as one round even when each of them waited for the file first', async () => {
-      const env = { ...waits(250), AGENTS_UNITED_MODE_LINE_ROUND_MS: '60000' };
+      const env = { ...waits(250), AGENTS_UNIVERSE_MODE_LINE_ROUND_MS: '60000' };
       const first = await start(call({ tool_use_id: 'a', tool_name: 'Glob' }), env);
       const parallel = await start(call({ tool_use_id: 'b', tool_name: 'Skill' }), env);
 
@@ -451,9 +461,9 @@ describe('the mode-line gate, wired into the lead', () => {
 
   it('has a guard kind of its own, named like the other guard scripts', () => {
     expect(NATIVE_GUARD_FILES['mode-line']).toEqual({
-      name: 'agents-united-mode-line-gate',
-      rel: '.claude/hooks/agents-united-mode-line-gate.js',
-      reference: '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-mode-line-gate.js',
+      name: 'agents-universe-mode-line-gate',
+      rel: '.claude/hooks/agents-universe-mode-line-gate.js',
+      reference: '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-mode-line-gate.js',
     });
   });
 
@@ -478,7 +488,7 @@ describe('the mode-line gate, wired into the lead', () => {
   it('is carried by no other role', () => {
     const dir = path.resolve('registry/hosts/claude/agents');
     for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.md') && name !== 'orchestrator-digital-agency.md')) {
-      expect(fs.readFileSync(path.join(dir, file), 'utf8'), file).not.toContain('agents-united-mode-line-gate');
+      expect(fs.readFileSync(path.join(dir, file), 'utf8'), file).not.toContain('agents-universe-mode-line-gate');
     }
   });
 
@@ -488,11 +498,11 @@ describe('the mode-line gate, wired into the lead', () => {
     const artifacts = ClaudeProjector.nativeGuardArtifacts(registry, kinds);
 
     expect(kinds).toEqual(expect.arrayContaining(['destructive', 'mode-line']));
-    expect(artifacts.map(artifact => artifact.relPath)).toContain('.claude/hooks/agents-united-mode-line-gate.js');
+    expect(artifacts.map(artifact => artifact.relPath)).toContain('.claude/hooks/agents-universe-mode-line-gate.js');
     expect(artifacts.every(artifact => artifact.managedMarker === true)).toBe(true);
 
     const global = ClaudeProjector.nativeRoleContent(registry, 'orchestrator-digital-agency', '.agents/agents/orchestrator-digital-agency.md', 'inline') ?? '';
-    expect(global).not.toContain('agents-united-mode-line-gate');
+    expect(global).not.toContain('agents-universe-mode-line-gate');
     expect(global).toContain('PreToolUse');
   });
 

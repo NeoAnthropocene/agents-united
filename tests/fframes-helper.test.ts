@@ -30,7 +30,7 @@ function fakeManifest() {
     id, to, url: `https://example.test/${id}`, sha256: sha(`content of ${id}`), bytes: `content of ${id}`.length,
   });
   return {
-    schema: 'agents-united/fframes-downloads@1',
+    schema: 'agents-universe/fframes-downloads@1',
     fframes: { version: '1.5.0', commit: 'x' },
     rust: '1.100.1',
     files: [
@@ -82,7 +82,7 @@ function deps(over: Record<string, unknown> = {}) {
   return { ...base, out, calls };
 }
 
-const toolOf = (project: string) => path.join(project, '.agents-united', 'fframes');
+const toolOf = (project: string) => path.join(project, '.agents-universe', 'fframes');
 
 describe('platform', () => {
   it('refuses every system but Windows x64 with exit 2', async () => {
@@ -214,7 +214,7 @@ describe('paths', () => {
   it('setup refuses a tool folder that is a link to another place', async () => {
     const project = temp();
     const outside = temp();
-    fs.symlinkSync(outside, path.join(project, '.agents-united'), 'junction');
+    fs.symlinkSync(outside, path.join(project, '.agents-universe'), 'junction');
     expect(await helper.main(['setup', '--project', project, '--yes'], deps())).toBe(2);
     expect(fs.readdirSync(outside)).toEqual([]);
   });
@@ -300,7 +300,7 @@ describe('new, build and render', () => {
     const args = ['new', '--project', project, '--font', path.join(project, 'brand.ttf'), '--film'];
     expect(await helper.main([...args, 'films/one'], deps())).toBe(2);
     expect(await helper.main([...args, '../escaped'], deps())).toBe(2);
-    expect(await helper.main([...args, '.agents-united/fframes/film'], deps())).toBe(2);
+    expect(await helper.main([...args, '.agents-universe/fframes/film'], deps())).toBe(2);
     fs.writeFileSync(path.join(project, 'brand.ttf'), 'not a font');
     expect(await helper.main([...args, 'films/two'], deps())).toBe(2);
     expect(fs.existsSync(path.join(project, 'films/two'))).toBe(false);
@@ -430,8 +430,8 @@ describe('rows', () => {
   it.each([
     ['table outside the project', '../list.csv', 'versions', /inside the project/],
     ['output outside the project', 'list.csv', '../versions', /inside the project/],
-    ['table inside the tool folder', '.agents-united/fframes/list.csv', 'versions', /inside the tool folder/],
-    ['output inside the tool folder', 'list.csv', '.agents-united/fframes/versions', /inside the tool folder/],
+    ['table inside the tool folder', '.agents-universe/fframes/list.csv', 'versions', /inside the tool folder/],
+    ['output inside the tool folder', 'list.csv', '.agents-universe/fframes/versions', /inside the tool folder/],
     ['missing table file', 'missing.csv', 'versions', /No table file/],
     ['a file as output folder', 'list.csv', 'list.csv', /Not an output folder/],
   ])('refuses %s without writing any file', async (_label, table, out, message) => {

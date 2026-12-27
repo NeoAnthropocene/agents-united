@@ -6,7 +6,7 @@ description: "Apply when writing, reviewing or refactoring code: strict typing, 
 # Persistent Rule: Clean Code & Modular Architecture
 
 ## Purpose & Scope
-This rule establishes rigorous standards for code organization, type safety, dependency boundaries, and maintainability across the Agents United ecosystem.
+This rule establishes rigorous standards for code organization, type safety, dependency boundaries, and maintainability across the Agents Universe ecosystem.
 
 ---
 
@@ -25,6 +25,6 @@ This rule establishes rigorous standards for code organization, type safety, dep
 ---
 
 ## 3. Idempotency & Reversibility
-- **Safe State Tracking**: Every installed asset must be recorded in `agents-united.json` with its content hash and installation mode (`symlink` vs `copy`).
+- **Safe State Tracking**: Every installed asset must be recorded in `agents-universe.json` with its content hash and installation mode (`symlink` vs `copy`).
 - **Clean Uninstallations**: Uninstallation routines must remove only tracked, managed assets without damaging user-created workspace files.
 - **Zero Orphaned Files**: Installation failures must roll back cleanly or report exact error diagnostic paths.

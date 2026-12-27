@@ -30,8 +30,8 @@ const read = (file: string): string => fs.readFileSync(file, 'utf8');
 const sha256 = (text: string): string => `sha256:${crypto.createHash('sha256').update(text).digest('hex')}`;
 
 const SCRIPTS = {
-  destructive: { name: 'agents-united-guard', source: GUARD_SCRIPT },
-  'read-only': { name: 'agents-united-readonly-guard', source: READ_ONLY_GUARD_SCRIPT },
+  destructive: { name: 'agents-universe-guard', source: GUARD_SCRIPT },
+  'read-only': { name: 'agents-universe-readonly-guard', source: READ_ONLY_GUARD_SCRIPT },
 } as const;
 type Kind = keyof typeof SCRIPTS;
 const scriptRel = (kind: Kind): string => `.claude/hooks/${SCRIPTS[kind].name}.js`;
@@ -75,15 +75,15 @@ describe('the committed guard scripts', () => {
 
 describe('the guard files in the native install lane (project scope)', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-native-claude-guard-file');
-  const sidecar = path.join(workspace, '.claude', '.agents-united');
-  const lockPath = path.join(sidecar, 'agents-united.json');
+  const sidecar = path.join(workspace, '.claude', '.agents-universe');
+  const lockPath = path.join(sidecar, 'agents-universe.json');
   const at = (rel: string): string => path.join(workspace, rel);
   const install = (nativeLane?: boolean, extra: Record<string, unknown> = {}, bundle = BUNDLE) =>
     new InstallEngine().install(bundle, { targetDir: sidecar, method: 'copy', fanout: ['claude'], nativeLane, ...extra } as never);
   const role = (name: string): string => read(at(`.claude/agents/${name}.md`));
   const expectedScript = (kind: Kind): string => {
     const source = read(path.join(REGISTRY, 'hosts/claude/hooks', `${SCRIPTS[kind].name}.js`)).replace(/\r\n/g, '\n').replace(/\n*$/, '\n');
-    return `${source}// managed-by: agents-united | profile: claude-native | canonical: hosts/claude/hooks/${SCRIPTS[kind].name}.js | source: ${sha256(source)} | do not edit\n`;
+    return `${source}// managed-by: agents-universe | profile: claude-native | canonical: hosts/claude/hooks/${SCRIPTS[kind].name}.js | source: ${sha256(source)} | do not edit\n`;
   };
 
   beforeEach(async () => {
@@ -126,12 +126,12 @@ describe('the guard files in the native install lane (project scope)', () => {
     const away = os.tmpdir();
     const forced = attempt(role('backend-architect'), workspace, { tool: 'Bash', input: { command: 'echo git push --force' } }, { cwd: away });
     expect([forced.fired, forced.blocked]).toEqual([1, true]);
-    expect(forced.reason).toMatch(/Blocked by agents-united guard: git push --force/);
+    expect(forced.reason).toMatch(/Blocked by agents-universe guard: git push --force/);
     expect(attempt(role('backend-architect'), workspace, { tool: 'Write', input: { file_path: path.join(workspace, '.env.test') } }, { cwd: away }).blocked).toBe(true);
     expect(attempt(role('backend-architect'), workspace, { tool: 'Bash', input: { command: 'echo hello world' } }, { cwd: away }).blocked).toBe(false);
     const readOnly = attempt(role('code-reviewer'), workspace, { tool: 'Write', input: { file_path: path.join(workspace, 'a.ts'), content: 'x' } }, { cwd: away });
     expect([readOnly.fired, readOnly.blocked]).toEqual([1, true]);
-    expect(readOnly.reason).toMatch(/Blocked by agents-united read-only guard: Write/);
+    expect(readOnly.reason).toMatch(/Blocked by agents-universe read-only guard: Write/);
   });
 
   it('keeps the host\'s block message short: the command line it prints and the reason are both small', async () => {
@@ -158,8 +158,8 @@ describe('the guard files in the native install lane (project scope)', () => {
     for (const kind of Object.keys(SCRIPTS) as Kind[]) expect(await fs.pathExists(at(scriptRel(kind))), `${kind} was installed`).toBe(true);
     await install(false, { force: true });
     for (const kind of Object.keys(SCRIPTS) as Kind[]) expect(await fs.pathExists(at(scriptRel(kind))), kind).toBe(false);
-    for (const name of Object.keys(ROLES)) expect(role(name), name).not.toContain('.claude/hooks/agents-united');
-    expect((await fs.readJson(lockPath)).projections['.claude/hooks/agents-united-guard.js']).toBeUndefined();
+    for (const name of Object.keys(ROLES)) expect(role(name), name).not.toContain('.claude/hooks/agents-universe');
+    expect((await fs.readJson(lockPath)).projections['.claude/hooks/agents-universe-guard.js']).toBeUndefined();
   });
 
   it('removing the bundle removes the scripts and leaves a hook of the user\'s own where it is', async () => {
@@ -246,8 +246,8 @@ describe('the guard files in the native install lane (project scope)', () => {
 
     it('says for the mode-line gate that the check is not enforced and nothing is blocked (its handler has no onFailure)', async () => {
       await install(true, {}, 'digital-agency');
-      await fs.remove(at('.claude/hooks/agents-united-mode-line-gate.js'));
-      const found = (await guardWarnings()).filter(warning => warning.includes('agents-united-mode-line-gate.js'));
+      await fs.remove(at('.claude/hooks/agents-universe-mode-line-gate.js'));
+      const found = (await guardWarnings()).filter(warning => warning.includes('agents-universe-mode-line-gate.js'));
       expect(found).toHaveLength(1);
       expect(found[0]).toContain("The gate does not run, so the lead's first-message check is not enforced; nothing is blocked.");
       expect(found[0]).not.toMatch(/onFailure|2.1.295|unverified/);
@@ -290,7 +290,7 @@ describe('the guard files in the native install lane (project scope)', () => {
     it('reports a script edited by hand as content drift, like any managed file', async () => {
       await install(true);
       await fs.appendFile(at(scriptRel('destructive')), '\nprocess.exit(0);\n');
-      expect((await warnings()).join('\n')).toMatch(/Content drift \.claude\/hooks\/agents-united-guard\.js/);
+      expect((await warnings()).join('\n')).toMatch(/Content drift \.claude\/hooks\/agents-universe-guard\.js/);
     });
 
     it('still reports a role that lost its hooks line', async () => {

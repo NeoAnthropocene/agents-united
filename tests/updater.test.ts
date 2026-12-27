@@ -14,7 +14,7 @@ describe('UpdateEngine (TDD)', () => {
   let updater: UpdateEngine;
 
   beforeEach(async () => {
-    testDir = path.join(os.tmpdir(), `agents-united-upd-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = path.join(os.tmpdir(), `agents-universe-upd-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
     await fs.ensureDir(testDir);
     registry = new RegistryResolver();
     installer = new InstallEngine(registry);
@@ -55,7 +55,7 @@ describe('UpdateEngine (TDD)', () => {
     });
 
     // Artificially downgrade version in lockfile
-    const lockfilePath = path.join(testDir, 'agents-united.json');
+    const lockfilePath = path.join(testDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = lockfile.bundleVersions || {};
     lockfile.bundleVersions['software-engineering'] = '0.9.0';
@@ -105,7 +105,7 @@ describe('UpdateEngine (TDD)', () => {
     });
 
     // Downgrade both
-    const lockfilePath = path.join(testDir, 'agents-united.json');
+    const lockfilePath = path.join(testDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = {
       'software-engineering': '0.9.0',
@@ -142,7 +142,7 @@ describe('UpdateEngine (TDD)', () => {
     await fs.writeFile(agentPath, '# Modified Content by User');
 
     // Downgrade version
-    const lockfilePath = path.join(testDir, 'agents-united.json');
+    const lockfilePath = path.join(testDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = { 'software-engineering': '0.9.0' };
     await fs.writeJson(lockfilePath, lockfile, { spaces: 2 });
@@ -184,7 +184,7 @@ describe('UpdateEngine (TDD)', () => {
       method: 'copy',
     });
 
-    const lockfilePath = path.join(testDir, 'agents-united.json');
+    const lockfilePath = path.join(testDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = { 'software-engineering': '0.9.0' };
     await fs.writeJson(lockfilePath, lockfile, { spaces: 2 });

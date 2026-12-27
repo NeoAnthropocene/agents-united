@@ -169,7 +169,7 @@ export interface InstallTargetPlan {
   addedCanonicalStore: boolean;
   /**
    * Plan 023 B (ADR 0022, D4) — where the machine state lives: `'sidecar'` (the hidden
-   * `.claude/.agents-united/` snapshot + lockfile, no `.agents/`) only when Claude is the sole
+   * `.claude/.agents-universe/` snapshot + lockfile, no `.agents/`) only when Claude is the sole
    * selected host and neither `--canonical-store` nor the plugin lane asks for the store.
    */
   storeShape: 'store' | 'sidecar';

@@ -43,7 +43,7 @@ describe('native security-engineer: the guard claims', () => {
   });
 
   describe('against the real guard script', () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-security-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-security-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));
@@ -85,7 +85,7 @@ describe('native security-engineer: the guard claims', () => {
     });
 
     it.each([['empty stdin', ''], ['non-JSON stdin', 'not json {']])('the guard exits 2 on %s: a tool call whose input it cannot read', (_name, stdin) => {
-      const result = spawnSync(process.execPath, [path.join(project, '.claude/hooks/agents-united-guard.js')], { input: stdin, encoding: 'utf8', cwd: project });
+      const result = spawnSync(process.execPath, [path.join(project, '.claude/hooks/agents-universe-guard.js')], { input: stdin, encoding: 'utf8', cwd: project });
       expect(result.status).toBe(2);
     });
 

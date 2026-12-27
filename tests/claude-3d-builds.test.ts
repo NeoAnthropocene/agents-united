@@ -18,7 +18,7 @@ const GO_AHEAD = "It is a beta, it counts toward your plan's limits, and the des
 const GLB_FACT = 'The page itself makes no GLB; our converter makes one from the exported object, to show it on a web page or in a film.';
 const block = (role: string): string => {
   const text = nativeText(role);
-  return text.slice(text.indexOf('agents-united:publishing:start'), text.indexOf('agents-united:publishing:end'));
+  return text.slice(text.indexOf('agents-universe:publishing:start'), text.indexOf('agents-universe:publishing:end'));
 };
 
 describe('the grant', () => {

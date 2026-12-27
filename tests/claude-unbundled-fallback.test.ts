@@ -21,7 +21,7 @@ describe('Claude fallback for fanouts without a bundle definition', () => {
   const suiteRoot = path.resolve(process.cwd(), 'scratch/test-claude-unbundled-fallback');
   const workspace = path.join(suiteRoot, 'ws');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
 
   const claudeAgent = (role: string) => path.join(workspace, '.claude', 'agents', `${role}.md`);
 
@@ -116,7 +116,7 @@ describe('Claude fallback for fanouts without a bundle definition', () => {
     // Simulate the historical degradation: a managed file stripped back to the legacy tool set.
     await fs.writeFile(
       claudeAgent('backend-architect'),
-      '<!-- managed-by: agents-united | profile: claude | canonical: .agents/agents/subagent-backend-architect.md | do not edit -->\n\nlegacy body\n',
+      '<!-- managed-by: agents-universe | profile: claude | canonical: .agents/agents/subagent-backend-architect.md | do not edit -->\n\nlegacy body\n',
       'utf8'
     );
 

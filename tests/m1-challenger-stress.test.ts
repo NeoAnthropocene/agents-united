@@ -20,7 +20,7 @@ function validateSkill(content: string, expectedName: string) {
   if (fm.name !== expectedName) errors.push(`Name mismatch: ${fm.name} !== ${expectedName}`);
   if (!fm.description || typeof fm.description !== 'string') errors.push('Missing description');
   if (!fm.metadata || typeof fm.metadata !== 'object') errors.push('Missing metadata');
-  if (fm.metadata?.author !== 'agents-united') errors.push('Metadata author mismatch: ' + fm.metadata?.author);
+  if (fm.metadata?.author !== 'agents-universe') errors.push('Metadata author mismatch: ' + fm.metadata?.author);
   // Plan 035 (ADR 0040): a rewritten skill is at 3.0.0; the rest are still 2.0.0.
   if (!['2.0.0', '3.0.0'].includes(String(fm.metadata?.version))) errors.push('Metadata version mismatch: ' + fm.metadata?.version);
 

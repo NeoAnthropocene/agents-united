@@ -383,12 +383,12 @@ describe('rule-check', () => {
     });
 
     it('fails the marker wherever it appears in the file', () => {
-      const result = check('# Title\n\nBody.\n\n<!-- managed-by: agents-united | profile: claude | canonical: rules/x.md | do not edit -->\n');
+      const result = check('# Title\n\nBody.\n\n<!-- managed-by: agents-universe | profile: claude | canonical: rules/x.md | do not edit -->\n');
       expect(codesOf(result)).toEqual(['MANAGED_MARKER']);
     });
 
     it('does not fail on similar words', () => {
-      expect(check('# Title\n\nThis rule is managed by the team; agents united in purpose.\n').status).toBe('passed');
+      expect(check('# Title\n\nThis rule is managed by the team; agents universe in purpose.\n').status).toBe('passed');
     });
   });
 
@@ -463,7 +463,7 @@ describe('rule-check', () => {
     it('reports every failed check in one result, each with the file path', () => {
       const text = Buffer.concat([
         Buffer.from([0xef, 0xbb, 0xbf]),
-        Buffer.from('---\nname: x\n---\n<!-- managed-by: agents-united | profile: claude -->\n\n'),
+        Buffer.from('---\nname: x\n---\n<!-- managed-by: agents-universe | profile: claude -->\n\n'),
         Buffer.from('Intro without title\n'),
         Buffer.from(Array.from({ length: BUDGET }, (_, index) => `line ${index}\n`).join('')),
       ]);
@@ -505,7 +505,7 @@ describe('rule-check', () => {
       const result = check(GOOD);
       expect(result.status).toBe('passed');
       const projected = ClaudeProjector.renderRule(GOOD, 'rules/good-rule.md').content;
-      expect(projected.startsWith('<!-- managed-by: agents-united')).toBe(true);
+      expect(projected.startsWith('<!-- managed-by: agents-universe')).toBe(true);
       // The marker is the first line (the check above implies nothing precedes it, so no front matter), and the canonical text follows it unchanged.
       const [marker, blank, ...rest] = projected.split('\n');
       expect(marker).toMatch(/^<!-- .* -->$/);

@@ -22,7 +22,7 @@ import { describe, expect, it } from 'vitest';
 
 const AGENTS = path.resolve('registry/hosts/claude/agents');
 const afterFloor = (name: string): string =>
-  (fs.readFileSync(path.join(AGENTS, `${name}.md`), 'utf8').replace(/\r\n/g, '\n').split('<!-- agents-united:floor:end -->')[1] ?? '');
+  (fs.readFileSync(path.join(AGENTS, `${name}.md`), 'utf8').replace(/\r\n/g, '\n').split('<!-- agents-universe:floor:end -->')[1] ?? '');
 
 const RIGHT = '  - Right, `message` is an object: `SendMessage {"to":"team-lead","message":{"type":"shutdown_response","request_id":"<the request_id of the request>","approve":true}}`';
 const WRONG = '  - Wrong, `message` is a string of JSON, and the host refuses it: `SendMessage {"to":"team-lead","message":"{\\"type\\":\\"shutdown_response\\",\\"request_id\\":\\"<the request_id of the request>\\",\\"approve\\":true}"}`';

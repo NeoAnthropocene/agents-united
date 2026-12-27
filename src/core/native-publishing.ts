@@ -15,8 +15,8 @@ import { REQUESTS_END } from './native-requests.js';
 import type { PageType } from './types.js';
 
 export const PUBLISHING_START =
-  '<!-- agents-united:publishing:start (generated from src/core/native-publishing.ts and the tools line, regenerate with UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts, do not edit) -->';
-export const PUBLISHING_END = '<!-- agents-united:publishing:end -->';
+  '<!-- agents-universe:publishing:start (generated from src/core/native-publishing.ts and the tools line, regenerate with UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts, do not edit) -->';
+export const PUBLISHING_END = '<!-- agents-universe:publishing:end -->';
 
 const MARKERS: BlockMarkers = { label: 'publishing', start: PUBLISHING_START, end: PUBLISHING_END };
 

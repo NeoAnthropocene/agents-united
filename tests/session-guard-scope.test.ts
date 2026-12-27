@@ -23,11 +23,11 @@ import { UpdateEngine } from '../src/core/updater.js';
  * that removes only what is ours. The home directory is faked, so the real ~/.claude is never touched; no real Claude session is started.
  */
 
-const ROOT = path.join(os.tmpdir(), `agents-united-guard-scope-${process.pid}`);
+const ROOT = path.join(os.tmpdir(), `agents-universe-guard-scope-${process.pid}`);
 const HOME = path.join(ROOT, 'home');
 const PROJECT = path.join(ROOT, 'project');
-const PROJECT_LOCK = path.join(PROJECT, '.agents', 'agents-united.json');
-const HOME_LOCK = path.join(HOME, '.agents', 'agents-united.json');
+const PROJECT_LOCK = path.join(PROJECT, '.agents', 'agents-universe.json');
+const HOME_LOCK = path.join(HOME, '.agents', 'agents-universe.json');
 const PROJECT_SETTINGS = path.join(PROJECT, '.claude', 'settings.json');
 const USER_SETTINGS = path.join(HOME, '.claude', 'settings.json');
 
@@ -42,8 +42,8 @@ const groupsOf = async (file: string): Promise<Array<{ matcher: string; hooks: J
 /** The script the entries of a settings file run: the file beside it (the entries name it; they no longer carry the text). */
 const scriptIn = async (file: string): Promise<string> => {
   const reference: string = (await groupsOf(file))[0].hooks[0].args[0];
-  expect(path.basename(reference)).toBe('agents-united-session-guard.js');
-  return fs.readFile(path.join(path.dirname(file), 'hooks', 'agents-united-session-guard.js'), 'utf8');
+  expect(path.basename(reference)).toBe('agents-universe-session-guard.js');
+  return fs.readFile(path.join(path.dirname(file), 'hooks', 'agents-universe-session-guard.js'), 'utf8');
 };
 /** An earlier version's handler: the script inline, `node -e`. */
 const inlineHandler = (script: string): Json => ({ type: 'command', command: 'node', args: ['-e', script], onFailure: 'block' });
@@ -110,7 +110,7 @@ describe('A: the commands follow the scope of the install that recorded the guar
     const message = blockMessage(await scriptIn(PROJECT_SETTINGS));
     expect(message).toContain('agents update --all (repairs the install)');
     expect(message).not.toContain('--global');
-    expect(message).toContain('delete by hand the hook entries that run agents-united-session-guard.js from .claude/settings.json or .claude/settings.local.json in the project, and then delete the script file .claude/hooks/agents-united-session-guard.js in the project.');
+    expect(message).toContain('delete by hand the hook entries that run agents-universe-session-guard.js from .claude/settings.json or .claude/settings.local.json in the project, and then delete the script file .claude/hooks/agents-universe-session-guard.js in the project.');
     const report = await DoctorEngine.runDoctor(path.join(PROJECT, '.agents'), 'claude');
     expect(report.sessionGuardCommands).toMatchObject(sessionGuardCommands('project'));
     expect(report.sessionGuardCommands?.manual).toContain(PROJECT_SETTINGS);
@@ -118,7 +118,7 @@ describe('A: the commands follow the scope of the install that recorded the guar
 
   it('every way-out message carries the manual route, by kind of file, with no absolute path', () => {
     const user = sessionGuardScript('user');
-    expect(user).toContain('delete by hand the hook entries that run agents-united-session-guard.js from settings.json in the .claude folder of your home directory, and then delete the script file agents-united-session-guard.js in the hooks folder beside it.');
+    expect(user).toContain('delete by hand the hook entries that run agents-universe-session-guard.js from settings.json in the .claude folder of your home directory, and then delete the script file agents-universe-session-guard.js in the hooks folder beside it.');
     expect(blockMessage(user)).toContain('settings.json in the .claude folder of your home directory');
     for (const script of [sessionGuardScript('project'), sessionGuardScript('local'), user]) {
       expect(script).not.toContain(HOME);
@@ -154,7 +154,7 @@ describe('A: the commands follow the scope of the install that recorded the guar
       expect((await DoctorEngine.runDoctor(path.join(HOME, '.agents'), 'claude')).sessionGuard).toBe('outdated');
       await installGlobal({});
       expect(await inspectSessionGuard(USER_SETTINGS)).toBe('wired');
-      expect(JSON.parse(await fs.readFile(USER_SETTINGS, 'utf8')).hooks.PreToolUse[0].hooks[0].args).toEqual([path.join(HOME, '.claude', 'hooks', 'agents-united-session-guard.js')]);
+      expect(JSON.parse(await fs.readFile(USER_SETTINGS, 'utf8')).hooks.PreToolUse[0].hooks[0].args).toEqual([path.join(HOME, '.claude', 'hooks', 'agents-universe-session-guard.js')]);
       expect(await scriptIn(USER_SETTINGS)).toBe(`${sessionGuardScript('user')}\n`);
     }
     // The project text of the version before is outdated in a project file.
@@ -178,7 +178,7 @@ describe('A: the commands follow the scope of the install that recorded the guar
     expect(sessionGuardScript('user-project')).toBe(sessionGuardScript('user'));
     expect(sessionGuardScript('user')).not.toBe(sessionGuardScript('project'));
     expect(sessionGuardScript('local')).toBe(sessionGuardScript('project'));
-    expect(sessionGuardScript('user')).toContain('Blocked by agents-united guard');
+    expect(sessionGuardScript('user')).toContain('Blocked by agents-universe guard');
   });
 });
 
@@ -404,7 +404,7 @@ describe('C: a guard change that matched nothing says so', () => {
     const run = cliRun(PROJECT, ['update', '--all', '--no-session-guard']);
     expect(run.status).toBe(0);
     expect(run.text).toContain('Changed:');
-    expect(run.text).toContain('agents-united.json');
+    expect(run.text).toContain('agents-universe.json');
     expect(run.text).toContain(PROJECT_SETTINGS);
     expect((await lock(PROJECT_LOCK)).sessionGuard).toEqual({ off: true });
   });

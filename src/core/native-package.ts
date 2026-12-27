@@ -51,7 +51,7 @@ const normalise = (text: string): string => text.replace(/\r\n/g, '\n');
 const sha = (text: string): string => crypto.createHash('sha256').update(text).digest('hex');
 const posix = (rel: string): string => rel.replace(/\\/g, '/');
 const markerText = (host: string, canonicalRelPath: string, source: string): string =>
-  `managed-by: agents-united | profile: ${profileOf(host)} | canonical: ${posix(canonicalRelPath)} | source: sha256:${sha(source)} | do not edit`;
+  `managed-by: agents-universe | profile: ${profileOf(host)} | canonical: ${posix(canonicalRelPath)} | source: sha256:${sha(source)} | do not edit`;
 
 /** A file with YAML frontmatter: the marker becomes the first body line. */
 function renderFramed(sourceText: string, canonicalRelPath: string, host: string, what: string): string {

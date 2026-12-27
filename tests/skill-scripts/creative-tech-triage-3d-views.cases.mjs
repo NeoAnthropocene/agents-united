@@ -152,7 +152,7 @@ test('the front-and-back workflow is the pinned template cut to two views and th
   const wf = JSON.parse(text(WORKFLOW));
   const entry = pixal(stack());
   const template = entry.workflow.templates[0];
-  assert.deepEqual(wf.extra.agents_united.derivedFrom, { repo: entry.workflow.repo, revision: entry.workflow.revision, path: template,
+  assert.deepEqual(wf.extra.agents_universe.derivedFrom, { repo: entry.workflow.repo, revision: entry.workflow.revision, path: template,
     sha256: entry.workflow.sha256[template], licence: 'MIT' });
   assert.equal(wf.extra.frontendVersion, undefined);
   const byId = new Map(wf.nodes.map(n => [n.id, n]));

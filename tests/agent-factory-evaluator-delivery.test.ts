@@ -24,7 +24,7 @@ describe('independent factory evaluator delivery', () => {
     } });
     await fs.remove(fixture.source('hosts/claude/agent-factory-realize.binding.json'));
     await expect(new InstallEngine(new RegistryResolver(registry)).install('agent-factory', {
-      targetDir: path.join(workspace, '.claude/.agents-united'), fanout: ['claude'], method: 'copy',
+      targetDir: path.join(workspace, '.claude/.agents-universe'), fanout: ['claude'], method: 'copy',
       nativeLane: true, allowUnderConstruction: true,
     })).rejects.toThrow(/factory.*missing.*agent-factory-evaluate\.binding\.json/i);
     expect(await fs.readdir(workspace)).toEqual([]);
@@ -34,7 +34,7 @@ describe('independent factory evaluator delivery', () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-evaluator-closure-'));
     const fixture = await prepareFactoryEvaluator(root);
     await new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options);
-    for (const rel of ['.claude/agents/factory-evaluator.md', '.claude/hooks/agents-united-readonly-guard.js',
+    for (const rel of ['.claude/agents/factory-evaluator.md', '.claude/hooks/agents-universe-readonly-guard.js',
       '.claude/skills/evaluate-artifact/SKILL.md', '.claude/skills/evaluate-artifact/references/job.md',
       '.claude/skills/evaluate-artifact/references/rules/skill-attribution.md', '.claude/skills/evaluate-artifact/assets/claude-binding.json']) {
       expect(await fs.pathExists(fixture.installed(rel)), rel).toBe(true);
@@ -91,7 +91,7 @@ describe('independent factory evaluator delivery', () => {
 
   it('delivers the production evaluator, required runbook and complete declared support from the contributor Bundle', async () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-evaluator-production-'));
-    const state = path.join(root, '.claude/.agents-united');
+    const state = path.join(root, '.claude/.agents-universe');
     await new InstallEngine(new RegistryResolver(path.resolve('registry'))).install('agent-factory', {
       targetDir: state, fanout: ['claude'], method: 'copy', nativeLane: true, allowUnderConstruction: true,
     });
@@ -103,7 +103,7 @@ describe('independent factory evaluator delivery', () => {
     expect(binding.references).toHaveLength(7);
     for (const rel of binding.requiredSupport as string[]) expect(await fs.pathExists(path.join(skill, rel)), rel).toBe(true);
     expect(await fs.pathExists(path.join(skill, 'evals'))).toBe(false);
-    expect(await fs.pathExists(path.join(root, '.claude/hooks/agents-united-readonly-guard.js'))).toBe(true);
+    expect(await fs.pathExists(path.join(root, '.claude/hooks/agents-universe-readonly-guard.js'))).toBe(true);
   });
 
   it('refuses coordinated core/native edits that widen the fixed evaluator capability classes', async () => {
@@ -126,7 +126,7 @@ describe('independent factory evaluator delivery', () => {
     'hosts/claude/agents/factory-evaluator.md', 'hosts/claude/skills/evaluate-artifact/SKILL.md', 'skills/evaluate-artifact/SKILL.md',
     'skills/evaluate-artifact/scripts/check-review.mjs', 'skills/evaluate-artifact/assets/job.schema.json', 'skills/evaluate-artifact/assets/result.schema.json',
     'skills/evaluate-artifact/assets/rubric.json', 'skills/evaluate-artifact/assets/report.json', 'skills/evaluate-artifact/references/evidence.md',
-    'skills/evaluate-artifact/examples/shared-pair-review.md', 'rules/quality-aesthetics-accessibility.md', 'hosts/claude/hooks/agents-united-readonly-guard.js',
+    'skills/evaluate-artifact/examples/shared-pair-review.md', 'rules/quality-aesthetics-accessibility.md', 'hosts/claude/hooks/agents-universe-readonly-guard.js',
   ])('refuses the missing required production edge %s before writes without realization', async rel => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-evaluator-required-'));
     const fixture = await prepareProductionEvaluator(root);

@@ -32,7 +32,7 @@ const section = (heading: string): string => {
 describe('the skill: what it is and where it lives', () => {
   it('is an in-house skill with the layout of the others: front matter, the seven headings, links that resolve, evals', () => {
     expect(meta().name).toBe(SKILL);
-    expect(meta().metadata.author).toBe('agents-united');
+    expect(meta().metadata.author).toBe('agents-universe');
     for (const rel of ['references/claude-design.md', 'references/publish-and-read-back.md', 'examples/worked-example.md', 'evals/evals.json']) {
       expect(fs.existsSync(path.join(DIR, rel)), rel).toBe(true);
     }

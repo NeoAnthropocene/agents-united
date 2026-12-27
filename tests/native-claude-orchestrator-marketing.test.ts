@@ -32,7 +32,7 @@ const text = (): string => nativeText('orchestrator-marketing');
 const meta = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(text())![1]!);
 const tools = (): string[] => heldTools(text());
 const toolNames = (): string[] => tools().map(tool => tool.split('(')[0]!);
-const body = (): string => text().split('<!-- agents-united:floor:end -->')[1]!;
+const body = (): string => text().split('<!-- agents-universe:floor:end -->')[1]!;
 /** A `##` section of the file, from its heading to the next `##`. */
 const section = (heading: string): string => new RegExp(`\\n## ${heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())?.[1] ?? '';
 
@@ -108,7 +108,7 @@ describe('native orchestrator-marketing: the image tool is held for its creative
 
 describe('native orchestrator-marketing: the Tier 1 form, not the digital agency\'s', () => {
   it('has no mode line, no mode-line gate hook, no Agent Teams, no team protocol and no persona', () => {
-    expect(text()).not.toMatch(/mode line|Operation Mode|agents-united-mode-line-gate|Agent Team protocol/i);
+    expect(text()).not.toMatch(/mode line|Operation Mode|agents-universe-mode-line-gate|Agent Team protocol/i);
     expect(JSON.stringify(preToolUseGroups(text()))).not.toContain('mode-line-gate');
     // The two media rows of the domain map quote the designers' own descriptions, which name the agency.
     expect(text().split('\n').filter(line => !MEDIA.some(role => line.startsWith(`| \`${role}\` |`))).join('\n')).not.toMatch(/digital agency|Chris\b|Campaign Director|shutdown_request/i);
@@ -126,7 +126,7 @@ describe('native orchestrator-marketing: the Tier 1 form, not the digital agency
     expect(text()).toContain('agents start growth-marketing --host claude');
     expect(section('How this agent runs')).toMatch(/spawned as a subagent/);
     const step0 = section('Step 0: what is installed');
-    expect(step0).toContain('.claude/.agents-united/agents-united.json');
+    expect(step0).toContain('.claude/.agents-universe/agents-universe.json');
     expect(step0).toContain('agents add <bundle>');
     expect(step0).toContain('/reload-skills');
   });
@@ -216,7 +216,7 @@ describe('native orchestrator-marketing: verification and the guard, against the
   });
 
   describe('the guard', () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-marketing-lead-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-marketing-lead-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));

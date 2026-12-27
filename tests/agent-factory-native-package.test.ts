@@ -21,7 +21,7 @@ describe('factory native binding from an installed npm package', () => {
     const archive = path.join(root, packed[0]!.filename);
     const runtime = path.join(root, 'runtime');
     installPackedPackage({ npmCli, prefix: runtime, tarball: archive });
-    const packageRoot = path.join(runtime, 'node_modules/agents-united');
+    const packageRoot = path.join(runtime, 'node_modules/agents-universe');
     // P1 supplies no production worker yet: the approved temporary registry is an
     // explicit fixture for the packed installer's native-only public CLI seam.
     await fs.copy(fixture.registry, path.join(packageRoot, 'registry'));
@@ -31,7 +31,7 @@ describe('factory native binding from an installed npm package', () => {
     expect(output).not.toMatch(/Error:/);
     expect(await fs.readFile(fixture.installed('.claude/agents/factory-realizer.md'), 'utf8')).toContain('Fixture author identity.');
     expect(await fs.pathExists(fixture.installed('.claude/skills/realize-artifact/assets/claude-binding.json'))).toBe(true);
-    expect(await fs.pathExists(fixture.installed('.claude/hooks/agents-united-guard.js'))).toBe(true);
+    expect(await fs.pathExists(fixture.installed('.claude/hooks/agents-universe-guard.js'))).toBe(true);
     expect(await fs.pathExists(fixture.installed('.claude/skills/realize-artifact/evals'))).toBe(false);
   }, 60000);
 });

@@ -48,7 +48,8 @@ function nameForms(name: string): string[] {
 export function normaliseLine(raw: string, skillName: string): string | null {
   const trimmed = raw.trim();
   if (trimmed === '' || trimmed.startsWith('#') || trimmed.startsWith('```') || /^\|[\s|:-]+\|?$/.test(trimmed)) return null;
-  let line = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  // The frozen corpus was written under the project's former name (ADR 0132): a line is compared in that spelling.
+  let line = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/\bagents universe\b/g, 'agents united');
   for (const form of nameForms(skillName)) line = line.split(form).join('@');
   if (line.split(' ').filter(Boolean).length < MIN_WORDS) return null;
   return line;
@@ -110,7 +111,7 @@ function countExtraFiles(dir: string): number {
 /** A declared `metadata.source` that is not this repository: the skill is adapted from an upstream. */
 function isThirdPartySource(frontMatter: string): boolean {
   const source = declaredSource(frontMatter);
-  return source !== undefined && !/NeoAnthropocene\/agents-united/i.test(source);
+  return source !== undefined && !/NeoAnthropocene\/agents-(?:universe|united)/i.test(source);
 }
 
 /**

@@ -2,7 +2,7 @@
 name: generative-media-prompting
 description: "Use when a local model for images, video, music and sound has been chosen and you need a prompt, mode, settings and checked stable-diffusion.cpp command or ComfyUI template record. Trigger phrases: write the prompt for Wan, Z-Image prompt, which flags for Qwen-Image-Edit, LTX frame count, image-to-video prompt, prompt this model, swap the product, natural skin, write the lyrics prompt, song prompt for MiniMax, sound effect prompt. Skip it for model choice or downloads (creative-tech-triage), hosted image recipes (image-generation), video governance and QA (video-generation), and hosted sound and sound governance (audio-generation)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.0.0
   license: MIT
 ---

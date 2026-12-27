@@ -5,7 +5,7 @@ duration, fps, layers, camera path, easing per beat, subject + secondary motion,
 treatment, palette, audio cues) before Motion writes any code. The detailed blueprint file
 still owns the full beat table; this page is the selector and the quality floor.
 
-These are original agents-united treatments (MIT), **prepared-not-run**: not copied prompts,
+These are original agents-universe treatments (MIT), **prepared-not-run**: not copied prompts,
 source code, a popularity ranking or proof of creative quality. The detailed files carry the
 worked fictional examples. Source posts were idea leads only and are not reverified here.
 

@@ -2,7 +2,7 @@
 name: email-marketing-automation
 description: "Use when a brief asks for welcome, activation, win-back or promotional email flows, automation rules, or a deliverability problem; trigger phrases: set up our email automation, build a welcome flow, win-back emails, our open rates collapsed, emails are landing in spam. Produces a flow map, suppression and consent spec, frequency policy, authentication and footer checklists, and a measurement and test plan. Skip it for a one-off announcement (a single send needs only the footer checklist) and for transactional mail (receipts and security notices follow other rules)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: ✉️
 disable-slash-command: true

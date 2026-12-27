@@ -62,7 +62,7 @@ export class ClineProjector {
    */
   private static marker(canonicalRelPath: string): string {
     const normCanonical = canonicalRelPath.replace(/\\/g, '/');
-    return `<!-- managed-by: agents-united | profile: cline | canonical: ${normCanonical} | do not edit -->`;
+    return `<!-- managed-by: agents-universe | profile: cline | canonical: ${normCanonical} | do not edit -->`;
   }
 
   private static runtimeNote = `## Cline runtime note\n\nUse the equivalent capabilities available in this Cline session. Canonical tool names describe\nintent and may differ from Cline's runtime tool names. For delegation, prefer the configured\nsubagent_* agent tools (projected under .cline/agents/), then session subagents; otherwise\ncomplete the role in the main session.`;
@@ -239,7 +239,7 @@ export class ClineProjector {
   static renderSkillMd(canonicalContent: string, canonicalRelPath: string): string {
     const effectiveContent = renderSkillFallback(canonicalContent, canonicalRelPath).content;
     const normCanonical = canonicalRelPath.replace(/\\/g, '/');
-    const marker = `<!-- managed-by: agents-united | profile: cline | canonical: ${normCanonical} | do not edit -->`;
+    const marker = `<!-- managed-by: agents-universe | profile: cline | canonical: ${normCanonical} | do not edit -->`;
 
     const match = effectiveContent.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
     if (!match) {
@@ -323,15 +323,15 @@ export class ClineProjector {
   }
 
   /**
-   * Render the coordinator rule file (.agents/plugins/<bundle>/rules/agents-united-<bundle>.md).
+   * Render the coordinator rule file (.agents/plugins/<bundle>/rules/agents-universe-<bundle>.md).
    * @param excludeAddons optional addon names to omit from the "Recommended Addon
    *   Policy" list (used to stop advertising bundles already installed).
    */
   static renderCoordinatorRule(bundle: BundleDefinition, scope: InstallScope, excludeAddons: string[] = []): string {
-    const marker = `<!-- managed-by: agents-united | profile: cline | bundle: ${bundle.name} | do not edit -->`;
+    const marker = `<!-- managed-by: agents-universe | profile: cline | bundle: ${bundle.name} | do not edit -->`;
     const manifestRelPath = scope === 'global'
-      ? `~/.agents/plugins/${bundle.name}/agents-united/teams/${bundle.name}.yaml`
-      : `.agents/plugins/${bundle.name}/agents-united/teams/${bundle.name}.yaml`;
+      ? `~/.agents/plugins/${bundle.name}/agents-universe/teams/${bundle.name}.yaml`
+      : `.agents/plugins/${bundle.name}/agents-universe/teams/${bundle.name}.yaml`;
 
     const coordinatorFile = bundle.orchestrator || `${bundle.name}.md`;
     const coordinatorName = coordinatorFile.replace(/\.md$/, '');
@@ -422,7 +422,7 @@ ${Object.entries(bundle.personaAliases).map(([persona, role]) => {
 }).join('\n')}`
       : '';
 
-    return `# Agents United — ${bundle.name} Coordinator Rule
+    return `# Agents Universe — ${bundle.name} Coordinator Rule
 ${marker}
 
 > Installed bundle: **${bundle.name}** (${scope} scope)
@@ -466,7 +466,7 @@ ${workflowSection}${addonSection}
     // Whatever has no native file keeps the legacy projection (strangler).
     const coordinatorFile = bundle.orchestrator || `${bundle.name}.md`;
     const coordinatorRole = this.stripSubagentPrefix(coordinatorFile.replace(/\.md$/i, ''));
-    const nativeRuleName = `agents-united-${coordinatorRole}`;
+    const nativeRuleName = `agents-universe-${coordinatorRole}`;
     const orchestratorPack = nativeLane
       && nativeRuleSource(registryDir, 'cline', nativeRuleName) !== undefined
       && nativeSkillSource(registryDir, 'cline', coordinatorRole) !== undefined;
@@ -615,7 +615,7 @@ ${workflowSection}${addonSection}
       }
     }
 
-    // 4. Coordinator Rule (.cline/rules/agents-united-<bundle>.md) - natively
+    // 4. Coordinator Rule (.cline/rules/agents-universe-<bundle>.md) - natively
     //    loaded as an always-active rule by Cline 3.x.
     if (orchestratorPack) {
       const ruleSource = nativeRuleSource(registryDir, 'cline', nativeRuleName)!;
@@ -636,7 +636,7 @@ ${workflowSection}${addonSection}
     } else {
       artifacts.push({
         kind: 'rule',
-        relPath: `.cline/rules/agents-united-${bundle.name}.md`.replace(/\\/g, '/'),
+        relPath: `.cline/rules/agents-universe-${bundle.name}.md`.replace(/\\/g, '/'),
         content: this.renderCoordinatorRule(bundle, scope, excludeAddons),
         managedMarker: true,
       });
@@ -669,7 +669,7 @@ ${workflowSection}${addonSection}
         const ruleFileContent = await fs.readFile(ruleSrcPath, 'utf8');
         // Rule modules carry no YAML frontmatter, so the managed marker is line 1.
         // HostProjector.hasManagedMarker() accepts that (its no-frontmatter path is
-        // a plain includes('managed-by: agents-united')).
+        // a plain includes('managed-by: agents-universe')).
         artifacts.push({
           kind: 'rule',
           canonical: `rules/${ruleFile}`,
@@ -680,11 +680,11 @@ ${workflowSection}${addonSection}
       }
     }
 
-    // 6. Team Manifest (.agents/plugins/<bundle-name>/agents-united/teams/<bundle>.yaml)
+    // 6. Team Manifest (.agents/plugins/<bundle-name>/agents-universe/teams/<bundle>.yaml)
     const manifestContent = this.renderTeamManifest(bundle, scope, excludeAddons);
     artifacts.push({
       kind: 'team-manifest',
-      relPath: `${baseDir}/agents-united/teams/${bundle.name}.yaml`.replace(/\\/g, '/'),
+      relPath: `${baseDir}/agents-universe/teams/${bundle.name}.yaml`.replace(/\\/g, '/'),
       content: manifestContent,
       managedMarker: false,
     });

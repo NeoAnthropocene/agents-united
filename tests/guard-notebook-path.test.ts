@@ -14,7 +14,7 @@ import { EARLIER_SESSION_SCRIPTS, sessionGuardScript } from '../src/core/session
  */
 
 const sha = (text: string): string => crypto.createHash('sha256').update(text).digest('hex');
-const HOOK_FILE = fs.readFileSync(path.resolve('registry/hosts/claude/hooks/agents-united-guard.js'), 'utf8').trimEnd();
+const HOOK_FILE = fs.readFileSync(path.resolve('registry/hosts/claude/hooks/agents-universe-guard.js'), 'utf8').trimEnd();
 
 const scripts: Array<[string, string]> = [
   ['the role script (GUARD_SCRIPT)', GUARD_SCRIPT],
@@ -55,7 +55,7 @@ describe.each(scripts)('%s', (_name, script) => {
 
 describe('the previous script is an earlier form', () => {
   it('is in the one list of earlier scripts, byte for byte, and native roles carrying it are still seen as guarded', () => {
-    expect(EARLIER_GUARD_SCRIPTS).toHaveLength(3);
+    expect(EARLIER_GUARD_SCRIPTS).toHaveLength(4); // [3] is the script under the former name (ADR 0132)
     expect(sha(EARLIER_GUARD_SCRIPTS[1])).toBe('fece8789f7fdbde03730130f0b04753ac291fd82d22b04d65fa6b56fc2749222');
     expect(GUARD_SCRIPT).not.toBe(EARLIER_GUARD_SCRIPTS[1]);
     const role = `---\nname: x\ntools: Bash, Edit\nhooks:\n  PreToolUse:\n    - matcher: Bash\n      hooks:\n        - type: command\n          command: node\n          args: ["-e", ${JSON.stringify(EARLIER_GUARD_SCRIPTS[1])}]\n---\nbody\n`;
@@ -67,7 +67,7 @@ describe('the previous script is an earlier form', () => {
       '6ca2aa40dfc6ce4b231eecd5df36d31ee50b806e9def86104dcd70e3ed6941de',
       '1a916c9a8736870cd9ffea6c118976544a23df9d171e5c2b62e43a4994617bdc',
       '10dd8b0aa4abe50ac989e7f3d80ba9f962215a701cfe2fd68e06424981087d06',
-      // The two INLINE session texts (project, user) that were current when the script moved into a file: their manual route named "the hook entries that contain 'agents-united guard'".
+      // The two INLINE session texts (project, user) that were current when the script moved into a file: their manual route named "the hook entries that contain 'agents-universe guard'".
       '34943bfe56ac650384b48dcc921cf65070da492f7a7d3dba5f841140986dae3d',
       '02a978b2ed9e7a92f60fe7284dd272db0a8f1ca17ea267e51d39f4a6621acd3a',
     ]);

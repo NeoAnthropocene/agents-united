@@ -68,7 +68,7 @@ describe('Contributor CLI wizards', () => {
     const departmentPrompt = prompts.select.mock.calls[0]?.[0] as SelectPrompt;
     const contributor = departmentPrompt.options.find(option => option.value === 'contributor');
     expect(contributor, 'the add wizard must offer the separate contributor section').toBeDefined();
-    expect(contributor?.label).toContain('Developers only: contribute to Agents United');
+    expect(contributor?.label).toContain('Developers only: contribute to Agents Universe');
     expect(contributor?.hint).toMatch(/author|contribut/i);
     expect(await fs.readdir(workspace)).toEqual([]);
   });
@@ -81,7 +81,7 @@ describe('Contributor CLI wizards', () => {
     const departmentPrompt = prompts.select.mock.calls[0]?.[0] as SelectPrompt;
     const contributor = departmentPrompt.options.find(option => option.value === 'contributor');
     expect(contributor, 'the explorer must offer the contributor section').toBeDefined();
-    expect(contributor?.label).toContain('Developers only: contribute to Agents United');
+    expect(contributor?.label).toContain('Developers only: contribute to Agents Universe');
     expect(contributor?.hint).toMatch(/local drafts.*PR to dev/i);
     expect(await fs.readdir(workspace)).toEqual([]);
   });
@@ -101,7 +101,7 @@ describe('Contributor CLI wizards', () => {
     const detail = terminalLines.join('\n');
     expect(detail).toContain('[Under Construction]');
     expect(detail).toContain('[Unavailable]');
-    expect(detail).toContain('Developers only: contribute to Agents United');
+    expect(detail).toContain('Developers only: contribute to Agents Universe');
     expect(detail.replace(/\n│\s+/g, ' ')).toContain('local drafts or a reviewed PR to dev');
     expect(detail).not.toMatch(/Essentials|Operational|Self-directed meta-skills/i);
     expect(await fs.readdir(workspace)).toEqual([]);
@@ -159,8 +159,8 @@ describe('Contributor CLI wizards', () => {
     await runCommand('list', flag);
 
     const catalog = terminalLines.join('\n');
-    expect(catalog).toContain('Developers only: contribute to Agents United');
-    expect(catalog).toMatch(/Author Agents United artifacts.*local drafts.*PR to dev/);
+    expect(catalog).toContain('Developers only: contribute to Agents Universe');
+    expect(catalog).toMatch(/Author Agents Universe artifacts.*local drafts.*PR to dev/);
     const shellLine = terminalLines.find(line => line.includes('📦') && line.includes('agent-factory'));
     expect(shellLine).toContain('[Under Construction]');
     expect(shellLine).not.toContain('[Unavailable]');
@@ -173,7 +173,7 @@ describe('Contributor CLI wizards', () => {
     const match = terminalLines.find(line => line.includes('agent-factory'));
     expect(match).not.toContain('[Unavailable]');
     expect(match).toContain('[Under Construction]');
-    expect(terminalLines.join('\n')).toContain('Developers only: contribute to Agents United');
+    expect(terminalLines.join('\n')).toContain('Developers only: contribute to Agents Universe');
     expect(terminalLines.join('\n')).toContain('local drafts or a reviewed PR to dev');
   });
 

@@ -538,9 +538,9 @@ describe('Tier 2 — Integration (Mock HTTP): photo, vector, illustration, video
         color: '#60544D',
       });
       expect(manifest.candidates[0].hotlinkUrl).toContain('/media/photo.jpg?id=u-707');
-      expect(manifest.candidates[0].creatorUrl).toContain('utm_source=agents_united');
-      expect(manifest.candidates[0].attributionMarkdown).toContain('utm_source=agents_united');
-      expect(manifest.candidates[0].attributionHtml).toContain('utm_source=agents_united');
+      expect(manifest.candidates[0].creatorUrl).toContain('utm_source=agents_universe');
+      expect(manifest.candidates[0].attributionMarkdown).toContain('utm_source=agents_universe');
+      expect(manifest.candidates[0].attributionHtml).toContain('utm_source=agents_universe');
       const unReq = state.requests.find(r => r.url.startsWith('/unsplash/search/photos'));
       expect(unReq).toBeDefined();
       expect(unReq!.headers.authorization).toBe('Client-ID test_unsplash_key');

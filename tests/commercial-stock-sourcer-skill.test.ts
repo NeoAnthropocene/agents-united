@@ -107,7 +107,7 @@ describe('Tier 3 — Skill Layout, Contract & Host-Fit: commercial-stock-sourcer
     const ref = read('references/providers-and-licensing.md');
     expect(ref).toMatch(/UNSPLASH_ACCESS_KEY/);
     expect(ref).toMatch(/download_location/);
-    expect(ref).toMatch(/utm_source=agents_united/);
+    expect(ref).toMatch(/utm_source=agents_universe/);
     expect(ref).toMatch(/inspectedByVision/);
     expect(ref).toMatch(/--url/);
   });

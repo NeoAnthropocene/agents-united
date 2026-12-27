@@ -142,7 +142,7 @@ export function renderSkillFallback(
 
 /** Managed marker line embedded in Antigravity companion path rules directly after frontmatter. */
 export function antigravityCompanionMarker(skillName: string): string {
-  return `<!-- managed-by: agents-united | profile: antigravity | companion: skills/${skillName}/SKILL.md | do not edit -->`;
+  return `<!-- managed-by: agents-universe | profile: antigravity | companion: skills/${skillName}/SKILL.md | do not edit -->`;
 }
 
 /**
@@ -156,7 +156,7 @@ export function companionPathRule(
   const body = `When working with these files, use the \`${skillName}\` Skill (\`.agents/skills/${skillName}/SKILL.md\`).`;
 
   if (host === 'cline') {
-    const marker = `<!-- managed-by: agents-united | profile: cline | canonical: skills/${skillName}/SKILL.md | do not edit -->`;
+    const marker = `<!-- managed-by: agents-universe | profile: cline | canonical: skills/${skillName}/SKILL.md | do not edit -->`;
     const frontmatter = yaml.stringify({ paths }).replace(/\r\n/g, '\n').trimEnd();
     return {
       relPath: `.cline/rules/skill-${skillName}-activation.md`,

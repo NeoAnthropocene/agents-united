@@ -2,7 +2,7 @@
 name: workflow-agency-seo-content-engine
 description: "Use when the brief is organic traffic, a content programme, programmatic pages or migration recovery; trigger phrases: grow organic traffic, plan an SEO and content programme, recover search traffic, build a content engine. Produces the audit/fixes, keyword map, 90-day calendar, briefs, copy, template changes and QA/compliance gates. Skip for a one-page fix (ask Selin) or paid acquisition."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   license: MIT
   icon: 🔄

@@ -6,12 +6,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for proposing a new bundle for Agents United!
+        Thank you for proposing a new bundle for Agents Universe!
         
         Before submitting, review:
-        - **Bundle Hierarchy** ([PROJECT.md §5](https://github.com/NeoAnthropocene/agents-united#5-ecosystem-architecture--department-domains)): Essentials base vs inherited addon bundles.
+        - **Bundle Hierarchy** ([PROJECT.md §5](https://github.com/NeoAnthropocene/agents-universe#5-ecosystem-architecture--department-domains)): Essentials base vs inherited addon bundles.
         - **Bundle Lifecycle Taxonomy** (`CONTEXT.md`): `stable`, `experimental`, `under-construction`, `needs-audit`.
-        - **Planning Loop Posture** ([ADR 0014](https://github.com/NeoAnthropocene/agents-united/blob/dev/docs/adr/0014-subagent-first-planning-loop.md) & [ADR 0015](https://github.com/NeoAnthropocene/agents-united/blob/dev/docs/adr/0015-planner-orchestrator-mode-for-domain-bundles.md)): `planner-orchestrator` (solo planning + delegated execution) vs `subagent-first` (inter-agent dialogue with consultation budget).
+        - **Planning Loop Posture** ([ADR 0014](https://github.com/NeoAnthropocene/agents-universe/blob/dev/docs/adr/0014-subagent-first-planning-loop.md) & [ADR 0015](https://github.com/NeoAnthropocene/agents-universe/blob/dev/docs/adr/0015-planner-orchestrator-mode-for-domain-bundles.md)): `planner-orchestrator` (solo planning + delegated execution) vs `subagent-first` (inter-agent dialogue with consultation budget).
 
   - type: input
     id: bundle_name

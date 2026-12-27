@@ -1,4 +1,4 @@
-<!-- Adapted for agents-united from https://github.com/trailofbits/skills/blob/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/static-analysis/skills/codeql/references/macos-arm64e-workaround.md
+<!-- Adapted for agents-universe from https://github.com/trailofbits/skills/blob/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/static-analysis/skills/codeql/references/macos-arm64e-workaround.md
      Licence: see ../LICENSE; changes: see ../NOTICE.md.
      Upstream's bash helpers were ported to Python (scripts/run_scans.py, build_log.py,
      find_databases.py, generate_suite.py) so they run on Windows and POSIX; commands below use

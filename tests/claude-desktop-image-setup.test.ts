@@ -15,9 +15,9 @@ describe('accepted Desktop image setup: credential-free project definition', () 
     const server = template.mcpServers['image-gen']!;
     expect(server).toMatchObject({ type: 'stdio', command: 'npx', args: ['-y', 'mcp-image@0.18.0'] });
     expect(server.env).toEqual({
-      GEMINI_API_KEY: '${AGENTS_UNITED_GEMINI_API_KEY}',
-      OPENAI_API_KEY: '${AGENTS_UNITED_OPENAI_API_KEY}',
-      ARK_API_KEY: '${AGENTS_UNITED_ARK_API_KEY}',
+      GEMINI_API_KEY: '${AGENTS_UNIVERSE_GEMINI_API_KEY}',
+      OPENAI_API_KEY: '${AGENTS_UNIVERSE_OPENAI_API_KEY}',
+      ARK_API_KEY: '${AGENTS_UNIVERSE_ARK_API_KEY}',
       IMAGE_PROVIDER: 'gemini',
       SKIP_PROMPT_ENHANCEMENT: 'true',
       IMAGE_OUTPUT_DIR: '<absolute-project-assets-generated>',
@@ -32,7 +32,7 @@ describe('accepted Desktop image setup: credential-free project definition', () 
     expect(skill).toContain('Desktop Code image setup');
     expect(lead).toContain('Desktop Code image setup');
     expect(ref).toContain('assets/claude-desktop-image-gen.mcp.template.json');
-    for (const variable of ['AGENTS_UNITED_GEMINI_API_KEY', 'AGENTS_UNITED_OPENAI_API_KEY', 'AGENTS_UNITED_ARK_API_KEY']) expect(ref).toContain(variable);
+    for (const variable of ['AGENTS_UNIVERSE_GEMINI_API_KEY', 'AGENTS_UNIVERSE_OPENAI_API_KEY', 'AGENTS_UNIVERSE_ARK_API_KEY']) expect(ref).toContain(variable);
     expect(ref).toContain('Remove every key mapping for an unselected provider');
     expect(ref).toContain('all local sessions and preview servers');
     expect(ref).toContain('provide a separate template for the user to merge privately');

@@ -2,7 +2,7 @@
 name: 3d-asset-review
 description: Review provenance, measurable GLB constraints and reproducibility.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.0.0
   license: MIT
 ---

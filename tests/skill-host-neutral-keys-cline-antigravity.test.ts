@@ -280,7 +280,7 @@ describe('companionPathRule', () => {
         '  - infra/**',
         '  - app/*.ts',
         '---',
-        `<!-- managed-by: agents-united | profile: cline | canonical: ${CANONICAL_PATH} | do not edit -->`,
+        `<!-- managed-by: agents-universe | profile: cline | canonical: ${CANONICAL_PATH} | do not edit -->`,
         '',
         `When working with these files, use the \`${NAME}\` Skill (\`.agents/skills/${NAME}/SKILL.md\`).`,
         '',
@@ -298,7 +298,7 @@ describe('companionPathRule', () => {
         'trigger: glob',
         'globs: "infra/**,app/*.ts"',
         '---',
-        `<!-- managed-by: agents-united | profile: antigravity | companion: ${CANONICAL_PATH} | do not edit -->`,
+        `<!-- managed-by: agents-universe | profile: antigravity | companion: ${CANONICAL_PATH} | do not edit -->`,
         '',
         `When working with these files, use the \`${NAME}\` Skill (\`.agents/skills/${NAME}/SKILL.md\`).`,
         '',
@@ -319,7 +319,7 @@ describe('ClineProjector Skill fallback and companion rules', () => {
   it('renderSkillMd places the managed marker after frontmatter, strips neutral keys, and includes Host notes', () => {
     const raw = makeSkill({ 'disable-slash-command': true, invocation: 'model-only', run: 'isolated' });
     const rendered = ClineProjector.renderSkillMd(raw, CANONICAL_PATH);
-    const marker = `<!-- managed-by: agents-united | profile: cline | canonical: ${CANONICAL_PATH} | do not edit -->`;
+    const marker = `<!-- managed-by: agents-universe | profile: cline | canonical: ${CANONICAL_PATH} | do not edit -->`;
 
     const parsed = parseFrontmatter(rendered);
     expect(parsed.keys).toEqual(['name', 'description', 'disable-slash-command']);
@@ -343,7 +343,7 @@ describe('ClineProjector Skill fallback and companion rules', () => {
   it('renderSkillMd preserves exact legacy output for a Skill without host-neutral keys', () => {
     const legacy = makeSkill({ 'disable-slash-command': true });
     const rendered = ClineProjector.renderSkillMd(legacy, CANONICAL_PATH);
-    const marker = `<!-- managed-by: agents-united | profile: cline | canonical: ${CANONICAL_PATH} | do not edit -->`;
+    const marker = `<!-- managed-by: agents-universe | profile: cline | canonical: ${CANONICAL_PATH} | do not edit -->`;
     const expectedFm = yaml.stringify({ name: NAME, description: DESCRIPTION, 'disable-slash-command': true }).trim();
     expect(rendered).toBe(`---\n${expectedFm}\n---\n${marker}\n\n${BODY}\n`);
   });
@@ -470,7 +470,7 @@ describe('InstallEngine store skill fallback and Antigravity companion rule', ()
     const expectedAgyRule = companionPathRule(NAME, ALL_KEYS.activation.paths, 'antigravity').content;
     expect(fs.readFileSync(agyRuleFile, 'utf8')).toBe(expectedAgyRule);
 
-    const lockfile = JSON.parse(fs.readFileSync(path.join(agentsDir, 'agents-united.json'), 'utf8')) as {
+    const lockfile = JSON.parse(fs.readFileSync(path.join(agentsDir, 'agents-universe.json'), 'utf8')) as {
       files: Record<string, { hash: string; method?: string; owners?: string[] }>;
       projections?: Record<string, { host: string; kind?: string; canonical?: string; hash: string }>;
     };
@@ -508,7 +508,7 @@ describe('InstallEngine store skill fallback and Antigravity companion rule', ()
     ).resolves.toBeDefined();
 
     // The re-install leaves the recorded SKILL.md hash unchanged, equal to the hash of the bytes on disk.
-    const lockfileAfter = JSON.parse(fs.readFileSync(path.join(agentsDir, 'agents-united.json'), 'utf8')) as {
+    const lockfileAfter = JSON.parse(fs.readFileSync(path.join(agentsDir, 'agents-universe.json'), 'utf8')) as {
       files: Record<string, { hash: string }>;
     };
     const recordedHash = lockfileAfter.files[`skills/${NAME}/SKILL.md`].hash;
@@ -562,7 +562,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
 
   const RULE_REL = `rules/skill-${NAME}-activation.md`;
   const readLock = (stateDir: string) =>
-    JSON.parse(fs.readFileSync(path.join(stateDir, 'agents-united.json'), 'utf8')) as {
+    JSON.parse(fs.readFileSync(path.join(stateDir, 'agents-universe.json'), 'utf8')) as {
       files: Record<string, { hash: string }>;
     };
 
@@ -629,7 +629,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-keys-sidecar-'));
     const registrySkill = makeSkill(ALL_KEYS);
     const registryDir = buildRegistry(tempRoot, registrySkill);
-    const sidecar = path.join(tempRoot, 'workspace', '.claude', '.agents-united');
+    const sidecar = path.join(tempRoot, 'workspace', '.claude', '.agents-universe');
     fs.mkdirSync(path.dirname(sidecar), { recursive: true });
     const installer = new InstallEngine(new RegistryResolver(registryDir));
 
@@ -655,7 +655,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
 
     await expect(installer.install('test-bundle', options)).rejects.toThrow(
-      `File ${RULE_REL} exists and is not a companion rule managed by agents-united. Use --force to overwrite.`,
+      `File ${RULE_REL} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`,
     );
     expect(fs.readFileSync(rulePath, 'utf8')).toBe(userContent);
     expect(fs.existsSync(path.join(agentsDir, 'skills', NAME, 'SKILL.md'))).toBe(false);
@@ -680,7 +680,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
 
     await expect(installer.install('test-bundle', options)).rejects.toThrow(
-      `File ${RULE_REL} exists and is not a companion rule managed by agents-united. Use --force to overwrite.`,
+      `File ${RULE_REL} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`,
     );
     expect(fs.lstatSync(rulePath).isSymbolicLink()).toBe(true);
     expect(fs.readFileSync(externalFile, 'utf8')).toBe('# External target\n');
@@ -706,7 +706,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
 
     await expect(installer.install('test-bundle', options)).rejects.toThrow(
-      `File ${RULE_REL} exists and is not a companion rule managed by agents-united. Use --force to overwrite.`,
+      `File ${RULE_REL} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`,
     );
     expect(fs.lstatSync(ruleDir).isDirectory()).toBe(true);
     expect(fs.readFileSync(keepFile, 'utf8')).toBe('keep');
@@ -730,7 +730,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     const ordinaryRule = '---\ntrigger: always_on\n---\n\nOrdinary rule.\n';
     fs.mkdirSync(path.dirname(rulePath), { recursive: true });
     fs.writeFileSync(rulePath, ordinaryRule);
-    const lockPath = path.join(agentsDir, 'agents-united.json');
+    const lockPath = path.join(agentsDir, 'agents-universe.json');
     const lockData = JSON.parse(fs.readFileSync(lockPath, 'utf8')) as {
       files: Record<string, { hash: string; method: string; owners: string[]; installedAt: string }>;
     };
@@ -909,7 +909,7 @@ describe('the rendered store files of a key-using Skill are guarded like the ren
       install: (extra: Record<string, unknown> = {}) => new InstallEngine(resolver).install('test-bundle', { ...options, ...extra }),
       update: (extra: Record<string, unknown> = {}) => new UpdateEngine(resolver).update('test-bundle', { targetDir: agentsDir, ...extra }),
       uninstall: (extra: Record<string, unknown> = {}) => new UninstallEngine(resolver).uninstall('test-bundle', { targetDir: agentsDir, ...extra }),
-      lock: () => JSON.parse(fs.readFileSync(path.join(agentsDir, 'agents-united.json'), 'utf8')) as { files: Record<string, { hash: string; method: string }> },
+      lock: () => JSON.parse(fs.readFileSync(path.join(agentsDir, 'agents-universe.json'), 'utf8')) as { files: Record<string, { hash: string; method: string }> },
     };
   }
 

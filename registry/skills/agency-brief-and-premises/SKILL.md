@@ -2,7 +2,7 @@
 name: agency-brief-and-premises
 description: "Use when a new client engagement starts, a request is ambiguous or high-stakes, or scope grows mid-run; trigger phrases: we need more signups, here is the client brief, new engagement from this client, the scope just changed. Produces the classification said aloud, the restated brief in three lists, the premises with the client's agree or disagree, two or three approaches with a recommendation, the accepted brief and the client's next action, before any delegation map. Skip it for a follow-up task inside an accepted map and for a trivial one-line request (answer it)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 🧭
 ---

@@ -1,8 +1,8 @@
-<!-- managed-by: agents-united | profile: claude | canonical: rules/git-guardrails.md | do not edit -->
+<!-- managed-by: agents-universe | profile: claude | canonical: rules/git-guardrails.md | do not edit -->
 
 # Persistent Rule: Git Guardrails & Safety Policy
 
-This persistent rule applies across all agent ecosystems and orchestrator bundles. Agents United guarantees user codebase safety by enforcing strict version control guardrails.
+This persistent rule applies across all agent ecosystems and orchestrator bundles. Agents Universe guarantees user codebase safety by enforcing strict version control guardrails.
 
 ## Safety Directives
 

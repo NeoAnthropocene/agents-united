@@ -175,7 +175,7 @@ describe('contract-check: the public shared-only CLI', () => {
     const pack = parseNpmPackJson(execFileSync(process.execPath, [npmCli, 'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', root], { encoding: 'utf8' }));
     const runtime = path.join(root, 'runtime');
     installPackedPackage({ npmCli, prefix: runtime, tarball: path.join(root, pack[0]!.filename) });
-    const packageRoot = path.join(runtime, 'node_modules/agents-united');
+    const packageRoot = path.join(runtime, 'node_modules/agents-universe');
     const before = await Promise.all([coreFile, contractFile].map(file => fs.readFile(file)));
     const result = run([], path.join(packageRoot, 'dist/cli.js'));
     expect(result.exit, result.raw).toBe(0);

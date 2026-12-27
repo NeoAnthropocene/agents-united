@@ -2,7 +2,7 @@
 name: author-rule
 description: "Use when asked to create or repair one rule for the registry; trigger phrases: author a rule, write a rule for a bundle, fix this rule draft, add a rule to the agent-factory bundle. Skip skills, workflows, hooks, agents, installation, publication and Antigravity delivery."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

@@ -2,7 +2,7 @@
 name: ad-creative-design
 description: "Use when a brief asks for banner, social or display ad creative, a creative sprint or a creative test; trigger phrases: design the ads for this campaign, what sizes do I need, make ad variants to test, set up the creative test, how should we name the ad assets. Produces a creative brief, the size and safe-zone table for the placements bought (to verify against each platform), a variant matrix of angle by format, a naming convention, contrast checks and the handover for claims review. Skip it for brand identity (use brand-identity), banners the upstream banner-design skill covers (use banner-design) and landing-page design."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 🎯
 disable-slash-command: true

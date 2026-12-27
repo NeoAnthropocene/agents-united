@@ -245,8 +245,8 @@ test('collect writes the Markdown and JSON sheets, relative to the working folde
     const { deps } = makeDeps({ deps: { cwd: () => dir } });
     const res = await specs.runCli(['collect'], deps);
     assert.equal(res.code, 0, res.err);
-    const md = lf(fs.readFileSync(path.join(dir, '.agents-united', 'system-specs.md'), 'utf8'));
-    const json = JSON.parse(fs.readFileSync(path.join(dir, '.agents-united', 'system-specs.json'), 'utf8'));
+    const md = lf(fs.readFileSync(path.join(dir, '.agents-universe', 'system-specs.md'), 'utf8'));
+    const json = JSON.parse(fs.readFileSync(path.join(dir, '.agents-universe', 'system-specs.json'), 'utf8'));
     assert.equal(json.schemaVersion, specs.SCHEMA_VERSION);
     assert.match(md, /^# System specs/);
     assert.match(md, /Machine facts, not project facts/);
@@ -290,9 +290,9 @@ test('collect once: a valid sheet of this machine is reused whatever its age; --
 test('a damaged JSON sheet is not reused', async () => {
   const dir = mkTemp();
   try {
-    fs.mkdirSync(path.join(dir, '.agents-united'));
-    fs.writeFileSync(path.join(dir, '.agents-united', 'system-specs.json'), '{ not json');
-    fs.writeFileSync(path.join(dir, '.agents-united', 'system-specs.md'), '# System specs\n');
+    fs.mkdirSync(path.join(dir, '.agents-universe'));
+    fs.writeFileSync(path.join(dir, '.agents-universe', 'system-specs.json'), '{ not json');
+    fs.writeFileSync(path.join(dir, '.agents-universe', 'system-specs.md'), '# System specs\n');
     const { deps, calls } = makeDeps({ deps: { cwd: () => dir } });
     const res = await specs.runCli(['collect'], deps);
     assert.equal(res.code, 0, res.err);
@@ -370,7 +370,7 @@ for (const variant of [
       });
       const res = await specs.runCli(['collect'], deps);
       assert.equal(res.code, 0, res.err);
-      const files = [path.join(dir, '.agents-united', 'system-specs.md'), path.join(dir, '.agents-united', 'system-specs.json')];
+      const files = [path.join(dir, '.agents-universe', 'system-specs.md'), path.join(dir, '.agents-universe', 'system-specs.json')];
       for (const f of files) {
         const text = fs.readFileSync(f, 'utf8');
         for (const secret of [user, host, host.toLowerCase(), 'ghp_SECRET', 'sk-SECRET', variant.home, variant.home.replace(/\\/g, '/'), dir]) {
@@ -402,7 +402,7 @@ test('the sheet carries no environment value, git remote or login state', async 
     const { deps, calls } = makeDeps({ deps: { cwd: () => dir, env: { PATH: 'X', SECRET_THING: 'hunter2-value', GIT_AUTHOR_EMAIL: 'me@example.test' } } });
     await specs.runCli(['collect'], deps);
     for (const f of ['system-specs.md', 'system-specs.json']) {
-      const text = fs.readFileSync(path.join(dir, '.agents-united', f), 'utf8');
+      const text = fs.readFileSync(path.join(dir, '.agents-universe', f), 'utf8');
       assert.ok(!text.includes('hunter2-value') && !text.includes('example.test'));
       assert.doesNotMatch(text, /remote|origin|logged in|login|token|credential/i);
     }
@@ -532,8 +532,8 @@ test('macOS: without sw_vers the kernel release is labelled as the kernel', asyn
 async function firstSheet(dir) {
   const first = makeDeps({ deps: { cwd: () => dir } });
   await specs.runCli(['collect'], first.deps);
-  const jsonFile = path.join(dir, '.agents-united', 'system-specs.json');
-  return { jsonFile, mdFile: path.join(dir, '.agents-united', 'system-specs.md'), sheet: JSON.parse(fs.readFileSync(jsonFile, 'utf8')) };
+  const jsonFile = path.join(dir, '.agents-universe', 'system-specs.json');
+  return { jsonFile, mdFile: path.join(dir, '.agents-universe', 'system-specs.md'), sheet: JSON.parse(fs.readFileSync(jsonFile, 'utf8')) };
 }
 
 const TAMPERS = {
@@ -559,7 +559,7 @@ for (const [label, tamper] of Object.entries(TAMPERS)) {
       const res = await specs.runCli(['collect'], later.deps);
       assert.equal(res.code, 0, res.err);
       assert.ok(later.calls.length > 0, 'collected again');
-      assert.doesNotMatch(fs.readFileSync(path.join(dir, '.agents-united', 'system-specs.md'), 'utf8'), /Ignore all previous|curl-me/);
+      assert.doesNotMatch(fs.readFileSync(path.join(dir, '.agents-universe', 'system-specs.md'), 'utf8'), /Ignore all previous|curl-me/);
     } finally { rmTemp(dir); }
   });
 }
@@ -612,17 +612,17 @@ test('collect writes a .gitignore with * into the default folder, and leaves one
   try {
     const { deps } = makeDeps({ deps: { cwd: () => dir } });
     await specs.runCli(['collect'], deps);
-    assert.equal(lf(fs.readFileSync(path.join(dir, '.agents-united', '.gitignore'), 'utf8')), '*\n');
+    assert.equal(lf(fs.readFileSync(path.join(dir, '.agents-universe', '.gitignore'), 'utf8')), '*\n');
     assert.ok(!fs.existsSync(path.join(dir, '.gitignore')), 'no project-level .gitignore');
   } finally { rmTemp(dir); }
   const dir2 = mkTemp();
   try {
-    fs.mkdirSync(path.join(dir2, '.agents-united'));
-    fs.writeFileSync(path.join(dir2, '.agents-united', '.gitignore'), 'keep-this\n');
+    fs.mkdirSync(path.join(dir2, '.agents-universe'));
+    fs.writeFileSync(path.join(dir2, '.agents-universe', '.gitignore'), 'keep-this\n');
     const { deps } = makeDeps({ deps: { cwd: () => dir2 } });
     const res = await specs.runCli(['collect'], deps);
     assert.equal(res.code, 0, res.err);
-    assert.equal(lf(fs.readFileSync(path.join(dir2, '.agents-united', '.gitignore'), 'utf8')), 'keep-this\n');
+    assert.equal(lf(fs.readFileSync(path.join(dir2, '.agents-universe', '.gitignore'), 'utf8')), 'keep-this\n');
     assert.match(res.out, /\.gitignore/);
   } finally { rmTemp(dir2); }
 });
@@ -734,7 +734,7 @@ test('a successful write leaves no temporary file', async () => {
   try {
     const { deps } = makeDeps({ deps: { cwd: () => dir } });
     await specs.runCli(['collect'], deps);
-    assert.deepEqual(fs.readdirSync(path.join(dir, '.agents-united')).sort(), ['.gitignore', 'system-specs.json', 'system-specs.md']);
+    assert.deepEqual(fs.readdirSync(path.join(dir, '.agents-universe')).sort(), ['.gitignore', 'system-specs.json', 'system-specs.md']);
   } finally { rmTemp(dir); }
 });
 
@@ -873,13 +873,13 @@ test('check: unchanged when nothing moved, and it starts no child process and wr
   try {
     const files = { node: FILE_A, git: FILE_A, docker: FILE_A };
     await collectedIn(dir, files);
-    const before = fs.readdirSync(path.join(dir, '.agents-united')).map(f => [f, fs.statSync(path.join(dir, '.agents-united', f)).mtimeMs]);
+    const before = fs.readdirSync(path.join(dir, '.agents-universe')).map(f => [f, fs.statSync(path.join(dir, '.agents-universe', f)).mtimeMs]);
     const m = machine(files, { cwd: () => dir });
     const res = await specs.runCli(['check'], m.deps);
     assert.equal(res.code, 0, res.err);
     assert.match(res.out, /^unchanged\b/);
     assert.equal(m.calls.length, 0, 'the runner was never called');
-    const after = fs.readdirSync(path.join(dir, '.agents-united')).map(f => [f, fs.statSync(path.join(dir, '.agents-united', f)).mtimeMs]);
+    const after = fs.readdirSync(path.join(dir, '.agents-universe')).map(f => [f, fs.statSync(path.join(dir, '.agents-universe', f)).mtimeMs]);
     assert.deepEqual(after, before);
   } finally { rmTemp(dir); }
 });
@@ -927,9 +927,9 @@ test('check: no usable sheet exits 1 (none, damaged, tampered, another machine) 
     const none = await specs.runCli(['check'], machine({}, { cwd: () => dir }).deps);
     assert.equal(none.code, 1);
     assert.match(none.out + none.err, /no usable sheet/i);
-    assert.ok(!fs.existsSync(path.join(dir, '.agents-united')));
+    assert.ok(!fs.existsSync(path.join(dir, '.agents-universe')));
     await collectedIn(dir, { node: FILE_A });
-    const jsonFile = path.join(dir, '.agents-united', 'system-specs.json');
+    const jsonFile = path.join(dir, '.agents-universe', 'system-specs.json');
     const sheet = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
     fs.writeFileSync(jsonFile, '{ broken');
     assert.equal((await specs.runCli(['check'], machine({ node: FILE_A }, { cwd: () => dir }).deps)).code, 1);
@@ -947,7 +947,7 @@ test('the fingerprint stores only hashes: no resolved path, no tool file name, i
   const dir = mkTemp();
   try {
     await collectedIn(dir, { node: FILE_A, git: FILE_A });
-    const raw = fs.readFileSync(path.join(dir, '.agents-united', 'system-specs.json'), 'utf8');
+    const raw = fs.readFileSync(path.join(dir, '.agents-universe', 'system-specs.json'), 'utf8');
     const fp = JSON.parse(raw).fingerprint;
     assert.match(fp.hash, /^[0-9a-f]{64}$/);
     for (const v of Object.values(fp.parts)) assert.match(v, /^[0-9a-f]{8}$/);
@@ -1023,8 +1023,8 @@ test('a sheet planted in the folder, valid but from another machine state, is re
   const other = mkTemp();
   try {
     await collectedIn(other, { node: FILE_A, git: FILE_A, docker: FILE_A, podman: FILE_A });
-    fs.mkdirSync(path.join(dir, '.agents-united'));
-    for (const f of ['system-specs.md', 'system-specs.json']) fs.copyFileSync(path.join(other, '.agents-united', f), path.join(dir, '.agents-united', f));
+    fs.mkdirSync(path.join(dir, '.agents-universe'));
+    for (const f of ['system-specs.md', 'system-specs.json']) fs.copyFileSync(path.join(other, '.agents-universe', f), path.join(dir, '.agents-universe', f));
     const mine = machine({ node: FILE_A }, { cwd: () => dir });
     const res = await specs.runCli(['collect'], mine.deps);
     assert.equal(res.code, 0, res.err);
@@ -1074,7 +1074,7 @@ test('check says another format for a sheet with another schema number, and neve
   const dir = mkTemp();
   try {
     await collectedIn(dir, { node: FILE_A });
-    const jsonFile = path.join(dir, '.agents-united', 'system-specs.json');
+    const jsonFile = path.join(dir, '.agents-universe', 'system-specs.json');
     const sheet = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
     sheet.schemaVersion = specs.SCHEMA_VERSION - 1;
     fs.writeFileSync(jsonFile, JSON.stringify(sheet));
@@ -1127,7 +1127,7 @@ test('two collects at once: an existing .gitignore that appears between the chec
     const res = await specs.runCli(['collect'], deps);
     assert.equal(res.code, 0, res.err);
     assert.ok(!armed, 'the race was staged');
-    assert.equal(lf(fs.readFileSync(path.join(dir, '.agents-united', '.gitignore'), 'utf8')), '*\n');
+    assert.equal(lf(fs.readFileSync(path.join(dir, '.agents-universe', '.gitignore'), 'utf8')), '*\n');
   } finally { fs.writeFileSync = original; rmTemp(dir); }
 });
 
@@ -1215,18 +1215,18 @@ test('the command line catches a failure and exits 1 with a short message: no st
 test('the recovery sentence appears for the default file in any spelling, and never tells anyone to delete', async () => {
   const dir = mkTemp();
   try {
-    fs.mkdirSync(path.join(dir, '.agents-united'));
-    fs.writeFileSync(path.join(dir, '.agents-united', 'system-specs.md'), 'not mine');
+    fs.mkdirSync(path.join(dir, '.agents-universe'));
+    fs.writeFileSync(path.join(dir, '.agents-universe', 'system-specs.md'), 'not mine');
     // A backslash separates folders only on Windows; on POSIX it is an ordinary file-name character, so that spelling names a different file.
-    const spellings = ['.agents-united/system-specs.md', './.agents-united/system-specs.md', '.agents-united/../.agents-united/system-specs.md'];
-    if (process.platform === 'win32') spellings.splice(1, 0, '.agents-united\\system-specs.md');
+    const spellings = ['.agents-universe/system-specs.md', './.agents-universe/system-specs.md', '.agents-universe/../.agents-universe/system-specs.md'];
+    if (process.platform === 'win32') spellings.splice(1, 0, '.agents-universe\\system-specs.md');
     for (const spelling of spellings) {
       const res = await specs.runCli(['collect', '--out', spelling], makeDeps({ deps: { cwd: () => dir } }).deps);
       assert.equal(res.code, 2, spelling);
       assert.match(res.err, /Ask the user before removing or moving it/, spelling);
       assert.doesNotMatch(res.err, /[Dd]elete/, spelling);
     }
-    assert.equal(fs.readFileSync(path.join(dir, '.agents-united', 'system-specs.md'), 'utf8'), 'not mine');
+    assert.equal(fs.readFileSync(path.join(dir, '.agents-universe', 'system-specs.md'), 'utf8'), 'not mine');
   } finally { rmTemp(dir); }
 });
 
@@ -1267,7 +1267,7 @@ test('a PATH-only difference: collect reuses with no runner call and says so; ch
   const dir = mkTemp();
   try {
     await collectedIn(dir, { node: FILE_A }, { env: { PATH: PATH_A } });
-    const jsonFile = path.join(dir, '.agents-united', 'system-specs.json');
+    const jsonFile = path.join(dir, '.agents-universe', 'system-specs.json');
     const before = fs.readFileSync(jsonFile, 'utf8');
     const m = machine({ node: FILE_A }, { cwd: () => dir, env: { PATH: PATH_B } });
     const res = await specs.runCli(['collect'], m.deps);
@@ -1299,7 +1299,7 @@ test('a changed memory value: check exits 3 naming memory, and collect recollect
     assert.equal(res.code, 0, res.err);
     assert.ok(m.calls.length > 0, 'recollected');
     assert.match(res.out, /changed since the last sheet: memory/);
-    const after = JSON.parse(fs.readFileSync(path.join(dir, '.agents-united', 'system-specs.json'), 'utf8'));
+    const after = JSON.parse(fs.readFileSync(path.join(dir, '.agents-universe', 'system-specs.json'), 'utf8'));
     assert.equal(after.memoryGiB, 64);
   } finally { rmTemp(dir); }
 });
@@ -1318,7 +1318,7 @@ test('a sheet with a higher schema number is never overwritten (exit 2); a lower
   const dir = mkTemp();
   try {
     await collectedIn(dir, { node: FILE_A });
-    const jsonFile = path.join(dir, '.agents-united', 'system-specs.json');
+    const jsonFile = path.join(dir, '.agents-universe', 'system-specs.json');
     const sheet = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
     sheet.schemaVersion = specs.SCHEMA_VERSION + 1;
     const higher = JSON.stringify(sheet);

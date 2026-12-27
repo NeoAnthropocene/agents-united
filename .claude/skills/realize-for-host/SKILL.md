@@ -1,10 +1,10 @@
 ---
 name: realize-for-host
-description: Maintainer skill for authoring host-native agents-united artifacts (agents, skills, hooks, rules, commands, MCP wiring, plugins, orchestration workflows) for one host, guided only by that host's docs library. Use when adding or updating a native package under registry/hosts/<host>/, adopting a third-party skill into a host, or adapting after a host-update PR. Authoring happens in this repo and lands through a reviewed PR; never at install time.
+description: Maintainer skill for authoring host-native agents-universe artifacts (agents, skills, hooks, rules, commands, MCP wiring, plugins, orchestration workflows) for one host, guided only by that host's docs library. Use when adding or updating a native package under registry/hosts/<host>/, adopting a third-party skill into a host, or adapting after a host-update PR. Authoring happens in this repo and lands through a reviewed PR; never at install time.
 metadata:
   author: "NeoAnthropocene"
   version: "1.0.0"
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: "MIT"
 ---
 

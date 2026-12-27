@@ -8,7 +8,7 @@ fframes 1.5.0 (MIT, `dmtrKovalenko/fframes` at commit `7182563714adf1390bb7a23a3
 
 ## Set it up
 
-Our helper does it all. It needs Node 24 and works on 64-bit Windows. Everything goes into `.agents-united/fframes/` of the project: nothing on PATH, nothing in the registry. It downloads the seven files of `assets/fframes/downloads.json` and Rust's own version list, compares each SHA-256 before a file is used, and stops at the first difference.
+Our helper does it all. It needs Node 24 and works on 64-bit Windows. Everything goes into `.agents-universe/fframes/` of the project (tools installed there before the rename, in `.agents-united/fframes/`, are used where they are): nothing on PATH, nothing in the registry. It downloads the seven files of `assets/fframes/downloads.json` and Rust's own version list, compares each SHA-256 before a file is used, and stops at the first difference.
 
 The programs it starts get a short list of environment variables, so keys and tokens that are set there do not reach the build scripts of the Rust packages. That is no sandbox: those scripts still run as the user and can read the user's files. A password inside a proxy address is passed on.
 
@@ -26,7 +26,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/fframes.mjs" build --project . --film media/ff
 
 ## Write the film
 
-Fetch the maker's Skill for the way to write scenes, text and motion: entry `fframes/fframes-video` in `entries/video.json`, commit in `sources.json`, steps in [fetching.md](fetching.md). For motion values that change with the version, see "Numbers from data". When an API is unclear, read the source under `.agents-united/fframes/cargo/registry/src/`. Do not follow sections 1 and 2 of its `SKILL.md` (Install, Create a project): they run a script from a moving branch and install for the whole computer. Its `preview` command opens a window that our starter leaves out; look at still frames.
+Fetch the maker's Skill for the way to write scenes, text and motion: entry `fframes/fframes-video` in `entries/video.json`, commit in `sources.json`, steps in [fetching.md](fetching.md). For motion values that change with the version, see "Numbers from data". When an API is unclear, read the source under `.agents-universe/fframes/cargo/registry/src/`. Do not follow sections 1 and 2 of its `SKILL.md` (Install, Create a project): they run a script from a moving branch and install for the whole computer. Its `preview` command opens a window that our starter leaves out; look at still frames.
 
 - Keep everything that differs between versions (words, numbers, colours, file names) in one JSON file for each version. The code stays the same for all. The starter refuses a file with a missing or unknown key: keep that when you add keys, or a version shows a placeholder.
 - The starter makes long words smaller, down to 24 px, but never breaks a line: a whole sentence can still leave a 9:16 picture. Plan for the longest language.
@@ -88,14 +88,14 @@ node "${CLAUDE_SKILL_DIR}/scripts/fframes.mjs" render --project . --film media/f
 
 - Stills of `run` land in the film folder. `inspect` in place of `frame 50%` reports missing fonts and text that leaves the picture.
 - `render` writes one MP4 for each JSON file and checks size, frame count and colour marks.
-- fframes leaves its parts in the temporary folder. The helper gives each render its own folder inside `.agents-united/fframes/tmp` and removes only that one. Never clean the user's Temp folder with a wildcard.
+- fframes leaves its parts in the temporary folder. The helper gives each render its own folder inside `.agents-universe/fframes/tmp` and removes only that one. Never clean the user's Temp folder with a wildcard.
 - Render the longest and the shortest text first and look at stills of both. Then render the rest, and look at one still of each version: right language, every special letter of the font, nothing cut off.
 - The film is silent. Make the sound with the project's usual mix step, as long as the film, and put it under each version without a new encode of the picture. A voice or words in the sound need one file for each language.
 
 ```sh
-.agents-united/fframes/ffmpeg/bin/ffmpeg -i media/final/de.mp4 -i media/audio/mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -movflags +faststart media/final/de-sound.mp4
+.agents-universe/fframes/ffmpeg/bin/ffmpeg -i media/final/de.mp4 -i media/audio/mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -movflags +faststart media/final/de-sound.mp4
 ```
 
   Checked by measurement on 24 films: the picture stays the same, and a click at 2 seconds stays at 2 seconds.
 
-To remove it all, delete `.agents-united/fframes/`. The film source and the MP4 files stay.
+To remove it all, delete `.agents-universe/fframes/`. The film source and the MP4 files stay.

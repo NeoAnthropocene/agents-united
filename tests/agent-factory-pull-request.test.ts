@@ -42,8 +42,8 @@ beforeEach(async () => {
   execFileSync('git', ['init', '-q', '--bare', remote]);
   await fs.ensureDir(checkout);
   git('init', '-q', '-b', 'dev'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.com'); git('config', 'core.autocrlf', 'false');
-  git('remote', 'add', 'origin', 'https://github.com/someone/agents-united.git');
-  await commit('package.json', '{"repository":{"url":"https://github.com/upstream/agents-united.git"}}');
+  git('remote', 'add', 'origin', 'https://github.com/someone/agents-universe.git');
+  await commit('package.json', '{"repository":{"url":"https://github.com/upstream/agents-universe.git"}}');
   git('push', '-q', remote, 'dev');
   git('checkout', '-q', '-b', 'feature/one');
   await commit('registry/rules/one.md', '# One\n');
@@ -57,7 +57,7 @@ describe('prepare', () => {
   it('writes a plan, shows what would go out and pushes nothing', async () => {
     const { prepare, summary } = await load();
     const found = prepare(options, run);
-    expect(found.state).toMatchObject({ branch: 'feature/one', base: 'dev', files: ['registry/rules/one.md'], target: 'upstream/agents-united' });
+    expect(found.state).toMatchObject({ branch: 'feature/one', base: 'dev', files: ['registry/rules/one.md'], target: 'upstream/agents-universe' });
     expect(remoteBranches()).toBe('dev');
     expect(calls.some(call => call.args.includes('push') || call.args.includes('POST'))).toBe(false);
     const text = summary(found);
@@ -163,26 +163,26 @@ describe('prepare', () => {
     });
 
     it.each<[string, () => void]>([
-      ['another repository', () => { git('remote', 'set-url', '--push', 'origin', 'https://github.com/other/agents-united.git'); }],
-      ['a second address', () => { git('remote', 'set-url', '--add', '--push', 'origin', 'https://github.com/someone/agents-united.git'); git('remote', 'set-url', '--add', '--push', 'origin', 'https://github.com/other/agents-united.git'); }],
+      ['another repository', () => { git('remote', 'set-url', '--push', 'origin', 'https://github.com/other/agents-universe.git'); }],
+      ['a second address', () => { git('remote', 'set-url', '--add', '--push', 'origin', 'https://github.com/someone/agents-universe.git'); git('remote', 'set-url', '--add', '--push', 'origin', 'https://github.com/other/agents-universe.git'); }],
       ['no GitHub address', () => { git('remote', 'set-url', '--push', 'origin', 'https://user:hidden-word@example.invalid/x.git'); }],
       ['an address that a pushInsteadOf rule rewrites', () => { git('config', 'url.https://github.com/other/.pushInsteadOf', 'https://github.com/someone/'); }],
     ])('refuses a push that would go to %s, and does not print the address', async (_, change) => {
       change();
       const message = await refusal();
-      expect(message).toContain('would push to another place than someone/agents-united');
+      expect(message).toContain('would push to another place than someone/agents-universe');
       expect(message).not.toContain('hidden-word');
     });
 
     it('accepts one push address of the same repository in another form', async () => {
-      git('remote', 'set-url', '--push', 'origin', 'git@github.com:someone/agents-united.git');
+      git('remote', 'set-url', '--push', 'origin', 'git@github.com:someone/agents-universe.git');
       expect(await refusal()).toBe('not refused');
     });
 
     it('open refuses when the push address changed after the plan was shown, and pushes nothing', async () => {
       const { prepare, open } = await load();
       const found = prepare(options, run);
-      git('remote', 'set-url', '--push', 'origin', 'https://github.com/other/agents-united.git');
+      git('remote', 'set-url', '--push', 'origin', 'https://github.com/other/agents-universe.git');
       expect(() => open({ plan: options.out!, digest: found.digest }, run)).toThrow(/another place/);
       expect(remoteBranches()).toBe('dev');
     });
@@ -216,7 +216,7 @@ describe('open', () => {
     const { digest, state } = prepare(options, run);
     calls = [];
     const result = open({ plan: options.out!, digest }, run);
-    expect(result).toEqual({ number: 7, url: 'https://github.com/upstream/agents-united/pull/7', head: state.head });
+    expect(result).toEqual({ number: 7, url: 'https://github.com/upstream/agents-universe/pull/7', head: state.head });
     const push = calls.find(call => call.args[0] === 'push')!;
     expect(push.args).toEqual(['push', '--no-follow-tags', '--recurse-submodules=no', 'origin', `${state.head}:refs/heads/feature/one`]);
     expect(remoteBranches().split('\n').sort()).toEqual(['dev', 'feature/one']);
@@ -242,7 +242,7 @@ describe('open', () => {
     await fs.writeJson(options.out!, { ...plan, state: { ...plan.state, base: 'main', target: 'other/place' } });
     open({ plan: options.out!, digest }, run); // the edited fields are read again, never taken from the plan
     expect(JSON.parse(calls.find(call => call.args.includes('POST'))!.input!).base).toBe('dev');
-    expect(calls.find(call => call.args.includes('POST'))!.args).toContain('repos/upstream/agents-united/pulls');
+    expect(calls.find(call => call.args.includes('POST'))!.args).toContain('repos/upstream/agents-universe/pulls');
   });
 
   it('never replaces other work that is already on the remote branch', async () => {

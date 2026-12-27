@@ -60,7 +60,7 @@ System instructions here.
       const helpRes = await fakeProbeRunner(['--help']);
       expect(helpRes.stdout).not.toContain('--team-name');
 
-      const probeRes = await fakeProbeRunner(['--team-name', 'agents-united-capability-probe', 'version']);
+      const probeRes = await fakeProbeRunner(['--team-name', 'agents-universe-capability-probe', 'version']);
       expect(probeRes.exitCode).toBe(0);
       expect(probeRes.stdout).toContain('v3.0.55');
     });
@@ -73,7 +73,7 @@ System instructions here.
         return { exitCode: 0, stdout: 'v2.0.0', stderr: '' };
       };
 
-      const probeRes = await fakeOlderRunner(['--team-name', 'agents-united-capability-probe', 'version']);
+      const probeRes = await fakeOlderRunner(['--team-name', 'agents-universe-capability-probe', 'version']);
       expect(probeRes.exitCode).not.toBe(0);
       expect(probeRes.stderr).toContain('unknown option');
     });

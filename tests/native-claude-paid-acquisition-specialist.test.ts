@@ -24,7 +24,7 @@ describeMarketingRole({
 });
 
 const text = (): string => nativeText('paid-acquisition-specialist');
-const floorOf = (source: string): string => /<!-- agents-united:floor:start[\s\S]*?<!-- agents-united:floor:end -->/.exec(source)![0];
+const floorOf = (source: string): string => /<!-- agents-universe:floor:start[\s\S]*?<!-- agents-universe:floor:end -->/.exec(source)![0];
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())?.[1] ?? '';
 const step = (n: number): string => new RegExp(`^${n}\\. .*$`, 'm').exec(section('How to work'))?.[0] ?? '';
 
@@ -84,7 +84,7 @@ describe('native paid-acquisition-specialist: the five directives of the core, i
 describe('native paid-acquisition-specialist: inputs for whoever builds go back to the lead', () => {
   it('hands the tracking specification back to orchestrator-marketing as a fixed input, naming no engineering role', () => {
     expect(step(8)).toContain('Hand the tracking specification back to `orchestrator-marketing` as a fixed input for whoever implements the tags (the user\'s implementation team); you specify the events, you do not change application code.');
-    expect(text().split('<!-- agents-united:floor:end -->')[1]).not.toMatch(/engineering (role|team)|frontend|backend/i);
+    expect(text().split('<!-- agents-universe:floor:end -->')[1]).not.toMatch(/engineering (role|team)|frontend|backend/i);
   });
 
   it('sends the ad visuals, the landing pages and the campaign sequencing to their owners through the lead, and applies nothing in an account', () => {

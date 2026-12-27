@@ -119,10 +119,10 @@ export interface PrepareSkillTaskOptions {
   /** Skill folder name (default `incident-actions`) and, for a create, the complete files the producer will author. */
   name?: string; changes?: Record<string, string>;
   /**
-   * The `skill-check` policy the task pins (default `private-owner`, the owner of the fixture author is not agents-united). The default
+   * The `skill-check` policy the task pins (default `private-owner`, the owner of the fixture author is not agents-universe). The default
    * draft carries `evals/evals.json`, because the default policy requires it; `evals: false` leaves it out (a draft without the file).
    */
-  policy?: 'agents-united-original' | 'private-owner' | 'adapted-source'; evals?: boolean;
+  policy?: 'agents-universe-original' | 'private-owner' | 'adapted-source'; evals?: boolean;
 }
 
 /** A valid `evals/evals.json` for a Skill of this name (two evals, each field long enough for the layout gate). */

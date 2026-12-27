@@ -2,7 +2,7 @@
 name: social-media-campaign
 description: "Use when planning a launch announcement matrix, an always-on social content plan, an event or a feature-adoption push; trigger phrases: plan our social campaign, write the launch posts for each platform, social media calendar, how should we announce this on X and LinkedIn, what do we do if people reply badly. Produces a campaign brief, a post matrix per platform with owners and dates, disclosure notes, a response plan and a measurement plan with a UTM scheme. Skip it for paid ad creative (use ad-creative-design) and for a long-form content plan (use content-calendar-strategy)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 📣
 disable-slash-command: true

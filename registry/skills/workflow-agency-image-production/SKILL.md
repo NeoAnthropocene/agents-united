@@ -2,7 +2,7 @@
 name: workflow-agency-image-production
 description: 'Use when the creative designer and the lead run one image job through stages: hero still, instruction edit, colour-and-depth variant, cut-out, upscale; trigger phrases: product hero, edit the hero, variant of the hero, cut out the product, upscale for delivery. Skip a single generated image with no later stage (image-creation), SVG or CSS art, logos, charts, supplied photos that need no change, and video, sound or 3D.'
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

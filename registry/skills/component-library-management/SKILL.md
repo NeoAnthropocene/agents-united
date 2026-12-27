@@ -3,7 +3,7 @@ name: component-library-management
 description: Production-grade Component Library Management playbook for design
   operations, UX systems, and growth strategy.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 📚
 disable-slash-command: true
@@ -88,7 +88,7 @@ Following this skill ensures high usability, visual consistency, rapid iteration
 2. Verify zero lint errors, type warnings, or broken references.
 3. Execute CLI health doctor check.
    ```bash
-   npx agents-united doctor
+   npx agents-universe doctor
    ```
 4. Assert all acceptance criteria are satisfied.
 
@@ -109,7 +109,7 @@ Following this skill ensures high usability, visual consistency, rapid iteration
 version: "2.0.0"
 metadata:
   skill: "component-library-management"
-  author: "agents-united"
+  author: "agents-universe"
 rules:
   strictValidation: true
   reporting:
@@ -142,7 +142,7 @@ export function runComponentLibraryManagement(scope: string): boolean {
    - Step 3: Resume runbook execution.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

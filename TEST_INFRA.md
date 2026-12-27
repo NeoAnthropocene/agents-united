@@ -1,4 +1,4 @@
-# E2E Test Infra: Agents United Ecosystem Expansion
+# E2E Test Infra: Agents Universe Ecosystem Expansion
 
 ## Test Philosophy
 - Opaque-box, requirement-driven. No dependency on implementation internals.

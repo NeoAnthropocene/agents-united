@@ -131,7 +131,7 @@ function useProject(t) {
   return dir;
 }
 
-const sheetPath = (dir, ext) => path.join(dir, '.agents-united', `system-specs.${ext}`);
+const sheetPath = (dir, ext) => path.join(dir, '.agents-universe', `system-specs.${ext}`);
 const writtenJson = dir => JSON.parse(fs.readFileSync(sheetPath(dir, 'json'), 'utf8'));
 const writtenMarkdown = dir => fs.readFileSync(sheetPath(dir, 'md'), 'utf8');
 const listing = dir => fs.readdirSync(dir, { recursive: true }).sort();

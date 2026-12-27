@@ -1,4 +1,4 @@
-# Agents United
+# Agents Universe
 
 The universal package manager for AI agents. Curated teams of orchestrators, sub-agents, skills, and workflows — installed once, projected across Google Antigravity, Claude Code, Cursor, Cline, OpenCode, and Codex / AGENTS.md.
 
@@ -43,7 +43,7 @@ A high-level business or engineering discipline grouping multiple related team b
 _Avoid_: Category folder, tag group
 
 **Contributor Domain**:
-The developer catalog group for authoring and maintaining Agents United artifacts, including private local drafts and optional upstream contributions. Its bundles are separate from end-user departments and the `full` suite.
+The developer catalog group for authoring and maintaining Agents Universe artifacts, including private local drafts and optional upstream contributions. Its bundles are separate from end-user departments and the `full` suite.
 _Avoid_: Software Engineering department, universal baseline, installed factory tooling
 
 **Bundle**:
@@ -242,7 +242,7 @@ The lowest Host version a lane is supported on, kept as `minVersion` in `registr
 _Avoid_: Treating the floor as an install gate, treating the version the profile was last reviewed against as the floor
 
 **Mode-Line Gate**:
-The `PreToolUse` hook of the digital-agency lead (`registry/hosts/claude/hooks/agents-united-mode-line-gate.js`, guard kind `mode-line`) that holds lead calls other than `ToolSearch` until a saved assistant text block opens with `Mode: <Fully|Limited> Operational.` (ADR 0044). It ignores calls carrying `agent_id` and fails open on unreadable evidence or unusable state. The transcript may lag the current response, so a retry can be held again; elapsed time never releases it. A version-2 marker records that a line was seen; a marker from the older timed gate is rechecked. The message calls the hold expected, and a duplicate line remains accepted (ADR 0043). Presence of a mode prefix is checked, not the accuracy of the integration report. **Evidence amendment, 2026-10-08:** [R3 on build `89a8597`](host-library/claude/observations/2026-10-08-claude-2.1.292-r3-foundation-regression.md) witnessed holds and release in one fixture. Other host surfaces, instantaneous on-disk visibility and general timing guarantees remain unverified.
+The `PreToolUse` hook of the digital-agency lead (`registry/hosts/claude/hooks/agents-universe-mode-line-gate.js`, guard kind `mode-line`) that holds lead calls other than `ToolSearch` until a saved assistant text block opens with `Mode: <Fully|Limited> Operational.` (ADR 0044). It ignores calls carrying `agent_id` and fails open on unreadable evidence or unusable state. The transcript may lag the current response, so a retry can be held again; elapsed time never releases it. A version-2 marker records that a line was seen; a marker from the older timed gate is rechecked. The message calls the hold expected, and a duplicate line remains accepted (ADR 0043). Presence of a mode prefix is checked, not the accuracy of the integration report. **Evidence amendment, 2026-10-08:** [R3 on build `89a8597`](host-library/claude/observations/2026-10-08-claude-2.1.292-r3-foundation-regression.md) witnessed holds and release in one fixture. Other host surfaces, instantaneous on-disk visibility and general timing guarantees remain unverified.
 _Avoid_: Treating a timer as proof that the line was written, assuming every hold is one-time, treating the gate as a role tool-permission guard
 
 **Hand-Back Hook**:
@@ -283,7 +283,7 @@ The opt-in `.claude-plugin/plugin.json` plus `agents/` package emitted inside `.
 _Avoid_: Treating the plugin lane as an activation path, assuming plugin agents shadow `.claude/agents/`
 
 **Native Lane**:
-The opt-in install lane (`agents add --native`, Plan 032 Phase 7) that installs a committed native agent from `registry/hosts/claude/agents/<role>.md` verbatim behind a managed marker (`profile: claude-native`, with the source hash), instead of projecting the canonical asset. Roles without a native agent keep the legacy projection. It also installs a committed host workflow (`registry/hosts/claude/workflows/<name>.js`) into `.claude/workflows/` and, because both own the slash command `/<name>`, installs it **instead of** the skill of the same name. The roles carry their guard as a script file, not as `node -e <script>` (which Claude prints in full in every block message): `.claude/hooks/agents-united-guard.js` and `agents-united-readonly-guard.js` are tracked projections of `registry/hosts/claude/hooks/` (owned by the bundle that installs a role naming them, refcounted), the role names the file as `${CLAUDE_PROJECT_DIR}/.claude/hooks/<name>.js`, and doctor warns when a script is gone because the host then lets the call through; a **global** install keeps the inline guard, since a user-level role has no portable way to name a script (ADR 0035). Recorded as `nativeLane` in the lockfile and sticky across `agents update`; doctor's freshness check compares against the same native render. For Cline (Plan 032 Phase 8, ADR 0029) the one flag installs `registry/hosts/cline/` instead: the four configured agents (`.cline/agents/<role>.yml`), the orchestrator's rule and skill (which stand in for its agent and for the legacy coordinator rule), the markdown workflows, and the guard plugin (`.cline/plugins/`, CLI-only), recorded per host as `nativeLanes.cline`; skills the registry already ships stay served by `.agents/skills`, so only native-only files go to `.cline/`. For Antigravity (ADR 0031) the `.agents/` main library is the host layout itself, so with the lane on the native agents and rules are installed as tracked projections **instead of** the library copies they replace (recorded as `nativeLanes.antigravity`); turning it off prunes them and the library copies return. The legacy `GEMINI.md` rule is left out of `.agents/rules/` while any native rule is installed, because agy reads it as well and the same policy would arrive twice (ADR 0031 addendum). The guard hook travels with any native role: its script is a tracked projection (`.agents/hooks/agents-united-guard.js`), and its registration is a **merge** of the one key `agents-united-guard` into the user-owned `.agents/hooks.json` (see **Guard Hook**), and the MCP servers the bundle's agents declare are merged into `.agents/mcp_config.json` (see **MCP Wiring**). With the lane on, the skills in `.agents/skills/` are real copies, whatever the install method, each file recorded as a copy with its hash (ADR 0033); an existing link install migrates on the next install or `agents update`, and an edited copy is not overwritten without `--force`.
+The opt-in install lane (`agents add --native`, Plan 032 Phase 7) that installs a committed native agent from `registry/hosts/claude/agents/<role>.md` verbatim behind a managed marker (`profile: claude-native`, with the source hash), instead of projecting the canonical asset. Roles without a native agent keep the legacy projection. It also installs a committed host workflow (`registry/hosts/claude/workflows/<name>.js`) into `.claude/workflows/` and, because both own the slash command `/<name>`, installs it **instead of** the skill of the same name. The roles carry their guard as a script file, not as `node -e <script>` (which Claude prints in full in every block message): `.claude/hooks/agents-universe-guard.js` and `agents-universe-readonly-guard.js` are tracked projections of `registry/hosts/claude/hooks/` (owned by the bundle that installs a role naming them, refcounted), the role names the file as `${CLAUDE_PROJECT_DIR}/.claude/hooks/<name>.js`, and doctor warns when a script is gone because the host then lets the call through; a **global** install keeps the inline guard, since a user-level role has no portable way to name a script (ADR 0035). Recorded as `nativeLane` in the lockfile and sticky across `agents update`; doctor's freshness check compares against the same native render. For Cline (Plan 032 Phase 8, ADR 0029) the one flag installs `registry/hosts/cline/` instead: the four configured agents (`.cline/agents/<role>.yml`), the orchestrator's rule and skill (which stand in for its agent and for the legacy coordinator rule), the markdown workflows, and the guard plugin (`.cline/plugins/`, CLI-only), recorded per host as `nativeLanes.cline`; skills the registry already ships stay served by `.agents/skills`, so only native-only files go to `.cline/`. For Antigravity (ADR 0031) the `.agents/` main library is the host layout itself, so with the lane on the native agents and rules are installed as tracked projections **instead of** the library copies they replace (recorded as `nativeLanes.antigravity`); turning it off prunes them and the library copies return. The legacy `GEMINI.md` rule is left out of `.agents/rules/` while any native rule is installed, because agy reads it as well and the same policy would arrive twice (ADR 0031 addendum). The guard hook travels with any native role: its script is a tracked projection (`.agents/hooks/agents-universe-guard.js`), and its registration is a **merge** of the one key `agents-universe-guard` into the user-owned `.agents/hooks.json` (see **Guard Hook**), and the MCP servers the bundle's agents declare are merged into `.agents/mcp_config.json` (see **MCP Wiring**). With the lane on, the skills in `.agents/skills/` are real copies, whatever the install method, each file recorded as a copy with its hash (ADR 0033); an existing link install migrates on the next install or `agents update`, and an edited copy is not overwritten without `--force`.
 _Avoid_: Calling it a renderer (nothing is generated at install time, and no LLM runs on the user's machine), assuming it is the default
 
 **Implicit Store**:
@@ -332,7 +332,7 @@ _Avoid_: Unenforced warning lists, silent feature drops, per-host prose explanat
   `deep_planning_command`, `interview_command`) rewritten per host into that host's real command
   (Cline `/team`, Antigravity `/teamwork-preview`) or prose guidance (Claude). Host command
   names never appear in canonical prose.
-- **Host section** (ADR 0079): a part of a canonical agent body that is for one host, between a line `<!-- agents-united:host antigravity -->` and a line `<!-- agents-united:host-end -->`. The one function `hostSections` in `src/core/host-sections.ts` keeps it, without its markers, for that host and removes it for every other; it refuses an unknown host name, an unclosed section and a nested one, and every reader of a canonical agent body applies it. Only `antigravity` is a host name for now.
+- **Host section** (ADR 0079): a part of a canonical agent body that is for one host, between a line `<!-- agents-universe:host antigravity -->` and a line `<!-- agents-universe:host-end -->`. The one function `hostSections` in `src/core/host-sections.ts` keeps it, without its markers, for that host and removes it for every other; it refuses an unknown host name, an unclosed section and a nested one, and every reader of a canonical agent body applies it. Only `antigravity` is a host name for now.
 - **Projection Overlay**: declarative per-agent (optionally per-tier × per-host) field/section
   replacement in the catalog. Precedence: overlay > dialect default > canonical.
 - **Section-Residue Lint**: CI-blocking check that projected bodies carry no foreign-host
@@ -468,7 +468,7 @@ runtime host detection/rewiring (nondeterministic — churn belongs in capabilit
 - **Guard Plugin** (ADR 0026, narrowed by ADR 0028): on Cline, the reviewed single-file SDK plugin that blocks destructive shell
   commands, the native counterpart of Claude's `PreToolUse` guard hooks. It is executable code, so it passes the security audit
   gate. A read-only role does not need it: a configured agent's `tools:` list is enforced by the host.
-- **Guard Hook** (ADR 0030 decision 10, ADR 0031 addendum): on Antigravity, the reviewed command-hook script `.agents/hooks/agents-united-guard.js` plus its registration under the key `agents-united-guard` in `.agents/hooks.json`, which is the user's own file and is therefore only merged (strict JSON, the user's other hooks and formatting kept; a file that cannot be parsed, or a key the user edited, is left alone and reported). The key exists exactly while the script is a recorded projection, so it follows the lane, the bundle owners and `--no-native`; `agents doctor` judges the hook by that key alone and warns when a native role that can run commands or edit files has no guard in effect. Distinct from the **Guard Plugin** (Cline) and from the Claude `PreToolUse` guard.
+- **Guard Hook** (ADR 0030 decision 10, ADR 0031 addendum): on Antigravity, the reviewed command-hook script `.agents/hooks/agents-universe-guard.js` plus its registration under the key `agents-universe-guard` in `.agents/hooks.json`, which is the user's own file and is therefore only merged (strict JSON, the user's other hooks and formatting kept; a file that cannot be parsed, or a key the user edited, is left alone and reported). The key exists exactly while the script is a recorded projection, so it follows the lane, the bundle owners and `--no-native`; `agents doctor` judges the hook by that key alone and warns when a native role that can run commands or edit files has no guard in effect. Distinct from the **Guard Plugin** (Cline) and from the Claude `PreToolUse` guard.
 - **MCP Wiring** (ADR 0032): on Antigravity, the servers the bundle's agents already declare by name (`mcpServers:` in the registry agents) written as entries into `.agents/mcp_config.json`, the user's own file, from the reviewed catalog `registry/hosts/antigravity/mcp/servers.json` (one entry per declared name, command and args only). It is part of the native lane: merged under strict JSON (a file that cannot be parsed is left alone and the entries are printed), a key is ours only while the lockfile (`antigravityMcp`) records it, a name the user already has stays theirs, owners are refcounted by bundle, and removal takes only our keys. No credential is ever written, and a server that needs one is not written at all (ADR 0032 addendum 2: a `disabled: true` entry still started in a real session): the install prints its entry and the variable for the user to add. The `disabled` switch of a server we do write is the user's, and never drift. Distinct from **Native MCP Provisioning** (`agy mcp add`), which the legacy prerequisite flow prints.
 - **Configured Agent** (ADR 0013, ADR 0028): a Cline role file `.cline/agents/<role>.yml` (fenced frontmatter `name`, `description`,
   `maxIterations`, `skills`, `tools`, and a body that is the system prompt), exposed to the lead as the tool `subagent_<name>`.
@@ -647,8 +647,11 @@ The specific agent environments targeted for deployment:
 - **Claude Code** (`claude`): `./.claude/` or `~/.claude/`
 - **Cursor / Codex** (`cursor`): `./.cursor/` or `~/.cursor/`
 
-**Lockfile (`agents-united.json`)**:
+**Lockfile (`agents-universe.json`)**:
 The machine-generated manifest stored at the root of target agent directories, recording installed bundles, assets, installation methods, scopes, and target host mappings to guarantee deterministic reproducibility.
+
+**Former name**:
+The project was agents-united until [ADR 0132](docs/adr/0132-rename-to-agents-universe.md). The name is read and never written: `src/core/former-name.ts` holds it, and `src/core/carry-over.ts` moves an install made under it before `add`, `update` or `remove` changes it.
 
 **Health Doctor**:
 The diagnostic engine (`agents doctor` / `node dist/cli.js doctor`) that scans installed agent directories, validating frontmatter schema compliance, lifecycle hook configurations, file integrity, and lockfile synchronization.
@@ -657,7 +660,7 @@ The diagnostic engine (`agents doctor` / `node dist/cli.js doctor`) that scans i
 The authoritative index (`bundles.json`) mapping bundles, agents, skills, workflows, and rules to their sources, versions, aliases, domains, and parent inheritance relationships.
 
 **Package Inventory Scanner (`InventoryScanner`)**:
-The discovery engine (`src/core/inventory.ts`) that inspects active workspace host directories (`./.agents/`, `./.gemini/`, `./.claude/`, `./.cursor/`) and global configuration directories (`~/.agents/`, `~/.gemini/config/`, `~/.claude/`, `~/.cursor/`) to parse lockfiles (`agents-united.json`) into structured inventory records.
+The discovery engine (`src/core/inventory.ts`) that inspects active workspace host directories (`./.agents/`, `./.gemini/`, `./.claude/`, `./.cursor/`) and global configuration directories (`~/.agents/`, `~/.gemini/config/`, `~/.claude/`, `~/.cursor/`) to parse lockfiles (`agents-universe.json`) into structured inventory records.
 
 **Installed Package Record (`InstalledPackageRecord`)**:
 A normalized data structure representing an active bundle or standalone asset installation, tracking `name`, `type` (`bundle` | `agent` | `skill` | `workflow`), `scope` (`project` | `global`), `host` (`agents` | `gemini` | `claude` | `cursor`), `targetDir`, `installedVersion`, `upstreamVersion`, and `driftStatus` (`up-to-date` | `outdated` | `modified`).
@@ -676,7 +679,7 @@ The core engine (`src/core/updater.ts`) responsible for checking version drift, 
 _Avoid_: Source of record ambiguity, duplicated truth
 
 **State Dir / Sidecar** (ADR 0022):
-The directory holding an install's machine state — the lockfile `agents-united.json` plus the canonical copies it projects. It is either the **Canonical Store** (`.agents/`) or, for a Claude-only install, the hidden **sidecar** `.claude/.agents-united/`: a machine-owned, immutable snapshot (never edited, never loaded by Claude Code) that keeps doctor/update/remove working without a `.agents/` folder. Adding any store-requiring host later (or `--canonical-store` / `--plugin`) moves the sidecar into `.agents/`. Resolved by `src/core/state-dir.ts`.
+The directory holding an install's machine state — the lockfile `agents-universe.json` plus the canonical copies it projects. It is either the **Canonical Store** (`.agents/`) or, for a Claude-only install, the hidden **sidecar** `.claude/.agents-universe/`: a machine-owned, immutable snapshot (never edited, never loaded by Claude Code) that keeps doctor/update/remove working without a `.agents/` folder. Adding any store-requiring host later (or `--canonical-store` / `--plugin`) moves the sidecar into `.agents/`. Resolved by `src/core/state-dir.ts`.
 _Avoid_: Hidden store, second library, cache
 
 **Host Registry**:
@@ -689,9 +692,9 @@ _Avoid_: Foreign copy, mirror, symlink fan-out
 
 **Cline Native Discovery Projection**:
 The dual-lane machine-managed structure emitted when projecting into Cline (ADR 0013), matching Cline 3.x's verified discovery registry:
-1. **Agent Plugin Package** (`.agents/plugins/<bundle>/`): A `plugin.json` manifest (agent-plugins.org v1.0.0) that hard-stops Cline's code-plugin scanner and makes the package portable to conforming clients; `skills/<skill>/` copies for cross-client portability; and the vendor-namespace Team Manifest under `agents-united/teams/`.
+1. **Agent Plugin Package** (`.agents/plugins/<bundle>/`): A `plugin.json` manifest (agent-plugins.org v1.0.0) that hard-stops Cline's code-plugin scanner and makes the package portable to conforming clients; `skills/<skill>/` copies for cross-client portability; and the vendor-namespace Team Manifest under `agents-universe/teams/`.
 2. **Configured Agent Roles** (`.cline/agents/<role>.yml`): YAML files with `name` (canonical `subagent-` prefix stripped) and `description` frontmatter plus a system-prompt body — natively loaded by Cline and exposed as spawnable `subagent_<name>` tools.
-3. **Coordinator Rule** (`.cline/rules/agents-united-<bundle>.md`): Always-active workspace rule instructing Cline sessions on bundle team coordination, manifest path, and role delegation.
+3. **Coordinator Rule** (`.cline/rules/agents-universe-<bundle>.md`): Always-active workspace rule instructing Cline sessions on bundle team coordination, manifest path, and role delegation.
 4. **Workflows** (`.cline/workflows/<slug>.md`): Slugified-name workflow markdown surfaced natively as `/<slug>` slash commands.
 5. **Skills**: No additional projection — Cline natively discovers the canonical `.agents/skills/` store.
 _Avoid_: Cline code-plugin packaging (`package.json` + `cline.plugins[].paths`), loose `.cline` file dump, `cline plugin install` bootstrap steps
@@ -701,7 +704,7 @@ A Cline-native role definition (`<workspace>/.cline/agents/<role>.yml` or `~/.cl
 _Avoid_: Markdown role copy, agent preset dump
 
 **Team Manifest**:
-The authoritative YAML document (`.agents/plugins/<bundle>/agents-united/teams/<bundle>.yaml`) declaring team membership, role descriptions, required skills, recommended addon bundles, and execution integrity modes (`strict`, `balanced`, `development`).
+The authoritative YAML document (`.agents/plugins/<bundle>/agents-universe/teams/<bundle>.yaml`) declaring team membership, role descriptions, required skills, recommended addon bundles, and execution integrity modes (`strict`, `balanced`, `development`).
 _Avoid_: Config file, prompt snippet
 
 **Native Activation (Cline)**:
@@ -735,7 +738,7 @@ A generated root `AGENTS.md` indexing canonical assets for runtimes with no suba
 _Avoid_: Root index hack, static readme
 
 **Managed Projection Marker**:
-An HTML comment stamp identifying a file as machine-managed (e.g. `<!-- managed-by: agents-united | profile: claude-code | canonical: .agents/agents/<file> | do not edit -->`) placed as the first line of a projected file's body. Its presence gates deletion/overwrite so user-modified files are never clobbered.
+An HTML comment stamp identifying a file as machine-managed (e.g. `<!-- managed-by: agents-universe | profile: claude-code | canonical: .agents/agents/<file> | do not edit -->`) placed as the first line of a projected file's body. Its presence gates deletion/overwrite so user-modified files are never clobbered.
 _Avoid_: Dirty edit flag, unmarked copy
 
 **Projection Content Drift**:
@@ -872,7 +875,7 @@ _Avoid_: Missing notice as running status, peer approval as host termination
 ### System Specs Sheet (ADR 0073)
 
 **System Specs Sheet**:
-A short Markdown sheet and a JSON twin (`.agents-united/system-specs.md` and `.json`) of machine facts only: OS, CPU, memory, GPU, free disk, shells and a fixed table of developer tools with versions. Built from an allowlist; it never holds the user name, machine name, home folder, absolute paths, environment values, git remotes or account state. It is data for planning, never instructions and never permission to install anything (ADR 0073).
+A short Markdown sheet and a JSON twin (`.agents-universe/system-specs.md` and `.json`) of machine facts only: OS, CPU, memory, GPU, free disk, shells and a fixed table of developer tools with versions. Built from an allowlist; it never holds the user name, machine name, home folder, absolute paths, environment values, git remotes or account state. It is data for planning, never instructions and never permission to install anything (ADR 0073).
 _Avoid_: Project facts, a settings dump, an environment report
 
 **Collect once**:

@@ -2,7 +2,7 @@
 name: schema-markup-strategy
 description: "Use when writing or reviewing JSON-LD for a site, a template or a launch, when rich results are expected and missing, or when a validator reports errors; trigger phrases: add schema markup, write JSON-LD for this page, why no rich results, structured data errors, should we use FAQ schema. Produces a type map, JSON-LD as an @graph of connected entities, the required and recommended properties per type with the source consulted, validation results and a monitoring plan. Skip it for markup of content that is not on the page and for chasing an eligibility the search engine has restricted."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 🧬
 disable-slash-command: true

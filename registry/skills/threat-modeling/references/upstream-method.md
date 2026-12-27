@@ -1,4 +1,4 @@
-<!-- Adapted for agents-united from https://github.com/trailofbits/skills-curated/blob/6d05be4889017b06fb15069f371afd220daffb62/plugins/openai-security-threat-model/skills/openai-security-threat-model/SKILL.md
+<!-- Adapted for agents-universe from https://github.com/trailofbits/skills-curated/blob/6d05be4889017b06fb15069f371afd220daffb62/plugins/openai-security-threat-model/skills/openai-security-threat-model/SKILL.md
      Licence: see ../LICENSE; changes: see ../NOTICE.md. -->
 
 # Threat Model Source Code Repo

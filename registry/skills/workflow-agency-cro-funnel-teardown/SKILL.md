@@ -2,7 +2,7 @@
 name: workflow-agency-cro-funnel-teardown
 description: "Use when conversion is the stated problem, a page underperforms, or the client asks for a CRO audit; trigger phrases: run a CRO teardown, our funnel converts badly, audit our checkout, find where people drop off. Produces Ava's bottleneck statement and ICE backlog, Kaan's graded findings, Emre's walk-through and event check, the fixes, experiment briefs through ab-test-setup, and Defne's review of new tracking and claims. Skip it under about 300 visitors a week to the funnel (do a heuristic review and say so) and when the offer is the problem."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   license: MIT
   icon: 🔄

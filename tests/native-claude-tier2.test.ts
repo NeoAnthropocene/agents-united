@@ -18,7 +18,7 @@ import { inPreflightFile } from './helpers/agency-lead-moved.js';
 
 const AGENTS = path.resolve('registry/hosts/claude/agents');
 const read = (name: string): string => fs.readFileSync(path.join(AGENTS, `${name}.md`), 'utf8').replace(/\r\n/g, '\n');
-const afterFloor = (name: string): string => read(name).split('<!-- agents-united:floor:end -->')[1] ?? '';
+const afterFloor = (name: string): string => read(name).split('<!-- agents-universe:floor:end -->')[1] ?? '';
 
 const TEAMMATES: Array<{ name: string; stem: string }> = [
   { name: 'agency-growth-strategist', stem: 'subagent-marketing-growth-strategist' },
@@ -155,7 +155,7 @@ describe('the QA automation lead keeps its agency persona in the agency file, no
     expect(paragraph).not.toContain('orchestrator-engineering');
   });
   it('reaches the generated floor through the core, so the floor holds no persona either', () => {
-    const floor = read('agency-qa-automation-lead').split('<!-- agents-united:floor:end -->')[0]!.split('<!-- agents-united:floor:start')[1]!;
+    const floor = read('agency-qa-automation-lead').split('<!-- agents-universe:floor:end -->')[0]!.split('<!-- agents-universe:floor:start')[1]!;
     expect(floor).toContain(identity());
     for (const word of ['Emre', 'AstrolabsAI', 'Campaign Director', 'Deniz']) expect(floor, word).not.toContain(word);
   });

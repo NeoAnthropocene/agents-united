@@ -110,7 +110,7 @@ module "primary_vpc" {
 
   tags = {
     Environment = "production"
-    ManagedBy   = "agents-united"
+    ManagedBy   = "agents-universe"
   }
 }
 ```

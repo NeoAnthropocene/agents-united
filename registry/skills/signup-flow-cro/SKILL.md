@@ -2,7 +2,7 @@
 name: signup-flow-cro
 description: "Use when signup-to-activation or visit-to-signup is the bottleneck, a signup flow is being specified, or support reports people who could not register; trigger phrases: audit our signup flow, too many form fields, people abandon registration, should we use social login, when should we verify email. Produces a field table with one reason per field, the screen order, the sign-in and verification choice, inline error and mobile specs, and test briefs. Skip it for legally identity-checked flows (financial, health, age-gated: audit order, wording and errors only) and for pricing or data-collection decisions."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 📝
 disable-slash-command: true

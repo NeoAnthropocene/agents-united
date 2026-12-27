@@ -6,6 +6,7 @@ import {
   resolveHostProjectDir,
   resolveHostGlobalDir,
 } from './hosts.js';
+import { lockfilePathIn } from './state-dir.js';
 
 export class AgentHostAdapter {
   public static resolveHostDir(scope: InstallScope = 'project', host: AgentHost = 'agents', overrideDir?: string): string {
@@ -35,7 +36,7 @@ export class AgentHostAdapter {
       skillsDir: path.join(targetDir, 'skills'),
       workflowsDir: path.join(targetDir, 'workflows'),
       rulesDir: path.join(targetDir, 'rules'),
-      lockfile: path.join(targetDir, 'agents-united.json'),
+      lockfile: lockfilePathIn(targetDir),
     };
   }
 }

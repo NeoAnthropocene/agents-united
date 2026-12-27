@@ -118,7 +118,7 @@ export function sessionTrackingProblems(text: string, options: { coordinator: bo
  */
 export function requestsBlockProblems(text: string, role: { kind: NativeKind; name: string; tools: readonly string[] }): string[] {
   const body = lf(text);
-  const marked = body.includes('agents-united:requests:start') || body.includes('agents-united:requests:end');
+  const marked = body.includes('agents-universe:requests:start') || body.includes('agents-universe:requests:end');
   if (role.kind === 'factory-worker' || REQUESTS_EXEMPT_ROLES.includes(role.name)) {
     return marked ? [`Native requests block: ${role.name} is exempt from the requests protocol and must carry no requests markers.`] : [];
   }
@@ -243,7 +243,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => value !==
 /** Where a piece of evidence sits: the Contract Floor block, the agent's own body (outside every generated block), or elsewhere. */
 export type EvidencePlace = 'floor' | 'body';
 
-const GENERATED_BLOCK = /<!-- agents-united:([a-z-]+):start[^>]*-->[\s\S]*?<!-- agents-united:\1:end -->/g;
+const GENERATED_BLOCK = /<!-- agents-universe:([a-z-]+):start[^>]*-->[\s\S]*?<!-- agents-universe:\1:end -->/g;
 
 /** The place of the span [start, end) of an LF-normalized agent text, or undefined for the frontmatter, a non-floor generated block or a span across a block edge. */
 export function evidencePlaceAt(agent: string, start: number, end: number): EvidencePlace | undefined {

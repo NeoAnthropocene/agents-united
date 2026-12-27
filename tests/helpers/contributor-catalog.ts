@@ -8,7 +8,7 @@ import type { BundlesManifest } from '../../src/core/types.js';
 export async function contributorCatalogFixture(
   amend?: (manifest: BundlesManifest) => void,
 ): Promise<{ resolver: RegistryResolver; remove: () => Promise<void> }> {
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'agents-united-contributor-'));
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'agents-universe-contributor-'));
   const manifest: BundlesManifest = await fs.readJson(path.resolve(process.cwd(), 'tests/fixtures/contributor-catalog/bundles.json'));
   amend?.(manifest);
   await fs.writeJson(path.join(directory, 'bundles.json'), manifest);

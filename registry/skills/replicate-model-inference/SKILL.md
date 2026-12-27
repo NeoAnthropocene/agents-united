@@ -3,7 +3,7 @@ name: replicate-model-inference
 description: Integrating hosted open-source AI models, streaming responses,
   webhook handlers, and fine-tuning jobs on Replicate.com.
 metadata:
-  author: Replicate / agents-united
+  author: Replicate / agents-universe
   version: 2.0.0
   license: MIT
   icon: 🔮

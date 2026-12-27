@@ -22,7 +22,7 @@ const TOOL = 'mcp__image-gen__generate_image';
 const read = (rel: string): string => fs.readFileSync(path.resolve(rel), 'utf8').replace(/\r\n/g, '\n');
 const frontmatter = (role: string): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(nativeText(role))![1]!);
 const tools = (role: string): string[] => heldTools(nativeText(role));
-const body = (role: string): string => nativeText(role).split('<!-- agents-united:floor:end -->')[1]!;
+const body = (role: string): string => nativeText(role).split('<!-- agents-universe:floor:end -->')[1]!;
 type Bundles = Record<string, { prerequisites?: { requiredMcps?: Array<{ name: string; optional?: boolean }> }; skills?: string[] }>;
 const bundles = (): Bundles => (JSON.parse(read('registry/bundles.json')) as { bundles: Bundles }).bundles;
 

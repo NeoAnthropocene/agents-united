@@ -36,7 +36,7 @@ const bindingSchema = (task: TaskEntry): z.ZodType<ClaudeContractTaskBinding> =>
 }).strict();
 const loaderSchema = (task: TaskEntry) => z.object({
   name: z.literal(task.skill), description: z.string().min(1), context: z.literal('fork'), agent: z.literal('general-purpose'), background: z.literal(false),
-  metadata: z.object({ author: z.literal('agents-united'), version: z.string().min(1), license: z.literal('MIT') }).strict(),
+  metadata: z.object({ author: z.literal('agents-universe'), version: z.string().min(1), license: z.literal('MIT') }).strict(),
 }).strict();
 function fail(skill: ClaudeContractTaskBinding['skill'], message: string): never { throw new Error(`Claude ${skill} binding: ${message}.`); }
 function requiredFile(registryDir: string, rel: string, skill: ClaudeContractTaskBinding['skill']): string {
@@ -94,7 +94,7 @@ export function planClaudeContractTaskArtifacts(bindings: readonly ClaudeContrac
   return bindings.flatMap(binding => {
     const skill = binding.skill, root = rootOf(skill), task = TASKS.find(entry => entry.skill === skill)!;
     const artifacts: PlannedClaudeArtifact[] = binding.references.map(ref => ({ kind: 'rule', relPath: ref.installed, ownedByBundle: true, managedMarker: true, content: renderNativeRule(fs.readFileSync(requiredFile(registryDir, ref.source, skill), 'utf8'), ref.source, 'claude') }));
-    artifacts.push({ kind: 'skill', relPath: `${root}/assets/claude-binding.json`, ownedByBundle: true, managedMarker: true, content: JSON.stringify({ ...binding, _agentsUnitedManaged: 'managed-by: agents-united | profile: claude-native', sourceHash: `sha256:${crypto.createHash('sha256').update(fs.readFileSync(requiredFile(registryDir, task.declaration, skill))).digest('hex')}` }, null, 2) + '\n' });
+    artifacts.push({ kind: 'skill', relPath: `${root}/assets/claude-binding.json`, ownedByBundle: true, managedMarker: true, content: JSON.stringify({ ...binding, _agentsUniverseManaged: 'managed-by: agents-universe | profile: claude-native', sourceHash: `sha256:${crypto.createHash('sha256').update(fs.readFileSync(requiredFile(registryDir, task.declaration, skill))).digest('hex')}` }, null, 2) + '\n' });
     return artifacts;
   });
 }

@@ -2,7 +2,7 @@
 name: sound-design-direction
 description: 'Use when an included film, ad, explainer or standalone audio needs sonic direction before audio production. Trigger phrases: "sound direction", "sonic palette", "narration treatment", "music and SFX brief". Skip when the task is static copy or imagery, or only needs an already approved mix finished.'
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

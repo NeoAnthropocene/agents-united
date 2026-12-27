@@ -8,7 +8,7 @@ const handback = read('skills/sync-host/references/handback.md');
 const agent = read('hosts/claude/agents/factory-sync.md');
 const skill = read('skills/sync-host/SKILL.md');
 const nativeSkill = read('hosts/claude/skills/sync-host/SKILL.md');
-const afterFloor = agent.slice(agent.indexOf('<!-- agents-united:floor:end -->'));
+const afterFloor = agent.slice(agent.indexOf('<!-- agents-universe:floor:end -->'));
 
 describe('sync-host runbook text matches the checker', () => {
   it('starts both omission bullets of the changedPins rule from a counted input that matches', () => {

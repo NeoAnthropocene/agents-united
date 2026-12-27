@@ -31,7 +31,7 @@ describe('native Cline lane and the shared .agents/ store', () => {
 
   const install = (extra: Record<string, unknown> = {}) =>
     new InstallEngine().install(BUNDLE, { targetDir: STORE, method: 'copy', fanout: ['cline'], ...extra } as never);
-  const lock = async () => fs.readJson(path.join(STORE, 'agents-united.json'));
+  const lock = async () => fs.readJson(path.join(STORE, 'agents-universe.json'));
   const skill = (name: string): string => path.join(STORE, 'skills', name, 'SKILL.md');
 
   it('with an implicit store runs no Antigravity lane: no hooks, MCP config, agents or rules of its own', async () => {

@@ -194,7 +194,7 @@ describe('002 — SE&D Essentials+addon lifecycle conformance (red baseline at 7
 
     it.each(ADDONS)('B4: %s — uninstall of a zero-ownership bundle rejects and never mutates the lockfile', async (addon) => {
       await installBoth(addon, 'essentials-first');
-      const lockPath = path.join(agentsDir, 'agents-united.json');
+      const lockPath = path.join(agentsDir, 'agents-universe.json');
 
       // Corrupt/stale workspace: the addon stays listed in installed.bundles
       // but owns zero files and zero projections.
@@ -304,7 +304,7 @@ describe('002 — SE&D Essentials+addon lifecycle conformance (red baseline at 7
     });
 
     it('D2: double-install of essentials is idempotent (file set, owners, installedAt unchanged)', async () => {
-      const lockPath = path.join(agentsDir, 'agents-united.json');
+      const lockPath = path.join(agentsDir, 'agents-universe.json');
 
       await installBundle(ESSENTIALS);
       const firstRaw = await fs.readFile(lockPath, 'utf8');

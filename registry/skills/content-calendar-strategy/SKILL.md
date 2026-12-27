@@ -2,7 +2,7 @@
 name: content-calendar-strategy
 description: "Use when planning a 30, 60 or 90-day editorial calendar, a content relaunch, or a quarterly review of what to publish and what to refresh; trigger phrases: plan our content calendar, what should we publish this quarter, build a 90-day editorial plan, how many articles can we ship, which posts need refreshing. Produces a calendar with hours, owners, dependencies, gates and dates, a capacity check, a refresh list, briefs for the priority items and a measurement plan. Skip it for a single article's brief (write the ten-field brief directly) and for a social posting schedule (use social-media-campaign)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 🗓️
 disable-slash-command: true

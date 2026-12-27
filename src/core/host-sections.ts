@@ -1,9 +1,9 @@
 /**
  * ADR 0079 - host sections: a marked part of a canonical agent body that is for one host.
  *
- *     <!-- agents-united:host antigravity -->
+ *     <!-- agents-universe:host antigravity -->
  *     ...text for that host only...
- *     <!-- agents-united:host-end -->
+ *     <!-- agents-universe:host-end -->
  *
  * Each marker is a whole line (a sentence that quotes one is prose). `hostSections(body, host)` keeps the inner text of the sections of `host` and drops their two marker lines, and removes
  * every other section whole, markers included. It is the only place that reads the markers, and every reader of a canonical agent body applies it (the Claude, Cline and generic
@@ -14,9 +14,9 @@
 /** The hosts a section may name. A new host is added here, with its readers, by an ADR. */
 export const HOST_SECTION_HOSTS: readonly string[] = ['antigravity'];
 
-const MARKER_PREFIX = '<!-- agents-united:host';
-const OPEN = /^<!-- agents-united:host ([^ ]*) -->$/;
-const END = '<!-- agents-united:host-end -->';
+const MARKER_PREFIX = '<!-- agents-universe:host';
+const OPEN = /^<!-- agents-universe:host ([^ ]*) -->$/;
+const END = '<!-- agents-universe:host-end -->';
 
 type Line = { text: string; eol: string };
 

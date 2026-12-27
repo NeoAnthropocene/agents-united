@@ -2,7 +2,7 @@
 name: design-system-tokens
 description: "Use when writing or extending design-tokens.json, when a campaign palette must also work in a product, or when engineering reports hardcoded values; trigger phrases: define our design tokens, build a token set, set up dark mode tokens, developers are hardcoding colours. Produces design-tokens.json in three tiers, a contrast table for every text and background pair, the scale rules used, a usage note per semantic token and a migration list. Skip it for a one-off banner (use ad-creative-design) and when the client already has a token set (audit it, do not replace it)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 🎨
 disable-slash-command: true

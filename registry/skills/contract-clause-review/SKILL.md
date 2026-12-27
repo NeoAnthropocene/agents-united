@@ -2,7 +2,7 @@
 name: contract-clause-review
 description: "Use when reviewing an MSA, SLA, DPA or SOW clause by clause, scoring deviations from the user's positions, calculating SLA credits, or proposing redlines for a lawyer. Trigger phrases: contract clause review, MSA redlines, SLA service credits, DPA sub-processors, SOW acceptance criteria. Skip it for standalone license scans or unrelated policy drafting. Hand sign-off and legal opinions to a qualified lawyer."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.0.0
   license: MIT
 ---

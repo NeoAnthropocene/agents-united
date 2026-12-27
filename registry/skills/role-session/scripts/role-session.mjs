@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const SETTINGS = '.claude/settings.local.json';
 const EXCLUDE_LINE = `/${SETTINGS}`;
-const MARK = 'agents-united-role-session.json';
+const MARK = 'agents-universe-role-session.json';
 const MOST_SESSIONS = 3;
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/;
 const USAGE = [

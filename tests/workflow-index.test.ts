@@ -428,7 +428,7 @@ describe('a run against a ComfyUI', () => {
         if (route === '/object_info') answer(NODES);
         else if (['/templates/mine.json', '/templates/video_ltx2_5_i2v.json'].includes(route)) answer(workflow());
         else if (route === '/queue') answer({ queue_running: queue, queue_pending: [] });
-        else if (route === '/upload/image') answer({ name: 'a.png', subfolder: 'agents-united' });
+        else if (route === '/upload/image') answer({ name: 'a.png', subfolder: 'agents-universe' });
         else if (route === '/prompt') { sent.push(JSON.parse(Buffer.concat(chunks).toString()) as { prompt: ApiJob['graph'] }); answer({ prompt_id: 'p', node_errors: {} }); }
         else if (route === '/history/p') answer({ p: { status: { completed: true, status_str: 'success', messages: [] }, outputs: { '2:7': { images: [{ filename: 'preview.png', subfolder: '', type: 'temp' }] }, 3: { images: [{ filename: saved, subfolder: '', type: 'output' }] } } } });
         else if (route === '/view') response.end(request.url!.includes('.mp4') ? clip() : 'a picture');
@@ -447,7 +447,7 @@ describe('a run against a ComfyUI', () => {
     const [code, text] = await run('--file', 'jar.png', '--set', '2:5.text=a red jar', '--seed', '42', '--out', 'media/jar');
     expect([code, text]).toEqual([0, expect.stringContaining('"media/jar.png"')]);
     expect(sent.at(-1)!.prompt['2:5']!.inputs).toMatchObject({ text: 'a red jar', seed: 42, steps: 20 });
-    expect(sent.at(-1)!.prompt['1']!.inputs.image).toBe('agents-united/a.png [temp]');
+    expect(sent.at(-1)!.prompt['1']!.inputs.image).toBe('agents-universe/a.png [temp]');
     expect(fs.readFileSync(path.join(project, 'media/jar.png'), 'utf8')).toBe('a picture');
     const record = JSON.parse(fs.readFileSync(path.join(project, 'media/jar.run.json'), 'utf8')) as Record<string, unknown>;
     expect(record).toMatchObject({ workflow: 'mine', shelf: 'standard', files: ['media/jar.png'], comfyui: '0.49.0', inputs: [{ node: '1', file: 'jar.png' }], otherPrecision: [{ to: 'm_int8_convrot.safetensors' }] });

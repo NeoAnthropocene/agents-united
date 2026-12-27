@@ -1,4 +1,4 @@
-<!-- Adapted for agents-united from https://github.com/trailofbits/skills/blob/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/property-based-testing/skills/property-based-testing/references/interpreting-failures.md
+<!-- Adapted for agents-universe from https://github.com/trailofbits/skills/blob/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/property-based-testing/skills/property-based-testing/references/interpreting-failures.md
      Licence: see ../LICENSE; changes: see ../NOTICE.md. -->
 
 # Interpreting Property-Based Test Failures

@@ -45,7 +45,7 @@ function tmpSkills(skills: Record<string, string>): string {
   }
   return dir;
 }
-const fm = (name: string, extra = ''): string => `---\nname: ${name}\ndescription: test\nmetadata:\n  author: agents-united\n${extra}---\n`;
+const fm = (name: string, extra = ''): string => `---\nname: ${name}\ndescription: test\nmetadata:\n  author: agents-universe\n${extra}---\n`;
 
 describe('measure: what counts as a content line', () => {
   it('drops headings, fences, tables rules, blanks and lines under three words', () => {
@@ -105,8 +105,19 @@ describe('measure: verdicts', () => {
 
   it('counts a source that points at this repository as in-house', () => {
     const short = Array.from({ length: STUB_MAX_LINES - 5 }, (_, i) => `distinct sentence number ${i} says so`).join('\n');
+    const dir = tmpSkills({ own: `${fm('own', '  source: https://github.com/NeoAnthropocene/agents-universe\n')}\n${short}\n` });
+    expect(measureSkill(dir, 'own', corpus).thirdParty).toBe(false);
+  });
+
+  it('counts the former name of this repository as in-house too (ADR 0132)', () => {
+    const short = Array.from({ length: STUB_MAX_LINES - 5 }, (_, i) => `distinct sentence number ${i} says so`).join('\n');
     const dir = tmpSkills({ own: `${fm('own', '  source: https://github.com/NeoAnthropocene/agents-united\n')}\n${short}\n` });
     expect(measureSkill(dir, 'own', corpus).thirdParty).toBe(false);
+  });
+
+  it('still finds a frozen boilerplate line that now carries the new project name (ADR 0132)', () => {
+    const line = 'Frontmatter conforms strictly to author `agents-universe` and version `2.0.0`.';
+    expect(loadCorpus(CORPUS_FILE).has(normaliseLine(line, 'own')!)).toBe(true);
   });
 
   it('the frozen thresholds are the ones ADR 0040 states', () => {

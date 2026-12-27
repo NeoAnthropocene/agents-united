@@ -2,7 +2,7 @@
 name: audio-generation
 description: 'Use when an approved sound brief needs narration, music, effects or deterministic local audio sources. Trigger phrases: "generate audio", "record narration", "local sound effects", "source music". Skip when only sonic direction is needed, sound is outside scope, or approved audio only needs finishing.'
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.1.0"
   license: MIT
 ---

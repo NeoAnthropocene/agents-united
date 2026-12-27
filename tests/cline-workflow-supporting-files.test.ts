@@ -46,7 +46,7 @@ function legacyProjection(skillMd: string, canonicalRel: string): string {
   const slug = ClineProjector.workflowSlug(skillMd, canonicalRel);
   const description = typeof front.description === 'string' && front.description.trim() ? front.description.trim() : undefined;
   const slim = yaml.stringify(description ? { name: slug, description } : { name: slug }).trim();
-  const marker = `<!-- managed-by: agents-united | profile: cline | canonical: ${canonicalRel} | do not edit -->`;
+  const marker = `<!-- managed-by: agents-universe | profile: cline | canonical: ${canonicalRel} | do not edit -->`;
   return `---\n${slim}\n---\n${marker}\n\n${match[2].trim()}\n`;
 }
 
@@ -82,7 +82,7 @@ describe('renderWorkflowProjection names the supporting files of a workflow skil
     const out = render('project');
     const [, front] = /^---\n([\s\S]*?)\n---\n/.exec(out)!;
     expect(yaml.parse(front)).toEqual({ name: 'workflow-demo', description: 'A demo playbook.' });
-    expect(out).toContain('<!-- managed-by: agents-united | profile: cline | canonical: skills/workflow-demo/SKILL.md | do not edit -->');
+    expect(out).toContain('<!-- managed-by: agents-universe | profile: cline | canonical: skills/workflow-demo/SKILL.md | do not edit -->');
     expect(out).toContain('```mermaid\nA[Start](references/not-a-link.md)\n```');
   });
 
@@ -258,7 +258,7 @@ describe('a Cline install of the agency playbooks, in both scopes', () => {
     expect(older).not.toBe(workflow);
     // What the previous renderer left behind: its text on disk, and the hash it recorded for that text.
     fs.writeFileSync(path.join(root, relPath), older, 'utf8');
-    const lockPath = path.join(agentsDir, 'agents-united.json');
+    const lockPath = path.join(agentsDir, 'agents-universe.json');
     const lockfile = await fs.readJson(lockPath);
     lockfile.projections[relPath].hash = `sha256:${crypto.createHash('sha256').update(older).digest('hex')}`;
     await fs.writeJson(lockPath, lockfile);

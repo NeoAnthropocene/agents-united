@@ -13,7 +13,7 @@ export async function prepareFactoryEvaluator(root: string) {
   for (const rel of ['hosts/claude/agent-factory-realize.binding.json', 'hosts/claude/agents/factory-realizer.md',
     'hosts/claude/skills/realize-artifact', 'skills/realize-artifact', 'core/subagent-realize-for-host.core.md',
     'core/subagent-realize-for-host.contract.json']) await fs.remove(fixture.source(rel));
-  await fs.copy('registry/hosts/claude/hooks/agents-united-readonly-guard.js', fixture.source('hosts/claude/hooks/agents-united-readonly-guard.js'));
+  await fs.copy('registry/hosts/claude/hooks/agents-universe-readonly-guard.js', fixture.source('hosts/claude/hooks/agents-universe-readonly-guard.js'));
   const core = validateCoreSchema({
     identity: 'Independent fixture reviewer.', mission: 'Review one fixed artifact without changing it.',
     scope_boundaries: 'Inspect only the declared candidate and evidence.', output_contract: 'Return findings tied to the caller-provided pins.',
@@ -29,7 +29,7 @@ export async function prepareFactoryEvaluator(root: string) {
     tools: 'Glob, Grep, ListMcpResourcesTool, Read, ReadMcpResourceTool, ReportFindings, SubagentHandback',
     skills: ['evaluate-artifact'], hooks: expectedWorkerHooks('factory-evaluator', 'read-only'),
   }) + `---\n${FLOOR_START}\n${renderFloor(core)}\n${FLOOR_END}\nRead the fixed job before reviewing.\n`);
-  const skill = '---\nname: evaluate-artifact\ndescription: Review one fixed candidate.\nmetadata:\n  author: agents-united\n  version: "1.0.0"\n  license: MIT\n---\nRead [the job](references/job.md).\n';
+  const skill = '---\nname: evaluate-artifact\ndescription: Review one fixed candidate.\nmetadata:\n  author: agents-universe\n  version: "1.0.0"\n  license: MIT\n---\nRead [the job](references/job.md).\n';
   await fs.outputFile(fixture.source('skills/evaluate-artifact/SKILL.md'), skill);
   await fs.outputFile(fixture.source('hosts/claude/skills/evaluate-artifact/SKILL.md'), skill.replace('metadata:', 'user-invocable: false\nmetadata:'));
   await fs.outputFile(fixture.source('skills/evaluate-artifact/references/job.md'), 'The supplied review is read-only.\n');

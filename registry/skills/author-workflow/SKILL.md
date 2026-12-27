@@ -2,7 +2,7 @@
 name: author-workflow
 description: "Use when asked to create or repair one native Claude workflow for an existing Skill; trigger phrases: author a workflow, write a native workflow script, fix this workflow draft, add a workflow for a skill. Skip skills, rules, hooks, agents, bundles, installation, publication, and Antigravity and Cline workflows."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

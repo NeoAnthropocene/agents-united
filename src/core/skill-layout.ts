@@ -27,8 +27,8 @@ export const EVALS_MAX = 5;
  * `registry/skills/coordinate-artifact/scripts/check-skill-return.mjs` cannot import from `src/` and carries a literal copy of this table;
  * `tests/skill-evals-policy.test.ts` ties the copy to it.
  */
-export const EVALS_FILE_REQUIRED: Readonly<Record<'agents-united-original' | 'private-owner' | 'adapted-source', boolean>> = {
-  'agents-united-original': true,
+export const EVALS_FILE_REQUIRED: Readonly<Record<'agents-universe-original' | 'private-owner' | 'adapted-source', boolean>> = {
+  'agents-universe-original': true,
   'private-owner': true,
   'adapted-source': false,
 };
@@ -127,7 +127,7 @@ export function skillFolderText(skillsRoot: string, name: string): string {
 }
 
 /** `policy` names the `skill-check` policy; the finding for a missing evals file is skipped only for a policy that does not require it. No policy: required. */
-export function checkSkillLayout(skillsRoot: string, name: string, policy: keyof typeof EVALS_FILE_REQUIRED = 'agents-united-original'): string[] {
+export function checkSkillLayout(skillsRoot: string, name: string, policy: keyof typeof EVALS_FILE_REQUIRED = 'agents-universe-original'): string[] {
   const errors: string[] = [];
   const dir = path.join(skillsRoot, name);
   const raw = fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');

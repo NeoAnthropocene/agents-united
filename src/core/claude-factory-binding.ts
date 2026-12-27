@@ -135,7 +135,7 @@ async function planFactoryEntry(
   artifacts.push({
     kind: 'skill', relPath: `${entry.root}/assets/claude-binding.json`, ownedByBundle: true, managedMarker: true,
     content: JSON.stringify({
-      ...binding, _agentsUnitedManaged: 'managed-by: agents-united | profile: claude-native',
+      ...binding, _agentsUniverseManaged: 'managed-by: agents-universe | profile: claude-native',
       sourceHash: `sha256:${crypto.createHash('sha256').update(fs.readFileSync(requiredFile(registryDir, entry.file))).digest('hex')}`,
     }, null, 2) + '\n',
   });

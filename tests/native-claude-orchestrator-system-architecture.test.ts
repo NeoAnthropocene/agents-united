@@ -20,7 +20,7 @@ const BUNDLE = 'system-architecture';
 const file = path.resolve('registry/hosts/claude/agents/orchestrator-system-architecture.md');
 const read = (): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 // The generated requests block (ADR 0076) is not authored text: scans of the authored wording leave it out.
-const withoutRequests = (value: string): string => value.replace(/<!-- agents-united:requests:start[^>]*-->[\s\S]*?<!-- agents-united:requests:end -->\n?/, '');
+const withoutRequests = (value: string): string => value.replace(/<!-- agents-universe:requests:start[^>]*-->[\s\S]*?<!-- agents-universe:requests:end -->\n?/, '');
 const frontmatter = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(read())![1]);
 
 describe('native orchestrator-system-architecture (a main-thread coordinator)', () => {

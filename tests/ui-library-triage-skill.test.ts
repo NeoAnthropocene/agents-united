@@ -387,7 +387,7 @@ describe('options', () => {
     const calendar = steps('dates', 'react-day-picker');
     expect(calendar).toMatch(/package\.json/);
     expect(calendar).toMatch(/verify-copy/);
-    expect(calendar).toMatch(/\.agents-united\/ui-libraries\/copied\.json/);
+    expect(calendar).toMatch(/\.agents-universe\/ui-libraries\/copied\.json/);
     expect(calendar).toMatch(/type check and the build/);
     expect(calendar).toMatch(/instructions file/);
     const plain = steps('long-lists', 'tanstack-virtual');

@@ -281,7 +281,10 @@ describe('the factory\'s checks use the same rules', () => {
   it('factory-check refuses the pilot\'s original candidate, naming each rule it breaks', async () => {
     const original = path.join(FIXTURES, 'original');
     const registry = await stage(original);
-    const result = await checkFactoryArtifact({ registryDir: registry, definition: STEM, host: 'claude', artifactPath: path.join(original, 'agent/devops-engineer.md'),
+    // The candidate is a record from before the rename (ADR 0132): its generated markers carry the former name, and are read here under today's.
+    const candidate = path.join(registry, 'devops-engineer.md');
+    await fs.writeFile(candidate, read(path.join(original, 'agent/devops-engineer.md')).replaceAll('agents-united', 'agents-universe'));
+    const result = await checkFactoryArtifact({ registryDir: registry, definition: STEM, host: 'claude', artifactPath: candidate,
       loading: 'subagent', requiredSkills: [], canonicalFile: path.join(registry, 'agents', `${STEM}.md`) });
     expect(result.ok).toBe(false);
     const text = result.findings.join('\n');
@@ -377,7 +380,7 @@ describe('the factory\'s checks use the same rules', () => {
   it('factory-check names a roster name of a lead that stands on no core', async () => {
     const registry = path.join(ROOT, 'registry');
     await stage(path.join(FIXTURES, 'final'));
-    const text = nativeOf('orchestrator-marketing').replace('agents-united-team-guard.js",', 'agents-united-team-guard.js","no-such-role",');
+    const text = nativeOf('orchestrator-marketing').replace('agents-universe-team-guard.js",', 'agents-universe-team-guard.js","no-such-role",');
     expect(text).toContain('"no-such-role"');
     const file = path.join(scratch, 'orchestrator-marketing.md');
     await fs.writeFile(file, text);

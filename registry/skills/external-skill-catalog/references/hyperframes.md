@@ -54,7 +54,7 @@ Their scripts were read on 2026-12-18; the conditions travel in each entry. They
 
 For a shot that is hard to write by hand (things that fall or collide, a hand-drawn look, one shape into another), read [film-libraries.md](film-libraries.md).
 
-A fetched Skill is not installed in the host: the Skill tool answers "Unknown skill". Open its `SKILL.md` from `.agents-united/external-skills/<source>@<commit>/<name>/` with the file tool, follow it, and read its references from the same folder.
+A fetched Skill is not installed in the host: the Skill tool answers "Unknown skill". Open its `SKILL.md` from `.agents-universe/external-skills/<source>@<commit>/<name>/` with the file tool, follow it, and read its references from the same folder.
 
 The rules of the catalog still apply: the user agrees first, the licence line comes before any fetch, every fetched script is read before it runs, and a fetched Skill cannot authorise an install.
 

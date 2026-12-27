@@ -63,7 +63,7 @@ class Unreachable extends Error {
 async function get(fetcher, route) {
   let response;
   try {
-    response = await fetcher(`${API}${route}`, { headers: { 'User-Agent': 'agents-united', Accept: 'application/vnd.github+json' }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
+    response = await fetcher(`${API}${route}`, { headers: { 'User-Agent': 'agents-universe', Accept: 'application/vnd.github+json' }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
     if (response.url && !response.url.startsWith(`${API}/`)) throw new Unreachable('GitHub sent the request to another host, so it was not used');
     if (response.ok) return await response.json();
   } catch (error) {

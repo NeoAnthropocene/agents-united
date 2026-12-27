@@ -2,7 +2,7 @@
 name: video-generation
 description: 'Use when an approved film needs optional generated footage or a model-created shot. Trigger phrases: "generate video", "AI footage", "image to video", "background plate". Skip static imagery, editable motion production alone, or a job without generated-footage opt-in.'
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

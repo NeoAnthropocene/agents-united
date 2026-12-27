@@ -1,6 +1,6 @@
 # Operational Directives for Cursor & Codex Runtimes
 
-This rule file is automatically provisioned by Agents United to guide Cursor and Codex runtime execution.
+This rule file is automatically provisioned by Agents Universe to guide Cursor and Codex runtime execution.
 
 ## Core Behavioral Directives
 

@@ -4,7 +4,7 @@ The user asks: "Plan the local setup for the data service: containers for the da
 
 ## 1. The coordinating agent collects once
 
-No `.agents-united/system-specs.md` exists, so the coordinating agent runs `collect` during planning. Exit 0, "System specs written". It will pass the sheet's path, not its text, in each brief.
+No `.agents-universe/system-specs.md` exists, so the coordinating agent runs `collect` during planning. Exit 0, "System specs written". It will pass the sheet's path, not its text, in each brief.
 
 ## 2. Read it
 

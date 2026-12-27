@@ -1489,7 +1489,7 @@
         "minimumVramGiB": 16,
         "offloadFileMultiplier": 1.1,
         "offloadReserveGiB": 4,
-        "source": "https://github.com/NeoAnthropocene/agents-united/blob/823db53d8e6f227d9ee596b51cefaee1f22bfc63/docs/research/2026-11-skill-gap/video-stack-research.md#6-how-a-video-stack-is-judged-against-the-sheet-additions-to-fit-rulesmd",
+        "source": "https://github.com/NeoAnthropocene/agents-universe/blob/823db53d8e6f227d9ee596b51cefaee1f22bfc63/docs/research/2026-11-skill-gap/video-stack-research.md#6-how-a-video-stack-is-judged-against-the-sheet-additions-to-fit-rulesmd",
         "readOn": "2026-12-01"
       },
       "workflow": {

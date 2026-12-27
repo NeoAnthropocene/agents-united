@@ -35,7 +35,7 @@ const tableRow = (role: string): string => nativeText(role).split('\n').find(l =
 describe('the skill: what it is and where it lives', () => {
   it('is an original in-house skill laid out like the others: front matter, the seven headings, every supporting file referenced and present, evals', () => {
     expect(meta().name).toBe(SKILL);
-    expect(meta().metadata.author).toBe('agents-united');
+    expect(meta().metadata.author).toBe('agents-universe');
     expect(meta().metadata.source, 'original work carries no source').toBeUndefined();
     for (const rel of ['references/contrast.md', 'references/roles-and-harmony.md', 'references/tonal-scales.md', 'references/hue-families.md', 'references/modes-and-media.md', 'assets/palette-worksheet.md', 'examples/worked-example.md', 'scripts/palette.mjs', 'evals/evals.json']) {
       expect(fs.existsSync(path.join(DIR, rel)), rel).toBe(true);

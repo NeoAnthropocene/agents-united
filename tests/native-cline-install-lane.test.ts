@@ -37,9 +37,9 @@ const REGISTRY = path.resolve('registry');
 const BUNDLE = 'software-engineering';
 const ROLES = ['backend-architect', 'code-reviewer', 'frontend-architect', 'repo-index'];
 const WORKFLOWS = ['workflow-implement', 'workflow-review', 'workflow-test'];
-const RULE = 'agents-united-orchestrator-engineering';
+const RULE = 'agents-universe-orchestrator-engineering';
 const SKILL = 'orchestrator-engineering';
-const GUARD = 'agents-united-guard';
+const GUARD = 'agents-universe-guard';
 const sha256 = (text: string): string => `sha256:${crypto.createHash('sha256').update(text).digest('hex')}`;
 const lf = (text: string): string => text.replace(/\r\n/g, '\n');
 const read = (file: string): string => fs.readFileSync(file, 'utf8');
@@ -78,7 +78,7 @@ describe('native package helpers for Cline', () => {
     expect(rendered).not.toContain('\r');
     const [, front, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(rendered)!;
     expect(yaml.parse(front)).toEqual({ name: 'demo', description: 'A demo.' });
-    expect(body.replace(/^\n/, '').split('\n')[0]).toMatch(/^<!-- managed-by: agents-united \| profile: cline-native \| canonical: \S+ \| source: sha256:[0-9a-f]{64} \| do not edit -->$/);
+    expect(body.replace(/^\n/, '').split('\n')[0]).toMatch(/^<!-- managed-by: agents-universe \| profile: cline-native \| canonical: \S+ \| source: sha256:[0-9a-f]{64} \| do not edit -->$/);
     expect(rendered).toContain(sha256(lf(framed)));
     expect(rendered.endsWith('# demo\n\nBody.\n')).toBe(true);
   });
@@ -86,12 +86,12 @@ describe('native package helpers for Cline', () => {
   it('stamps a rule (no frontmatter) with the marker above its title, and a plugin with a comment as its last line', () => {
     const rule = renderNativeRule('# Title\r\n\r\nBody.\r\n', 'hosts/cline/rules/x.md', 'cline');
     expect(HostProjector.hasManagedMarker(rule)).toBe(true);
-    expect(rule.startsWith('<!-- managed-by: agents-united | profile: cline-native | canonical: hosts/cline/rules/x.md | source: sha256:')).toBe(true);
+    expect(rule.startsWith('<!-- managed-by: agents-universe | profile: cline-native | canonical: hosts/cline/rules/x.md | source: sha256:')).toBe(true);
     expect(rule.endsWith('# Title\n\nBody.\n')).toBe(true);
 
     const plugin = renderNativePlugin('export default { name: "x" };\r\n', 'hosts/cline/plugins/x.js', 'cline');
     expect(plugin.startsWith('export default { name: "x" };\n')).toBe(true);
-    expect(plugin.trimEnd().split('\n').pop()).toMatch(/^\/\/ managed-by: agents-united \| profile: cline-native \| canonical: hosts\/cline\/plugins\/x\.js \| source: sha256:[0-9a-f]{64} \| do not edit$/);
+    expect(plugin.trimEnd().split('\n').pop()).toMatch(/^\/\/ managed-by: agents-universe \| profile: cline-native \| canonical: hosts\/cline\/plugins\/x\.js \| source: sha256:[0-9a-f]{64} \| do not edit$/);
     expect(HostProjector.hasManagedMarker(plugin)).toBe(true);
   });
 
@@ -105,7 +105,7 @@ describe('native package helpers for Cline', () => {
 describe('native install lane for Cline (agents add --fanout cline --native)', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-native-cline-lane');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
   const at = (rel: string): string => path.join(workspace, rel);
   const install = (nativeLane?: boolean, extra: Record<string, unknown> = {}, fanout: string[] = ['cline']) =>
     new InstallEngine().install(BUNDLE, { targetDir: agentsDir, method: 'copy', fanout, nativeLane, ...extra });
@@ -129,7 +129,7 @@ describe('native install lane for Cline (agents add --fanout cline --native)', (
     await install();
     for (const role of ROLES) expect(read(at(`.cline/agents/${role}.yml`)), role).not.toContain('cline-native');
     expect(await fs.pathExists(at('.cline/agents/orchestrator-engineering.yml'))).toBe(true);
-    expect(await fs.pathExists(at(`.cline/rules/agents-united-${BUNDLE}.md`))).toBe(true);
+    expect(await fs.pathExists(at(`.cline/rules/agents-universe-${BUNDLE}.md`))).toBe(true);
     for (const rel of NATIVE_ONLY) expect(await fs.pathExists(at(rel)), rel).toBe(false);
     const lock = await fs.readJson(lockPath);
     expect(lock.nativeLanes).toBeUndefined();
@@ -148,7 +148,7 @@ describe('native install lane for Cline (agents add --fanout cline --native)', (
   it('replaces the orchestrator agent and the legacy coordinator rule by the native rule and skill (ADR 0028 decision 6)', async () => {
     await install(true);
     expect(await fs.pathExists(at('.cline/agents/orchestrator-engineering.yml'))).toBe(false);
-    expect(await fs.pathExists(at(`.cline/rules/agents-united-${BUNDLE}.md`))).toBe(false);
+    expect(await fs.pathExists(at(`.cline/rules/agents-universe-${BUNDLE}.md`))).toBe(false);
   });
 
   it('keeps the legacy projection for what has no native file: the other workflows, the domain rules and the Agent Plugin package', async () => {
@@ -235,7 +235,7 @@ describe('native install lane for Cline (agents add --fanout cline --native)', (
 
   it('refuses to overwrite an unmanaged file of the same name without --force', async () => {
     await fs.outputFile(at(`.cline/plugins/${GUARD}.js`), 'export default { name: "mine" };\n');
-    await expect(install(true)).rejects.toThrow(/not managed by agents-united/);
+    await expect(install(true)).rejects.toThrow(/not managed by agents-universe/);
     await install(true, { force: true });
     expect(read(at(`.cline/plugins/${GUARD}.js`))).toBe(expectedPlugin());
   });

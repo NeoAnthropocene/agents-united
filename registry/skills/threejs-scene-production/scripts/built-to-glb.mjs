@@ -310,7 +310,7 @@ function writeValues(values, method) {
 
 function createDocument() {
   const gltf = {
-    asset: { version: '2.0', generator: 'agents-united built-to-glb' },
+    asset: { version: '2.0', generator: 'agents-universe built-to-glb' },
     scene: 0, scenes: [{ nodes: [] }], nodes: [], meshes: [], materials: [], accessors: [], bufferViews: [], buffers: [],
   };
   const chunks = [];

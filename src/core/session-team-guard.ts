@@ -14,7 +14,7 @@ import { readSettingsFile, removeOwnedSessionGuard, variantOfFile, writeSettings
 import { sessionTeamGuardScript, TEAM_GUARD_MATCHER, type LeadTeams } from './team-guard.js';
 import type { LockfileManifest } from './types.js';
 
-export const SESSION_TEAM_GUARD_NAME = 'agents-united-session-team-guard.js';
+export const SESSION_TEAM_GUARD_NAME = 'agents-universe-session-team-guard.js';
 
 export type SessionTeamGuardState = 'wired' | 'missing' | 'outdated' | 'modified' | 'skipped-invalid';
 
@@ -45,7 +45,7 @@ const content = (teams: LeadTeams): string => `${sessionTeamGuardScript(teams)}\
 const normalize = (text: string): string => text.replace(/\r\n/g, '\n');
 
 /** The map a script of ours carries, or undefined when the text is not exactly one of ours. */
-function mapOf(text: string): LeadTeams | undefined {
+export function mapOf(text: string): LeadTeams | undefined {
   const first = /^const LEADS=(.*);\n/.exec(normalize(text));
   if (!first) return undefined;
   try {
@@ -164,7 +164,7 @@ export async function syncSessionTeamGuard(settingsFile: string, teams: LeadTeam
   return undefined;
 }
 
-/** The way out: the team limit and then the session guard itself, so that a settings file agents-united created can still be deleted. */
+/** The way out: the team limit and then the session guard itself, so that a settings file agents-universe created can still be deleted. */
 export async function removeSessionGuards(file: string, options: Parameters<typeof removeOwnedSessionGuard>[1]): ReturnType<typeof removeOwnedSessionGuard> {
   await removeSessionTeamGuard(file);
   return removeOwnedSessionGuard(file, options);

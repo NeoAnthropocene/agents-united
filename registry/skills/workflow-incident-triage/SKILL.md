@@ -5,9 +5,9 @@ description: Workflow for responding to production alerts, triaging telemetry
   executing production incident response & triage workflows, phase transitions,
   and verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---

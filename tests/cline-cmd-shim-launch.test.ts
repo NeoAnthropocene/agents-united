@@ -268,7 +268,7 @@ describe('Cline launcher .cmd shim route', () => {
         expect(result.stdout).toMatch(/installed successfully, but the start was refused/);
         expect(result.stdout).toContain(refusal);
         expect(result.stdout).not.toMatch(/Installed ".*" successfully!/);
-        expect(await fs.pathExists(path.join(workspace, '.agents', 'agents-united.json'))).toBe(true);
+        expect(await fs.pathExists(path.join(workspace, '.agents', 'agents-universe.json'))).toBe(true);
         expect(await fs.pathExists(marker)).toBe(false);
       });
     });

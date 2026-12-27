@@ -10,7 +10,7 @@ import type { BundleDefinition, InstallOptions } from '../../src/core/types.js';
 export async function prepareFactoryNative(root: string) {
   const registry = path.join(root, 'registry');
   const workspace = path.join(root, 'workspace');
-  const state = path.join(workspace, '.claude/.agents-united');
+  const state = path.join(workspace, '.claude/.agents-universe');
   const source = (rel: string): string => path.join(registry, ...rel.split('/'));
   const installed = (rel: string): string => path.join(workspace, ...rel.split('/'));
   await fs.ensureDir(workspace);
@@ -19,7 +19,7 @@ export async function prepareFactoryNative(root: string) {
     'skills/author-workflow', 'hosts/claude/skills/author-workflow',
     'hosts/claude/agent-factory.binding.json', 'hosts/claude/agent-factory-rule.binding.json', 'hosts/claude/agent-factory-workflow.binding.json', 'rules/skill-attribution.md',
     'hosts/claude/profile.json', 'hosts/claude/tool-policy.json',
-    'hosts/claude/hooks/agents-united-guard.js',
+    'hosts/claude/hooks/agents-universe-guard.js',
   ]) await fs.copy(path.resolve('registry', rel), source(rel));
   await fs.outputFile(source('rules/GEMINI.md'), '# Baseline\n');
   const bundle: BundleDefinition = {

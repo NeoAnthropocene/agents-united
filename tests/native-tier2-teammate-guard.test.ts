@@ -64,7 +64,7 @@ describe('sessionGuardPrompt (the consent question, default yes)', () => {
 
 describe('doctor on a native Tier-2 install', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-native-tier2-teammate-guard');
-  const sidecar = path.join(workspace, '.claude', '.agents-united');
+  const sidecar = path.join(workspace, '.claude', '.agents-universe');
   const install = (bundle: string, extra: Record<string, unknown> = {}) =>
     new InstallEngine().install(bundle, { targetDir: sidecar, method: 'copy', fanout: ['claude'], nativeLane: true, ...extra } as never);
   const teamWarnings = async (): Promise<string[]> => (await DoctorEngine.runDoctor(sidecar, 'claude')).warnings.filter(warning => /teammate/i.test(warning));
@@ -93,7 +93,7 @@ describe('doctor on a native Tier-2 install', () => {
 
   it('is not silenced by a settings-level guard whose script file was edited by hand: it may allow everything', { timeout: 120_000 }, async () => {
     await install('digital-agency', { sessionGuard: 'local' });
-    await fs.writeFile(path.join(workspace, '.claude/hooks/agents-united-session-guard.js'), 'process.exit(0)\n');
+    await fs.writeFile(path.join(workspace, '.claude/hooks/agents-universe-session-guard.js'), 'process.exit(0)\n');
     const found = await teamWarnings();
     expect(found.length).toBe(1);
     expect(found[0]).toMatch(/installed but not in effect/);

@@ -2,7 +2,7 @@
 name: email-drip-sequences
 description: "Use when writing a welcome, activation, trial, nurture, launch or win-back sequence of three to five emails; trigger phrases: write a welcome sequence, draft a trial drip, onboarding emails for new signups, nurture emails, write subject lines and previews for the sequence. Produces, per email, the purpose, send day, subject, preview, body, one call to action, a UTM link and an exit rule, plus a sequence table. Skip it for a newsletter (no goal, no exit), for transactional mail, and until email-marketing-automation has settled consent and suppression for the audience."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 💧
 disable-slash-command: true

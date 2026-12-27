@@ -31,7 +31,9 @@ function isDefaultReleaseBranch(branch) {
 }
 
 function readReleaseConfig(root, environment, checks) {
-  const configPath = path.join(root, '.agents-united', 'release.json');
+  // A file made before the rename, under `.agents-united/`, counts while the new one is absent.
+  const places = ['.agents-universe', '.agents-united'].map((folder) => path.join(root, folder, 'release.json'));
+  const configPath = places.find((file) => fs.existsSync(file)) ?? places[0];
   let configuredCommand = null;
   let configuredBranch = null;
 
@@ -51,13 +53,13 @@ function readReleaseConfig(root, environment, checks) {
       checks.push({
         id: 'release-config',
         status: 'fail',
-        detail: `.agents-united/release.json is not valid JSON (${error instanceof Error ? error.message : String(error)}).`,
+        detail: `.agents-universe/release.json is not valid JSON (${error instanceof Error ? error.message : String(error)}).`,
       });
     }
   }
 
   let releaseCommand = configuredCommand;
-  let commandSource = configuredCommand ? '.agents-united/release.json' : null;
+  let commandSource = configuredCommand ? '.agents-universe/release.json' : null;
   let generic = false;
 
   if (!releaseCommand) {
@@ -220,7 +222,7 @@ function runChecks(environment, checks) {
     });
 
     const porcelain = runGit(
-      ['status', '--porcelain', '--', '.', ':(exclude).agents-united/external-skills'],
+      ['status', '--porcelain', '--', '.', ':(exclude).agents-universe/external-skills', ':(exclude).agents-united/external-skills'],
       root,
     ).trimEnd();
     if (porcelain.length === 0) {
@@ -281,7 +283,7 @@ function runChecks(environment, checks) {
     checks.push({
       id: 'release-command',
       status: 'warn',
-      detail: `No release command found in .agents-united/release.json or package.json for ${environment}.`,
+      detail: `No release command found in .agents-universe/release.json or package.json for ${environment}.`,
     });
   }
 

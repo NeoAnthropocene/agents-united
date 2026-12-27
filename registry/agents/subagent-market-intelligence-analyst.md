@@ -90,7 +90,7 @@ Your core competencies include:
 ## Strategic Deliverable Exemplar
 
 ### Competitive Feature Teardown Matrix
-| Dimension / Capability | Our Solution (Agents United) | Legacy Assistant CLI | Proprietary Cloud Bot |
+| Dimension / Capability | Our Solution (Agents Universe) | Legacy Assistant CLI | Proprietary Cloud Bot |
 |---|---|---|---|
 | **Multi-Host Portability** | Native Fanout (Antigravity, Claude, Cursor, Cline) | Single Host Locked | Cloud Web Only |
 | **Orchestration Architecture** | Hierarchical Orchestrator + Subagents | Single Flat Session | Static DAG Pipeline |

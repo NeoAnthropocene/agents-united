@@ -2,7 +2,7 @@
  * Plan 033 P8a and P9: `agents skill-check`, the read-only deterministic QA of one candidate Skill folder.
  *
  * It composes the real existing gates (contract, layout, portability, licence, frozen-corpus measure) with a
- * bounded metadata composition for the supported authorship policies (ADR 0052 `agents-united-original`; P9
+ * bounded metadata composition for the supported authorship policies (ADR 0052 `agents-universe-original`; P9
  * `private-owner` and `adapted-source`), over one bounded byte inventory that is read back after the gates ran.
  * The candidate is data: nothing in it is imported, required, spawned or evaluated. No terminal I/O here;
  * `src/cli.ts` prints the result and sets the exit code.
@@ -15,6 +15,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import YAML from 'yaml';
 import { validateRewrittenSkill } from './skill-contract.js';
+import { OWN_REPOSITORY, isProjectAuthor } from './former-name.js';
 import { checkSkillLayout, plainText, supportLinkTargets, supportingText } from './skill-layout.js';
 import { lintSkillPortability } from './skill-portability-lint.js';
 import { lintSkillLicence, lintSkillPolicyLicence, parseSource } from './skill-licence-lint.js';
@@ -26,12 +27,12 @@ import type {
 
 /** SHA-256 of the reviewed LF bytes of `registry/quality/skill-boilerplate-corpus.txt`. No other bytes are accepted. */
 export const SKILL_CHECK_CORPUS_SHA256 = '39840b497ae274b48be9220684c6d89ea8f886f06a687409e1c2ed887a51b705';
-export const SKILL_CHECK_POLICY = 'agents-united-original';
+export const SKILL_CHECK_POLICY = 'agents-universe-original';
 /**
- * The three maintainer-approved `--policy` values (Plan 033 P9): an original Agents United Skill, a privately owned
+ * The three maintainer-approved `--policy` values (Plan 033 P9): an original Agents Universe Skill, a privately owned
  * original Skill by another author, and a Skill adapted from one pinned upstream commit. Anything else is POLICY_UNSUPPORTED.
  */
-export const SKILL_CHECK_POLICIES: readonly SkillCheckPolicy[] = ['agents-united-original', 'private-owner', 'adapted-source'];
+export const SKILL_CHECK_POLICIES: readonly SkillCheckPolicy[] = ['agents-universe-original', 'private-owner', 'adapted-source'];
 
 const CHECK_IDS: readonly SkillCheckCheckId[] = ['metadata', 'contract', 'layout', 'portability', 'licence', 'frozen-corpus'];
 const MAX_FILES = 32;
@@ -535,17 +536,17 @@ const present = (value: unknown): boolean => value !== undefined && value !== nu
 const keysNamed = (md: Record<string, unknown>, name: string): string[] => Object.keys(md).filter(key => key.trim().toLowerCase() === name.toLowerCase());
 const hasKey = (md: Record<string, unknown>, name: string): boolean => keysNamed(md, name).length > 0;
 
-/** ADR 0052: an original Agents United Skill names its author, carries a version and a licence, and declares no upstream. */
+/** ADR 0052: an original Agents Universe Skill names its author, carries a version and a licence, and declares no upstream. */
 function originalPolicyFindings(meta: Record<string, unknown>): SkillCheckFinding[] {
   const out: SkillCheckFinding[] = [];
   const problem = (message: string): void => { out.push(finding('ORIGINAL_POLICY', 'SKILL.md', message)); };
   const block = meta.metadata;
   if (block === null || typeof block !== 'object' || Array.isArray(block)) {
-    problem('metadata is missing: the agents-united-original policy needs metadata.author, metadata.version and metadata.license.');
+    problem('metadata is missing: the agents-universe-original policy needs metadata.author, metadata.version and metadata.license.');
     return out;
   }
   const md = block as Record<string, unknown>;
-  if (md.author !== 'agents-united') problem(`metadata.author must be agents-united, is ${JSON.stringify(md.author ?? null)}.`);
+  if (typeof md.author !== 'string' || !isProjectAuthor(md.author)) problem(`metadata.author must be agents-universe, is ${JSON.stringify(md.author ?? null)}.`);
   const version = md.version;
   if (!((typeof version === 'string' && version.trim() !== '') || (typeof version === 'number' && Number.isFinite(version)))) problem('metadata.version is missing.');
   if (typeof md.license !== 'string' || md.license.trim() === '') problem('metadata.license is missing.');
@@ -564,8 +565,8 @@ function privatePolicyFindings(meta: Record<string, unknown>): SkillCheckFinding
     return out;
   }
   const md = block as Record<string, unknown>;
-  if (typeof md.author !== 'string' || md.author.trim() === '') problem('metadata.author must be a non-empty string naming the Skill\'s real owner, and not agents-united.');
-  else if (md.author.trim().toLowerCase() === 'agents-united') problem('metadata.author is agents-united; an original Agents United Skill is checked under the agents-united-original policy.');
+  if (typeof md.author !== 'string' || md.author.trim() === '') problem('metadata.author must be a non-empty string naming the Skill\'s real owner, and not agents-universe.');
+  else if (isProjectAuthor(md.author.trim().toLowerCase())) problem('metadata.author is agents-universe; an original Agents Universe Skill is checked under the agents-universe-original policy.');
   const version = md.version;
   if (!((typeof version === 'string' && version.trim() !== '') || (typeof version === 'number' && Number.isFinite(version)))) problem('metadata.version is missing.');
   if (typeof md.license !== 'string' || md.license.trim() === '') problem('metadata.license is missing.');
@@ -577,7 +578,7 @@ function privatePolicyFindings(meta: Record<string, unknown>): SkillCheckFinding
 }
 
 /**
- * True when the path of a source URL names this repository (NeoAnthropocene/agents-united), whatever the letter case, however many
+ * True when the path of a source URL names this repository (NeoAnthropocene/agents-universe, or its former name), whatever the letter case, however many
  * times its slash is percent-encoded and however many slashes separate the two names. Decoding stops after four rounds.
  */
 function namesThisRepository(url: URL): boolean {
@@ -592,7 +593,7 @@ function namesThisRepository(url: URL): boolean {
     if (decoded === text) break;
     text = decoded;
   }
-  return /neoanthropocene\/agents-united/i.test(text.replace(/\/{2,}/g, '/'));
+  return OWN_REPOSITORY.test(text.replace(/\/{2,}/g, '/'));
 }
 
 const SOURCE_PROBLEMS: Record<'whitespace' | 'not-a-url' | 'not-https' | 'user-info', string> = {
@@ -612,8 +613,8 @@ function adaptedPolicyFindings(meta: Record<string, unknown>): SkillCheckFinding
     return out;
   }
   const md = block as Record<string, unknown>;
-  if (typeof md.author !== 'string' || md.author.trim() === '') problem('metadata.author must be a non-empty string naming who made the adaptation, and not agents-united.');
-  else if (md.author.trim().toLowerCase() === 'agents-united') problem('metadata.author is agents-united; an original Agents United Skill is checked under the agents-united-original policy.');
+  if (typeof md.author !== 'string' || md.author.trim() === '') problem('metadata.author must be a non-empty string naming who made the adaptation, and not agents-universe.');
+  else if (isProjectAuthor(md.author.trim().toLowerCase())) problem('metadata.author is agents-universe; an original Agents Universe Skill is checked under the agents-universe-original policy.');
   const version = md.version;
   if (!((typeof version === 'string' && version.trim() !== '') || (typeof version === 'number' && Number.isFinite(version)))) problem('metadata.version is missing.');
   if (typeof md.license !== 'string' || md.license.trim() === '') problem('metadata.license is missing.');
@@ -628,7 +629,7 @@ function adaptedPolicyFindings(meta: Record<string, unknown>): SkillCheckFinding
       const sha = parsed.commit;
       if (sha === null) problem('metadata.source must carry the 40-character lowercase hexadecimal commit SHA of the upstream commit as a whole segment of its path.');
       // The first-party pattern `isThirdPartySource` in skill-quality.ts uses, on the raw text, and on the decoded path: this repository is not a third-party upstream.
-      if (/NeoAnthropocene\/agents-united/i.test(source) || namesThisRepository(parsed.url)) problem('metadata.source names this repository (NeoAnthropocene/agents-united): the adapted-source policy is for a third-party upstream, and this project\'s own Skills are checked under the agents-united-original policy.');
+      if (OWN_REPOSITORY.test(source) || namesThisRepository(parsed.url)) problem('metadata.source names this repository (NeoAnthropocene/agents-universe): the adapted-source policy is for a third-party upstream, and this project\'s own Skills are checked under the agents-universe-original policy.');
       // A commit key (in any letter case) that is present must equal the SHA, whatever it holds: false, an empty string, null or a number is a mismatch.
       if (sha !== null) {
         for (const key of keysNamed(md, 'commit')) {
@@ -681,11 +682,11 @@ function runGates(artifact: string, inventory: Inventoried, corpus: CorpusOutcom
     const files = inventory.items.map(item => item.path);
     const scripts = files.filter(file => file.startsWith('scripts/')).map(file => ({ relPath: file, content: inventory.bytes.get(file)!.toString('utf8') }));
     // The metadata rule of the declared authorship policy (Plan 033 P9); the gates below read the same front matter their own way.
-    const policyFindings = policy === 'agents-united-original'
+    const policyFindings = policy === 'agents-universe-original'
       ? originalPolicyFindings(meta)
       : policy === 'private-owner' ? privatePolicyFindings(meta) : adaptedPolicyFindings(meta);
     checks.push(policyFindings.length === 0 ? gate('metadata', 'passed', null) : gate('metadata', 'failed', null, policyFindings));
-    checks.push(runGate('contract', 'CONTRACT', 'SKILL.md', policy === 'agents-united-original'
+    checks.push(runGate('contract', 'CONTRACT', 'SKILL.md', policy === 'agents-universe-original'
       ? () => validateRewrittenSkill(dirName, raw, supportingText(resolved))
       // The licence-carrying policies: the author and source rules are the metadata gate's business here, and top-level
       // licence or notice prose is no substitute for substance (the excludeTopLevelNotices option of supportingText).
@@ -702,7 +703,7 @@ function runGates(artifact: string, inventory: Inventoried, corpus: CorpusOutcom
       license: typeof md.license === 'string' ? md.license : undefined,
       source: typeof md.source === 'string' ? md.source : undefined,
     };
-    checks.push(runGate('licence', 'LICENCE', null, policy === 'agents-united-original'
+    checks.push(runGate('licence', 'LICENCE', null, policy === 'agents-universe-original'
       ? () => lintSkillLicence({ ...licenceInput, files })
       // The files, their byte sizes and the notice text come from the inventory this run already vetted: the notice is
       // decoded from those same bytes, never from a second read of the disk (Plan 033 P9).

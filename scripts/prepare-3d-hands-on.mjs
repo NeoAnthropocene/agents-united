@@ -1,4 +1,4 @@
-// Original agents-united helper; MIT licensed. Creates isolated maintainer-run projects only.
+// Original agents-universe helper; MIT licensed. Creates isolated maintainer-run projects only.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

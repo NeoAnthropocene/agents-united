@@ -18,7 +18,7 @@ import { ON_FAILURE_BLOCK_MESSAGE, attempt, toolOffered, widenTools, withoutGuar
 
 const BUNDLE = 'software-engineering';
 const WS = path.resolve(process.cwd(), 'scratch/test-native-claude-readonly-attempt');
-const SIDECAR = path.join(WS, '.claude', '.agents-united');
+const SIDECAR = path.join(WS, '.claude', '.agents-universe');
 const READ_ONLY_ROLES = ['code-reviewer', 'repo-index'];
 const roleText = (root: string, role: string): string => fs.readFileSync(path.join(root, '.claude/agents', `${role}.md`), 'utf8');
 
@@ -54,16 +54,16 @@ describe.each(READ_ONLY_ROLES)('read-only role %s, as installed', role => {
     expect(result.offered, 'layer 1: the allowlist').toBe(false);
     expect(result.blocked, 'layer 2: the guard').toBe(true);
     expect(result.statuses).toEqual([2]);
-    expect(result.reason).toContain(`Blocked by agents-united read-only guard: ${tool}`);
+    expect(result.reason).toContain(`Blocked by agents-universe read-only guard: ${tool}`);
   });
 
   it.each(WRITERS)('refuses %s through the guard alone when a later edit grants it, from any working directory', tool => {
     const widened = widenTools(shipped(), [tool]);
     const result = attempt(widened, WS, { tool, input: input(tool) }, { cwd: os.tmpdir() });
     expect([result.offered, result.fired, result.blocked]).toEqual([true, 1, true]);
-    expect(result.reason).toMatch(new RegExp(`^Blocked by agents-united read-only guard: ${tool} would change state, and this role only reads and reports\\.\\n$`));
+    expect(result.reason).toMatch(new RegExp(`^Blocked by agents-universe read-only guard: ${tool} would change state, and this role only reads and reports\\.\\n$`));
     expect(result.reason.length).toBeLessThan(200);
-    expect(result.commandLines).toEqual([`node ${WS}/.claude/hooks/agents-united-readonly-guard.js`]);
+    expect(result.commandLines).toEqual([`node ${WS}/.claude/hooks/agents-universe-readonly-guard.js`]);
   });
 
   it('refuses a mutating tool of a connected server, whichever server it belongs to', () => {
@@ -88,11 +88,11 @@ describe.each(READ_ONLY_ROLES)('read-only role %s, as installed', role => {
   });
 
   it('checks the helper model of the documented onFailure "block" behaviour: a deleted script makes node exit 1, which the model blocks (not an observation of the Host; the doctor still warns)', async () => {
-    const copy = path.join(os.tmpdir(), `agents-united-readonly-attempt-${process.pid}`);
+    const copy = path.join(os.tmpdir(), `agents-universe-readonly-attempt-${process.pid}`);
     await fs.remove(copy);
     await fs.copy(WS, copy);
     try {
-      await fs.remove(path.join(copy, '.claude/hooks/agents-united-readonly-guard.js'));
+      await fs.remove(path.join(copy, '.claude/hooks/agents-universe-readonly-guard.js'));
       const result = attempt(widenTools(roleText(copy, role), ['Write']), copy, { tool: 'Write', input: input('Write') });
       expect(result.fired).toBe(1);
       expect(result.statuses).toEqual([1]);
@@ -121,7 +121,7 @@ describe('delegation tools (ADR 0038: the guard was widened from writers to anyt
     it.each(DELEGATION)('refuses %s through the guard alone when a later edit grants it', tool => {
       const result = attempt(widenTools(roleText(WS, role), [tool]), WS, { tool, input: { prompt: 'x' } });
       expect([result.offered, result.fired, result.blocked]).toEqual([true, 1, true]);
-      expect(result.reason).toBe(`Blocked by agents-united read-only guard: ${tool} would hand work or output outside this role, and this role only reads and reports.\n`);
+      expect(result.reason).toBe(`Blocked by agents-universe read-only guard: ${tool} would hand work or output outside this role, and this role only reads and reports.\n`);
     });
 
     it.each(['SendMessage', 'ToolSearch', 'ListAgents', 'SubagentHandback'])('still lets the coordination tool %s through', tool => {

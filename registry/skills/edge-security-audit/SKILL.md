@@ -7,7 +7,7 @@ description: Multi-phase security audit methodology for edge/Workers
   configuration for exposed secrets, or verifying edge-layer access controls
   before shipping.
 metadata:
-  author: Cloudflare / agents-united
+  author: Cloudflare / agents-universe
   version: 1.0.0
   source: https://github.com/cloudflare/security-audit-skill
   commit: c1c8a8c1471069fb0e188eeaff69b8e8db6564a8

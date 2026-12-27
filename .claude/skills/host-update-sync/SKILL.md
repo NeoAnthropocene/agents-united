@@ -1,10 +1,10 @@
 ---
 name: host-update-sync
-description: Maintainer workflow for the agents-united host docs library. Checks each host's changelog first (Claude Code, Cline, Antigravity, Codex), refreshes only the affected doc snapshots, watches pinned upstream skills, writes an adaptation plan and opens a PR to dev. Use when a host ships a release, when asked to sync/refresh host docs, on the daily host-update routine, or with --feature "<topic>" to plan adoption of one new host feature. Never implements artifact changes itself.
+description: Maintainer workflow for the agents-universe host docs library. Checks each host's changelog first (Claude Code, Cline, Antigravity, Codex), refreshes only the affected doc snapshots, watches pinned upstream skills, writes an adaptation plan and opens a PR to dev. Use when a host ships a release, when asked to sync/refresh host docs, on the daily host-update routine, or with --feature "<topic>" to plan adoption of one new host feature. Never implements artifact changes itself.
 metadata:
   author: "NeoAnthropocene"
   version: "1.0.0"
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: "MIT"
 ---
 

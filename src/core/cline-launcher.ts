@@ -13,6 +13,7 @@ import type {
   LockfileManifest,
   ProcessRunner,
 } from './types.js';
+import { lockfilePathIn, teamManifestRel } from './state-dir.js';
 
 export interface ClineActivationPlan {
   bundleName: string;
@@ -98,12 +99,12 @@ export class ClineLauncher {
       scope = 'project';
     }
 
-    const lockfilePath = path.join(targetDir, 'agents-united.json');
+    const lockfilePath = lockfilePathIn(targetDir);
     if (!await fs.pathExists(lockfilePath)) {
       if (!isGlobal) {
         // Check if global installation exists as fallback
         const globalTarget = AgentHostAdapter.resolveHostDir('global', 'agents');
-        const globalLockfile = path.join(globalTarget, 'agents-united.json');
+        const globalLockfile = lockfilePathIn(globalTarget);
         if (await fs.pathExists(globalLockfile)) {
           const gLock: LockfileManifest = await fs.readJson(globalLockfile);
           if (gLock.installed?.bundles?.includes(bundleName)) {
@@ -121,7 +122,7 @@ export class ClineLauncher {
 
     // Check Cline fanout and Team Manifest presence
     const hasClineFanout = (lockfile.fanout || []).includes('cline');
-    const manifestRel = `.agents/plugins/${bundleName}/agents-united/teams/${bundleName}.yaml`;
+    const manifestRel = teamManifestRel(workspace, bundleName);
     const manifestPath = path.join(workspace, manifestRel);
 
     if (!hasClineFanout || !await fs.pathExists(manifestPath)) {
@@ -172,9 +173,7 @@ export class ClineLauncher {
 
     const strategy: ClineActivationStrategy = report.namedTeams ? 'named-team' : 'adaptive-session';
 
-    const manifestRel = scope === 'global'
-      ? `~/.agents/plugins/${bundleName}/agents-united/teams/${bundleName}.yaml`
-      : `.agents/plugins/${bundleName}/agents-united/teams/${bundleName}.yaml`;
+    const manifestRel = `${scope === 'global' ? '~/' : ''}${teamManifestRel(workspace, bundleName)}`;
     // Coordinator role = the bundle's declared orchestrator when available; fall back to
     // orchestrator-engineering.md only to preserve pre-existing platform-manifest behavior.
     const coordinatorFile = (orchestrator || 'orchestrator-engineering.md').replace(/\.md$/, '');
@@ -191,7 +190,7 @@ export class ClineLauncher {
       : 'Please ask the user for their first task.';
 
     const bootstrapPrompt = [
-      `You are coordinating the "${bundleName}" team in Agents United.`,
+      `You are coordinating the "${bundleName}" team in Agents Universe.`,
       `Read the Team Manifest at "${manifestRel}" and your coordinator role definition at "${coordinatorCanonical}" before acting.`,
       `Use specialist roles only when necessary.`,
       addonPolicyText,

@@ -1,0 +1,124 @@
+{
+  "$schema": "https://agents-united.dev/schema/lockfile.v1.json",
+  "version": 1,
+  "installed": {
+    "bundles": [
+      "universal-orchestration"
+    ],
+    "agents": [
+      "orchestrator-universal.md"
+    ],
+    "skills": [
+      "handoff"
+    ],
+    "workflows": []
+  },
+  "files": {
+    "agents/orchestrator-universal.md": {
+      "hash": "sha256:826f44f49c783c15fdb30010d20ac0b3eca4fee0e9622a2a2275b41182b72fa5",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:39.524Z"
+    },
+    "skills/handoff/SKILL.md": {
+      "hash": "sha256:6f6e5822a12818067e547a65a355bcf6a3e9e62cd9eb8f21c023f424823f5e0c",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:39.524Z"
+    },
+    "skills/handoff/LICENSE": {
+      "hash": "sha256:0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:39.524Z"
+    },
+    "skills/handoff/NOTICE.md": {
+      "hash": "sha256:e5c586591df01c38d1089bb3a200de20d01b2299d224551d3bd041c7180abd4c",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:39.524Z"
+    }
+  },
+  "scope": "project",
+  "method": "copy",
+  "hosts": [
+    "agents"
+  ],
+  "fanout": [],
+  "nativeLanes": {
+    "antigravity": true
+  },
+  "projections": {
+    ".agents/rules/clean-code-and-architecture.md": {
+      "host": "antigravity",
+      "kind": "rule",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:ab4dbfb63de105733590bfa276ff82696c19509342cb23b28fd2df1bebc2f6d6",
+      "installedAt": "2026-12-27T16:17:39.524Z",
+      "managedMarker": true
+    },
+    ".agents/rules/domain-modeling-and-adr.md": {
+      "host": "antigravity",
+      "kind": "rule",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:b19d73467f0ce22f4e04d3711ced8050d4f00422cd7237301194ab5bc1401e82",
+      "installedAt": "2026-12-27T16:17:39.524Z",
+      "managedMarker": true
+    },
+    ".agents/rules/git-guardrails.md": {
+      "host": "antigravity",
+      "kind": "rule",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:b561de6712b056cf29fac9dd1b7b8806e1912c854d0d1d962de9e966876aaeec",
+      "installedAt": "2026-12-27T16:17:39.524Z",
+      "managedMarker": true
+    },
+    ".agents/rules/multi-agent-coordination.md": {
+      "host": "antigravity",
+      "kind": "rule",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:49d2cf6671b7ddbfc41f3fcdc7a3cb392c1a5b9a4d4fd8ace2f03d16897d3d2c",
+      "installedAt": "2026-12-27T16:17:39.524Z",
+      "managedMarker": true
+    }
+  },
+  "antigravityMcp": {
+    "file": ".agents/mcp_config.json",
+    "createdFile": true,
+    "createdKey": true,
+    "servers": {
+      "context7": {
+        "entryHash": "ba674561deee52ec",
+        "owners": [
+          "universal-orchestration"
+        ]
+      }
+    }
+  },
+  "bundleVersions": {
+    "universal-orchestration": "1.0.0"
+  },
+  "bundleModes": {
+    "universal-orchestration": "operational"
+  }
+}

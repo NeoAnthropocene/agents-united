@@ -44,7 +44,7 @@ describe('factory coordinator native production lifecycle', () => {
     await fs.remove(file);
     await new UpdateEngine().update('agent-factory', { targetDir: fixture.state });
     expect(await fs.readFile(file)).toEqual(bytes);
-    const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json')) as LockfileManifest;
     expect(lock.nativeLane).toBe(true);
     expect(lock.projections?.['.claude/agents/orchestrator-agent-factory.md']?.owners).toEqual(['agent-factory']);
     expect(lock.projections?.['.claude/agents/orchestrator-agent-factory.md']?.canonical).toBeUndefined();
@@ -54,7 +54,7 @@ describe('factory coordinator native production lifecycle', () => {
     const resolver = new RegistryResolver(fixture.registry);
     await new InstallEngine(resolver).install('agent-factory', fixture.options);
     expect(COORDINATOR_SUPPORT).toHaveLength(25);
-    const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json')) as LockfileManifest;
     for (const rel of COORDINATOR_SUPPORT) expect(lock.projections?.[`${COORDINATOR_ROOT}/${rel}`]?.owners, rel).toContain('agent-factory');
     for (const name of ['check-skill-return.mjs', 'check-contract-return.mjs', 'check-bundle-return.mjs']) {
       const script = fixture.installed(`${COORDINATOR_ROOT}/scripts/${name}`), original = await fs.readFile(script);
@@ -85,7 +85,7 @@ describe('factory coordinator native production lifecycle', () => {
     const resolver = new RegistryResolver(fixture.registry);
     await new InstallEngine(resolver).install('agent-factory', fixture.options);
     await fs.remove(fixture.source('hosts/claude/agent-factory-coordinate.binding.json'));
-    const lockFile = path.join(fixture.state, 'agents-united.json'), lock = await fs.readJson(lockFile) as LockfileManifest;
+    const lockFile = path.join(fixture.state, 'agents-universe.json'), lock = await fs.readJson(lockFile) as LockfileManifest;
     for (const skill of ['realize-artifact', 'evaluate-artifact', 'sync-host', 'author-contract', 'author-bundle']) {
       const rel = `.claude/skills/${skill}/assets/claude-binding.json`;
       if (lock.projections) delete lock.projections[rel];
@@ -122,7 +122,7 @@ describe('factory coordinator native production lifecycle', () => {
     await fs.outputFile(fixture.installed('draft/keep.md'), 'Unrelated draft.\n');
     await new UninstallEngine().uninstall('agent-factory', { targetDir: fixture.state });
     expect(await fs.pathExists(fixture.installed('.claude/agents/orchestrator-agent-factory.md'))).toBe(false);
-    expect(await fs.pathExists(fixture.installed('.claude/hooks/agents-united-guard.js'))).toBe(true);
+    expect(await fs.pathExists(fixture.installed('.claude/hooks/agents-universe-guard.js'))).toBe(true);
     expect(await fs.pathExists(fixture.installed('.claude/skills/host-agent-router/SKILL.md'))).toBe(true);
     expect(await fs.readFile(fixture.installed('draft/keep.md'), 'utf8')).toBe('Unrelated draft.\n');
   });

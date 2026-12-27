@@ -3,7 +3,7 @@ name: evaluate-artifact
 description: "Use when asked for an independent quality review of a fixed shared subagent pair, portable or Claude Skill, or Claude agent draft; trigger phrases: review this factory candidate, evaluate these final bytes, review this repair. Skip authoring, automatic fixes, installation, host sync and publication."
 user-invocable: false
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

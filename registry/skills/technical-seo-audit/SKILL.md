@@ -2,7 +2,7 @@
 name: technical-seo-audit
 description: "Use when running a site audit, a launch or migration check, investigating a sudden drop in indexed pages, or after a platform or CMS change; trigger phrases: run a technical SEO audit, why are our pages not indexed, check robots and sitemap, are there redirect chains, is the canonical right. Produces the 15-point table (check, severity, status, finding, fix), the health score by the seo-audit rule, owned priority actions and snippets, each with evidence (command, URL, raw output, date). Skip it for keyword or content strategy (the editor) and for fixing code (recommend to the developer)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: ⚙️
 disable-slash-command: true

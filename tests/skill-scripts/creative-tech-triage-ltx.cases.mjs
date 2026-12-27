@@ -1,4 +1,4 @@
-// Fit heuristic, read 2026-12-01: https://github.com/NeoAnthropocene/agents-united/blob/823db53d8e6f227d9ee596b51cefaee1f22bfc63/docs/research/2026-11-skill-gap/video-stack-research.md
+// Fit heuristic, read 2026-12-01: https://github.com/NeoAnthropocene/agents-universe/blob/823db53d8e6f227d9ee596b51cefaee1f22bfc63/docs/research/2026-11-skill-gap/video-stack-research.md
 // Package budget from https://huggingface.co/Lightricks/LTX-2.5/tree/69ecadd4932572caf956135d41cbcdbd697aa442 (read 2026-12-01).
 import { fingerprintHash } from '../../registry/skills/system-specs/scripts/specs.mjs';
 import crypto from 'node:crypto';

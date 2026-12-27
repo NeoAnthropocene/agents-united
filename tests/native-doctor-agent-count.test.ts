@@ -47,7 +47,7 @@ describe('doctor agent count on native installs', () => {
   it('keeps the store count when the store lists agents (a legacy install is unchanged)', async () => {
     await install(['cline']);
     const report = await DoctorEngine.runDoctor(STORE, 'cline');
-    const lock = await fs.readJson(path.join(STORE, 'agents-united.json'));
+    const lock = await fs.readJson(path.join(STORE, 'agents-universe.json'));
     expect(report.agentsCount).toBe(lock.installed.agents.length);
     expect(report.agentsCount).toBeGreaterThan(0);
   });

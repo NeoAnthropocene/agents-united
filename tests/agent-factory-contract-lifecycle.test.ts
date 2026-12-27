@@ -29,7 +29,7 @@ describe('production author-contract delivery lifecycle', () => {
   };
   beforeEach(async () => {
     root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'au-contract-life-')));
-    state = path.join(root, '.claude/.agents-united');
+    state = path.join(root, '.claude/.agents-universe');
     skill = path.join(root, '.claude/skills/author-contract');
   });
   afterEach(async () => { await fs.remove(root); });
@@ -38,7 +38,7 @@ describe('production author-contract delivery lifecycle', () => {
     const result = await new InstallEngine().install('agent-factory', options());
     expect(result.installed.skills).toContain('author-contract');
     const receipt = await fs.readJson(path.join(skill, 'assets/claude-binding.json')) as { requiredSupport: string[]; references: Array<{ installed: string }> };
-    const lock = await fs.readJson(path.join(state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(state, 'agents-universe.json')) as LockfileManifest;
     const paths = ['.claude/skills/author-contract/SKILL.md', ...receipt.requiredSupport.map(rel => `.claude/skills/author-contract/${rel}`), ...receipt.references.map(ref => ref.installed), '.claude/skills/author-contract/assets/claude-binding.json'];
     for (const rel of paths) {
       const bytes = await fs.readFile(path.join(root, rel));
@@ -79,7 +79,7 @@ describe('production author-contract delivery lifecycle', () => {
     const result = await new UpdateEngine().update('agent-factory', { targetDir: state });
     expect(result.updated.map(record => record.name)).toContain('agent-factory');
     expect(await fs.readFile(file)).toEqual(original);
-    expect((await fs.readJson(path.join(state, 'agents-united.json'))).nativeLane).toBe(true);
+    expect((await fs.readJson(path.join(state, 'agents-universe.json'))).nativeLane).toBe(true);
   });
   it('preserves an edited support file and all state until explicit forced update', async () => {
     await new InstallEngine().install('agent-factory', options());
@@ -94,7 +94,7 @@ describe('production author-contract delivery lifecycle', () => {
   });
   it('refuses edited task removal even when the realizer receipt record is absent', async () => {
     await new InstallEngine().install('agent-factory', options());
-    const lockFile = path.join(state, 'agents-united.json');
+    const lockFile = path.join(state, 'agents-universe.json');
     const lock = await fs.readJson(lockFile) as LockfileManifest;
     if (lock.projections) delete lock.projections['.claude/skills/realize-artifact/assets/claude-binding.json'];
     await fs.writeJson(lockFile, lock);

@@ -18,7 +18,7 @@ Each run has Read, Glob, Grep and, if named, Skill. It has no shell, no file wri
 
 1. **Work out what the change is for** from the records: the commit, its pull request, ADR or issue. Do not ask a person to remember what went wrong. Write tasks where the old text is known or likely to fail, and at least one where both should do well, so that a loss can show.
 2. **Write the plan file** outside the repository, with tasks, pass rules and the number of runs, before the first run. A pass rule says what the user needs, names no wording of either text, and can be met with either.
-3. **Make a project folder** for each task: made-up or public files, plus the installed `.claude/` if the role needs it. Install with `--copy`, as links are refused. Then remove `.claude/.agents-united` and any settings file: the first holds a second copy of the texts that both sides could read, the second can start programs. No secrets, no private records. Its content, the prompt and the file names must not tell which text is under test.
+3. **Make a project folder** for each task: made-up or public files, plus the installed `.claude/` if the role needs it. Install with `--copy`, as links are refused. Then remove `.claude/.agents-universe` and any settings file: the first holds a second copy of the texts that both sides could read, the second can start programs. No secrets, no private records. Its content, the prompt and the file names must not tell which text is under test.
 4. **Look first.** Without `--yes` the script starts nothing. It shows both commits, the difference between the texts, changed files that are not part of the comparison, and the number of sessions.
 
    ```

@@ -28,5 +28,5 @@ export function toolsLineLead(registry: string, role: string): string {
   const hooks = renderHooks(expectedWorkerHooks(role, facts.guard as Exclude<typeof facts.guard, 'none'>));
   return source
     .replace(/^disallowedTools: .*$/m, () => line)
-    .replace(/(# agents-united:hooks:start[^\n]*\n)[\s\S]*?(\n  # agents-united:hooks:end)/, (_all, start: string, end: string) => `${start}${hooks}${end}`);
+    .replace(/(# agents-universe:hooks:start[^\n]*\n)[\s\S]*?(\n  # agents-universe:hooks:end)/, (_all, start: string, end: string) => `${start}${hooks}${end}`);
 }

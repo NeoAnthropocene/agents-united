@@ -47,7 +47,7 @@ describe('optional agency role placement feasibility', () => {
     const agencyRole = path.join(root, 'project', '.claude', 'agents', 'agency-motion-designer.md');
     const original = await fs.readFile(agencyRole, 'utf8');
     await installer.install('placement-fixture', installOptions());
-    const lock = await fs.readJson(path.join(targetDir, 'agents-united.json'));
+    const lock = await fs.readJson(path.join(targetDir, 'agents-universe.json'));
     expect(lock.files['skills/handoff/SKILL.md'].owners.sort()).toEqual(['digital-agency', 'placement-fixture']);
     expect(await fs.readFile(agencyRole, 'utf8')).toBe(original);
     await new UninstallEngine(registry).uninstall('placement-fixture', { targetDir });
@@ -62,7 +62,7 @@ describe('optional agency role placement feasibility', () => {
     await new InstallEngine(registry).install('placement-fixture', installOptions());
     const edited = path.join(targetDir, 'skills', 'handoff', 'SKILL.md');
     await fs.writeFile(edited, 'user edit\n');
-    const lockPath = path.join(targetDir, 'agents-united.json');
+    const lockPath = path.join(targetDir, 'agents-universe.json');
     const lock = await fs.readJson(lockPath);
     lock.bundleVersions['placement-fixture'] = '0.9.0';
     await fs.writeJson(lockPath, lock);
@@ -105,7 +105,7 @@ describe('optional agency role placement feasibility', () => {
     // Native Chris's team list is authored in his file, as the arguments of his team guard (ADR 0112); syncRoster generates only the roster table.
     const chrisPath = path.join(registryDir, 'hosts', 'claude', 'agents', 'orchestrator-digital-agency.md');
     const chris = await fs.readFile(chrisPath, 'utf8');
-    const updatedChris = syncRoster(chris, types).replace('agents-united-team-guard.js",', `agents-united-team-guard.js","${role}",`);
+    const updatedChris = syncRoster(chris, types).replace('agents-universe-team-guard.js",', `agents-universe-team-guard.js","${role}",`);
     expect(updatedChris).toContain(`| \`${role}\` | \`placement-fixture\` |`);
     expect(inspectNativeAgent(updatedChris).tools.some(tool => tool.startsWith('Agent(') && tool.includes(role))).toBe(true);
     await fs.writeFile(chrisPath, updatedChris);

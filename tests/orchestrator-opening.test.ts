@@ -127,15 +127,15 @@ describe('the opening of a Tier-2 orchestrator is its Operation Mode information
     it('lifts the refusal of ADR 0044 and ADR 0051 to wait inside the hook, for the one reason and with the one limit: only the line releases a call', () => {
       expect(adr).toContain('No sleep or polling loop is added');
       expect(adr).toMatch(/only the line in the saved transcript releases a call/);
-      expect(adr).toContain('AGENTS_UNITED_MODE_LINE_WAIT_MS');
+      expect(adr).toContain('AGENTS_UNITED_MODE_LINE_WAIT_MS'); // the record predates the rename (ADR 0132)
       expect(read('docs/adr/0044-release-the-mode-line-gate-only-on-recorded-evidence.md')).toMatch(/Amended in part by ADR 0053/);
       expect(read('docs/adr/0051-the-lead-writes-its-mode-line-before-its-first-gated-call.md')).toMatch(/ADR 0053/);
     });
 
     // The cap was 10 s in the first version and the maintainer chose 8 s on 2026-10-13: every place that names it must say what the hook's default is.
     it('names the cap of the wait that the hook has, in the ADR, in the pointer of ADR 0044 and in the failure line of H11', () => {
-      const hook = read('registry/hosts/claude/hooks/agents-united-mode-line-gate.js');
-      const ms = Number(/AGENTS_UNITED_MODE_LINE_WAIT_MS \|\| (\d+)/.exec(hook)?.[1]);
+      const hook = read('registry/hosts/claude/hooks/agents-universe-mode-line-gate.js');
+      const ms = Number(/AGENTS_UNIVERSE_MODE_LINE_WAIT_MS \|\| (\d+)/.exec(hook)?.[1]);
       const seconds = ms / 1000;
       const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][seconds];
 

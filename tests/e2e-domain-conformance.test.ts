@@ -243,7 +243,7 @@ describe('007 — Cross-domain generalization of the lifecycle conformance suite
 
           itm('B4: zero-ownership removal rejects, lockfile unchanged', async () => {
             await h.installBoth(addon, 'essentials-first');
-            const lockPath = path.join(h.agentsDir, 'agents-united.json');
+            const lockPath = path.join(h.agentsDir, 'agents-universe.json');
             const lock = (await fs.readJson(lockPath)) as LockfileView;
             for (const [k, v] of Object.entries(lock.files)) {
               if ((v.owners ?? []).includes(addon)) delete lock.files[k];
@@ -343,7 +343,7 @@ describe('007 — Cross-domain generalization of the lifecycle conformance suite
 
       it(`D2.${dom.essentials}: double-install of essentials is idempotent`, async () => {
         await h.installBundle(dom.essentials);
-        const lockPath = path.join(h.agentsDir, 'agents-united.json');
+        const lockPath = path.join(h.agentsDir, 'agents-universe.json');
         const firstRaw = await fs.readFile(lockPath, 'utf8');
         const first = JSON.parse(firstRaw) as LockfileView;
 

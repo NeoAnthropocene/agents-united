@@ -328,7 +328,7 @@ describe('tier 3: the runbook, the gates and the rules that must hold in the tex
     expect(fm).toMatch(new RegExp(`^name: ${SKILL}$`, 'm'));
     expect(fm).toMatch(/^description: .*trigger phrases/m);
     expect(fm).toMatch(/Skip /);
-    expect(fm).toMatch(/author: agents-united/);
+    expect(fm).toMatch(/author: agents-universe/);
     expect(fm).toMatch(/version: "1\.0\.0"/);
     expect(fm).toMatch(/license: MIT/);
   });

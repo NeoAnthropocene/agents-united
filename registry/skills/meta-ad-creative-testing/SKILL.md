@@ -3,7 +3,7 @@ name: meta-ad-creative-testing
 description: Meta Ads creative testing frameworks, dynamic creative optimization
   (DCO), video hook retention analysis, and scaling rules.
 metadata:
-  author: Agents United Performance Group
+  author: Agents Universe Performance Group
   version: 1.0.0
   license: MIT
   icon: 🎨

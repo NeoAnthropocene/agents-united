@@ -37,7 +37,7 @@ describe('one Skill draft, checked return and review records from the actual off
     }));
     const runtime = path.join(root, 'runtime');
     installPackedPackage({ npmCli, prefix: runtime, tarball: path.join(root, packed[0]!.filename) });
-    packageRoot = path.join(runtime, 'node_modules/agents-united');
+    packageRoot = path.join(runtime, 'node_modules/agents-universe');
     registry = path.join(packageRoot, 'registry');
     consumer = path.join(root, 'consumer');
     await fs.ensureDir(consumer);
@@ -62,7 +62,7 @@ describe('one Skill draft, checked return and review records from the actual off
     return fx;
   };
   const skillCheck = (draft: string): SpawnSyncReturns<string> => spawnSync(process.execPath,
-    [cli, 'skill-check', '--artifact', draft, '--corpus', corpus, '--policy', 'agents-united-original'], { cwd: consumer, encoding: 'utf8', timeout: 60_000 });
+    [cli, 'skill-check', '--artifact', draft, '--corpus', corpus, '--policy', 'agents-universe-original'], { cwd: consumer, encoding: 'utf8', timeout: 60_000 });
   const failureOf = (result: SpawnSyncReturns<string>, code: string, phase: string): Json => {
     expect(result.status, result.stdout).toBe(1);
     expect(result.stdout).toBe('');
@@ -79,7 +79,7 @@ describe('one Skill draft, checked return and review records from the actual off
   };
 
   it('delivers the four coordinator files, owned and hashed by the installed lock, with the author-skill closure and no evals', async () => {
-    const lock = await fs.readJson(path.join(consumer, '.claude/.agents-united/agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(consumer, '.claude/.agents-universe/agents-universe.json')) as LockfileManifest;
     const receipt = await fs.readJson(path.join(consumer, '.claude/skills/coordinate-artifact/assets/claude-binding.json')) as { requiredSupport: string[] };
     expect(receipt.requiredSupport).toHaveLength(COORDINATOR_SUPPORT.length);
     for (const rel of NEW_SUPPORT) {
@@ -172,7 +172,7 @@ describe('one Skill draft, checked return and review records from the actual off
     Object.assign(job.inputs.find(input => input.kind === 'validator')!, await reviewPin(cli));
     job.roots.read.push(cli);
     const checkDigest = checked.candidate.candidateDigest as string;
-    const command = { executable: job.runtime.executable, argv: [cli, 'skill-check', '--artifact', fx.draft, '--corpus', corpus, '--policy', 'agents-united-original'], cwd: consumer };
+    const command = { executable: job.runtime.executable, argv: [cli, 'skill-check', '--artifact', fx.draft, '--corpus', corpus, '--policy', 'agents-universe-original'], cwd: consumer };
     const rawFile = path.join(selected.evidence, 'checks/skill-check.raw.txt'), receiptFile = path.join(selected.evidence, 'checks/skill-check.receipt.json');
     await fs.writeFile(rawFile, validated.stdout + validated.stderr);
     const raw = await reviewPin(rawFile);

@@ -51,7 +51,7 @@ describe('author-workflow source gates', () => {
     expect(meta.name).toBe('author-workflow');
     expect(String(meta.description).length).toBeLessThanOrEqual(1024);
     expect(String(meta.description)).toMatch(/^Use when asked to create or repair one native Claude workflow/);
-    expect(meta.metadata).toEqual({ author: 'agents-united', version: '1.0.0', license: 'MIT' });
+    expect(meta.metadata).toEqual({ author: 'agents-universe', version: '1.0.0', license: 'MIT' });
   });
 
   it('passes portability, the original MIT licence check and the frozen quality corpus', () => {
@@ -213,7 +213,7 @@ describe('author-workflow native Claude loader and binding', () => {
   it('forks into the built-in general-purpose role, off the background, and links the installed attribution rule', () => {
     const { meta, body } = frontMatter(loader());
     expect(meta).toMatchObject({ name: 'author-workflow', context: 'fork', agent: 'general-purpose', background: false });
-    expect(meta.metadata).toEqual({ author: 'agents-united', version: '1.0.0', license: 'MIT' });
+    expect(meta.metadata).toEqual({ author: 'agents-universe', version: '1.0.0', license: 'MIT' });
     expect(body).toContain('](references/skill-attribution.md)');
     expect(loader()).toContain('scripts/draft.mjs');
   });

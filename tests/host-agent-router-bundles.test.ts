@@ -79,7 +79,7 @@ describe('Plan 050 — every declared Bundle carries the dormant router contract
       'hosts/claude/agents/orchestrator-marketing.md',
       'hosts/claude/agents/orchestrator-universal.md',
       'hosts/antigravity/agents/orchestrator-engineering.md',
-      'hosts/cline/rules/agents-united-orchestrator-engineering.md',
+      'hosts/cline/rules/agents-universe-orchestrator-engineering.md',
       'hosts/cline/skills/orchestrator-engineering/SKILL.md',
     ]));
   });

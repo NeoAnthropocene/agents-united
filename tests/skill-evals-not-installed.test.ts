@@ -97,7 +97,7 @@ describe('evals/ is not installed: the projectors', () => {
 
 describe('evals/ is not installed: the canonical store', () => {
   const agentsDir = path.join(SCRATCH, 'workspace', '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
   const installedSkill = path.join(agentsDir, 'skills', SKILL);
   const engine = (): InstallEngine => new InstallEngine(new RegistryResolver(REGISTRY));
   const recorded = async (): Promise<string[]> => {

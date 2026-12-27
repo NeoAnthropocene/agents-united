@@ -2,7 +2,7 @@
 name: ui-sdk-on-demand
 description: "Use when a frontend job needs interactive components (select, combobox, dialog, menu, tree, date picker, drag and drop) or a custom widget and UI SDK, a headless behaviour layer, may fit. Trigger phrases: use UI SDK, headless components, accessible combobox, keyboard-navigable menu, no-build page with components. Skip it for React Native, React 18 or older, static pages, or a project that already has a headless layer when the user did not name UI SDK."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.1.0
   license: MIT
 ---

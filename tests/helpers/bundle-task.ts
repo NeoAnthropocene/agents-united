@@ -129,7 +129,7 @@ export async function prepareBundleTask(options: PrepareBundleTaskOptions = {}):
   const rawBinding = await fs.readFile(BINDING_SOURCE);
   await fs.outputFile(inst('assets/claude-binding.json'), JSON.stringify({
     ...JSON.parse(rawBinding.toString('utf8')) as Json,
-    _agentsUnitedManaged: 'managed-by: agents-united | profile: claude-native',
+    _agentsUniverseManaged: 'managed-by: agents-universe | profile: claude-native',
     sourceHash: `sha256:${digest(rawBinding)}`,
   }, null, 2) + '\n');
   const pinsDir = path.join(root, 'pins');

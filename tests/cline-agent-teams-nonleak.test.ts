@@ -64,7 +64,7 @@ describe('Plan 016 — the Cline lane never applies the Agent-Teams scaffold (Ti
     // The Cline prompt points at the host-neutral team manifest and the coordinator definition; the
     // projected `.cline/agents/*.yml` roster is named by the coordinator *rule*, not by this prompt.
     expect(activation.bootstrapPrompt).toContain(
-      '.agents/plugins/digital-agency/agents-united/teams/digital-agency.yaml'
+      '.agents/plugins/digital-agency/agents-universe/teams/digital-agency.yaml'
     );
     expect(activation.bootstrapPrompt).toContain('.agents/agents/orchestrator-digital-agency.md');
     expect(activation.bootstrapPrompt).not.toContain(TEAMS_ENV);

@@ -6,7 +6,7 @@ description: Postgres performance, schema, and security best practices curated
   queries, schema designs, or database configurations on Supabase or any
   Postgres-compatible database.
 metadata:
-  author: Supabase / agents-united
+  author: Supabase / agents-universe
   version: 1.0.0
   source: https://github.com/supabase/agent-skills
   commit: 551274ed2fe97c8fea1325f7ceb05803a542f8df

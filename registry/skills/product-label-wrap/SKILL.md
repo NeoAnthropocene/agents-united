@@ -2,7 +2,7 @@
 name: product-label-wrap
 description: "Use when a client's label, logo or artwork must sit on a product in a moving clip: a can that turns, a carton the camera moves past, a pack shot in motion, all made and printed with models on this computer. Trigger phrases: our label on the can in the video, wrap the design around the can, a product clip with our packaging, the box with our label in a moving shot, the controls on the appliance's glass panel in the clip. Skip it for a still picture (a picture edit does that), for a product the client filmed with its label already printed, and for bottles, tubes and drives, which this route does not cover yet."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.2.0
   license: MIT
 ---

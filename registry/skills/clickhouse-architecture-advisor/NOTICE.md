@@ -9,11 +9,11 @@
 
 ## Licence terms for this folder
 
-Apache-2.0 permits use, reproduction and distribution of the work and of derivative works, provided the licence text and the upstream NOTICE travel with them, changed files carry a statement of change, and copyright, patent, trademark and attribution notices are kept. `LICENSE` is the licence text. Every restored file states where it came from and that it is unmodified. This `NOTICE.md` records the changes to the folder as a whole. The rest of agents-united stays MIT.
+Apache-2.0 permits use, reproduction and distribution of the work and of derivative works, provided the licence text and the upstream NOTICE travel with them, changed files carry a statement of change, and copyright, patent, trademark and attribution notices are kept. `LICENSE` is the licence text. Every restored file states where it came from and that it is unmodified. This `NOTICE.md` records the changes to the folder as a whole. The rest of agents-universe stays MIT.
 
 ## What changed
 
-- `SKILL.md` was written for agents-united in this catalog's runbook format (PROJECT.md §7.2) and condenses the
+- `SKILL.md` was written for agents-universe in this catalog's runbook format (PROJECT.md §7.2) and condenses the
   upstream method; it is not a copy of the upstream `SKILL.md`.
 - Restored on 2026-09-30 (Plan 032 PR D, docs only): 11 upstream files (decision rules under `rules/`, worked examples under `examples/`, `mappings/doc_links.yaml` and `schemas/recommendation_schema.yaml`), copied verbatim from the
   pinned snapshot in `host-library/_upstream/clickhouse-architecture-advisor/`. Each has a one-line comment pointing here

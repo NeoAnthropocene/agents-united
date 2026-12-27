@@ -21,7 +21,7 @@ const isLink = (target: string): boolean => fs.lstatSync(target).isSymbolicLink(
 describe('Antigravity native lane: the legacy GEMINI.md is omitted', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-native-antigravity-gemini-md');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
   const geminiFile = path.join(agentsDir, GEMINI);
   const registryGemini = path.join(REGISTRY, GEMINI);
   const install = (nativeLane?: boolean, extra: Record<string, unknown> = {}, bundle = BUNDLE) =>

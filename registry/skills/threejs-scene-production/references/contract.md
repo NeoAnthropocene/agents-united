@@ -40,5 +40,5 @@ Implementation references: the selected installed Three.js 0.180.0 source and
 the [WebGLRenderer reference](https://threejs.org/docs/pages/WebGLRenderer.html#outputColorSpace),
 and the [glTF 2.0 coordinate and units specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units).
 These documents were consulted as API/format evidence; the Skill is original
-agents-united MIT work, and dependency notices remain with runtime resources.
+agents-universe MIT work, and dependency notices remain with runtime resources.
 

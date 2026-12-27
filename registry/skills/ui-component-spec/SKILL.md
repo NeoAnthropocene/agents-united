@@ -2,7 +2,7 @@
 name: ui-component-spec
 description: "Use when building or changing a shared component, when a designer's frame shows a pattern that will repeat, or when QA cannot tell what correct is for a control; trigger phrases: write a spec for this component, what states does it need, spec the button, define the props, QA does not know what the component should do. Produces one spec per component: purpose and anti-purpose, anatomy, typed props, every state, keyboard and focus behaviour, semantics, responsive rules, content limits, test ids, events and open questions. Skip it for a whole page (use design-handoff-spec) and for markup used once."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 🧩
 disable-slash-command: true

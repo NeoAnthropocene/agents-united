@@ -2,7 +2,7 @@
 name: story-animation
 description: "Use when making a short animated story with characters: several shots, 10 to 60 seconds, drawn, clay, paper, toy or print look, made with local models or with code on the user's own computer. Trigger phrases: short animation, animated story, cartoon clip, character film, storyboard into film, picture book film, mascot story, animation style. Skip product films and UI motion (motion-design-direction), a single clip from one picture (generative-media-prompting), and any hosted or paid generator."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: Apache-2.0
 ---

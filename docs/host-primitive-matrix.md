@@ -102,7 +102,7 @@ on-demand loading.
 | **Discovery** | Loaded via the referencing agent's `rules:` list | Loaded via the referencing agent's `rules:` list; glob-scoped rules activate only for matching files | **Always active** — empirically confirmed (ADR 0013, 2026-09-18 canary probe): two canary files in `.cline/rules/` both appeared in a live session's `inputTokens` delta with zero tool calls |
 | **Limits** | No published hard limit | **24 KB per rule file**; **~20k-token aggregate** for all active rules; an oversize rule is demoted to a pointer file rather than inlined in full | No published hard limit |
 | **Precedence** | Project rules only (no documented global/project merge conflict for rules specifically) | Glob-scoped rules only apply where their glob matches; budget enforcement can silently truncate an over-budget rule set | Project (`.cline/rules/`) and global (`~/.cline/rules/`) both load; no documented single-name override rule (unlike skills) |
-| **Canonical → realization** | `mapped` — agent-referenced rules project into the lean `.claude/rules/` lane | `mapped` — native, subject to the 24 KB/~20k-token budget (a native constraint, not a translation loss) | `mapped` — projects into `.cline/rules/agents-united-<bundle>.md`, empirically verified to reach a live session |
+| **Canonical → realization** | `mapped` — agent-referenced rules project into the lean `.claude/rules/` lane | `mapped` — native, subject to the 24 KB/~20k-token budget (a native constraint, not a translation loss) | `mapped` — projects into `.cline/rules/agents-universe-<bundle>.md`, empirically verified to reach a live session |
 
 ## 4. Hooks
 

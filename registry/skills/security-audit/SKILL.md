@@ -3,7 +3,7 @@ name: security-audit
 description: Production-grade Security Audit playbook for vulnerability
   assessment, SAST scanning, and zero-trust verification.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 🔒
 disable-slash-command: true
@@ -12,7 +12,7 @@ disable-slash-command: true
 # Application Security Audit, Threat Modeling & OWASP Top 10
 
 ## Overview & Purpose
-The Application Security Audit, Threat Modeling & OWASP Top 10 skill provides a deterministic, battle-tested framework for executing security-audit processes across the Agents United multi-agent ecosystem.
+The Application Security Audit, Threat Modeling & OWASP Top 10 skill provides a deterministic, battle-tested framework for executing security-audit processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -131,7 +131,7 @@ export interface SecurityAuditReport {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

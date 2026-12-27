@@ -2,7 +2,7 @@
 name: onboarding-cro
 description: "Use when signup-to-activation is low (under about 25 to 40 percent, self-serve), new users go quiet after day 1, or onboarding is being redesigned; trigger phrases: users sign up and never come back, improve our onboarding, activation is low, do we need a checklist or a product tour, time to value is too long. Produces an activation definition, a stall map, a prioritised change list, checklist and empty-state specs, the event list and test briefs. Skip it for sales-led products where a person onboards the customer (the method changes) and before the activation event is known."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: ✨
 disable-slash-command: true

@@ -3,7 +3,7 @@ name: test-driven-development
 description: Production-grade Test-Driven Development playbook for
   Red-Green-Refactor discipline, unit testing, and contract assertions.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 🧪
 ---
@@ -11,7 +11,7 @@ metadata:
 # Test-Driven Development (TDD) Red-Green-Refactor Protocol
 
 ## Overview & Purpose
-The Test-Driven Development (TDD) Red-Green-Refactor Protocol skill provides a deterministic, battle-tested framework for executing test-driven-development processes across the Agents United multi-agent ecosystem.
+The Test-Driven Development (TDD) Red-Green-Refactor Protocol skill provides a deterministic, battle-tested framework for executing test-driven-development processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -127,7 +127,7 @@ export interface TddCycleState {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

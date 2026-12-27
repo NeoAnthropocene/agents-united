@@ -9,7 +9,7 @@
     },
     {
       "id": 2,
-      "prompt": "Is the agents-united repo consistent after today's merges? I'm offline, so don't use gh. The checkout is C:\\github\\agents-united.",
+      "prompt": "Is the agents-universe repo consistent after today's merges? I'm offline, so don't use gh. The checkout is C:\\github\\agents-universe.",
       "expected_output": "A report from a run with --offline that lists open-pr-adr-numbers and the CI read as skipped with the reason, never as passed, and that gives README count, link, plans-index and ADR-number findings with evidence, or says there are none."
     },
     {

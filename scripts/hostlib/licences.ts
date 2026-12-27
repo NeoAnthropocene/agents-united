@@ -155,10 +155,10 @@ const EVIDENCE_LABEL = { readme: 'a README statement', frontmatter: 'a frontmatt
 
 function terms(spdx: string): string {
   if (spdx === 'MIT') {
-    return 'MIT permits use, copying and modification provided the copyright and permission notice travel with copies. `LICENSE` is that notice. New files written for agents-united in this folder (`SKILL.md`, this `NOTICE.md`) are released under MIT as well, like the rest of the repository.';
+    return 'MIT permits use, copying and modification provided the copyright and permission notice travel with copies. `LICENSE` is that notice. New files written for agents-universe in this folder (`SKILL.md`, this `NOTICE.md`) are released under MIT as well, like the rest of the repository.';
   }
   if (spdx === 'Apache-2.0') {
-    return 'Apache-2.0 permits use, reproduction and distribution of the work and of derivative works, provided the licence text travels with them, changed files carry a statement of change and attribution notices are kept. `LICENSE` is the licence text. The upstream repository shipped no NOTICE file at the pinned commit. The rest of agents-united stays MIT.';
+    return 'Apache-2.0 permits use, reproduction and distribution of the work and of derivative works, provided the licence text travels with them, changed files carry a statement of change and attribution notices are kept. `LICENSE` is the licence text. The upstream repository shipped no NOTICE file at the pinned commit. The rest of agents-universe stays MIT.';
   }
   return `\`LICENSE\` carries the ${spdx} text; its terms apply to this folder.`;
 }
@@ -217,7 +217,7 @@ ${terms(spdx)}
 ${acceptanceSection}
 ## What changed
 
-- \`SKILL.md\` was written for agents-united in this catalog's runbook format (PROJECT.md §7.2); it is not a copy of the upstream \`SKILL.md\`.
+- \`SKILL.md\` was written for agents-universe in this catalog's runbook format (PROJECT.md §7.2); it is not a copy of the upstream \`SKILL.md\`.
 - \`LICENSE\`, this \`NOTICE.md\` and \`metadata.license\` were added on ${options.today} (Plan 032, licence resolution). No upstream documents were restored by that step.
 `;
   fs.writeFileSync(path.join(dir, 'LICENSE'), licenceText.endsWith('\n') ? licenceText : `${licenceText}\n`);

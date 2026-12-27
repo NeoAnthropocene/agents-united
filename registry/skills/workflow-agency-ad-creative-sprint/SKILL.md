@@ -2,7 +2,7 @@
 name: workflow-agency-ad-creative-sprint
 description: "Use when a request asks for launch ads or angle tests; trigger phrases: new ads for the launch, test three angles, run a creative sprint, ad variants for these placements. Produces one message, a variant matrix, copy, ratio specs, tagged set-up sheet and QA/compliance reviews. Skip for brand identity (workflow-agency-brand-design-system) or a full engagement (workflow-agency-full-campaign). Nothing here buys or publishes ads."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   license: MIT
   icon: 🔄

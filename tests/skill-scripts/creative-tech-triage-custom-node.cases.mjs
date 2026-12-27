@@ -51,7 +51,7 @@ test('same version: exit 0, both commits, a plain GET without a token', async ()
   for (const { url, options } of got.seen) {
     assert.ok(url.startsWith('https://api.github.com/repos/'), url);
     assert.equal(options.redirect, 'follow');
-    assert.equal(options.headers['User-Agent'], 'agents-united');
+    assert.equal(options.headers['User-Agent'], 'agents-universe');
     assert.deepEqual(Object.keys(options.headers).filter(name => /authorization|token|cookie/i.test(name)), []);
     assert.ok(!options.method || options.method === 'GET');
     assert.ok(options.signal);

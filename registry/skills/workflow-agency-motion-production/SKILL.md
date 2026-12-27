@@ -2,7 +2,7 @@
 name: workflow-agency-motion-production
 description: 'Use when coordinating agency motion/sound; trigger phrases: launch film, animated ad, audio handoff. Skip static/deferred/declined media and isolated engineering.'
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.2.0"
   license: MIT
 ---

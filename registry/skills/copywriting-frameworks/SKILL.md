@@ -2,7 +2,7 @@
 name: copywriting-frameworks
 description: "Use when writing or reviewing any headline, page section, ad, email or post; trigger phrases: write the landing page copy, rewrite this headline, this sounds generic, give me ad copy, review my copy, which copy framework should I use. Produces the copy, its one checkable claim, the framework and why, the voice profile used, a claim audit and the evidence list. Skip it for UI microcopy inside a product (use ux-writing) and for long editorial articles (the editor works from a content brief and uses this only for the title, intro and call to action)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: ✍️
 disable-slash-command: true

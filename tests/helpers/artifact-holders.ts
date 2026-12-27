@@ -64,7 +64,7 @@ export const holdersOfKind = (kind: PageTypeKind): string[] => HOLDER_ROLES.filt
 
 /** A role text without its generated publishing block (ADR 0077): that block is checked by its own suite and names the bundled skills and the commands of the standalone site. */
 export const withoutPublishingBlock = (value: string): string =>
-  value.replace(/<!-- agents-united:publishing:start[^>]*-->[\s\S]*?<!-- agents-united:publishing:end -->\n?/, '');
+  value.replace(/<!-- agents-universe:publishing:start[^>]*-->[\s\S]*?<!-- agents-universe:publishing:end -->\n?/, '');
 
 /** The one safety line of every holder core: it says what leaves the project and under which condition (ADR 0077 decision 7). */
 export const PUBLISH_FLOOR_LINE =

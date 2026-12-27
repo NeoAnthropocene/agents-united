@@ -137,13 +137,13 @@ describe('Poly Haven fixture integrity', () => {
 
 describe('fetch-polyhaven.mjs', () => {
   it('sends the exact privacy-safe User-Agent on every request without PII, emails, paths or hostnames', async () => {
-    expect(USER_AGENT).toMatch(/^agents-united-3d\/\d+\.\d+\.\d+$/);
+    expect(USER_AGENT).toMatch(/^agents-universe-3d\/\d+\.\d+\.\d+$/);
     const skillVersion = fs.readFileSync(path.resolve('registry/skills/threejs-scene-production/SKILL.md'), 'utf8').match(/^\s+version:\s*(\S+)/m)?.[1];
-    expect(USER_AGENT).toBe(`agents-united-3d/${skillVersion}`);
+    expect(USER_AGENT).toBe(`agents-universe-3d/${skillVersion}`);
     expect(USER_AGENT).not.toContain('@');
     expect(USER_AGENT.split('/').length).toBe(2);
     for (const local of [os.hostname(), os.userInfo().username]) {
-      if (local.length >= 4 && !'agents-united-3d'.includes(local)) expect(USER_AGENT).not.toContain(local);
+      if (local.length >= 4 && !'agents-universe-3d'.includes(local)) expect(USER_AGENT).not.toContain(local);
     }
     expect(USER_AGENT).not.toContain(process.cwd());
 

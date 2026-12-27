@@ -38,7 +38,7 @@ describe('native package helpers for Antigravity', () => {
     expect(rendered).not.toContain('\r');
     const [, front, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(rendered)!;
     expect(yaml.parse(front)).toEqual({ trigger: 'always_on', description: 'A rule.' });
-    expect(body.replace(/^\n/, '').split('\n')[0]).toMatch(/^<!-- managed-by: agents-united \| profile: antigravity-native \| canonical: hosts\/antigravity\/rules\/x\.md \| source: sha256:[0-9a-f]{64} \| do not edit -->$/);
+    expect(body.replace(/^\n/, '').split('\n')[0]).toMatch(/^<!-- managed-by: agents-universe \| profile: antigravity-native \| canonical: hosts\/antigravity\/rules\/x\.md \| source: sha256:[0-9a-f]{64} \| do not edit -->$/);
     expect(HostProjector.hasManagedMarker(rendered)).toBe(true);
     expect(rendered.endsWith('# Title\n\nBody.\n')).toBe(true);
   });
@@ -47,7 +47,7 @@ describe('native package helpers for Antigravity', () => {
 describe('native install lane for Antigravity (agents add --native)', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-native-antigravity-lane');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
   const at = (rel: string): string => path.join(workspace, rel);
   const install = (nativeLane?: boolean, extra: Record<string, unknown> = {}, fanout?: string[]) =>
     new InstallEngine().install(BUNDLE, { targetDir: agentsDir, method: 'copy', nativeLane, ...(fanout ? { fanout } : {}), ...extra });
@@ -148,7 +148,7 @@ describe('native install lane for Antigravity (agents add --native)', () => {
     await fs.remove(workspace);
     await fs.ensureDir(workspace);
     await fs.outputFile(at('.agents/agents/code-reviewer.md'), '---\nname: code-reviewer\ndescription: Mine.\n---\nMine.\n');
-    await expect(install(true)).rejects.toThrow(/not managed by agents-united/);
+    await expect(install(true)).rejects.toThrow(/not managed by agents-universe/);
     await install(true, { force: true });
     expect(read(at('.agents/agents/code-reviewer.md'))).toBe(expectedRole('code-reviewer'));
   });

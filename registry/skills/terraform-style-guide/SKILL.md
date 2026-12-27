@@ -19,7 +19,7 @@ activation:
     - '**/.checkov.yml'
     - '**/trivy.yaml'
 metadata:
-  author: HashiCorp / agents-united
+  author: HashiCorp / agents-universe
   version: 1.0.0
   source: https://github.com/hashicorp/agent-skills/tree/516354c484b43fa5469567485113dd0c769c3d24/plugins/terraform/skills/terraform-style-guide
   commit: 516354c484b43fa5469567485113dd0c769c3d24

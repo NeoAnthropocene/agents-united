@@ -32,7 +32,7 @@ export async function prepareFactoryCoordinator() {
   const factory = catalog.bundles['agent-factory']!;
   if (!factory.skills?.includes('coordinate-artifact')) factory.skills = [...(factory.skills ?? []), 'coordinate-artifact'];
   await fs.writeJson(path.join(registry, 'bundles.json'), catalog);
-  const state = path.join(workspace, '.claude/.agents-united');
+  const state = path.join(workspace, '.claude/.agents-universe');
   const options: InstallOptions = { targetDir: state, method: 'copy', fanout: ['claude'], nativeLane: true };
   return { root, registry, workspace, state, options,
     source: (rel: string): string => path.join(registry, rel),

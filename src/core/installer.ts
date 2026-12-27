@@ -22,7 +22,9 @@ import { ClaudeProjector } from './claude-projector.js';
 import { listNativeWorkflows } from './native-package.js';
 import { isMaintainerOnlySkillPath } from './skill-folder.js';
 import { antigravityCompanionMarker, companionPathRule, renderSkillFallback, skillActivationPaths } from './skill-fallback.js';
-import { isSidecarDir, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
+import { isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
+import { carryOver, currentStateDir } from './carry-over.js';
+import { FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
 import { displaySessionGuardPath, sessionGuardScriptUsedBy, inspectSessionGuard, inspectSessionGuardScript, mergeSessionGuard, sameSessionGuardFile, undoSessionGuardScript, sameSessionGuardPath, sessionGuardEntriesKind, resolveSessionGuardFile, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath, variantOfRecordedFile, sessionGuardSnippet } from './session-guard.js';
 import { installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
 import { mergePermissionPreset, SUPPORTED_PERMISSION_PRESET_HOSTS } from './permission-preset.js';
@@ -52,7 +54,7 @@ export class InstallEngine {
     }
 
     return {
-      $schema: 'https://agents-united.dev/schema/lockfile.v1.json',
+      $schema: 'https://github.com/NeoAnthropocene/agents-universe/schema/lockfile.v1.json',
       version: 1,
       installed: {
         bundles: [],
@@ -177,26 +179,26 @@ export class InstallEngine {
       if (stat.isDirectory()) {
         throw new Error(
           force
-            ? `File ${companion.relPath} exists and is a directory, not a companion rule managed by agents-united.`
-            : `File ${companion.relPath} exists and is not a companion rule managed by agents-united. Use --force to overwrite.`,
+            ? `File ${companion.relPath} exists and is a directory, not a companion rule managed by agents-universe.`
+            : `File ${companion.relPath} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`,
         );
       }
       if (stat.isSymbolicLink()) {
         if (!force) {
-          throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-united. Use --force to overwrite.`);
+          throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`);
         }
         return { action: 'write', companion, dest, unlinkFirst: true };
       }
       if (!stat.isFile()) {
-        throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-united. Use --force to overwrite.`);
+        throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`);
       }
       const record = lockfile.files[companion.relPath];
       const raw = await fs.readFile(dest);
-      const hasMarker = raw.toString('utf8').split(/\r?\n/).includes(marker);
+      const hasMarker = raw.toString('utf8').split(/\r?\n/).some(line => currentSpelling(line) === marker);
       const isVerified = Boolean(record) && hasMarker;
       if (!isVerified) {
         if (!force) {
-          throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-united. Use --force to overwrite.`);
+          throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`);
         }
         return { action: 'write', companion, dest, unlinkFirst: false };
       }
@@ -217,7 +219,7 @@ export class InstallEngine {
     if (!stat) return { action: 'drop-record', relPath: staleRel };
     if (!stat.isFile()) return { action: 'none' };
     const raw = await fs.readFile(staleDest);
-    const hasMarker = raw.toString('utf8').split(/\r?\n/).includes(marker);
+    const hasMarker = raw.toString('utf8').split(/\r?\n/).some(line => currentSpelling(line) === marker);
     if (!hasMarker) return { action: 'none' };
     if (!force) {
       const staleHash = 'sha256:' + crypto.createHash('sha256').update(raw).digest('hex');
@@ -429,13 +431,13 @@ export class InstallEngine {
         if (existing !== null) {
           if (artifact.managedMarker && !HostProjector.hasManagedMarker(existing)) {
             throw new Error(
-              `Projection target ${artifact.relPath} already exists and is not managed by agents-united. Use --force to overwrite.`
+              `Projection target ${artifact.relPath} already exists and is not managed by agents-universe. Use --force to overwrite.`
             );
           } else if (!artifact.managedMarker) {
             const registeredProj = lockfile.projections?.[artifact.relPath];
             if (!registeredProj) {
               throw new Error(
-                `Projection target ${artifact.relPath} already exists and is not managed by agents-united. Use --force to overwrite.`
+                `Projection target ${artifact.relPath} already exists and is not managed by agents-universe. Use --force to overwrite.`
               );
             }
           }
@@ -798,8 +800,8 @@ export class InstallEngine {
   private static async upgradeSidecarToStore(stateDir: string): Promise<void> {
     if (isSidecarDir(stateDir)) return;
     const sidecar = stateDirFor(workspaceRootOf(stateDir), 'sidecar');
-    if (!(await fs.pathExists(path.join(sidecar, 'agents-united.json')))) return;
-    if (await fs.pathExists(path.join(stateDir, 'agents-united.json'))) return; // store already authoritative
+    if (!(await fs.pathExists(path.join(sidecar, 'agents-universe.json')))) return;
+    if (await fs.pathExists(path.join(stateDir, 'agents-universe.json'))) return; // store already authoritative
     await fs.ensureDir(stateDir);
     for (const entry of await fs.readdir(sidecar)) {
       await fs.move(path.join(sidecar, entry), path.join(stateDir, entry), { overwrite: true });
@@ -838,7 +840,7 @@ export class InstallEngine {
         const outcome = await removeSessionGuards(file, { createdFile: recorded.createdFile, recordedHash: recorded.handlerHash, recordedScriptHash: recorded.scriptHash });
         removed = outcome.status === 'removed' || outcome.status === 'deleted-file';
         if (outcome.status === 'skipped-invalid') {
-          warnings.push(`Session guard not removed: ${recorded.file} is not valid JSON (comments or trailing commas?), so agents-united left it untouched. Remove the agents-united guard entries from it by hand.`);
+          warnings.push(`Session guard not removed: ${recorded.file} is not valid JSON (comments or trailing commas?), so agents-universe left it untouched. Remove the agents-universe guard entries from it by hand.`);
         } else if (outcome.left > 0) {
           warnings.push(`Session guard in ${recorded.file} was edited by hand, so ${outcome.left} entr${outcome.left === 1 ? 'y was' : 'ies were'} left in place; remove ${outcome.left === 1 ? 'it' : 'them'} by hand.`);
         }
@@ -974,7 +976,7 @@ export class InstallEngine {
         moved = await removeSessionGuards(earlierFile, { createdFile: earlierRecord.createdFile, recordedHash: earlierRecord.handlerHash, recordedScriptHash: earlierRecord.scriptHash });
       } catch (error) {
         // The target already holds the guard, so the record goes to the target; the earlier file still holds entries of ours.
-        warnings.push(`Session guard moved to ${file}, but our entries in ${earlierFile} could not be removed (${error instanceof Error ? error.message : String(error)}). Make that file writable and remove by hand the hook entries in it that run agents-united-session-guard.js; until then it holds a second copy of the guard.`);
+        warnings.push(`Session guard moved to ${file}, but our entries in ${earlierFile} could not be removed (${error instanceof Error ? error.message : String(error)}). Make that file writable and remove by hand the hook entries in it that run agents-universe-session-guard.js; until then it holds a second copy of the guard.`);
       }
       if (moved !== undefined) {
         // The target now holds the entries that run a shared script: that is not news.
@@ -984,7 +986,7 @@ export class InstallEngine {
         if (moved.status === 'removed' || moved.status === 'deleted-file') {
           warnings.push(`Session guard moved from ${earlierFile} to ${file}: our entries were removed from ${earlierFile}.`);
         } else if (moved.status === 'skipped-invalid') {
-          warnings.push(`Session guard moved to ${file}, but ${earlierFile} is not valid JSON, so agents-united left it untouched. Remove the agents-united guard entries from it by hand.`);
+          warnings.push(`Session guard moved to ${file}, but ${earlierFile} is not valid JSON, so agents-universe left it untouched. Remove the agents-universe guard entries from it by hand.`);
         }
         if (moved.left > 0) {
           warnings.push(`Session guard moved to ${file}, but ${moved.left} edited entr${moved.left === 1 ? 'y' : 'ies'} in ${earlierFile} ${moved.left === 1 ? 'was' : 'were'} left in place; remove ${moved.left === 1 ? 'it' : 'them'} by hand.`);
@@ -1043,7 +1045,7 @@ export class InstallEngine {
     scope: InstallScope,
     choice: 'project' | 'local' | 'user' | false | true,
   ): Promise<SessionGuardChoiceResult> {
-    const lockfilePath = path.join(targetDir, 'agents-united.json');
+    const lockfilePath = path.join(targetDir, 'agents-universe.json');
     const label = `${lockfilePath} (${scope} scope)`;
     if (!await fs.pathExists(lockfilePath)) return { changed: false, notes: [`Left as it was: ${label}: there is no lockfile there.`] };
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
@@ -1256,7 +1258,7 @@ export class InstallEngine {
                 meta.name = skillName;
                 if (!meta.metadata) {
                   meta.metadata = {
-                    author: 'Agents United',
+                    author: 'Agents Universe',
                     version: '1.0.0',
                     icon: '🔄',
                   };
@@ -1425,7 +1427,7 @@ export class InstallEngine {
           const existing = await fs.readFile(bridgeDest, 'utf8');
           if (!HostProjector.hasManagedMarker(existing)) {
             throw new Error(
-              'File AGENTS.md already exists at the workspace root and is not managed by agents-united. Use --force to overwrite.'
+              'File AGENTS.md already exists at the workspace root and is not managed by agents-universe. Use --force to overwrite.'
             );
           }
           // Ours (managed marker present): deterministic content — regenerate silently.
@@ -1583,7 +1585,7 @@ export class InstallEngine {
           const existing = await fs.readFile(dest, 'utf8');
           if (!HostProjector.hasManagedMarker(existing)) {
             throw new Error(
-              `Projection target ${this.toPosix(path.relative(root, dest))} already exists and is not managed by agents-united. Use --force to overwrite.`
+              `Projection target ${this.toPosix(path.relative(root, dest))} already exists and is not managed by agents-universe. Use --force to overwrite.`
             );
           }
           // Ours (managed marker present): deterministic content — regenerate silently.
@@ -1632,7 +1634,7 @@ export class InstallEngine {
         for (const artifact of ClaudeProjector.nativeGuardArtifacts(registryDir, ClaudeProjector.nativeGuardKinds(registryDir, nativeRoleNames))) {
           const dest = path.join(root, artifact.relPath);
           if (await fs.pathExists(dest) && !options.force && !HostProjector.hasManagedMarker(await fs.readFile(dest, 'utf8'))) {
-            throw new Error(`Projection target ${artifact.relPath} already exists and is not managed by agents-united. Use --force to overwrite.`);
+            throw new Error(`Projection target ${artifact.relPath} already exists and is not managed by agents-universe. Use --force to overwrite.`);
           }
           await this.deployProjection(dest, artifact.content ?? '');
           projections.push({ host, path: artifact.relPath, kind: 'hook', warnings: [] });
@@ -1653,10 +1655,11 @@ export class InstallEngine {
 
   /** Read the state a pending sidecar-to-store move will carry, without performing it. */
   private async readDeliveryLockfile(targetDir: string): Promise<LockfileManifest> {
-    const lockPath = path.join(targetDir, 'agents-united.json');
+    const lockPath = lockfilePathIn(targetDir);
     if (!isSidecarDir(targetDir) && !await fs.pathExists(lockPath)) {
-      const prior = stateDirFor(workspaceRootOf(targetDir), 'sidecar');
-      if (await fs.pathExists(path.join(prior, 'agents-united.json'))) return this.readLockfile(path.join(prior, 'agents-united.json'));
+      const root = workspaceRootOf(targetDir);
+      const prior = [stateDirFor(root, 'sidecar'), path.join(root, ...FORMER_SIDECAR_DIR.split('/'))].map(lockfilePathIn);
+      for (const file of prior) if (await fs.pathExists(file)) return this.readLockfile(file);
     }
     return this.readLockfile(lockPath);
   }
@@ -1784,7 +1787,7 @@ export class InstallEngine {
     // Claude-only installs, including callers of the public installer API.
     if (resolved.skills.some(isBoundFactorySkill) && hosts.includes('claude')) {
       const override = options.targetDir && path.basename(path.resolve(options.targetDir)) === '.claude'
-        ? path.join(path.resolve(options.targetDir), '.agents-united') : options.targetDir;
+        ? path.join(path.resolve(options.targetDir), '.agents-universe') : options.targetDir;
       const explicitStateHost = hosts.includes('agents');
       hosts = [...new Set(['agents' as const, ...hosts.filter(host => host !== 'claude')])];
       options = { ...options, hosts, targetDir: override, storeShape: options.storeShape ?? (explicitStateHost ? undefined : 'sidecar'), implicitStore: options.implicitStore ?? !explicitStateHost, fanout: [...new Set(['claude', ...(options.fanout ?? [])])] };
@@ -1797,9 +1800,9 @@ export class InstallEngine {
       .map(h => (typeof h === 'string' ? h.trim().toLowerCase() : h))
       .filter(h => isKnownHost(h) && HOST_REGISTRY[h]?.projectionCapable);
     // Plan 023 B (ADR 0022) — the `agents` host's directory is the STATE DIR: the `.agents/` store
-    // or the store-less `.claude/.agents-united/` sidecar. Every other host keeps its own dir.
-    const stateDir = InstallEngine.resolveInstallStateDir(scope, options, fanoutHosts);
-    const targetDirs: string[] = hosts.map(h =>
+    // or the store-less `.claude/.agents-universe/` sidecar. Every other host keeps its own dir.
+    let stateDir = InstallEngine.resolveInstallStateDir(scope, options, fanoutHosts);
+    let targetDirs: string[] = hosts.map(h =>
       options.targetDir && !(h === 'agents') ? path.resolve(options.targetDir)
         : h === 'agents' ? stateDir
         : AgentHostAdapter.resolveHostDir(scope, h, options.targetDir));
@@ -1851,6 +1854,13 @@ export class InstallEngine {
       return { installed: resolved, targetDirs, dryRun: true, method, projections };
     }
 
+
+    // An install under the former name moves first (ADR 0132): what this run writes to, and the sidecar it may take into the store.
+    const former = [...targetDirs];
+    if (hasCanonicalAgents && !isSidecarDir(stateDir) && !(await fs.pathExists(lockfilePathIn(stateDir)))) former.push(stateDirFor(workspaceRootOf(stateDir), 'sidecar'));
+    for (const dir of new Set(former)) await carryOver(dir, { force: options.force });
+    stateDir = currentStateDir(stateDir);
+    targetDirs = targetDirs.map(currentStateDir);
 
     const now = new Date().toISOString();
     // Collect projections across target-dir iterations (dedup by host+path).

@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = path.join(HERE, '..', 'references', 'libraries.json');
-const RECORD_FILE = path.join('.agents-united', 'ui-libraries', 'copied.json');
+const RECORD_FILE = path.join('.agents-universe', 'ui-libraries', 'copied.json');
+const FORMER_RECORD_FILE = path.join('.agents-united', 'ui-libraries', 'copied.json'); // made before the rename: read, never written
 
 /** Packages that are a component base of their own. A project should have one. */
 const BASES = {
@@ -294,7 +295,7 @@ function main([command, ...args]) {
     const { flags, rest } = parseArgs(args, ['recorded']);
     if (rest.length === 0) throw new UsageError('verify-copy needs at least one file');
     for (const file of rest) if (!fs.existsSync(file)) throw new UsageError(`No such file: ${file}`);
-    const record = flags.recorded ?? RECORD_FILE;
+    const record = flags.recorded ?? (!fs.existsSync(RECORD_FILE) && fs.existsSync(FORMER_RECORD_FILE) ? FORMER_RECORD_FILE : RECORD_FILE);
     if (flags.recorded && !fs.existsSync(record)) throw new UsageError(`No such file: ${record}`);
     const recorded = fs.existsSync(record) ? readJson(record, 'the record of copied files').files ?? {} : {};
     const result = verifyCopies(loadData(), rest, recorded);

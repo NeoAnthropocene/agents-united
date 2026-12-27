@@ -185,7 +185,8 @@ function readPlan(planFile, out) {
       if (entry.isDirectory()) dirs.add(file.toLowerCase());
     });
     if (files.some(isSettings)) stop(`case ${name}: the project holds a settings file`);
-    if (files.some((file) => file.split('/').includes('.agents-united'))) stop(`case ${name}: the project holds the store of an install (.agents-united), remove that folder`);
+    const store = ['.agents-universe', '.agents-united'].find((folder) => files.some((file) => file.split('/').includes(folder))); // the second: made before the rename
+    if (store) stop(`case ${name}: the project holds the store of an install (${store}), remove that folder`);
     return { name, prompt, criteria, project, files, dirs };
   });
 

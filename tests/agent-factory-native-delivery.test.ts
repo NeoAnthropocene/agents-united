@@ -18,7 +18,7 @@ describe('native-only factory delivery through the public installer', () => {
     const result = await new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options);
     expect(result.projections.some(item => item.path?.endsWith('factory-realizer.md'))).toBe(true);
     expect(await fs.readFile(fixture.installed('.claude/agents/factory-realizer.md'), 'utf8')).toContain('Fixture author identity.');
-    const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json')) as LockfileManifest;
     expect(lock.projections?.['.claude/agents/factory-realizer.md']).toMatchObject({ kind: 'role', owners: ['agent-factory'], managedMarker: true });
     expect(lock.projections?.['.claude/agents/factory-realizer.md']?.canonical).toBeUndefined();
   });
@@ -28,7 +28,7 @@ describe('native-only factory delivery through the public installer', () => {
     ['definition', 'core/subagent-realize-for-host.core.md'],
     ['native runbook', 'hosts/claude/skills/realize-artifact/SKILL.md'],
     ['support', 'skills/realize-artifact/references/job.md'],
-    ['guard', 'hosts/claude/hooks/agents-united-guard.js'],
+    ['guard', 'hosts/claude/hooks/agents-universe-guard.js'],
   ])('refuses missing %s before creating any installation state', async (_label, rel) => {
     await fs.remove(fixture.source(rel));
     await expect(new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options))
@@ -82,7 +82,7 @@ describe('native-only factory delivery through the public installer', () => {
     expect(await fs.readFile(reference, 'utf8')).toContain('Attribution');
     const receipt = await fs.readJson(fixture.installed('.claude/skills/realize-artifact/assets/claude-binding.json')) as { roles: Array<{ name: string }> };
     expect(receipt.roles.map(role => role.name)).toEqual(['factory-realizer']);
-    expect(await fs.pathExists(fixture.installed('.claude/hooks/agents-united-guard.js'))).toBe(true);
+    expect(await fs.pathExists(fixture.installed('.claude/hooks/agents-universe-guard.js'))).toBe(true);
     expect(await fs.pathExists(fixture.installed('.claude/rules/skill-attribution.md'))).toBe(false);
   });
 
@@ -129,7 +129,7 @@ describe('native-only factory delivery through the public installer', () => {
     await fs.outputFile(file, 'User-owned role.\n');
     await expect(new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options)).rejects.toThrow(/unmanaged|not managed|collision/i);
     expect(await fs.readFile(file, 'utf8')).toBe('User-owned role.\n');
-    expect(await fs.pathExists(path.join(fixture.state, 'agents-united.json'))).toBe(false);
+    expect(await fs.pathExists(path.join(fixture.state, 'agents-universe.json'))).toBe(false);
     expect(await fs.pathExists(fixture.state)).toBe(false);
   });
 
@@ -141,7 +141,7 @@ describe('native-only factory delivery through the public installer', () => {
   });
 
   it('rejects a stub in place of the reviewed guard script', async () => {
-    await fs.writeFile(fixture.source('hosts/claude/hooks/agents-united-guard.js'), 'process.exit(0);\n');
+    await fs.writeFile(fixture.source('hosts/claude/hooks/agents-universe-guard.js'), 'process.exit(0);\n');
     await expect(new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options)).rejects.toThrow(/factory.*guard/i);
     expect(await fs.readdir(fixture.workspace)).toEqual([]);
   });

@@ -22,7 +22,7 @@ describe('production bundle templates from an offline npm package', () => {
     const pack = parseNpmPackJson(execFileSync(process.execPath, [npmCli, 'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', root], { encoding: 'utf8' }));
     const runtime = path.join(root, 'runtime');
     installPackedPackage({ npmCli, prefix: runtime, tarball: path.join(root, pack[0]!.filename) });
-    const packageRoot = path.join(runtime, 'node_modules/agents-united'), consumer = path.join(root, 'consumer');
+    const packageRoot = path.join(runtime, 'node_modules/agents-universe'), consumer = path.join(root, 'consumer');
     await fs.ensureDir(consumer);
     const installed = spawnSync(process.execPath, [path.join(packageRoot, 'dist/cli.js'), 'add', 'agent-factory', '-t', 'claude', '--native', '--copy', '--allow-under-construction', '-y'], { cwd: consumer, encoding: 'utf8', env: { ...process.env, CI: 'true' } });
     expect(installed.status, installed.stdout + installed.stderr).toBe(0);
@@ -32,7 +32,7 @@ describe('production bundle templates from an offline npm package', () => {
     expect(receipt.requiredSupport).toEqual([...BUNDLE_SUPPORT]);
     expect(binding.references.map(ref => ref.source).sort()).toEqual(BUNDLE_RULES.map(rule => `rules/${rule}`).sort());
     expect(receipt.sourceHash).toBe(`sha256:${crypto.createHash('sha256').update(await fs.readFile(path.join(packageRoot, 'registry/hosts/claude/agent-factory-bundle.binding.json'))).digest('hex')}`);
-    const lock = await fs.readJson(path.join(consumer, '.claude/.agents-united/agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(consumer, '.claude/.agents-universe/agents-universe.json')) as LockfileManifest;
     for (const rel of ['SKILL.md', ...BUNDLE_SUPPORT, 'assets/claude-binding.json', ...binding.references.map(ref => ref.installed.slice(BUNDLE_TASK_ROOT.length + 1))]) {
       const bytes = await fs.readFile(path.join(skill, rel));
       const projected = `${BUNDLE_TASK_ROOT}/${rel}`;

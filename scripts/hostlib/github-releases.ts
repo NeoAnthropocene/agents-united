@@ -35,7 +35,7 @@ export function releasesApiUrl(repo: string, page = 1): string {
 
 /** Headers for a fetch: the GitHub API gets its JSON media type and, only there, an optional token. */
 export function requestHeaders(target: string, env: Record<string, string | undefined> = {}): Record<string, string> {
-  const base = { 'user-agent': 'agents-united-hostlib' };
+  const base = { 'user-agent': 'agents-universe-hostlib' };
   let host = '';
   try {
     host = new URL(target).hostname;

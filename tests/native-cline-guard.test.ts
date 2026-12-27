@@ -11,7 +11,7 @@ import { EARLIER_GUARD_SCRIPTS, GUARD_SCRIPT, SHARED_GUARD_PATTERNS } from '../s
  * session (`toolCall.toolName`, `tool.name`, `input`, `snapshot.agentId`); the plugin never throws for anything but a block.
  */
 
-const FILE = path.resolve('registry/hosts/cline/plugins/agents-united-guard.js');
+const FILE = path.resolve('registry/hosts/cline/plugins/agents-universe-guard.js');
 const source = fs.readFileSync(FILE, 'utf8').replace(/\r\n/g, '\n');
 const plugin = (await import(pathToFileURL(FILE).href)).default as { name: string; manifest: { capabilities: string[] }; hooks: { beforeTool: (context: unknown) => unknown } };
 
@@ -30,12 +30,12 @@ const verdict = (toolName: string, input: unknown): string => {
     return (error as Error).message;
   }
 };
-const BLOCK = (reason: string): string => `Blocked by agents-united guard: ${reason} requires explicit human approval outside the agent session.`;
+const BLOCK = (reason: string): string => `Blocked by agents-universe guard: ${reason} requires explicit human approval outside the agent session.`;
 
 describe('the plugin file', () => {
   it('is a single AgentPlugin with one hook and the hooks capability, and nothing else', () => {
     expect(Object.keys(plugin).sort()).toEqual(['hooks', 'manifest', 'name']);
-    expect(plugin.name).toBe('agents-united-guard');
+    expect(plugin.name).toBe('agents-universe-guard');
     expect(plugin.manifest).toEqual({ capabilities: ['hooks'] });
     expect(Object.keys(plugin.hooks)).toEqual(['beforeTool']);
     expect(typeof plugin.hooks.beforeTool).toBe('function');

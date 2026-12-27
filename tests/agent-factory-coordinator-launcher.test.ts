@@ -36,7 +36,7 @@ describe('installed factory main selection through public resolve and plan', () 
   const install = async () => new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options);
   const resolve = async () => new ClaudeLauncher().resolveInstallation('agent-factory', { cwd: fixture.workspace });
   const refreshHash = async (rel: string) => {
-    const file = path.join(fixture.state, 'agents-united.json');
+    const file = path.join(fixture.state, 'agents-universe.json');
     const lock = await fs.readJson(file) as LockfileManifest;
     lock.projections![rel]!.hash = `sha256:${crypto.createHash('sha256').update(await fs.readFile(fixture.installed(rel))).digest('hex')}`;
     await fs.writeJson(file, lock);
@@ -185,12 +185,12 @@ describe('installed factory main selection through public resolve and plan', () 
     await install();
     const rel = '.claude/skills/coordinate-artifact/assets/claude-binding.json', file = fixture.installed(rel);
     if (['owner', 'host', 'kind', 'managed'].includes(kind)) {
-      const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json'));
+      const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json'));
       if (kind === 'owner') lock.projections[rel].owners = ['software-engineering'];
       if (kind === 'host') lock.projections[rel].host = 'cline';
       if (kind === 'kind') lock.projections[rel].kind = 'role';
       if (kind === 'managed') lock.projections[rel].managedMarker = false;
-      await fs.writeJson(path.join(fixture.state, 'agents-united.json'), lock);
+      await fs.writeJson(path.join(fixture.state, 'agents-universe.json'), lock);
     } else if (kind === 'edited') await fs.appendFile(file, ' ');
     else {
       const receipt = await fs.readJson(file);
@@ -205,7 +205,7 @@ describe('installed factory main selection through public resolve and plan', () 
 
   it.each(['bundles string', 'fanout string', 'non-native', 'plugin', 'no Claude', 'no owner'])('refuses malformed or unsupported lock state %s', async kind => {
     await install();
-    const file = path.join(fixture.state, 'agents-united.json'), lock = await fs.readJson(file);
+    const file = path.join(fixture.state, 'agents-universe.json'), lock = await fs.readJson(file);
     if (kind === 'bundles string') lock.installed.bundles = 'agent-factory';
     if (kind === 'fanout string') lock.fanout = 'claude';
     if (kind === 'non-native') lock.nativeLane = false;
@@ -224,7 +224,7 @@ describe('installed factory main selection through public resolve and plan', () 
       await fs.move(fixture.installed('.claude/agents'), target);
       await fs.symlink(target, fixture.installed('.claude/agents'), 'junction');
     } else if (kind === 'case alias') {
-      const lockfile = path.join(fixture.state, 'agents-united.json'), lock = await fs.readJson(lockfile);
+      const lockfile = path.join(fixture.state, 'agents-universe.json'), lock = await fs.readJson(lockfile);
       lock.projections[rel.toUpperCase()] = lock.projections[rel];
       await fs.writeJson(lockfile, lock);
     } else {

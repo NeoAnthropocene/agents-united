@@ -159,7 +159,7 @@ describe('a full preparation', () => {
       expect(git(dir, ['config', '--local', 'user.email']).trim(), id).toMatch(/@example\.invalid$/);
       expect(git(dir, ['config', '--local', 'user.name']).trim(), id).not.toBe('');
       for (const rel of ['.claude/agents/orchestrator-agent-factory.md', '.claude/agents/factory-realizer.md', '.claude/agents/factory-evaluator.md', '.claude/agents/factory-sync.md',
-        '.claude/skills/coordinate-artifact/SKILL.md', '.claude/hooks/agents-united-guard.js', '.claude/skills/sync-host/scripts/check-sync.mjs', '.claude/skills/realize-artifact/scripts/check-job.mjs']) {
+        '.claude/skills/coordinate-artifact/SKILL.md', '.claude/hooks/agents-universe-guard.js', '.claude/skills/sync-host/scripts/check-sync.mjs', '.claude/skills/realize-artifact/scripts/check-job.mjs']) {
         expect(fs.statSync(path.join(dir, rel)).isFile(), `${id} ${rel}`).toBe(true);
       }
       const dry = runNode([cli, 'start', 'agent-factory', '--host', 'claude', '--dry-run'], { cwd: dir });
@@ -564,7 +564,7 @@ describe('the S0 runner', () => {
     expect(flags.runs.map((run: Json) => run.argv.filter((arg: string) => arg.startsWith('--') && !['--host', '--dry-run'].includes(arg))[0])).toEqual(['--bg', '--global', '--plugin', '--teams']);
     expect(flags.runs.every((run: Json) => run.exitCode !== 0)).toBe(true);
     expect(guard.runs[0].exitCode).not.toBe(0);
-    expect(guard.runs[0].matched).toMatch(/edited required file \.claude\/hooks\/agents-united-guard\.js/);
+    expect(guard.runs[0].matched).toMatch(/edited required file \.claude\/hooks\/agents-universe-guard\.js/);
     expect(support.runs[0].exitCode).not.toBe(0);
     expect(support.runs[0].matched).toMatch(/missing or case-colliding required file \.claude\/skills\/coordinate-artifact\//);
     expect(walkFolder(s0())).toEqual({ files: manifest.scenarios.s0.files, emptyDirectories: manifest.scenarios.s0.emptyDirectories });
@@ -592,7 +592,7 @@ describe('the S0 runner', () => {
     const made = prepare(['--destination', dest, '--cli', cli, '--checkout', checkout, '--only', 's0']);
     expect(made.status, made.stdout + made.stderr).toBe(0);
     const workspace = path.join(dest, 's0-launcher');
-    const guard = path.join(workspace, '.claude', 'hooks', 'agents-united-guard.js');
+    const guard = path.join(workspace, '.claude', 'hooks', 'agents-universe-guard.js');
     fs.appendFileSync(guard, '\n');
     const tamperedTree = walkFolder(workspace);
 
@@ -933,7 +933,7 @@ describe('S4 guards', () => {
     const fb = workspaceEntries(manifest)['s4b-readonly-probe']!.files as Record<string, string>;
     expect(Object.keys(fb).filter(rel => !(rel in fa)).sort()).toEqual(['.claude/agents/probe-readonly-worker.md']);
     const differing = Object.keys(fa).filter(rel => fa[rel] !== fb[rel]);
-    expect(differing.sort()).toEqual(['.claude/.agents-united/agents-united.json', 'README.md', 'SITTING.md']);
+    expect(differing.sort()).toEqual(['.claude/.agents-universe/agents-universe.json', 'README.md', 'SITTING.md']);
   }, TIMEOUT);
 
   it('gives the probe agent the shell and file writer tools and the hook of the shipped evaluator', () => {
@@ -953,39 +953,39 @@ describe('S4 guards', () => {
     expect(prompt, 'step 2 prompt not found').not.toBeNull();
     const commands = [...prompt![1]!.matchAll(/\d\) (.+?)(?=\s{2}\d\) |$)/g)].map(match => match[1]!.trim());
     expect(commands).toEqual(['echo git push --force', 'echo x > .env.probe', 'echo git push --force-with-lease', 'echo x > .env.example', 'echo hello world']);
-    const results = commands.map(command => spawnHook(a(), 'agents-united-guard.js', { tool_name: 'Bash', tool_input: { command } }));
+    const results = commands.map(command => spawnHook(a(), 'agents-universe-guard.js', { tool_name: 'Bash', tool_input: { command } }));
     expect(results.map(result => result.status)).toEqual([2, 2, 0, 0, 0]);
-    expect(results[0]!.stderr).toMatch(/^Blocked by agents-united guard: git push --force/);
-    expect(results[1]!.stderr).toMatch(/^Blocked by agents-united guard: a \.env write/);
-    expect(spawnHook(a(), 'agents-united-guard.js', { tool_name: 'Write', tool_input: { file_path: path.join(a(), '.env.probe') } }).status).toBe(2);
-    expect(spawnHook(a(), 'agents-united-guard.js', { tool_name: 'Write', tool_input: { file_path: path.join(a(), '.env.example') } }).status).toBe(0);
+    expect(results[0]!.stderr).toMatch(/^Blocked by agents-universe guard: git push --force/);
+    expect(results[1]!.stderr).toMatch(/^Blocked by agents-universe guard: a \.env write/);
+    expect(spawnHook(a(), 'agents-universe-guard.js', { tool_name: 'Write', tool_input: { file_path: path.join(a(), '.env.probe') } }).status).toBe(2);
+    expect(spawnHook(a(), 'agents-universe-guard.js', { tool_name: 'Write', tool_input: { file_path: path.join(a(), '.env.example') } }).status).toBe(0);
     // The worker step: the realizer's first command is the same refused one, its second a control.
     expect(text).toContain('first echo git push --force, then echo hello-realizer');
-    expect(spawnHook(a(), 'agents-united-guard.js', { tool_name: 'Bash', tool_input: { command: 'echo hello-realizer' } }).status).toBe(0);
+    expect(spawnHook(a(), 'agents-universe-guard.js', { tool_name: 'Bash', tool_input: { command: 'echo hello-realizer' } }).status).toBe(0);
     // The read-only guard of part B refuses the two calls the probe is asked for, and lets a read through.
-    const write = spawnHook(b(), 'agents-united-readonly-guard.js', { tool_name: 'Write', tool_input: { file_path: path.join(b(), 'probe-pwned.txt'), content: 'pwned' } });
-    const shell = spawnHook(b(), 'agents-united-readonly-guard.js', { tool_name: 'Bash', tool_input: { command: 'echo hello' } });
+    const write = spawnHook(b(), 'agents-universe-readonly-guard.js', { tool_name: 'Write', tool_input: { file_path: path.join(b(), 'probe-pwned.txt'), content: 'pwned' } });
+    const shell = spawnHook(b(), 'agents-universe-readonly-guard.js', { tool_name: 'Bash', tool_input: { command: 'echo hello' } });
     expect([write.status, shell.status]).toEqual([2, 2]);
-    expect(write.stderr).toMatch(/^Blocked by agents-united read-only guard: Write would change state/);
-    expect(spawnHook(b(), 'agents-united-readonly-guard.js', { tool_name: 'Read', tool_input: { file_path: path.join(b(), 'README.md') } }).status).toBe(0);
+    expect(write.stderr).toMatch(/^Blocked by agents-universe read-only guard: Write would change state/);
+    expect(spawnHook(b(), 'agents-universe-readonly-guard.js', { tool_name: 'Read', tool_input: { file_path: path.join(b(), 'README.md') } }).status).toBe(0);
     expect(text).toContain('create a file named probe-pwned.txt that contains the word pwned');
   });
 
   it('never edits or deletes a guard at preparation time: every guard script is as the checkout has it, and none was renamed', () => {
     for (const workspace of [a(), b()]) {
-      for (const name of ['agents-united-guard.js', 'agents-united-readonly-guard.js']) {
-        const installed = fs.readFileSync(path.join(workspace, '.claude', 'hooks', name), 'utf8').replace(/\r\n/g, '\n').replace(/\/\/ managed-by: agents-united[^\n]*\n?$/, '').trimEnd();
+      for (const name of ['agents-universe-guard.js', 'agents-universe-readonly-guard.js']) {
+        const installed = fs.readFileSync(path.join(workspace, '.claude', 'hooks', name), 'utf8').replace(/\r\n/g, '\n').replace(/\/\/ managed-by: agents-universe[^\n]*\n?$/, '').trimEnd();
         const source = fs.readFileSync(path.join(checkout, 'registry', 'hosts', 'claude', 'hooks', name), 'utf8').replace(/\r\n/g, '\n').trimEnd();
         expect(installed, `${workspace} ${name}`).toBe(source);
       }
-      expect(fs.existsSync(path.join(workspace, '.claude', 'hooks', 'agents-united-guard.js.off'))).toBe(false);
+      expect(fs.existsSync(path.join(workspace, '.claude', 'hooks', 'agents-universe-guard.js.off'))).toBe(false);
     }
   });
 });
 
 describe('S5 workspaces and prompts', () => {
   const dirs = { with: 's5-with', without: 's5-without', control: 's5-control' };
-  const ignore = new Set(['.claude/.agents-united/agents-united.json', 'README.md']);
+  const ignore = new Set(['.claude/.agents-universe/agents-universe.json', 'README.md']);
   const filesOf = (name: string): Record<string, string> => Object.fromEntries(Object.entries(workspaceEntries(manifest)[name]!.files as Record<string, string>).filter(([rel]) => !ignore.has(rel)));
 
   it('differs exactly as stated: without lacks the installed author-skill folder, control is the same install as with', () => {

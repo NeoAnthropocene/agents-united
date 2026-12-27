@@ -4,7 +4,7 @@ description: Production-grade Ad Attribution Modeling playbook for multi-touch
   attribution (MTA), ROAS/CAC calculation, marketing mix modeling (MMM), and
   Server-to-Server Conversions API integration.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 🎯
 disable-slash-command: true
@@ -196,7 +196,7 @@ export function formatMetaCapiPayload(payload: CapiConversionPayload, pixelId: s
    - Step 3: Re-stitch orphaned checkout sessions using server-side anonymous ID lookup.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Multi-touch models (Linear, U-Shaped, W-Shaped) formulated with exact math.

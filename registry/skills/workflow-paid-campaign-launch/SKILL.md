@@ -5,9 +5,9 @@ description: PPC campaign setup, ad copy testing, conversion tracking pixel
   architecture & launch workflow workflows, phase transitions, and verification
   gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---
@@ -54,6 +54,6 @@ Before a push, a public post, a mail send, a paid launch, or a change to live in
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Tracking active | `npx agents-united doctor` | Conversion pixels and test events verified |
+| Phase 1 -> Phase 2 | Tracking active | `npx agents-universe doctor` | Conversion pixels and test events verified |
 | Phase 2 -> Phase 3 | Assets assembled | `npm run test --if-present` | All creative dimensions and copy lengths valid |
-| Phase 3 -> Completion | Campaigns live or staged | `npx agents-united doctor` | Verify attribution if live, otherwise record the staged campaign |
+| Phase 3 -> Completion | Campaigns live or staged | `npx agents-universe doctor` | Verify attribution if live, otherwise record the staged campaign |

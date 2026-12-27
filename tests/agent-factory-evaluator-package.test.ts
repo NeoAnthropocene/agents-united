@@ -19,7 +19,7 @@ describe('evaluator from the actual offline npm package', () => {
     }));
     const runtime = path.join(root, 'runtime');
     installPackedPackage({ npmCli, prefix: runtime, tarball: path.join(root, packed[0]!.filename) });
-    const packageRoot = path.join(runtime, 'node_modules/agents-united');
+    const packageRoot = path.join(runtime, 'node_modules/agents-universe');
     const registry = path.join(packageRoot, 'registry'), consumer = path.join(root, 'consumer');
     await fs.ensureDir(consumer);
     const cli = path.join(packageRoot, 'dist/cli.js');
@@ -33,7 +33,7 @@ describe('evaluator from the actual offline npm package', () => {
     };
     for (const file of [path.join(skill, 'SKILL.md'), path.join(skill, 'assets/claude-binding.json'),
       ...binding.requiredSupport.map(rel => path.join(skill, rel)), ...binding.references.map(ref => path.join(consumer, ref.installed)),
-      ...binding.roles.map(role => path.join(consumer, role.installed)), path.join(consumer, '.claude/hooks/agents-united-readonly-guard.js')]) {
+      ...binding.roles.map(role => path.join(consumer, role.installed)), path.join(consumer, '.claude/hooks/agents-universe-readonly-guard.js')]) {
       expect((await fs.stat(file)).isFile(), file).toBe(true);
     }
     expect(await fs.pathExists(path.join(skill, 'evals'))).toBe(false);

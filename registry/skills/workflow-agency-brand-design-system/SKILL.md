@@ -2,7 +2,7 @@
 name: workflow-agency-brand-design-system
 description: "Use when a brand refresh, a new product's design foundations or a design-system audit is requested; trigger phrases: refresh our brand, set up a design system, define tokens and components, our design system is inconsistent. Produces Jamileh's identity and design-tokens.json with its contrast table, Kaan's voice guide, component and handoff specs, Deniz's theme and components, Emre's checks and Defne's licence review. Skip it for one campaign's visuals (use workflow-agency-ad-creative-sprint); an existing token set is audited and extended, never replaced."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   license: MIT
   icon: 🔄

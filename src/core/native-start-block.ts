@@ -6,8 +6,8 @@ import { type BlockMarkers, checkBlock, removeBlock, writeBlock } from './native
  */
 
 export const START_START =
-  '<!-- agents-united:start-block:start (generated from src/core/native-start-block.ts, regenerate with UPDATE_NATIVE=1, do not edit) -->';
-export const START_END = '<!-- agents-united:start-block:end -->';
+  '<!-- agents-universe:start-block:start (generated from src/core/native-start-block.ts, regenerate with UPDATE_NATIVE=1, do not edit) -->';
+export const START_END = '<!-- agents-universe:start-block:end -->';
 
 /** The leads that carry the block. The agency lead keeps the planning loop of ADR 0014, and the universal and the factory lead start no department worker. */
 export const START_BLOCK_LEADS: readonly string[] = [

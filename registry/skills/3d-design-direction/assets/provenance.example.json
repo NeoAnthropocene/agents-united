@@ -4,7 +4,7 @@
   "assets": [
     {
       "id": "source-0",
-      "creator": "NeoAnthropocene / agents-united",
+      "creator": "NeoAnthropocene / agents-universe",
       "source": {
         "kind": "procedural",
         "revision": "fixture-1.0.0",
@@ -14,7 +14,7 @@
       "rightsStatus": "unverified",
       "reviewOwner": "Maintainer (prototype review pending)",
       "approvedUses": [],
-      "attribution": "Original agents-united procedural test fixture (MIT)",
+      "attribution": "Original agents-universe procedural test fixture (MIT)",
       "modifications": [],
       "file": {
         "path": "media/bottle.glb",
@@ -27,7 +27,7 @@
       "dependencies": [],
       "transformations": [
         {
-          "tool": "agents-united/create-bottle",
+          "tool": "agents-universe/create-bottle",
           "version": "1.0.0",
           "options": {
             "originalProceduralFixture": true
@@ -43,7 +43,7 @@
     },
     {
       "id": "source-1",
-      "creator": "NeoAnthropocene / agents-united",
+      "creator": "NeoAnthropocene / agents-universe",
       "source": {
         "kind": "procedural",
         "revision": "fixture-1.0.0",
@@ -53,7 +53,7 @@
       "rightsStatus": "unverified",
       "reviewOwner": "Maintainer (prototype review pending)",
       "approvedUses": [],
-      "attribution": "Original agents-united procedural test fixture (MIT)",
+      "attribution": "Original agents-universe procedural test fixture (MIT)",
       "modifications": [],
       "file": {
         "path": "media/scene.json",
@@ -68,7 +68,7 @@
     },
     {
       "id": "source-2",
-      "creator": "NeoAnthropocene / agents-united",
+      "creator": "NeoAnthropocene / agents-universe",
       "source": {
         "kind": "procedural",
         "revision": "fixture-1.0.0",
@@ -78,7 +78,7 @@
       "rightsStatus": "unverified",
       "reviewOwner": "Maintainer (prototype review pending)",
       "approvedUses": [],
-      "attribution": "Original agents-united procedural test fixture (MIT)",
+      "attribution": "Original agents-universe procedural test fixture (MIT)",
       "modifications": [],
       "file": {
         "path": "media/source/create-bottle.mjs",

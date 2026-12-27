@@ -2,7 +2,7 @@
 name: design-handoff-spec
 description: "Use when a design (frames, a generated prototype, a Figma file) is about to be built, or when the builder reports missing information; trigger phrases: hand this design to dev, is this handoff ready, the builder keeps asking questions, spec the pricing page for build. Produces one handoff spec per page or flow: component map, layout in tokens, states, responsive rules per breakpoint, motion with a reduced-motion form, content bindings, test ids, events and open questions. Skip it for early exploration (nothing to hand off yet) and for tweaks inside an existing handoff (amend the spec)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 🤝
 disable-slash-command: true

@@ -57,7 +57,7 @@ describe('native operations-strategist: its exact tool set and posture', () => {
   it('binds the one server of its canonical agent, and says what it is for, naming only tools of its tools line', () => {
     expect([...CANONICAL().matchAll(/^  - name: (.+)$/gm)].map(match => match[1])).toEqual(['github']);
     expect(text()).toContain('- Repository, issue and pull-request reads go through `mcp__github`; `ToolSearch` shows what it offers. Do not create or comment on anything unless the brief asks for it; push or merge only on the user\'s explicit word, and never force a push.');
-    const named = new Set([...text().split('<!-- agents-united:floor:end -->')[1]!.matchAll(/`(mcp__[a-z0-9_]+)`/g)].map(match => match[1]));
+    const named = new Set([...text().split('<!-- agents-universe:floor:end -->')[1]!.matchAll(/`(mcp__[a-z0-9_]+)`/g)].map(match => match[1]));
     for (const tool of named) expect(toolsLine().split(', '), tool).toContain(tool);
   });
 
@@ -115,7 +115,7 @@ describe('native operations-strategist: what it keeps from the canonical agent',
 });
 
 describe('native operations-strategist: the permission mode, the shell and the guard, against the real script', () => {
-  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-operations-guard-'));
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-operations-guard-'));
   beforeAll(() => {
     fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
     for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));
@@ -207,7 +207,7 @@ describe('native operations-strategist: the engineering family sections', () => 
   });
 
   it('names no lead and no sibling in its authored body', () => {
-    const body = text().split('<!-- agents-united:floor:end -->')[1]!;
+    const body = text().split('<!-- agents-universe:floor:end -->')[1]!;
     expect(body).not.toMatch(/\b(orchestrator-\w+|backend-architect|frontend-architect|devops-engineer|business-panel-experts|financial-analyst|market-intelligence-analyst|legal-contract-analyst|deep-research)\b/);
   });
 

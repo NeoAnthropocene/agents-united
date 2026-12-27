@@ -118,8 +118,8 @@ describe('the Claude projection plan skips an unsupported skill', () => {
 
 describe('a digital-agency install on Claude (native lane, project scope)', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-claude-unsupported-skills-install');
-  const sidecar = path.join(workspace, '.claude', '.agents-united');
-  const lockPath = path.join(sidecar, 'agents-united.json');
+  const sidecar = path.join(workspace, '.claude', '.agents-universe');
+  const lockPath = path.join(sidecar, 'agents-universe.json');
   const projected = `.claude/skills/${SKILL}/SKILL.md`;
   const canonical = `skills/${SKILL}/SKILL.md`;
   const install = (): Promise<unknown> => new InstallEngine().install(BUNDLE, { targetDir: sidecar, method: 'copy', fanout: ['claude'], nativeLane: true } as never);

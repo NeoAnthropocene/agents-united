@@ -30,13 +30,13 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
 
   it('should display list of bundles grouped by domain', () => {
     const stdout = execSync(`node "${cliPath}" list`, { encoding: 'utf8' });
-    expect(stdout).toContain('Agents United — Registry Catalog Tree');
+    expect(stdout).toContain('Agents Universe — Registry Catalog Tree');
     expect(stdout).toContain('software-engineering');
     expect(stdout).toContain('mobile-development');
     expect(stdout).toContain('ai-ml-engineering');
     expect(stdout).toContain('growth-marketing');
     expect(stdout).toContain('seo-content-marketing');
-    expect(stdout).toContain('Developers only: contribute to Agents United');
+    expect(stdout).toContain('Developers only: contribute to Agents Universe');
     expect(stdout).toContain('agent-factory');
   });
 
@@ -58,7 +58,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
 
   it('should support listing full static catalog tree with list --tree', () => {
     const stdout = execSync(`node "${cliPath}" list --tree`, { encoding: 'utf8' });
-    expect(stdout).toContain('Agents United — Registry Catalog Tree');
+    expect(stdout).toContain('Agents Universe — Registry Catalog Tree');
     expect(stdout).toContain('software-engineering');
     expect(stdout).toContain('universal-skills');
   });
@@ -119,7 +119,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(await fs.pathExists(path.join(e2eDir, '.claude/rules/skill-attribution.md'))).toBe(false);
     expect(await fs.pathExists(path.join(e2eDir, '.claude/skills/author-skill/evals'))).toBe(false);
     expect(await fs.pathExists(path.join(e2eDir, '.agents'))).toBe(false);
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toEqual(['agent-factory']);
     expect(lock.projections[rule]).toMatchObject({ host: 'claude', kind: 'rule', canonical: 'rules/skill-attribution.md', owners: ['agent-factory'] });
@@ -132,7 +132,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: devops-engineer$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('devops-engineering');
     expect(lock.projections['.claude/agents/devops-engineer.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-devops-engineer.md' });
@@ -145,7 +145,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: security-engineer$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('security-operations');
     expect(lock.projections['.claude/agents/security-engineer.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-security-engineer.md' });
@@ -165,7 +165,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: cloud-security-architect$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('secops-cloud-security');
     expect(lock.projections['.claude/agents/cloud-security-architect.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-cloud-security-architect.md' });
@@ -178,7 +178,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: appsec-penetration-tester$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('secops-application-security');
     expect(lock.projections['.claude/agents/appsec-penetration-tester.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-appsec-penetration-tester.md' });
@@ -192,7 +192,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toMatch(/^name: compliance-grc-specialist$/m);
     expect(text).toContain('## Working with peers');
     expect(await fs.pathExists(path.join(e2eDir, '.claude/agents/agency-compliance-grc-specialist.md'))).toBe(false);
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('secops-compliance-grc');
     expect(lock.projections['.claude/agents/compliance-grc-specialist.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-compliance-grc-specialist.md' });
@@ -205,7 +205,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: accessibility-lead$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('frontend-engineering');
     expect(lock.projections['.claude/agents/accessibility-lead.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-accessibility-lead.md' });
@@ -214,7 +214,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   it('installs the native design lead, ui-designer, ux-strategist and interaction-designer for product-design with -t claude --native', async () => {
     const result = spawnSync(process.execPath, [cliPath, 'add', 'product-design', '-t', 'claude', '--native', '-y', '--copy'], { cwd: e2eDir, encoding: 'utf8' });
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('product-design');
     for (const role of ['interaction-designer', 'ui-designer', 'ux-strategist']) {
@@ -238,7 +238,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: system-architect$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('system-architecture');
     expect(lock.projections['.claude/agents/system-architect.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-system-architect.md' });
@@ -257,7 +257,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(lead).toContain('profile: claude-native');
     expect(lead).toMatch(/^name: orchestrator-marketing$/m);
     expect(lead).toContain('claude --agent orchestrator-marketing');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('growth-marketing');
     expect(lock.projections['.claude/agents/orchestrator-marketing.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/orchestrator-marketing.md' });
@@ -277,7 +277,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
       expect(text, role).toMatch(new RegExp(`^name: ${role}$`, 'm'));
       expect(text, role).toContain('## Working with peers');
     }
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('deep-research');
     expect(lock.projections['.claude/agents/deep-research.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-deep-research.md' });
@@ -296,7 +296,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: business-panel-experts$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('business-strategy');
     expect(lock.projections['.claude/agents/business-panel-experts.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-business-panel-experts.md' });
@@ -310,7 +310,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   it('installs the native Prime Orchestrator for universal-orchestration with -t claude --native', async () => {
     const result = spawnSync(process.execPath, [cliPath, 'add', 'universal-orchestration', '-t', 'claude', '--native', '-y', '--copy'], { cwd: e2eDir, encoding: 'utf8' });
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('universal-orchestration');
     const lead = await fs.readFile(path.join(e2eDir, '.claude/agents/orchestrator-universal.md'), 'utf8');
@@ -318,13 +318,13 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(lead).toMatch(/^name: orchestrator-universal$/m);
     expect(lead).toContain('claude --agent orchestrator-universal');
     expect(lock.projections['.claude/agents/orchestrator-universal.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/orchestrator-universal.md' });
-    expect(await fs.pathExists(path.join(e2eDir, '.claude/hooks/agents-united-guard.js'))).toBe(true);
+    expect(await fs.pathExists(path.join(e2eDir, '.claude/hooks/agents-universe-guard.js'))).toBe(true);
   });
 
   it('installs the native design-systems-architect and design-ops-lead for design-systems-ops with -t claude --native', async () => {
     const result = spawnSync(process.execPath, [cliPath, 'add', 'design-systems-ops', '-t', 'claude', '--native', '-y', '--copy'], { cwd: e2eDir, encoding: 'utf8' });
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('design-systems-ops');
     for (const role of ['design-ops-lead', 'design-systems-architect']) {
@@ -339,7 +339,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   it('installs the native design-researcher, designer-toolkit-expert and prototype-tester for design-research-testing with -t claude --native', async () => {
     const result = spawnSync(process.execPath, [cliPath, 'add', 'design-research-testing', '-t', 'claude', '--native', '-y', '--copy'], { cwd: e2eDir, encoding: 'utf8' });
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('design-research-testing');
     for (const role of ['design-researcher', 'designer-toolkit-expert', 'prototype-tester']) {
@@ -358,7 +358,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: finops-cost-engineer$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('system-architecture-finops');
     expect(lock.projections['.claude/agents/finops-cost-engineer.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-finops-cost-engineer.md' });
@@ -376,7 +376,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: database-administrator$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('system-architecture-data');
     expect(lock.projections['.claude/agents/database-administrator.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-database-administrator.md' });
@@ -394,7 +394,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: sysops-sre-lead$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('sysops-sre');
     expect(lock.projections['.claude/agents/sysops-sre-lead.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-sysops-sre-lead.md' });
@@ -411,7 +411,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: cloud-infrastructure-architect$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('system-architecture-cloud');
     expect(lock.projections['.claude/agents/cloud-infrastructure-architect.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-cloud-infrastructure-architect.md' });
@@ -428,7 +428,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: seo-specialist$/m);
     expect(text).toContain('Crawl and indexation reconnaissance first');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('seo-content-marketing');
     expect(lock.projections['.claude/agents/seo-specialist.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-seo-specialist.md' });
@@ -441,7 +441,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: paid-acquisition-specialist$/m);
     expect(text).toContain('Architect the campaign by funnel stage');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('performance-paid-acquisition');
     expect(lock.projections['.claude/agents/paid-acquisition-specialist.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-paid-acquisition-specialist.md' });
@@ -454,7 +454,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: plg-strategist$/m);
     expect(text).toContain('Shorten the path to the activation moment');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('product-led-growth');
     expect(lock.projections['.claude/agents/plg-strategist.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-plg-strategist.md' });
@@ -467,7 +467,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: lifecycle-email-specialist$/m);
     expect(text).toContain('Architect the behavior-triggered journeys');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('lifecycle-email-marketing');
     expect(lock.projections['.claude/agents/lifecycle-email-specialist.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-lifecycle-email-specialist.md' });
@@ -482,7 +482,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
       expect(text, role).toMatch(new RegExp(`^name: ${role}$`, 'm'));
       expect(text, role).toContain('## Working with peers');
     }
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('deep-research-analytics');
     expect(lock.projections['.claude/agents/statistical-analyst.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-statistical-analyst.md' });
@@ -496,7 +496,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: financial-analyst$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('business-financial-modeling');
     expect(lock.projections['.claude/agents/financial-analyst.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-financial-analyst.md' });
@@ -509,7 +509,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: market-intelligence-analyst$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('business-market-intelligence');
     expect(lock.projections['.claude/agents/market-intelligence-analyst.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-market-intelligence-analyst.md' });
@@ -518,7 +518,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   it('installs the native legal-contract-analyst and operations-strategist for business-operations-legal with -t claude --native', async () => {
     const result = spawnSync(process.execPath, [cliPath, 'add', 'business-operations-legal', '-t', 'claude', '--native', '-y', '--copy'], { cwd: e2eDir, encoding: 'utf8' });
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('business-operations-legal');
     for (const role of ['legal-contract-analyst', 'operations-strategist']) {
@@ -537,7 +537,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: qa-automation-lead$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('qa-automation');
     expect(lock.projections['.claude/agents/qa-automation-lead.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-qa-automation-lead.md' });
@@ -550,7 +550,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: e2e-tester$/m);
     expect(text).toContain('## Working with peers');
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('qa-automation');
     expect(lock.projections['.claude/agents/e2e-tester.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-e2e-tester.md' });
@@ -559,7 +559,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   it('installs the native distributed-systems-architect and data-engineer for backend-distributed-systems with -t claude --native', async () => {
     const result = spawnSync(process.execPath, [cliPath, 'add', 'backend-distributed-systems', '-t', 'claude', '--native', '-y', '--copy'], { cwd: e2eDir, encoding: 'utf8' });
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('backend-distributed-systems');
     for (const role of ['distributed-systems-architect', 'data-engineer']) {
@@ -574,7 +574,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   it('installs the native ios-architect, android-architect and cross-platform-specialist for mobile-development with -t claude --native', async () => {
     const result = spawnSync(process.execPath, [cliPath, 'add', 'mobile-development', '-t', 'claude', '--native', '-y', '--copy'], { cwd: e2eDir, encoding: 'utf8' });
     expect(result.status, result.stdout + result.stderr).toBe(0);
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('mobile-development');
     for (const role of ['ios-architect', 'android-architect', 'cross-platform-specialist']) {
@@ -592,7 +592,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     const text = await fs.readFile(path.join(e2eDir, '.claude/agents/ml-platform-engineer.md'), 'utf8');
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: ml-platform-engineer$/m);
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('ai-ml-engineering');
     expect(lock.projections['.claude/agents/ml-platform-engineer.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-ml-platform-engineer.md' });
@@ -604,7 +604,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     const text = await fs.readFile(path.join(e2eDir, '.claude/agents/ai-model-architect.md'), 'utf8');
     expect(text).toContain('profile: claude-native');
     expect(text).toMatch(/^name: ai-model-architect$/m);
-    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));
+    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.installed.bundles).toContain('ai-ml-engineering');
     expect(lock.projections['.claude/agents/ai-model-architect.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: 'agents/subagent-ai-model-architect.md' });
@@ -641,7 +641,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     });
     expect(addStdout).toContain('Installed "software-engineering" successfully');
 
-    expect(await fs.pathExists(path.join(e2eDir, '.agents', 'agents-united.json'))).toBe(true);
+    expect(await fs.pathExists(path.join(e2eDir, '.agents', 'agents-universe.json'))).toBe(true);
 
     const removeStdout = execSync(`node "${cliPath}" remove software-engineering -y`, {
       cwd: e2eDir,
@@ -660,7 +660,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     });
     expect(stdout).toContain('Installed "product-design" successfully');
 
-    const lockfile = await fs.readJson(path.join(e2eDir, '.agents', 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(e2eDir, '.agents', 'agents-universe.json'));
     expect(lockfile.method).toBe('copy');
   });
 
@@ -789,10 +789,10 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
 
     const clineProj = path.join(e2eDir, '.cline', 'agents', 'orchestrator-engineering.yml');
     expect(await fs.pathExists(clineProj)).toBe(true);
-    expect(await fs.readFile(clineProj, 'utf8')).toContain('managed-by: agents-united');
+    expect(await fs.readFile(clineProj, 'utf8')).toContain('managed-by: agents-universe');
 
     // And the fanout is now persisted in the lockfile for future updates
-    const lockfile = await fs.readJson(path.join(e2eDir, '.agents', 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(e2eDir, '.agents', 'agents-universe.json'));
     expect(lockfile.fanout).toContain('cline');
 
     // Subsequent update without flags inherits fanout from lockfile and prints Updated Projections
@@ -814,19 +814,19 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(stdout).toMatch(/main library/i);
 
     // Canonical store installed AND translated Cline copies written
-    expect(await fs.pathExists(path.join(e2eDir, '.agents', 'agents-united.json'))).toBe(true);
+    expect(await fs.pathExists(path.join(e2eDir, '.agents', 'agents-universe.json'))).toBe(true);
     const proj = await fs.readFile(
       path.join(e2eDir, '.cline', 'agents', 'orchestrator-engineering.yml'),
       'utf8'
     );
-    expect(proj).toContain('managed-by: agents-united');
+    expect(proj).toContain('managed-by: agents-universe');
     expect(proj).not.toContain('hooks:');
   });
 
   it('keeps the native lane opt-in: legacy files without the flag, the native package with --native, and the legacy files back with --no-native', async () => {
     const run = (extra: string) => execSync(`node "${cliPath}" add software-engineering -t cline -y --copy ${extra}`, { cwd: e2eDir, encoding: 'utf8' });
     const agent = (role: string) => path.join(e2eDir, '.cline', 'agents', `${role}.yml`);
-    const guard = path.join(e2eDir, '.cline', 'plugins', 'agents-united-guard.js');
+    const guard = path.join(e2eDir, '.cline', 'plugins', 'agents-universe-guard.js');
 
     run('');
     expect(await fs.readFile(agent('code-reviewer'), 'utf8')).not.toContain('cline-native');
@@ -1041,7 +1041,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
         'to-spec',
         'to-tickets',
       ],
-      targetDirs: ['c:\\github\\agents-united\\.agents'],
+      targetDirs: ['c:\\github\\agents-universe\\.agents'],
       projections: [
         { host: 'cline', path: '.clinerules', warnings: [] },
         { host: 'cline', path: '.roomodes', warnings: [] },
@@ -1051,7 +1051,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(summary).toContain('Bundle: software-engineering');
     expect(summary).toContain('Agents (4):');
     expect(summary).toContain('Skills (17):');
-    expect(summary).toContain('Target Directories: c:\\github\\agents-united\\.agents');
+    expect(summary).toContain('Target Directories: c:\\github\\agents-universe\\.agents');
     expect(summary).toMatch(/Projections: Cline.*\(2 files\)/);
 
     // Crucial check: NO line in the entire summary exceeds 72 characters!

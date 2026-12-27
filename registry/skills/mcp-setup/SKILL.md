@@ -5,7 +5,7 @@ description: Comprehensive setup, configuration, and hardening runbook for Model
   Cline, Claude, OpenCode, Codex) in Fully Operational and Limited Operational
   modes.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   license: MIT
   icon: 🔌

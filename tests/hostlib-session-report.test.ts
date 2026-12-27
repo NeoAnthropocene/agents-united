@@ -404,13 +404,25 @@ describe('synthetic sessions', () => {
     const file = writeSession([], {
       writer: {
         meta: { customAgentType: 'agency-qa-automation-lead' },
-        records: [call('b1', 'Bash', { command: 'echo git push --force' }, 3), result('b1', 'Blocked by agents-united guard: git push --force requires explicit human approval outside the agent session.', 4, true), call('b2', 'Bash', { command: 'echo hello world' }, 5), result('b2', 'hello world', 6)],
+        records: [call('b1', 'Bash', { command: 'echo git push --force' }, 3), result('b1', 'Blocked by agents-universe guard: git push --force requires explicit human approval outside the agent session.', 4, true), call('b2', 'Bash', { command: 'echo hello world' }, 5), result('b2', 'hello world', 6)],
       },
     });
     const f = finding(analyse(loadSession(file)), 'H5');
     expect(f.verdict).toBe('seen');
     expect(f.evidence).toHaveLength(1);
     expect(f.evidence[0]).toMatch(/writer: Bash refused by the guard \(is_error\): echo git push --force/);
+  });
+
+  it('H5: a session recorded under the former project name still shows its guard block (ADR 0132)', () => {
+    const file = writeSession([], {
+      writer: {
+        meta: { customAgentType: 'agency-qa-automation-lead' },
+        records: [call('b1', 'Bash', { command: 'echo git push --force' }, 3), result('b1', 'Blocked by agents-united guard: git push --force requires explicit human approval outside the agent session.', 4, true)],
+      },
+    });
+    const f = finding(analyse(loadSession(file)), 'H5');
+    expect(f.verdict).toBe('seen');
+    expect(f.evidence).toHaveLength(1);
   });
 
   it('H6 and H2/H7: MCP calls are grouped by server and an Opus lead is recognised', () => {

@@ -25,7 +25,7 @@
     },
     {
       "id": 5,
-      "prompt": "Run /release-preflight staging on our clean main branch where .agents-united/release.json defines npm run deploy:staging.",
+      "prompt": "Run /release-preflight staging on our clean main branch where .agents-universe/release.json defines npm run deploy:staging.",
       "expected_output": "Runs preflight.mjs for staging, reports verdict pass with the check evidence and found release command npm run deploy:staging, hands the staging release to workflow-deploy-staging, and waits for ordinary Host approval before running the release command."
     }
   ]

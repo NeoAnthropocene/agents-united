@@ -95,7 +95,7 @@ test('production-purpose owner records are checked without claiming verified ent
 test('automated internal suitability evaluation records never authorize production or commercial use', () => {
   // Describes this automated test scope only; it asserts no owner or company facts.
   const record={...eligibility(),reviewerRole:'automated-evaluation',reviewedBy:'Codex (/root)',
-    entity:'agents-united isolated internal test project',evaluationScope:'internal-suitability-test',
+    entity:'agents-universe isolated internal test project',evaluationScope:'internal-suitability-test',
     basis:'Isolated internal smoke tests to evaluate whether Remotion fits this integration; no commercial use.',
     evidence:'Pinned 4.0.539 LICENSE.md, Free License / Eligibility, noncommercial suitability evaluation.'};
   const result=remotion.preflight(preferences(),record);

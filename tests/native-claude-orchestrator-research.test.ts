@@ -34,9 +34,9 @@ const ROLE = 'orchestrator-research';
 const file = path.resolve('registry/hosts/claude/agents/orchestrator-research.md');
 const read = (): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 // The generated requests block (ADR 0076) names `Workflow` and `schedule` for the case a lead holds them: only the scans for those words leave it out.
-const withoutRequests = (value: string): string => value.replace(/<!-- agents-united:requests:start[^>]*-->[\s\S]*?<!-- agents-united:requests:end -->\n?/, '');
+const withoutRequests = (value: string): string => value.replace(/<!-- agents-universe:requests:start[^>]*-->[\s\S]*?<!-- agents-universe:requests:end -->\n?/, '');
 const frontmatter = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(read())![1]);
-const body = (): string => read().split('<!-- agents-united:floor:end -->')[1]!;
+const body = (): string => read().split('<!-- agents-universe:floor:end -->')[1]!;
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(read())![1]!.trim();
 const normalize = (value: string): string => value.replace(/\s+/g, ' ').trim();
 const canonical = (): string => fs.readFileSync(path.resolve('registry/agents/orchestrator-research.md'), 'utf8').replace(/\r\n/g, '\n');
@@ -74,7 +74,7 @@ describe('native orchestrator-research (a main-thread coordinator)', () => {
     expect(read()).not.toMatch(/Operation Mode|mode line/i);
     const commands = preToolUseGroups(read()).flatMap(group => group.hooks.map(hook => String(hook.args?.[0])));
     // The writer guard, and the team guard of a lead (ADR 0112).
-    expect(commands.every(command => command.endsWith('/agents-united-guard.js') || command.endsWith('/agents-united-team-guard.js'))).toBe(true);
+    expect(commands.every(command => command.endsWith('/agents-universe-guard.js') || command.endsWith('/agents-universe-team-guard.js'))).toBe(true);
   });
 
   it('carries the domain map exactly as generated from the bundles and the native agents', () => {
@@ -89,7 +89,7 @@ describe('native orchestrator-research (a main-thread coordinator)', () => {
   });
 
   it('says what each native research specialist can do on this host, the two analytics roles included', () => {
-    const roster = read().slice(read().indexOf('agents-united:roster:start'), read().indexOf('agents-united:roster:end'));
+    const roster = read().slice(read().indexOf('agents-universe:roster:start'), read().indexOf('agents-universe:roster:end'));
     expect(roster).toMatch(/\| `deep-research` \| `deep-research`, `deep-research-analytics` \|[^\n]*edits files; Glob\/Grep search/);
     expect(roster).toMatch(/\| `socratic-mentor` \| `deep-research` \|[^\n]*read-only; Glob\/Grep search/);
     expect(roster).toMatch(/\| `statistical-analyst` \| `deep-research-analytics` \|[^\n]*edits files and runs commands; searches through Bash; Monitor; MCP: markitdown/);
@@ -165,7 +165,7 @@ describe('native orchestrator-research: the answers go back to the same mentor (
   });
 
   it('the lead block returns every result to the same specialist and never launches a second agent of that type', () => {
-    const block = /<!-- agents-united:requests:start[^>]*-->\n([\s\S]*?)\n<!-- agents-united:requests:end -->/.exec(read())![1]!;
+    const block = /<!-- agents-universe:requests:start[^>]*-->\n([\s\S]*?)\n<!-- agents-universe:requests:end -->/.exec(read())![1]!;
     expect(block).toContain('Return every result to the same specialist');
     expect(block).toContain('Never launch a second agent of that type to carry an answer');
   });
@@ -200,7 +200,7 @@ describe('native orchestrator-research: the four leave-outs, pinned', () => {
 });
 
 describe('native orchestrator-research: the guard and the src/ rule, against the real script', () => {
-  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-research-lead-guard-'));
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-research-lead-guard-'));
   beforeAll(() => {
     fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
     for (const name of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', name), path.join(project, '.claude/hooks', name));

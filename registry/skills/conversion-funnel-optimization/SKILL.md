@@ -2,7 +2,7 @@
 name: conversion-funnel-optimization
 description: "Use when a funnel converts badly, a launch page underperforms, or the lead wants a CRO audit before traffic is bought; trigger phrases: our funnel converts badly, where are people dropping off, why is checkout leaking, audit this landing page, run a CRO audit, conversion is down on mobile. Produces graded findings with a located fix, an ICE-scored backlog and test briefs. Skip it with fewer than about 300 visitors a week to the funnel (do a heuristic review and label it) and when the problem is the offer, not the funnel."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 📈
 disable-slash-command: true

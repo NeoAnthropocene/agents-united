@@ -12,7 +12,7 @@ import { sessionGuardScript } from '../src/core/session-guard.js';
  * tests/guard-destructive-commands.test.ts: the real script, one process per row, the hook payload on stdin.
  */
 
-const HOOK_FILE = path.resolve('registry/hosts/claude/hooks/agents-united-guard.js');
+const HOOK_FILE = path.resolve('registry/hosts/claude/hooks/agents-universe-guard.js');
 interface Form { name: string; args: string[] }
 const forms: Form[] = [
   { name: 'the generated hook file', args: [HOOK_FILE] },
@@ -232,7 +232,7 @@ describe.each(forms)('$name', form => {
   it.each(BLOCK)('%s blocks %j', (tool, command, fragment) => {
     const result = run(form, tool, command);
     expect(result.status, result.stderr).toBe(2);
-    expect(result.stderr).toContain('Blocked by agents-united guard: ');
+    expect(result.stderr).toContain('Blocked by agents-universe guard: ');
     expect(result.stderr.toLowerCase()).toContain(fragment.toLowerCase());
   });
 
@@ -263,7 +263,7 @@ describe('a script error while judging a command blocks it ("could not analyse")
   it.each(forms)('$name: blocks with the could-not-analyse reason, and an ordinary command still passes under the same preload', form => {
     const blocked = run(form, 'Bash', 'echo BOOM-ANALYSE', ['--require', preload]);
     expect(blocked.status, blocked.stderr).toBe(2);
-    expect(blocked.stderr).toContain('Blocked by agents-united guard: a command the guard could not analyse requires explicit human approval');
+    expect(blocked.stderr).toContain('Blocked by agents-universe guard: a command the guard could not analyse requires explicit human approval');
     expect(run(form, 'Bash', 'echo fine', ['--require', preload]).status).toBe(0);
   });
 });

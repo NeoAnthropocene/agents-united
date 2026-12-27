@@ -345,7 +345,7 @@ function checkJob(jobFile) {
   for (const rel of [...(binding.references ?? []).map(ref => ref.installed), ...binding.roles.map(role => role.installed)]) {
     if (!hasPin(path.join(workspace, relative(rel)), 'loading')) fail(`Missing required installed loading pin: ${rel}.`);
   }
-  if (!hasPin(path.join(workspace, '.claude/hooks/agents-united-readonly-guard.js'), 'guard')) fail('Missing required read-only guard pin.');
+  if (!hasPin(path.join(workspace, '.claude/hooks/agents-universe-readonly-guard.js'), 'guard')) fail('Missing required read-only guard pin.');
   // A rule or workflow review shows the route's checker ran: an executed, required check of its route and its saved output and receipt as validator inputs.
   if (single) {
     const ran = job.checks.some(check => check.id === single.check && check.required === true && (check.status === 'passed' || check.status === 'failed'));

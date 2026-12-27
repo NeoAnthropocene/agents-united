@@ -284,7 +284,7 @@ describe('Plan 016 Step 6 — ClaudeCapabilityProbe', () => {
     expect(new ClaudeCapabilityProbe(undefined, {}).resolveExecutable()).toBeNull();
 
     // Same for a non-existent absolute override.
-    process.env.CLAUDE_BIN_PATH = path.join(os.tmpdir(), 'agents-united-no-such-claude');
+    process.env.CLAUDE_BIN_PATH = path.join(os.tmpdir(), 'agents-universe-no-such-claude');
     expect(new ClaudeCapabilityProbe(undefined, {}).resolveExecutable()).toBeNull();
   });
 

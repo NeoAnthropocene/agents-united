@@ -1,4 +1,5 @@
 import YAML from 'yaml';
+import { isProjectAuthor } from './former-name.js';
 
 /**
  * Plan 035 (ADR 0040): the contract of a rewritten skill, shared by `skill-rewrite-contract.test.ts` and
@@ -21,7 +22,7 @@ export const BANNED_PHRASES: ReadonlyArray<RegExp> = [
   /deterministic framework/i,
   /clean git working directory/i,
   /npm run typecheck/i,
-  /npx agents-united doctor/i,
+  /npx agents-(?:universe|united) doctor/i,
   /zero dummy placeholder/i,
   /<placeholder>/i,
   /\bTODO\b/,
@@ -69,7 +70,7 @@ export function validateRewrittenSkill(name: string, content: string, supportTex
   const description = (typeof descriptionValue === 'string' ? descriptionValue : '').replace(/\s+/g, ' ').trim();
   if (description.length < 40 || description.length > 1024) errors.push(`${name}: description must be 40 to 1,024 characters, is ${description.length}`);
   if (options.requireProjectAuthor ?? true) {
-    if (meta.metadata?.author !== 'agents-united') errors.push(`${name}: metadata.author must be agents-united`);
+    if (!isProjectAuthor(meta.metadata?.author ?? '')) errors.push(`${name}: metadata.author must be agents-universe`);
   }
   if (options.forbidSource ?? true) {
     if (meta.metadata?.source) errors.push(`${name}: original work carries no metadata.source`);

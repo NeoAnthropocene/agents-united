@@ -7,7 +7,7 @@ description: Runs arbitrary workloads (training, batch inference, data
   without local setup, or when submitting, monitoring, or debugging an `hf
   jobs` run.
 metadata:
-  author: Hugging Face / agents-united
+  author: Hugging Face / agents-universe
   version: 1.0.0
   source: https://github.com/huggingface/skills
   commit: 80f9fa530e46f4ae642fcb9e1725bad0e1979395

@@ -2,7 +2,7 @@
 name: ab-test-setup
 description: "Use when writing an experiment brief, sizing an A/B test, or judging whether a finished test can be trusted; trigger phrases: how long should we run this, how many visitors do we need, is this result real, can we call the winner, the split looks off. Produces one brief: a single primary metric, the minimum detectable effect, sample size and run length, a stopping rule and the checks that catch a broken test. Skip it for changes shipped without measuring and for steps under about 500 visitors a week (use qualitative research and say why a test would be noise)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 📊
 disable-slash-command: true

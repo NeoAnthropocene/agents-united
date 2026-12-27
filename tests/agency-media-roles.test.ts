@@ -31,13 +31,13 @@ describe('digital agency media production roles', () => {
     const tools = inspectNativeAgent(text).tools;
     expect(tools).toEqual(expect.arrayContaining(['Bash', 'PowerShell', 'Write', 'Edit', 'Skill', 'ToolSearch', 'SendMessage', 'SubagentHandback', 'Monitor', 'TaskGet', 'TaskUpdate']));
     expect(tools).not.toContain('Agent');
-    expect(text).toContain('agents-united-guard.js');
+    expect(text).toContain('agents-universe-guard.js');
     expect(text).toContain('Planning consultation.');
     expect(text).toContain('write no deliverable file');
     expect(text).toContain('Relay mode is the default');
     expect(text).toContain('at most two exchanges per pair');
     expect(text).toContain('timeline revision');
-    const authored = text.split('<!-- agents-united:floor:end -->')[1] ?? '';
+    const authored = text.split('<!-- agents-universe:floor:end -->')[1] ?? '';
     expect(authored).toContain('canonical timeline fingerprint');
     expect(authored).toContain('A revision label alone is insufficient');
     expect(authored).toContain('copy change invalidates dependent handoffs');
@@ -107,7 +107,7 @@ describe('digital agency media production roles', () => {
   it('Sound-only WAV ownership and applicable review agree across the floor, roles and lead', async () => {
     const core = (await loadSemanticCore('registry')).get('subagent-sound-designer')!;
     const canonical = fs.readFileSync('registry/agents/subagent-sound-designer.md', 'utf8');
-    const authored = native('agency-sound-designer').split('<!-- agents-united:floor:end -->')[1] ?? '';
+    const authored = native('agency-sound-designer').split('<!-- agents-universe:floor:end -->')[1] ?? '';
     for (const text of [core.scope_boundaries, canonical, authored]) {
       expect(text).toMatch(/Sound-only[\s\S]*Sound (?:Designer )?owns[\s\S]*lead-approved cue\/timing record/i);
       expect(text).toMatch(/Sound-only[\s\S]*directly to Chris/);
@@ -126,7 +126,7 @@ describe('digital agency media production roles', () => {
   it('names lyric language and synthetic-singing copy rules for the Sound Designer and the lead', async () => {
     const core = (await loadSemanticCore('registry')).get('subagent-sound-designer')!;
     const canonical = fs.readFileSync('registry/agents/subagent-sound-designer.md', 'utf8');
-    const authored = native('agency-sound-designer').split('<!-- agents-united:floor:end -->')[1] ?? '';
+    const authored = native('agency-sound-designer').split('<!-- agents-universe:floor:end -->')[1] ?? '';
     for (const text of [canonical, authored]) {
       expect(text).toMatch(/lyric language/i);
       expect(text).toMatch(/synthetic singing/);

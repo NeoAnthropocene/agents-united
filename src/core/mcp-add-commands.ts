@@ -4,7 +4,7 @@ import { McpLocationRegistry } from './mcp-locations.js';
  * ADR 0079 - the add commands that the doctor and the install panel print, from one table.
  *
  * The creative, motion and sound designers declare their media servers by name. Four of them are hosted HTTP servers that the user signs in to; the fifth, `image-gen`, is a stdio
- * server that the user starts with their own key. None of the five has a stdio definition that agents-united could write, so none of them takes the generic `<command>` form or the
+ * server that the user starts with their own key. None of the five has a stdio definition that agents-universe could write, so none of them takes the generic `<command>` form or the
  * `npx -y <name>` fallback: the doctor and the install panel print the command that the `mcp-setup` references give, and no file is written. The URLs below are the ones in
  * `registry/skills/mcp-setup/references/media-setup.md`; the image command is the base command of `registry/skills/mcp-setup/references/claude-code.md`. Tests read both references
  * and compare.
@@ -38,7 +38,7 @@ export function claudeAddCommand(server: string): string | undefined {
     return `from the project folder (cd <absolute path of the project>), run it yourself with your own key: ${IMAGE_SERVER_ADD_COMMAND} (the key pair of another provider is in the skill mcp-setup, references/claude-code.md)`;
   }
   if (Object.prototype.hasOwnProperty.call(HOSTED_MEDIA_SERVERS, name)) {
-    return `claude mcp add --scope project --transport http ${name} ${HOSTED_MEDIA_SERVERS[name]}, then sign in through /mcp (agents-united never writes a credential)`;
+    return `claude mcp add --scope project --transport http ${name} ${HOSTED_MEDIA_SERVERS[name]}, then sign in through /mcp (agents-universe never writes a credential)`;
   }
   return undefined;
 }
@@ -54,7 +54,7 @@ export function mcpAddCommand(host: string, server: string, workspaceRoot: strin
     const key = server.trim().toLowerCase();
     const url = Object.prototype.hasOwnProperty.call(HOSTED_MEDIA_SERVERS, key) ? HOSTED_MEDIA_SERVERS[key] : undefined;
     if (url !== undefined) {
-      return `Add it to .agents/mcp_config.json under "mcpServers": "${server}": { "serverUrl": "${url}" }, then sign in through /mcp (agents-united never writes a credential)`;
+      return `Add it to .agents/mcp_config.json under "mcpServers": "${server}": { "serverUrl": "${url}" }, then sign in through /mcp (agents-universe never writes a credential)`;
     }
     if (special !== undefined) {
       return `No verified add command for ${server} on Antigravity (it generates images itself, through its built-in image-generator subagent, and ${server} is a stdio server that needs your own provider key); see the skill mcp-setup, references/claude-code.md.`;

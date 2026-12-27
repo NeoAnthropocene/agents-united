@@ -1,5 +1,5 @@
 name: "🐛 Bug Report"
-description: Report a defect, CLI crash, projection failure, or unexpected behavior in Agents United.
+description: Report a defect, CLI crash, projection failure, or unexpected behavior in Agents Universe.
 title: "[Bug]: "
 labels: ["bug", "triage"]
 body:
@@ -10,14 +10,14 @@ body:
         
         Before submitting:
         - Check existing issues to see if this has already been reported.
-        - Run `agents doctor` (or `npx agents-united doctor`) to check for frontmatter, lockfile, or host projection issues.
-        - Consult the [Developer Workflow Guide](https://github.com/NeoAnthropocene/agents-united/blob/dev/docs/workflow-guide.md) if this relates to CI, branching, or testing.
+        - Run `agents doctor` (or `npx agents-universe doctor`) to check for frontmatter, lockfile, or host projection issues.
+        - Consult the [Developer Workflow Guide](https://github.com/NeoAnthropocene/agents-universe/blob/dev/docs/workflow-guide.md) if this relates to CI, branching, or testing.
 
   - type: input
     id: version
     attributes:
-      label: Agents United Version
-      description: What version of Agents United are you running? (Run `agents --version` or check `package.json`)
+      label: Agents Universe Version
+      description: What version of Agents Universe are you running? (Run `agents --version` or check `package.json`)
       placeholder: "e.g., 0.6.1 or git commit hash"
     validations:
       required: true
@@ -36,7 +36,7 @@ body:
         - "Cline (VS Code / Roo Code Extension)"
         - "OpenCode"
         - "Codex / AGENTS.md Reader"
-        - "CLI Engine Only (npx agents-united / global)"
+        - "CLI Engine Only (npx agents-universe / global)"
         - "Multiple Hosts / Projections Fanout (--fanout)"
         - "Other"
     validations:
@@ -72,7 +72,7 @@ body:
         - "Project Scope (`./.agents/`) with Copy Mode (`--copy`)"
         - "Global Scope (`~/.agents/`) with Symlink Mode (`-g -s`)"
         - "Global Scope (`~/.agents/`) with Copy Mode (`-g --copy`)"
-        - "Direct execution via `npx agents-united`"
+        - "Direct execution via `npx agents-universe`"
         - "Development workspace (`npm run build` / local checkout)"
         - "Not applicable / N/A"
     validations:

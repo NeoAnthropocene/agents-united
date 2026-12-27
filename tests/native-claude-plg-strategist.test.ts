@@ -24,7 +24,7 @@ describeMarketingRole({
 });
 
 const text = (): string => nativeText('plg-strategist');
-const floorOf = (source: string): string => /<!-- agents-united:floor:start[\s\S]*?<!-- agents-united:floor:end -->/.exec(source)![0];
+const floorOf = (source: string): string => /<!-- agents-universe:floor:start[\s\S]*?<!-- agents-universe:floor:end -->/.exec(source)![0];
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())?.[1] ?? '';
 const step = (n: number): string => new RegExp(`^${n}\\. .*$`, 'm').exec(section('How to work'))?.[0] ?? '';
 
@@ -84,7 +84,7 @@ describe('native plg-strategist: the five directives of the core, in the order o
 describe('native plg-strategist: inputs for whoever builds go back to the lead', () => {
   it('hands the telemetry schemas and the in-app specifications back to orchestrator-marketing as a fixed input, naming no engineering role', () => {
     expect(step(8)).toContain('Hand the telemetry schemas and the in-app specifications back to `orchestrator-marketing` as a fixed input for whoever builds them (the user\'s product team); you specify the experience and the events, you do not change application code.');
-    expect(text().split('<!-- agents-united:floor:end -->')[1]).not.toMatch(/engineering (role|team)|frontend|backend/i);
+    expect(text().split('<!-- agents-universe:floor:end -->')[1]).not.toMatch(/engineering (role|team)|frontend|backend/i);
   });
 
   it('sends channel priorities, conversion copy and visual design to their owners through the lead, and builds nothing in the product', () => {

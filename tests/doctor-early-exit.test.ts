@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
  * output agree. Runs the built CLI (`npm test` builds first) against temp folders; the home directory is faked and `claude` is not looked for.
  */
 
-const ROOT = path.join(os.tmpdir(), `agents-united-doctor-early-${process.pid}`);
+const ROOT = path.join(os.tmpdir(), `agents-universe-doctor-early-${process.pid}`);
 const HOME = path.join(ROOT, 'home');
 const WORK = path.join(ROOT, 'work');
 
@@ -31,7 +31,7 @@ afterEach(async () => {
 
 describe('agents doctor on a workspace it cannot read', () => {
   it('a corrupt lockfile: the issue is printed and the exit code is 1', async () => {
-    await fs.outputFile(path.join(WORK, '.agents', 'agents-united.json'), '{ not json');
+    await fs.outputFile(path.join(WORK, '.agents', 'agents-universe.json'), '{ not json');
     const run = doctor();
     expect(run.text).toMatch(/Corrupt lockfile/);
     expect(run.status).toBe(1);

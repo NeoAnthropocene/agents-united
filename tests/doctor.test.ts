@@ -77,7 +77,7 @@ describe('DoctorEngine', () => {
 
     const projAbs = path.join(path.dirname(tempDir), '.claude', 'agents', 'orchestrator-engineering.md');
     const content = (await fs.readFile(projAbs, 'utf8')).replace(
-      'managed-by: agents-united',
+      'managed-by: agents-universe',
       'managed-by: USER'
     );
     await fs.writeFile(projAbs, content, 'utf8');
@@ -137,7 +137,7 @@ describe('DoctorEngine', () => {
     expect(await fs.pathExists(path.join(rulesDir, 'git-guardrails.md'))).toBe(true);
     expect(await fs.pathExists(path.join(rulesDir, 'test-driven-development.md'))).toBe(true);
 
-    const lockfile = await fs.readJson(path.join(tempDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(tempDir, 'agents-universe.json'));
     expect(lockfile.files['rules/git-guardrails.md'].owners).toContain('software-engineering');
   });
 
@@ -147,7 +147,7 @@ describe('DoctorEngine', () => {
   it('counts installed workflow skills instead of reporting the deprecated legacy field', async () => {
     await installer.install('software-engineering', { targetDir: tempDir, method: 'copy' });
 
-    const lockfile = await fs.readJson(path.join(tempDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(tempDir, 'agents-universe.json'));
     const expectedWorkflowSkills = (lockfile.installed.skills as string[])
       .filter(s => s.startsWith('workflow-')).length;
 
@@ -192,7 +192,7 @@ describe('DoctorEngine', () => {
         fanout: ['claude'],
       });
 
-      const lockfilePath = path.join(tempDir, 'agents-united.json');
+      const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
       lockfile.files[CANONICAL].projectedTo = [
         ...(lockfile.files[CANONICAL].projectedTo ?? []),
@@ -223,7 +223,7 @@ describe('DoctorEngine', () => {
         fanout: ['claude'],
       });
 
-      const lockfilePath = path.join(tempDir, 'agents-united.json');
+      const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
       lockfile.files[CANONICAL].projectedTo = [
         ...(lockfile.files[CANONICAL].projectedTo ?? []),
@@ -272,7 +272,7 @@ describe('DoctorEngine', () => {
         fanout: ['cline'],
       });
 
-      const lockfilePath = path.join(tempDir, 'agents-united.json');
+      const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
       const wfCanonical = 'skills/workflow-implement/SKILL.md';
       const legacySlug = '.cline/workflows/implement-feature-or-fix.md';
@@ -309,7 +309,7 @@ describe('DoctorEngine', () => {
     it('reports a deleted legacy projection whose canonical key was renamed with its folder (the generative_ui shape) as missing, not superseded', async () => {
       await installer.install('agent-factory', { targetDir: tempDir, method: 'copy', hosts: ['claude'], nativeLane: true });
 
-      const lockfilePath = path.join(tempDir, 'agents-united.json');
+      const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
       const canonical = 'skills/author-rule/SKILL.md';
       const legacyCanonical = 'skills/author_rule/SKILL.md';
@@ -336,7 +336,7 @@ describe('DoctorEngine', () => {
       const scratchRoot = path.dirname(tempDir);
       const gone = '.claude/skills/author-skill/references/skill-attribution.md';
       const survivor = '.cline/rules/survivor-of-the-same-canonical.md';
-      const lockfilePath = path.join(tempDir, 'agents-united.json');
+      const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
       const record = lockfile.projections![gone]!;
       expect(record.host).toBe('claude');
@@ -360,7 +360,7 @@ describe('DoctorEngine', () => {
       const scratchRoot = path.dirname(tempDir);
       const gone = '.cline/rules/renamed-away.md';
       const survivor = '.claude/skills/author-skill/references/skill-attribution.md';
-      const lockfilePath = path.join(tempDir, 'agents-united.json');
+      const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
       const record = lockfile.projections![survivor]!;
       expect(await fs.pathExists(path.join(scratchRoot, survivor))).toBe(true);
@@ -400,7 +400,7 @@ describe('DoctorEngine', () => {
       const skillsDir = path.join(path.dirname(tempDir), '.claude', 'skills');
       const gone = '.claude/skills/author-skill/references/skill-attribution.md';
       const kept = '.claude/skills/author-rule/references/skill-attribution.md';
-      const lockfilePath = path.join(tempDir, 'agents-united.json');
+      const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
       // A second owner whose render succeeds and does not list the missing path; the factory's own render is the one that fails below.
       const record = lockfile.projections![gone]!;
@@ -435,7 +435,7 @@ describe('DoctorEngine', () => {
 
   // ADR 0017 — renderer-backed projection freshness (drift + stale render).
   describe('renderer-backed projection freshness (ADR 0017)', () => {
-    const clineRule = '.cline/rules/agents-united-software-engineering.md';
+    const clineRule = '.cline/rules/agents-universe-software-engineering.md';
     const bundleName = 'software-engineering';
 
     it('reports content drift when a managed projection was edited after installation', async () => {
@@ -462,7 +462,7 @@ describe('DoctorEngine', () => {
       await installer.install(bundleName, { targetDir: tempDir, method: 'copy', fanout: ['cline'] });
 
       const projAbs = path.join(path.dirname(tempDir), clineRule);
-      const lockfilePath = path.join(tempDir, 'agents-united.json');
+      const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const { createHash } = await import('node:crypto');
       const sha256 = (value: string): string =>
         `sha256:${createHash('sha256').update(value).digest('hex')}`;
@@ -471,7 +471,7 @@ describe('DoctorEngine', () => {
       // from the current render, while the recorded hash matches what is on disk — so
       // the drift check cannot see it either.
       const staleContent =
-        '<!-- managed-by: agents-united | profile: cline | canonical: rules/agents-united-software-engineering.md | do not edit -->\n\n# Legacy coordinator rule\n';
+        '<!-- managed-by: agents-universe | profile: cline | canonical: rules/agents-universe-software-engineering.md | do not edit -->\n\n# Legacy coordinator rule\n';
       await fs.writeFile(projAbs, staleContent, 'utf8');
 
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
@@ -501,7 +501,7 @@ describe('DoctorEngine', () => {
     it('skips the drift comparison for legacy projection records without a hash', async () => {
       await installer.install(bundleName, { targetDir: tempDir, method: 'copy', fanout: ['cline'] });
 
-      const lockfilePath = path.join(tempDir, 'agents-united.json');
+      const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
       delete (lockfile.projections![clineRule] as { hash?: string }).hash;
       await fs.writeJson(lockfilePath, lockfile);

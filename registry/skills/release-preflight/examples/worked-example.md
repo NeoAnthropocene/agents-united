@@ -22,7 +22,7 @@
     { "id": "branch-rule", "status": "pass", "detail": "Branch main matches configured release.json branch main for staging." },
     { "id": "upstream-sync", "status": "pass", "detail": "Branch is in sync with upstream; remote state is as of the last fetch." },
     { "id": "head-tag", "status": "pass", "detail": "HEAD carries no tag yet (latest reachable tag: v1.4.0)." },
-    { "id": "release-command", "status": "pass", "detail": "Found release command \"npm run deploy:staging\" in .agents-united/release.json." }
+    { "id": "release-command", "status": "pass", "detail": "Found release command \"npm run deploy:staging\" in .agents-universe/release.json." }
   ],
   "releaseCommand": "npm run deploy:staging",
   "verdict": "pass"
@@ -54,7 +54,7 @@ Reports the `pass` verdict, displays the discovered release command `npm run dep
     { "id": "branch-rule", "status": "fail", "detail": "Branch feat/checkout-retry is not allowed for production; expected main, master, or release/*." },
     { "id": "upstream-sync", "status": "warn", "detail": "No upstream tracking branch configured; remote state is as of the last fetch." },
     { "id": "head-tag", "status": "pass", "detail": "HEAD carries no tag yet (latest reachable tag: v1.4.0)." },
-    { "id": "release-command", "status": "pass", "detail": "Found release command \"npm run release:production\" in .agents-united/release.json." }
+    { "id": "release-command", "status": "pass", "detail": "Found release command \"npm run release:production\" in .agents-universe/release.json." }
   ],
   "releaseCommand": "npm run release:production",
   "verdict": "fail"

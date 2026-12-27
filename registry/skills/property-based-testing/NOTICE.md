@@ -10,16 +10,16 @@
 
 ## Licence terms for this folder
 
-This folder is an adaptation and, as ShareAlike requires, the whole folder (including the new `SKILL.md` and this `NOTICE.md`) is released under CC-BY-SA-4.0. It is a separate work from the rest of agents-united, which stays MIT.
+This folder is an adaptation and, as ShareAlike requires, the whole folder (including the new `SKILL.md` and this `NOTICE.md`) is released under CC-BY-SA-4.0. It is a separate work from the rest of agents-universe, which stays MIT.
 
 ## What changed
 
-Adapted for agents-united on 2026-09-28 (Plan 030):
+Adapted for agents-universe on 2026-09-28 (Plan 030):
 
 - A new `SKILL.md` was written in this catalog's runbook format (PROJECT.md §7.2: Overview,
   Execution Triggers, Input & Output Requirements, Step-by-Step Execution Runbook,
   Code & Config Exemplars, Edge Cases & Error Recovery, Verification Checklist). It
-  condenses the upstream method, adds boundaries against neighbouring agents-united skills,
+  condenses the upstream method, adds boundaries against neighbouring agents-universe skills,
   and replaces host-specific tool names (AskUserQuestion, TaskCreate, `{baseDir}`) with
   host-neutral steps.
 - The upstream `SKILL.md` body, frontmatter removed, is kept as `references/upstream-method.md`

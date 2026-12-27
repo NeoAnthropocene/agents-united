@@ -138,7 +138,7 @@ describe('pr-context-review Skill', () => {
     expect(meta.run).toBe('isolated');
     expect(meta.tools).toEqual({ allow: [{ script: 'scripts/pr-context.mjs' }] });
     expect(Object.hasOwn(meta, 'liveContext')).toBe(false);
-    expect(meta.metadata).toEqual({ author: 'agents-united', version: '1.0.0', license: 'MIT' });
+    expect(meta.metadata).toEqual({ author: 'agents-universe', version: '1.0.0', license: 'MIT' });
 
     expect(validateSkillKeys(meta, script => fs.existsSync(path.join(SKILL_DIR, script)))).toEqual([]);
   });

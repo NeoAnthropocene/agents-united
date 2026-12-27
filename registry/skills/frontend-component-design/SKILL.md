@@ -3,7 +3,7 @@ name: frontend-component-design
 description: Production-grade Frontend Component Design playbook for reusable,
   accessible UI primitives in React, Vue, and Web Components.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 🖼️
 disable-slash-command: true
@@ -12,7 +12,7 @@ disable-slash-command: true
 # Frontend Component Architecture, Accessibility & Storybook Playgrounds
 
 ## Overview & Purpose
-The Frontend Component Architecture, Accessibility & Storybook Playgrounds skill provides a deterministic, battle-tested framework for executing frontend-component-design processes across the Agents United multi-agent ecosystem.
+The Frontend Component Architecture, Accessibility & Storybook Playgrounds skill provides a deterministic, battle-tested framework for executing frontend-component-design processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -147,7 +147,7 @@ export interface ComponentSpecification {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

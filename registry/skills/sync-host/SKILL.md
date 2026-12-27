@@ -2,7 +2,7 @@
 name: sync-host
 description: "Use when deriving a read-only host-update adaptation plan from a preflighted sync job record and target realizer job records after host-library changes; trigger phrases: sync-host, host-update sync, adaptation plan, changed host-library inputs, held sources. Skip when realizing or editing an artifact, refreshing the documentation library, or clearing a hold."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

@@ -1,7 +1,7 @@
 # Persistent Rule: Quality, Aesthetics & Accessibility Standards
 
 ## Purpose & Scope
-This rule mandates premium visual design, accessible human-computer interaction, and intuitive terminal user interfaces across all tools and web components produced by Agents United.
+This rule mandates premium visual design, accessible human-computer interaction, and intuitive terminal user interfaces across all tools and web components produced by Agents Universe.
 
 ---
 

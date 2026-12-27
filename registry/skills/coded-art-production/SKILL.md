@@ -2,7 +2,7 @@
 name: coded-art-production
 description: "Use when a picture is drawn in code (SVG, HTML and CSS, canvas or a GLSL shader) and needs choosing, rendering to PNG at exact sizes, or looking at; trigger phrases: coded art, SVG to PNG, export the banner sizes, procedural texture, shader background, generative pattern, draw it in code. Skip it for a photograph (image-creation), a film (native-motion-production, remotion-production) or a 3D model."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

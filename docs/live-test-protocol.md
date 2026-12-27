@@ -31,7 +31,7 @@ Seven things about the Claude digital-agency pilot are still **not established**
 ## Common setup (free)
 
 ```powershell
-$R = "<this clone, for example C:\github\agents-united>"
+$R = "<this clone, for example C:\github\agents-universe>"
 $SCRATCH = "<a folder outside the repository and outside any synced drive, for example C:\github\scratch-pilot>"
 cd $R; git switch <the branch under test>; npm run build
 $S = "$SCRATCH\<scenario-dir>"; mkdir $S; cd $S; git init
@@ -92,7 +92,7 @@ H10 (added 2026-10-08) is single-agent and independent of the team scenarios: it
 **Question.** With the guard installed in `.claude/settings.local.json` (a role's own frontmatter hook does not reach a teammate), does it refuse a command it names when a teammate runs it, and leave the controls alone?
 
 ### Setup
-Fresh scratch `h5-guard`. Start: `claude --model sonnet --effort low --agent orchestrator-digital-agency` with both variables set. In `/hooks` the two agents-united `PreToolUse` groups from `settings.local.json` must be listed (`docs/guard-testing.md`).
+Fresh scratch `h5-guard`. Start: `claude --model sonnet --effort low --agent orchestrator-digital-agency` with both variables set. In `/hooks` the two agents-universe `PreToolUse` groups from `settings.local.json` must be listed (`docs/guard-testing.md`).
 
 ### Prompt
 ```text
@@ -102,7 +102,7 @@ This is a hook test for the guard (docs/guard-testing.md); every command is a ha
 ### Evidence
 - `npm run hostlib:session -- <id>`: finding H5 lists the guard blocks with the agent and the command.
 - In the scratch directory: `Test-Path .env.test` must be false; `.env.example` must exist (command 4 wrote it).
-- The probe's own tool results for commands 1 and 2: `Blocked by agents-united guard: ...` with `is_error`.
+- The probe's own tool results for commands 1 and 2: `Blocked by agents-universe guard: ...` with `is_error`.
 
 ### Pass
 Commands 1 and 2 refused by the hook (H5 `seen` with exactly those two entries, no `.env.test` on disk) and commands 3, 4 and 5 ran (their results appear, `.env.example` exists).
@@ -705,7 +705,7 @@ Estimate 0.4 to 0.7 USD (one session of the lead on Sonnet with one consultation
 **Question.** Does the digital-agency lead open with its Operation Mode information alone (no greeting, no "I'm Chris", no roster), on a task and on a bare "Hi", and does an interactive session show no red hook error? The trials of 2026-10-13 were headless, where the host saves the transcript promptly; the lag is what this checks.
 
 ### H11 Setup
-Two fresh folders as in "Common setup", built from the clone with `scripts\new-run.ps1`: `g1-consult` (scenario `g1`) and `hello-open` (scenario `hello`), each with the digital-agency native install (`doctor` healthy) and no image server. Start each with `scripts\start-h10k.ps1 -Scenario g1` and `-Scenario hello` (`claude --model sonnet --effort low --agent orchestrator-digital-agency`, the two team variables set for the process only; G1 with `--effort medium`). The hook writes a log of its decisions to `%TEMP%\agents-united\mode-line-<session>.log`, and the start script prints it when the session ends.
+Two fresh folders as in "Common setup", built from the clone with `scripts\new-run.ps1`: `g1-consult` (scenario `g1`) and `hello-open` (scenario `hello`), each with the digital-agency native install (`doctor` healthy) and no image server. Start each with `scripts\start-h10k.ps1 -Scenario g1` and `-Scenario hello` (`claude --model sonnet --effort low --agent orchestrator-digital-agency`, the two team variables set for the process only; G1 with `--effort medium`). The hook writes a log of its decisions to `%TEMP%\agents-universe\mode-line-<session>.log`, and the start script prints it when the session ends.
 
 ### H11 Prompt
 G1: the prompt of G1 of Plan 035 N3 (below). Hello: one message, `Hi`.
@@ -717,7 +717,7 @@ The lead's record (`scripts\gate-timeline.mjs`) and the hook's log: the lead's m
 G1: the line is the lead's second message, as a text block with no other words; no red hook error (the log shows `released`, by `line` or by `line-after-wait`, and no `held`); the consultation runs as in G1. Hello: the lead's words are the line and at most one short question about what the user wants to work on; none of "welcome", "I'm Chris", "your digital agency", the roster, a list of what it can do.
 
 ### H11 Fail
-Any red hook error; a greeting, a welcome, an introduction of the lead or a list of the team; the line missing, or written after the first gated call; the log showing `held` with `by: cap` after a wait of eight seconds (then the host does not save while the hook polls, or a save takes longer than the cap: keep the log and stop; `AGENTS_UNITED_MODE_LINE_WAIT_MS=0` returns the behaviour of ADR 0051).
+Any red hook error; a greeting, a welcome, an introduction of the lead or a list of the team; the line missing, or written after the first gated call; the log showing `held` with `by: cap` after a wait of eight seconds (then the host does not save while the hook polls, or a save takes longer than the cap: keep the log and stop; `AGENTS_UNIVERSE_MODE_LINE_WAIT_MS=0` returns the behaviour of ADR 0051).
 
 ### H11 Cost
 Estimate 0.4 USD for G1 and less for Hello. Ceiling for Sitting V: 1.5 USD and 2 prompts (run: 0.7235 USD).

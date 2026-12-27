@@ -11,7 +11,7 @@ import { sessionGuardScript } from '../src/core/session-guard.js';
  * (`node -e`), and the session script, each for a Bash and a PowerShell call. Offline; no Host and no live session.
  */
 
-const HOOK_FILE = path.resolve('registry/hosts/claude/hooks/agents-united-guard.js');
+const HOOK_FILE = path.resolve('registry/hosts/claude/hooks/agents-universe-guard.js');
 
 interface Form { name: string; args: string[] }
 const forms: Form[] = [
@@ -206,7 +206,7 @@ describe.each(forms)('$name', form => {
     it.each(BLOCK)('blocks %j', (command, fragment) => {
       const result = run(form, tool, command);
       expect(result.status, result.stderr).toBe(2);
-      expect(result.stderr).toContain('Blocked by agents-united guard: ');
+      expect(result.stderr).toContain('Blocked by agents-universe guard: ');
       expect(result.stderr.toLowerCase()).toContain(fragment.toLowerCase());
     });
 
@@ -222,14 +222,14 @@ describe('the block message', () => {
   it('keeps its marker sentence, names what was blocked, and tells the human to run it themselves', () => {
     for (const form of forms) {
       const { stderr } = run(form, 'Bash', 'sudo rm x');
-      expect(stderr).toContain('Blocked by agents-united guard: sudo or another privilege escalation requires explicit human approval outside the agent session.');
+      expect(stderr).toContain('Blocked by agents-universe guard: sudo or another privilege escalation requires explicit human approval outside the agent session.');
       expect(stderr).toContain('If you mean it, run it yourself in your own terminal.');
     }
   });
 
   it('is the same sentence for the earlier rules', () => {
     const { stderr } = run(forms[0]!, 'Bash', 'git push --force');
-    expect(stderr).toBe('Blocked by agents-united guard: git push --force requires explicit human approval outside the agent session. If you mean it, run it yourself in your own terminal.\n');
+    expect(stderr).toBe('Blocked by agents-universe guard: git push --force requires explicit human approval outside the agent session. If you mean it, run it yourself in your own terminal.\n');
   });
 });
 
@@ -238,7 +238,7 @@ describe('fail-closed behaviour is unchanged', () => {
     for (const input of ['', '   ', 'not json', '[]', 'null', '"x"']) {
       const result = spawnSync(process.execPath, form.args, { input, encoding: 'utf8' });
       expect(result.status, input).toBe(2);
-      expect(result.stderr).toContain('Blocked by agents-united guard: unreadable hook input.');
+      expect(result.stderr).toContain('Blocked by agents-universe guard: unreadable hook input.');
     }
   });
 

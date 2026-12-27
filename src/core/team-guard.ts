@@ -17,7 +17,7 @@ export function startableTypes(team: readonly string[], holdsWebFetch: boolean):
   return holdsWebFetch && team.length > 0 ? [...team, WEB_FETCH_TYPE] : [...team];
 }
 
-const READ_INPUT = String.raw`let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{const block=m=>{process.stderr.write("Blocked by agents-united team guard: "+m+"\n");process.exit(2)};let i;try{i=JSON.parse(s.trim())}catch(e){}if(i===null||typeof i!=="object"||Array.isArray(i))block("unreadable hook input, so the guard cannot tell which agent type this call starts.");`;
+const READ_INPUT = String.raw`let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{const block=m=>{process.stderr.write("Blocked by agents-universe team guard: "+m+"\n");process.exit(2)};let i;try{i=JSON.parse(s.trim())}catch(e){}if(i===null||typeof i!=="object"||Array.isArray(i))block("unreadable hook input, so the guard cannot tell which agent type this call starts.");`;
 
 const CHECK_TYPE = String.raw`const t=i.tool_input&&i.tool_input.subagent_type;if(typeof t!=="string"||!allowed.includes(t))block((typeof t==="string"&&t?"the agent type "+JSON.stringify(t.slice(0,80))+" is":"a worker without a subagent_type is")+" not in this lead's team, and such a worker could see every connected server. Allowed types: "+(allowed.join(", ")||"none")+".")});`;
 

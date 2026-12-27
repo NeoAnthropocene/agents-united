@@ -5,7 +5,7 @@ description: "Git safety policy: never commit to protected branches, never force
 
 # Persistent Rule: Git Guardrails & Safety Policy
 
-This persistent rule applies across all agent ecosystems and orchestrator bundles. Agents United guarantees user codebase safety by enforcing strict version control guardrails.
+This persistent rule applies across all agent ecosystems and orchestrator bundles. Agents Universe guarantees user codebase safety by enforcing strict version control guardrails.
 
 ## Safety Directives
 

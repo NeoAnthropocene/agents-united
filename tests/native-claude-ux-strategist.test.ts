@@ -50,7 +50,7 @@ describe('native ux-strategist: the guard and acceptEdits claims', () => {
   });
 
   describe('against the real guard script', () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-ux-strategist-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-ux-strategist-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));

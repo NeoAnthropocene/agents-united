@@ -7,7 +7,7 @@
 - Pinned commit: `6868e4fae18ea4f1cd2e26aeb6ddf8d7cda92957`
 - Licence: **MIT** (Copyright (c) 2026 Mickmumpitz). The full text is below.
 
-The rest of this Skill was written for agents-united and is not covered by this notice.
+The rest of this Skill was written for agents-universe and is not covered by this notice.
 
 ## What was taken and what was rewritten
 

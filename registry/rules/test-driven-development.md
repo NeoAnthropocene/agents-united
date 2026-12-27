@@ -1,7 +1,7 @@
 # Persistent Rule: Test-Driven Development (TDD) Protocol
 
 ## Purpose & Scope
-This rule enforces a strict, verifiable Test-Driven Development protocol across all software engineering, architecture, and tool development tasks within Agents United.
+This rule enforces a strict, verifiable Test-Driven Development protocol across all software engineering, architecture, and tool development tasks within Agents Universe.
 
 ---
 

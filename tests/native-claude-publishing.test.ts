@@ -49,9 +49,9 @@ const standaloneMentions = (text: string): string[] =>
 describe('the markers', () => {
   it('are the exact comment lines', () => {
     expect(PUBLISHING_START).toBe(
-      '<!-- agents-united:publishing:start (generated from src/core/native-publishing.ts and the tools line, regenerate with UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts, do not edit) -->',
+      '<!-- agents-universe:publishing:start (generated from src/core/native-publishing.ts and the tools line, regenerate with UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts, do not edit) -->',
     );
-    expect(PUBLISHING_END).toBe('<!-- agents-united:publishing:end -->');
+    expect(PUBLISHING_END).toBe('<!-- agents-universe:publishing:end -->');
   });
 });
 

@@ -40,7 +40,7 @@ const TOOL = 'mcp__image-gen__generate_image';
 describe('the skill: what it is and where it lives', () => {
   it('is an original in-house skill laid out like the others: the seven headings, every supporting file referenced and present, evals', () => {
     expect(meta().name).toBe(SKILL);
-    expect(meta().metadata.author).toBe('agents-united');
+    expect(meta().metadata.author).toBe('agents-universe');
     expect(meta().metadata.source, 'original work carries no source').toBeUndefined();
     const files = [
       'references/providers.md',

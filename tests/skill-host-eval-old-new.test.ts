@@ -294,7 +294,8 @@ describe('the skill-host-eval old-against-new comparison', () => {
       fs.removeSync(at(file));
     };
     refused('proj/elsewhere/copy.md', 'desk old\r\n', 'the project holds another copy of a text under test');
-    refused('proj/.claude/.agents-united/agents-united.json', '{}', 'the project holds the store of an install');
+    refused('proj/.claude/.agents-universe/agents-universe.json', '{}', 'the project holds the store of an install');
+    refused('proj/.claude/.agents-united/agents-united.json', '{}', 'the project holds the store of an install'); // made before the rename (ADR 0132)
     refused('proj/.claude/settings.json', '{}', 'the project holds a settings file');
     const target = compare(plan((p) => { p.texts[1] = { from: 'other.md', to: '.claude/settings.local.json' }; }), 'out');
     expect(target.stderr).toContain('to must not be a settings file');

@@ -36,12 +36,12 @@ describe('the version the real built CLI prints', () => {
 
   for (const flag of ['--version', '-v']) {
     it(`${flag} prints the version of its own package.json`, () => {
-      expect(run(flag)).toContain(`agents-united/${ownVersion} `);
+      expect(run(flag)).toContain(`agents-universe/${ownVersion} `);
     });
   }
 
   it('--help starts with the same version', () => {
-    expect(run('--help').split(/\r?\n/)[0]).toBe(`agents-united/${ownVersion}`);
+    expect(run('--help').split(/\r?\n/)[0]).toBe(`agents-universe/${ownVersion}`);
   });
 });
 
@@ -53,12 +53,12 @@ describe('readPackageVersion', () => {
   }
 
   it('reads the version of this package', () => {
-    expect(readPackageVersion([packageFile(JSON.stringify({ name: 'agents-united', version: '2.3.4' }))])).toBe('2.3.4');
+    expect(readPackageVersion([packageFile(JSON.stringify({ name: 'agents-universe', version: '2.3.4' }))])).toBe('2.3.4');
   });
 
   it('takes the first candidate that is this package', () => {
     const other = packageFile(JSON.stringify({ name: 'someone-else', version: DECOY_VERSION }));
-    const own = packageFile(JSON.stringify({ name: 'agents-united', version: '2.3.4' }));
+    const own = packageFile(JSON.stringify({ name: 'agents-universe', version: '2.3.4' }));
     expect(readPackageVersion([other, own])).toBe('2.3.4');
   });
 
@@ -70,9 +70,9 @@ describe('readPackageVersion', () => {
     ['malformed JSON', '{ "name": '],
     ['a JSON value that is no object', 'null'],
     ['the package of another name', JSON.stringify({ name: 'someone-else', version: DECOY_VERSION })],
-    ['no version', JSON.stringify({ name: 'agents-united' })],
-    ['an empty version', JSON.stringify({ name: 'agents-united', version: '' })],
-    ['a version that is no text', JSON.stringify({ name: 'agents-united', version: 1 })],
+    ['no version', JSON.stringify({ name: 'agents-universe' })],
+    ['an empty version', JSON.stringify({ name: 'agents-universe', version: '' })],
+    ['a version that is no text', JSON.stringify({ name: 'agents-universe', version: 1 })],
   ];
   for (const [what, content] of refused) {
     it(`answers unknown for ${what}`, () => {

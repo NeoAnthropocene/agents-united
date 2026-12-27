@@ -349,7 +349,7 @@ async function waitForQueue(server, seconds) {
 async function upload(server, file) {
   const form = new FormData();
   form.append('type', 'temp');
-  form.append('subfolder', 'agents-united');
+  form.append('subfolder', 'agents-universe');
   form.append('overwrite', 'true');
   form.append('image', new Blob([readFileSync(file)], { type: IMAGE_TYPES[path.extname(file).toLowerCase()] }), path.basename(file));
   const r = await callJson(server, '/upload/image', { method: 'POST', body: form });

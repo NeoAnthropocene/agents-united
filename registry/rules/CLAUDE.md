@@ -1,6 +1,6 @@
 # Operational Directives for Anthropic Claude Code
 
-This rule file is automatically provisioned by Agents United to guide Anthropic Claude Code runtime execution.
+This rule file is automatically provisioned by Agents Universe to guide Anthropic Claude Code runtime execution.
 
 ## Core Behavioral Directives
 

@@ -33,18 +33,18 @@ import { UpdateEngine } from '../src/core/updater.js';
  * Claude Code session and no Host is started (the script file is run with plain `node`, as the hook would).
  */
 
-const NAME = 'agents-united-session-guard.js';
-const ROOT = path.join(os.tmpdir(), `agents-united-guard-script-file-${process.pid}`);
+const NAME = 'agents-universe-session-guard.js';
+const ROOT = path.join(os.tmpdir(), `agents-universe-guard-script-file-${process.pid}`);
 const HOME = path.join(ROOT, 'home');
 const PROJECT = path.join(ROOT, 'project');
-const PROJECT_LOCK = path.join(PROJECT, '.agents', 'agents-united.json');
-const HOME_LOCK = path.join(HOME, '.agents', 'agents-united.json');
+const PROJECT_LOCK = path.join(PROJECT, '.agents', 'agents-universe.json');
+const HOME_LOCK = path.join(HOME, '.agents', 'agents-universe.json');
 const SETTINGS = path.join(PROJECT, '.claude', 'settings.json');
 const SETTINGS_LOCAL = path.join(PROJECT, '.claude', 'settings.local.json');
 const SCRIPT = path.join(PROJECT, '.claude', 'hooks', NAME);
 const USER_SETTINGS = path.join(HOME, '.claude', 'settings.json');
 const USER_SCRIPT = path.join(HOME, '.claude', 'hooks', NAME);
-const REFERENCE = '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-session-guard.js';
+const REFERENCE = '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-session-guard.js';
 
 type Json = Record<string, any>;
 const sha = (text: string): string => `sha256:${crypto.createHash('sha256').update(text).digest('hex')}`;
@@ -100,16 +100,16 @@ describe('the handler names a script file, with exactly four keys', () => {
   it('what the Host prints in front of a refusal is short and holds no failure-message text (G6)', () => {
     const notice = `PreToolUse:Bash hook error: [${[sessionGuardHandler('project').command, ...sessionGuardHandler('project').args].join(' ')}]: x`;
     expect(notice.length).toBeLessThan(160);
-    expect(notice).not.toContain('Blocked by agents-united guard');
+    expect(notice).not.toContain('Blocked by agents-');
     expect(notice).not.toContain('To get out');
-    expect(JSON.stringify(sessionGuardHooks('project'))).not.toContain('Blocked by agents-united guard');
+    expect(JSON.stringify(sessionGuardHooks('project'))).not.toContain('Blocked by agents-');
     expect(JSON.stringify(sessionGuardHooks('user'))).not.toContain('agents update');
   });
 
   it('the script text itself is unchanged: the file holds exactly the session script, one text per kind of settings file', () => {
     expect(sessionGuardScriptContent('project')).toBe(`${sessionGuardScript('project')}\n`);
     expect(sessionGuardScriptContent('user')).toBe(`${sessionGuardScript('user')}\n`);
-    expect(sessionGuardScript('project')).toContain('Blocked by agents-united guard: the guard failed while reading this tool call.');
+    expect(sessionGuardScript('project')).toContain('Blocked by agents-universe guard: the guard failed while reading this tool call.');
     expect(sessionGuardScript('project')).toContain(sessionGuardCommands('project').remove);
   });
 
@@ -128,7 +128,7 @@ describe('mergeSessionGuard writes the script file and the entries that name it'
     expect(await fs.readFile(SCRIPT, 'utf8')).toBe(sessionGuardScriptContent('project'));
     const text = await fs.readFile(SETTINGS, 'utf8');
     expect(text).toContain(REFERENCE);
-    expect(text).not.toContain('Blocked by agents-united guard');
+    expect(text).not.toContain('Blocked by agents-');
     expect(await inspectSessionGuard(SETTINGS)).toBe('wired');
     expect(await inspectSessionGuardScript(SETTINGS)).toBe('present');
   });
@@ -157,7 +157,7 @@ describe('mergeSessionGuard writes the script file and the entries that name it'
   });
 
   it('does not touch the other files in the hooks folder (the role guards live there too)', async () => {
-    const role = path.join(PROJECT, '.claude', 'hooks', 'agents-united-guard.js');
+    const role = path.join(PROJECT, '.claude', 'hooks', 'agents-universe-guard.js');
     await fs.outputFile(role, '// a role guard\n');
     await mergeSessionGuard(SETTINGS);
     expect(await fs.readFile(role, 'utf8')).toBe('// a role guard\n');
@@ -178,14 +178,14 @@ describe('the script file does the same work as the inline script did', () => {
     expect(runScript(SCRIPT, bashCall('git status --short')).status).toBe(0);
     const forced = runScript(SCRIPT, bashCall('git push --force origin main'));
     expect(forced.status).toBe(2);
-    expect(forced.stderr).toBe('Blocked by agents-united guard: git push --force requires explicit human approval outside the agent session. If you mean it, run it yourself in your own terminal.\n');
+    expect(forced.stderr).toBe('Blocked by agents-universe guard: git push --force requires explicit human approval outside the agent session. If you mean it, run it yourself in your own terminal.\n');
   });
 
   it('unreadable input exits 2 with the unreadable-input message, both commands and the manual route', async () => {
     await mergeSessionGuard(SETTINGS);
     const result = runScript(SCRIPT, 'null');
     expect(result.status).toBe(2);
-    expect(result.stderr.startsWith('Blocked by agents-united guard: unreadable hook input')).toBe(true);
+    expect(result.stderr.startsWith('Blocked by agents-universe guard: unreadable hook input')).toBe(true);
     expect(result.stderr).toContain(sessionGuardCommands('project').repair);
     expect(result.stderr).toContain(sessionGuardCommands('project').remove);
   });
@@ -225,7 +225,7 @@ describe('earlier inline forms are outdated, and an update renews them in place 
     const result = await mergeSessionGuard(SETTINGS);
     expect(result.status).toBe('merged');
     expect(await inspectSessionGuard(SETTINGS)).toBe('wired');
-    expect(JSON.stringify(await groupsOf(SETTINGS))).not.toContain('Blocked by agents-united guard');
+    expect(JSON.stringify(await groupsOf(SETTINGS))).not.toContain('Blocked by agents-');
     expect(await fs.readFile(SCRIPT, 'utf8')).toBe(sessionGuardScriptContent('project'));
   });
 
@@ -309,7 +309,7 @@ describe('removal takes the script file out with the entries, only when it is ou
   });
 
   it('keeps the hooks folder when other files are in it', async () => {
-    const role = path.join(path.dirname(SCRIPT), 'agents-united-guard.js');
+    const role = path.join(path.dirname(SCRIPT), 'agents-universe-guard.js');
     await fs.outputFile(role, '// a role guard\n');
     await mergeSessionGuard(SETTINGS);
     await removeOwnedSessionGuard(SETTINGS, { createdFile: true });
@@ -377,7 +377,7 @@ describe('install, update, doctor and uninstall carry the script file', () => {
     expect(report.sessionGuard).toBe('script-missing');
     expect(report.sessionGuardCommands).toMatchObject(sessionGuardCommands('project'));
     const warning = report.warnings.find(line => /Session guard script/.test(line)) ?? '';
-    expect(warning).toContain('.claude/hooks/agents-united-session-guard.js');
+    expect(warning).toContain('.claude/hooks/agents-universe-session-guard.js');
     expect(warning).toContain('agents update --all');
     expect(warning).toMatch(/blocked/i);
     expect(warning).toMatch(/no way-out message/i);
@@ -406,7 +406,7 @@ describe('install, update, doctor and uninstall carry the script file', () => {
     expect(report.warnings.join('\n')).toMatch(/edited by hand/);
     const result = await update();
     expect(await fs.readFile(SCRIPT, 'utf8')).toBe('// mine\nprocess.exit(0)\n');
-    expect(result.projections.flatMap(projection => projection.warnings ?? []).join('\n')).toMatch(/\.claude\/hooks\/agents-united-session-guard\.js[^\n]*edited by hand/);
+    expect(result.projections.flatMap(projection => projection.warnings ?? []).join('\n')).toMatch(/\.claude\/hooks\/agents-universe-session-guard\.js[^\n]*edited by hand/);
   });
 
   it('an install from before (the inline form, a lockfile without a script hash) is outdated, and the update moves it to the file form in place', async () => {
@@ -441,7 +441,7 @@ describe('install, update, doctor and uninstall carry the script file', () => {
     await fs.writeFile(SCRIPT, '// mine\n');
     const result = await update({ sessionGuard: false });
     expect(await fs.readFile(SCRIPT, 'utf8')).toBe('// mine\n');
-    expect((result.sessionGuardNotes ?? []).join('\n')).toMatch(/\.claude\/hooks\/agents-united-session-guard\.js[^\n]*edited by hand/);
+    expect((result.sessionGuardNotes ?? []).join('\n')).toMatch(/\.claude\/hooks\/agents-universe-session-guard\.js[^\n]*edited by hand/);
     expect(await fs.pathExists(SETTINGS)).toBe(false);
   });
 
@@ -454,7 +454,7 @@ describe('install, update, doctor and uninstall carry the script file', () => {
     await fs.writeFile(SCRIPT, '// mine\n');
     const result = await uninstall();
     expect(await fs.readFile(SCRIPT, 'utf8')).toBe('// mine\n');
-    expect((result.notes ?? []).join('\n')).toMatch(/\.claude\/hooks\/agents-united-session-guard\.js[^\n]*edited by hand/);
+    expect((result.notes ?? []).join('\n')).toMatch(/\.claude\/hooks\/agents-universe-session-guard\.js[^\n]*edited by hand/);
   });
 
   it('moving the guard from the project file to the local file keeps one script', async () => {
@@ -494,7 +494,7 @@ describe('install, update, doctor and uninstall carry the script file', () => {
     await installProject({ sessionGuard: 'project' });
     const report = await doctor(PROJECT);
     expect(report.sessionGuardCommands?.manual).toContain(SETTINGS);
-    expect(report.sessionGuardCommands?.manual).toContain('agents-united-session-guard.js');
+    expect(report.sessionGuardCommands?.manual).toContain('agents-universe-session-guard.js');
   });
 });
 
@@ -507,21 +507,21 @@ describe('the doctor line for the new states', () => {
 });
 
 describe('the manual route inside the script is true for the file form', () => {
-  const NEW_PROJECT = 'delete by hand the hook entries that run agents-united-session-guard.js from .claude/settings.json or .claude/settings.local.json in the project, and then delete the script file .claude/hooks/agents-united-session-guard.js in the project.';
-  const NEW_USER = 'delete by hand the hook entries that run agents-united-session-guard.js from settings.json in the .claude folder of your home directory, and then delete the script file agents-united-session-guard.js in the hooks folder beside it.';
+  const NEW_PROJECT = 'delete by hand the hook entries that run agents-universe-session-guard.js from .claude/settings.json or .claude/settings.local.json in the project, and then delete the script file .claude/hooks/agents-universe-session-guard.js in the project.';
+  const NEW_USER = 'delete by hand the hook entries that run agents-universe-session-guard.js from settings.json in the .claude folder of your home directory, and then delete the script file agents-universe-session-guard.js in the hooks folder beside it.';
   const OLD_PROJECT = "delete by hand the hook entries that contain 'agents-united guard' from .claude/settings.json or .claude/settings.local.json in the project.";
   const OLD_USER = "delete by hand the hook entries that contain 'agents-united guard' from settings.json in the .claude folder of your home directory.";
-  /** The session script as the version before this change wrote it. */
+  /** The session script as the version before this change wrote it, under the former name (ADR 0132). */
   const before = (kind: 'project' | 'user'): string =>
-    sessionGuardScript(kind).replace(GUARD_SCRIPT.slice(GUARD_SCRIPT.indexOf('const t=')), () => EARLIER_GUARD_SCRIPTS[2]!.slice(EARLIER_GUARD_SCRIPTS[2]!.indexOf('const t='))).split(kind === 'project' ? NEW_PROJECT : NEW_USER).join(kind === 'project' ? OLD_PROJECT : OLD_USER);
+    sessionGuardScript(kind).replace(GUARD_SCRIPT.slice(GUARD_SCRIPT.indexOf('const t=')), () => EARLIER_GUARD_SCRIPTS[2]!.slice(EARLIER_GUARD_SCRIPTS[2]!.indexOf('const t='))).split(kind === 'project' ? NEW_PROJECT : NEW_USER).join(kind === 'project' ? OLD_PROJECT : OLD_USER).split('Blocked by agents-universe guard').join('Blocked by agents-united guard');
 
   it('both failure messages carry the new sentence, and no script text keeps the old phrase', () => {
     expect(sessionGuardScript('project')).toContain(`Without the CLI, ${NEW_PROJECT}`);
     expect(sessionGuardScript('user')).toContain(`Without the CLI, ${NEW_USER}`);
     for (const kind of ['project', 'user'] as const) {
-      expect(sessionGuardScript(kind)).not.toContain("contain 'agents-united guard'");
+      expect(sessionGuardScript(kind)).not.toContain('entries that contain');
       // In the unreadable-input message and in the uncaughtException message: twice.
-      expect(sessionGuardScript(kind).split('delete by hand the hook entries that run agents-united-session-guard.js').length - 1).toBe(2);
+      expect(sessionGuardScript(kind).split('delete by hand the hook entries that run agents-universe-session-guard.js').length - 1).toBe(2);
     }
     // 9000: the generic script grew with the destructive shell rules (ADR 0074); it was 2400 before.
     expect(sessionGuardScript('project').length).toBeLessThan(9000);
@@ -540,7 +540,7 @@ describe('the manual route inside the script is true for the file form', () => {
   it('the doctor words the route the same way, naming the settings file and the script file', async () => {
     await installProject({ sessionGuard: 'project' });
     const report = await doctor(PROJECT);
-    expect(report.sessionGuardCommands?.manual).toBe(`Without the CLI, delete by hand the hook entries that run agents-united-session-guard.js from ${SETTINGS}, and then delete the script file ${SCRIPT}.`);
+    expect(report.sessionGuardCommands?.manual).toBe(`Without the CLI, delete by hand the hook entries that run agents-universe-session-guard.js from ${SETTINGS}, and then delete the script file ${SCRIPT}.`);
   });
 
   it('the texts of the version before are earlier texts of ours (project and user)', () => {
@@ -640,7 +640,7 @@ describe('one script, two settings files: project and local share it', () => {
     const result = await update({ sessionGuard: false });
     expect(await fs.pathExists(SETTINGS)).toBe(false);
     expect(await fs.readFile(SCRIPT, 'utf8')).toBe(sessionGuardScriptContent('project'));
-    expect((result.sessionGuardNotes ?? []).join('\n')).toMatch(/\.claude\/hooks\/agents-united-session-guard\.js[^\n]*kept[^\n]*\.claude\/settings\.local\.json/);
+    expect((result.sessionGuardNotes ?? []).join('\n')).toMatch(/\.claude\/hooks\/agents-universe-session-guard\.js[^\n]*kept[^\n]*\.claude\/settings\.local\.json/);
     guardWorks();
   });
 
@@ -649,7 +649,7 @@ describe('one script, two settings files: project and local share it', () => {
     await mergeSessionGuard(SETTINGS_LOCAL);
     const result = await uninstall();
     expect(await fs.pathExists(SCRIPT)).toBe(true);
-    expect((result.notes ?? []).join('\n')).toMatch(/\.claude\/hooks\/agents-united-session-guard\.js[^\n]*kept[^\n]*\.claude\/settings\.local\.json/);
+    expect((result.notes ?? []).join('\n')).toMatch(/\.claude\/hooks\/agents-universe-session-guard\.js[^\n]*kept[^\n]*\.claude\/settings\.local\.json/);
     guardWorks();
   });
 
@@ -728,11 +728,11 @@ describe('a script that is not ours is never wired (point 1) and a script path t
     expect(await fs.readFile(SCRIPT, 'utf8')).toBe(FOREIGN);
     const warnings = result.projections.flatMap(projection => projection.warnings ?? []).join('\n');
     expect(warnings).toMatch(/not written or renewed/);
-    expect(warnings).toContain('.claude/hooks/agents-united-session-guard.js');
+    expect(warnings).toContain('.claude/hooks/agents-universe-session-guard.js');
     expect(warnings).toMatch(/edited by hand/);
     const report = await doctor(PROJECT);
     expect(report.sessionGuard).toBe('script-modified');
-    expect(report.warnings.join('\n')).toMatch(/\.claude\/hooks\/agents-united-session-guard\.js[^\n]*edited by hand/);
+    expect(report.warnings.join('\n')).toMatch(/\.claude\/hooks\/agents-universe-session-guard\.js[^\n]*edited by hand/);
     expect(report.warnings.join('\n')).not.toMatch(/Run 'agents update' to restore it/);
   });
 
@@ -824,7 +824,7 @@ describe('the doctor reports a missing script whenever any entry of ours names i
     expect(report.sessionGuard).toBe(expected);
     expect(report.sessionGuardCommands).toMatchObject(sessionGuardCommands('project'));
     const warning = report.warnings.find(line => /Session guard script/.test(line)) ?? '';
-    expect(warning).toContain('.claude/hooks/agents-united-session-guard.js');
+    expect(warning).toContain('.claude/hooks/agents-universe-session-guard.js');
     expect(warning).toContain('agents update --all');
     expect(warning).toMatch(/no way-out message/i);
   });
@@ -917,7 +917,7 @@ describe('a move never leaves the guard unwired (round 2, point 1)', () => {
     const notes = (result.sessionGuardNotes ?? []).join('\n');
     expect(notes).toMatch(/not moved/);
     expect(notes).toMatch(/edited by hand/);
-    expect(notes).toContain('agents-united-session-guard.js');
+    expect(notes).toContain('agents-universe-session-guard.js');
     expect(await inspectSessionGuard(files[from])).toBe('wired');
   });
 
@@ -1081,7 +1081,7 @@ describe('the lockfile records the guard, the settings file holds nothing of our
     expect((await lock(PROJECT_LOCK)).sessionGuard).toEqual({ off: true });
     const notes = (result.sessionGuardNotes ?? []).join('\n');
     expect(notes).toMatch(/^Changed:/m);
-    expect(notes).toMatch(/\.claude\/hooks\/agents-united-session-guard\.js[^\n]*left in place/);
+    expect(notes).toMatch(/\.claude\/hooks\/agents-universe-session-guard\.js[^\n]*left in place/);
   });
 
   it('uninstall deletes nothing of the user\'s, and the notes name the script that was left', async () => {
@@ -1089,7 +1089,7 @@ describe('the lockfile records the guard, the settings file holds nothing of our
     const result = await uninstall();
     expect(await fs.readJson(SETTINGS)).toEqual(USER_CONTENT);
     expect(await fs.readFile(SCRIPT, 'utf8')).toBe(FOREIGN);
-    expect((result.notes ?? []).join('\n')).toMatch(/\.claude\/hooks\/agents-united-session-guard\.js[^\n]*left in place/);
+    expect((result.notes ?? []).join('\n')).toMatch(/\.claude\/hooks\/agents-universe-session-guard\.js[^\n]*left in place/);
     expect((await lock(PROJECT_LOCK)).sessionGuard).toBeUndefined();
   });
 });
@@ -1396,7 +1396,7 @@ describe('the strip of the earlier file can throw after the target is written (r
 });
 
 describe('the teammate warning follows the state of the entries (round 4, point 4)', () => {
-  const LABEL = '.claude/hooks/agents-united-session-guard.js';
+  const LABEL = '.claude/hooks/agents-universe-session-guard.js';
   it('no entry of ours (missing or absent) and a script that is not ours: not installed, and why a command will not write it', () => {
     for (const entryState of ['missing', 'absent'] as const) {
       const text = teammateGuardClause({ team: 'digital-agency', sessionGuard: 'script-modified', entryState, scriptLabel: LABEL });
@@ -1435,13 +1435,13 @@ describe('smaller points (round 4)', () => {
     await installProject({ fanout: ['claude'] });
     await fs.outputFile(SETTINGS, '{ // mine\n}');
     const first = (await update({ sessionGuard: 'project' })).sessionGuardNotes ?? [];
-    expect(first.join('\n')).toMatch(/Its script file \.claude\/hooks\/agents-united-session-guard\.js was written/);
+    expect(first.join('\n')).toMatch(/Its script file \.claude\/hooks\/agents-universe-session-guard\.js was written/);
     expect(first.join('\n')).toMatch(/^Changed:/m);
   });
 
   it('the doctor calls a hash-only outdated inline entry an earlier form, not an edited one', async () => {
     const hashOf = (handler: object): string => crypto.createHash('sha256').update(JSON.stringify(handler)).digest('hex').slice(0, 16);
-    const unknownForm = { type: 'command', command: 'node', args: ['-e', 'process.stderr.write("Blocked by agents-united guard: an earlier wording");process.exit(2)'], legacy: true };
+    const unknownForm = { type: 'command', command: 'node', args: ['-e', 'process.stderr.write("Blocked by agents-universe guard: an earlier wording");process.exit(2)'], legacy: true };
     await installProject({ sessionGuard: 'project' });
     await writeInlineSettings(SETTINGS, unknownForm);
     const old = await lock(PROJECT_LOCK);

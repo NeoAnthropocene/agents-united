@@ -5,12 +5,14 @@ const path = load("path");
 
 const LINE = /^Mode: (?:Fully|Limited) Operational\./;
 const TEMPLATE = "Mode: <Fully Operational or Limited Operational>. Callable: <the required integrations you can call, or none>. Missing: <the required integrations you cannot call, or none>. Extras: <MarkItDown and Stitch, only those you can call, or none>.";
+// A variable set under the former name still counts while the new one is not set (ADR 0132).
+for (const name of ['MODE_LINE_ROUND_MS', 'MODE_LINE_WAIT_MS']) process.env['AGENTS_UNIVERSE_' + name] ||= process.env['AGENTS_UNITED_' + name] ?? '';
 // The calls of one message reach the hook within milliseconds of each other, and a new message needs a model round trip: calls closer than this are one round of holds. The variable is for the tests.
-const ROUND_MS = Number(process.env.AGENTS_UNITED_MODE_LINE_ROUND_MS || 800);
+const ROUND_MS = Number(process.env.AGENTS_UNIVERSE_MODE_LINE_ROUND_MS || 800);
 // The host writes its transcript late (the line was missing from the file 2.7 to 6.0 s after it was written, and present by 9 to 10 s, in Sittings P, T and U), so a line the lead has just written may not be in the file yet.
 // Before it holds a call the hook looks at the file for up to this long, every POLL_MS. 0 turns the wait off. The variable is for the tests and for a maintainer who finds the wait in the way.
 // The default, 8 s, is the maintainer's choice (ADR 0053): above the slowest save seen missing (6.0 s) and below the latest seen present (9 to 10 s).
-const WAIT_MS = Number(process.env.AGENTS_UNITED_MODE_LINE_WAIT_MS || 8000);
+const WAIT_MS = Number(process.env.AGENTS_UNIVERSE_MODE_LINE_WAIT_MS || 8000);
 const POLL_MS = 150;
 // The rounds of holds in which the hook waits (the first two); from the third round the message says what the file holds, and that count is then accurate.
 const WAIT_ROUNDS = 2;
@@ -74,7 +76,7 @@ async function gate(raw) {
   const session = String(input.session_id || "").replace(/[^A-Za-z0-9_-]/g, "");
   if (!session) process.exit(0);
 
-  const marker = path.join(os.tmpdir(), "agents-united", "mode-line-" + session);
+  const marker = path.join(os.tmpdir(), "agents-universe", "mode-line-" + session);
   const save = state => {
     try {
       fs.mkdirSync(path.dirname(marker), { recursive: true });

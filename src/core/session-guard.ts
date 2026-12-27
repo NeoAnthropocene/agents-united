@@ -1,18 +1,18 @@
 /**
  * Plan 023 Workstream A (owner decisions D1 and D2, 2026-09-26): the plain-session guard.
  *
- * The Plan 022 guard lives in role frontmatter, so it fires only while an agents-united role
+ * The Plan 022 guard lives in role frontmatter, so it fires only while an agents-universe role
  * runs. A plain `claude` session in the same repo is covered only by a settings-level hook.
  * Hook entries MERGE across settings levels (Claude Code hooks reference), so this module adds
  * our two PreToolUse groups to a settings file beside whatever the user already has.
  *
- * This is the first write agents-united makes into a user-owned file, so it is deliberately
+ * This is the first write agents-universe makes into a user-owned file, so it is deliberately
  * conservative:
  *   - the file is parsed as strict JSON; anything else (JSONC comments, trailing commas, a
  *     non-object root, a `hooks` or `PreToolUse` of the wrong type) is NEVER rewritten: the caller
  *     reports `skipped-invalid`. A file with no content at all (zero bytes, white space, a BOM only)
  *     is not invalid: nothing of the user's is in it, so turning the guard on writes into it;
- *   - the guard's script lives in a FILE beside the settings file (`.claude/hooks/agents-united-session-guard.js`), and the
+ *   - the guard's script lives in a FILE beside the settings file (`.claude/hooks/agents-universe-session-guard.js`), and the
  *     entries run it with `node <file>`: the Host prints the hook's whole command line in front of every refusal, and the inline
  *     `node -e <script>` form put the script's source in front of every ordinary block (ADR 0068 addendum, finding G6). The script
  *     file is a managed asset: written idempotently, renewed when it holds an earlier text of ours, left when edited by hand, and
@@ -42,6 +42,7 @@ import { realpath } from 'node:fs/promises';
 import fs from 'fs-extra';
 import { EARLIER_GUARD_SCRIPTS, GUARD_OWNERSHIP_MARKER, GUARD_SCRIPT, nativeGuardHooks, type FailClosedHandler } from './guard.js';
 import type { InstallScope } from './types.js';
+import { FORMER_GUARD_OWNERSHIP_MARKER, FORMER_SESSION_GUARD_SCRIPT_NAME } from './former-name.js';
 
 /** Where the guard sits: the settings file the user chose. */
 export type SessionGuardVariant = 'project' | 'local' | 'user';
@@ -135,10 +136,13 @@ const ALL_KINDS: readonly ScriptKind[] = ['project', 'user'];
  * What the user can do with no working CLI, named by kind of file and without an absolute path. One wording with the doctor's route
  * (`sessionGuardManualRoute`) and the README: the entries are found by the script they run, and the script file goes after them.
  */
-const MANUAL_ROUTE: Record<ScriptKind, string> = {
-  project: 'Without the CLI, delete by hand the hook entries that run agents-united-session-guard.js from .claude/settings.json or .claude/settings.local.json in the project, and then delete the script file .claude/hooks/agents-united-session-guard.js in the project.',
-  user: 'Without the CLI, delete by hand the hook entries that run agents-united-session-guard.js from settings.json in the .claude folder of your home directory, and then delete the script file agents-united-session-guard.js in the hooks folder beside it.',
-};
+const routeNaming = (script: string): Record<ScriptKind, string> => ({
+  project: `Without the CLI, delete by hand the hook entries that run ${script} from .claude/settings.json or .claude/settings.local.json in the project, and then delete the script file .claude/hooks/${script} in the project.`,
+  user: `Without the CLI, delete by hand the hook entries that run ${script} from settings.json in the .claude folder of your home directory, and then delete the script file ${script} in the hooks folder beside it.`,
+});
+const MANUAL_ROUTE = routeNaming('agents-universe-session-guard.js');
+/** The same sentences as the versions before the rename wrote them (ADR 0132): the texts that carry them are earlier texts of ours. */
+const FORMER_MANUAL_ROUTE = routeNaming(FORMER_SESSION_GUARD_SCRIPT_NAME);
 /** The sentences of the version before (the entries held the marker text, then): the texts that carry them are earlier texts of ours. */
 const EARLIER_MANUAL_ROUTE: Record<ScriptKind, string> = {
   project: "Without the CLI, delete by hand the hook entries that contain 'agents-united guard' from .claude/settings.json or .claude/settings.local.json in the project.",
@@ -181,9 +185,9 @@ function hintWithRoute(kind: ScriptKind, routes: Record<ScriptKind, string>): st
 
 /** Builds the session script from a generic script and a hint: the hint after the unreadable-input sentence, and an `uncaughtException` handler with the same hint. */
 const UNREADABLE_SENTENCE = 'so the guard cannot tell whether it is safe.';
-function composeSessionScript(generic: string, hint: string): string {
+function composeSessionScript(generic: string, hint: string, marker: string = GUARD_OWNERSHIP_MARKER): string {
   const inScript = JSON.stringify(hint).slice(1, -1);
-  const failure = JSON.stringify(`Blocked by agents-united guard: the guard failed while reading this tool call. ${hint}\n`).slice(1, -1);
+  const failure = JSON.stringify(`${marker}: the guard failed while reading this tool call. ${hint}\n`).slice(1, -1);
   return `process.on("uncaughtException",()=>{process.stderr.write("${failure}");process.exit(2)});${generic.replace(UNREADABLE_SENTENCE, () => `${UNREADABLE_SENTENCE} ${inScript}`)}`;
 }
 
@@ -214,10 +218,14 @@ export const EARLIER_SESSION_SCRIPTS: readonly string[] = (() => {
   // that contain 'agents-united guard'" (project, user). The entries of the file form do not contain that text, so the sentence changed.
   // These are built from the generic script of THEIR time (entry [2] of the earlier list), never from the current GUARD_SCRIPT: when the generic
   // script changes (ADR 0074) a text built from the current one would change with it, and an installed script would read "modified", not "outdated".
-  const withEarlierRoute = ALL_KINDS.map(kind => composeSessionScript(EARLIER_GUARD_SCRIPTS[2], hintWithRoute(kind, EARLIER_MANUAL_ROUTE)));
-  // The session scripts of the version before ADR 0074: its generic script with the hint and the manual route that are still current.
-  const withCurrentHint = ALL_KINDS.map(kind => composeSessionScript(EARLIER_GUARD_SCRIPTS[2], hintWithRoute(kind, MANUAL_ROUTE)));
-  return [...hints.map(hint => composeSessionScript(EARLIER_GUARD_SCRIPTS[1], hint)), ...withEarlierRoute, ...withCurrentHint];
+  // Every one of these texts was written under the former name, so each is composed with its marker.
+  const earlier = (generic: string, hint: string): string => composeSessionScript(generic, hint, FORMER_GUARD_OWNERSHIP_MARKER);
+  const withEarlierRoute = ALL_KINDS.map(kind => earlier(EARLIER_GUARD_SCRIPTS[2], hintWithRoute(kind, EARLIER_MANUAL_ROUTE)));
+  // The session scripts of the version before ADR 0074: its generic script with the hint and the manual route of its time.
+  const withFileRoute = ALL_KINDS.map(kind => earlier(EARLIER_GUARD_SCRIPTS[2], hintWithRoute(kind, FORMER_MANUAL_ROUTE)));
+  // The last scripts written under the former name (ADR 0132): the generic script of ADR 0074, with the same route.
+  const beforeRename = ALL_KINDS.map(kind => earlier(EARLIER_GUARD_SCRIPTS[3], hintWithRoute(kind, FORMER_MANUAL_ROUTE)));
+  return [...hints.map(hint => earlier(EARLIER_GUARD_SCRIPTS[1], hint)), ...withEarlierRoute, ...withFileRoute, ...beforeRename];
 })();
 
 /**
@@ -229,9 +237,9 @@ export const EARLIER_SESSION_SCRIPTS: readonly string[] = (() => {
  * `CLAUDE_PROJECT_DIR`, `CLAUDE_PLUGIN_ROOT` and `CLAUDE_PLUGIN_DATA` only, and exec form runs no shell to expand `~` or `$HOME`), so the
  * user entry carries the absolute path.
  */
-export const SESSION_GUARD_SCRIPT_NAME = 'agents-united-session-guard.js';
+export const SESSION_GUARD_SCRIPT_NAME = 'agents-universe-session-guard.js';
 /** The reference the entries of a project or local settings file carry. */
-export const SESSION_GUARD_SCRIPT_REFERENCE = '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-session-guard.js';
+export const SESSION_GUARD_SCRIPT_REFERENCE = '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-session-guard.js';
 
 /** The script file that serves a settings file: in the `hooks` folder beside it. */
 export function sessionGuardScriptPath(settingsFile: string): string {
@@ -263,6 +271,9 @@ export function hashSessionGuardScript(text: string): string {
 
 /** Every text of the script that is ours: the current one of each kind of file, and the earlier session and generic texts. */
 const KNOWN_SCRIPT_TEXTS: readonly string[] = [sessionGuardScript('project'), sessionGuardScript('user'), GUARD_SCRIPT, ...EARLIER_GUARD_SCRIPTS, ...EARLIER_SESSION_SCRIPTS];
+
+/** Is this the text of a session script of ours, whichever version wrote it? */
+export const isKnownSessionScript = (text: string): boolean => KNOWN_SCRIPT_TEXTS.includes(normalizeScript(text));
 
 export type SessionGuardScriptState = 'present' | 'missing' | 'outdated' | 'modified';
 export type SessionGuardScriptStatus = 'created' | 'renewed' | 'unchanged' | 'modified';
@@ -462,7 +473,7 @@ export function sessionGuardHooks(value: SessionGuardVariant | SessionGuardReach
   return { PreToolUse: GROUP_MATCHERS.map(group => ({ matcher: group.matcher, hooks: [sessionGuardHandler(value)] })) };
 }
 
-const hashHandler = (handler: object): string => crypto.createHash('sha256').update(JSON.stringify(handler)).digest('hex').slice(0, 16);
+export const hashHandler = (handler: object): string => crypto.createHash('sha256').update(JSON.stringify(handler)).digest('hex').slice(0, 16);
 
 /** Stable hash of the current exec-form handler, recorded in the lockfile as ownership proof. */
 export function guardHandlerHash(value: SessionGuardVariant | SessionGuardReach = 'project'): string {
@@ -482,7 +493,7 @@ const hooksOf = (group: unknown): unknown[] => {
   return Array.isArray(hooks) ? hooks : [];
 };
 
-/** An entry that runs our script file: its first argument ends in `.claude/hooks/agents-united-session-guard.js`, with either kind of slash. */
+/** An entry that runs our script file: its first argument ends in `.claude/hooks/agents-universe-session-guard.js`, with either kind of slash. */
 const namesScriptFile = (handler: Handler): boolean =>
   Array.isArray(handler.args) && typeof handler.args[0] === 'string' && handler.args[0].replace(/\\/g, '/').endsWith(`/.claude/hooks/${SESSION_GUARD_SCRIPT_NAME}`);
 
@@ -492,7 +503,8 @@ const isOursAnyVersion = (value: unknown): boolean => {
   const handler = value as Handler;
   if (handler.command !== 'node' || !Array.isArray(handler.args)) return false;
   if (namesScriptFile(handler)) return true;
-  return handler.args[0] === '-e' && typeof handler.args[1] === 'string' && handler.args[1].includes(GUARD_OWNERSHIP_MARKER);
+  const script = handler.args[0] === '-e' && typeof handler.args[1] === 'string' ? handler.args[1] : '';
+  return script.includes(GUARD_OWNERSHIP_MARKER) || script.includes(FORMER_GUARD_OWNERSHIP_MARKER);
 };
 
 const groupIsOurs = (group: unknown): boolean => hooksOf(group).some(isOursAnyVersion);
@@ -679,7 +691,7 @@ export async function mergeSessionGuard(
  * of a session guard that blocks, and what an uninstall does. A handler that carries our marker but was changed is left in place and
  * counted in `left`, never deleted silently. A group that held only our handlers goes; a group that also holds the user's own hooks keeps
  * them. Everything else in the file stays, and the file's indent, line endings and BOM are reused. The file is deleted only when
- * agents-united created it and nothing remains.
+ * agents-universe created it and nothing remains.
  */
 export async function removeOwnedSessionGuard(
   file: string,

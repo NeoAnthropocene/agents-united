@@ -28,9 +28,9 @@ describe('production evaluator lifecycle independently of realization', () => {
     const before = await evaluationTree(fixture.workspace);
     await installer.install('agent-factory', fixture.options);
     expect(await evaluationTree(fixture.workspace)).toEqual(before);
-    const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json')) as LockfileManifest;
     for (const rel of [fixture.binding.installed, `${skill}/assets/claude-binding.json`, '.claude/agents/factory-evaluator.md',
-      '.claude/hooks/agents-united-readonly-guard.js', ...fixture.binding.requiredSupport.map(rel => `${skill}/${rel}`),
+      '.claude/hooks/agents-universe-readonly-guard.js', ...fixture.binding.requiredSupport.map(rel => `${skill}/${rel}`),
       ...fixture.binding.references.map(ref => ref.installed)]) {
       expect(lock.projections?.[rel]?.owners, rel).toEqual(['agent-factory']);
       expect(lock.projections?.[rel]?.hash, rel).toBe(`sha256:${(await reviewPin(fixture.installed(rel))).sha256}`);
@@ -45,12 +45,12 @@ describe('production evaluator lifecycle independently of realization', () => {
     expect(clean.agentsCount).toBe(1);
     expect(clean.issues).toEqual([]);
     await fs.remove(fixture.installed('.claude/agents/factory-evaluator.md'));
-    await fs.remove(fixture.installed('.claude/hooks/agents-united-readonly-guard.js'));
+    await fs.remove(fixture.installed('.claude/hooks/agents-universe-readonly-guard.js'));
     await fs.remove(fixture.installed(`${skill}/assets/result.schema.json`));
     await fs.appendFile(fixture.installed(`${skill}/references/evidence.md`), '\nLocal note.\n');
     const report = await DoctorEngine.runDoctor(fixture.state, 'claude');
     const findings = [...report.issues, ...report.warnings].join('\n');
-    for (const name of ['factory-evaluator', 'agents-united-readonly-guard', 'result.schema.json', 'evidence.md']) expect(findings).toContain(name);
+    for (const name of ['factory-evaluator', 'agents-universe-readonly-guard', 'result.schema.json', 'evidence.md']) expect(findings).toContain(name);
   });
 
   it('restores a missing support file through the recorded native lane', async () => {
@@ -60,7 +60,7 @@ describe('production evaluator lifecycle independently of realization', () => {
     await fs.remove(file);
     await new UpdateEngine(resolver).update('agent-factory', { targetDir: fixture.state });
     expect(await fs.readFile(file)).toEqual(original);
-    expect((await fs.readJson(path.join(fixture.state, 'agents-united.json'))).nativeLane).toBe(true);
+    expect((await fs.readJson(path.join(fixture.state, 'agents-universe.json'))).nativeLane).toBe(true);
   });
 
   it('refuses missing source binding during update before changing installed state', async () => {
@@ -86,7 +86,7 @@ describe('production evaluator lifecycle independently of realization', () => {
     await new InstallEngine(resolver).install('agent-factory', fixture.options);
     await fs.remove(fixture.source('hosts/claude/agent-factory-evaluate.binding.json'));
     await fs.appendFile(fixture.installed(`${skill}/references/handback.md`), '\nUser-owned evidence.\n');
-    const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json')) as LockfileManifest;
     expect(lock.projections?.['.claude/skills/realize-artifact/assets/claude-binding.json']).toBeUndefined();
     expect(lock.projections?.['.claude/skills/author-contract/assets/claude-binding.json']).toBeUndefined();
     const before = await evaluationTree(fixture.workspace);
@@ -113,13 +113,13 @@ describe('production evaluator lifecycle independently of realization', () => {
     const installer = new InstallEngine(new RegistryResolver(fixture.registry));
     await installer.install('review-tools', fixture.options);
     await installer.install('agent-factory', fixture.options);
-    const guard = fixture.installed('.claude/hooks/agents-united-readonly-guard.js');
+    const guard = fixture.installed('.claude/hooks/agents-universe-readonly-guard.js');
     const original = await fs.readFile(guard);
     await new UninstallEngine(new RegistryResolver(fixture.registry)).uninstall('agent-factory', { targetDir: fixture.state });
     expect(await fs.readFile(guard)).toEqual(original);
     expect(await fs.pathExists(fixture.installed('.claude/agents/code-reviewer.md'))).toBe(true);
-    const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json')) as LockfileManifest;
-    expect(lock.projections?.['.claude/hooks/agents-united-readonly-guard.js']?.owners).toEqual(['review-tools']);
+    const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json')) as LockfileManifest;
+    expect(lock.projections?.['.claude/hooks/agents-universe-readonly-guard.js']?.owners).toEqual(['review-tools']);
   });
 
   it('preserves the entire workspace on a late unmanaged support collision', async () => {

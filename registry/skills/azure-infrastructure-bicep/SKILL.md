@@ -4,7 +4,7 @@ description: Enterprise cloud infrastructure automation on Microsoft Azure using
   Bicep IaC, Azure Container Apps, AKS, Azure OpenAI services, and Managed
   Identities.
 metadata:
-  author: Agents United DevOps Group
+  author: Agents Universe DevOps Group
   version: 1.0.0
   license: MIT
   icon: ☁️

@@ -26,7 +26,7 @@ const step = (n: number): string => {
   return new RegExp(`^${n}\\. .*$`, 'm').exec(work)![0];
 };
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
-const floorOf = (body: string): string => /<!-- agents-united:floor:start[^>]*-->([\s\S]*?)<!-- agents-united:floor:end -->/.exec(body)![1]!;
+const floorOf = (body: string): string => /<!-- agents-universe:floor:start[^>]*-->([\s\S]*?)<!-- agents-universe:floor:end -->/.exec(body)![1]!;
 const canonical = (): string => fs.readFileSync(path.resolve('registry/agents/subagent-compliance-grc-specialist.md'), 'utf8').replace(/\r\n/g, '\n');
 const toolsOf = (name: string): string[] => /^tools: (.*)$/m.exec(nativeText(name))![1]!.split(', ');
 
@@ -70,7 +70,7 @@ describe('native compliance-grc-specialist: the guard claims', () => {
   });
 
   describe('against the real guard script', () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-grc-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-grc-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));
@@ -115,7 +115,7 @@ describe('native compliance-grc-specialist: the guard claims', () => {
     });
 
     it.each([['empty stdin', ''], ['non-JSON stdin', 'not json {']])('the guard exits 2 on %s: a tool call whose input it cannot read', (_name, stdin) => {
-      const result = spawnSync(process.execPath, [path.join(project, '.claude/hooks/agents-united-guard.js')], { input: stdin, encoding: 'utf8', cwd: project });
+      const result = spawnSync(process.execPath, [path.join(project, '.claude/hooks/agents-universe-guard.js')], { input: stdin, encoding: 'utf8', cwd: project });
       expect(result.status).toBe(2);
     });
 

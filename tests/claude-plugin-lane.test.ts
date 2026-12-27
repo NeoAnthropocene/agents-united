@@ -8,7 +8,7 @@ import type { ClaudeCapabilityReport, InstallOptions } from '../src/core/types.j
 const BUNDLE = 'software-engineering';
 /** The artifact key set the Claude plugin manifest must carry — no extras, no omissions. */
 const MANIFEST_KEYS = ['author', 'description', 'homepage', 'license', 'name', 'repository', 'version'];
-const CLAUDE_PLUGIN_MARKER = 'managed-by: agents-united';
+const CLAUDE_PLUGIN_MARKER = 'managed-by: agents-universe';
 
 /**
  * Plan 016 Step 7 — the opt-in, flag-gated Claude plugin lane
@@ -26,7 +26,7 @@ describe('Plan 016 Step 7 — opt-in Claude plugin lane (`agents add --plugin`)'
   const claudeManifest = path.join(pluginBase, '.claude-plugin', 'plugin.json');
   const clineManifest = path.join(pluginBase, 'plugin.json');
   const pluginAgentsDir = path.join(pluginBase, 'agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
 
   async function installClaude(
     pluginLane: boolean,
@@ -313,14 +313,14 @@ describe('Plan 016 Step 7 — the plugin-lane opt-in is recorded and survives an
   it('keeps the package when a later install omits the flag (the agents update path)', async () => {
     await install({ pluginLane: true });
     expect(await fs.pathExists(manifest)).toBe(true);
-    expect((await fs.readJson(path.join(agentsDir, 'agents-united.json'))).pluginLane).toBe(true);
+    expect((await fs.readJson(path.join(agentsDir, 'agents-universe.json'))).pluginLane).toBe(true);
 
     // Exactly what UpdateEngine.update does: re-run the installer without --plugin.
     await install();
 
     expect(await fs.pathExists(manifest)).toBe(true);
     expect(await fs.pathExists(path.join(agentsDir, 'plugins', BUNDLE, 'agents'))).toBe(true);
-    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
     expect(lockfile.pluginLane).toBe(true);
     expect(lockfile.projections[manifestRel]).toBeDefined();
   });
@@ -330,7 +330,7 @@ describe('Plan 016 Step 7 — the plugin-lane opt-in is recorded and survives an
     await install({ pluginLane: false });
 
     expect(await fs.pathExists(manifest)).toBe(false);
-    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
     expect(lockfile.pluginLane).toBeUndefined();
     expect(lockfile.projections[manifestRel]).toBeUndefined();
   });
@@ -338,7 +338,7 @@ describe('Plan 016 Step 7 — the plugin-lane opt-in is recorded and survives an
   it('never enables the lane from the flag alone when the claude fanout is absent', async () => {
     await install({ fanout: ['cline'], pluginLane: true });
 
-    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
     expect(lockfile.pluginLane).toBeUndefined();
     expect(await fs.pathExists(manifest)).toBe(false);
   });

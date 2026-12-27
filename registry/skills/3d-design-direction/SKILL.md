@@ -2,7 +2,7 @@
 name: 3d-design-direction
 description: Translate an accepted brief into bounded 3D direction.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.0.0
   license: MIT
 ---

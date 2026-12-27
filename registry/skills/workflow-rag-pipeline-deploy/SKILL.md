@@ -5,9 +5,9 @@ description: End-to-end deployment workflow for Retrieval-Augmented Generation
   executing rag pipeline deployment workflow workflows, phase transitions, and
   verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---
@@ -55,9 +55,9 @@ Before a push, a public post, a mail send, a paid launch, or a change to live in
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Chunks prepared | `npx agents-united doctor` | Chunking schema verified |
+| Phase 1 -> Phase 2 | Chunks prepared | `npx agents-universe doctor` | Chunking schema verified |
 | Phase 2 -> Phase 3 | Ingestion complete | `npm run test --if-present` | Vector collection stats confirm 100% vectors indexed |
-| Phase 3 -> Completion | Retrieval tested | `npx agents-united doctor` | Grounding checks pass with zero un-cited assertions |
+| Phase 3 -> Completion | Retrieval tested | `npx agents-universe doctor` | Grounding checks pass with zero un-cited assertions |
 
 ## Validation Checkpoints & Recovery
 - **Validation Checkpoint 1**: Verify embedding dimensionality matches vector collection config before batch upsert.

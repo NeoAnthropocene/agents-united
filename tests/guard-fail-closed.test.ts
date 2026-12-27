@@ -33,8 +33,8 @@ afterAll(() => { fs.removeSync(hookDir); });
 
 describe('the generated guard handlers carry onFailure "block", last in key order', () => {
   it('the script-file handlers of both guards', () => {
-    expect(guardFileHandler('destructive')).toEqual({ type: 'command', command: 'node', args: ['${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js'], ...BLOCK });
-    expect(guardFileHandler('read-only')).toEqual({ type: 'command', command: 'node', args: ['${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-readonly-guard.js'], ...BLOCK });
+    expect(guardFileHandler('destructive')).toEqual({ type: 'command', command: 'node', args: ['${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js'], ...BLOCK });
+    expect(guardFileHandler('read-only')).toEqual({ type: 'command', command: 'node', args: ['${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-readonly-guard.js'], ...BLOCK });
     for (const kind of ['destructive', 'read-only'] as const) expect(Object.keys(guardFileHandler(kind))).toEqual(['type', 'command', 'args', 'onFailure']);
   });
 
@@ -57,7 +57,7 @@ describe('the generated guard handlers carry onFailure "block", last in key orde
   });
 
   it('the mode-line gate handler does not: it is not a guard of what a role may do', () => {
-    expect(guardFileHandler('mode-line')).toEqual({ type: 'command', command: 'node', args: ['${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-mode-line-gate.js'] });
+    expect(guardFileHandler('mode-line')).toEqual({ type: 'command', command: 'node', args: ['${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-mode-line-gate.js'] });
     for (const handler of handlersOf(modeLineGateHooks().PreToolUse)) expect(handler).not.toHaveProperty('onFailure');
   });
 
@@ -95,7 +95,7 @@ describe('every committed native Claude agent with a hooks block', () => {
     let guards = 0;
     for (const handler of handlers) {
       const target = String(handler.args?.[0] ?? '');
-      if (/agents-united-mode-line-gate\.js$/.test(target)) {
+      if (/agents-universe-mode-line-gate\.js$/.test(target)) {
         expect(handler, `${file} mode-line`).not.toHaveProperty('onFailure');
       } else if (/\/precheck-handback\.mjs$/.test(target)) {
         // The hand-back hook of the factory evaluator (ADR 0070) is not a guard: it fails open on purpose, so it carries no onFailure, and no other role has it.
@@ -103,7 +103,7 @@ describe('every committed native Claude agent with a hooks block', () => {
         expect(handler, `${file} hand-back`).not.toHaveProperty('onFailure');
       } else {
         // The team guard is the lead's (ADR 0112); it blocks when it cannot run, like every guard.
-        expect(target, `${file} guard`).toMatch(/agents-united-(readonly-|team-)?guard\.js$/);
+        expect(target, `${file} guard`).toMatch(/agents-universe-(readonly-|team-)?guard\.js$/);
         expect(handler.onFailure, `${file} ${target}`).toBe('block');
         guards++;
       }
@@ -121,20 +121,20 @@ describe('the hooks block of every committed native Claude agent is what the rea
     const text = fs.readFileSync(path.join(AGENTS, file), 'utf8').replace(/\r\n/g, '\n');
     const { guard, teamTypes } = inspectNativeAgent(text);
     if (guard === 'none') {
-      expect(text, `${file} has no guard and no generated hooks block`).not.toContain('agents-united:hooks:start');
+      expect(text, `${file} has no guard and no generated hooks block`).not.toContain('agents-universe:hooks:start');
       return;
     }
     // A lead's block also carries its team guard with the team list (ADR 0112); tests/native-claude-agents.test.ts pins that list to the Bundle.
     const hooks = expectedWorkerHooks(file.replace(/\.md$/, ''), guard, teamTypes);
-    const block = /# agents-united:hooks:start[^\n]*\n([\s\S]*?)\n  # agents-united:hooks:end/.exec(text)?.[1];
+    const block = /# agents-universe:hooks:start[^\n]*\n([\s\S]*?)\n  # agents-universe:hooks:end/.exec(text)?.[1];
     expect(block, file).toBe(renderHooks(hooks));
   });
 });
 
 describe('the inline form (a global install) carries the field too', () => {
   it.each([
-    ['backend-architect', 'agents-united-guard'],
-    ['code-reviewer', 'agents-united-readonly-guard'],
+    ['backend-architect', 'agents-universe-guard'],
+    ['code-reviewer', 'agents-universe-readonly-guard'],
   ])('%s: each guard handler of the rendered role has onFailure "block"', (role, _name) => {
     const text = ClaudeProjector.nativeRoleContent(path.resolve('registry'), role, `.agents/agents/${role}.md`, 'inline') ?? '';
     const handlers = handlersOf(preToolUseGroups(text));
@@ -154,7 +154,7 @@ describe('through the Host model: a payload the destructive guard cannot read bl
     const result = attempt(role, hookDir, bash, { stdin });
     expect(result.fired).toBeGreaterThan(0);
     expect(result.blocked).toBe(true);
-    expect(result.reason).toMatch(/^Blocked by agents-united guard: unreadable hook input/);
+    expect(result.reason).toMatch(/^Blocked by agents-universe guard: unreadable hook input/);
   });
 
   it('a readable payload for a harmless call still passes', () => {
@@ -171,7 +171,7 @@ describe('a role installed with an earlier destructive guard script is still see
 
   it('the old text really differs from the current script and keeps the marker', () => {
     expect(OLD_SCRIPT).not.toBe(GUARD_SCRIPT);
-    expect(OLD_SCRIPT).toContain('Blocked by agents-united guard');
+    expect(OLD_SCRIPT).toContain('Blocked by agents-united guard'); // written before the rename (ADR 0132)
   });
   it('is read as a destructive guard by its exact text', () => {
     expect(inspectNativeAgent(roleWith(OLD_SCRIPT)).guard).toBe('destructive');
@@ -179,7 +179,7 @@ describe('a role installed with an earlier destructive guard script is still see
   });
   it('a script with neither text is no guard, even when it carries the marker, and the read-only guard stays read-only', () => {
     expect(inspectNativeAgent(roleWith('process.exit(0)')).guard).toBe('none');
-    expect(inspectNativeAgent(roleWith(`process.exit(0);/*Blocked by agents-united guard*/`)).guard).toBe('none');
+    expect(inspectNativeAgent(roleWith(`process.exit(0);/*Blocked by agents-universe guard*/`)).guard).toBe('none');
     expect(inspectNativeAgent(roleWith(`${OLD_SCRIPT};process.exit(0)`)).guard).toBe('none');
     expect(inspectNativeAgent(roleWith(READ_ONLY_GUARD_SCRIPT)).guard).toBe('read-only');
   });
@@ -197,7 +197,7 @@ describe('the other Hosts are untouched', () => {
   });
 
   it('the Antigravity and Cline guard sources (and the Cline plugin file) do not use the Claude handler builders', () => {
-    for (const file of ['src/core/antigravity-hooks.ts', 'src/core/antigravity-projector.ts', 'src/core/cline-projector.ts', 'registry/hosts/cline/plugins/agents-united-guard.js']) {
+    for (const file of ['src/core/antigravity-hooks.ts', 'src/core/antigravity-projector.ts', 'src/core/cline-projector.ts', 'registry/hosts/cline/plugins/agents-universe-guard.js']) {
       const text = fs.readFileSync(path.resolve(file), 'utf8');
       expect(text, file).not.toMatch(/guardFileHandler|nativeGuardHandler|readOnlyGuardHandler|onFailure/);
     }
@@ -212,14 +212,14 @@ describe('the guard scripts exit 0 where they allow and 2 where they block (the 
   const call = (tool_name: string, tool_input: Record<string, unknown> = {}): string => JSON.stringify({ tool_name, tool_input });
 
   it('destructive guard: a destructive call exits 2', () => {
-    expect(run('agents-united-guard.js', call('Bash', { command: 'git push --force origin main' })).status).toBe(2);
+    expect(run('agents-universe-guard.js', call('Bash', { command: 'git push --force origin main' })).status).toBe(2);
   });
 
   it('destructive guard: a harmless call, an unknown tool name, {} and an object without tool_input allow and exit 0', () => {
-    expect(run('agents-united-guard.js', call('Bash', { command: 'echo hello world' })).status).toBe(0);
-    expect(run('agents-united-guard.js', call('SomeFutureTool', { anything: 1 })).status).toBe(0);
-    expect(run('agents-united-guard.js', '{}').status).toBe(0);
-    expect(run('agents-united-guard.js', '{"tool_name":"Bash"}').status).toBe(0);
+    expect(run('agents-universe-guard.js', call('Bash', { command: 'echo hello world' })).status).toBe(0);
+    expect(run('agents-universe-guard.js', call('SomeFutureTool', { anything: 1 })).status).toBe(0);
+    expect(run('agents-universe-guard.js', '{}').status).toBe(0);
+    expect(run('agents-universe-guard.js', '{"tool_name":"Bash"}').status).toBe(0);
   });
 
   // The maintainer's decision of 2026-11-17: input the guard cannot read is blocked, not allowed.
@@ -234,32 +234,32 @@ describe('the guard scripts exit 0 where they allow and 2 where they block (the 
     ['a number', '42'],
     ['true', 'true'],
   ])('destructive guard: %s input is unreadable and exits 2 with the unreadable-input message', (_name, stdin) => {
-    const result = run('agents-united-guard.js', stdin);
+    const result = run('agents-universe-guard.js', stdin);
     expect(result.status).toBe(2);
-    expect(result.stderr.startsWith('Blocked by agents-united guard: unreadable hook input')).toBe(true);
+    expect(result.stderr.startsWith('Blocked by agents-universe guard: unreadable hook input')).toBe(true);
     expect(result.stderr).toMatch(/input of this tool call could not be read/);
   });
 
   it('destructive guard: a valid payload behind a BOM is read, not blocked', () => {
-    expect(run('agents-united-guard.js', '﻿' + call('Bash', { command: 'echo hello world' })).status).toBe(0);
-    const blocked = run('agents-united-guard.js', '﻿' + call('Bash', { command: 'git push --force origin main' }));
+    expect(run('agents-universe-guard.js', '﻿' + call('Bash', { command: 'echo hello world' })).status).toBe(0);
+    const blocked = run('agents-universe-guard.js', '﻿' + call('Bash', { command: 'git push --force origin main' }));
     expect(blocked.status).toBe(2);
     expect(blocked.stderr).toMatch(/git push --force requires/);
   });
 
   it('read-only guard: a mutating call exits 2; unreadable, empty and null input exit 2 too (it fails closed on its own)', () => {
-    expect(run('agents-united-readonly-guard.js', call('Write', { file_path: 'a.txt' })).status).toBe(2);
+    expect(run('agents-universe-readonly-guard.js', call('Write', { file_path: 'a.txt' })).status).toBe(2);
     for (const stdin of ['', '{not json', 'null']) {
-      const result = run('agents-united-readonly-guard.js', stdin);
+      const result = run('agents-universe-readonly-guard.js', stdin);
       expect(result.status, JSON.stringify(stdin)).toBe(2);
       expect(result.stderr).toMatch(/unreadable hook input/);
     }
   });
 
   it('read-only guard: a read-only tool and an unknown tool name exit 0', () => {
-    expect(run('agents-united-readonly-guard.js', call('Read', { file_path: 'a.txt' })).status).toBe(0);
-    expect(run('agents-united-readonly-guard.js', call('SomeFutureTool')).status).toBe(0);
-    expect(run('agents-united-readonly-guard.js', '{}').status).toBe(0);
+    expect(run('agents-universe-readonly-guard.js', call('Read', { file_path: 'a.txt' })).status).toBe(0);
+    expect(run('agents-universe-readonly-guard.js', call('SomeFutureTool')).status).toBe(0);
+    expect(run('agents-universe-readonly-guard.js', '{}').status).toBe(0);
   });
 
   it('a guard script that is gone makes node exit 1: a failure in the Host sense, so onFailure "block" blocks', () => {

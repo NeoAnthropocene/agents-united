@@ -5,9 +5,9 @@ description: Workflow for multi-channel PPC campaign architecture, ad copy
   guardrails. Use when executing multi-channel paid acquisition campaign
   management workflows, phase transitions, and verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---
@@ -61,7 +61,7 @@ graph TD
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-united doctor` | Doctor health check succeeds with 0 errors |
+| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-universe doctor` | Doctor health check succeeds with 0 errors |
 | Phase 2 -> Phase 3 | Execution steps complete | `npm run test --if-present` | Ad asset validator confirms 100% adherence to character limits, aspect ratios, and UTM parameters |
 | Phase 3 -> Completion | Verification complete & artifacts signed off | `npm run build --if-present` | Campaign launch manifest and tracking configuration compile cleanly |
 

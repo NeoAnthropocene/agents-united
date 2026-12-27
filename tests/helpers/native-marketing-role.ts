@@ -54,7 +54,7 @@ export function describeMarketingRole(spec: MarketingRoleSpec): void {
   const text = (): string => nativeText(spec.role);
   const meta = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(text())![1]!);
   const tools = (): string[] => splitTools(meta().tools);
-  const body = (): string => text().split('<!-- agents-united:floor:end -->')[1]!;
+  const body = (): string => text().split('<!-- agents-universe:floor:end -->')[1]!;
   /** A `##` section of the file, from its heading to the next `##` (or the end). */
   const section = (heading: string): string => new RegExp(`\\n## ${heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())?.[1] ?? '';
   /** A numbered step of the "How to work" section. */
@@ -107,7 +107,7 @@ export function describeMarketingRole(spec: MarketingRoleSpec): void {
   });
 
   describe(`native ${spec.role}: the guard, against the real guard script`, () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-marketing-role-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-marketing-role-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));

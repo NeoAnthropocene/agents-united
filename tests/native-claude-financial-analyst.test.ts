@@ -108,7 +108,7 @@ describe('native financial-analyst: what it keeps from the canonical agent', () 
 });
 
 describe('native financial-analyst: the permission mode, the shell and the guard, against the real script', () => {
-  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-financial-guard-'));
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-financial-guard-'));
   beforeAll(() => {
     fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
     for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));
@@ -200,7 +200,7 @@ describe('native financial-analyst: the engineering family sections', () => {
   });
 
   it('names no lead and no sibling in its authored body', () => {
-    const body = text().split('<!-- agents-united:floor:end -->')[1]!;
+    const body = text().split('<!-- agents-universe:floor:end -->')[1]!;
     expect(body).not.toMatch(/\b(orchestrator-\w+|backend-architect|frontend-architect|devops-engineer|business-panel-experts|legal-contract-analyst|market-intelligence-analyst|operations-strategist|deep-research)\b/);
   });
 

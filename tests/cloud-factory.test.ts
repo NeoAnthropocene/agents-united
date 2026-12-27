@@ -39,7 +39,7 @@ describe('cloud-factory setup', () => {
     expect(written.agent).toBe(LEAD);
     expect(written.env).toEqual({ CLAUDE_CODE_ENABLE_TODO_TOOLS: '1', CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: '0' });
     for (const name of TEAM) expect(await fs.pathExists(path.join(home, '.claude/agents', `${name}.md`)), name).toBe(true);
-    expect((await fs.readJson(path.join(home, '.claude/agents-united-cloud.json'))).bundle).toBe('agent-factory');
+    expect((await fs.readJson(path.join(home, '.claude/agents-universe-cloud.json'))).bundle).toBe('agent-factory');
   });
 
   it('grants nothing: no allow rule, no permission mode, no trust, no server', async () => {

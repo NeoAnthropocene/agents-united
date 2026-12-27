@@ -2,7 +2,7 @@
 name: workflow-agency-3d-production
 description: Coordinate consultation, accepted production, review and handback.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.2.2
   license: MIT
 ---

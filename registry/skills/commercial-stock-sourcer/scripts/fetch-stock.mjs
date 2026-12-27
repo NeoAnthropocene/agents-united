@@ -311,10 +311,10 @@ async function fetchUnsplash(opts, env) {
     if (!downloadUrl) throw new Error('Unsplash photo had no download URL in urls');
     const creator = p.user?.name || p.user?.username || 'Unknown Photographer';
     const username = p.user?.username || '';
-    const creatorUrl = `https://unsplash.com/@${username}?utm_source=agents_united&utm_medium=referral`;
-    const sourceUrl = `${p.links?.html || `https://unsplash.com/photos/${p.id}`}?utm_source=agents_united&utm_medium=referral`;
-    const attributionMarkdown = `Photo by [${creator}](${creatorUrl}) on [Unsplash](https://unsplash.com/?utm_source=agents_united&utm_medium=referral)`;
-    const attributionHtml = `Photo by <a href="${creatorUrl}">${creator}</a> on <a href="https://unsplash.com/?utm_source=agents_united&utm_medium=referral">Unsplash</a>`;
+    const creatorUrl = `https://unsplash.com/@${username}?utm_source=agents_universe&utm_medium=referral`;
+    const sourceUrl = `${p.links?.html || `https://unsplash.com/photos/${p.id}`}?utm_source=agents_universe&utm_medium=referral`;
+    const attributionMarkdown = `Photo by [${creator}](${creatorUrl}) on [Unsplash](https://unsplash.com/?utm_source=agents_universe&utm_medium=referral)`;
+    const attributionHtml = `Photo by <a href="${creatorUrl}">${creator}</a> on <a href="https://unsplash.com/?utm_source=agents_universe&utm_medium=referral">Unsplash</a>`;
     const desc = p.alt_description || p.description || p.slug || '';
     const tags = Array.isArray(p.tags) ? p.tags.map(t => (typeof t === 'string' ? t : t?.title)).filter(Boolean) : [];
     return {
@@ -634,7 +634,7 @@ async function queryCommonsPages(gsrsearch, limit) {
   const res = await fetchWithRetry(
     url,
     {
-      headers: { 'User-Agent': 'agents-united-commercial-stock-sourcer/1.0 (https://github.com/agents-united)' },
+      headers: { 'User-Agent': 'agents-universe-commercial-stock-sourcer/1.0 (https://github.com/NeoAnthropocene/agents-universe)' },
       signal: AbortSignal.timeout(8000),
     },
     2,
@@ -767,7 +767,7 @@ async function fetchOpenverseOnly(opts, env) {
   const res = await fetchWithRetry(
     url,
     {
-      headers: { 'User-Agent': 'agents-united-commercial-stock-sourcer/1.0 (https://github.com/agents-united)' },
+      headers: { 'User-Agent': 'agents-universe-commercial-stock-sourcer/1.0 (https://github.com/NeoAnthropocene/agents-universe)' },
       signal: AbortSignal.timeout(5000),
     },
     isMock ? 0 : 2,
@@ -854,7 +854,7 @@ async function downloadFile(url, destPath, fallbackUrl = null, isMock = false) {
     const res = await fetchWithRetry(
       url,
       {
-        headers: { 'User-Agent': 'agents-united-commercial-stock-sourcer/1.0 (https://github.com/agents-united)' },
+        headers: { 'User-Agent': 'agents-universe-commercial-stock-sourcer/1.0 (https://github.com/NeoAnthropocene/agents-universe)' },
         signal: AbortSignal.timeout(8000),
       },
       isMock ? 0 : 1,
@@ -869,7 +869,7 @@ async function downloadFile(url, destPath, fallbackUrl = null, isMock = false) {
       const res = await fetchWithRetry(
         fallbackUrl,
         {
-          headers: { 'User-Agent': 'agents-united-commercial-stock-sourcer/1.0 (https://github.com/agents-united)' },
+          headers: { 'User-Agent': 'agents-universe-commercial-stock-sourcer/1.0 (https://github.com/NeoAnthropocene/agents-universe)' },
           signal: AbortSignal.timeout(8000),
         },
         isMock ? 0 : 1,
@@ -991,7 +991,7 @@ async function fetchFromUrls(opts, env = process.env) {
         infoUrl.searchParams.set('format', 'json');
         infoUrl.searchParams.set('origin', '*');
         const res = await fetch(infoUrl, {
-          headers: { 'User-Agent': 'agents-united-commercial-stock-sourcer/1.0 (https://github.com/agents-united)' },
+          headers: { 'User-Agent': 'agents-universe-commercial-stock-sourcer/1.0 (https://github.com/NeoAnthropocene/agents-universe)' },
         });
         if (res.ok) {
           const data = await res.json();

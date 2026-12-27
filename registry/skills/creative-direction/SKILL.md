@@ -2,7 +2,7 @@
 name: creative-direction
 description: "Use before a poster, ad, illustration or film is made, to let the user choose what the picture shows: three different picture ideas. The lead may also use it when nobody can be asked. Trigger phrases: creative direction, art direction, give me ideas, choose a style, show me styles, what could it look like, it looks generic, all our posters look alike. Skip it for product interface work (frontend-design), and for resizing or exporting a finished design."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

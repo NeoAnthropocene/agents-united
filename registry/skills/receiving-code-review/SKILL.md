@@ -3,7 +3,7 @@ name: receiving-code-review
 description: Production-grade Receiving Code Review playbook for processing
   feedback, addressing revisions, and maintaining codebase standards.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 👀
 disable-slash-command: true
@@ -12,7 +12,7 @@ disable-slash-command: true
 # Receiving Code Review Feedback & Constructive Revision
 
 ## Overview & Purpose
-The Receiving Code Review Feedback & Constructive Revision skill provides a deterministic, battle-tested framework for executing receiving-code-review processes across the Agents United multi-agent ecosystem.
+The Receiving Code Review Feedback & Constructive Revision skill provides a deterministic, battle-tested framework for executing receiving-code-review processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -126,7 +126,7 @@ export interface ReviewFeedbackItem {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

@@ -2,7 +2,7 @@
 name: color-theory
 description: "Use when a palette, colour pair, gradient, photo overlay or colour role needs a decision or a check: a palette from a brand seed, tonal scales, harmony, text that passes contrast, call-to-action and semantic colours, dark-mode and print variants; trigger phrases: colour palette, colour scheme, colour theory, accessible colours, contrast ratio, tints and shades, complementary colours, CTA colour, dark mode colours. Produces a palette table with roles, computed ratios and the reason for each choice. Skip it when the tokens already fix every colour (use design-system-tokens), for chart palettes, logos and brand guidelines (use brand-identity) and photo retouching."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.0.0
   icon: 🎨
 disable-slash-command: true

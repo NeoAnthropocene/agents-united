@@ -43,7 +43,7 @@ describe('factory-check: actual shared/native validators through the packaged CL
     artifact = path.join(root, 'draft/hosts/claude/agents/example.md');
     coverage = path.join(root, 'draft/hosts/claude/agents/example.coverage.json');
     for (const file of ['profile.json', 'tool-policy.json']) await fs.copy(path.resolve('registry/hosts/claude', file), path.join(registry, 'hosts/claude', file));
-    await fs.copy(path.resolve('registry/hosts/claude/hooks/agents-united-readonly-guard.js'), path.join(registry, 'hosts/claude/hooks/agents-united-readonly-guard.js'));
+    await fs.copy(path.resolve('registry/hosts/claude/hooks/agents-universe-readonly-guard.js'), path.join(registry, 'hosts/claude/hooks/agents-universe-readonly-guard.js'));
     await fs.outputFile(path.join(registry, 'core/subagent-example.core.md'), `---\n${YAML.stringify(core)}---\n`);
     await fs.outputJson(path.join(registry, 'core/subagent-example.contract.json'), { definition: 'subagent-example', workflows: [], skills: [], hooks: [] });
     meta = { name: 'example', description: 'Review a supplied plan.', model: 'sonnet', effort: 'medium', background: false, tools: resolveGrant(loadToolPolicy(registry, 'claude'), core.capabilities ?? [], { subagent: true, background: false }).tools.join(', '), hooks: readOnlyGuardFileHooks() };
@@ -111,7 +111,7 @@ Report incomplete evidence plainly.
     blocked(['--artifact', artifact, '--coverage', coverage], /guard/i);
     meta.hooks = readOnlyGuardFileHooks();
     await writeRole();
-    await fs.remove(path.join(registry, 'hosts/claude/hooks/agents-united-readonly-guard.js'));
+    await fs.remove(path.join(registry, 'hosts/claude/hooks/agents-universe-readonly-guard.js'));
     blocked(['--artifact', artifact, '--coverage', coverage], /guard/i);
   });
   it('refuses additional unreviewed hook registrations rather than accepting a required subset', async () => {

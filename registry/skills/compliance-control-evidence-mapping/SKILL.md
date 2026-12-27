@@ -2,7 +2,7 @@
 name: compliance-control-evidence-mapping
 description: "Use when mapping an organisation's controls to a framework's requirements (SOC 2 Trust Services Criteria, ISO/IEC 27001:2022 Annex A or another named framework) and to the evidence that shows each control operating, building an evidence request list for control owners, or ranking evidence gaps by audit impact. Trigger phrases: control evidence map, SOC 2 evidence list, ISO 27001 Annex A mapping, audit evidence request, control gap list. Skip it for technical control testing (use security-audit) or policy drafting. Hand attestation and audit opinions to a qualified compliance or audit professional."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.0.0
   license: MIT
 ---

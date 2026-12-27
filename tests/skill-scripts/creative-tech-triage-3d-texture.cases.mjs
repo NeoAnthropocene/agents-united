@@ -213,7 +213,7 @@ for (const [kind, rel] of Object.entries(WORKFLOWS)) {
     const wf = JSON.parse(text(rel));
     const entry = ultratex(stack());
     const template = entry.workflow.templates[0];
-    assert.deepEqual(wf.extra.agents_united.derivedFrom, { repo: entry.workflow.repo, revision: entry.workflow.revision, path: template,
+    assert.deepEqual(wf.extra.agents_universe.derivedFrom, { repo: entry.workflow.repo, revision: entry.workflow.revision, path: template,
       sha256: entry.workflow.sha256[template], licence: 'MIT' });
     assert.equal(wf.extra.frontendVersion, undefined);
     assert.ok(!text(rel).includes('"ver"'), 'no frontend version stamps');

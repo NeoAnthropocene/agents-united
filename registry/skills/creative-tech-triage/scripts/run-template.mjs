@@ -73,7 +73,7 @@ async function upload(server, file) {
   const bytes = fs.readFileSync(file);
   const form = new FormData();
   form.append('type', 'temp');
-  form.append('subfolder', 'agents-united');
+  form.append('subfolder', 'agents-universe');
   form.append('overwrite', 'true');
   form.append('image', new Blob([bytes]), `${createHash('sha256').update(bytes).digest('hex').slice(0, 8)}${path.extname(file).toLowerCase()}`);
   const sent = await callJson(server, '/upload/image', { method: 'POST', body: form });

@@ -69,7 +69,7 @@
     },
     "skillCheckPolicy": {
       "enum": [
-        "agents-united-original",
+        "agents-universe-original",
         "private-owner"
       ]
     },

@@ -1,8 +1,8 @@
 ---
 name: repo-doctor
-description: "Use when asked whether the agents-united repository is healthy, before preparing a pull request to dev, or after a large merge; trigger phrases: repo doctor, repository health, is the repo consistent, check the repo before the PR. Reports findings with evidence and proposed fixes and changes nothing. Skip for an installed workspace (agents doctor), for one artifact (skill-check, contract-check, factory-check, bundle-check) and for fixing the findings."
+description: "Use when asked whether the agents-universe repository is healthy, before preparing a pull request to dev, or after a large merge; trigger phrases: repo doctor, repository health, is the repo consistent, check the repo before the PR. Reports findings with evidence and proposed fixes and changes nothing. Skip for an installed workspace (agents doctor), for one artifact (skill-check, contract-check, factory-check, bundle-check) and for fixing the findings."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---
@@ -10,13 +10,13 @@ metadata:
 # Repo Doctor
 
 ## Overview & Purpose
-Answer one question for the maintainer: is this agents-united checkout consistent? Run the fast mechanical checks, run the quick gates, read the latest slow results and judge what needs judgement. Return findings, each with evidence and a proposed fix. The doctor writes only its report; every fix goes through the normal factory route (tests first, independent review, the maintainer's word), never through this Skill.
+Answer one question for the maintainer: is this agents-universe checkout consistent? Run the fast mechanical checks, run the quick gates, read the latest slow results and judge what needs judgement. Return findings, each with evidence and a proposed fix. The doctor writes only its report; every fix goes through the normal factory route (tests first, independent review, the maintainer's word), never through this Skill.
 
 ## Execution Triggers
 Run on "repo doctor", "is the repo healthy" or "check the repository before the PR"; run it by hand until the factory's automatic gate before a pull request (ADR 0080 decision 5, Plan 052 step 4) is wired. Do not run on an installed workspace: `agents doctor` checks that. Do not run to check one Skill, contract, agent or Bundle draft: the four `*-check` commands do that.
 
 ## Input/Output Requirements
-Input: the absolute path of an agents-united checkout or worktree, its branch and HEAD, and whether the network may be used (`gh` for open pull requests and CI). Ask once if the path is missing; never pick a checkout yourself.
+Input: the absolute path of an agents-universe checkout or worktree, its branch and HEAD, and whether the network may be used (`gh` for open pull requests and CI). Ask once if the path is missing; never pick a checkout yourself.
 Output: the untracked, git-ignored `.repo-doctor-report.md` at the checkout root, in the outline of [the report](assets/report.md), and a short chat summary: checks run, checks skipped and why, findings with evidence and proposed fixes, and the age and commit of every slow result read.
 
 ## Step-by-Step Runbook
@@ -31,7 +31,7 @@ Output: the untracked, git-ignored `.repo-doctor-report.md` at the checkout root
 Read [the worked example](examples/one-run.md): a run that found a README count and a broken ADR link, read a CI result for an older commit, and proposed three fixes without making any.
 
 ## Edge Cases & Error Recovery
-- Exit 2 from the script: the path is not an agents-united checkout, or the report path was refused. Report the reason and stop; write no report elsewhere.
+- Exit 2 from the script: the path is not an agents-universe checkout, or the report path was refused. Report the reason and stop; write no report elsewhere.
 - No `gh` or no network: run with `--offline`, list `open-pr-adr-numbers` and the CI read as skipped, and never present them as passed.
 - A quick gate fails: report the command, exit and first failing lines as a finding; do not rerun it until it passes and do not fix code to make it pass.
 - Anti-patterns: editing a file to clear a finding; reporting a CI result for another commit as the state of HEAD; running the hour-long full suite instead of reading its latest result; committing the report.

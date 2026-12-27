@@ -6,7 +6,7 @@ description: Language- and framework-specific secure-coding guidance for
   security best-practice report on a codebase, or secure-by-default code for
   one of those stacks; not for general code review or debugging.
 metadata:
-  author: OpenAI (via Trail of Bits skills-curated) / agents-united
+  author: OpenAI (via Trail of Bits skills-curated) / agents-universe
   version: 1.0.0
   source: https://github.com/trailofbits/skills-curated/tree/6d05be4889017b06fb15069f371afd220daffb62/plugins/openai-security-best-practices
   commit: 6d05be4889017b06fb15069f371afd220daffb62

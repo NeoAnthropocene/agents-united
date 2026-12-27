@@ -107,7 +107,7 @@ describe('author-contract: installed bounded draft helper', () => {
     expect(checkSkillLayout(path.dirname(sourceSkill), 'author-contract')).toEqual([]);
     const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(raw)!;
     const meta = YAML.parse(front[1]!) as { name: string; metadata: { author: string; version: string; license: string; source?: string } };
-    expect(meta.metadata).toEqual({ author: 'agents-united', version: '1.0.0', license: 'MIT' });
+    expect(meta.metadata).toEqual({ author: 'agents-universe', version: '1.0.0', license: 'MIT' });
     const files = (await fs.readdir(sourceSkill, { recursive: true, encoding: 'utf8' })).filter(file => !file.startsWith('evals'));
     const scriptFiles = files.filter(file => file.replaceAll('\\', '/').startsWith('scripts/') && file.endsWith('.mjs'));
     const scripts = await Promise.all(scriptFiles.map(async file => ({ relPath: file.replaceAll('\\', '/'), content: await fs.readFile(path.join(sourceSkill, file), 'utf8') })));

@@ -117,7 +117,7 @@ describe('workflow-check agrees with the Claude compound projection', () => {
       const body = `${lines.join('\n')}\n`;
       expect(body).toBe(`${sourceOf(name).replace(/\r\n/g, '\n').replace(/\n*$/, '')}\n`);
       const hash = crypto.createHash('sha256').update(body).digest('hex');
-      expect(marker).toBe(`// managed-by: agents-united | profile: claude-native | canonical: skills/${name.slice(0, -3)}/SKILL.md | source: sha256:${hash} | do not edit`);
+      expect(marker).toBe(`// managed-by: agents-universe | profile: claude-native | canonical: skills/${name.slice(0, -3)}/SKILL.md | source: sha256:${hash} | do not edit`);
     }
   });
 });

@@ -14,7 +14,7 @@ describe('InventoryScanner (TDD)', () => {
   let scanner: InventoryScanner;
 
   beforeEach(async () => {
-    testDir = path.join(os.tmpdir(), `agents-united-inv-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = path.join(os.tmpdir(), `agents-universe-inv-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
     await fs.ensureDir(testDir);
     registry = new RegistryResolver();
     installer = new InstallEngine(registry);
@@ -73,7 +73,7 @@ describe('InventoryScanner (TDD)', () => {
     });
 
     // Artificially downgrade installed version in lockfile
-    const lockfilePath = path.join(testDir, 'agents-united.json');
+    const lockfilePath = path.join(testDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = lockfile.bundleVersions || {};
     lockfile.bundleVersions['software-engineering'] = '0.9.0';

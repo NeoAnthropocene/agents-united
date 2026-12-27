@@ -28,7 +28,7 @@ type SkillCheckResult = ReturnType<typeof checkSkill>;
 
 /** Reviewed LF bytes of the frozen corpus; the CRLF Windows checkout of tests/fixtures hashes differently. */
 const CORPUS_SHA256 = '39840b497ae274b48be9220684c6d89ea8f886f06a687409e1c2ed887a51b705';
-const POLICY = 'agents-united-original';
+const POLICY = 'agents-universe-original';
 const NAME = 'invoice-action-csv';
 const CHECK_IDS = ['metadata', 'contract', 'layout', 'portability', 'licence', 'frozen-corpus'] as const;
 const PACKAGED_CORPUS = fileURLToPath(new URL('../registry/quality/skill-boilerplate-corpus.txt', import.meta.url));
@@ -46,7 +46,7 @@ const invoiceSkill = `---
 name: invoice-action-csv
 description: 'Use when one supplied invoice must become an action CSV; trigger phrases: invoice action row, export invoice CSV. Skip payment execution, invoice discovery, and requests to infer missing purchase-order details.'
 metadata:
-  author: agents-united
+  author: agents-universe
   version: '1.0.0'
   license: MIT
 ---
@@ -138,7 +138,7 @@ const LICENSE_TEXT = 'MIT License\n\nCopyright (c) 2026 ExampleCorp\n';
 /** A top-level NOTICE.md that quotes the pinned SHA and names the licence, as a non-MIT adaptation must. */
 const NOTICE_TEXT = `# NOTICE\n\nAdapted from the upstream pinned at ${SHA} under Apache-2.0; what changed: the runbook was compacted.\n`;
 /** The same independently authored fixture, signed by another author: a privately owned original Skill. */
-const privateSkill = invoiceSkill.replace('author: agents-united', 'author: someone-else');
+const privateSkill = invoiceSkill.replace('author: agents-universe', 'author: someone-else');
 /** The same fixture carrying the upstream contract adapted-source requires: pinned source, matching commit, named upstream. */
 const adaptedSkill = privateSkill.replace('  license: MIT\n', `  license: MIT\n  source: ${SOURCE}\n  commit: ${SHA}\n  adaptedFrom: example/skills\n`);
 
@@ -432,7 +432,7 @@ const NO_SUPPORT_STUB = `---
 name: invoice-action-csv
 description: 'Use when one invoice must become an action row; trigger phrases: invoice action row. Skip payment execution and invoice discovery.'
 metadata:
-  author: agents-united
+  author: agents-universe
   version: '1.0.0'
   license: MIT
 ---
@@ -467,7 +467,7 @@ const MUTATIONS: MutationCase[] = [
   { label: 'a short Skill with no support files (STUB)', spec: () => ({ skill: NO_SUPPORT_STUB, support: { 'references/csv.md': null, 'examples/invoice.md': null, 'evals/evals.json': null } }), expects: [['frozen-corpus', 'STUB']] },
   { label: 'a false metadata.source (ORIGINAL_POLICY)', spec: () => ({ skill: mutate(invoiceSkill, "  version: '1.0.0'\n", "  version: '1.0.0'\n  source: https://github.com/example/upstream\n") }), expects: [['metadata', 'ORIGINAL_POLICY']] },
   { label: 'a false metadata.adaptedFrom (ORIGINAL_POLICY)', spec: () => ({ skill: mutate(invoiceSkill, "  version: '1.0.0'\n", "  version: '1.0.0'\n  adaptedFrom: example/upstream\n") }), expects: [['metadata', 'ORIGINAL_POLICY']] },
-  { label: 'a wrong author (ORIGINAL_POLICY)', spec: () => ({ skill: mutate(invoiceSkill, 'author: agents-united', 'author: someone-else') }), expects: [['metadata', 'ORIGINAL_POLICY']] },
+  { label: 'a wrong author (ORIGINAL_POLICY)', spec: () => ({ skill: mutate(invoiceSkill, 'author: agents-universe', 'author: someone-else') }), expects: [['metadata', 'ORIGINAL_POLICY']] },
   { label: 'a missing version (ORIGINAL_POLICY)', spec: () => ({ skill: mutate(invoiceSkill, "  version: '1.0.0'\n", '') }), expects: [['metadata', 'ORIGINAL_POLICY']] },
   { label: 'a missing licence (ORIGINAL_POLICY)', spec: () => ({ skill: mutate(invoiceSkill, '  license: MIT\n', '') }), expects: [['metadata', 'ORIGINAL_POLICY']] },
 ];
@@ -730,7 +730,7 @@ describe('checkSkill: unavailable outcomes', () => {
     expect(result.checks.some(c => c.status === 'passed')).toBe(false);
   });
 
-  it('refuses an unsupported policy with POLICY_UNSUPPORTED, echoing it, and never coerces it to agents-united-original', () => {
+  it('refuses an unsupported policy with POLICY_UNSUPPORTED, echoing it, and never coerces it to agents-universe-original', () => {
     const fx = build();
     const result = run(fx, { policy: 'unsupported-policy' });
     expect(result.status).toBe('unavailable');
@@ -1253,7 +1253,7 @@ describe('checkSkill: the three supported policies', () => {
     expect(result.policy).toBe('unknown-policy');
     expect(codes(result)).toContain('POLICY_UNSUPPORTED');
     const message = result.findings.find(f => f.code === 'POLICY_UNSUPPORTED')!.message;
-    expect(message).toContain('agents-united-original');
+    expect(message).toContain('agents-universe-original');
     expect(message).toContain('private-owner');
     expect(message).toContain('adapted-source');
     expect(result.checks.every(c => c.status === 'not-run')).toBe(true);
@@ -1286,8 +1286,8 @@ describe('checkSkill: the private-owner policy', () => {
     ['a metadata block that is not a mapping', { skill: mutate(privateSkill, 'metadata:\n  author: someone-else\n  version: \'1.0.0\'\n  license: MIT\n', 'metadata: 42\n') }],
     ['a missing author', { skill: mutate(privateSkill, '  author: someone-else\n', '') }],
     ['an empty author', { skill: privateSkill.replace('author: someone-else', "author: ''") }],
-    ['the project author', { skill: privateSkill.replace('author: someone-else', 'author: agents-united') }],
-    ['the project author in mixed case and spacing', { skill: privateSkill.replace('author: someone-else', 'author: "  Agents-United "') }],
+    ['the project author', { skill: privateSkill.replace('author: someone-else', 'author: agents-universe') }],
+    ['the project author in mixed case and spacing', { skill: privateSkill.replace('author: someone-else', 'author: "  Agents-Universe "') }],
     ['a missing version', { skill: mutate(privateSkill, "  version: '1.0.0'\n", '') }],
     ['a missing licence', { skill: mutate(privateSkill, '  license: MIT\n', '') }],
     ['a declared source', { skill: mutate(privateSkill, "  version: '1.0.0'\n", `  version: '1.0.0'\n  source: ${SOURCE}\n`) }],
@@ -1305,9 +1305,15 @@ describe('checkSkill: the private-owner policy', () => {
   });
 
   it('says the project author belongs to the original policy', () => {
+    const result = run(build({ skill: privateSkill.replace('author: someone-else', 'author: agents-universe') }), { policy: PRIVATE });
+    const policyFinding = checkOf(result, 'metadata').findings.find(f => f.code === 'PRIVATE_POLICY')!;
+    expect(policyFinding.message).toContain('agents-universe-original');
+  });
+
+  it('takes the former project name for the project author too (ADR 0132)', () => {
     const result = run(build({ skill: privateSkill.replace('author: someone-else', 'author: agents-united') }), { policy: PRIVATE });
     const policyFinding = checkOf(result, 'metadata').findings.find(f => f.code === 'PRIVATE_POLICY')!;
-    expect(policyFinding.message).toContain('agents-united-original');
+    expect(policyFinding.message).toContain('agents-universe-original');
   });
 
   it('reports the licence rules of the policy with the LICENCE code and exit 1', () => {
@@ -1349,12 +1355,14 @@ describe('checkSkill: the adapted-source policy', () => {
   });
 
   const ADAPTED_METADATA: Array<[string, Spec]> = [
-    ['the project author', { skill: adaptedSkill.replace('author: someone-else', 'author: agents-united') }],
+    ['the project author', { skill: adaptedSkill.replace('author: someone-else', 'author: agents-universe') }],
     ['a missing source', { skill: adaptedSkill.replace(`  source: ${SOURCE}\n`, '') }],
     ['a source with no https:// scheme', { skill: adaptedSkill.replace('https://', 'git://') }],
     ['a source whose commit SHA is not lowercase hexadecimal', { skill: adaptedSkill.replace(SHA, '30d4553ecd46fbc5212fd0ff006ae43af522158B') }],
     ['a source with no commit SHA at all', { skill: adaptedSkill.replace(`/tree/${SHA}/`, '/tree/main/') }],
-    ['a source that names this repository', { skill: adaptedSkill.replace('example/skills', 'NeoAnthropocene/agents-united') }],
+    ['a source that names this repository', { skill: adaptedSkill.replace('example/skills', 'NeoAnthropocene/agents-universe') }],
+    ['a source that names this repository by its former name', { skill: adaptedSkill.replace('example/skills', 'NeoAnthropocene/agents-united') }],
+    ['the project author under its former name', { skill: adaptedSkill.replace('author: someone-else', 'author: agents-united') }],
     ['a commit that differs from the pinned source SHA', { skill: adaptedSkill.replace(`  commit: ${SHA}\n`, `  commit: ${'f'.repeat(40)}\n`) }],
     ['an adaptedFrom that is not a non-empty string', { skill: adaptedSkill.replace('adaptedFrom: example/skills', 'adaptedFrom: [not, a, string]') }],
     ['a missing version', { skill: adaptedSkill.replace("  version: '1.0.0'\n", '') }],
@@ -1411,7 +1419,7 @@ describe('checkSkill: the adapted-source policy', () => {
   });
 
   it('reports a short third-party adaptation that is ok only through its source as STUB with exit 1', () => {
-    const stubSkill = NO_SUPPORT_STUB.replace('author: agents-united', 'author: someone-else').replace("  license: MIT\n", `  license: MIT\n  source: ${SOURCE}\n`);
+    const stubSkill = NO_SUPPORT_STUB.replace('author: agents-universe', 'author: someone-else').replace("  license: MIT\n", `  license: MIT\n  source: ${SOURCE}\n`);
     const fx = build({
       skill: stubSkill,
       support: { 'references/csv.md': null, 'examples/invoice.md': null, 'evals/evals.json': null },
@@ -1431,10 +1439,10 @@ describe('checkSkill: a candidate valid under one policy is refused under the ot
   const CROSS: Array<[string, Spec, string, string]> = [
     ['the original fixture under private-owner, which finds the project author', {}, PRIVATE, 'PRIVATE_POLICY'],
     ['the original fixture under adapted-source, which finds no upstream source', {}, ADAPTED, 'ADAPTED_POLICY'],
-    ['the private-owner fixture under agents-united-original, which is not by the project author', { skill: privateSkill }, POLICY, 'ORIGINAL_POLICY'],
+    ['the private-owner fixture under agents-universe-original, which is not by the project author', { skill: privateSkill }, POLICY, 'ORIGINAL_POLICY'],
     ['the private-owner fixture under adapted-source, which has no upstream source', { skill: privateSkill }, ADAPTED, 'ADAPTED_POLICY'],
     ['the adapted-source fixture under private-owner, which declares a source', { skill: adaptedSkill, support: { LICENSE: LICENSE_TEXT } }, PRIVATE, 'PRIVATE_POLICY'],
-    ['the adapted-source fixture under agents-united-original, which is not original work', { skill: adaptedSkill, support: { LICENSE: LICENSE_TEXT } }, POLICY, 'ORIGINAL_POLICY'],
+    ['the adapted-source fixture under agents-universe-original, which is not original work', { skill: adaptedSkill, support: { LICENSE: LICENSE_TEXT } }, POLICY, 'ORIGINAL_POLICY'],
   ];
 
   it.each(CROSS)('refuses %s with the right policy code and exit 1', (_label, spec, policy, code) => {
@@ -1801,7 +1809,7 @@ function makeLink(target: string, at: string): boolean {
 }
 
 describe('checkSkill: the adapted-source STUB rule counts only real supporting files (review 1)', () => {
-  const stubAdapted = NO_SUPPORT_STUB.replace('author: agents-united', 'author: someone-else').replace('  license: MIT\n', `  license: MIT\n  source: ${SOURCE}\n`);
+  const stubAdapted = NO_SUPPORT_STUB.replace('author: agents-universe', 'author: someone-else').replace('  license: MIT\n', `  license: MIT\n  source: ${SOURCE}\n`);
   /** Removes the two default supporting documents; evals/evals.json stays. */
   const bare = { 'references/csv.md': null, 'examples/invoice.md': null };
 
@@ -1987,10 +1995,11 @@ describe('checkSkill: metadata.source of an adaptation is a URL whose path pins 
     ['a URL with a user name only', `https://user@github.com/example/skills/tree/${SHA}`],
     ['an https text that is not a URL', `see https://x and ${SHA}`],
     ['a URL carrying whitespace', `https://github.com/example/skills/tree/${SHA} /skills/demo`],
-    ['the percent-encoded project repository', `https://github.com/NeoAnthropocene%2Fagents-united/tree/${SHA}`],
-    ['the project repository, lower-case percent escape and other case', `https://github.com/neoanthropocene%2fAgents-United/tree/${SHA}`],
-    ['the project repository, percent-encoded twice', `https://github.com/NeoAnthropocene%252Fagents-united/tree/${SHA}`],
-    ['the project repository behind a doubled slash', `https://github.com/NeoAnthropocene//agents-united/tree/${SHA}`],
+    ['the percent-encoded project repository', `https://github.com/NeoAnthropocene%2Fagents-universe/tree/${SHA}`],
+    ['the project repository, lower-case percent escape and other case', `https://github.com/neoanthropocene%2fAgents-Universe/tree/${SHA}`],
+    ['the project repository, percent-encoded twice', `https://github.com/NeoAnthropocene%252Fagents-universe/tree/${SHA}`],
+    ['the project repository behind a doubled slash', `https://github.com/NeoAnthropocene//agents-universe/tree/${SHA}`],
+    ['the former repository name, percent-encoded', `https://github.com/NeoAnthropocene%2Fagents-united/tree/${SHA}`],
     ['a 40-hex run glued to other characters in a segment', `https://example.com/skills/${SHA}-not-a-commit/SKILL.md`],
     ['a 40-hex run in the query', `https://example.com/repo?id=${SHA}`],
     ['a 40-hex run in the fragment', `https://example.com/repo#${SHA}`],
@@ -2109,10 +2118,10 @@ describe('checkSkill: front matter and evals whose values are objects, numbers o
 
 describe('checkSkill: the author rule of adapted-source tests the rule itself (review 8)', () => {
   it.each([
-    ['agents-united', 'author: agents-united'],
-    ['mixed case and spacing', 'author: "  Agents-United "'],
-    ['upper case', 'author: AGENTS-UNITED'],
-  ])('names agents-united-original when the declared author is %s, with source and commit in place', (_label, authorLine) => {
+    ['agents-universe', 'author: agents-universe'],
+    ['mixed case and spacing', 'author: "  Agents-Universe "'],
+    ['upper case', 'author: AGENTS-UNIVERSE'],
+  ])('names agents-universe-original when the declared author is %s, with source and commit in place', (_label, authorLine) => {
     const skill = adaptedSkill.replace('author: someone-else', authorLine);
     expect(skill).toContain(`source: ${SOURCE}`);
     const result = run(build({ skill, support: { LICENSE: LICENSE_TEXT } }), { policy: ADAPTED });
@@ -2120,7 +2129,7 @@ describe('checkSkill: the author rule of adapted-source tests the rule itself (r
     const findings = checkOf(result, 'metadata').findings;
     expect(findings).toHaveLength(1);
     expect(findings[0]!.code).toBe('ADAPTED_POLICY');
-    expect(findings[0]!.message).toContain('agents-united-original');
+    expect(findings[0]!.message).toContain('agents-universe-original');
   });
 });
 
@@ -2228,7 +2237,7 @@ describe('checkSkill: upstream keys of metadata in any letter case (review 12)',
 describe('checkSkill: the evals file is required only by the policies that say so (the maintainer\'s decision of 2026-11-17)', () => {
   const MISSING = 'evals/evals.json is missing';
   const cases: Array<[string, string, string | undefined, boolean]> = [
-    ['agents-united-original', invoiceSkill, undefined, true],
+    ['agents-universe-original', invoiceSkill, undefined, true],
     ['private-owner', privateSkill, PRIVATE, true],
     ['adapted-source', adaptedSkill, ADAPTED, false],
   ];

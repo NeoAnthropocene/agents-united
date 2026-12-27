@@ -8,7 +8,7 @@ import { ClaudeProjector } from './claude-projector.js';
 import { CLAUDE_SHIM_HOST } from './cmd-shim.js';
 import { assertNoCmdShimBridge, cmdShimRefusalField } from './host-binary.js';
 import { defaultProcessRunner } from './cline-capabilities.js';
-import { resolveStateDir } from './state-dir.js';
+import { resolveStateDir, lockfilePathIn, teamManifestRel } from './state-dir.js';
 import type {
   ClaudeCapabilityReport,
   ClaudeFactoryMainSelection,
@@ -142,7 +142,7 @@ export class ClaudeLauncher {
 
   /**
    * Resolve an installed bundle for Claude Code activation. Mirrors `ClineLauncher.resolveInstallation`:
-   * same global→project fallback, same `.agents/agents-united.json` lockfile path, same error text.
+   * same global→project fallback, same `.agents/agents-universe.json` lockfile path, same error text.
    */
   public async resolveInstallation(
     bundleName: string,
@@ -168,12 +168,12 @@ export class ClaudeLauncher {
       scope = 'project';
     }
 
-    const lockfilePath = path.join(targetDir, 'agents-united.json');
+    const lockfilePath = lockfilePathIn(targetDir);
     if (!await fs.pathExists(lockfilePath)) {
       if (!isGlobal && !factory) {
         // Check if global installation exists as fallback
         const globalTarget = resolveStateDir('global');
-        const globalLockfile = path.join(globalTarget, 'agents-united.json');
+        const globalLockfile = lockfilePathIn(globalTarget);
         if (await fs.pathExists(globalLockfile)) {
           const gLock: LockfileManifest = await fs.readJson(globalLockfile);
           if (gLock.installed?.bundles?.includes(bundleName)) {
@@ -197,7 +197,7 @@ export class ClaudeLauncher {
     // which is exactly the case the dry-run exists to preview. A workspace with neither signal is not
     // projected at all and gets the same actionable remedy the Cline lane prints.
     const hasClaudeFanout = (lockfile.fanout || []).includes('claude');
-    const manifestRel = `.agents/plugins/${bundleName}/agents-united/teams/${bundleName}.yaml`;
+    const manifestRel = teamManifestRel(workspace, bundleName);
     const manifestPath = path.join(workspace, manifestRel);
 
     if (!factory && !hasClaudeFanout && !await fs.pathExists(manifestPath)) {
@@ -252,7 +252,7 @@ export class ClaudeLauncher {
     } else if (options.nativeFactoryMain) throw new Error('Factory main selection does not match the requested bundle.');
     const coordinatorName = factory ? options.nativeFactoryMain!.name : ClaudeLauncher.resolveCoordinatorName(orchestrator);
     const homePrefix = scope === 'global' ? '~/' : '';
-    const manifestRel = `${homePrefix}.agents/plugins/${bundleName}/agents-united/teams/${bundleName}.yaml`;
+    const manifestRel = `${homePrefix}${teamManifestRel(workspace, bundleName)}`;
     // The projected coordinator definition. Read-only reference: this launcher never writes under
     // `.claude/**` — the projection engine owns that namespace.
     const coordinatorRel = `${homePrefix}.claude/agents/${coordinatorName}.md`;
@@ -307,7 +307,7 @@ export class ClaudeLauncher {
       'before anything else.';
 
     const bootstrapLines = factory ? [
-      'You are the installed Agents United artifact factory coordinator.',
+      'You are the installed Agents Universe artifact factory coordinator.',
       // Observed on 2.1.323 (2026-11-15, headless `--agent` runs): the main's preloaded Skill text was not in its context, so the entry is named by its installed path.
       `Read your checked native main at ".claude/agents/${coordinatorName}.md" before acting. ${FACTORY_SKILL_ENTRY_SENTENCE} ${FACTORY_SKILL_DIR_SENTENCE}`,
       'The fixed ordinary worker map is factory-realizer for bounded native draft creation/update, factory-evaluator for fresh independent read-only review and factory-sync for read-only host-update sync planning. Start one worker at a time as an ordinary subagent and, when it runs in the background, wait for its hand-back as the waiting rule in your checked native main and the coordinate-artifact references/dispatch.md says. Inspect the actual Host result and refuse a fork, a teammate or a partial or failed return.',
@@ -316,7 +316,7 @@ export class ClaudeLauncher {
       firstMessageText,
       taskText,
     ] : [
-      `You are coordinating the "${bundleName}" team in Agents United.`,
+      `You are coordinating the "${bundleName}" team in Agents Universe.`,
       manifestInstruction,
       firstMessageText,
       delegationNoteText,

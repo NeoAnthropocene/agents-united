@@ -53,7 +53,7 @@ describe('native finops-cost-engineer: the tools its canonical agent has', () =>
 });
 
 describe('native finops-cost-engineer: the guard and spend-changing claims, against the real script', () => {
-  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-finops-guard-'));
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-finops-guard-'));
   beforeAll(() => {
     fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
     for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));

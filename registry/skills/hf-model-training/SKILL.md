@@ -6,7 +6,7 @@ description: Fine-tuning workflow for language and vision models using Hugging
   between full fine-tuning and LoRA, or setting up an SFT/DPO/GRPO training
   run.
 metadata:
-  author: Hugging Face / agents-united
+  author: Hugging Face / agents-universe
   version: 1.0.0
   source: https://github.com/huggingface/trl
   commit: 80f9fa530e46f4ae642fcb9e1725bad0e1979395

@@ -1,0 +1,22 @@
+schemaVersion: 1
+bundle: universal-orchestration
+scope: project
+coordinator:
+  name: orchestrator-universal
+  canonicalPath: agents/orchestrator-universal.md
+roles: []
+skills:
+  - external-skill-catalog
+  - git-guardrails
+  - grill-me
+  - grill-with-docs
+  - handoff
+  - host-agent-router
+  - mcp-setup
+workflows: []
+recommendedAddons: []
+activation:
+  preferred: named-team
+  fallbacks:
+    - adaptive-session
+    - single-orchestrator
