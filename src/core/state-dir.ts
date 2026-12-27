@@ -17,18 +17,31 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
 import type { InstallScope } from './types.js';
+import { FORMER_LOCKFILE, FORMER_SIDECAR_DIR, FORMER_TEAMS_FOLDER } from './former-name.js';
 
 /** The store-less sidecar, relative to the workspace root (POSIX form). */
 export const SIDECAR_DIR = '.claude/.agents-universe';
 const STORE_DIR = '.agents';
-const LOCKFILE = 'agents-universe.json';
+export const LOCKFILE = 'agents-universe.json';
+
+/**
+ * The lockfile a state dir holds: the one under the current name, else one written under the former name (ADR 0132), else the place
+ * a new one goes. A command that writes moves a former install first (`carry-over.ts`), so it only ever writes the current name.
+ */
+export function lockfilePathIn(stateDir: string): string {
+  const current = path.join(stateDir, LOCKFILE);
+  if (fs.existsSync(current)) return current;
+  const former = path.join(stateDir, FORMER_LOCKFILE);
+  return fs.existsSync(former) ? former : current;
+}
 
 export type StoreShape = 'store' | 'sidecar';
 
 /** True when `stateDir` is a sidecar (`…/.claude/.agents-universe`). */
 export function isSidecarDir(stateDir: string): boolean {
   const resolved = path.resolve(stateDir);
-  return path.basename(resolved) === '.agents-universe' && path.basename(path.dirname(resolved)) === '.claude';
+  const name = path.basename(resolved);
+  return (name === '.agents-universe' || name === path.basename(FORMER_SIDECAR_DIR)) && path.basename(path.dirname(resolved)) === '.claude';
 }
 
 /** The workspace (or, for global installs, home) root that projections are relative to. */
@@ -46,7 +59,8 @@ export function stateDirFor(root: string, shape: StoreShape): string {
  * Discover the state dir. Order: explicit override → an existing store (`.agents/` lockfile) → an
  * existing sidecar lockfile → the default for `preferShape` (store unless a caller asks for the
  * sidecar shape). An existing store always wins, so a workspace that has both (a half-finished
- * upgrade move) resolves to the store and the next install completes the move.
+ * upgrade move) resolves to the store and the next install completes the move. An install under the current name wins over one
+ * under the former name.
  */
 export function resolveStateDir(
   scope: InstallScope = 'project',
@@ -59,5 +73,23 @@ export function resolveStateDir(
   if (fs.existsSync(path.join(store, LOCKFILE))) return store;
   const sidecar = stateDirFor(root, 'sidecar');
   if (fs.existsSync(path.join(sidecar, LOCKFILE))) return sidecar;
+  if (fs.existsSync(path.join(store, FORMER_LOCKFILE))) return store;
+  const formerSidecar = path.join(root, ...FORMER_SIDECAR_DIR.split('/'));
+  if (fs.existsSync(path.join(formerSidecar, FORMER_LOCKFILE))) return formerSidecar;
   return opts.preferShape === 'sidecar' ? sidecar : store;
+}
+
+/** The team manifest of a Bundle's package, relative to the workspace: the one under the current folder name, else under the former. */
+export function teamManifestRel(workspace: string, bundle: string): string {
+  const inPackage = (folder: string): string => `.agents/plugins/${bundle}/${folder}/${bundle}.yaml`;
+  const current = inPackage('agents-universe/teams');
+  const former = inPackage(FORMER_TEAMS_FOLDER);
+  return !fs.existsSync(path.join(workspace, current)) && fs.existsSync(path.join(workspace, former)) ? former : current;
+}
+
+/** A lockfile under the former name that the install of `stateDir` leaves unused (ADR 0132), if the workspace has one. */
+export function unusedFormerLockfile(stateDir: string): string | undefined {
+  const root = workspaceRootOf(stateDir);
+  if (lockfilePathIn(stateDir).endsWith(FORMER_LOCKFILE)) return undefined;
+  return [path.join(root, STORE_DIR), path.join(root, ...FORMER_SIDECAR_DIR.split('/'))].map(dir => path.join(dir, FORMER_LOCKFILE)).find(file => fs.existsSync(file));
 }

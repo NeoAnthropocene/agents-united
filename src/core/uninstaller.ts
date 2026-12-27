@@ -5,6 +5,8 @@ import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
 import { isKnownHost } from './hosts.js';
 import { HostProjector } from './projector.js';
+import { carriesManagedMarker } from './former-name.js';
+import { carryOver, currentStateDir } from './carry-over.js';
 import { ClineProjector } from './cline-projector.js';
 import { ANTIGRAVITY_GUARD_SCRIPT, removeAntigravityHook } from './antigravity-hooks.js';
 import { syncAntigravityMcp } from './antigravity-mcp.js';
@@ -39,7 +41,7 @@ export class UninstallEngine {
   private async isManagedProjection(absPath: string, isAgentsMd: boolean, recordedHash?: string): Promise<boolean> {
     const content = await fs.readFile(absPath, 'utf8');
     if (isAgentsMd) {
-      return content.includes('managed-by: agents-universe');
+      return carriesManagedMarker(content);
     }
     if (HostProjector.hasManagedMarker(content)) return true;
     // ADR 0017 amendment (Gate 7, 2026-09-25): markerless sidecar artifacts (LICENSE.txt,
@@ -211,9 +213,14 @@ export class UninstallEngine {
 
     // Plan 023 B (ADR 0022) — the `agents` host's directory is the discovered state dir: the
     // `.agents/` store or the store-less `.claude/.agents-universe/` sidecar.
-    const targetDirs: string[] = hosts.map(h => h === 'agents'
+    let targetDirs: string[] = hosts.map(h => h === 'agents'
       ? resolveStateDir(scope, options.targetDir)
       : AgentHostAdapter.resolveHostDir(scope, h, options.targetDir));
+    // An install under the former name moves first (ADR 0132), so what is removed below is all there is of it.
+    if (!options.dryRun) {
+      for (const dir of targetDirs) await carryOver(dir, { force: options.force });
+      targetDirs = targetDirs.map(currentStateDir);
+    }
     const resolved = await this.registry.resolve(identifier).catch(() => null);
 
     const totalRemoved: string[] = [];

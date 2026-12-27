@@ -55,7 +55,7 @@ describe.each(scripts)('%s', (_name, script) => {
 
 describe('the previous script is an earlier form', () => {
   it('is in the one list of earlier scripts, byte for byte, and native roles carrying it are still seen as guarded', () => {
-    expect(EARLIER_GUARD_SCRIPTS).toHaveLength(3);
+    expect(EARLIER_GUARD_SCRIPTS).toHaveLength(4); // [3] is the script under the former name (ADR 0132)
     expect(sha(EARLIER_GUARD_SCRIPTS[1])).toBe('fece8789f7fdbde03730130f0b04753ac291fd82d22b04d65fa6b56fc2749222');
     expect(GUARD_SCRIPT).not.toBe(EARLIER_GUARD_SCRIPTS[1]);
     const role = `---\nname: x\ntools: Bash, Edit\nhooks:\n  PreToolUse:\n    - matcher: Bash\n      hooks:\n        - type: command\n          command: node\n          args: ["-e", ${JSON.stringify(EARLIER_GUARD_SCRIPTS[1])}]\n---\nbody\n`;

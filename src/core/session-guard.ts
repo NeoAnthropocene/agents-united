@@ -223,7 +223,9 @@ export const EARLIER_SESSION_SCRIPTS: readonly string[] = (() => {
   const withEarlierRoute = ALL_KINDS.map(kind => earlier(EARLIER_GUARD_SCRIPTS[2], hintWithRoute(kind, EARLIER_MANUAL_ROUTE)));
   // The session scripts of the version before ADR 0074: its generic script with the hint and the manual route of its time.
   const withFileRoute = ALL_KINDS.map(kind => earlier(EARLIER_GUARD_SCRIPTS[2], hintWithRoute(kind, FORMER_MANUAL_ROUTE)));
-  return [...hints.map(hint => earlier(EARLIER_GUARD_SCRIPTS[1], hint)), ...withEarlierRoute, ...withFileRoute];
+  // The last scripts written under the former name (ADR 0132): the generic script of ADR 0074, with the same route.
+  const beforeRename = ALL_KINDS.map(kind => earlier(EARLIER_GUARD_SCRIPTS[3], hintWithRoute(kind, FORMER_MANUAL_ROUTE)));
+  return [...hints.map(hint => earlier(EARLIER_GUARD_SCRIPTS[1], hint)), ...withEarlierRoute, ...withFileRoute, ...beforeRename];
 })();
 
 /**
@@ -269,6 +271,9 @@ export function hashSessionGuardScript(text: string): string {
 
 /** Every text of the script that is ours: the current one of each kind of file, and the earlier session and generic texts. */
 const KNOWN_SCRIPT_TEXTS: readonly string[] = [sessionGuardScript('project'), sessionGuardScript('user'), GUARD_SCRIPT, ...EARLIER_GUARD_SCRIPTS, ...EARLIER_SESSION_SCRIPTS];
+
+/** Is this the text of a session script of ours, whichever version wrote it? */
+export const isKnownSessionScript = (text: string): boolean => KNOWN_SCRIPT_TEXTS.includes(normalizeScript(text));
 
 export type SessionGuardScriptState = 'present' | 'missing' | 'outdated' | 'modified';
 export type SessionGuardScriptStatus = 'created' | 'renewed' | 'unchanged' | 'modified';
@@ -468,7 +473,7 @@ export function sessionGuardHooks(value: SessionGuardVariant | SessionGuardReach
   return { PreToolUse: GROUP_MATCHERS.map(group => ({ matcher: group.matcher, hooks: [sessionGuardHandler(value)] })) };
 }
 
-const hashHandler = (handler: object): string => crypto.createHash('sha256').update(JSON.stringify(handler)).digest('hex').slice(0, 16);
+export const hashHandler = (handler: object): string => crypto.createHash('sha256').update(JSON.stringify(handler)).digest('hex').slice(0, 16);
 
 /** Stable hash of the current exec-form handler, recorded in the lockfile as ownership proof. */
 export function guardHandlerHash(value: SessionGuardVariant | SessionGuardReach = 'project'): string {

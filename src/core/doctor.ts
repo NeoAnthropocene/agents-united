@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import YAML from 'yaml';
 import { AgentHostAdapter } from './adapter.js';
 import { HostProjector } from './projector.js';
+import { FORMER_LOCKFILE, FORMER_NAME, carriesManagedMarker } from './former-name.js';
 import { ClaudeCapabilityProbe, claudeBelowFloorMessage } from './claude-capabilities.js';
 import { ClaudeProjector } from './claude-projector.js';
 import { ClineCapabilityProbe } from './cline-capabilities.js';
@@ -24,7 +25,7 @@ import { installedClaudeWorkflows, userSettingsFile, workflowsDisabledBy } from 
 import { assetOwners } from './types.js';
 import { type InspectStatus, inspectSessionGuard, inspectSessionGuardScript, sessionGuardEntriesKind, sessionGuardNamesScript, sessionGuardCommands as sessionGuardCommandsFor, sessionGuardManualRoute, sessionGuardReach, sessionGuardRestoreCommand, sessionGuardScriptPath, sessionGuardSnippet, variantOfRecordedFile } from './session-guard.js';
 import { inspectSessionTeamGuard, installedLeadTeams } from './session-team-guard.js';
-import { isSidecarDir, resolveStateDir, workspaceRootOf } from './state-dir.js';
+import { isSidecarDir, resolveStateDir, unusedFormerLockfile, workspaceRootOf } from './state-dir.js';
 import { linkedSkillAdvice, listLinkedSkills } from './skill-links.js';
 import type {
   BundleDefinition,
@@ -148,7 +149,7 @@ export class DoctorEngine {
   private static async isManagedProjection(absPath: string, isAgentsMd: boolean, recordedHash?: string): Promise<boolean> {
     const content = await fs.readFile(absPath, 'utf8');
     if (isAgentsMd) {
-      return content.includes('managed-by: agents-universe');
+      return carriesManagedMarker(content);
     }
     if (HostProjector.hasManagedMarker(content)) return true;
     // ADR 0017 amendment (Gate 7, 2026-09-25): markerless sidecar artifacts (LICENSE.txt,
@@ -450,6 +451,18 @@ export class DoctorEngine {
           .filter(s => String(s).startsWith('workflow-')).length;
         workflowsCount = legacyWorkflows + workflowSkillCount;
         isInitialized = true;
+        // An install under the former name, or a move from it that stopped, is read and left as it is (ADR 0132): the checks below
+        // ask for files under the current names, so they wait for `agents update`.
+        const global = parsed.scope === 'global' ? ' --global' : '';
+        if (subPaths.lockfile.endsWith(FORMER_LOCKFILE)) {
+          warnings.push(`This install was made as ${FORMER_NAME}; "agents update${global}" moves it to agents-universe, and doctor checks the rest after that.`);
+          manifest = undefined;
+        } else if (parsed.carryOver) {
+          warnings.push(`The move from ${FORMER_NAME} stopped halfway; "agents update${global}" finishes it, and doctor checks the rest after that.`);
+          manifest = undefined;
+        }
+        const unused = unusedFormerLockfile(root);
+        if (unused && !parsed.carryOver) warnings.push(`A second install, made as ${FORMER_NAME}, is recorded in ${unused}. It is not used and nothing in it was changed.`);
       } catch (err: any) {
         issues.push(`Corrupt lockfile at ${subPaths.lockfile}: ${err.message}`);
       }

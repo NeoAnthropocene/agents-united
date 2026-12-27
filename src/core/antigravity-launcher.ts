@@ -5,7 +5,7 @@ import { AntigravityCapabilityProbe } from './antigravity-capabilities.js';
 import { defaultProcessRunner } from './cline-capabilities.js';
 import { ANTIGRAVITY_SHIM_HOST } from './cmd-shim.js';
 import { assertNoCmdShimBridge, cmdShimRefusalField } from './host-binary.js';
-import { resolveStateDir } from './state-dir.js';
+import { resolveStateDir, lockfilePathIn, teamManifestRel } from './state-dir.js';
 import type {
   AntigravityCapabilityReport,
   InstallScope,
@@ -117,12 +117,12 @@ export class AntigravityLauncher {
       scope = 'project';
     }
 
-    const lockfilePath = path.join(targetDir, 'agents-universe.json');
+    const lockfilePath = lockfilePathIn(targetDir);
     if (!await fs.pathExists(lockfilePath)) {
       if (!isGlobal) {
         // Check if global installation exists as fallback
         const globalTarget = resolveStateDir('global');
-        const globalLockfile = path.join(globalTarget, 'agents-universe.json');
+        const globalLockfile = lockfilePathIn(globalTarget);
         if (await fs.pathExists(globalLockfile)) {
           const gLock: LockfileManifest = await fs.readJson(globalLockfile);
           if (gLock.installed?.bundles?.includes(bundleName)) {
@@ -138,7 +138,7 @@ export class AntigravityLauncher {
       throw new Error(`Bundle '${bundleName}' is not installed in ${scope} scope.`);
     }
 
-    const manifestRel = `.agents/plugins/${bundleName}/agents-universe/teams/${bundleName}.yaml`;
+    const manifestRel = teamManifestRel(workspace, bundleName);
 
     return {
       scope,
@@ -167,9 +167,7 @@ export class AntigravityLauncher {
     const coordinatorName = AntigravityLauncher.resolveCoordinatorName(orchestrator);
     const coordinatorCanonical = `.agents/agents/${coordinatorName}.md`;
 
-    const manifestRel = scope === 'global'
-      ? `~/.agents/plugins/${bundleName}/agents-universe/teams/${bundleName}.yaml`
-      : `.agents/plugins/${bundleName}/agents-universe/teams/${bundleName}.yaml`;
+    const manifestRel = `${scope === 'global' ? '~/' : ''}${teamManifestRel(workspace, bundleName)}`;
 
     const taskText = prompt && prompt.trim().length > 0
       ? `User task: ${prompt.trim()}`

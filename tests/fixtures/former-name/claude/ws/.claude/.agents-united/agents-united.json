@@ -1,0 +1,255 @@
+{
+  "$schema": "https://agents-united.dev/schema/lockfile.v1.json",
+  "version": 1,
+  "installed": {
+    "bundles": [
+      "universal-orchestration"
+    ],
+    "agents": [
+      "orchestrator-universal.md"
+    ],
+    "skills": [
+      "handoff"
+    ],
+    "workflows": []
+  },
+  "files": {
+    "agents/orchestrator-universal.md": {
+      "hash": "sha256:826f44f49c783c15fdb30010d20ac0b3eca4fee0e9622a2a2275b41182b72fa5",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:36.409Z",
+      "projectedTo": [
+        ".claude/agents/orchestrator-universal.md"
+      ]
+    },
+    "skills/handoff/SKILL.md": {
+      "hash": "sha256:6f6e5822a12818067e547a65a355bcf6a3e9e62cd9eb8f21c023f424823f5e0c",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:36.409Z",
+      "projectedTo": [
+        ".claude/skills/handoff/SKILL.md"
+      ]
+    },
+    "skills/handoff/LICENSE": {
+      "hash": "sha256:0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:36.409Z",
+      "projectedTo": [
+        ".claude/skills/handoff/LICENSE"
+      ]
+    },
+    "skills/handoff/NOTICE.md": {
+      "hash": "sha256:e5c586591df01c38d1089bb3a200de20d01b2299d224551d3bd041c7180abd4c",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:36.409Z",
+      "projectedTo": [
+        ".claude/skills/handoff/NOTICE.md"
+      ]
+    },
+    "rules/GEMINI.md": {
+      "hash": "sha256:1d2ee6069e1f53f4de887bab36adf48be15c6cf10fd818488873079b98b26304",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:36.409Z"
+    },
+    "rules/clean-code-and-architecture.md": {
+      "hash": "sha256:e4b16c195103aa92c034888d24727f1d8c624e76eac20b28edc0ec48e218d71b",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:36.409Z",
+      "projectedTo": [
+        ".claude/rules/clean-code-and-architecture.md"
+      ]
+    },
+    "rules/domain-modeling-and-adr.md": {
+      "hash": "sha256:6ddf8acf0ca732700ce85cccd3fc5d457cc4a629aa6d56c8f0dfd12cc29d31ce",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:36.409Z",
+      "projectedTo": [
+        ".claude/rules/domain-modeling-and-adr.md"
+      ]
+    },
+    "rules/git-guardrails.md": {
+      "hash": "sha256:5bb7db37ee911653744bc239fcf42e4534550a581e0fae0b7d178475eb9501bd",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:36.409Z",
+      "projectedTo": [
+        ".claude/rules/git-guardrails.md"
+      ]
+    },
+    "rules/multi-agent-coordination.md": {
+      "hash": "sha256:01fd1e9d2e13ba0a0d697dc85e35b6a459c644f0c0e985768c8d4536118ec4e8",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:36.409Z",
+      "projectedTo": [
+        ".claude/rules/multi-agent-coordination.md"
+      ]
+    }
+  },
+  "scope": "project",
+  "method": "copy",
+  "storeShape": "sidecar",
+  "hosts": [
+    "agents"
+  ],
+  "fanout": [
+    "claude"
+  ],
+  "bundleVersions": {
+    "universal-orchestration": "1.0.0"
+  },
+  "bundleModes": {
+    "universal-orchestration": "operational"
+  },
+  "nativeLane": true,
+  "projections": {
+    ".claude/agents/orchestrator-universal.md": {
+      "host": "claude",
+      "kind": "role",
+      "canonical": "agents/orchestrator-universal.md",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:fcce12b7b8653e20ee094171662dd734c194026b2ef40981933f3710091f1227",
+      "installedAt": "2026-12-27T16:17:36.697Z",
+      "managedMarker": true
+    },
+    ".claude/hooks/agents-united-guard.js": {
+      "host": "claude",
+      "kind": "hook",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:7582b598c844461cc2e8365f4cc02524564323b543edca649cbcca3b8c8eab8a",
+      "installedAt": "2026-12-27T16:17:36.697Z",
+      "managedMarker": true
+    },
+    ".claude/hooks/agents-united-team-guard.js": {
+      "host": "claude",
+      "kind": "hook",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:20a5269769d687b00645d74f025188639416d153838bd30ba7c3550b13a618f7",
+      "installedAt": "2026-12-27T16:17:36.697Z",
+      "managedMarker": true
+    },
+    ".claude/skills/handoff/SKILL.md": {
+      "host": "claude",
+      "kind": "skill",
+      "canonical": "skills/handoff/SKILL.md",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:649d6567dc4c1efc2e83eb23bb5f5ed3631688cbd7817003692dcf33028494df",
+      "installedAt": "2026-12-27T16:17:36.697Z",
+      "managedMarker": true
+    },
+    ".claude/skills/handoff/LICENSE": {
+      "host": "claude",
+      "kind": "skill",
+      "canonical": "skills/handoff/LICENSE",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+      "installedAt": "2026-12-27T16:17:36.697Z",
+      "managedMarker": false
+    },
+    ".claude/skills/handoff/NOTICE.md": {
+      "host": "claude",
+      "kind": "skill",
+      "canonical": "skills/handoff/NOTICE.md",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:e5c586591df01c38d1089bb3a200de20d01b2299d224551d3bd041c7180abd4c",
+      "installedAt": "2026-12-27T16:17:36.697Z",
+      "managedMarker": false
+    },
+    ".claude/rules/clean-code-and-architecture.md": {
+      "host": "claude",
+      "kind": "rule",
+      "canonical": "rules/clean-code-and-architecture.md",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:fce788fada0ed475450d631abbd404f38329abc127c5a73ba2a65ded20f5b7fe",
+      "installedAt": "2026-12-27T16:17:36.697Z",
+      "managedMarker": true
+    },
+    ".claude/rules/domain-modeling-and-adr.md": {
+      "host": "claude",
+      "kind": "rule",
+      "canonical": "rules/domain-modeling-and-adr.md",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:bd1386c4e400fcd77af6453cd1e5ce11b6a9dcd1b45f8dadb72ef2449c68d982",
+      "installedAt": "2026-12-27T16:17:36.697Z",
+      "managedMarker": true
+    },
+    ".claude/rules/git-guardrails.md": {
+      "host": "claude",
+      "kind": "rule",
+      "canonical": "rules/git-guardrails.md",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:462d28a6f7967ddce09c05fe8149fada9b2a2618e4c4b304471f7ac37a17fdfa",
+      "installedAt": "2026-12-27T16:17:36.697Z",
+      "managedMarker": true
+    },
+    ".claude/rules/multi-agent-coordination.md": {
+      "host": "claude",
+      "kind": "rule",
+      "canonical": "rules/multi-agent-coordination.md",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:e4cdc4f827567ac7f2c342a4732a7c44852a2315dda4dde2fa99022ae7ce376c",
+      "installedAt": "2026-12-27T16:17:36.697Z",
+      "managedMarker": true
+    }
+  },
+  "sessionGuard": {
+    "file": ".claude/settings.json",
+    "handlerHash": "6684bae475916e09",
+    "createdFile": true,
+    "scriptHash": "sha256:ba0799920a773acb5c7c8679078a0d123c47d828e9c53f9a313ebaea5ebe55ed"
+  }
+}

@@ -7,8 +7,9 @@ import { z } from 'zod';
 import { FACTORY_BINDINGS, COORDINATOR_RULES, COORDINATOR_SUPPORT, COORDINATOR_WORKER_SUPPORT, assertClaudeFactoryLoader, assertClaudeFactoryWorkerBinding, parseClaudeFactoryBinding, assertClaudeFactoryRoleMechanics, factoryEntryBySkill, factoryWorkerBySkill } from './claude-factory-declaration.js';
 import { NATIVE_GUARD_FILES, GUARD_SCRIPT } from './guard.js';
 import { READ_ONLY_GUARD_SCRIPT } from './readonly-guard.js';
-import { resolveStateDir } from './state-dir.js';
+import { resolveStateDir, lockfilePathIn } from './state-dir.js';
 import type { ClaudeFactoryMainSelection, LockfileManifest, ProjectionKind } from './types.js';
+import { FORMER_LOCKFILE, FORMER_NAME, currentSpelling } from './former-name.js';
 
 const MAIN = 'orchestrator-agent-factory' as const;
 const ROLE = '.claude/agents/orchestrator-agent-factory.md' as const;
@@ -41,7 +42,9 @@ export function readClaudeFactoryMain(workspace: string): ClaudeFactoryMainSelec
   workspace = path.resolve(workspace);
   try {
     const state = resolveStateDir('project', undefined, { cwd: workspace });
-    const stateRel = path.relative(workspace, path.join(state, 'agents-universe.json')).split(path.sep).join('/');
+    const stateRel = path.relative(workspace, lockfilePathIn(state)).split(path.sep).join('/');
+    // An install under the former name starts as it is (ADR 0132): its guards carry that name, and its texts are compared under the current one.
+    const former = stateRel.endsWith(FORMER_LOCKFILE);
     const lock = JSON.parse(fs.readFileSync(physicalFile(workspace, stateRel), 'utf8')) as LockfileManifest;
     if (!Array.isArray(lock.installed?.bundles) || !lock.installed.bundles.every(name => typeof name === 'string')
       || !lock.installed.bundles.includes('agent-factory') || lock.scope !== 'project' || lock.nativeLane !== true
@@ -55,16 +58,16 @@ export function readClaudeFactoryMain(workspace: string): ClaudeFactoryMainSelec
       seen.set(lower, rel);
     }
     const checked = new Map<string, string>();
-    const read = (rel: string, kind: ProjectionKind, managed: boolean): string => {
+    const read = (rel: string, kind: ProjectionKind, managed: boolean, listed: string = rel): string => {
       const record = projections[rel];
       if (!record || record.host !== 'claude' || record.kind !== kind || !Array.isArray(record.owners)
         || !record.owners.includes('agent-factory') || record.managedMarker !== managed || !HASH.test(record.hash)) fail(`unowned, unmanaged or invalid required ${kind} ${rel}`);
       const bytes = fs.readFileSync(physicalFile(workspace, rel));
       const hash = `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}`;
       if (hash !== record.hash) fail(`edited required file ${rel}`);
-      const text = bytes.toString('utf8');
+      const text = former ? currentSpelling(bytes.toString('utf8')) : bytes.toString('utf8');
       if (managed && !text.includes('managed-by: agents-universe')) fail(`missing managed marker ${rel}`);
-      checked.set(rel, hash);
+      checked.set(listed, hash);
       return text;
     };
     // The main coordinator is checked first, then its workers in workflow order; each entry resolves by Skill name, never by list position.
@@ -81,7 +84,7 @@ export function readClaudeFactoryMain(workspace: string): ClaudeFactoryMainSelec
       for (const role of binding.roles) {
         assertClaudeFactoryRoleMechanics(read(role.installed, 'role', true), role.name, binding.skill, role.guard === 'destructive');
         const guard = NATIVE_GUARD_FILES[role.guard];
-        const text = read(guard.rel, 'hook', true);
+        const text = read(former ? guard.rel.replace('agents-universe', FORMER_NAME) : guard.rel, 'hook', true, guard.rel);
         const script = text.replace(/\r\n/g, '\n').replace(/\/\/ managed-by: agents-universe[^\n]*\n?$/, '').trimEnd();
         if (script !== (role.guard === 'destructive' ? GUARD_SCRIPT : READ_ONLY_GUARD_SCRIPT).trimEnd()) fail(`critical guard bytes differ ${guard.rel}`);
       }

@@ -390,6 +390,16 @@ export type ProcessRunner = (
   options?: { cwd?: string; env?: Record<string, string>; timeoutMs?: number }
 ) => Promise<ProcessRunnerResult>;
 
+/** One item of ours on its way from the former name: workspace-relative paths, the bytes it had and the bytes it gets. */
+export interface CarryOverMove {
+  from: string;
+  to: string;
+  was: string;
+  is: string;
+  /** A link: it is moved as it is, never read through or rewritten. */
+  link?: true;
+}
+
 export interface LockfileManifest {
   $schema: string;
   version: number;
@@ -441,6 +451,8 @@ export interface LockfileManifest {
    * (workspace-relative), the canonical hash of the entry agents-universe wrote (ownership proof, and how an older version is recognised),
    * and whether agents-universe created the file (only then may removal delete it). Absent when no guard is registered.
    */
+  /** A move from the former name that is not finished yet (`carry-over.ts`); absent once it is. */
+  carryOver?: { moves: CarryOverMove[] };
   antigravityHooks?: AntigravityHooksRecord;
   /**
    * Plan 032 Phase 8 / ADR 0032 — the MCP servers merged into the user-owned `.agents/mcp_config.json`: the file, whether agents-universe

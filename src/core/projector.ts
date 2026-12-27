@@ -2,6 +2,7 @@ import YAML from 'yaml';
 import type { ProjectionProfile } from './hosts.js';
 import { ClineProjector } from './cline-projector.js';
 import { hostSections } from './host-sections.js';
+import { carriesManagedMarker } from './former-name.js';
 
 /**
  * Error raised by {@link HostProjector} when a canonical file cannot be projected:
@@ -216,9 +217,9 @@ export class HostProjector {
     if (match) {
       const rest = content.slice(match[0].length).replace(/^\r?\n/, '');
       const firstLine = rest.split(/\r?\n/)[0] || '';
-      return firstLine.includes('managed-by: agents-universe');
+      return carriesManagedMarker(firstLine);
     }
-    return content.includes('managed-by: agents-universe');
+    return carriesManagedMarker(content);
   }
 
   /**

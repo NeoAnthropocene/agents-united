@@ -22,7 +22,9 @@ import { ClaudeProjector } from './claude-projector.js';
 import { listNativeWorkflows } from './native-package.js';
 import { isMaintainerOnlySkillPath } from './skill-folder.js';
 import { antigravityCompanionMarker, companionPathRule, renderSkillFallback, skillActivationPaths } from './skill-fallback.js';
-import { isSidecarDir, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
+import { isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
+import { carryOver, currentStateDir } from './carry-over.js';
+import { FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
 import { displaySessionGuardPath, sessionGuardScriptUsedBy, inspectSessionGuard, inspectSessionGuardScript, mergeSessionGuard, sameSessionGuardFile, undoSessionGuardScript, sameSessionGuardPath, sessionGuardEntriesKind, resolveSessionGuardFile, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath, variantOfRecordedFile, sessionGuardSnippet } from './session-guard.js';
 import { installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
 import { mergePermissionPreset, SUPPORTED_PERMISSION_PRESET_HOSTS } from './permission-preset.js';
@@ -192,7 +194,7 @@ export class InstallEngine {
       }
       const record = lockfile.files[companion.relPath];
       const raw = await fs.readFile(dest);
-      const hasMarker = raw.toString('utf8').split(/\r?\n/).includes(marker);
+      const hasMarker = raw.toString('utf8').split(/\r?\n/).some(line => currentSpelling(line) === marker);
       const isVerified = Boolean(record) && hasMarker;
       if (!isVerified) {
         if (!force) {
@@ -217,7 +219,7 @@ export class InstallEngine {
     if (!stat) return { action: 'drop-record', relPath: staleRel };
     if (!stat.isFile()) return { action: 'none' };
     const raw = await fs.readFile(staleDest);
-    const hasMarker = raw.toString('utf8').split(/\r?\n/).includes(marker);
+    const hasMarker = raw.toString('utf8').split(/\r?\n/).some(line => currentSpelling(line) === marker);
     if (!hasMarker) return { action: 'none' };
     if (!force) {
       const staleHash = 'sha256:' + crypto.createHash('sha256').update(raw).digest('hex');
@@ -1653,10 +1655,11 @@ export class InstallEngine {
 
   /** Read the state a pending sidecar-to-store move will carry, without performing it. */
   private async readDeliveryLockfile(targetDir: string): Promise<LockfileManifest> {
-    const lockPath = path.join(targetDir, 'agents-universe.json');
+    const lockPath = lockfilePathIn(targetDir);
     if (!isSidecarDir(targetDir) && !await fs.pathExists(lockPath)) {
-      const prior = stateDirFor(workspaceRootOf(targetDir), 'sidecar');
-      if (await fs.pathExists(path.join(prior, 'agents-universe.json'))) return this.readLockfile(path.join(prior, 'agents-universe.json'));
+      const root = workspaceRootOf(targetDir);
+      const prior = [stateDirFor(root, 'sidecar'), path.join(root, ...FORMER_SIDECAR_DIR.split('/'))].map(lockfilePathIn);
+      for (const file of prior) if (await fs.pathExists(file)) return this.readLockfile(file);
     }
     return this.readLockfile(lockPath);
   }
@@ -1798,8 +1801,8 @@ export class InstallEngine {
       .filter(h => isKnownHost(h) && HOST_REGISTRY[h]?.projectionCapable);
     // Plan 023 B (ADR 0022) — the `agents` host's directory is the STATE DIR: the `.agents/` store
     // or the store-less `.claude/.agents-universe/` sidecar. Every other host keeps its own dir.
-    const stateDir = InstallEngine.resolveInstallStateDir(scope, options, fanoutHosts);
-    const targetDirs: string[] = hosts.map(h =>
+    let stateDir = InstallEngine.resolveInstallStateDir(scope, options, fanoutHosts);
+    let targetDirs: string[] = hosts.map(h =>
       options.targetDir && !(h === 'agents') ? path.resolve(options.targetDir)
         : h === 'agents' ? stateDir
         : AgentHostAdapter.resolveHostDir(scope, h, options.targetDir));
@@ -1851,6 +1854,13 @@ export class InstallEngine {
       return { installed: resolved, targetDirs, dryRun: true, method, projections };
     }
 
+
+    // An install under the former name moves first (ADR 0132): what this run writes to, and the sidecar it may take into the store.
+    const former = [...targetDirs];
+    if (hasCanonicalAgents && !isSidecarDir(stateDir) && !(await fs.pathExists(lockfilePathIn(stateDir)))) former.push(stateDirFor(workspaceRootOf(stateDir), 'sidecar'));
+    for (const dir of new Set(former)) await carryOver(dir, { force: options.force });
+    stateDir = currentStateDir(stateDir);
+    targetDirs = targetDirs.map(currentStateDir);
 
     const now = new Date().toISOString();
     // Collect projections across target-dir iterations (dedup by host+path).

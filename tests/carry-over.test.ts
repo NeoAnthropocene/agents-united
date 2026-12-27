@@ -1,0 +1,208 @@
+/**
+ * Installs made under the former name carry over (ADR 0132). Commands that only read change no byte; `add`, `update` and `remove` move
+ * the install to the new names first; a file the user edited is never rewritten without `--force`.
+ */
+import os from 'node:os';
+import { createHash } from 'node:crypto';
+import path from 'node:path';
+import fs from 'fs-extra';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UpdateEngine } from '../src/core/updater.js';
+import { add, ADD_ARGS, BUNDLE, cli, emptyInstall, FORMER, formerInstall, formerLeft, paths, tree, type Install, type Kind } from './helpers/former-name.js';
+
+const ROOT = path.join(os.tmpdir(), `agents-universe-carry-over-${process.pid}`);
+const KINDS: Kind[] = ['claude', 'cline', 'agy', 'global'];
+const at = (name: string): string => path.join(ROOT, name);
+
+beforeEach(async () => fs.remove(ROOT));
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await fs.remove(ROOT);
+});
+
+/** A fresh install under the new name, made with the options of the old one. */
+async function freshInstall(name: string, kind: Kind): Promise<Install> {
+  const install = await emptyInstall(at(name), kind);
+  expect(add(install, kind).status).toBe(0);
+  return install;
+}
+
+const ROLE = '.claude/agents/orchestrator-universal.md';
+const SESSION_SCRIPT = '.claude/hooks/agents-united-session-guard.js';
+
+describe.each(KINDS)('an old %s install', (kind) => {
+  it('is read, reported in one line and left byte for byte as it was', async () => {
+    const install = await formerInstall(at('old'), kind);
+    const before = await tree(install.root);
+
+    const doctor = cli(install, ['doctor'], install.base);
+    expect(doctor.status).toBe(0);
+    const lines = doctor.text.split('\n').filter((line) => line.includes('agents-united'));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('agents update');
+    expect(doctor.text).not.toContain('No agents or bundles installed');
+    expect(cli(install, ['update', '--all', '--dry-run', ...install.scope]).status).toBe(0);
+    expect(cli(install, ['remove', BUNDLE, '--dry-run', ...install.scope]).status).toBe(0);
+    expect(cli(install, ['list']).status).toBe(0);
+    expect(cli(install, ['add', 'universal-skills', '-y', '--copy', '--dry-run', '--allow-missing-prereqs', ...ADD_ARGS[kind]]).status).toBe(0);
+    const start = cli(install, ['start', BUNDLE, '--dry-run', ...install.scope]);
+    expect(start.status, start.text).toBe(0);
+    if (kind !== 'agy') expect(start.text).not.toContain('not projected');
+
+    const after = await tree(install.root);
+    after.delete('home/.cline/cli-node-extra-ca-certs.pem'); // the Cline executable's own file, written when `start` asks it what it can do
+    expect(after).toEqual(before);
+  });
+
+  it('is updated into what a fresh install writes, and a second update finds nothing to move', async () => {
+    const install = await formerInstall(at('old'), kind);
+    const fresh = await freshInstall('fresh', kind);
+    // The old sidecar can hold empty folders that no record names; a fixture in git cannot, so one is made here.
+    if (kind === 'claude') await fs.ensureDir(path.join(install.ws, '.claude/.agents-united/workflows'));
+
+    const update = cli(install, ['update', '--all', ...install.scope]);
+    expect(update.text).not.toMatch(/Error:/);
+    expect(update.status).toBe(0);
+    expect(await formerLeft(install.root)).toEqual([]);
+    expect(await fs.pathExists(path.join(install.base, '.claude/.agents-united'))).toBe(false);
+    expect(await paths(install.root)).toEqual(await paths(fresh.root));
+    expect(cli(install, ['doctor'], install.base).status).toBe(0);
+
+    const after = await paths(install.root);
+    const again = cli(install, ['update', '--all', ...install.scope]);
+    expect(again.status).toBe(0);
+    expect(again.text).not.toMatch(FORMER);
+    expect(await paths(install.root)).toEqual(after);
+  });
+
+  it('is removed as completely as a fresh install', async () => {
+    const install = await formerInstall(at('old'), kind);
+    const fresh = await freshInstall('fresh', kind);
+    expect(cli(fresh, ['remove', BUNDLE, '-y', ...fresh.scope]).status).toBe(0);
+
+    const removal = cli(install, ['remove', BUNDLE, '-y', ...install.scope]);
+    expect(removal.text).not.toMatch(/Error:/);
+    expect(removal.status).toBe(0);
+    expect(await formerLeft(install.root)).toEqual([]);
+    expect(await paths(install.root)).toEqual(await paths(fresh.root));
+  });
+});
+
+describe('the update menu', () => {
+  it('counts an old install as one to update, so that it is offered even when its versions are current', async () => {
+    const install = await formerInstall(at('old'), 'claude');
+    vi.spyOn(process, 'cwd').mockReturnValue(install.ws);
+    vi.spyOn(os, 'homedir').mockReturnValue(install.home);
+    const report = await new UpdateEngine().checkUpdates();
+    expect(report.items.map((item) => [item.record.name, item.hasUpdate, item.reason])).toEqual([[BUNDLE, true, expect.stringContaining('agents-united')]]);
+  });
+});
+
+describe('a bundle added to an old install', () => {
+  it.each(['claude', 'cline'] as Kind[])('moves the %s install first', async (kind) => {
+    const install = await formerInstall(at('old'), kind);
+    const added = add(install, kind, 'universal-skills');
+    expect(added.text).not.toMatch(/Error:/);
+    expect(added.status).toBe(0);
+    expect(await formerLeft(install.root)).toEqual([]);
+    expect(cli(install, ['doctor']).status).toBe(0);
+  });
+});
+
+describe('a file the user edited', () => {
+  it.each([ROLE, SESSION_SCRIPT, '.claude/hooks/agents-united-guard.js'])('%s stays, and nothing else is moved without --force', async (file) => {
+    const install = await formerInstall(at('old'), 'claude');
+    await fs.appendFile(path.join(install.ws, file), '\n// my note\n');
+    const before = await tree(install.root);
+
+    for (const args of [['update', '--all'], ['remove', BUNDLE, '-y'], ['add', 'universal-skills', '-y', '--copy', '-t', 'claude', '--allow-missing-prereqs']]) {
+      const run = cli(install, args);
+      expect(run.text).toContain(file);
+      expect(run.text).toContain('--force');
+      expect(await tree(install.root)).toEqual(before);
+    }
+
+    const forced = cli(install, ['update', '--all', '--force']);
+    expect(forced.status).toBe(0);
+    expect(await formerLeft(install.root)).toEqual([]);
+  });
+
+  it('a session guard entry changed by hand stops the carry-over too', async () => {
+    const install = await formerInstall(at('old'), 'claude');
+    const settings = path.join(install.ws, '.claude/settings.json');
+    const value = await fs.readJson(settings);
+    value.hooks.PreToolUse[0].hooks[0].timeout = 5;
+    await fs.writeJson(settings, value, { spaces: 2 });
+    const before = await tree(install.root);
+
+    const run = cli(install, ['update', '--all']);
+    expect(run.text).toContain('settings.json');
+    expect(await tree(install.root)).toEqual(before);
+  });
+
+  it('a file of the user inside the old state folder is never deleted', async () => {
+    const install = await formerInstall(at('old'), 'claude');
+    const own = path.join(install.ws, '.claude/.agents-united/my-notes.md');
+    await fs.writeFile(own, 'mine\n');
+    expect(cli(install, ['update', '--all']).status).toBe(0);
+    expect(cli(install, ['remove', BUNDLE, '-y']).status).toBe(0);
+    expect(await fs.readFile(own, 'utf8')).toBe('mine\n');
+  });
+});
+
+describe('an old and a new install side by side', () => {
+  it('works on the new one, reports the old one and leaves it alone', async () => {
+    const install = await freshInstall('both', 'cline');
+    const oldLock = path.join(install.ws, '.agents/agents-united.json');
+    await fs.copy(path.resolve('tests/fixtures/former-name/cline/ws/.agents/agents-united.json'), oldLock);
+    const before = await fs.readFile(oldLock, 'utf8');
+
+    const doctor = cli(install, ['doctor']);
+    expect(doctor.text).toContain('agents-united.json');
+    expect(cli(install, ['update', '--all']).status).toBe(0);
+    expect(await fs.readFile(oldLock, 'utf8')).toBe(before);
+  });
+});
+
+/**
+ * The factory is far larger than a fixture should be, so this install is made by the current version and then put into the former
+ * spelling: names, markers, guard file names and recorded hashes.
+ */
+describe('an agent-factory install made under the former name', () => {
+  const former = (text: string): string => text.replaceAll('agents-universe', 'agents-united').replaceAll('Agents Universe', 'Agents United');
+
+  async function intoFormer(ws: string): Promise<void> {
+    const sidecar = path.join(ws, '.claude/.agents-universe');
+    const lock = await fs.readJson(path.join(sidecar, 'agents-universe.json'));
+    const records: Array<[string, Record<string, { hash?: string }>]> = [[sidecar, lock.files], [ws, lock.projections]];
+    for (const [base, entries] of records) {
+      for (const [key, record] of Object.entries(entries)) {
+        const file = path.join(base, key);
+        const text = former(await fs.readFile(file, 'utf8'));
+        await fs.remove(file);
+        await fs.outputFile(path.join(base, former(key)), text);
+        record.hash = `sha256:${createHash('sha256').update(text).digest('hex')}`;
+      }
+    }
+    lock.files = Object.fromEntries(Object.entries(lock.files).map(([key, record]) => [former(key), record]));
+    lock.projections = Object.fromEntries(Object.entries(lock.projections).map(([key, record]) => [former(key), record]));
+    await fs.remove(path.join(sidecar, 'agents-universe.json'));
+    await fs.outputFile(path.join(sidecar, 'agents-united.json'), former(JSON.stringify(lock, null, 2)));
+    await fs.rename(sidecar, path.join(ws, '.claude/.agents-united'));
+  }
+
+  it('starts before and after it is moved, and the move leaves no former name in a file name', async () => {
+    const install = await emptyInstall(at('factory'), 'claude');
+    const added = cli(install, ['add', 'agent-factory', '-y', '--copy', '-t', 'claude', '--native', '--allow-missing-prereqs', '--allow-under-construction']);
+    expect(added.status, added.text).toBe(0);
+    await intoFormer(install.ws);
+
+    const before = cli(install, ['start', 'agent-factory', '--dry-run']);
+    expect(before.status, before.text).toBe(0);
+
+    expect(cli(install, ['update', '--all']).status).toBe(0);
+    expect((await paths(install.root)).filter((file) => FORMER.test(file))).toEqual([]);
+    const after = cli(install, ['start', 'agent-factory', '--dry-run']);
+    expect(after.status, after.text).toBe(0);
+  });
+});

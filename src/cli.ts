@@ -13,7 +13,7 @@ import { bundleCheckExitCode, bundleCheckUsageResult, runBundleCheck } from './c
 import { ruleCheckExitCode, ruleCheckUsageResult, runRuleCheck } from './core/rule-check.js';
 import { runWorkflowCheck, workflowCheckExitCode, workflowCheckUsageResult } from './core/workflow-check.js';
 import type { FactoryCheckResult } from './core/types.js';
-import { resolveStateDir } from './core/state-dir.js';
+import { lockfilePathIn, resolveStateDir } from './core/state-dir.js';
 import { UninstallEngine } from './core/uninstaller.js';
 import { InventoryScanner } from './core/inventory.js';
 import { UpdateEngine } from './core/updater.js';
@@ -718,7 +718,7 @@ cli
       }
       sessionGuard = where;
     } else if (isInteractive && fanout.includes('claude')) {
-      const recordedLockfile = path.join(resolveStateDir(scope), 'agents-universe.json');
+      const recordedLockfile = lockfilePathIn(resolveStateDir(scope));
       const recorded = await fs.readJson(recordedLockfile).catch(() => null);
       if (!recorded?.sessionGuard) {
         // ADR 0036 — for a native Tier-2 bundle the question says why it matters: a teammate gets no frontmatter hook, only this guard.
@@ -1116,7 +1116,7 @@ cli
       if (result.projections.some(p => p.host === 'claude')) {
         const installedBundle = result.installed.targetBundle || identifier;
         const teamDefinition = installedBundle ? await registry.getBundle(installedBundle).catch(() => null) : null;
-        const lockfiles = await Promise.all(result.targetDirs.map(dir => fs.readJson(path.join(dir, 'agents-universe.json')).catch(() => null)));
+        const lockfiles = await Promise.all(result.targetDirs.map(dir => fs.readJson(lockfilePathIn(dir)).catch(() => null)));
         const lock = lockfiles.find(entry => entry !== null) as { nativeLane?: boolean; sessionGuard?: Record<string, unknown> } | undefined;
         const teamNote = installedBundle
           ? nativeTeamNote({
@@ -1615,7 +1615,7 @@ cli
         const unprojected: string[] = [];
         for (const rec of result.updated) {
           try {
-            const lf = await fs.readJson(path.join(rec.targetDir, 'agents-universe.json'));
+            const lf = await fs.readJson(lockfilePathIn(rec.targetDir));
             if (!lf.fanout || lf.fanout.length === 0) unprojected.push(rec.name);
           } catch { /* ignore */ }
         }

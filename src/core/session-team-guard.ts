@@ -45,7 +45,7 @@ const content = (teams: LeadTeams): string => `${sessionTeamGuardScript(teams)}\
 const normalize = (text: string): string => text.replace(/\r\n/g, '\n');
 
 /** The map a script of ours carries, or undefined when the text is not exactly one of ours. */
-function mapOf(text: string): LeadTeams | undefined {
+export function mapOf(text: string): LeadTeams | undefined {
   const first = /^const LEADS=(.*);\n/.exec(normalize(text));
   if (!first) return undefined;
   try {

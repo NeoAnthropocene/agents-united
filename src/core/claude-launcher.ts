@@ -8,7 +8,7 @@ import { ClaudeProjector } from './claude-projector.js';
 import { CLAUDE_SHIM_HOST } from './cmd-shim.js';
 import { assertNoCmdShimBridge, cmdShimRefusalField } from './host-binary.js';
 import { defaultProcessRunner } from './cline-capabilities.js';
-import { resolveStateDir } from './state-dir.js';
+import { resolveStateDir, lockfilePathIn, teamManifestRel } from './state-dir.js';
 import type {
   ClaudeCapabilityReport,
   ClaudeFactoryMainSelection,
@@ -168,12 +168,12 @@ export class ClaudeLauncher {
       scope = 'project';
     }
 
-    const lockfilePath = path.join(targetDir, 'agents-universe.json');
+    const lockfilePath = lockfilePathIn(targetDir);
     if (!await fs.pathExists(lockfilePath)) {
       if (!isGlobal && !factory) {
         // Check if global installation exists as fallback
         const globalTarget = resolveStateDir('global');
-        const globalLockfile = path.join(globalTarget, 'agents-universe.json');
+        const globalLockfile = lockfilePathIn(globalTarget);
         if (await fs.pathExists(globalLockfile)) {
           const gLock: LockfileManifest = await fs.readJson(globalLockfile);
           if (gLock.installed?.bundles?.includes(bundleName)) {
@@ -197,7 +197,7 @@ export class ClaudeLauncher {
     // which is exactly the case the dry-run exists to preview. A workspace with neither signal is not
     // projected at all and gets the same actionable remedy the Cline lane prints.
     const hasClaudeFanout = (lockfile.fanout || []).includes('claude');
-    const manifestRel = `.agents/plugins/${bundleName}/agents-universe/teams/${bundleName}.yaml`;
+    const manifestRel = teamManifestRel(workspace, bundleName);
     const manifestPath = path.join(workspace, manifestRel);
 
     if (!factory && !hasClaudeFanout && !await fs.pathExists(manifestPath)) {
@@ -252,7 +252,7 @@ export class ClaudeLauncher {
     } else if (options.nativeFactoryMain) throw new Error('Factory main selection does not match the requested bundle.');
     const coordinatorName = factory ? options.nativeFactoryMain!.name : ClaudeLauncher.resolveCoordinatorName(orchestrator);
     const homePrefix = scope === 'global' ? '~/' : '';
-    const manifestRel = `${homePrefix}.agents/plugins/${bundleName}/agents-universe/teams/${bundleName}.yaml`;
+    const manifestRel = `${homePrefix}${teamManifestRel(workspace, bundleName)}`;
     // The projected coordinator definition. Read-only reference: this launcher never writes under
     // `.claude/**` — the projection engine owns that namespace.
     const coordinatorRel = `${homePrefix}.claude/agents/${coordinatorName}.md`;

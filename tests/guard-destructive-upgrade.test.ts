@@ -36,7 +36,7 @@ const TODAYS_SCRIPT = EARLIER_GUARD_SCRIPTS[2]!;
 
 describe('the script of the version before is an earlier form of ours', () => {
   it('is entry [2] of the one list, byte for byte, and not the current script', () => {
-    expect(EARLIER_GUARD_SCRIPTS).toHaveLength(3);
+    expect(EARLIER_GUARD_SCRIPTS).toHaveLength(4); // [3] is the script under the former name (ADR 0132)
     expect(sha(TODAYS_SCRIPT)).toBe('d3810f46621abe2b63b231c757efe7509e439dde94a4a877a45daf810e79db4a');
     expect(TODAYS_SCRIPT).not.toBe(GUARD_SCRIPT);
     expect(TODAYS_SCRIPT).toContain('Blocked by agents-united guard'); // written before the rename (ADR 0132)
@@ -67,8 +67,15 @@ describe('the session script written by today\'s version (the hazard: EARLIER_SE
   });
 
   it('keeps every earlier session script it already had, byte for byte (the generic script of the version before that, and the old routes)', () => {
-    expect(EARLIER_SESSION_SCRIPTS).toHaveLength(7);
-    expect(new Set(EARLIER_SESSION_SCRIPTS).size).toBe(7);
+    expect(EARLIER_SESSION_SCRIPTS).toHaveLength(9); // two more are the scripts under the former name (ADR 0132)
+    expect(new Set(EARLIER_SESSION_SCRIPTS).size).toBe(9);
+  });
+
+  it('knows the guard scripts an install made under the former name has on disk (ADR 0132)', () => {
+    const written = (name: string): string => fs.readFileSync(`tests/fixtures/former-name/claude/ws/.claude/hooks/agents-united-${name}.js`, 'utf8');
+    expect(sha(EARLIER_GUARD_SCRIPTS[3])).toBe('8e24282f0af6273657c15d9a32ab58d088ba103f2ab399f0b52cdc6b5667df23');
+    expect(written('guard')).toContain(EARLIER_GUARD_SCRIPTS[3]);
+    expect(EARLIER_SESSION_SCRIPTS.some(script => written('session-guard').includes(script))).toBe(true);
   });
 
   describe('on disk', () => {

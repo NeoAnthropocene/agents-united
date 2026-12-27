@@ -1,11 +1,13 @@
 import path from 'node:path';
 import crypto from 'node:crypto';
 import fs from 'fs-extra';
-import { workspaceRootOf } from './state-dir.js';
+import { lockfilePathIn, workspaceRootOf } from './state-dir.js';
 import { RegistryResolver } from './registry.js';
 import { InventoryScanner } from './inventory.js';
 import { InstallEngine } from './installer.js';
 import { HostProjector } from './projector.js';
+import { FORMER_LOCKFILE, FORMER_NAME, carriesManagedMarker } from './former-name.js';
+import { carryOver } from './carry-over.js';
 import { ClaudeProjector } from './claude-projector.js';
 import type {
   UpdateOptions,
@@ -73,7 +75,7 @@ export class UpdateEngine {
   private async isManagedProjection(absPath: string, isAgentsMd: boolean, recordedHash?: string): Promise<boolean> {
     const content = await fs.readFile(absPath, 'utf8');
     if (isAgentsMd) {
-      return content.includes('managed-by: agents-universe');
+      return carriesManagedMarker(content);
     }
     if (HostProjector.hasManagedMarker(content)) return true;
     // ADR 0017 amendment (Gate 7, 2026-09-25): markerless sidecar artifacts (LICENSE.txt,
@@ -235,13 +237,17 @@ export class UpdateEngine {
     const items: UpdateCheckItem[] = [];
 
     for (const record of inventory.records) {
-      const hasUpdate = record.driftStatus === 'outdated' || record.installedVersion !== record.upstreamVersion;
+      // An install under the former name is to be moved whatever its versions say (ADR 0132).
+      const former = lockfilePathIn(record.targetDir).endsWith(FORMER_LOCKFILE);
+      const hasUpdate = former || record.driftStatus === 'outdated' || record.installedVersion !== record.upstreamVersion;
       items.push({
         record,
         hasUpdate,
         installedVersion: record.installedVersion,
         upstreamVersion: record.upstreamVersion,
-        reason: hasUpdate
+        reason: former
+          ? `Installed as ${FORMER_NAME}; updating moves it to agents-universe`
+          : hasUpdate
           ? `Upstream version (${record.upstreamVersion}) is newer than installed version (${record.installedVersion})`
           : undefined,
       });
@@ -281,27 +287,41 @@ export class UpdateEngine {
     options: UpdateOptions,
     progress: { notes?: string[]; changed: number },
   ): Promise<UpdateResult> {
-    const inventory = await this.scanner.scan({
+    const where = {
       scope: options.scope,
       global: options.global,
       hosts: options.hosts,
       target: options.target,
       targetDir: options.targetDir,
       cwd: options.cwd,
-    });
+    };
+    let inventory = await this.scanner.scan(where);
 
     const isAll = targets === '__all__' || targets === '*' || (Array.isArray(targets) && targets.includes('__all__'));
     const targetList = Array.isArray(targets) ? targets : [targets];
+    const wanted = (r: InstalledPackageRecord): boolean => isAll || targetList.includes(r.name) || targetList.includes(r.id);
 
-    const recordsToUpdate: InstalledPackageRecord[] = inventory.records.filter(r => {
-      if (isAll) return true;
-      return targetList.includes(r.name) || targetList.includes(r.id);
-    });
+    // An install under the former name moves first (ADR 0132). One that cannot (a file changed by hand) is left whole and reported.
+    const held = new Map<string, string>();
+    if (!options.dryRun) {
+      let moved = false;
+      for (const dir of new Set(inventory.records.filter(wanted).map(record => record.targetDir))) {
+        try {
+          moved = await carryOver(dir, { force: options.force }) || moved;
+        } catch (error) {
+          held.set(dir, error instanceof Error ? error.message : String(error));
+        }
+      }
+      if (moved) inventory = await this.scanner.scan(where);
+    }
+
+    const skippedHeld = inventory.records.filter(r => wanted(r) && held.has(r.targetDir)).map(record => ({ record, reason: held.get(record.targetDir)! }));
+    const recordsToUpdate: InstalledPackageRecord[] = inventory.records.filter(r => wanted(r) && !held.has(r.targetDir));
 
     if (recordsToUpdate.length === 0) {
       return {
         updated: [],
-        skipped: [],
+        skipped: skippedHeld,
         targetDirs: inventory.targetDirs,
         dryRun: options.dryRun || false,
         projections: [],
@@ -337,7 +357,7 @@ export class UpdateEngine {
     // or write state. Reinstall uses exactly these sticky host/native choices.
     if (!options.dryRun) {
       for (const record of recordsToUpdate) {
-        if (!await fs.pathExists(path.join(record.targetDir, 'agents-universe.json'))) continue;
+        if (!await fs.pathExists(lockfilePathIn(record.targetDir))) continue;
         await this.installer.install(record.name, {
           scope: record.scope, method: record.method, hosts: [record.host],
           targetDir: record.targetDir, fanout: options.fanout, dryRun: true,
@@ -349,7 +369,7 @@ export class UpdateEngine {
     if (options.dryRun) {
       const dryProjections: ProjectionInfo[] = [];
       for (const record of recordsToUpdate) {
-        const lockfilePath = path.join(record.targetDir, 'agents-universe.json');
+        const lockfilePath = lockfilePathIn(record.targetDir);
         if (await fs.pathExists(lockfilePath)) {
           const dryResult = await this.installer.install(record.name, {
             scope: record.scope,
@@ -376,11 +396,11 @@ export class UpdateEngine {
 
 
     const updated: InstalledPackageRecord[] = [];
-    const skipped: Array<{ record: InstalledPackageRecord; reason: string }> = [];
+    const skipped: Array<{ record: InstalledPackageRecord; reason: string }> = [...skippedHeld];
     const collectedProjections: ProjectionInfo[] = [];
 
     for (const record of recordsToUpdate) {
-      const lockfilePath = path.join(record.targetDir, 'agents-universe.json');
+      const lockfilePath = lockfilePathIn(record.targetDir);
       if (!await fs.pathExists(lockfilePath)) {
         continue;
       }

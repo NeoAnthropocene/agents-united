@@ -4,7 +4,7 @@ import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
 import { KNOWN_HOST_IDS } from './hosts.js';
-import { resolveStateDir } from './state-dir.js';
+import { lockfilePathIn, resolveStateDir } from './state-dir.js';
 import type {
   InventoryOptions,
   PackageInventory,
@@ -113,7 +113,7 @@ export class InventoryScanner {
     }
 
     for (const item of candidateDirs) {
-      const lockfilePath = path.join(item.dir, 'agents-universe.json');
+      const lockfilePath = lockfilePathIn(item.dir);
       if (!await fs.pathExists(lockfilePath)) {
         continue;
       }

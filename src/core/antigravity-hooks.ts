@@ -50,7 +50,7 @@ export function hookEntryHash(entry: unknown): string {
 
 interface Parsed { hooks: Record<string, unknown>; indent: string | number; eol: string; trailingNewline: boolean }
 
-async function parse(file: string): Promise<Parsed | 'absent' | 'invalid'> {
+export async function readHooksFile(file: string): Promise<Parsed | 'absent' | 'invalid'> {
   if (!(await fs.pathExists(file))) return 'absent';
   const text = await fs.readFile(file, 'utf8');
   let value: unknown;
@@ -69,7 +69,7 @@ async function parse(file: string): Promise<Parsed | 'absent' | 'invalid'> {
   };
 }
 
-async function write(file: string, style: Omit<Parsed, 'hooks'>, hooks: Record<string, unknown>): Promise<void> {
+export async function writeHooksFile(file: string, style: Omit<Parsed, 'hooks'>, hooks: Record<string, unknown>): Promise<void> {
   let text = JSON.stringify(hooks, null, style.indent);
   if (style.eol === '\r\n') text = text.replace(/\n/g, '\r\n');
   if (style.trailingNewline) text += style.eol;
@@ -87,7 +87,7 @@ export async function mergeAntigravityHook(
   opts: { replaceHash?: string } = {},
 ): Promise<{ status: HookMergeStatus; entryHash: string }> {
   const entryHash = hookEntryHash(entry);
-  const parsed = await parse(file);
+  const parsed = await readHooksFile(file);
   if (parsed === 'invalid') return { status: 'skipped-invalid', entryHash };
 
   const created = parsed === 'absent';
@@ -100,13 +100,13 @@ export async function mergeAntigravityHook(
     if (!opts.replaceHash || existingHash !== opts.replaceHash) return { status: 'modified', entryHash };
   }
   hooks[ANTIGRAVITY_HOOK_NAME] = JSON.parse(JSON.stringify(entry)) as HookEntry;
-  await write(file, style, hooks);
+  await writeHooksFile(file, style, hooks);
   return { status: created ? 'created' : 'merged', entryHash };
 }
 
 /** Remove our key and nothing else. The file itself is deleted only when agents-universe created it and nothing remains. */
 export async function removeAntigravityHook(file: string, opts: { createdFile: boolean }): Promise<HookRemoveStatus> {
-  const parsed = await parse(file);
+  const parsed = await readHooksFile(file);
   if (parsed === 'absent') return 'absent';
   if (parsed === 'invalid') return 'skipped-invalid';
   if (!(ANTIGRAVITY_HOOK_NAME in parsed.hooks)) return 'absent';
@@ -115,13 +115,13 @@ export async function removeAntigravityHook(file: string, opts: { createdFile: b
     await fs.remove(file);
     return 'deleted-file';
   }
-  await write(file, parsed, parsed.hooks);
+  await writeHooksFile(file, parsed, parsed.hooks);
   return 'removed';
 }
 
 /** Doctor view: is our guard hook in this file, as shipped and switched on? Other keys are not looked at. */
 export async function inspectAntigravityHook(file: string, entry: HookEntry): Promise<HookInspectStatus> {
-  const parsed = await parse(file);
+  const parsed = await readHooksFile(file);
   if (parsed === 'absent') return 'absent';
   if (parsed === 'invalid') return 'skipped-invalid';
   if (!(ANTIGRAVITY_HOOK_NAME in parsed.hooks)) return 'missing';

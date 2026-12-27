@@ -16,3 +16,25 @@ export const FORMER_GUARD_OWNERSHIP_MARKER = `Blocked by ${FORMER_NAME} guard`;
 
 /** The session guard's script file, as the manual route inside the earlier session scripts names it. */
 export const FORMER_SESSION_GUARD_SCRIPT_NAME = `${FORMER_NAME}-session-guard.js`;
+
+/** Each spelling of the name: as it was, and as it is now. */
+const SPELLINGS: ReadonlyArray<readonly [former: string, current: string]> = [
+  [FORMER_NAME, 'agents-universe'],
+  ['agents_united', 'agents_universe'],
+  ['AGENTS_UNITED', 'AGENTS_UNIVERSE'],
+  ['agentsUnited', 'agentsUniverse'],
+  ['Agents United', 'Agents Universe'],
+];
+/** `text` with the current name wherever it has the former one. */
+export const currentSpelling = (text: string): string => SPELLINGS.reduce((out, [former, current]) => out.split(former).join(current), text);
+
+export const FORMER_LOCKFILE = `${FORMER_NAME}.json`;
+/** The store-less sidecar of an install made under the former name, relative to the workspace root (POSIX form). */
+export const FORMER_SIDECAR_DIR = `.claude/.${FORMER_NAME}`;
+export const FORMER_SESSION_TEAM_GUARD_NAME = `${FORMER_NAME}-session-team-guard.js`;
+export const FORMER_ANTIGRAVITY_HOOK_NAME = `${FORMER_NAME}-guard`;
+/** The folder of a Bundle package that holds its team manifest, as it was named. */
+export const FORMER_TEAMS_FOLDER = `${FORMER_NAME}/teams`;
+
+/** Does `text` carry the marker of a file we manage, written under either name? */
+export const carriesManagedMarker = (text: string): boolean => text.includes('managed-by: agents-universe') || text.includes(`managed-by: ${FORMER_NAME}`);
