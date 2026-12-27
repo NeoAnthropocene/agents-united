@@ -23,7 +23,7 @@ import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 const text = (): string => nativeText('orchestrator-security');
 // The generated requests block (ADR 0076) is not authored text: scans of the authored wording leave it out.
-const withoutRequests = (value: string): string => value.replace(/<!-- agents-united:requests:start[^>]*-->[\s\S]*?<!-- agents-united:requests:end -->\n?/, '');
+const withoutRequests = (value: string): string => value.replace(/<!-- agents-universe:requests:start[^>]*-->[\s\S]*?<!-- agents-universe:requests:end -->\n?/, '');
 const frontmatter = (): string => /^---\n([\s\S]*?)\n---\n/.exec(text())![1]!;
 const tools = (): string[] => heldTools(text()).join(', ').split(/, (?![^()]*\))/);
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())![1]!;
@@ -40,7 +40,7 @@ describe('native orchestrator-security: its delegation grant', () => {
   it('holds no web or findings tool', () => {
     for (const absent of ['WebFetch', 'WebSearch', 'ReportFindings']) {
       expect(tools(), absent).not.toContain(absent);
-      const authored = text().split('<!-- agents-united:floor:end -->')[1]!;
+      const authored = text().split('<!-- agents-universe:floor:end -->')[1]!;
       expect(absent === 'Workflow' ? withoutRequests(authored) : authored, absent).not.toContain(`\`${absent}\``);
     }
   });
@@ -119,7 +119,7 @@ describe('native orchestrator-security: the guard claims', () => {
   });
 
   describe('against the real guard script', () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-security-lead-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-security-lead-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));
@@ -161,7 +161,7 @@ describe('native orchestrator-security: the guard claims', () => {
     });
 
     it.each([['empty stdin', ''], ['non-JSON stdin', 'not json {']])('the guard exits 2 on %s: a tool call whose input it cannot read', (_name, stdin) => {
-      const result = spawnSync(process.execPath, [path.join(project, '.claude/hooks/agents-united-guard.js')], { input: stdin, encoding: 'utf8', cwd: project });
+      const result = spawnSync(process.execPath, [path.join(project, '.claude/hooks/agents-universe-guard.js')], { input: stdin, encoding: 'utf8', cwd: project });
       expect(result.status).toBe(2);
     });
 
@@ -187,7 +187,7 @@ describe('native orchestrator-security: the canonical boundaries', () => {
   });
 
   it('keeps the defensive, authorised-work-only boundary and the host-agent-router sentence in the Safety floor', () => {
-    const safety = /\n## Safety\n([\s\S]*?)<!-- agents-united:floor:end -->/.exec(text())![1]!;
+    const safety = /\n## Safety\n([\s\S]*?)<!-- agents-universe:floor:end -->/.exec(text())![1]!;
     expect(safety).toContain('- **Defensive and authorised work only.** Assess only code and systems the user has asked you to assess, and run no exploit or proof of concept against an external or production target.');
     expect(safety).toContain('Only when the user explicitly asks to run work on another host CLI, use host-agent-router if installed.');
   });
@@ -204,10 +204,10 @@ describe('native orchestrator-security: posture, mode and first message', () => 
 
   it('is a domain-tier lead: no mode line, no first-message section, no mode-line gate, no introduction', () => {
     const body = text();
-    expect(body).not.toMatch(/first message|mode line|Operation Mode|agents-united-mode-line-gate/i);
+    expect(body).not.toMatch(/first message|mode line|Operation Mode|agents-universe-mode-line-gate/i);
     expect(body).not.toMatch(/introduce yourself|name your team|welcome/i);
     expect(frontmatter()).not.toContain('mode-line-gate');
-    expect(frontmatter()).toContain('agents-united-guard.js');
+    expect(frontmatter()).toContain('agents-universe-guard.js');
   });
 
   it('declares the five skills of the canonical agent in its contract, and the body names the ones that fit', () => {

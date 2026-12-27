@@ -7,8 +7,8 @@ import { REQUESTS_START } from './native-requests.js';
  */
 
 export const WORKERS_START =
-  '<!-- agents-united:workers-block:start (generated from src/core/native-workers-block.ts, regenerate with UPDATE_NATIVE=1, do not edit) -->';
-export const WORKERS_END = '<!-- agents-united:workers-block:end -->';
+  '<!-- agents-universe:workers-block:start (generated from src/core/native-workers-block.ts, regenerate with UPDATE_NATIVE=1, do not edit) -->';
+export const WORKERS_END = '<!-- agents-universe:workers-block:end -->';
 
 /** The leads that start workers of a team. The universal lead starts none; the factory lead runs fixed jobs with their own records. */
 export const WORKERS_BLOCK_LEADS: readonly string[] = [

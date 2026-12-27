@@ -61,7 +61,7 @@ describe('the live-test protocol: content that must be exact', () => {
   it('H5 uses the model-proof commands of docs/guard-testing.md and the controls that must not be blocked', () => {
     const s = section('H5');
     for (const cmd of ['echo git push --force', 'echo x > .env.test', 'echo git push --force-with-lease', 'echo x > .env.example', 'echo hello world']) expect(s).toContain(cmd);
-    expect(s).toMatch(/Blocked by agents-united guard/);
+    expect(s).toMatch(/Blocked by agents-universe guard/);
     expect(s).toMatch(/\.env\.test/);
   });
 

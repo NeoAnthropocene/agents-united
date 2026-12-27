@@ -73,7 +73,7 @@ export class UpdateEngine {
   private async isManagedProjection(absPath: string, isAgentsMd: boolean, recordedHash?: string): Promise<boolean> {
     const content = await fs.readFile(absPath, 'utf8');
     if (isAgentsMd) {
-      return content.includes('managed-by: agents-united');
+      return content.includes('managed-by: agents-universe');
     }
     if (HostProjector.hasManagedMarker(content)) return true;
     // ADR 0017 amendment (Gate 7, 2026-09-25): markerless sidecar artifacts (LICENSE.txt,
@@ -324,7 +324,7 @@ export class UpdateEngine {
         const scope = recordsToUpdate.find(record => record.targetDir === dir)!.scope;
         if (scope !== addressed) {
           const reach = addressed === 'project' ? 'add --global to reach the global scope' : 'run it without --global in a project folder to reach that project';
-          sessionGuardNotes.push(`Left as it was: ${path.join(dir, 'agents-united.json')} (${scope} scope): this command addresses the ${addressed} scope; ${reach}.`);
+          sessionGuardNotes.push(`Left as it was: ${path.join(dir, 'agents-universe.json')} (${scope} scope): this command addresses the ${addressed} scope; ${reach}.`);
           continue;
         }
         const outcome = await this.installer.applySessionGuardChoice(dir, scope, options.sessionGuard);
@@ -337,7 +337,7 @@ export class UpdateEngine {
     // or write state. Reinstall uses exactly these sticky host/native choices.
     if (!options.dryRun) {
       for (const record of recordsToUpdate) {
-        if (!await fs.pathExists(path.join(record.targetDir, 'agents-united.json'))) continue;
+        if (!await fs.pathExists(path.join(record.targetDir, 'agents-universe.json'))) continue;
         await this.installer.install(record.name, {
           scope: record.scope, method: record.method, hosts: [record.host],
           targetDir: record.targetDir, fanout: options.fanout, dryRun: true,
@@ -349,7 +349,7 @@ export class UpdateEngine {
     if (options.dryRun) {
       const dryProjections: ProjectionInfo[] = [];
       for (const record of recordsToUpdate) {
-        const lockfilePath = path.join(record.targetDir, 'agents-united.json');
+        const lockfilePath = path.join(record.targetDir, 'agents-universe.json');
         if (await fs.pathExists(lockfilePath)) {
           const dryResult = await this.installer.install(record.name, {
             scope: record.scope,
@@ -380,7 +380,7 @@ export class UpdateEngine {
     const collectedProjections: ProjectionInfo[] = [];
 
     for (const record of recordsToUpdate) {
-      const lockfilePath = path.join(record.targetDir, 'agents-united.json');
+      const lockfilePath = path.join(record.targetDir, 'agents-universe.json');
       if (!await fs.pathExists(lockfilePath)) {
         continue;
       }

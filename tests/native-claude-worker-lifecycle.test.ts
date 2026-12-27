@@ -29,7 +29,7 @@ const SPECIALISTS = [
 ];
 
 const installed = (name: string): string => renderNativeRole(fs.readFileSync(path.join(AGENTS, `${name}.md`), 'utf8').replace(/\r\n/g, '\n'), `agents/${name}.md`);
-const afterFloor = (name: string): string => installed(name).split('<!-- agents-united:floor:end -->')[1] ?? '';
+const afterFloor = (name: string): string => installed(name).split('<!-- agents-universe:floor:end -->')[1] ?? '';
 /** The lead opens this file when the host shows a coordinated team (ADR 0113). */
 const TEAM = fs.readFileSync(path.resolve('registry/skills/subagent-driven-development/references/coordinated-team.md'), 'utf8').replace(/\r\n/g, '\n');
 const tools = (name: string): string[] => heldTools(installed(name));

@@ -33,7 +33,7 @@ describe('one wording of the rule', () => {
   });
 
   it.each(native)('%s has it outside the generated parts', file => {
-    const own = read(file).replace(/<!-- agents-united:(\w+):start[\s\S]*?<!-- agents-united:\1:end -->/g, '');
+    const own = read(file).replace(/<!-- agents-universe:(\w+):start[\s\S]*?<!-- agents-universe:\1:end -->/g, '');
     expect(own).toContain(RULE);
   });
 

@@ -6,7 +6,7 @@ Only for upstream intent. A local draft stops at the candidate and needs none of
 
 ## Common steps
 1. The draft, evidence and producer roots stay outside the checkout and every managed Host folder until a human moves the reviewed files; only a rule or workflow draft is written into the checkout. `[script: check-skill-return.mjs, check-contract-return.mjs, check-bundle-return.mjs, check-job.mjs; the move is prose]`
-2. Search prior art: `registry/` artifacts and cores, `registry/hosts/` profiles, `host-library/` guides and observations, `tests/`, `docs/adr/`, and open and closed pull requests with `gh api --paginate "repos/NeoAnthropocene/agents-united/pulls?state=all"`. Record the reuse or the reason for a new artifact. `[prose]`
+2. Search prior art: `registry/` artifacts and cores, `registry/hosts/` profiles, `host-library/` guides and observations, `tests/`, `docs/adr/`, and open and closed pull requests with `gh api --paginate "repos/NeoAnthropocene/agents-universe/pulls?state=all"`. Record the reuse or the reason for a new artifact. `[prose]`
 3. The human cuts a branch from a fresh `origin/dev`; the pull request base is `dev`, never `main`; Conventional Commits. `[prose]`
 4. Provenance and licence: carry the draft's recorded disposition. An original or inspired Skill omits `metadata.source`; an inspired one credits the reviewed inspiration truthfully and does not claim its text was copied. An adapted Skill pins `metadata.source` (https and a 40-character commit SHA), ships `LICENSE` and `NOTICE.md` where `docs/skill-intake.md` asks, and adds a `README.md` section 5 credit with the author or project, an upstream link and, if substantially changed, "adapted from X by Y". `[script: agents skill-check; legal truth and the credit are prose]`
 5. Design records: a significant decision gets a new ADR in `docs/adr/`, new terms go to `CONTEXT.md`; link both in the template. `[prose]`
@@ -14,7 +14,7 @@ Only for upstream intent. A local draft stops at the candidate and needs none of
 
 ## Skill
 1. Collect: `skill-task.json`, `skill-return.json`, the saved `draft.mjs` job, stdout, stderr and exit, the preflight and postflight output with its exit, the final inventory, hashes and diff. `[script: check-skill-return.mjs; collecting the output is prose]`
-2. Collect the `agents skill-check` output and exit, run with absolute `--artifact` and `--corpus` paths and `--policy` set to `agents-united-original` for work of this project, `private-owner` for another owner's Skill or `adapted-source` for a pinned adaptation (a hand run only; a Skill task cannot pin it). `[script: agents skill-check]`
+2. Collect the `agents skill-check` output and exit, run with absolute `--artifact` and `--corpus` paths and `--policy` set to `agents-universe-original` for work of this project, `private-owner` for another owner's Skill or `adapted-source` for a pinned adaptation (a hand run only; a Skill task cannot pin it). `[script: agents skill-check]`
 3. Collect the P5 `skill` review result and its checker output; the judgment itself is prose. `[script: check-review.mjs]`
 4. Place the folder in `registry/skills/<name>/`, or `registry/hosts/claude/skills/<name>/` for a Claude-only variant. A new Skill's `evals/` folder stays inside its checkout folder; no install copies it. `[prose]`
 5. In `registry/bundles.json`, follow `docs/skill-intake.md` section 6: a contributor-only Skill goes in its named contributor bundle and stays out of `full`; an end-user Skill goes in its bundle (a vendor or niche one in an addon bundle, never an Essentials bundle) and in the explicit `full` inventory (section 8). Add the specialist wiring of section 7 and update the "N skills" counts in `README.md` and `PROJECT.md` (section 8). `[prose]`
@@ -66,7 +66,7 @@ Read each command's own exit code, never the exit code of a pipe.
 2. `npm run hostlib:verify` exits 0. `[script: npm run hostlib:verify]`
 3. `npm run typecheck && npm test` exits 0; `npm test` builds first. `[script: npm run typecheck, npm test]`
 4. When a bundle, shared resolution or ownership changed: `AGENTS_CI_FULL=1 npx vitest run tests/e2e-domain-conformance.test.ts` exits 0 (about 3.5 minutes). `[script: npx vitest run]`
-5. Immediately before every push run `gh api "repos/NeoAnthropocene/agents-united/pulls?state=all&head=<owner>:<branch>"`; never push to a branch whose pull request has merged. The human opens one scoped pull request to `dev` with the template, inspects CI, and never force-pushes. Merge is the maintainer's decision. `[prose]`
+5. Immediately before every push run `gh api "repos/NeoAnthropocene/agents-universe/pulls?state=all&head=<owner>:<branch>"`; never push to a branch whose pull request has merged. The human opens one scoped pull request to `dev` with the template, inspects CI, and never force-pushes. Merge is the maintainer's decision. `[prose]`
 
 ## What this runbook refuses
 - No merge, force-push or rebase by the factory; no commit, push or pull request outside the [pull request](pull-request.md) route.

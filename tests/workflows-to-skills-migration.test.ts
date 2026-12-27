@@ -12,7 +12,7 @@ describe('ADR 0016: Workflows to Skills Auto-Migration Suite (Tier 1-4)', () => 
   const agentsDir = path.join(testWorkspace, '.agents');
   const workflowsDir = path.join(agentsDir, 'workflows');
   const skillsDir = path.join(agentsDir, 'skills');
-  const lockfilePath = path.join(agentsDir, 'agents-united.json');
+  const lockfilePath = path.join(agentsDir, 'agents-universe.json');
 
   beforeEach(async () => {
     await fs.remove(testWorkspace);
@@ -54,7 +54,7 @@ describe('ADR 0016: Workflows to Skills Auto-Migration Suite (Tier 1-4)', () => 
       // older releases wrote (`schemaVersion`, `installedAt`, `updatedAt`), so the fixture is typed as the
       // current manifest plus unknown legacy keys rather than pretending they are part of the schema.
       const initialLockfile: LockfileManifest & Record<string, unknown> = {
-        $schema: 'https://agents-united.dev/schemas/lockfile.json',
+        $schema: 'https://github.com/NeoAnthropocene/agents-universe/schema/lockfile.json',
         files: {},
         version: 1,
         schemaVersion: '2.0.0',
@@ -86,7 +86,7 @@ describe('ADR 0016: Workflows to Skills Auto-Migration Suite (Tier 1-4)', () => 
       const fm = YAML.parse(fmMatch![1]);
       expect(fm.name).toBe('workflow-deploy');
       expect(fm.description).toContain('Deployment workflow');
-      expect(fm.metadata?.author).toBe('Agents United');
+      expect(fm.metadata?.author).toBe('Agents Universe');
       expect(fm.metadata?.icon).toBe('🔄');
 
       // Verify body preserved
@@ -169,8 +169,8 @@ describe('ADR 0016: Workflows to Skills Auto-Migration Suite (Tier 1-4)', () => 
       expect(paths).toContain('.agents/plugins/test-bundle/skills/architecture-design/SKILL.md');
 
       // Team manifest and coordinator rule must be created
-      expect(paths).toContain('.agents/plugins/test-bundle/agents-united/teams/test-bundle.yaml');
-      expect(paths).toContain('.cline/rules/agents-united-test-bundle.md');
+      expect(paths).toContain('.agents/plugins/test-bundle/agents-universe/teams/test-bundle.yaml');
+      expect(paths).toContain('.cline/rules/agents-universe-test-bundle.md');
     });
   });
 

@@ -24,7 +24,7 @@ describe('the shipped Claude factory realizer', () => {
   const options = (): InstallOptions => ({ targetDir: state, method: 'copy', fanout: ['claude'], nativeLane: true, allowUnderConstruction: true });
   beforeEach(async () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-factory-realize-'));
-    state = path.join(root, '.claude/.agents-united');
+    state = path.join(root, '.claude/.agents-universe');
   });
   afterEach(async () => { await fs.remove(root); });
 
@@ -67,7 +67,7 @@ describe('the shipped Claude factory realizer', () => {
     expect(front.hooks).toEqual(nativeGuardFileHooks());
     expect(String(front.tools).split(/,\s*/).sort()).toEqual(resolveGrant(loadToolPolicy(path.resolve('registry'), 'claude'), core.capabilities ?? [], { subagent: true, background: false }).tools.sort());
     expect(await fs.pathExists(path.resolve('registry/agents/subagent-realize-for-host.md'))).toBe(false);
-    const lock = await fs.readJson(path.join(state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(state, 'agents-universe.json')) as LockfileManifest;
     expect(lock.projections?.['.claude/agents/factory-realizer.md']).toMatchObject({ owners: ['agent-factory'], kind: 'role' });
     expect(lock.projections?.['.claude/agents/factory-realizer.md']?.canonical).toBeUndefined();
     const skill = path.join(root, '.claude/skills/realize-artifact');

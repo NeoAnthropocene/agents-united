@@ -33,7 +33,7 @@ describe('bundle host availability before writes', () => {
   });
   afterEach(async () => { await fs.remove(directory); });
   const options = (extra: InstallOptions = {}): InstallOptions => ({
-    targetDir: path.join(workspace, '.claude/.agents-united'), method: 'copy', fanout: ['claude'], nativeLane: true, ...extra,
+    targetDir: path.join(workspace, '.claude/.agents-universe'), method: 'copy', fanout: ['claude'], nativeLane: true, ...extra,
   });
   const snapshot = async (): Promise<Record<string, string>> => {
     const result: Record<string, string> = {};
@@ -67,10 +67,10 @@ describe('bundle host availability before writes', () => {
   it('allows Claude sidecar and inherits the recorded native lane and fanout on reinstall', async () => {
     const engine = new InstallEngine(resolver);
     await engine.install('restricted-tools', options());
-    const before = await fs.readJson(path.join(options().targetDir!, 'agents-united.json'));
+    const before = await fs.readJson(path.join(options().targetDir!, 'agents-universe.json'));
     expect(before.nativeLane).toBe(true);
     await engine.install('restricted-tools', options({ nativeLane: undefined, fanout: undefined }));
-    const after = await fs.readJson(path.join(options().targetDir!, 'agents-united.json'));
+    const after = await fs.readJson(path.join(options().targetDir!, 'agents-universe.json'));
     expect(after.nativeLane).toBe(true);
     expect(after.fanout).toEqual(['claude']);
   });
@@ -88,15 +88,15 @@ describe('bundle host availability before writes', () => {
     expect(dry.dryRun).toBe(true);
     expect(await snapshot()).toEqual(before);
     await new InstallEngine(resolver).install('restricted-tools', upgrade);
-    const lock = await fs.readJson(path.join(workspace, '.agents/agents-united.json'));
+    const lock = await fs.readJson(path.join(workspace, '.agents/agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.implicitStore).toBe(true);
     expect(lock.fanout).toEqual(['claude']);
-    expect(await fs.pathExists(path.join(workspace, '.claude/.agents-united/agents-united.json'))).toBe(false);
+    expect(await fs.pathExists(path.join(workspace, '.claude/.agents-universe/agents-universe.json'))).toBe(false);
   });
   it('normalizes requested host whitespace/case consistently', async () => {
     await new InstallEngine(resolver).install('restricted-tools', options({ fanout: [' CLAUDE '] }));
-    const lock = await fs.readJson(path.join(options().targetDir!, 'agents-united.json'));
+    const lock = await fs.readJson(path.join(options().targetDir!, 'agents-universe.json'));
     expect(lock.fanout).toEqual(['claude']);
   });
   it('rejects direct contributor-exclusive skills on unsupported hosts', async () => {
@@ -123,7 +123,7 @@ describe('bundle host availability before writes', () => {
     const before = await snapshot();
     await expect(new InstallEngine(resolver).install('restricted-tools', options({ nativeLane: false, force: true }))).rejects.toThrow(/unavailable/i);
     expect(await snapshot()).toEqual(before);
-    const lockPath = path.join(options().targetDir!, 'agents-united.json');
+    const lockPath = path.join(options().targetDir!, 'agents-universe.json');
     const lock = await fs.readJson(lockPath);
     lock.fanout.push('cline');
     await fs.writeJson(lockPath, lock);
@@ -133,10 +133,10 @@ describe('bundle host availability before writes', () => {
   });
   it('rejects an incompatible update before legacy migration or any state write', async () => {
     await new InstallEngine(resolver).install('restricted-tools', options());
-    const lockPath = path.join(options().targetDir!, 'agents-united.json');
+    const lockPath = path.join(options().targetDir!, 'agents-universe.json');
     const lock = await fs.readJson(lockPath);
     lock.projections['.claude/skills/generative_ui/SKILL.md'] = { host: 'claude', canonical: 'skills/generative_ui/SKILL.md', bundle: 'restricted-tools', owners: ['restricted-tools'] };
-    await fs.outputFile(path.join(workspace, '.claude/skills/generative_ui/SKILL.md'), '<!-- managed-by: agents-united -->\nold\n');
+    await fs.outputFile(path.join(workspace, '.claude/skills/generative_ui/SKILL.md'), '<!-- managed-by: agents-universe -->\nold\n');
     await fs.writeJson(lockPath, lock);
     const before = await snapshot();
     await expect(new UpdateEngine(resolver).update('restricted-tools', { targetDir: options().targetDir, fanout: ['claude', 'cline'], force: true })).rejects.toThrow(/unavailable/i);

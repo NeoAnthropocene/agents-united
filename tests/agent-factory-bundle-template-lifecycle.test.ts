@@ -45,7 +45,7 @@ describe('author-bundle own delivery lifecycle', () => {
     expect([...missing.issues, ...missing.warnings].join('\n')).toMatch(/Missing.*author-bundle.*prerequisites/i);
     await new UpdateEngine(resolver).update('agent-factory', { targetDir: fixture.state });
     expect(await fs.readFile(file)).toEqual(original);
-    expect((await fs.readJson(path.join(fixture.state, 'agents-united.json'))).nativeLane).toBe(true);
+    expect((await fs.readJson(path.join(fixture.state, 'agents-universe.json'))).nativeLane).toBe(true);
   });
 
   it('preserves all state on edited update until explicit forced replacement', async () => {

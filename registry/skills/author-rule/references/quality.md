@@ -17,7 +17,7 @@ The checkout needs a built `dist/`. If it has none, or the command cannot run, r
 | `budget` | The rule has more lines than the Claude budget, 200, counted as the projector counts (a final newline adds one). The installer silently skips such a rule, so the check is the only warning. |
 | `front-matter` | The rule starts with a `---` block. A canonical rule carries none; the projector writes its own marker first. |
 | `structure` | There is no level-1 title or no body under it. |
-| `managed-marker` | The text contains the Agents United managed marker, which the projector writes itself. |
+| `managed-marker` | The text contains the Agents Universe managed marker, which the projector writes itself. |
 | `claude-render` | The Claude rendering would drop or change text. |
 
 ## Rendering residue

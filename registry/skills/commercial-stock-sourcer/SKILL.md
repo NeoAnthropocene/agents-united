@@ -2,7 +2,7 @@
 name: commercial-stock-sourcer
 description: "Use when sourcing commercial-safe stock photos, vectors, illustrations or B-roll videos; trigger phrases: stock photo, stock video, B-roll, Unsplash, Pexels, Pixabay, Openverse. Skip it when generating AI images or drawing SVG."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   icon: "🎞️"
 ---

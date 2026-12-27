@@ -438,12 +438,12 @@ export interface LockfileManifest {
   implicitStore?: true;
   /**
    * Plan 032 Phase 8 / ADR 0031 addendum — the Antigravity guard hook merged into the user-owned `.agents/hooks.json`: the file
-   * (workspace-relative), the canonical hash of the entry agents-united wrote (ownership proof, and how an older version is recognised),
-   * and whether agents-united created the file (only then may removal delete it). Absent when no guard is registered.
+   * (workspace-relative), the canonical hash of the entry agents-universe wrote (ownership proof, and how an older version is recognised),
+   * and whether agents-universe created the file (only then may removal delete it). Absent when no guard is registered.
    */
   antigravityHooks?: AntigravityHooksRecord;
   /**
-   * Plan 032 Phase 8 / ADR 0032 — the MCP servers merged into the user-owned `.agents/mcp_config.json`: the file, whether agents-united
+   * Plan 032 Phase 8 / ADR 0032 — the MCP servers merged into the user-owned `.agents/mcp_config.json`: the file, whether agents-universe
    * created the file and the `mcpServers` object (only then may removal delete them), and per server the canonical hash of the entry
    * written (ownership proof, ignoring the user's `disabled` switch) with the bundles that declare it. A key is ours only when it is
    * recorded here. Absent when no server is wired.
@@ -453,19 +453,19 @@ export interface LockfileManifest {
    * Plan 023 A (owner D1–D2) — the recorded plain-session guard decision. `{ off: true }` is a
    * remembered "no"; otherwise the settings file (workspace-relative, or absolute for `user`)
    * holding our managed PreToolUse groups, the handler hash that proves ownership, and whether
-   * agents-united created the file (only then may uninstall delete it). Absent ⇒ never decided.
+   * agents-universe created the file (only then may uninstall delete it). Absent ⇒ never decided.
    */
   sessionGuard?: SessionGuardRecord;
   /**
    * Plan 023 B (ADR 0022, D3) — `'sidecar'` when this lockfile lives in the store-less sidecar
-   * `.claude/.agents-united/`. Absent on a store-backed install (the lockfile shape is unchanged).
+   * `.claude/.agents-universe/`. Absent on a store-backed install (the lockfile shape is unchanged).
    */
   storeShape?: 'sidecar';
   /**
    * Plan 024 S4 (owner E2/E4) — the recorded opt-in command-permission preset. `{ off: true }` is
    * a remembered "no"; otherwise the tier, the settings file it was written to (always
    * `.claude/settings.local.json`, workspace-relative), the exact entries this install added
-   * (removal is limited to these), and whether agents-united created the file. Absent ⇒ never
+   * (removal is limited to these), and whether agents-universe created the file. Absent ⇒ never
    * decided.
    */
   permissionPreset?: PermissionPresetRecord;
@@ -476,7 +476,7 @@ export type PermissionPresetRecord =
   | { tier: 'verify' | 'build'; file: string; entries: string[]; createdFile: boolean };
 
 /**
- * `scriptHash`: the content hash of the session guard's script file (`.claude/hooks/agents-united-session-guard.js` beside the settings
+ * `scriptHash`: the content hash of the session guard's script file (`.claude/hooks/agents-universe-session-guard.js` beside the settings
  * file) as this install wrote it, so a later version can tell an earlier text of ours from a hand edit. Absent in a lockfile written before the
  * script moved out of the settings entry (ADR 0068, addendum of 2026-11-18).
  */
@@ -1228,7 +1228,7 @@ export interface SessionReportTrimResult {
 /** Plan 033 P8a: the deterministic Skill QA command (`agents skill-check`); policy and corpus are pinned in skill-check.ts. */
 export type SkillCheckCheckId = 'metadata' | 'contract' | 'layout' | 'portability' | 'licence' | 'frozen-corpus';
 /** Plan 033 P9: the maintainer-approved authorship policies of `agents skill-check`; the exported list is `SKILL_CHECK_POLICIES` in skill-check.ts. */
-export type SkillCheckPolicy = 'agents-united-original' | 'private-owner' | 'adapted-source';
+export type SkillCheckPolicy = 'agents-universe-original' | 'private-owner' | 'adapted-source';
 export type SkillCheckStatus = 'passed' | 'failed' | 'unavailable';
 export type SkillCheckGateStatus = SkillCheckStatus | 'not-run';
 export type SkillCheckCode =
@@ -1271,7 +1271,7 @@ export interface SkillCheckInput {
   artifact?: string;
   /** Absolute path of the reviewed frozen boilerplate corpus (its bytes must hash to the pinned value). */
   corpus?: string;
-  /** One of `agents-united-original`, `private-owner` or `adapted-source`; anything else is refused as `POLICY_UNSUPPORTED`. */
+  /** One of `agents-universe-original`, `private-owner` or `adapted-source`; anything else is refused as `POLICY_UNSUPPORTED`. */
   policy?: string;
   /** Test seam: called once, after every gate ran and before the final byte readback. */
   seam?: { beforeReadback?: () => void };

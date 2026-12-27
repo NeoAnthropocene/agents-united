@@ -76,7 +76,7 @@ export class InventoryScanner {
       for (const scope of scopes) {
         for (const host of hosts) {
           // Plan 023 B (ADR 0022) — the `agents` host's directory is the discovered state dir (the
-          // `.agents/` store or the store-less `.claude/.agents-united/` sidecar), so a sidecar
+          // `.agents/` store or the store-less `.claude/.agents-universe/` sidecar), so a sidecar
           // install is listed under host `agents` and `update` re-installs into it.
           const dir = host === 'agents'
             ? resolveStateDir(scope, undefined, { cwd })
@@ -113,7 +113,7 @@ export class InventoryScanner {
     }
 
     for (const item of candidateDirs) {
-      const lockfilePath = path.join(item.dir, 'agents-united.json');
+      const lockfilePath = path.join(item.dir, 'agents-universe.json');
       if (!await fs.pathExists(lockfilePath)) {
         continue;
       }

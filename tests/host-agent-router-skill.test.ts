@@ -1407,9 +1407,9 @@ describe('the skill folder meets the repository layout and contract', () => {
     expect(validateRewrittenSkill(SKILL, content, supportingText(DIR))).toEqual([]);
   });
 
-  it('is original work by agents-united, with no foreign source and no model-invocation lock that would block preloading', () => {
+  it('is original work by agents-universe, with no foreign source and no model-invocation lock that would block preloading', () => {
     const fm = fs.readFileSync(path.join(DIR, 'SKILL.md'), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)![1]!;
-    expect(fm).toMatch(/author: agents-united/);
+    expect(fm).toMatch(/author: agents-universe/);
     expect(fm).not.toMatch(/source:/);
     expect(fm).not.toMatch(/disable-model-invocation/); // it would stop orchestrator-universal preloading the skill (ADR 0065)
   });

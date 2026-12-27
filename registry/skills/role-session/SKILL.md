@@ -2,7 +2,7 @@
 name: role-session
 description: "Use when a lead on Claude wants to give one specialist a session of its own in the Claude desktop app, because the user asks to open, follow or steer that specialist or asks for a session, or because the job needs several pull requests or should outlast the lead's session. Trigger phrases: start the backend architect in its own session, run this beside our chat, I want to steer that worker myself, a separate session for this job. Windows only for now. Skip it for a small job, a consultation, a review, a search, or any result the lead waits for: a subagent does those, also in a worktree and branch of its own."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.0.0
   license: MIT
 ---

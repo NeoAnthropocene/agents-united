@@ -1,4 +1,4 @@
-<!-- Adapted for agents-united from https://github.com/trailofbits/skills/blob/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/differential-review/skills/differential-review/patterns.md
+<!-- Adapted for agents-universe from https://github.com/trailofbits/skills/blob/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/differential-review/skills/differential-review/patterns.md
      Licence: see ../LICENSE; changes: see ../NOTICE.md. -->
 
 # Common Vulnerability Patterns

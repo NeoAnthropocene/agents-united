@@ -48,7 +48,7 @@ describe('the registry holds the compliant name only', () => {
 describe('agents update migrates an install made before the rename', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-generative-ui-rename');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
   const BUNDLE = 'product-design';
   const legacyDir = path.join(agentsDir, 'skills', OLD);
   const sha = (text: string): string => `sha256:${crypto.createHash('sha256').update(text).digest('hex')}`;

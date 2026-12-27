@@ -77,7 +77,7 @@ describe('the hand-back hook script, the checker\'s pre-check mode and the point
     cwd: fixture.workspace, encoding: 'utf8', timeout: 60_000, input, env: { ...env(), ...extra },
   });
   const checker = (args: string[]) => node([fixture.installed(CHECKER), ...args]);
-  const pointerFile = (digest = jobDigest) => path.join(temp, 'agents-united', 'review-jobs', `${digest}.txt`);
+  const pointerFile = (digest = jobDigest) => path.join(temp, 'agents-universe', 'review-jobs', `${digest}.txt`);
   const writePointer = async (digest = jobDigest, job = selected.jobFile) => { await fs.outputFile(pointerFile(digest), job); };
   const resultFile = () => path.join(selected.evidence, 'result.json');
 
@@ -110,7 +110,7 @@ describe('the hand-back hook script, the checker\'s pre-check mode and the point
 
   it('is installed with the Skill, recorded in the lockfile as owned by the factory, and removed with it', async () => {
     expect(await fs.pathExists(fixture.installed(HOOK))).toBe(true);
-    const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json')) as LockfileManifest;
     expect(lock.projections?.[HOOK]?.owners).toEqual(['agent-factory']);
     expect(fixture.binding.requiredSupport).toContain('scripts/precheck-handback.mjs');
     const doctor = await DoctorEngine.runDoctor(fixture.state, 'claude');
@@ -137,7 +137,7 @@ describe('the hand-back hook script, the checker\'s pre-check mode and the point
     expect(run.status).toBe(2);
     expect(run.stdout).toBe('');
     const [first, ...rest] = run.stderr.trimEnd().split('\n');
-    expect(first).toBe(`Hand-back check (agents-united), attempt 1 of ${HANDBACK_MAX_BLOCKS}: your hand-back was NOT delivered, because the record check would refuse it. Correct every item listed below and hand back the complete result again as ONE JSON object; after ${HANDBACK_MAX_BLOCKS} blocked attempts the hand-back goes through as it is.`);
+    expect(first).toBe(`Hand-back check (agents-universe), attempt 1 of ${HANDBACK_MAX_BLOCKS}: your hand-back was NOT delivered, because the record check would refuse it. Correct every item listed below and hand back the complete result again as ONE JSON object; after ${HANDBACK_MAX_BLOCKS} blocked attempts the hand-back goes through as it is.`);
     expect(rest.join('\n')).toBe(reason);
     expect(reason).toContain('criterion task-fit, citation 1');
   });
@@ -221,7 +221,7 @@ describe('the hand-back hook script, the checker\'s pre-check mode and the point
     expect(hook(text(badResult())).status).toBe(2);
     expect(hook(text(goodResult()), { agent_id: 'agent-good' }).status).toBe(0);
     expect({ candidate: await evaluationTree(selected.candidate), evidence: await evaluationTree(selected.evidence), workspace: await evaluationTree(fixture.workspace) }).toEqual(before);
-    const left = (await fs.readdir(path.join(temp, 'agents-united'))).sort();
+    const left = (await fs.readdir(path.join(temp, 'agents-universe'))).sort();
     expect(left.some(name => name.startsWith('handback-') && name.endsWith('.json'))).toBe(false);
     expect(left).toEqual(expect.arrayContaining(['review-jobs', 'handback-checks']));
   });
@@ -237,8 +237,8 @@ describe('the hand-back hook script, the checker\'s pre-check mode and the point
       return true;
     } catch { return false; }
   })();
-  const stateDir = () => path.join(temp, 'agents-united', 'handback-checks');
-  const leftovers = async (): Promise<string[]> => ((await fs.pathExists(path.join(temp, 'agents-united'))) ? await fs.readdir(path.join(temp, 'agents-united')) : []).filter(name => /^handback-.*\.json$/.test(name));
+  const stateDir = () => path.join(temp, 'agents-universe', 'handback-checks');
+  const leftovers = async (): Promise<string[]> => ((await fs.pathExists(path.join(temp, 'agents-universe'))) ? await fs.readdir(path.join(temp, 'agents-universe')) : []).filter(name => /^handback-.*\.json$/.test(name));
   const noAgent = { agent_id: undefined, agent_type: undefined };
   const firstLine = (run: { stderr: string }) => run.stderr.split('\n')[0];
 
@@ -247,7 +247,7 @@ describe('the hand-back hook script, the checker\'s pre-check mode and the point
     const link = path.join(fixture.root, 'linked-tmp');
     await fs.ensureDir(real);
     fs.symlinkSync(real, link, process.platform === 'win32' ? 'junction' : 'dir');
-    await fs.outputFile(path.join(real, 'agents-united', 'review-jobs', `${jobDigest}.txt`), selected.jobFile);
+    await fs.outputFile(path.join(real, 'agents-universe', 'review-jobs', `${jobDigest}.txt`), selected.jobFile);
     // The checker refuses a result file whose path passes a link (exit 3, the input's fault); that rule is not relaxed.
     await fs.writeJson(path.join(real, 'x.json'), goodResult());
     expect(checker(['--precheck', path.join(link, 'x.json')]).status).toBe(3);
@@ -255,7 +255,7 @@ describe('the hand-back hook script, the checker\'s pre-check mode and the point
     const run = node([fixture.installed(HOOK)], hookInput(text(badResult())), linked);
     expect(run.status, run.stderr).toBe(2);
     expect(firstLine(run)).toContain(`attempt 1 of ${HANDBACK_MAX_BLOCKS}:`);
-    expect(await fs.readdir(path.join(real, 'agents-united', 'handback-checks'))).toHaveLength(1);
+    expect(await fs.readdir(path.join(real, 'agents-universe', 'handback-checks'))).toHaveLength(1);
   });
 
   it('counts one worker\'s blocks together, whatever they were for, and never by job digest', () => {
@@ -324,7 +324,7 @@ describe('the hand-back hook script, the checker\'s pre-check mode and the point
     ['a rejected promise', 'rejection'],
     ['a thrown spawnSync', 'spawn'],
   ])('fails open and leaves no temporary file on %s', async (_name, fault) => {
-    const run = node([fixture.installed(HOOK)], hookInput(text(badResult())), { AGENTS_UNITED_TEST_ONLY_HANDBACK_FAULT: fault });
+    const run = node([fixture.installed(HOOK)], hookInput(text(badResult())), { AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_FAULT: fault });
     expect(run.status, run.stderr).toBe(0);
     expect(run.stderr).toBe('');
     expect(await leftovers()).toEqual([]);
@@ -338,7 +338,7 @@ describe('the hand-back hook script, the checker\'s pre-check mode and the point
     ['writes JSON without a reason', 'checker-no-reason'],
     ['hangs past the bound', 'checker-hang'],
   ])('lets the hand-back through, silently, when the checker %s', async (_name, fault) => {
-    const run = node([fixture.installed(HOOK)], hookInput(text(badResult())), { AGENTS_UNITED_TEST_ONLY_HANDBACK_FAULT: fault, AGENTS_UNITED_TEST_ONLY_HANDBACK_TIMEOUT_MS: '700' });
+    const run = node([fixture.installed(HOOK)], hookInput(text(badResult())), { AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_FAULT: fault, AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_TIMEOUT_MS: '700' });
     expect(run.status, run.stderr).toBe(0);
     expect(run.stderr).toBe('');
     expect(await leftovers()).toEqual([]);
@@ -347,20 +347,20 @@ describe('the hand-back hook script, the checker\'s pre-check mode and the point
   it('runs only the check-review.mjs beside it: the removed checker variable, set to a script that exits 0 for everything, has no effect', async () => {
     const fake = path.join(fixture.root, 'always-fine.mjs');
     await fs.writeFile(fake, 'process.exit(0);');
-    const run = node([fixture.installed(HOOK)], hookInput(text(badResult())), { AGENTS_UNITED_TEST_ONLY_HANDBACK_CHECKER: fake });
+    const run = node([fixture.installed(HOOK)], hookInput(text(badResult())), { AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_CHECKER: fake });
     expect(run.status, run.stderr).toBe(2);
     expect(firstLine(run)).toContain(`attempt 1 of ${HANDBACK_MAX_BLOCKS}:`);
     expect(fs.readFileSync(fixture.installed(HOOK), 'utf8')).not.toMatch(/process\.env\[[^\]]*CHECKER/);
   });
 
   it.each([
-    ['an unknown fault name', { AGENTS_UNITED_TEST_ONLY_HANDBACK_FAULT: 'checker-crash; rm -rf /' }],
-    ['a fault name in the wrong case', { AGENTS_UNITED_TEST_ONLY_HANDBACK_FAULT: 'CHECKER-CRASH' }],
-    ['a timeout that is not a number', { AGENTS_UNITED_TEST_ONLY_HANDBACK_TIMEOUT_MS: 'soon' }],
-    ['a timeout of zero', { AGENTS_UNITED_TEST_ONLY_HANDBACK_TIMEOUT_MS: '0' }],
-    ['a negative timeout', { AGENTS_UNITED_TEST_ONLY_HANDBACK_TIMEOUT_MS: '-5' }],
-    ['a fractional timeout', { AGENTS_UNITED_TEST_ONLY_HANDBACK_TIMEOUT_MS: '1.5' }],
-    ['a timeout that is a path', { AGENTS_UNITED_TEST_ONLY_HANDBACK_TIMEOUT_MS: 'C:\\temp\\x.mjs' }],
+    ['an unknown fault name', { AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_FAULT: 'checker-crash; rm -rf /' }],
+    ['a fault name in the wrong case', { AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_FAULT: 'CHECKER-CRASH' }],
+    ['a timeout that is not a number', { AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_TIMEOUT_MS: 'soon' }],
+    ['a timeout of zero', { AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_TIMEOUT_MS: '0' }],
+    ['a negative timeout', { AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_TIMEOUT_MS: '-5' }],
+    ['a fractional timeout', { AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_TIMEOUT_MS: '1.5' }],
+    ['a timeout that is a path', { AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_TIMEOUT_MS: 'C:\\temp\\x.mjs' }],
   ])('ignores %s: a bad hand-back is still blocked', (_name, seam) => {
     const run = node([fixture.installed(HOOK)], hookInput(text(badResult())), seam);
     expect(run.status, run.stderr).toBe(2);
@@ -399,7 +399,7 @@ describe('the hand-back hook script, the checker\'s pre-check mode and the point
     const again = hook(text(badResult()));
     expect(again.status, again.stderr).toBe(2);
     expect(firstLine(again)).toContain(`attempt 1 of ${HANDBACK_MAX_BLOCKS}:`);
-    const leftover = path.join(temp, 'agents-united', 'handback-deadbeef.json');
+    const leftover = path.join(temp, 'agents-universe', 'handback-deadbeef.json');
     await fs.outputFile(leftover, '{}');
     await fs.utimes(leftover, old, old);
     await fs.utimes(pointerFile(), old, old);
@@ -429,7 +429,7 @@ describe('the hand-back hook script, the checker\'s pre-check mode and the point
   });
 
   it('removes a temporary file whose write failed midway', async () => {
-    const run = node([fixture.installed(HOOK)], hookInput(text(badResult())), { AGENTS_UNITED_TEST_ONLY_HANDBACK_FAULT: 'temp-write-fail' });
+    const run = node([fixture.installed(HOOK)], hookInput(text(badResult())), { AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_FAULT: 'temp-write-fail' });
     expect(run.status, run.stderr).toBe(0);
     expect(await leftovers()).toEqual([]);
   });
@@ -451,7 +451,7 @@ describe('the hand-back hook script, the checker\'s pre-check mode and the point
 
   it('lets the hand-back through when the SECOND checker call, the one with the job, fails', () => {
     expect(hook(text(badResult())).status).toBe(2);
-    const run = node([fixture.installed(HOOK)], hookInput(text(badResult()), { agent_id: 'agent-second' }), { AGENTS_UNITED_TEST_ONLY_HANDBACK_FAULT: 'checker-second-crash' });
+    const run = node([fixture.installed(HOOK)], hookInput(text(badResult()), { agent_id: 'agent-second' }), { AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_FAULT: 'checker-second-crash' });
     expect(run.status, run.stderr).toBe(0);
     expect(run.stderr).toBe('');
   });

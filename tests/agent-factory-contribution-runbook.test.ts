@@ -132,7 +132,7 @@ describe('installation of the contribution runbook', () => {
     expect(await fs.pathExists(fixture.installed(rel))).toBe(true);
     const receipt = await fs.readJson(fixture.installed(`${COORDINATOR_ROOT}/assets/claude-binding.json`)) as { requiredSupport: string[] };
     expect(receipt.requiredSupport).toContain(RUNBOOK);
-    const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json')) as LockfileManifest;
     expect(lock.projections?.[rel]?.owners).toContain('agent-factory');
     expect(lock.projections?.[rel]?.hash).toBe(`sha256:${crypto.createHash('sha256').update(await fs.readFile(fixture.installed(rel))).digest('hex')}`);
   });
@@ -265,7 +265,7 @@ describe('one canonical upstream clause in every factory Skill', () => {
     const text = await read('registry/skills/coordinate-artifact/references/skill-authoring.md');
     const step = text.split('\n').find(line => /^9\. /.test(line)) ?? '';
     expect(step).toContain('node <checkout>/dist/cli.js skill-check');
-    for (const policy of ['agents-united-original', 'private-owner', 'adapted-source']) expect(step, policy).toContain(policy);
+    for (const policy of ['agents-universe-original', 'private-owner', 'adapted-source']) expect(step, policy).toContain(policy);
   });
 });
 
@@ -283,11 +283,11 @@ describe('the runbook states the route plainly', () => {
   it('names every existing check command of each artifact kind, the three policies and the gate before a pull request', async () => {
     const text = await read(RUNBOOK_FILE);
     for (const needle of [
-      'check-skill-return.mjs', 'agents skill-check', '--policy', 'agents-united-original', 'private-owner', 'adapted-source', 'registry/quality/skill-boilerplate-corpus.txt', 'check-review.mjs',
+      'check-skill-return.mjs', 'agents skill-check', '--policy', 'agents-universe-original', 'private-owner', 'adapted-source', 'registry/quality/skill-boilerplate-corpus.txt', 'check-review.mjs',
       'check-contract-return.mjs', 'contract-check', 'registry/core/',
       'check-job.mjs', 'check-handback.mjs', 'factory-check', 'UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts', 'registry/hosts/claude/agents/',
       'npm run hostlib:verify', 'npm run typecheck && npm test', 'AGENTS_CI_FULL=1 npx vitest run tests/e2e-domain-conformance.test.ts',
-      'repos/NeoAnthropocene/agents-united/pulls?state=all', 'git diff --cached', "command's own exit code",
+      'repos/NeoAnthropocene/agents-universe/pulls?state=all', 'git diff --cached', "command's own exit code",
     ]) expect(text, needle).toContain(needle);
   });
 

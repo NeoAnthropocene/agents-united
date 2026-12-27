@@ -27,7 +27,7 @@ describe('the peers section: what `Open items` holds', () => {
 
   it.each(withPeers)('%s: carries the requests block the line points to', role => {
     const text = nativeText(role);
-    expect(text).toContain('<!-- agents-united:requests:start');
+    expect(text).toContain('<!-- agents-universe:requests:start');
     expect(text).toContain('Requests for the lead');
   });
 });

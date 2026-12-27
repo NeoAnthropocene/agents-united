@@ -96,8 +96,8 @@ export function projectionsOf(b: BundleEntry): string[] {
     ...roles,
     ...skills,
     ...workflows,
-    `.cline/rules/agents-united-${b.name}.md`,
-    `.agents/plugins/${b.name}/agents-united/teams/${b.name}.yaml`,
+    `.cline/rules/agents-universe-${b.name}.md`,
+    `.agents/plugins/${b.name}/agents-universe/teams/${b.name}.yaml`,
   ];
 }
 
@@ -160,7 +160,7 @@ export interface LockfileView {
 }
 
 export async function readLock(agentsDir: string): Promise<LockfileView> {
-  return (await fs.readJson(path.join(agentsDir, 'agents-united.json'))) as LockfileView;
+  return (await fs.readJson(path.join(agentsDir, 'agents-universe.json'))) as LockfileView;
 }
 
 /** Locate a file record regardless of key separator style (POSIX vs win32). */

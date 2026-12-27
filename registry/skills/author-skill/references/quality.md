@@ -2,7 +2,7 @@
 
 Measure the final folder, then record exact commands, raw outputs and actual exit codes. A check on an earlier draft does not validate later edits.
 
-For Agents United source, reuse the selected reviewed checkout's validators:
+For Agents Universe source, reuse the selected reviewed checkout's validators:
 
 | Validator | What it checks |
 | --- | --- |
@@ -20,7 +20,7 @@ Validate installation bindings against the actual installed set in a fresh priva
 
 ## Evals file
 
-The draft carries `evals/evals.json`, because both policies a task can pin require it: `skill-check` fails a draft without it under `agents-united-original` and `private-owner` (and postflight refuses it with `EVALS_MISSING`), so put `evals/evals.json` in the allowed paths and write it with the other files. A file that is present is checked under every policy. Format:
+The draft carries `evals/evals.json`, because both policies a task can pin require it: `skill-check` fails a draft without it under `agents-universe-original` and `private-owner` (and postflight refuses it with `EVALS_MISSING`), so put `evals/evals.json` in the allowed paths and write it with the other files. A file that is present is checked under every policy. Format:
 
 ```json
 {

@@ -49,7 +49,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
     expect(await fs.pathExists(path.join(testWorkspace, '.cline'))).toBe(false);
     expect(await fs.pathExists(path.join(testWorkspace, '.agents', 'plugins'))).toBe(false);
 
-    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
     for (const asset of Object.values(lockfile.files as Record<string, { projectedTo?: string[] }>)) {
       expect(asset.projectedTo).toBeUndefined();
     }
@@ -65,7 +65,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
 
     const bridgePath = path.join(testWorkspace, 'AGENTS.md');
     expect(await fs.pathExists(bridgePath)).toBe(true);
-    expect(await fs.readFile(bridgePath, 'utf8')).toContain('managed-by: agents-united');
+    expect(await fs.readFile(bridgePath, 'utf8')).toContain('managed-by: agents-universe');
 
     const uninstaller = new UninstallEngine();
     await uninstaller.uninstall('software-engineering', { targetDir: agentsDir });
@@ -83,7 +83,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
 
     const claudeProj = path.join(testWorkspace, '.claude', 'agents', 'orchestrator-engineering.md');
     const content = (await fs.readFile(claudeProj, 'utf8')).replace(
-      'managed-by: agents-united',
+      'managed-by: agents-universe',
       'managed-by: USER'
     );
     await fs.writeFile(claudeProj, content, 'utf8');
@@ -106,7 +106,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
 
     const claudeProj = path.join(testWorkspace, '.claude', 'agents', 'orchestrator-engineering.md');
     const content = (await fs.readFile(claudeProj, 'utf8')).replace(
-      'managed-by: agents-united',
+      'managed-by: agents-universe',
       'managed-by: USER'
     );
     await fs.writeFile(claudeProj, content, 'utf8');
@@ -129,12 +129,12 @@ describe('Projection lifecycle (plan 007 M5)', () => {
 
     const claudeProj = path.join(testWorkspace, '.claude', 'agents', 'orchestrator-engineering.md');
     const content = (await fs.readFile(claudeProj, 'utf8')).replace(
-      'managed-by: agents-united',
+      'managed-by: agents-universe',
       'managed-by: USER'
     );
     await fs.writeFile(claudeProj, content, 'utf8');
 
-    const lockfilePath = path.join(agentsDir, 'agents-united.json');
+    const lockfilePath = path.join(agentsDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = { 'software-engineering': '0.9.0' };
     await fs.writeJson(lockfilePath, lockfile, { spaces: 2 });
@@ -178,7 +178,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
 
     const projAbs = path.join(testWorkspace, '.claude', 'agents', 'orchestrator-engineering.md');
     const content = (await fs.readFile(projAbs, 'utf8')).replace(
-      'managed-by: agents-united',
+      'managed-by: agents-universe',
       'managed-by: USER'
     );
     await fs.writeFile(projAbs, content, 'utf8');
@@ -201,7 +201,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
     expect(await fs.pathExists(clineProj)).toBe(true);
 
     // Make the bundle look outdated so update actually re-installs
-    const lockfilePath = path.join(agentsDir, 'agents-united.json');
+    const lockfilePath = path.join(agentsDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = { 'software-engineering': '0.9.0' };
     await fs.writeJson(lockfilePath, lockfile, { spaces: 2 });
@@ -243,7 +243,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
     });
     expect(await fs.pathExists(path.join(testWorkspace, '.agents', 'plugins'))).toBe(false);
 
-    const lockfilePath = path.join(agentsDir, 'agents-united.json');
+    const lockfilePath = path.join(agentsDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = { 'software-engineering': '0.9.0' };
     await fs.writeJson(lockfilePath, lockfile, { spaces: 2 });
@@ -259,7 +259,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
 
     const clineProj = path.join(testWorkspace, '.cline', 'agents', 'orchestrator-engineering.yml');
     expect(await fs.pathExists(clineProj)).toBe(true);
-    expect(await fs.readFile(clineProj, 'utf8')).toContain('managed-by: agents-united');
+    expect(await fs.readFile(clineProj, 'utf8')).toContain('managed-by: agents-universe');
 
     const lf2: LockfileManifest = await fs.readJson(lockfilePath);
     expect(lf2.files[['agents', 'orchestrator-engineering.md'].join('/')].projectedTo).toContain(
@@ -280,7 +280,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
     });
     expect(await fs.pathExists(path.join(testWorkspace, '.agents', 'plugins'))).toBe(false);
 
-    const lockfilePath = path.join(agentsDir, 'agents-united.json');
+    const lockfilePath = path.join(agentsDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = { 'software-engineering': '0.9.0' };
     await fs.writeJson(lockfilePath, lockfile, { spaces: 2 });
@@ -299,7 +299,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
     expect(result.updated.length).toBe(1);
     const clineProj = path.join(testWorkspace, '.cline', 'agents', 'orchestrator-engineering.yml');
     expect(await fs.pathExists(clineProj)).toBe(true);
-    expect(await fs.readFile(clineProj, 'utf8')).toContain('managed-by: agents-united');
+    expect(await fs.readFile(clineProj, 'utf8')).toContain('managed-by: agents-universe');
 
     // A second identical update is also collision-free (projections are ours)
     const result2 = await updater.update('software-engineering', {
@@ -323,17 +323,17 @@ describe('Projection lifecycle (plan 007 M5)', () => {
       fanout: ['cline'],
     });
 
-    const manifestPath = path.join(testWorkspace, '.agents', 'plugins', 'software-engineering', 'agents-united', 'teams', 'software-engineering.yaml');
-    const rulePath = path.join(testWorkspace, '.cline', 'rules', 'agents-united-software-engineering.md');
+    const manifestPath = path.join(testWorkspace, '.agents', 'plugins', 'software-engineering', 'agents-universe', 'teams', 'software-engineering.yaml');
+    const rulePath = path.join(testWorkspace, '.cline', 'rules', 'agents-universe-software-engineering.md');
     const pluginJsonPath = path.join(testWorkspace, '.agents', 'plugins', 'software-engineering', 'plugin.json');
     expect(await fs.pathExists(manifestPath)).toBe(true);
     expect(await fs.pathExists(rulePath)).toBe(true);
     expect(await fs.pathExists(pluginJsonPath)).toBe(true);
 
-    const lockfilePath = path.join(agentsDir, 'agents-united.json');
+    const lockfilePath = path.join(agentsDir, 'agents-universe.json');
     const lf: LockfileManifest = await fs.readJson(lockfilePath);
     expect(lf.projections).toBeDefined();
-    expect(lf.projections?.['.agents/plugins/software-engineering/agents-united/teams/software-engineering.yaml'].owners).toEqual(['software-engineering']);
+    expect(lf.projections?.['.agents/plugins/software-engineering/agents-universe/teams/software-engineering.yaml'].owners).toEqual(['software-engineering']);
     expect(lf.projections?.['.agents/plugins/software-engineering/plugin.json'].owners).toEqual(['software-engineering']);
 
     // Uninstall software-engineering removes its manifest, rule, and plugin manifest
@@ -349,21 +349,21 @@ describe('Projection lifecycle (plan 007 M5)', () => {
 
   it('migrates pre-ADR-0013 .cline/ markdown artifacts to the native discovery structure during update', async () => {
     // Setup legacy workspace with ADR-0012-era projections and legacy lockfile:
-    // markdown role copies in .cline/agents/, team manifest under .cline/agents-united/
+    // markdown role copies in .cline/agents/, team manifest under .cline/agents-universe/
     const legacyClineAgent = path.join(testWorkspace, '.cline', 'agents', 'orchestrator-engineering.md');
-    const legacyClineRule = path.join(testWorkspace, '.cline', 'rules', 'agents-united-software-engineering.md');
-    const legacyClineTeam = path.join(testWorkspace, '.cline', 'agents-united', 'teams', 'software-engineering.yaml');
+    const legacyClineRule = path.join(testWorkspace, '.cline', 'rules', 'agents-universe-software-engineering.md');
+    const legacyClineTeam = path.join(testWorkspace, '.cline', 'agents-universe', 'teams', 'software-engineering.yaml');
     await fs.ensureDir(path.dirname(legacyClineAgent));
     await fs.ensureDir(path.dirname(legacyClineRule));
     await fs.ensureDir(path.dirname(legacyClineTeam));
 
-    await fs.writeFile(legacyClineAgent, '---\nname: orchestrator-engineering\n---\n<!-- managed-by: agents-united | profile: cline -->\nLegacy body', 'utf8');
-    await fs.writeFile(legacyClineRule, '<!-- managed-by: agents-united | profile: cline -->\nLegacy rule', 'utf8');
+    await fs.writeFile(legacyClineAgent, '---\nname: orchestrator-engineering\n---\n<!-- managed-by: agents-universe | profile: cline -->\nLegacy body', 'utf8');
+    await fs.writeFile(legacyClineRule, '<!-- managed-by: agents-universe | profile: cline -->\nLegacy rule', 'utf8');
     await fs.writeFile(legacyClineTeam, 'schemaVersion: 1\nbundle: software-engineering', 'utf8');
 
     // Create legacy lockfile
     const legacyLockfile: LockfileManifest = {
-      $schema: 'https://agents-united.dev/schemas/lockfile.json',
+      $schema: 'https://github.com/NeoAnthropocene/agents-universe/schema/lockfile.json',
       version: 1,
       scope: 'project',
       fanout: ['cline'],
@@ -395,7 +395,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
           installedAt: '2026-08-14T00:00:00.000Z',
           managedMarker: true,
         },
-        '.cline/rules/agents-united-software-engineering.md': {
+        '.cline/rules/agents-universe-software-engineering.md': {
           host: 'cline',
           kind: 'rule',
           owners: ['software-engineering'],
@@ -403,7 +403,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
           installedAt: '2026-08-14T00:00:00.000Z',
           managedMarker: true,
         },
-        '.cline/agents-united/teams/software-engineering.yaml': {
+        '.cline/agents-universe/teams/software-engineering.yaml': {
           host: 'cline',
           kind: 'team-manifest',
           owners: ['software-engineering'],
@@ -418,7 +418,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
     // Write canonical agent in .agents
     await fs.ensureDir(path.join(agentsDir, 'agents'));
     await fs.writeFile(path.join(agentsDir, 'agents', 'orchestrator-engineering.md'), '---\nname: orchestrator-engineering\n---\nCanonical content', 'utf8');
-    await fs.writeJson(path.join(agentsDir, 'agents-united.json'), legacyLockfile, { spaces: 2 });
+    await fs.writeJson(path.join(agentsDir, 'agents-universe.json'), legacyLockfile, { spaces: 2 });
 
     const updater = new UpdateEngine();
     const result = await updater.update('software-engineering', {
@@ -435,7 +435,7 @@ describe('Projection lifecycle (plan 007 M5)', () => {
     expect(await fs.pathExists(legacyClineAgent)).toBe(false);
     const newYml = path.join(testWorkspace, '.cline', 'agents', 'orchestrator-engineering.yml');
     expect(await fs.pathExists(newYml)).toBe(true);
-    expect(await fs.readFile(newYml, 'utf8')).toContain('managed-by: agents-united');
+    expect(await fs.readFile(newYml, 'utf8')).toContain('managed-by: agents-universe');
 
     // The coordinator rule keeps its (correct) .cline/rules/ location but is
     // regenerated with the ADR 0013 activation protocol content
@@ -449,14 +449,14 @@ describe('Projection lifecycle (plan 007 M5)', () => {
     // Agent Plugin package: plugin.json (hard-stop discriminator) + team manifest
     const pluginBase = path.join(testWorkspace, '.agents', 'plugins', 'software-engineering');
     expect(await fs.pathExists(path.join(pluginBase, 'plugin.json'))).toBe(true);
-    expect(await fs.pathExists(path.join(pluginBase, 'agents-united', 'teams', 'software-engineering.yaml'))).toBe(true);
+    expect(await fs.pathExists(path.join(pluginBase, 'agents-universe', 'teams', 'software-engineering.yaml'))).toBe(true);
     // Legacy ADR 0012 package artifacts are gone
     expect(await fs.pathExists(path.join(pluginBase, 'package.json'))).toBe(false);
     expect(await fs.pathExists(path.join(pluginBase, 'agents', 'orchestrator-engineering.md'))).toBe(false);
-    expect(await fs.pathExists(path.join(pluginBase, 'rules', 'agents-united-software-engineering.md'))).toBe(false);
+    expect(await fs.pathExists(path.join(pluginBase, 'rules', 'agents-universe-software-engineering.md'))).toBe(false);
 
     // Lockfile should reflect new projections
-    const updatedLock: LockfileManifest = await fs.readJson(path.join(agentsDir, 'agents-united.json'));
+    const updatedLock: LockfileManifest = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
     expect(updatedLock.projections?.['.agents/plugins/software-engineering/plugin.json']).toBeDefined();
     expect(updatedLock.projections?.['.agents/plugins/software-engineering/plugin.json'].owners).toEqual(['software-engineering']);
     expect(updatedLock.projections?.['.cline/agents/orchestrator-engineering.md']).toBeUndefined();

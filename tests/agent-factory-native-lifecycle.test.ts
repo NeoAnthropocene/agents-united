@@ -36,8 +36,8 @@ describe('native-only factory lifecycle', () => {
     const before = await hashes(fixture.workspace);
     await installer.install('agent-factory', fixture.options);
     expect(await hashes(fixture.workspace)).toEqual(before);
-    const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json')) as LockfileManifest;
-    for (const rel of ['.claude/agents/factory-realizer.md', '.claude/hooks/agents-united-guard.js', '.claude/skills/realize-artifact/assets/claude-binding.json']) {
+    const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json')) as LockfileManifest;
+    for (const rel of ['.claude/agents/factory-realizer.md', '.claude/hooks/agents-universe-guard.js', '.claude/skills/realize-artifact/assets/claude-binding.json']) {
       expect(lock.projections?.[rel]?.hash).toBe(`sha256:${before[rel]}`);
       expect(lock.projections?.[rel]?.owners).toContain('agent-factory');
     }
@@ -47,10 +47,10 @@ describe('native-only factory lifecycle', () => {
     await new InstallEngine(resolver).install('agent-factory', fixture.options);
     expect((await DoctorEngine.runDoctor(fixture.state, 'claude')).agentsCount).toBe(1);
     await fs.remove(fixture.installed('.claude/agents/factory-realizer.md'));
-    await fs.remove(fixture.installed('.claude/hooks/agents-united-guard.js'));
+    await fs.remove(fixture.installed('.claude/hooks/agents-universe-guard.js'));
     const report = await DoctorEngine.runDoctor(fixture.state, 'claude');
     expect([...report.issues, ...report.warnings].join('\n')).toMatch(/Missing (?:claude )?projection.*factory-realizer/);
-    expect([...report.issues, ...report.warnings].join('\n')).toMatch(/Missing (?:claude )?projection.*agents-united-guard/);
+    expect([...report.issues, ...report.warnings].join('\n')).toMatch(/Missing (?:claude )?projection.*agents-universe-guard/);
   });
 
   it('update restores missing native-only files through the recorded lane', async () => {
@@ -113,8 +113,8 @@ describe('native-only factory lifecycle', () => {
     expect(await hashes(fixture.workspace)).toEqual(beforeRemove);
     await uninstaller.uninstall('agent-factory', { targetDir: fixture.state, force: true });
     expect(await fs.pathExists(fixture.installed('.claude/agents/existing-worker.md'))).toBe(true);
-    expect(await fs.pathExists(fixture.installed('.claude/hooks/agents-united-guard.js'))).toBe(true);
-    const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json')) as LockfileManifest;
-    expect(lock.projections?.['.claude/hooks/agents-united-guard.js']?.owners).toEqual(['ordinary-tools']);
+    expect(await fs.pathExists(fixture.installed('.claude/hooks/agents-universe-guard.js'))).toBe(true);
+    const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json')) as LockfileManifest;
+    expect(lock.projections?.['.claude/hooks/agents-universe-guard.js']?.owners).toEqual(['ordinary-tools']);
   });
 });

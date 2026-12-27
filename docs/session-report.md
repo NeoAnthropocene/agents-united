@@ -10,7 +10,7 @@ agents-session-report "C:\records\project\session-id.jsonl" --host claude --json
 agents-session-report trim "C:\records\project\session-id.jsonl" --host claude --out "C:\review-evidence\new-copy"
 ```
 
-The output parent must already exist; `new-copy` must be absent and outside the input project. Neither route installs native files, publishes evidence or authorizes a new live run. The actual installed entry is `node_modules/agents-united/dist/session-report.js`, registered by the package's `agents-session-report` executable alias. It needs the packaged build and Node, not a maintainer source checkout.
+The output parent must already exist; `new-copy` must be absent and outside the input project. Neither route installs native files, publishes evidence or authorizes a new live run. The actual installed entry is `node_modules/agents-universe/dist/session-report.js`, registered by the package's `agents-session-report` executable alias. It needs the packaged build and Node, not a maintainer source checkout.
 
 ## Select exact inputs
 

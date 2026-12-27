@@ -26,7 +26,7 @@ import { READ_ONLY_GUARD_SCRIPT } from '../src/core/readonly-guard.js';
  * (remove). Temp directories only; no real Claude session.
  */
 
-const WORKSPACE = path.join(os.tmpdir(), `agents-united-way-out-${process.pid}`);
+const WORKSPACE = path.join(os.tmpdir(), `agents-universe-way-out-${process.pid}`);
 const AGENTS_DIR = path.join(WORKSPACE, '.agents');
 const SETTINGS = path.join(WORKSPACE, '.claude', 'settings.json');
 const USER_HOOK = { matcher: 'Bash', hooks: [{ type: 'command', command: './scripts/audit.sh' }] };
@@ -37,7 +37,7 @@ const install = (opts: Record<string, unknown> = {}) =>
   new InstallEngine().install('software-engineering', { targetDir: AGENTS_DIR, method: 'copy', fanout: ['claude'], ...opts });
 const update = (opts: Record<string, unknown> = {}) =>
   new UpdateEngine().update('__all__', { targetDir: AGENTS_DIR, scope: 'project', hosts: ['agents'], cwd: WORKSPACE, ...opts } as never);
-const lockfile = async (): Promise<Record<string, any>> => fs.readJson(path.join(AGENTS_DIR, 'agents-united.json'));
+const lockfile = async (): Promise<Record<string, any>> => fs.readJson(path.join(AGENTS_DIR, 'agents-universe.json'));
 type Group = { matcher: string; hooks: Array<Record<string, unknown>> };
 const groups = async (): Promise<Group[]> => (await fs.readJson(SETTINGS)).hooks?.PreToolUse ?? [];
 /** Ours: the file form (the entry names the session guard script) or an inline form that carries the marker text. */
@@ -45,7 +45,7 @@ const ourGroups = (all: Group[]): Group[] =>
   all.filter(group =>
     group.hooks.some(h => {
       const args = (h.args as string[] | undefined) ?? [];
-      return String(args[1] ?? '').includes('Blocked by agents-united guard') || String(args[0] ?? '').replace(/\\/g, '/').endsWith('/.claude/hooks/agents-united-session-guard.js');
+      return String(args[1] ?? '').includes('Blocked by agents-universe guard') || String(args[0] ?? '').replace(/\\/g, '/').endsWith('/.claude/hooks/agents-universe-session-guard.js');
     }));
 
 beforeEach(async () => {
@@ -123,7 +123,7 @@ describe('agents update --no-session-guard removes the session guard and --sessi
     expect((await lockfile()).sessionGuard).toEqual({ off: true });
   });
 
-  it('deletes a settings file that agents-united created when nothing else remains', async () => {
+  it('deletes a settings file that agents-universe created when nothing else remains', async () => {
     await install({ sessionGuard: 'project' });
     await update({ sessionGuard: false });
     expect(await fs.pathExists(SETTINGS)).toBe(false);
@@ -190,7 +190,7 @@ describe('the session script blocks with both commands when it cannot do its wor
     for (const stdin of ['', '{not json', 'null', '[]']) {
       const result = run(sessionGuardScript('project'), stdin);
       expect(result.status, JSON.stringify(stdin)).toBe(2);
-      expect(result.stderr.startsWith('Blocked by agents-united guard: unreadable hook input')).toBe(true);
+      expect(result.stderr.startsWith('Blocked by agents-universe guard: unreadable hook input')).toBe(true);
       expect(result.stderr).toContain(repair);
       expect(result.stderr).toContain(remove);
       expect(result.stderr).toMatch(/in your own terminal, not in this session \(this session's shell calls are blocked\)/);
@@ -202,7 +202,7 @@ describe('the session script blocks with both commands when it cannot do its wor
     const broken = `String=()=>{throw new Error("boom")};${sessionGuardScript('project')}`;
     const result = run(broken, JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'echo hi' } }));
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain('Blocked by agents-united guard: the guard failed while reading this tool call.');
+    expect(result.stderr).toContain('Blocked by agents-universe guard: the guard failed while reading this tool call.');
     expect(result.stderr).toContain(repair);
     expect(result.stderr).toContain(remove);
   });
@@ -230,7 +230,7 @@ describe('the session script blocks with both commands when it cannot do its wor
   });
 
   it('keeps the ownership marker', () => {
-    expect(sessionGuardScript('project')).toContain('Blocked by agents-united guard');
+    expect(sessionGuardScript('project')).toContain('Blocked by agents-universe guard');
   });
 
   // The reviewer suspected an exit 0 when stdin closes without `end` or `error`. A host closes the pipe or sends end of file, and both end the
@@ -238,7 +238,7 @@ describe('the session script blocks with both commands when it cannot do its wor
   it('input that the host closes (end of file, or a pipe closed at once) blocks with exit 2, never 0', async () => {
     const eof = spawnSync(process.execPath, ['-e', sessionGuardScript('project')], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' });
     expect(eof.status).toBe(2);
-    expect(eof.stderr.startsWith('Blocked by agents-united guard: unreadable hook input')).toBe(true);
+    expect(eof.stderr.startsWith('Blocked by agents-universe guard: unreadable hook input')).toBe(true);
 
     const closed = await new Promise<{ code: number | null; stderr: string }>(resolve => {
       const child = spawn(process.execPath, ['-e', sessionGuardScript('project')], { stdio: ['pipe', 'pipe', 'pipe'] });
@@ -268,7 +268,7 @@ describe('earlier forms of the session guard are outdated, the new form is curre
     const entry = (matcher: string) => ({ matcher, hooks: [handler] });
     await fs.outputJson(SETTINGS, { hooks: { PreToolUse: sessionGuardHooks('project').PreToolUse.map(group => entry(group.matcher)) } }, { spaces: 2 });
   };
-  const preS2 = String.raw`let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{let i={};try{i=JSON.parse(s)}catch(e){}const t=i.tool_input||{},c=String(t.command||""),f=String(t.file_path||"").replace(/\\/g,"/");let r="";if(/\bgit\b[^;&|]*\bpush\b[^;&|]*(--force(?!-with-lease)\b|(^|\s)-f\b)/.test(c))r="git push --force";else if(/\bvercel\b[^;&|]*--prod\b/.test(c))r="vercel --prod";else if(/(^|\/)\.env(\.(?!example$)[^\/]+)?$/.test(f)||/>\s*(\S*\/)?\.env(\.(?!example\b)\S+)?(\s|$)/.test(c))r="a .env write";if(r){process.stderr.write("Blocked by agents-united guard: "+r+" requires explicit human approval outside the agent session.\n");process.exit(2)}})`;
+  const preS2 = String.raw`let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{let i={};try{i=JSON.parse(s)}catch(e){}const t=i.tool_input||{},c=String(t.command||""),f=String(t.file_path||"").replace(/\\/g,"/");let r="";if(/\bgit\b[^;&|]*\bpush\b[^;&|]*(--force(?!-with-lease)\b|(^|\s)-f\b)/.test(c))r="git push --force";else if(/\bvercel\b[^;&|]*--prod\b/.test(c))r="vercel --prod";else if(/(^|\/)\.env(\.(?!example$)[^\/]+)?$/.test(f)||/>\s*(\S*\/)?\.env(\.(?!example\b)\S+)?(\s|$)/.test(c))r="a .env write";if(r){process.stderr.write("Blocked by agents-universe guard: "+r+" requires explicit human approval outside the agent session.\n");process.exit(2)}})`;
 
   it('the new form is current (wired)', async () => {
     await asFile({ ...sessionGuardHandler('project') });

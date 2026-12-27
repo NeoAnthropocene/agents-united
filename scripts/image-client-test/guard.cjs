@@ -20,7 +20,7 @@ const inside = (root, target) => {
 const no = reason => ({allow:false,reason});
 function desktopDefinition(cfg) {
   const selected = cfg.desktopSetup;
-  const holders = {gemini:['GEMINI_API_KEY','AGENTS_UNITED_GEMINI_API_KEY'],openai:['OPENAI_API_KEY','AGENTS_UNITED_OPENAI_API_KEY'],seedream:['ARK_API_KEY','AGENTS_UNITED_ARK_API_KEY']};
+  const holders = {gemini:['GEMINI_API_KEY','AGENTS_UNIVERSE_GEMINI_API_KEY'],openai:['OPENAI_API_KEY','AGENTS_UNIVERSE_OPENAI_API_KEY'],seedream:['ARK_API_KEY','AGENTS_UNIVERSE_ARK_API_KEY']};
   if (!selected || !Array.isArray(selected.providers) || !selected.providers.length || !selected.providers.includes(selected.defaultProvider) || selected.providers.some(p => !Object.hasOwn(holders,p)) || new Set(selected.providers).size !== selected.providers.length) return null;
   const env = {IMAGE_PROVIDER:selected.defaultProvider,SKIP_PROMPT_ENHANCEMENT:'true',IMAGE_OUTPUT_DIR:path.join(cfg.workspace,'assets/generated')};
   for (const provider of selected.providers) { const [key,holder] = holders[provider]; env[key] = '${' + holder + '}'; }

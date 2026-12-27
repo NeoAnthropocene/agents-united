@@ -2,7 +2,7 @@
 name: workflow-creative-production
 description: 'Use when one piece needs two or more creative crafts (words, picture, film, music, sound, voice, 3D) and they must agree before anybody produces; trigger phrases: a film with music, an explainer with sound, a poster and a clip for one campaign, a series of posts, plan the shots, who makes what. Skip one picture, one clip or one sound alone, and strategy or web work without media.'
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.2.0"
   license: MIT
 ---

@@ -78,7 +78,7 @@ const readJson = async (file: string): Promise<{ hooks?: { PreToolUse?: Group[] 
 const isOurs = (group: Group): boolean =>
   group.hooks.some(h => h.command === guardHandler().command && JSON.stringify(h.args) === JSON.stringify(guardHandler().args));
 const ourGroups = (settings: { hooks?: { PreToolUse?: Group[] } }): Group[] => (settings.hooks?.PreToolUse ?? []).filter(isOurs);
-const lockfile = async (): Promise<Record<string, any>> => fs.readJson(path.join(AGENTS_DIR, 'agents-united.json'));
+const lockfile = async (): Promise<Record<string, any>> => fs.readJson(path.join(AGENTS_DIR, 'agents-universe.json'));
 
 beforeEach(async () => {
   await fs.remove(WORKSPACE);
@@ -232,7 +232,7 @@ describe('Plan 023 A — session guard through install / doctor / uninstall (int
     expect(await fs.readFile(SETTINGS, 'utf8')).toBe(USER_SETTINGS_TEXT);
   });
 
-  it('removing the last bundle deletes a settings file agents-united created', async () => {
+  it('removing the last bundle deletes a settings file agents-universe created', async () => {
     await add({ sessionGuard: 'project' });
     expect(await fs.pathExists(SETTINGS)).toBe(true);
     await new UninstallEngine().uninstall('software-engineering', { targetDir: AGENTS_DIR, yes: true } as never);
@@ -302,7 +302,7 @@ describe('session guard fail-closed handler and the outdated state', () => {
   it('knows the script text of the version before the unreadable-input change as an earlier form', async () => {
     const { mergeSessionGuard, inspectSessionGuard } = await api();
     await mergeSessionGuard(SETTINGS);
-    const earlier = String.raw`let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{let i={};try{i=JSON.parse(s)}catch(e){}const t=i.tool_input||{},c=String(t.command||""),f=String(t.file_path||"").replace(/\\/g,"/");let r="";if(/\bgit\b[^;&|]*\bpush\b[^;&|]*(--force(?!-with-lease)\b|(^|\s)-f\b)/.test(c))r="git push --force";else if(/\bvercel\b[^;&|]*--prod\b/.test(c))r="vercel --prod";else if(/(^|\/)\.env(\.(?!example$)[^\/]+)?$/.test(f)||/>\s*(\S*\/)?\.env(\.(?!example\b)\S+)?(\s|$)/.test(c))r="a .env write";if(r){process.stderr.write("Blocked by agents-united guard: "+r+" requires explicit human approval outside the agent session.\n");process.exit(2)}})`;
+    const earlier = String.raw`let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{let i={};try{i=JSON.parse(s)}catch(e){}const t=i.tool_input||{},c=String(t.command||""),f=String(t.file_path||"").replace(/\\/g,"/");let r="";if(/\bgit\b[^;&|]*\bpush\b[^;&|]*(--force(?!-with-lease)\b|(^|\s)-f\b)/.test(c))r="git push --force";else if(/\bvercel\b[^;&|]*--prod\b/.test(c))r="vercel --prod";else if(/(^|\/)\.env(\.(?!example$)[^\/]+)?$/.test(f)||/>\s*(\S*\/)?\.env(\.(?!example\b)\S+)?(\s|$)/.test(c))r="a .env write";if(r){process.stderr.write("Blocked by agents-universe guard: "+r+" requires explicit human approval outside the agent session.\n");process.exit(2)}})`;
     await fs.writeFile(SETTINGS, await olderText(h => ({ type: 'command', command: 'node', args: ['-e', earlier] })));
     expect(await inspectSessionGuard(SETTINGS)).toBe('outdated');
     await mergeSessionGuard(SETTINGS);
@@ -327,7 +327,7 @@ describe('session guard fail-closed handler and the outdated state', () => {
     await fs.writeFile(SETTINGS, await olderText());
     const lock = await lockfile();
     lock.sessionGuard.handlerHash = hashOf(inlineEarlier);
-    await fs.writeJson(path.join(AGENTS_DIR, 'agents-united.json'), lock, { spaces: 2 });
+    await fs.writeJson(path.join(AGENTS_DIR, 'agents-universe.json'), lock, { spaces: 2 });
 
     const report = await DoctorEngine.runDoctor(AGENTS_DIR, 'claude');
     expect(report.sessionGuard).toBe('outdated');

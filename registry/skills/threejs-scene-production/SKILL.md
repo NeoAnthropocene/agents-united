@@ -2,7 +2,7 @@
 name: threejs-scene-production
 description: Own local Three.js viewer and still work after scope acceptance.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.2.1
   license: MIT
 ---

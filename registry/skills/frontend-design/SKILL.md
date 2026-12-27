@@ -5,7 +5,7 @@ description: Guidance for distinctive, intentional visual design when building
   typography, and making choices that don't read as templated defaults.
 license: Complete terms in LICENSE.txt
 metadata:
-  author: Anthropic & Community / agents-united
+  author: Anthropic & Community / agents-universe
   version: 2.0.0
   source: https://github.com/anthropics/skills
   license: Apache-2.0

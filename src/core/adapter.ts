@@ -35,7 +35,7 @@ export class AgentHostAdapter {
       skillsDir: path.join(targetDir, 'skills'),
       workflowsDir: path.join(targetDir, 'workflows'),
       rulesDir: path.join(targetDir, 'rules'),
-      lockfile: path.join(targetDir, 'agents-united.json'),
+      lockfile: path.join(targetDir, 'agents-universe.json'),
     };
   }
 }

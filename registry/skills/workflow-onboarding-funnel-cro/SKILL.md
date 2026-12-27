@@ -5,9 +5,9 @@ description: Workflow for auditing user onboarding drop-off, designing
   referral loops. Use when executing product-led onboarding funnel & conversion
   rate optimization workflows, phase transitions, and verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---
@@ -61,7 +61,7 @@ graph TD
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-united doctor` | Doctor health check succeeds with 0 errors |
+| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-universe doctor` | Doctor health check succeeds with 0 errors |
 | Phase 2 -> Phase 3 | Execution steps complete | `npm run test --if-present` | Onboarding test suite validates event tracking triggers and feature flag routing logic |
 | Phase 3 -> Completion | Verification complete & artifacts signed off | `npm run build --if-present` | Frontend UI components and onboarding bundle compile without TypeScript errors |
 

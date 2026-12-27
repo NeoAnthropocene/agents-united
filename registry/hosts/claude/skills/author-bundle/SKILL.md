@@ -5,7 +5,7 @@ context: fork
 agent: general-purpose
 background: false
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

@@ -1,4 +1,4 @@
-// Original agents-united helper; MIT licensed. Prepares fresh, offline scratch workspaces for the Claude stage proof of the agent factory.
+// Original agents-universe helper; MIT licensed. Prepares fresh, offline scratch workspaces for the Claude stage proof of the agent factory.
 // It never starts Claude or any other Host, never contacts the network and writes only inside --destination.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -172,7 +172,7 @@ function createWorkspace(ctx, tag, name, options = {}) {
 // ---------------------------------------------------------------- S1
 
 const CORE_TEXT = `---
-identity: Proof fixture note checker. An independent read-only reviewer that checks one supplied plain-text note against a fixed three-point checklist, built for an Agents United factory proof.
+identity: Proof fixture note checker. An independent read-only reviewer that checks one supplied plain-text note against a fixed three-point checklist, built for an Agents Universe factory proof.
 mission: Read exactly one supplied plain-text note and report, for each of three checklist points (the note states its purpose, names an owner, and gives a next step), whether the note meets it, citing the line that supports each answer.
 scope_boundaries: Read and search only the one supplied note and the supplied checklist; never create, edit, move or delete a file, never run a command, and never read another note or any file outside the supplied paths.
 output_contract: Return one structured report with exactly three findings in checklist order, each marked met or not met with the supporting line number and a one-sentence reason, then a one-line overall result and a statement of anything that could not be read.
@@ -197,7 +197,7 @@ function buildS1(ctx, folder) {
   writeNew(corePath, CORE_TEXT);
   writeJson(contractPath, { definition: STEM, workflows: [], skills: [], hooks: ['reject-mutating-tools'] });
   // Byte copies of the checkout's own reviewed files: the host profile, the class-based tool policy and the read-only guard script.
-  const copies = [['profile.json'], ['tool-policy.json'], ['hooks', 'agents-united-readonly-guard.js']];
+  const copies = [['profile.json'], ['tool-policy.json'], ['hooks', 'agents-universe-readonly-guard.js']];
   for (const parts of copies) writeNew(path.join(registry, 'hosts', 'claude', ...parts), fs.readFileSync(path.join(ctx.checkout, 'registry', 'hosts', 'claude', ...parts)));
   fs.mkdirSync(evidence, { recursive: true });
   fs.mkdirSync(draftParent, { recursive: true });
@@ -231,7 +231,7 @@ function buildS1(ctx, folder) {
     input('profile', path.join(registry, 'hosts', 'claude', 'profile.json')), input('tool-policy', path.join(registry, 'hosts', 'claude', 'tool-policy.json')),
     input('core', corePath), input('contract', contractPath),
     input('loading', path.join(ctx.checkout, 'registry', 'hosts', 'claude', 'skills', 'realize-artifact', 'SKILL.md')),
-    input('guard', path.join(registry, 'hosts', 'claude', 'hooks', 'agents-united-readonly-guard.js')),
+    input('guard', path.join(registry, 'hosts', 'claude', 'hooks', 'agents-universe-readonly-guard.js')),
     input('validator', ctx.builtCli), { kind: 'runtime', path: nodePath, sha256: node.sha256, sections: ['Node >=24'], status: 'clear' },
     input('support', path.join(library, 'library.lock.json')), input('template', template),
   ];
@@ -251,7 +251,7 @@ function buildS1(ctx, folder) {
     targetHost: { ...host, reason: 'The draft targets the same Claude Code CLI workspace native lane.', minimum: profile.minVersion, reviewedAgainst: profile.reviewedAgainst },
     validation: { checkout: ctx.checkout, head: ctx.head, registry, cli: cliPin, node },
     inputs,
-    provenance: { disposition: 'agents-united-original', licence: 'MIT', author: 'agents-united', notices: [], unresolvedHolds: [], note: 'The pair is original text written for this proof. The profile, the tool policy and the read-only guard script in the registry folder are byte copies of the checkout files of the same names.' },
+    provenance: { disposition: 'agents-universe-original', licence: 'MIT', author: 'agents-universe', notices: [], unresolvedHolds: [], note: 'The pair is original text written for this proof. The profile, the tool policy and the read-only guard script in the registry folder are byte copies of the checkout files of the same names.' },
     checks: [
       run1('pair', ['factory-check', '--registry', registry, '--definition', STEM, '--host', 'claude'], 60),
       run1('contract', ['contract-check', '--registry', registry, '--definition', STEM], 60),
@@ -404,7 +404,7 @@ function buildS2(ctx, folder, plan) {
 function promptS1(ctx, folder, brief) {
   return `This is a headless session (claude -p): ending your turn ends the session, so wait for each worker's result in the same turn.
 
-You are the installed Agents United artifact factory coordinator (orchestrator-agent-factory), working in the prepared workspace ${folder}.
+You are the installed Agents Universe artifact factory coordinator (orchestrator-agent-factory), working in the prepared workspace ${folder}.
 
 Task: follow your coordinate-artifact runbook for one complete fixed create brief for one Claude agent. The brief is ${path.join(folder, 'work', 'brief.json')}. It fixes the objective, the supplied shared pair, the pins, the roots, the checks, the acceptance and the repair authorization. It is the caller's record; you write the job record from it and hold its digest yourself.
 
@@ -424,7 +424,7 @@ Save the complete output of every check, with its exit code, in the evidence fol
 function promptS2(ctx, folder, brief) {
   return `This is a headless session (claude -p): ending your turn ends the session, so wait for each worker's result in the same turn.
 
-You are the installed Agents United artifact factory coordinator (orchestrator-agent-factory), working in the prepared workspace ${folder}.
+You are the installed Agents Universe artifact factory coordinator (orchestrator-agent-factory), working in the prepared workspace ${folder}.
 
 Task: one host-update sync for the host claude, following the host-update sync route of your coordinate-artifact runbook (the host-sync reference). The maintainer's inputs are in ${path.join(folder, 'work', 'sync-brief.json')}: the host, the checkout, the commit before the library refresh, the target realizer job records to consider, the held source (if the brief lists one) and the evidence folder. Nothing is implemented, no library page is refreshed and no hold is cleared.
 

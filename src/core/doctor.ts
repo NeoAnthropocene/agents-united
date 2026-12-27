@@ -148,7 +148,7 @@ export class DoctorEngine {
   private static async isManagedProjection(absPath: string, isAgentsMd: boolean, recordedHash?: string): Promise<boolean> {
     const content = await fs.readFile(absPath, 'utf8');
     if (isAgentsMd) {
-      return content.includes('managed-by: agents-united');
+      return content.includes('managed-by: agents-universe');
     }
     if (HostProjector.hasManagedMarker(content)) return true;
     // ADR 0017 amendment (Gate 7, 2026-09-25): markerless sidecar artifacts (LICENSE.txt,
@@ -406,7 +406,7 @@ export class DoctorEngine {
   }
 
   public static async runDoctor(targetDir?: string, host?: string): Promise<HealthReport> {
-    // Plan 023 B — the state dir: the `.agents/` store or the store-less `.claude/.agents-united/` sidecar.
+    // Plan 023 B — the state dir: the `.agents/` store or the store-less `.claude/.agents-universe/` sidecar.
     const root = resolveStateDir('project', targetDir);
     const subPaths = AgentHostAdapter.getSubPaths(root);
 
@@ -704,7 +704,7 @@ export class DoctorEngine {
         if (!meta.hash || !await fs.pathExists(abs)) continue;
         const diskHash = `sha256:${crypto.createHash('sha256').update(await fs.readFile(abs)).digest('hex')}`;
         if (diskHash !== meta.hash) {
-          warnings.push(`Sidecar snapshot modified: ${relPath} — .claude/.agents-united/ is machine-owned. Run 'agents update --force' to restore it.`);
+          warnings.push(`Sidecar snapshot modified: ${relPath} — .claude/.agents-universe/ is machine-owned. Run 'agents update --force' to restore it.`);
         }
       }
     }
@@ -779,15 +779,15 @@ export class DoctorEngine {
         } else if (state === 'outdated') {
           warnings.push(`Session guard in ${guardRecord.file} is outdated: it is an earlier form, which may not block when it cannot run and does not cover the PowerShell and MultiEdit tools. Run 'agents update' to renew it.`);
         } else if (state === 'modified') {
-          warnings.push(`Session guard in ${guardRecord.file} was edited by hand; agents-united leaves it as-is.`);
+          warnings.push(`Session guard in ${guardRecord.file} was edited by hand; agents-universe leaves it as-is.`);
         } else if (state === 'skipped-invalid') {
-          warnings.push(`Session guard not wired: ${guardRecord.file} is not valid JSON (comments or trailing commas?), so agents-united left it untouched. Paste this into it by hand (it names the script file ${scriptLabel}, which agents update writes):\n${sessionGuardSnippet(reach)}`);
+          warnings.push(`Session guard not wired: ${guardRecord.file} is not valid JSON (comments or trailing commas?), so agents-universe left it untouched. Paste this into it by hand (it names the script file ${scriptLabel}, which agents update writes):\n${sessionGuardSnippet(reach)}`);
         }
         // ADR 0112: with a guard recorded, the leads' team limit sits beside it.
         const teams = await installedLeadTeams(workspaceRootOf(root), manifest!);
         const teamState = Object.keys(teams).length > 0 ? await inspectSessionTeamGuard(guardFile, teams) : 'wired';
         if (teamState !== 'wired') {
-          warnings.push(`The leads' team limit in ${guardRecord.file} is ${teamState === 'skipped-invalid' ? 'not readable' : teamState}: a headless run does not hold the leads to their teams. ${teamState === 'modified' ? 'agents-united leaves a hand-edited entry or script as-is.' : `Run '${sessionGuardCommandsFor(reach).repair}' to write it again.`}`);
+          warnings.push(`The leads' team limit in ${guardRecord.file} is ${teamState === 'skipped-invalid' ? 'not readable' : teamState}: a headless run does not hold the leads to their teams. ${teamState === 'modified' ? 'agents-universe leaves a hand-edited entry or script as-is.' : `Run '${sessionGuardCommandsFor(reach).repair}' to write it again.`}`);
         }
         // The script's own warnings come in addition to the entries' state: they are independent.
         if (scriptState === 'missing' && namesScript) {
@@ -796,7 +796,7 @@ export class DoctorEngine {
         } else if (state === 'wired' && scriptState === 'outdated') {
           warnings.push(`Session guard script ${scriptLabel} holds an earlier text of ours. Run 'agents update' to renew it.`);
         } else if (state === 'wired' && scriptState === 'modified') {
-          warnings.push(`Session guard script ${scriptLabel} was edited by hand; agents-united leaves it as-is. The entries run it, so guarded calls may be allowed or blocked as that file decides, not as the guard does.`);
+          warnings.push(`Session guard script ${scriptLabel} was edited by hand; agents-universe leaves it as-is. The entries run it, so guarded calls may be allowed or blocked as that file decides, not as the guard does.`);
         }
       }
     }
@@ -841,7 +841,7 @@ export class DoctorEngine {
           }
           if (parsed === null) {
             permissionPreset = 'skipped-invalid';
-            warnings.push(`Permission preset not wired: ${presetRecord.file} is not valid JSON (comments or trailing commas?), so agents-united left it untouched.`);
+            warnings.push(`Permission preset not wired: ${presetRecord.file} is not valid JSON (comments or trailing commas?), so agents-universe left it untouched.`);
           } else {
             const allow = parsed.permissions?.allow ?? [];
             const stillPresent = presetRecord.entries.every(e => allow.includes(e));
@@ -980,7 +980,7 @@ export class DoctorEngine {
           if (inspectClineNativeAgent(text).holdsWriter && !guardPresent) {
             const owner = proj.owners[0];
             warnings.push(
-              `Native agent ${role[1]} can run commands or edit files, but its guard plugin (.cline/plugins/agents-united-guard.js) is missing.` +
+              `Native agent ${role[1]} can run commands or edit files, but its guard plugin (.cline/plugins/agents-universe-guard.js) is missing.` +
               (owner ? ` Run: agents update ${owner} --fanout cline to restore it.` : '')
             );
           }
@@ -1054,9 +1054,9 @@ export class DoctorEngine {
       const fix = (handEdited: boolean): string => (owner ? ` ${handEdited ? 'Fix or remove it by hand, then run' : 'Run'}: agents update ${owner} --native to restore it.` : '');
       const state = await inspectAntigravityMcp(path.join(workspaceRootOf(root), record.file), record, loadMcpCatalog(new RegistryResolver().getRegistryDir()));
       if (state.file === 'absent') {
-        warnings.push(`The MCP servers agents-united wired are not in effect: ${record.file} does not exist.${fix(false)}`);
+        warnings.push(`The MCP servers agents-universe wired are not in effect: ${record.file} does not exist.${fix(false)}`);
       } else if (state.file === 'skipped-invalid') {
-        warnings.push(`The MCP servers agents-united wired cannot be verified: ${record.file} is not valid JSON.${fix(true)}`);
+        warnings.push(`The MCP servers agents-universe wired cannot be verified: ${record.file} is not valid JSON.${fix(true)}`);
       } else {
         const reasons: Record<string, string | undefined> = {
           missing: `is missing from ${record.file}`,

@@ -14,9 +14,9 @@ activation:
     - '**/Dockerfile.*'
     - '**/*.Dockerfile'
 metadata:
-  author: Agents United Core Team
+  author: Agents Universe Core Team
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   icon: 🚀
 disable-slash-command: true
 ---

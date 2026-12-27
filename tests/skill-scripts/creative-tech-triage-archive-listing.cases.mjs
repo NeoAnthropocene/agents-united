@@ -483,7 +483,7 @@ test('collector lists two archives (one safe zip, one unsafe tar.gz), reports ba
   assert.match(summary, /Refusal \(unsafe\.tar\.gz\):/);
 
   // Only marker and state.json in workDir; archives deleted
-  assert.deepEqual(fs.readdirSync(workDir).sort(), ['.agents-united-archive-listings', 'state.json']);
+  assert.deepEqual(fs.readdirSync(workDir).sort(), ['.agents-universe-archive-listings', 'state.json']);
 });
 
 test('collector exits 0 when all archives are safe, sums build+companion folderEntries, and notes >= 9000 entries', async t => {
@@ -542,7 +542,7 @@ test('collector reports size/sha256 mismatch, unlistable archives, download erro
   assert.deepEqual(report.archives[0].got, { bytes: safeZip.length, sha256: sha(safeZip) });
   assert.equal(report.archives[1].status, 'unlistable');
   assert.equal(report.archives[2].status, 'listed');
-  assert.deepEqual(fs.readdirSync(workDir).sort(), ['.agents-united-archive-listings', 'state.json']);
+  assert.deepEqual(fs.readdirSync(workDir).sort(), ['.agents-universe-archive-listings', 'state.json']);
 
   // Download error stops unless --keep-going
   const workErr = path.join(root, 'work-err');
@@ -1095,7 +1095,7 @@ test('collector work folder guards: marker, scoped cleanup, live/stale lock, and
   fs.writeFileSync(path.join(marked, 'dl-nothex', 'keep.txt'), 'k');
   fs.writeFileSync(path.join(marked, '.state.json.01234567.tmp'), 'tmp');
   fs.writeFileSync(path.join(marked, 'photos.zip'), 'photos');
-  fs.writeFileSync(path.join(marked, '.agents-united-archive-listings'), `${collector.STATE_SCHEMA}\n`);
+  fs.writeFileSync(path.join(marked, '.agents-universe-archive-listings'), `${collector.STATE_SCHEMA}\n`);
 
   // Live lock refuses without touching lock or downloading
   fs.writeFileSync(path.join(marked, 'run.lock'), `${process.pid}\n`);

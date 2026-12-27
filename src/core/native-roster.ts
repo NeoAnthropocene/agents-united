@@ -10,8 +10,8 @@ import { WRITER_TOOLS } from './native-guard.js';
 import type { NativeGuard } from './native-guard.js';
 
 export const ROSTER_START =
-  '<!-- agents-united:roster:start (generated from registry/bundles.json and the native agents, regenerate with UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts, do not edit) -->';
-export const ROSTER_END = '<!-- agents-united:roster:end -->';
+  '<!-- agents-universe:roster:start (generated from registry/bundles.json and the native agents, regenerate with UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts, do not edit) -->';
+export const ROSTER_END = '<!-- agents-universe:roster:end -->';
 
 interface BundleLike {
   name?: string;

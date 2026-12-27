@@ -4,7 +4,7 @@ description: On-demand GPU instance provisioning, serverless worker handler
   creation, network volume configuration, and spot pricing optimization on
   RunPod.io.
 metadata:
-  author: RunPod / agents-united
+  author: RunPod / agents-universe
   version: 2.0.0
   license: MIT
   icon: 🖥️

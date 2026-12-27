@@ -36,7 +36,7 @@ describe('S6: the six agency workflow skills are playbooks the lead loads', () =
       const s = skill(name);
       expect(s).toMatch(/^\s+version:\s*['"]?3\.0\.0/m);
       expect(lead()).toContain(`\`${name}\``);
-      expect(s).not.toMatch(/npx agents-united doctor|npm run|subagent_\*|Team Manifest/);
+      expect(s).not.toMatch(/npx agents-universe doctor|npm run|subagent_\*|Team Manifest/);
       // the three conventions of the workflow skills stay: a flowchart, phase gate rows, a rollback protocol
       expect(s).toContain('```mermaid');
       expect((s.match(/^\| Phase/gm) ?? []).length).toBeGreaterThanOrEqual(3);

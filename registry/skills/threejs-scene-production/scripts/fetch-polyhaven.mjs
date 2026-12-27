@@ -31,7 +31,7 @@ function readSkillRelease() {
   }
 }
 
-export const USER_AGENT = `agents-united-3d/${readSkillRelease()}`;
+export const USER_AGENT = `agents-universe-3d/${readSkillRelease()}`;
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);

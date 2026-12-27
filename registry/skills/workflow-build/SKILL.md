@@ -5,9 +5,9 @@ description: Workflow for executing production build compilation, validating
   production build verification workflows, phase transitions, and verification
   gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---
@@ -57,9 +57,9 @@ graph TD
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-united doctor` | Doctor health check succeeds with 0 errors |
+| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-universe doctor` | Doctor health check succeeds with 0 errors |
 | Phase 2 -> Phase 3 | Execution steps complete | `npm run build --if-present` | Compilation completes with exit code 0 and zero fatal errors |
-| Phase 3 -> Completion | Verification complete & artifacts signed off | `npx agents-united --version` | Built CLI entry point executes cleanly without module resolution errors |
+| Phase 3 -> Completion | Verification complete & artifacts signed off | `npx agents-universe --version` | Built CLI entry point executes cleanly without module resolution errors |
 
 ## Validation Checkpoints & Automated Rollback Protocols
 - **Validation Checkpoint 1**: Output directory contains all expected JavaScript, type declaration (`.d.ts`), and map files.

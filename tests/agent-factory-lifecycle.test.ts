@@ -21,7 +21,7 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
   const options = (extra: InstallOptions = {}): InstallOptions => ({ targetDir: state, method: 'copy', fanout: ['claude'], nativeLane: true, ...extra });
   beforeEach(async () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-factory-native-'));
-    state = path.join(root, '.claude/.agents-united');
+    state = path.join(root, '.claude/.agents-universe');
     skill = path.join(root, '.claude/skills/author-skill');
   });
   afterEach(async () => { await fs.remove(root); });
@@ -35,7 +35,7 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
     expect(front).toMatchObject({ context: 'fork', agent: 'general-purpose', background: false });
     expect(entry).toContain('(references/skill-attribution.md)');
     const binding = await fs.readJson(path.resolve('registry/hosts/claude/agent-factory.binding.json'));
-    const lock = await fs.readJson(path.join(state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(state, 'agents-universe.json')) as LockfileManifest;
     for (const resource of ['SKILL.md', ...binding.requiredSupport, 'references/skill-attribution.md'] as string[]) {
       const rel = `.claude/skills/author-skill/${resource}`;
       const bytes = await fs.readFile(path.join(root, rel));
@@ -75,7 +75,7 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
     await fs.remove(path.join(skill, 'references/skill-attribution.md'));
     const result = await new UpdateEngine().update('agent-factory', { targetDir: state });
     expect(result.updated.map(record => record.name)).toContain('agent-factory');
-    const lock = await fs.readJson(path.join(state, 'agents-united.json'));
+    const lock = await fs.readJson(path.join(state, 'agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(await fs.pathExists(path.join(skill, 'references/skill-attribution.md'))).toBe(true);
     const entry = await fs.readFile(path.join(skill, 'SKILL.md'), 'utf8');
@@ -86,7 +86,7 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
     expect(await fs.pathExists(path.join(skill, 'references/skill-attribution.md'))).toBe(true);
     const entry = await fs.readFile(path.join(skill, 'SKILL.md'), 'utf8');
     expect(entry).toContain('agent: general-purpose');
-    const lock = await fs.readJson(path.join(state, 'agents-united.json'));
+    const lock = await fs.readJson(path.join(state, 'agents-universe.json'));
     expect(lock.installed.bundles).toContain('agent-factory');
     expect([...lock.installed.skills].sort()).toEqual(factorySkills);
     expect(await fs.pathExists(path.join(root, '.claude/agents/factory-realizer.md'))).toBe(true);
@@ -100,7 +100,7 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
     const result = await new InstallEngine().install('author-skill', options());
     expect(result.installed.targetBundle).toBe('agent-factory');
     expect([...result.installed.skills].sort()).toEqual(factorySkills);
-    const lock = await fs.readJson(path.join(state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(state, 'agents-universe.json')) as LockfileManifest;
     for (const name of factorySkills) {
       // Plan 053 PIN-2: in the native lane this Skill is installed as its native workflow, in place of the Skill folder.
       const rel = name === 'workflow-follow-pins' ? `.claude/workflows/${name}.js` : `.claude/skills/${name}/SKILL.md`;
@@ -136,7 +136,7 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
     const result = await new InstallEngine().install(identifier, options());
     expect(result.installed.targetBundle).toBe('agent-factory');
     expect([...result.installed.skills].sort()).toEqual(factorySkills);
-    const lock = await fs.readJson(path.join(state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(state, 'agents-universe.json')) as LockfileManifest;
     expect(lock.projections?.['.claude/skills/host-agent-router/SKILL.md']?.owners).toEqual(['agent-factory']);
     expect(await fs.pathExists(path.join(skill, 'references/skill-attribution.md'))).toBe(true);
   });
@@ -159,7 +159,7 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
     await new UninstallEngine().uninstall('agent-factory', { targetDir: state });
     expect(await fs.pathExists(path.join(skill, 'SKILL.md'))).toBe(false);
     expect(await fs.pathExists(path.join(skill, 'references/skill-attribution.md'))).toBe(false);
-    const lock = await fs.readJson(path.join(state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(state, 'agents-universe.json')) as LockfileManifest;
     expect(lock.installed.bundles).toContain('digital-agency');
     expect(lock.installed.bundles).not.toContain('agent-factory');
     expect(Object.keys(lock.projections ?? {}).filter(file => file.includes('/author-skill/'))).toEqual([]);

@@ -43,7 +43,7 @@ hooks:
             - "let s=\"\";process.stdin.on(\"data\",c=>s+=c).on(\"end\",()=>{let
               i;try{i=JSON.parse(s.trim())}catch(e){}if(i===null||typeof
               i!==\"object\"||Array.isArray(i)){process.stderr.write(\"Blocked
-              by agents-united guard: unreadable hook input. The input of this
+              by agents-universe guard: unreadable hook input. The input of this
               tool call could not be read, so the guard cannot tell whether it
               is safe.\\n\");process.exit(2)}const
               t=i.tool_input||{},c=String(t.command||\"\"),f=String(t.file_path\
@@ -163,7 +163,7 @@ hooks:
               \\/)?\\.env(\\.(?!example\\b)\\S+)?(\\s|$)/.test(c))r=\"a .env
               write\";else if(c){try{r=D(c,0)}catch(e){r=\"a command the guard
               could not analyse\"}}if(r){process.stderr.write(\"Blocked by
-              agents-united guard: \"+r+\" requires explicit human approval
+              agents-universe guard: \"+r+\" requires explicit human approval
               outside the agent session. If you mean it, run it yourself in your
               own terminal.\\n\");process.exit(2)}})"
           onFailure: block
@@ -176,7 +176,7 @@ hooks:
             - "let s=\"\";process.stdin.on(\"data\",c=>s+=c).on(\"end\",()=>{let
               i;try{i=JSON.parse(s.trim())}catch(e){}if(i===null||typeof
               i!==\"object\"||Array.isArray(i)){process.stderr.write(\"Blocked
-              by agents-united guard: unreadable hook input. The input of this
+              by agents-universe guard: unreadable hook input. The input of this
               tool call could not be read, so the guard cannot tell whether it
               is safe.\\n\");process.exit(2)}const
               t=i.tool_input||{},c=String(t.command||\"\"),f=String(t.file_path\
@@ -296,12 +296,12 @@ hooks:
               \\/)?\\.env(\\.(?!example\\b)\\S+)?(\\s|$)/.test(c))r=\"a .env
               write\";else if(c){try{r=D(c,0)}catch(e){r=\"a command the guard
               could not analyse\"}}if(r){process.stderr.write(\"Blocked by
-              agents-united guard: \"+r+\" requires explicit human approval
+              agents-universe guard: \"+r+\" requires explicit human approval
               outside the agent session. If you mean it, run it yourself in your
               own terminal.\\n\");process.exit(2)}})"
           onFailure: block
 ---
-<!-- managed-by: agents-united | profile: claude | canonical: agents/orchestrator-engineering.md | do not edit -->
+<!-- managed-by: agents-universe | profile: claude | canonical: agents/orchestrator-engineering.md | do not edit -->
 
 ## Claude runtime note
 

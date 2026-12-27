@@ -12,7 +12,7 @@ describe('the workers block', () => {
   it('belongs to every lead that starts workers, except the factory lead with its fixed jobs', () => {
     const starters = NATIVE_ROLES.filter(entry => entry.coordinator && inspectNativeAgent(nativeText(entry.role)).tools.some(tool => tool.startsWith('Agent'))).map(entry => entry.role);
     expect([...WORKERS_BLOCK_LEADS, 'orchestrator-agent-factory'].sort()).toEqual(starters.sort());
-    for (const lead of ['orchestrator-universal', 'orchestrator-agent-factory']) expect(nativeText(lead), lead).not.toContain('agents-united:workers-block');
+    for (const lead of ['orchestrator-universal', 'orchestrator-agent-factory']) expect(nativeText(lead), lead).not.toContain('agents-universe:workers-block');
   });
 
   it.each(WORKERS_BLOCK_LEADS)('%s carries it once, as generated, directly before the requests block', lead => {

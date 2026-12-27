@@ -156,7 +156,7 @@ export class ClineCapabilityProbe {
     try {
       const probeRes = await this.runner(
         cmd.executable,
-        [...cmd.prefixArgs, '--team-name', 'agents-united-capability-probe', 'version'],
+        [...cmd.prefixArgs, '--team-name', 'agents-universe-capability-probe', 'version'],
         { timeoutMs: 5000 }
       );
 

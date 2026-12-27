@@ -237,7 +237,7 @@ function cliCase(role, facts) {
     "    expect(text).toContain('profile: claude-native');",
     `    expect(text).toMatch(/^name: ${role.role}$/m);`,
     ...(facts.peers ? ["    expect(text).toContain('## Working with peers');"] : []),
-    "    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-united/agents-united.json'));",
+    "    const lock = await fs.readJson(path.join(e2eDir, '.claude/.agents-universe/agents-universe.json'));",
     '    expect(lock.nativeLane).toBe(true);',
     `    expect(lock.installed.bundles).toContain('${role.bundle}');`,
     `    expect(lock.projections['.claude/agents/${role.role}.md']).toMatchObject({ host: 'claude', kind: 'role', canonical: '${canonical}' });`,

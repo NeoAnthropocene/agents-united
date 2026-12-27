@@ -6,7 +6,7 @@ description: EAS Build/Submit CI pipelines for Expo/React Native apps —
   an Expo app, configuring development/preview/production build profiles, or
   automating app store submission.
 metadata:
-  author: Expo / agents-united
+  author: Expo / agents-universe
   version: 1.0.0
   source: https://github.com/expo/skills
   commit: efa52f0a9d2176db75992736281c77da1b714fa3

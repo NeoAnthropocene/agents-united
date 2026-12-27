@@ -2,7 +2,7 @@
 name: author-contract
 description: "Use when reusing, authoring or updating one shared subagent definition and companion contract; trigger phrases: author a shared pair, reuse this core, repair this contract. Skip native realization, host synchronization, installation and publication."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

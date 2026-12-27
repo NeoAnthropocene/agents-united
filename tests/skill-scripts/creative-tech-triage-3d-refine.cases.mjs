@@ -303,10 +303,10 @@ for (const [name, views] of WORKFLOWS) {
   test(`the ${name} workflow is the pinned template plus its extra views, wired whole`, () => {
     const wf = JSON.parse(text(`references/workflows/${name}.json`));
     const pin = stack().entries.find(e => e.id === V31).workflow;
-    const from = wf.extra.agents_united.derivedFrom;
+    const from = wf.extra.agents_universe.derivedFrom;
     assert.deepEqual([from.repo, from.revision, from.path, from.sha256, from.licence],
       [pin.repo, pin.revision, pin.templates[0], pin.sha256[pin.templates[0]], pin.licence]);
-    assert.deepEqual(wf.extra.agents_united.views, ['front', ...views]);
+    assert.deepEqual(wf.extra.agents_universe.views, ['front', ...views]);
     const nodes = new Map(wf.nodes.map(n => [n.id, n]));
     assert.equal(nodes.size, wf.nodes.length, 'node ids are unique');
     const cond = nodes.get(10);

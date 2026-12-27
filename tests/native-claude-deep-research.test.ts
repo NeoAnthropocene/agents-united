@@ -15,7 +15,7 @@ import { nativeText } from './helpers/native-roles.js';
 const ROLE = 'deep-research';
 const text = (): string => nativeText(ROLE);
 // The generated requests block (ADR 0076) is not authored text: scans of the authored wording leave it out.
-const withoutRequests = (value: string): string => value.replace(/<!-- agents-united:requests:start[^>]*-->[\s\S]*?<!-- agents-united:requests:end -->\n?/, '');
+const withoutRequests = (value: string): string => value.replace(/<!-- agents-universe:requests:start[^>]*-->[\s\S]*?<!-- agents-universe:requests:end -->\n?/, '');
 const toolsLine = (): string => /^tools: (.*)$/m.exec(text())![1]!;
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())![1]!.trim();
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
@@ -65,7 +65,7 @@ describe('native deep-research: the canonical tools that are bound and the one t
 });
 
 describe('native deep-research: the permission mode and the guard, against the real script', () => {
-  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-research-guard-'));
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-research-guard-'));
   beforeAll(() => {
     fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
     for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));

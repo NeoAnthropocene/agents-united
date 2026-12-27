@@ -268,16 +268,16 @@ export function describeMcpOutcomes(
     const server = catalog[name];
     if (!server) continue;
     lines.push(
-      `MCP server "${name}" is not written: it needs ${server.requiresEnv.join(', ')}, and agents-united never writes a credential or an entry that could start without one. ` +
+      `MCP server "${name}" is not written: it needs ${server.requiresEnv.join(', ')}, and agents-universe never writes a credential or an entry that could start without one. ` +
       `Once you hold it, set it in the environment agy starts from and add this under "mcpServers" in ${file}: ${JSON.stringify({ [name]: server.entry })}`,
     );
   }
   if (!result || result.status === 'skipped-invalid') return lines;
   for (const [name, outcome] of Object.entries(result.servers)) {
     if (outcome === 'left-enabled') {
-      lines.push(`MCP server "${name}" in ${file} was switched on by you, so it is left in place as yours; agents-united no longer writes servers that need a credential and will not update or remove it.`);
+      lines.push(`MCP server "${name}" in ${file} was switched on by you, so it is left in place as yours; agents-universe no longer writes servers that need a credential and will not update or remove it.`);
     } else if (outcome === 'user-owned') {
-      lines.push(`MCP server "${name}" is already in ${file}, kept as yours (agents-united did not write it).`);
+      lines.push(`MCP server "${name}" is already in ${file}, kept as yours (agents-universe did not write it).`);
     } else if (outcome === 'modified') {
       lines.push(`MCP server "${name}" in ${file} was edited by hand; left as-is.`);
     } else if (outcome === 'left-edited') {

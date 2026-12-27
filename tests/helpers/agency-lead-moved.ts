@@ -6,7 +6,7 @@ import path from 'node:path';
  * it returns the file that holds the sentence now; another role's whole file comes back unchanged. tests/agency-lead-production-files.test.ts pins that the lead opens them.
  */
 const read = (rel: string): string => fs.readFileSync(path.resolve(rel), 'utf8').replace(/\r\n/g, '\n');
-const isOtherRole = (text: string): boolean => text.startsWith('---') && !(/^name: orchestrator-digital-agency\s*$/m.test(text) && text.includes('agents-united:roster:start'));
+const isOtherRole = (text: string): boolean => text.startsWith('---') && !(/^name: orchestrator-digital-agency\s*$/m.test(text) && text.includes('agents-universe:roster:start'));
 const moved = (file: string) => (text: string): string => (isOtherRole(text) ? text : read(file));
 
 export const inFilmFile = moved('registry/skills/workflow-agency-motion-production/references/lead-production.md');

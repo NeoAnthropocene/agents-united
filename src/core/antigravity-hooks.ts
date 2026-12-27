@@ -2,7 +2,7 @@
  * Plan 032 Phase 8 / ADR 0031 addendum — the Antigravity guard hook in `.agents/hooks.json`.
  *
  * `hooks.json` maps a hook name to its events and is shared with the user's own hooks, so this module only MERGES one key,
- * `agents-united-guard`. It is deliberately as conservative as the Claude session guard (`session-guard.ts`):
+ * `agents-universe-guard`. It is deliberately as conservative as the Claude session guard (`session-guard.ts`):
  *   - the file is parsed as strict JSON; anything else (comments, trailing commas, a non-object root) is never rewritten, the caller
  *     reports `skipped-invalid`;
  *   - every other key stays in order, and the file's own indent, line endings and final newline are reused, so removing our key
@@ -16,10 +16,10 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'fs-extra';
 
-export const ANTIGRAVITY_HOOK_NAME = 'agents-united-guard';
+export const ANTIGRAVITY_HOOK_NAME = 'agents-universe-guard';
 /** Workspace-relative paths of the registered hooks file and of the script it runs (the hook's working directory is `.agents/`, observed). */
 export const ANTIGRAVITY_HOOKS_FILE = '.agents/hooks.json';
-export const ANTIGRAVITY_GUARD_SCRIPT = '.agents/hooks/agents-united-guard.js';
+export const ANTIGRAVITY_GUARD_SCRIPT = '.agents/hooks/agents-universe-guard.js';
 
 export type HookEntry = Record<string, unknown>;
 export type HookMergeStatus = 'created' | 'merged' | 'unchanged' | 'modified' | 'skipped-invalid';
@@ -104,7 +104,7 @@ export async function mergeAntigravityHook(
   return { status: created ? 'created' : 'merged', entryHash };
 }
 
-/** Remove our key and nothing else. The file itself is deleted only when agents-united created it and nothing remains. */
+/** Remove our key and nothing else. The file itself is deleted only when agents-universe created it and nothing remains. */
 export async function removeAntigravityHook(file: string, opts: { createdFile: boolean }): Promise<HookRemoveStatus> {
   const parsed = await parse(file);
   if (parsed === 'absent') return 'absent';

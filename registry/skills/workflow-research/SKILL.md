@@ -5,9 +5,9 @@ description: Workflow for conducting literature reviews, technical feasibility
   executing deep technical & domain research workflows, phase transitions, and
   verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---
@@ -57,8 +57,8 @@ graph TD
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-united doctor` | Doctor health check succeeds with 0 errors |
-| Phase 2 -> Phase 3 | Execution steps complete | `npx agents-united doctor` | Doctor health check confirms research report document structure |
+| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-universe doctor` | Doctor health check succeeds with 0 errors |
+| Phase 2 -> Phase 3 | Execution steps complete | `npx agents-universe doctor` | Doctor health check confirms research report document structure |
 | Phase 3 -> Completion | Verification complete & artifacts signed off | `npm run test --if-present` | Report validation test suite confirms citation references |
 
 ## Validation Checkpoints & Automated Rollback Protocols

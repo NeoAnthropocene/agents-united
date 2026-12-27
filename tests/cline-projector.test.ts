@@ -32,7 +32,7 @@ describe('Projected domain rules (Plan 015 Step 2)', () => {
     expect(rulePaths).toContain('.cline/rules/git-guardrails.md');
     expect(rulePaths).toContain('.cline/rules/test-driven-development.md');
     expect(rulePaths).not.toContain('.cline/rules/GEMINI.md');
-    expect(rulePaths).toContain('.cline/rules/agents-united-software-engineering.md');
+    expect(rulePaths).toContain('.cline/rules/agents-universe-software-engineering.md');
   });
 
   it('marks rule artifacts with kind "rule", canonical path, and a line-1 managed marker', async () => {
@@ -44,7 +44,7 @@ describe('Projected domain rules (Plan 015 Step 2)', () => {
     expect(gitRule!.canonical).toBe('rules/git-guardrails.md');
     expect(gitRule!.managedMarker).toBe(true);
     expect(gitRule!.content!.split('\n')[0]).toBe(
-      '<!-- managed-by: agents-united | profile: cline | canonical: rules/git-guardrails.md | do not edit -->'
+      '<!-- managed-by: agents-universe | profile: cline | canonical: rules/git-guardrails.md | do not edit -->'
     );
     expect(gitRule!.content).toContain('# Persistent Rule: Git Guardrails & Safety Policy');
   });
@@ -215,7 +215,7 @@ Always design clean APIs.
 
       // Body contains managed marker and runtime note
       const body = parts.slice(2).join('---');
-      expect(body).toContain('<!-- managed-by: agents-united | profile: cline | canonical: agents/subagent-backend-architect.md | do not edit -->');
+      expect(body).toContain('<!-- managed-by: agents-universe | profile: cline | canonical: agents/subagent-backend-architect.md | do not edit -->');
       expect(body).toContain('## Cline runtime note');
       expect(body).toContain('Always design clean APIs.');
     });
@@ -306,7 +306,7 @@ Execute phases.
       expect(frontmatter.bundle).toBeUndefined();
 
       const body = parts.slice(2).join('---');
-      expect(body).toContain('<!-- managed-by: agents-united | profile: cline | canonical: workflows/workflow-agency-full-campaign.md | do not edit -->');
+      expect(body).toContain('<!-- managed-by: agents-universe | profile: cline | canonical: workflows/workflow-agency-full-campaign.md | do not edit -->');
       expect(body).toContain('# Workflow body');
     });
 
@@ -352,7 +352,7 @@ Follow REST standards.
       expect(frontmatter.description).toBe('Guidelines for building REST/GraphQL APIs');
 
       const body = parts.slice(2).join('---');
-      expect(body).toContain('<!-- managed-by: agents-united | profile: cline | canonical: skills/backend-api-design/SKILL.md | do not edit -->');
+      expect(body).toContain('<!-- managed-by: agents-universe | profile: cline | canonical: skills/backend-api-design/SKILL.md | do not edit -->');
       expect(body).toContain('# Backend API Design Guide');
     });
   });
@@ -619,7 +619,7 @@ You are a backend architect.
 
       // Coordinator rule -> .cline/rules/
       const ruleArtifact = artifacts.find(a => a.kind === 'rule');
-      expect(ruleArtifact?.relPath).toBe('.cline/rules/agents-united-software-engineering.md');
+      expect(ruleArtifact?.relPath).toBe('.cline/rules/agents-universe-software-engineering.md');
       expect(ruleArtifact?.managedMarker).toBe(true);
 
       // Workflows -> .cline/workflows/<slug>.md (kind workflow, slugified)
@@ -633,7 +633,7 @@ You are a backend architect.
 
       // Team manifest artifact target path (unchanged vendor-namespace location)
       const teamManifestArtifact = artifacts.find(a => a.kind === 'team-manifest');
-      expect(teamManifestArtifact?.relPath).toBe('.agents/plugins/software-engineering/agents-united/teams/software-engineering.yaml');
+      expect(teamManifestArtifact?.relPath).toBe('.agents/plugins/software-engineering/agents-universe/teams/software-engineering.yaml');
     });
 
     it('names the projected .cline/agents/*.yml path in the coordinator roster (Plan 016 post-gate)', async () => {
@@ -649,7 +649,7 @@ You are a backend architect.
         resolved,
         'registry'
       );
-      const rule = artifacts.find(a => a.relPath === '.cline/rules/agents-united-software-engineering.md');
+      const rule = artifacts.find(a => a.relPath === '.cline/rules/agents-universe-software-engineering.md');
       expect(rule?.content).toBeDefined();
       const content = rule!.content!;
 
@@ -674,7 +674,7 @@ You are a backend architect.
   describe('Backward compatibility of LockfileManifest without projections', () => {
     it('handles legacy lockfile manifest without projections field', () => {
       const legacyLockfile: LockfileManifest = {
-        $schema: 'https://agents-united.dev/schemas/lockfile.json',
+        $schema: 'https://github.com/NeoAnthropocene/agents-universe/schema/lockfile.json',
         version: 1,
         installed: {
           bundles: ['software-engineering'],

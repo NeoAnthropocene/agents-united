@@ -402,7 +402,7 @@ function build(specArg) {
   for (const rel of binding.requiredSupport) computed.push([idOf(relative(rel)), 'loading', path.join(skillRoot, rel)]);
   for (const ref of binding.references ?? []) computed.push([idOf(relative(ref.installed).split('/').slice(3).join('/')), 'loading', path.join(workspace, ref.installed)]);
   for (const role of binding.roles) computed.push([`evaluator-role-${role.name}`, 'loading', path.join(workspace, relative(role.installed))]);
-  computed.push(['evaluator-guard', 'guard', path.join(workspace, '.claude/hooks/agents-united-readonly-guard.js')]);
+  computed.push(['evaluator-guard', 'guard', path.join(workspace, '.claude/hooks/agents-universe-readonly-guard.js')]);
   const hostDir = path.join(registry, 'hosts/claude'), library = path.join(checkout, 'host-library/claude');
   computed.push(['host-profile', 'profile', path.join(hostDir, 'profile.json')], ['host-tool-policy', 'tool-policy', path.join(hostDir, 'tool-policy.json')],
     ['host-library-lock', 'library-lock', path.join(library, 'library.lock.json')]);
@@ -655,7 +655,7 @@ function build(specArg) {
   // the job file and nothing else. It is a locator only, never evidence: the checker still verifies the job's own digest against the result's. It is best effort: a job is valid without it.
   try {
     // The temp folder is resolved to its real path (on macOS /var is a link), as the hook resolves it, so that the hook finds the pointer where it is written.
-    const pointers = path.join(fs.realpathSync.native(os.tmpdir()), 'agents-united', 'review-jobs');
+    const pointers = path.join(fs.realpathSync.native(os.tmpdir()), 'agents-universe', 'review-jobs');
     fs.mkdirSync(pointers, { recursive: true });
     fs.writeFileSync(path.join(pointers, `${hash(canonical(job))}.txt`), path.resolve(jobFile));
   } catch { /* no pointer, no hand-back check; the caller's check is the judge */ }

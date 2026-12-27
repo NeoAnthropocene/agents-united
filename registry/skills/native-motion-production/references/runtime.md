@@ -38,6 +38,6 @@ An absent file supports standalone native use: timeline dimensions/fps remain au
 
 ## Licences and measured scope
 
-This original Skill, starter and renderer are agents-united source under the accompanying MIT licence (repository copyright 2026 NeoAnthropocene). No upstream Skill or motion template was copied. Playwright is separately Apache-2.0; the recorded FFmpeg/ffprobe package metadata declares GPLv3/GPL-3.0, and browser/vendor terms are separate. Keep the selected runtime and asset licence records; the source MIT licence does not relicense them. No runtime binaries are bundled with this Skill.
+This original Skill, starter and renderer are agents-universe source under the accompanying MIT licence (repository copyright 2026 NeoAnthropocene). No upstream Skill or motion template was copied. Playwright is separately Apache-2.0; the recorded FFmpeg/ffprobe package metadata declares GPLv3/GPL-3.0, and browser/vendor terms are separate. Keep the selected runtime and asset licence records; the source MIT licence does not relicense them. No runtime binaries are bundled with this Skill.
 
 Actual Windows proof is a silent 640x360, 60 fps, 60-frame, one-second H.264/yuv420p loop. Repeated browser samples and the endpoint matched; ffprobe measured the output. Three decoded frames received a limited clipping/legibility inspection. This is not a 1080p render, full playback review, subjective quality approval, real-audio/listening check, Claude end-to-end session or proof of other host behavior.

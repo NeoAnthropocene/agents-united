@@ -1,4 +1,4 @@
-<!-- Adapted for agents-united from https://github.com/trailofbits/skills-curated/blob/6d05be4889017b06fb15069f371afd220daffb62/plugins/openai-security-best-practices/skills/openai-security-best-practices/references/javascript-jquery-web-frontend-security.md
+<!-- Adapted for agents-universe from https://github.com/trailofbits/skills-curated/blob/6d05be4889017b06fb15069f371afd220daffb62/plugins/openai-security-best-practices/skills/openai-security-best-practices/references/javascript-jquery-web-frontend-security.md
      Licence: see ../LICENSE; changes: see ../NOTICE.md. -->
 
 # jQuery Frontend Security Spec (jQuery 4.0.x, modern browsers)

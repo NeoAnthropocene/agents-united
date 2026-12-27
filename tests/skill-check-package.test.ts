@@ -16,7 +16,7 @@ const invoiceSkill = `---
 name: invoice-action-csv
 description: 'Use when one supplied invoice must become an action CSV; trigger phrases: invoice action row, export invoice CSV. Skip payment execution, invoice discovery, and requests to infer missing purchase-order details.'
 metadata:
-  author: agents-united
+  author: agents-universe
   version: '1.0.0'
   license: MIT
 ---
@@ -98,7 +98,7 @@ Handoff: send the row and question back to the caller's accounts-payable owner w
 /** Plan 033 P9: the two new authorship policies, built from the same fixture as the original policy. */
 const SHA = '30d4553ecd46fbc5212fd0ff006ae43af522158b';
 const LICENSE_TEXT = 'MIT License\n\nCopyright (c) 2026 ExampleCorp\n';
-const privateSkill = invoiceSkill.replace('author: agents-united', 'author: someone-else');
+const privateSkill = invoiceSkill.replace('author: agents-universe', 'author: someone-else');
 const adaptedSkill = privateSkill.replace('  license: MIT\n', `  license: MIT\n  source: https://github.com/example/skills/tree/${SHA}/skills/demo\n`);
 
 interface Entry { path: string; bytes: number; sha256: string }
@@ -138,7 +138,7 @@ describe('skill-check from the actual offline npm package', () => {
     }));
     const runtime = path.join(root, 'runtime');
     installPackedPackage({ npmCli, prefix: runtime, tarball: path.join(root, packed[0]!.filename) });
-    const packageRoot = path.join(runtime, 'node_modules/agents-united');
+    const packageRoot = path.join(runtime, 'node_modules/agents-universe');
     const installedCli = path.join(packageRoot, 'dist/cli.js');
     const packagedCorpus = path.join(packageRoot, 'registry/quality/skill-boilerplate-corpus.txt');
     const consumer = path.join(root, 'consumer');
@@ -205,7 +205,7 @@ describe('skill-check from the actual offline npm package', () => {
       ({ pkg: await inventory(packageRoot), cand: await inventory(candidatesRoot), qa: await inventory(path.join(root!, 'qa')) });
     const before = await everything();
 
-    const check = (artifact: string, corpus: string, policy: string = 'agents-united-original'): { status: number | null; stdout: string; stderr: string; json: SkillCheckJson } => {
+    const check = (artifact: string, corpus: string, policy: string = 'agents-universe-original'): { status: number | null; stdout: string; stderr: string; json: SkillCheckJson } => {
       const actual = spawnSync(process.execPath, [installedCli, 'skill-check', '--artifact', artifact, '--corpus', corpus, '--policy', policy], {
         cwd: consumer, encoding: 'utf8', timeout: 30_000,
       });
@@ -220,7 +220,7 @@ describe('skill-check from the actual offline npm package', () => {
     const ok = check(valid, packagedCorpus);
     expect(ok.status, ok.stdout + ok.stderr).toBe(0);
     expect(ok.json).toMatchObject({
-      version: 1, kind: 'deterministic', status: 'passed', policy: 'agents-united-original',
+      version: 1, kind: 'deterministic', status: 'passed', policy: 'agents-universe-original',
       corpus: { path: packagedCorpus, sha256: CORPUS_SHA256, expectedSha256: CORPUS_SHA256 },
       quality: 'pending', live: 'unverified', acceptedDraft: false,
     });

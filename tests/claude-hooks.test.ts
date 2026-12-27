@@ -83,7 +83,7 @@ describe('Plan 022 H5 — managed PreToolUse guard is wired on every projected r
     it(`blocks ${label} with exit 2 and a clear message`, () => {
       const result = fire(commandFor(tool), { hook_event_name: 'PreToolUse', tool_name: tool, tool_input: input });
       expect(result.status).toBe(2);
-      expect(result.stderr).toMatch(/Blocked by agents-united guard: .+ requires explicit human approval/);
+      expect(result.stderr).toMatch(/Blocked by agents-universe guard: .+ requires explicit human approval/);
     });
   }
 

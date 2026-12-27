@@ -159,7 +159,7 @@ export async function prepareContractTask(options: PrepareContractTaskOptions = 
       inst('assets/claude-binding.json'),
       JSON.stringify({
         ...bindingObj,
-        _agentsUnitedManaged: 'managed-by: agents-united | profile: claude-native',
+        _agentsUniverseManaged: 'managed-by: agents-universe | profile: claude-native',
         sourceHash: `sha256:${digest(rawBinding)}`,
       }, null, 2) + '\n',
     );

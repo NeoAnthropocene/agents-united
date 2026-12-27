@@ -25,7 +25,7 @@ function ships(bundle: BundleDefinition, role: string): boolean {
 
 function authored(text: string): string {
   return text.replace(/^---\n[\s\S]*?\n---\n/, '')
-    .replace(/<!-- agents-united:([\w-]+):start[\s\S]*?<!-- agents-united:\1:end -->/g, '');
+    .replace(/<!-- agents-universe:([\w-]+):start[\s\S]*?<!-- agents-universe:\1:end -->/g, '');
 }
 
 describe.each(leads)('%s', lead => {

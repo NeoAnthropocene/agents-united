@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = path.join(HERE, '..', 'references', 'libraries.json');
-const RECORD_FILE = path.join('.agents-united', 'ui-libraries', 'copied.json');
+const RECORD_FILE = path.join('.agents-universe', 'ui-libraries', 'copied.json');
 
 /** Packages that are a component base of their own. A project should have one. */
 const BASES = {

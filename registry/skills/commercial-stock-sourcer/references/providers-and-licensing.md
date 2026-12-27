@@ -17,7 +17,7 @@ When multiple providers respond, `fetch-stock.mjs` blends candidates across prov
 
 | Provider | License Name | Commercial Use | Attribution Required by License? | Our Provenance Rule |
 |---|---|---|---|---|
-| **Unsplash** | Unsplash License | Permitted | Recommended / Required by API Terms | Record creator, `hotlinkUrl`, and UTM-tagged link (`?utm_source=agents_united&utm_medium=referral`) |
+| **Unsplash** | Unsplash License | Permitted | Recommended / Required by API Terms | Record creator, `hotlinkUrl`, and UTM-tagged link (`?utm_source=agents_universe&utm_medium=referral`) |
 | **Pexels** | Pexels License | Permitted (photos & videos) | Appreciated, not legally required | Record creator, source URL, and license in `<asset>.provenance.json` and `attribution.md` |
 | **Pixabay** | Pixabay Content License | Permitted (photos, vectors, illustrations, videos) | Not required for safe commercial use | Record creator, source URL, and license in `<asset>.provenance.json` and `attribution.md` |
 | **Openverse / Commons** | Creative Commons Zero (`CC0 1.0`) & Public Domain Mark (`PDM`) | Permitted worldwide without restriction | Not legally required (`cc0,pdm` filter excludes `CC-BY` / `CC-BY-SA`) | Record creator, source URL, and license in `<asset>.provenance.json` and `attribution.md` |
@@ -38,9 +38,9 @@ When using the Unsplash API (`UNSPLASH_ACCESS_KEY`), `commercial-stock-sourcer` 
    - Candidate discovery does NOT ping download endpoints.
    - When `--promote` runs in Step 3, `fetch-stock.mjs` automatically fires an authenticated `GET` to the candidate's `download_location` URL (`photo.links.download_location`), incrementing the photographer's download count.
 3. **Attribution with UTM Parameters (Guideline 2511315):**
-   - When displaying an Unsplash photo, attribute the photographer and Unsplash using `?utm_source=agents_united&utm_medium=referral`.
-   - Markdown: `Photo by [Annie Spratt](https://unsplash.com/@anniespratt?utm_source=agents_united&utm_medium=referral) on [Unsplash](https://unsplash.com/?utm_source=agents_united&utm_medium=referral)`
-   - HTML: `Photo by <a href="https://unsplash.com/@anniespratt?utm_source=agents_united&utm_medium=referral">Annie Spratt</a> on <a href="https://unsplash.com/?utm_source=agents_united&utm_medium=referral">Unsplash</a>`
+   - When displaying an Unsplash photo, attribute the photographer and Unsplash using `?utm_source=agents_universe&utm_medium=referral`.
+   - Markdown: `Photo by [Annie Spratt](https://unsplash.com/@anniespratt?utm_source=agents_universe&utm_medium=referral) on [Unsplash](https://unsplash.com/?utm_source=agents_universe&utm_medium=referral)`
+   - HTML: `Photo by <a href="https://unsplash.com/@anniespratt?utm_source=agents_universe&utm_medium=referral">Annie Spratt</a> on <a href="https://unsplash.com/?utm_source=agents_universe&utm_medium=referral">Unsplash</a>`
 4. **Key Confidentiality (Guideline 2511245):**
    - `UNSPLASH_ACCESS_KEY` is sent via `Authorization: Client-ID ...` and redacted by `redactSecrets()`.
 5. **Replication & Authentic Experience (Guidelines 2511257 & 2511256):**
@@ -75,10 +75,10 @@ Write a JSON sidecar beside every promoted stock asset (`assets/stock/<name>.<ex
   "sourceType": "licensed-stock",
   "provider": "unsplash",
   "sourceId": "u-707",
-  "sourceUrl": "https://unsplash.com/photos/u-707?utm_source=agents_united&utm_medium=referral",
-  "hotlinkUrl": "https://images.unsplash.com/photo-123?utm_source=agents_united&utm_medium=referral",
+  "sourceUrl": "https://unsplash.com/photos/u-707?utm_source=agents_universe&utm_medium=referral",
+  "hotlinkUrl": "https://images.unsplash.com/photo-123?utm_source=agents_universe&utm_medium=referral",
   "creator": "Annie Spratt",
-  "creatorUrl": "https://unsplash.com/@anniespratt?utm_source=agents_united&utm_medium=referral",
+  "creatorUrl": "https://unsplash.com/@anniespratt?utm_source=agents_universe&utm_medium=referral",
   "license": "Unsplash License (Commercial Safe)",
   "query": "pour over coffee",
   "inspectedByVision": true,

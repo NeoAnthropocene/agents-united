@@ -1,4 +1,4 @@
-<!-- Adapted for agents-united from https://github.com/trailofbits/skills-curated/blob/6d05be4889017b06fb15069f371afd220daffb62/plugins/openai-security-best-practices/skills/openai-security-best-practices/references/golang-general-backend-security.md
+<!-- Adapted for agents-universe from https://github.com/trailofbits/skills-curated/blob/6d05be4889017b06fb15069f371afd220daffb62/plugins/openai-security-best-practices/skills/openai-security-best-practices/references/golang-general-backend-security.md
      Licence: see ../LICENSE; changes: see ../NOTICE.md. -->
 
 # Go (Golang) Security Spec (Go 1.25.x, Standard Library, net/http)

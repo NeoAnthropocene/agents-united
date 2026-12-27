@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { installPackedPackage, parseNpmPackJson } from './helpers/packed-package.js';
 import type { CommandRunner } from './helpers/packed-package.js';
 
-const base = { npmCli: '/npm/bin/npm-cli.js', prefix: '/tmp/runtime', tarball: '/tmp/agents-united-1.0.0.tgz' };
+const base = { npmCli: '/npm/bin/npm-cli.js', prefix: '/tmp/runtime', tarball: '/tmp/agents-universe-1.0.0.tgz' };
 
 function recorder(outcomes: Array<string | Error>): { run: CommandRunner; calls: string[][]; warnings: string[]; warn: (line: string) => void } {
   const calls: string[][] = [];
@@ -56,12 +56,12 @@ describe('installPackedPackage', () => {
 
 describe('parseNpmPackJson', () => {
   it('parses npm <= 10 array output', () => {
-    const parsed = parseNpmPackJson('[{"filename":"agents-united-0.15.0.tgz","files":[{"path":"package.json"}]}]');
-    expect(parsed).toEqual([{ filename: 'agents-united-0.15.0.tgz', files: [{ path: 'package.json' }] }]);
+    const parsed = parseNpmPackJson('[{"filename":"agents-universe-0.15.0.tgz","files":[{"path":"package.json"}]}]');
+    expect(parsed).toEqual([{ filename: 'agents-universe-0.15.0.tgz', files: [{ path: 'package.json' }] }]);
   });
 
   it('parses npm >= 11 object-keyed output', () => {
-    const parsed = parseNpmPackJson('{"agents-united":{"filename":"agents-united-0.15.0.tgz","files":[{"path":"package.json"}]}}');
-    expect(parsed).toEqual([{ filename: 'agents-united-0.15.0.tgz', files: [{ path: 'package.json' }] }]);
+    const parsed = parseNpmPackJson('{"agents-universe":{"filename":"agents-universe-0.15.0.tgz","files":[{"path":"package.json"}]}}');
+    expect(parsed).toEqual([{ filename: 'agents-universe-0.15.0.tgz', files: [{ path: 'package.json' }] }]);
   });
 });

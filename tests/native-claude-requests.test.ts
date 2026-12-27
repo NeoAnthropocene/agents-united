@@ -40,8 +40,8 @@ describe('the exempt roles', () => {
 
   it.each(EXEMPT)('%s carries no requests markers', role => {
     const text = nativeText(role);
-    expect(text).not.toContain('agents-united:requests:start');
-    expect(text).not.toContain('agents-united:requests:end');
+    expect(text).not.toContain('agents-universe:requests:start');
+    expect(text).not.toContain('agents-universe:requests:end');
     expect(text).not.toContain('## Requests for the lead');
     expect(text).not.toContain('## Requests from specialists');
   });

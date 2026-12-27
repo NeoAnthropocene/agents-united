@@ -19,7 +19,7 @@ const NEW_SHELL = 'matcher: Bash|PowerShell\n';
 const NEW_WRITE = 'matcher: Write|Edit|MultiEdit|NotebookEdit\n';
 
 describe('a projected role written by the version before is renewed by an update', () => {
-  const ROOT = path.join(os.tmpdir(), `agents-united-projected-guard-${process.pid}`);
+  const ROOT = path.join(os.tmpdir(), `agents-universe-projected-guard-${process.pid}`);
   const HOME = path.join(ROOT, 'home');
   const PROJECT = path.join(ROOT, 'project');
   const AGENTS = path.join(PROJECT, '.claude', 'agents');
@@ -51,7 +51,7 @@ describe('a projected role written by the version before is renewed by an update
     expect(inspectNativeAgent(older).guard).toBe('destructive');
 
     // What the earlier version recorded: the lockfile holds the hash of the bytes it wrote.
-    const lockPath = path.join(PROJECT, '.agents', 'agents-united.json');
+    const lockPath = path.join(PROJECT, '.agents', 'agents-universe.json');
     const lock = await fs.readJson(lockPath) as { projections: Record<string, { hash?: string }> };
     const rel = `.claude/agents/${projected[0]}`;
     expect(lock.projections[rel]?.hash).toMatch(/^sha256:/);

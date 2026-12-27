@@ -5,9 +5,9 @@ description: Workflow for automating container builds, staging preview
   when executing staging preview & deployment automation workflows, phase
   transitions, and verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---

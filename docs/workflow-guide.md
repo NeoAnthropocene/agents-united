@@ -1,6 +1,6 @@
 # Developer Workflow Guide
 
-> Feature development, small changes & release automation for `agents-united`.
+> Feature development, small changes & release automation for `agents-universe`.
 > Applies from **v0.6.0** (ADR 0013 era, auto-sync enabled).
 
 For a new bundle, agent, skill, workflow or hook, use [the artifact contribution guide](artifact-contribution.md) and focused PR template. It records host bindings, provenance and evidence for a contribution to `dev`; the proposed contribution skill/workflow is later Plan 033 work.
@@ -144,6 +144,6 @@ PR → base `main` → merge → release + auto-sync to `dev`.
 | Symptom | Cause & fix |
 |---|---|
 | Push rejected "non-fast-forward" | Remote moved → `git pull --rebase origin <branch>`, resolve, push again. |
-| CI fails on the PR but passes locally | Usually a Linux-only issue. Reproduce in WSL: `wsl -d Ubuntu`, `cd /mnt/c/github/agents-united`, run `npm test`. |
+| CI fails on the PR but passes locally | Usually a Linux-only issue. Reproduce in WSL: `wsl -d Ubuntu`, `cd /mnt/c/github/agents-universe`, run `npm test`. |
 | Sync PR left open with a warning or "blocked" status | Auto-merge waited on skipped CI checks. The workflow now attempts an immediate merge with `--admin --merge`. To clear an existing one manually: click **Merge pull request** (admin bypass) or run `gh pr merge <PR_NUMBER> --admin --merge`. |
 | Version did not bump after merging to `main` | Only `feat:`, `fix:`, or `Release:` commits trigger a release. Check your commit types or `.releaserc.json` releaseRules. |

@@ -43,7 +43,7 @@ describe('cross-host routing support installation', () => {
         for (const source of [before, registry]) {
           const root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-router-footprint-'));
           roots.push(root);
-          const targetDir = bundle === 'agent-factory' ? path.join(root, '.claude', '.agents-united') : path.join(root, '.agents');
+          const targetDir = bundle === 'agent-factory' ? path.join(root, '.claude', '.agents-universe') : path.join(root, '.agents');
           await new InstallEngine(source).install(bundle, { targetDir, method: 'copy', fanout: [host], nativeLane: true, allowUnderConstruction: true });
           sizes.push(await footprint(root));
         }
@@ -58,9 +58,9 @@ describe('cross-host routing support installation', () => {
       it(`${bundle} installs owned support in ${host}`, async () => {
         const root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-router-install-'));
         roots.push(root);
-        const targetDir = bundle === 'agent-factory' ? path.join(root, '.claude', '.agents-united') : path.join(root, '.agents');
+        const targetDir = bundle === 'agent-factory' ? path.join(root, '.claude', '.agents-universe') : path.join(root, '.agents');
         await new InstallEngine(registry).install(bundle, { targetDir, method: 'copy', fanout: [host], nativeLane: true, allowUnderConstruction: true });
-        const lock = await fs.readJson(path.join(targetDir, 'agents-united.json'));
+        const lock = await fs.readJson(path.join(targetDir, 'agents-universe.json'));
         const hostRoot = host === 'claude' ? path.join(root, '.claude/skills') : host === 'cline' ? path.join(root, '.agents/plugins', bundle, 'skills') : path.join(root, '.agents/skills');
         for (const skill of skills) {
           const rel = `skills/${skill}/SKILL.md`;
@@ -104,7 +104,7 @@ describe('cross-host routing support installation', () => {
       await installer.install('frontend-engineering', options);
       const other = first === 'software-engineering' ? 'frontend-engineering' : 'software-engineering';
       await new UninstallEngine(registry).uninstall(first, { targetDir });
-      const lock = await fs.readJson(path.join(targetDir, 'agents-united.json'));
+      const lock = await fs.readJson(path.join(targetDir, 'agents-universe.json'));
       expect(lock.files['skills/host-agent-router/scripts/router.mjs'].owners).toContain(other);
       expect(await fs.pathExists(path.join(targetDir, 'skills/host-agent-router/scripts/router.mjs'))).toBe(true);
       await new UninstallEngine(registry).uninstall(other, { targetDir });

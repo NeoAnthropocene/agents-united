@@ -2,7 +2,7 @@
 name: oss-license-compliance-audit
 description: "Use when auditing the open-source licences in a codebase or dependency set: inventory of components and declared licences, classification (permissive, copyleft, AGPL network copyleft, source-available, unknown), obligations per distribution mode, conflicts with the project's own licence, notices and ranked findings with evidence. Trigger phrases: open-source licence audit, third-party licence scan, AGPL in our dependencies, licence compatibility, attribution and NOTICE files, SBOM licence review. Skip it for vulnerabilities, maintainer risk or upgrades (use supply-chain-risk-audit and dependency-management). Hand compliance declarations and legal opinions to a qualified lawyer."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.0.0
   license: MIT
 ---

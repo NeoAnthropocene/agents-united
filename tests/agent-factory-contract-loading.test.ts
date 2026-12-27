@@ -26,7 +26,7 @@ describe('author-contract required native loading through the public installer',
     const factory = catalog.bundles['agent-factory']!;
     if (!factory.skills?.includes('author-contract')) factory.skills = [...(factory.skills ?? []), 'author-contract'];
     await fs.writeJson(file, catalog);
-    options = { targetDir: path.join(workspace, '.claude/.agents-united'), method: 'copy', fanout: ['claude'], nativeLane: true };
+    options = { targetDir: path.join(workspace, '.claude/.agents-universe'), method: 'copy', fanout: ['claude'], nativeLane: true };
   });
   afterEach(async () => { await fs.remove(root); });
 
@@ -46,7 +46,7 @@ describe('author-contract required native loading through the public installer',
     expect(meta).toMatchObject({ name: 'author-contract', context: 'fork', agent: 'general-purpose', background: false });
     const bindingFile = path.join(registry, 'hosts/claude/agent-factory-contract.binding.json');
     const binding = await fs.readJson(bindingFile) as { requiredSupport: string[]; references: Array<{ source: string; installed: string }> };
-    const lock = await fs.readJson(path.join(options.targetDir!, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(options.targetDir!, 'agents-universe.json')) as LockfileManifest;
     const paths = ['.claude/skills/author-contract/SKILL.md', ...binding.requiredSupport.map(rel => `.claude/skills/author-contract/${rel}`), ...binding.references.map(ref => ref.installed), '.claude/skills/author-contract/assets/claude-binding.json'];
     for (const rel of paths) {
       const bytes = await fs.readFile(path.join(workspace, rel));

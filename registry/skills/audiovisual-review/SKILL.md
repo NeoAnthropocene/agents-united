@@ -2,7 +2,7 @@
 name: audiovisual-review
 description: 'Use when a motion or audio deliverable needs timeline, soundtrack, caption, creative and provenance acceptance before handoff. Trigger phrases: "review the film", "check audio sync", "validate the audio manifest", "delivery QC". Skip for a static-only brief or for producing animation, narration or a mix.'
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.4.0"
   license: MIT
 ---

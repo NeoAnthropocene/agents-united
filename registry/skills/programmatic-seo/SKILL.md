@@ -2,7 +2,7 @@
 name: programmatic-seo
 description: "Use when a brief proposes pages at scale from a dataset, such as X vs Y, best X for Y or X integration pages; trigger phrases: generate pages from our data, programmatic SEO, alternatives to X pages, city pages for every location, why are our generated pages not indexed. Produces the page-type definition, a data schema where every record differs, the taxonomy, a boilerplate ceiling and publish gate, hub and sitemap plans and monitoring. Skip it for a handful of hand-written landing pages, and when the dataset cannot make each page different (stop and say so)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 🤖
 disable-slash-command: true

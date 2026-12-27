@@ -1,4 +1,4 @@
-// agents-united guard plugin for the Cline CLI (ADR 0028). One reviewed, dependency-free file, installed by copying to .cline/plugins/.
+// agents-universe guard plugin for the Cline CLI (ADR 0028). One reviewed, dependency-free file, installed by copying to .cline/plugins/.
 // It blocks what no agent should do without a human: a forced push, a production deploy, a .env write. The patterns are the ones of the
 // Claude guard (src/core/guard.ts); a test keeps the two identical. Read-only roles do not need it: their `tools:` list is enforced by the host.
 // A throwing beforeTool hook blocks the call and ends the run of the agent that made it (the whole run for the main agent, only that
@@ -53,7 +53,7 @@ const reasonFor = (toolName, input) => {
 };
 
 export default {
-  name: 'agents-united-guard',
+  name: 'agents-universe-guard',
   manifest: { capabilities: ['hooks'] },
   hooks: {
     beforeTool(context) {
@@ -63,7 +63,7 @@ export default {
       } catch {
         reason = ''; // never fail on a shape this file does not know: only a block may throw
       }
-      if (reason) throw new Error(`Blocked by agents-united guard: ${reason} requires explicit human approval outside the agent session.`);
+      if (reason) throw new Error(`Blocked by agents-universe guard: ${reason} requires explicit human approval outside the agent session.`);
     },
   },
 };

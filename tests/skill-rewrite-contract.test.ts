@@ -22,7 +22,7 @@ const GOOD = `---
 name: sample-skill
 description: A sample skill that explains, for one role, when and how to do one thing well.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: x
 ---
@@ -60,7 +60,7 @@ describe('the rewritten-skill contract (validator)', () => {
   });
 
   it('rejects a missing section, a template phrase, a source and an over-long skill', () => {
-    const bad = GOOD.replace('## Edge Cases & Error Recovery', '## Other').replace('Text.', 'This provides a deterministic framework. Run npm run typecheck.').replace('author: agents-united', 'author: agents-united\n  source: https://example.com/x');
+    const bad = GOOD.replace('## Edge Cases & Error Recovery', '## Other').replace('Text.', 'This provides a deterministic framework. Run npm run typecheck.').replace('author: agents-universe', 'author: agents-universe\n  source: https://example.com/x');
     const errors = validateRewrittenSkill('sample-skill', bad).join('\n');
     expect(errors).toContain('missing section "## Edge Cases & Error Recovery"');
     expect(errors).toContain('deterministic framework');

@@ -441,7 +441,7 @@ describe('postflight of a produced draft', () => {
     });
     // The same digest by the three tools' shared convention: sorted keys (bytes, kind, path, sha256), no whitespace.
     expect(out.candidate.candidateDigest).toBe(digest(JSON.stringify(inventory.map(({ bytes, kind, path: file, sha256 }) => ({ bytes, kind, path: file, sha256 })))));
-    const validator = spawnSync(process.execPath, [VALIDATOR, 'skill-check', '--artifact', fx.draft, '--corpus', fx.task.runtime.corpus.path, '--policy', 'agents-united-original'],
+    const validator = spawnSync(process.execPath, [VALIDATOR, 'skill-check', '--artifact', fx.draft, '--corpus', fx.task.runtime.corpus.path, '--policy', 'agents-universe-original'],
       { cwd: os.tmpdir(), encoding: 'utf8', timeout: 60_000 });
     const validated = JSON.parse(validator.stdout) as Json;
     expect(validated.inventoryComplete).toBe(true);
@@ -1041,7 +1041,7 @@ describe('preflight compares roots by physical path as well as by string (P26-A)
 describe('postflight: the evals file follows the skill-check policy the task pins', () => {
   // The task schema allows the provenance `original` only, so the policies that fit an authored task are the two that require the file.
   // `adapted-source` (the exemption) is refused at preflight for it; see the test below.
-  const POLICIES = [['agents-united-original', true], ['private-owner', true]] as const;
+  const POLICIES = [['agents-universe-original', true], ['private-owner', true]] as const;
 
   it.each(POLICIES)('%s with the evals file: passes', async (policy) => {
     const fx = await make({ policy });
@@ -1070,7 +1070,7 @@ describe('postflight: the evals file follows the skill-check policy the task pin
       const out = failure(fx.pre(), 'JOB_INVALID', 'preflight');
       expect(out.reason).toContain('adapted-source');
       expect(out.reason).toMatch(/not available in a (Skill )?task/);
-      expect(out.reason).toContain('agents-united-original');
+      expect(out.reason).toContain('agents-universe-original');
       expect(out.reason).toContain('private-owner');
       expect(out.reason).toContain('agents skill-check');
       expect(out.reason).toMatch(/by hand/);
@@ -1083,7 +1083,7 @@ describe('postflight: the evals file follows the skill-check policy the task pin
   });
 
   it('a repair that adds the evals file to a baseline that lacked it passes under a requiring policy', async () => {
-    const fx = await make({ operation: 'repair', policy: 'agents-united-original' });
+    const fx = await make({ operation: 'repair', policy: 'agents-universe-original' });
     expect((await fx.produce()).run.status).toBe(0);
     expect(success(fx.post()).candidate.changed).toContainEqual({ path: 'evals/evals.json', operation: 'create' });
   });

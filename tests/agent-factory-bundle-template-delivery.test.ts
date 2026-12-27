@@ -32,7 +32,7 @@ describe('author-bundle required native delivery through the public installer', 
     expect([...receipt.requiredSupport].sort()).toEqual([...BUNDLE_SUPPORT].sort());
     expect(receipt.references.map((ref: { source: string }) => ref.source).sort()).toEqual(BUNDLE_RULES.map(rule => `rules/${rule}`).sort());
     expect(receipt.sourceHash).toBe(`sha256:${crypto.createHash('sha256').update(await fs.readFile(fixture.source('hosts/claude/agent-factory-bundle.binding.json'))).digest('hex')}`);
-    const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json')) as LockfileManifest;
     for (const rel of [`${BUNDLE_TASK_ROOT}/SKILL.md`, `${BUNDLE_TASK_ROOT}/assets/claude-binding.json`, ...BUNDLE_SUPPORT.map(file => `${BUNDLE_TASK_ROOT}/${file}`), ...receipt.references.map((ref: { installed: string }) => ref.installed)]) {
       const bytes = await fs.readFile(fixture.installed(rel));
       expect(lock.projections?.[rel]?.owners, rel).toEqual(['agent-factory']);

@@ -1992,7 +1992,7 @@
     "VHS_latentpreviewrate": 0,
     "VHS_MetadataImage": true,
     "VHS_KeepIntermediate": true,
-    "agents_united": {
+    "agents_universe": {
       "derivedFrom": {
         "repo": "Comfy-Org/workflow_templates",
         "revision": "8e1505fdea66a5850f11385c72b103f23607a39f",

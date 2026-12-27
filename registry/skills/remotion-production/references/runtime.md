@@ -78,11 +78,11 @@ partial artifacts; do not erase a prior attempt to reuse its name.
 
 ## Source disposition and consulted material
 
-The Skill, helper and templates are original agents-united work under the accompanying
+The Skill, helper and templates are original agents-universe work under the accompanying
 MIT licence, copyright 2026 NeoAnthropocene. No upstream Skill or animation template was
 copied or vendored into this Skill; original metadata has no invented `source` or
 `adaptedFrom`. Official Remotion Skills are obtained directly from upstream or a compatible plugin;
-Agents United does not redistribute their contents. See [official Skills](official-agent-skills.md).
+Agents Universe does not redistribute their contents. See [official Skills](official-agent-skills.md).
 The Remotion API and licence references reviewed for the original `4.0.539` runtime
 are listed in [preflight](preflight.md). The tagged `4.0.540`
 [licence](https://github.com/remotion-dev/remotion/blob/v4.0.540/LICENSE.md) was compared

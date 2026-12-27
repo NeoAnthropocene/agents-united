@@ -5,9 +5,9 @@ description: Rigorous model evaluation, synthetic benchmark testing,
   executing ml model evaluation & benchmarking workflow workflows, phase
   transitions, and verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---
@@ -48,9 +48,9 @@ graph TD
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Datasets validated | `npx agents-united doctor` | Evaluation harness initialized |
+| Phase 1 -> Phase 2 | Datasets validated | `npx agents-universe doctor` | Evaluation harness initialized |
 | Phase 2 -> Phase 3 | Scoring complete | `npm run test --if-present` | Benchmark outputs parsed into structured metrics |
-| Phase 3 -> Completion | Metrics meet quality bar | `npx agents-united doctor` | Scorecard published and verified |
+| Phase 3 -> Completion | Metrics meet quality bar | `npx agents-universe doctor` | Scorecard published and verified |
 
 ## Validation Checkpoints & Automated Rollback Protocols
 - **Validation Checkpoint 1**: Verify dataset schema compliance and label distributions before starting benchmark run.

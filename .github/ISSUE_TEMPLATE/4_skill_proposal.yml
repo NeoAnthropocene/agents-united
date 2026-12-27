@@ -6,11 +6,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for contributing a skill to Agents United!
+        Thank you for contributing a skill to Agents Universe!
         
-        Every skill in Agents United lives under `registry/skills/<skill-name>/SKILL.md` and must satisfy two critical standards:
-        1. **Skill Attribution Standard** ([README.md §5](https://github.com/NeoAnthropocene/agents-united#5-skill-attribution-standard) & `CONTEXT.md`): External creator attribution in YAML frontmatter (`author`, `version`, `source`, `license`) and acknowledgment in `README.md`.
-        2. **The 7 Mandatory Sections** ([PROJECT.md §7.2](https://github.com/NeoAnthropocene/agents-united#72-skill-runbook-interface-registryskillsnameskillmd)):
+        Every skill in Agents Universe lives under `registry/skills/<skill-name>/SKILL.md` and must satisfy two critical standards:
+        1. **Skill Attribution Standard** ([README.md §5](https://github.com/NeoAnthropocene/agents-universe#5-skill-attribution-standard) & `CONTEXT.md`): External creator attribution in YAML frontmatter (`author`, `version`, `source`, `license`) and acknowledgment in `README.md`.
+        2. **The 7 Mandatory Sections** ([PROJECT.md §7.2](https://github.com/NeoAnthropocene/agents-universe#72-skill-runbook-interface-registryskillsnameskillmd)):
            - 1. Overview & Purpose
            - 2. Execution Triggers
            - 3. Input/Output Requirements

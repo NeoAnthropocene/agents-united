@@ -191,7 +191,7 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
       const activation = plan({ orchestrator: 'orchestrator-engineering.md' });
 
       expect(activation.bootstrapPrompt).toContain(
-        '.agents/plugins/software-engineering/agents-united/teams/software-engineering.yaml'
+        '.agents/plugins/software-engineering/agents-universe/teams/software-engineering.yaml'
       );
       expect(activation.bootstrapPrompt).toContain('.claude/agents/orchestrator-engineering.md');
       expect(activation.bootstrapPrompt).toContain('--agent orchestrator-engineering');
@@ -212,7 +212,7 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
       const withManifest = plan({ manifestAvailable: true });
       expect(withManifest.bootstrapPrompt).toContain('Read the Team Manifest at');
       expect(withManifest.bootstrapPrompt).toContain(
-        '.agents/plugins/software-engineering/agents-united/teams/software-engineering.yaml'
+        '.agents/plugins/software-engineering/agents-universe/teams/software-engineering.yaml'
       );
       // Omitted ⇒ unchanged established behaviour.
       expect(plan().bootstrapPrompt).toContain('Read the Team Manifest at');
@@ -264,10 +264,10 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
       // so a claude-only fanout has none on disk — the recorded fanout is what resolves the lane,
       // and `runClaudeStart` then passes `manifestAvailable: false` so the prompt cannot dangle.
       expect(resolved.manifestPath).toBe(
-        path.join(testWorkspace, '.agents/plugins/software-engineering/agents-united/teams/software-engineering.yaml')
+        path.join(testWorkspace, '.agents/plugins/software-engineering/agents-universe/teams/software-engineering.yaml')
       );
       expect(await fs.pathExists(resolved.manifestPath)).toBe(false);
-      expect(await fs.pathExists(path.join(testWorkspace, '.claude/agents-united'))).toBe(false);
+      expect(await fs.pathExists(path.join(testWorkspace, '.claude/agents-universe'))).toBe(false);
     });
 
     it('resolves through the host-neutral team manifest when the cline lane emitted it', async () => {

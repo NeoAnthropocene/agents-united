@@ -1,4 +1,4 @@
-# Agents United — Roadmap
+# Agents Universe — Roadmap
 
 > Living document tracking planned improvements, design tasks, and architectural decisions.
 > See also: `CONTEXT.md` (domain vocabulary) and `README.md` (contributor guidelines).
@@ -72,12 +72,12 @@ agents add domain:marketing --dry-run    # Must show only growth-marketing
 **Status**: `🔲 Planned`
 **Priority**: Medium
 **Effort**: Large (L)
-**URL**: https://neoanthropocene.github.io/agents-united
+**URL**: https://neoanthropocene.github.io/agents-universe
 **Domain**: Design + Frontend
 
 ### Problem Statement
 
-Agents United has no public-facing documentation or marketing site. Developers discovering the project via npm or GitHub have only the README as entry point. A purpose-built site improves adoption, reduces time-to-first-install, and communicates the value proposition visually.
+Agents Universe has no public-facing documentation or marketing site. Developers discovering the project via npm or GitHub have only the README as entry point. A purpose-built site improves adoption, reduces time-to-first-install, and communicates the value proposition visually.
 
 ### Design Brief
 
@@ -116,7 +116,7 @@ Full wireframe detail to be produced in a dedicated design session.
 
 #### Verification
 ```bash
-npx lighthouse https://neoanthropocene.github.io/agents-united --only-categories=performance,seo,accessibility
+npx lighthouse https://neoanthropocene.github.io/agents-universe --only-categories=performance,seo,accessibility
 # Target: Performance >= 90, SEO = 100, Accessibility >= 95
 ```
 

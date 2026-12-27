@@ -28,7 +28,7 @@ describe('real 3D Bundle standalone lifecycle', () => {
     const arda = await fs.readFile(path.join(project, '.claude/agents/agency-3d-designer.md'), 'utf8');
     await installer.install('digital-agency', options);
     expect(await fs.readFile(path.join(project, '.claude/agents/agency-3d-designer.md'), 'utf8')).toBe(arda);
-    const lock = await fs.readJson(path.join(targetDir, 'agents-united.json'));
+    const lock = await fs.readJson(path.join(targetDir, 'agents-universe.json'));
     expect(lock.files['skills/handoff/SKILL.md'].owners.sort()).toEqual(['agency-3d-production', 'digital-agency']);
     await new UninstallEngine(registry).uninstall('agency-3d-production', { targetDir });
     expect(await fs.pathExists(path.join(project, '.claude/agents/agency-3d-designer.md'))).toBe(false);

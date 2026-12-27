@@ -18,7 +18,7 @@ export async function prepareFactorySync(root: string) {
   for (const rel of ['hosts/claude/agent-factory-realize.binding.json', 'hosts/claude/agents/factory-realizer.md',
     'hosts/claude/skills/realize-artifact', 'skills/realize-artifact', 'core/subagent-realize-for-host.core.md',
     'core/subagent-realize-for-host.contract.json']) await fs.remove(fixture.source(rel));
-  await fs.copy('registry/hosts/claude/hooks/agents-united-readonly-guard.js', fixture.source('hosts/claude/hooks/agents-united-readonly-guard.js'));
+  await fs.copy('registry/hosts/claude/hooks/agents-universe-readonly-guard.js', fixture.source('hosts/claude/hooks/agents-universe-readonly-guard.js'));
   const core = validateCoreSchema({
     identity: 'Independent fixture sync planner.', mission: 'Plan one host-update sync without changing any file.',
     scope_boundaries: 'Inspect only the declared sync job and target records.', output_contract: 'Return one adaptation plan tied to the caller-provided digest.',
@@ -34,7 +34,7 @@ export async function prepareFactorySync(root: string) {
     tools: 'Glob, Grep, ListMcpResourcesTool, Read, ReadMcpResourceTool, ReportFindings, SubagentHandback',
     skills: ['sync-host'], hooks: readOnlyGuardFileHooks(),
   }) + `---\n${FLOOR_START}\n${renderFloor(core)}\n${FLOOR_END}\nRead the fixed sync job before planning.\n`);
-  const skill = '---\nname: sync-host\ndescription: Plan one fixed host-update sync.\nmetadata:\n  author: agents-united\n  version: "1.0.0"\n  license: MIT\n---\nRead [the job](references/job.md).\n';
+  const skill = '---\nname: sync-host\ndescription: Plan one fixed host-update sync.\nmetadata:\n  author: agents-universe\n  version: "1.0.0"\n  license: MIT\n---\nRead [the job](references/job.md).\n';
   await fs.outputFile(fixture.source('skills/sync-host/SKILL.md'), skill);
   await fs.outputFile(fixture.source('hosts/claude/skills/sync-host/SKILL.md'), skill.replace('metadata:', 'user-invocable: false\nmetadata:'));
   await fs.outputFile(fixture.source('skills/sync-host/references/job.md'), 'The supplied sync job is read-only.\n');
@@ -78,7 +78,7 @@ describe('independent factory sync delivery', () => {
     } });
     await fs.remove(fixture.source('hosts/claude/agent-factory-realize.binding.json'));
     await expect(new InstallEngine(new RegistryResolver(registry)).install('agent-factory', {
-      targetDir: path.join(workspace, '.claude/.agents-united'), fanout: ['claude'], method: 'copy',
+      targetDir: path.join(workspace, '.claude/.agents-universe'), fanout: ['claude'], method: 'copy',
       nativeLane: true, allowUnderConstruction: true,
     })).rejects.toThrow(/factory.*missing.*agent-factory-sync\.binding\.json/i);
     expect(await fs.readdir(workspace)).toEqual([]);
@@ -88,7 +88,7 @@ describe('independent factory sync delivery', () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-sync-closure-'));
     const fixture = await prepareFactorySync(root);
     await new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options);
-    for (const rel of ['.claude/agents/factory-sync.md', '.claude/hooks/agents-united-readonly-guard.js',
+    for (const rel of ['.claude/agents/factory-sync.md', '.claude/hooks/agents-universe-readonly-guard.js',
       '.claude/skills/sync-host/SKILL.md', '.claude/skills/sync-host/references/job.md',
       '.claude/skills/sync-host/references/rules/skill-attribution.md', '.claude/skills/sync-host/assets/claude-binding.json']) {
       expect(await fs.pathExists(fixture.installed(rel)), rel).toBe(true);
@@ -145,7 +145,7 @@ describe('independent factory sync delivery', () => {
 
   it('delivers the production sync worker, required runbook and complete declared support from the contributor Bundle', async () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-sync-production-'));
-    const state = path.join(root, '.claude/.agents-united');
+    const state = path.join(root, '.claude/.agents-universe');
     await new InstallEngine(new RegistryResolver(path.resolve('registry'))).install('agent-factory', {
       targetDir: state, fanout: ['claude'], method: 'copy', nativeLane: true, allowUnderConstruction: true,
     });
@@ -157,7 +157,7 @@ describe('independent factory sync delivery', () => {
     expect(binding.references).toHaveLength(7);
     for (const rel of binding.requiredSupport as string[]) expect(await fs.pathExists(path.join(skill, rel)), rel).toBe(true);
     expect(await fs.pathExists(path.join(skill, 'evals'))).toBe(false);
-    expect(await fs.pathExists(path.join(root, '.claude/hooks/agents-united-readonly-guard.js'))).toBe(true);
+    expect(await fs.pathExists(path.join(root, '.claude/hooks/agents-universe-readonly-guard.js'))).toBe(true);
   });
 
   it('refuses coordinated core/native edits that widen the fixed sync capability classes', async () => {
@@ -180,7 +180,7 @@ describe('independent factory sync delivery', () => {
     'hosts/claude/agents/factory-sync.md', 'hosts/claude/skills/sync-host/SKILL.md', 'skills/sync-host/SKILL.md',
     'skills/sync-host/scripts/check-sync.mjs', 'skills/sync-host/assets/sync-job.schema.json', 'skills/sync-host/assets/sync-plan.schema.json',
     'skills/sync-host/references/job.md', 'skills/sync-host/references/plan.md', 'skills/sync-host/references/handback.md',
-    'skills/sync-host/examples/one-sync.md', 'rules/quality-aesthetics-accessibility.md', 'hosts/claude/hooks/agents-united-readonly-guard.js',
+    'skills/sync-host/examples/one-sync.md', 'rules/quality-aesthetics-accessibility.md', 'hosts/claude/hooks/agents-universe-readonly-guard.js',
   ])('refuses the missing required production edge %s before writes without realization', async rel => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-sync-required-'));
     const fixture = await prepareProductionSync(root);

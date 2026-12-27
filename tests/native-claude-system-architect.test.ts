@@ -40,7 +40,7 @@ describe('native system-architect: no shell, as its canonical agent', () => {
 });
 
 describe('native system-architect: the guard claims, against the real script', () => {
-  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-sysarch-guard-'));
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-sysarch-guard-'));
   beforeAll(() => {
     fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
     for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));

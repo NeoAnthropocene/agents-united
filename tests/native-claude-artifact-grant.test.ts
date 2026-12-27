@@ -34,7 +34,7 @@ import { seesEveryServer } from './helpers/held-tools.js';
 
 const toolsOf = toolsLineOf;
 /** The role's own text after the floor: the generated publishing block is left out, because it is checked by its own suite. */
-const authored = (role: string): string => withoutPublishingBlock(nativeText(role).split('<!-- agents-united:floor:end -->')[1] ?? '');
+const authored = (role: string): string => withoutPublishingBlock(nativeText(role).split('<!-- agents-universe:floor:end -->')[1] ?? '');
 const HER = 'agency-creative-designer';
 const HER_TWIN = 'marketing-creative-designer';
 const HER_STEM = 'subagent-marketing-creative-designer';
@@ -123,7 +123,7 @@ describe('the publishing block: generated, in every holder and in no other role'
       const text = nativeText(role);
       const types = typesOfRole(table, { stem, coordinator, tools: toolsOf(role) }, roleStemResolver('registry'));
       expect(publishingBlockProblems(text, { kind: coordinator ? 'coordinator' : 'specialist', name: role, tools: toolsOf(role), types, catalogue: table.types, seesAllServers: seesEveryServer(text) }), role).toEqual([]);
-      expect(text.includes('agents-united:publishing:start'), role).toBe(HOLDER_STEMS.includes(NATIVE_ROLES.find(entry => entry.role === role)!.stem));
+      expect(text.includes('agents-universe:publishing:start'), role).toBe(HOLDER_STEMS.includes(NATIVE_ROLES.find(entry => entry.role === role)!.stem));
     }
   });
 });
@@ -280,7 +280,7 @@ describe('the page types (ADR 0078): who holds which, and what each kind needs',
     for (const { role } of NATIVE_ROLES) {
       const holds = toolsLineOf(role).includes('Artifact');
       expect(pageTypesOfRole(role).length > 0, role).toBe(holds);
-      expect(nativeText(role).includes('agents-united:publishing:start'), role).toBe(holds);
+      expect(nativeText(role).includes('agents-universe:publishing:start'), role).toBe(holds);
     }
   });
 
@@ -317,7 +317,7 @@ describe('the page types (ADR 0078): who holds which, and what each kind needs',
   it('has no block that says a role may comment, delete or share a page', () => {
     for (const role of HOLDER_ROLES) {
       const text = nativeText(role);
-      const block = text.slice(text.indexOf('agents-united:publishing:start'), text.indexOf('agents-united:publishing:end'));
+      const block = text.slice(text.indexOf('agents-universe:publishing:start'), text.indexOf('agents-universe:publishing:end'));
       expect(block, role).not.toContain('ArtifactData');
       expect(block, role).not.toMatch(/\b(?:you may|may|can) (?:comment|delete|share)\b/i);
       expect(block, role).toContain('never delete or pin an artifact');
@@ -329,7 +329,7 @@ describe('the page types (ADR 0078): who holds which, and what each kind needs',
       ids.includes(first) && ids.includes(second) ? `${first[0]!.toUpperCase()}${first.slice(1)} and ${second[0]!.toUpperCase()}${second.slice(1)}` : ids.includes(first) ? `${first[0]!.toUpperCase()}${first.slice(1)}` : ids.includes(second) ? `${second[0]!.toUpperCase()}${second.slice(1)}` : undefined;
     for (const role of HOLDER_ROLES) {
       const text = nativeText(role);
-      const block = text.slice(text.indexOf('agents-united:publishing:start'), text.indexOf('agents-united:publishing:end'));
+      const block = text.slice(text.indexOf('agents-universe:publishing:start'), text.indexOf('agents-universe:publishing:end'));
       const held = pageTypesOfRole(role).map(type => type.id);
       for (const type of pageTypesOfRole(role)) expect(block, `${role} ${type.id}`).toContain(`${type.title} (${type.for})`);
       expect(block.includes('because the connector is missing'), role).toBe(holdersOfKind('connector').includes(role));
@@ -344,7 +344,7 @@ describe('the page types (ADR 0078): who holds which, and what each kind needs',
   it('reads the HTML page sentence in the block of exactly the files that hold the Design type', () => {
     for (const role of HOLDER_ROLES) {
       const text = nativeText(role);
-      const block = text.slice(text.indexOf('agents-united:publishing:start'), text.indexOf('agents-united:publishing:end'));
+      const block = text.slice(text.indexOf('agents-universe:publishing:start'), text.indexOf('agents-universe:publishing:end'));
       expect(block.includes('working HTML page'), role).toBe(holdersOfType('design').includes(role));
     }
   });

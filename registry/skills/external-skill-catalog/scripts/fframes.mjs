@@ -1,5 +1,5 @@
 // Installs fframes (Rust + SVG film renderer) inside one project and builds and renders
-// films with it. Windows x64 only. Nothing outside <project>/.agents-united/fframes/ and
+// films with it. Windows x64 only. Nothing outside <project>/.agents-universe/fframes/ and
 // the film and output folders is written; PATH and the registry stay as they are.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -79,7 +79,7 @@ export function insideProject(project, target, label = 'This path') {
   return full;
 }
 
-const toolFolder = (project) => insideProject(project, path.join('.agents-united', 'fframes'), 'The tool folder');
+const toolFolder = (project) => insideProject(project, path.join('.agents-universe', 'fframes'), 'The tool folder');
 const forward = (file) => file.split(path.sep).join('/');
 const fileFor = (manifest, id) => manifest.files.find((file) => file.id === id);
 

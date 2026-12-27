@@ -1,6 +1,6 @@
 # Shared media handoff v1
 
-Original agents-united shared media contract. The validator is
+Original agents-universe shared media contract. The validator is
 `../scripts/review.mjs`; it runs on Node >=24 with no third-party dependencies. Native, HyperFrames,
 Remotion and local/API/hybrid sound must use this contract. A schema pass is not approval,
 a successful render, a measurement, listening evidence or a rights determination.

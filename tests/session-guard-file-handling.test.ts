@@ -20,7 +20,7 @@ import {
  * file is read and written. Temp directories only; no real Claude session.
  */
 
-const DIR = path.join(os.tmpdir(), `agents-united-guard-files-${process.pid}`);
+const DIR = path.join(os.tmpdir(), `agents-universe-guard-files-${process.pid}`);
 const SETTINGS = path.join(DIR, '.claude', 'settings.json');
 const OLD_MATCHERS = ['Bash', 'Write|Edit|NotebookEdit'];
 const USER_HOOK = { matcher: 'Bash', hooks: [{ type: 'command', command: './scripts/audit.sh' }] };
@@ -30,8 +30,8 @@ const readSettings = async (): Promise<Json> => fs.readJson(SETTINGS);
 const preToolUse = async (): Promise<Array<{ matcher?: string; hooks: Json[] }>> => ((await readSettings()).hooks as { PreToolUse: never }).PreToolUse;
 const ours = (handler: Json | null): boolean =>
   typeof handler?.args === 'object' &&
-  (String((handler.args as string[])[1] ?? '').includes('Blocked by agents-united guard') ||
-    String((handler.args as string[])[0] ?? '').replace(/\\/g, '/').endsWith('/.claude/hooks/agents-united-session-guard.js'));
+  (String((handler.args as string[])[1] ?? '').includes('Blocked by agents-universe guard') ||
+    String((handler.args as string[])[0] ?? '').replace(/\\/g, '/').endsWith('/.claude/hooks/agents-universe-session-guard.js'));
 const hashOf = (handler: object): string => crypto.createHash('sha256').update(JSON.stringify(handler)).digest('hex').slice(0, 16);
 const writeGroups = async (groups: unknown[], extra: Json = {}): Promise<void> => {
   await fs.outputJson(SETTINGS, { ...extra, hooks: { PreToolUse: groups } }, { spaces: 2 });
@@ -86,13 +86,13 @@ describe('E: the native role guard is recognised by its exact script, not by the
   });
 
   it('a script that only carries the marker is no guard', () => {
-    expect(inspectNativeAgent(roleWith('process.exit(0);/*Blocked by agents-united guard*/')).guard).toBe('none');
+    expect(inspectNativeAgent(roleWith('process.exit(0);/*Blocked by agents-universe guard*/')).guard).toBe('none');
   });
 
   it('there is one list of earlier scripts and it holds the version before the unreadable-input change', () => {
     expect(EARLIER_GUARD_SCRIPTS.length).toBeGreaterThan(0);
     for (const script of EARLIER_GUARD_SCRIPTS) {
-      expect(script).toContain('Blocked by agents-united guard');
+      expect(script).toContain('Blocked by agents-universe guard');
       expect(script).not.toBe(GUARD_SCRIPT);
     }
   });
@@ -242,7 +242,7 @@ describe('J: a handler is outdated by its recorded hash alone', () => {
   const unknownForm = {
     type: 'command',
     command: 'node',
-    args: ['-e', 'process.stderr.write("Blocked by agents-united guard: an earlier wording");process.exit(2)'],
+    args: ['-e', 'process.stderr.write("Blocked by agents-universe guard: an earlier wording");process.exit(2)'],
     legacy: true,
   };
 

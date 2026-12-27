@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sets": [
-    { "id": "npm-package", "title": "The npm lock of agents-united", "ecosystem": "npm", "reader": "npm-lock", "path": "package-lock.json", "use": "The delivered packages run in our installer on the user's computer; the development packages run only when we build and test.", "checked": "2026-12-25" },
+    { "id": "npm-package", "title": "The npm lock of agents-universe", "ecosystem": "npm", "reader": "npm-lock", "path": "package-lock.json", "use": "The delivered packages run in our installer on the user's computer; the development packages run only when we build and test.", "checked": "2026-12-25" },
     { "id": "converter-gguf", "title": "3D GGUF converter (trellis-cpp)", "ecosystem": "PyPI", "reader": "stack-entry:3d.a.trellis2", "path": "registry/skills/creative-tech-triage/references/stacks/3d.json", "use": "Runs the maker's converter scripts on hash-checked model files on the user's computer.", "checked": "2026-12-25" },
     { "id": "converter-triposg", "title": "TripoSG, compiled route", "ecosystem": "PyPI", "reader": "stack-entry:3d.a.triposg", "path": "registry/skills/creative-tech-triage/references/stacks/3d.json", "use": "The runner opens the user's picture and loads hash-checked model files; it serves nothing and uses no network.", "checked": "2026-12-25" },
     { "id": "converter-triposg-variant", "title": "TripoSG, route without a compiler", "ecosystem": "PyPI", "reader": "stack-entry:3d.a.triposg-nocompile", "path": "registry/skills/creative-tech-triage/references/stacks/3d.json", "use": "The runner opens the user's picture and loads hash-checked model files; it serves nothing and uses no network.", "checked": "2026-12-25" },

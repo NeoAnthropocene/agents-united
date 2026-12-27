@@ -114,13 +114,13 @@ are both pinned to `19.0.0`, within their declared `>=16.8.0` peer ranges. Packa
 declared only in `media/remotion/package.json`; this step does not install them or
 change the selected project's root dependencies.
 
-The scripts and React source here are original Agents United work. Consulted API
+The scripts and React source here are original Agents Universe work. Consulted API
 references: [registerRoot](https://www.remotion.dev/docs/register-root),
 [Composition](https://www.remotion.dev/docs/composition),
 [useCurrentFrame](https://www.remotion.dev/docs/use-current-frame), and
 [Html5Audio/staticFile](https://www.remotion.dev/docs/html5-audio). No upstream Skill text
 or source was vendored into this Skill. Official Remotion Skills are obtained directly from upstream or a compatible plugin;
-Agents United does not redistribute their contents. See [official Skills](official-agent-skills.md).
+Agents Universe does not redistribute their contents. See [official Skills](official-agent-skills.md).
 Upstream terms do not relicense this MIT Skill or grant runtime entitlement. `input-props.json` holds reusable timeline, scene copy, theme and
 optional master-audio parameters. Sequence durations use the shared half-open frame ranges;
 animation derives from each sequence's local frame, without wall clocks or CSS animation.

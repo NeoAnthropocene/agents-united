@@ -2,7 +2,7 @@
 name: author-bundle
 description: "Use when preparing a reviewable Domain or Organization Bundle proposal, including its leader responsibilities and prerequisite decisions. Trigger phrases: draft a Bundle proposal, revise this Bundle, reuse this team pattern. Skip installation, provisioning, native realization and publication."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

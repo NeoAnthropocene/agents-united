@@ -6,17 +6,17 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for helping improve Agents United!
+        Thank you for helping improve Agents Universe!
         
         Before submitting:
         - Check existing issues and discussions to avoid duplicate requests.
-        - Review existing [Architectural Decision Records (ADRs)](https://github.com/NeoAnthropocene/agents-united/tree/dev/docs/adr) to ensure alignment with architectural contracts and host conformance targets.
+        - Review existing [Architectural Decision Records (ADRs)](https://github.com/NeoAnthropocene/agents-universe/tree/dev/docs/adr) to ensure alignment with architectural contracts and host conformance targets.
 
   - type: dropdown
     id: subsystem
     attributes:
       label: Target Subsystem / Area
-      description: Which area of Agents United does this enhancement relate to?
+      description: Which area of Agents Universe does this enhancement relate to?
       options:
         - "CLI & TUI Wizard (src/cli.ts, @clack/prompts, interactive UX)"
         - "Host Projection Engine (src/core/projector.ts, cline-projector.ts, AGENTS.md bridge)"

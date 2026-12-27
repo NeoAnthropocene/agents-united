@@ -2,7 +2,7 @@
 name: product-launch-playbook
 description: "Use when a brief names a launch (product, feature, pricing change, integration, rebrand) with a date, or a scheduled launch needs a plan; trigger phrases: plan our product launch, launch checklist, we launch on Tuesday, what do we need before launch day, what if something breaks on launch day. Produces the positioning brief, the launch tier, a dated T-minus checklist with owners, submission kits, an incident and rollback plan, the measurement plan and a post-launch review. Skip it for always-on social content (use social-media-campaign) and for a sequence to existing users (use email-drip-sequences)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 🚀
 disable-slash-command: true

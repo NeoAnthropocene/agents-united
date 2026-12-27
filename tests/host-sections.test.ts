@@ -13,13 +13,13 @@ import { HostProjector } from '../src/core/projector.js';
 import { scanCoreForHostTokens, validateCoreSchema } from '../src/core/semantic-core.js';
 
 /**
- * ADR 0079: a marked section of a canonical agent body is for one host. `<!-- agents-united:host antigravity -->` opens it and `<!-- agents-united:host-end -->` closes it. The one
+ * ADR 0079: a marked section of a canonical agent body is for one host. `<!-- agents-universe:host antigravity -->` opens it and `<!-- agents-universe:host-end -->` closes it. The one
  * function `hostSections` keeps the text of a section, without its marker lines, for the named host and removes the whole section for every other host; it refuses (throws) a
  * body that is not well formed, so a reader that forgets to apply it fails and does not leak. Only `antigravity` is a host name for now.
  */
 
-const OPEN = '<!-- agents-united:host antigravity -->';
-const END = '<!-- agents-united:host-end -->';
+const OPEN = '<!-- agents-universe:host antigravity -->';
+const END = '<!-- agents-universe:host-end -->';
 const read = (relative: string): string => fs.readFileSync(path.resolve(relative), 'utf8').replace(/\r\n/g, '\n');
 const body = (inner: string): string => `Before.\n\n${OPEN}\n${inner}\n${END}\n\nAfter.\n`;
 const LEADS = ['orchestrator-digital-agency', 'orchestrator-marketing'];
@@ -52,7 +52,7 @@ describe('hostSections', () => {
 describe('a body that is not well formed is refused, not dropped', () => {
   it('refuses any other host name', () => {
     for (const host of ['claude', 'cline', 'cursor', 'opencode', 'codex', 'agents', 'Antigravity', '']) {
-      const text = `x\n<!-- agents-united:host ${host} -->\ny\n${END}\n`;
+      const text = `x\n<!-- agents-universe:host ${host} -->\ny\n${END}\n`;
       expect(hostSectionProblems(text), host).not.toEqual([]);
       expect(() => hostSections(text, 'antigravity'), host).toThrow(/host section/i);
       expect(() => hostSections(text, 'claude'), host).toThrow(/host section/i);
@@ -92,7 +92,7 @@ describe('the registry', () => {
     for (const file of agents()) {
       const text = read(path.join('registry/agents', file));
       expect(hostSectionProblems(text), file).toEqual([]);
-      const count = text.split('\n').filter(line => line.startsWith('<!-- agents-united:host ')).length;
+      const count = text.split('\n').filter(line => line.startsWith('<!-- agents-universe:host ')).length;
       if (count > 0) {
         withSections.push(file.replace(/\.md$/, ''));
         expect(count, file).toBe(1);
@@ -130,7 +130,7 @@ describe('the registry', () => {
   it('leaves the Claude native lead files without the markers and the paragraph', () => {
     for (const lead of LEADS) {
       const text = read(path.join('registry/hosts/claude/agents', `${lead}.md`));
-      expect(text, lead).not.toContain('agents-united:host');
+      expect(text, lead).not.toContain('agents-universe:host');
       expect(text, lead).not.toContain(PARAGRAPH);
     }
   });
@@ -173,7 +173,7 @@ describe('the readers of a canonical agent body (the inventory of ADR 0079)', ()
         clineGeneric: HostProjector.projectAgent(text, 'cline', `agents/${lead}.md`).content,
       };
       for (const [name, output] of Object.entries(outputs)) {
-        expect(output, `${lead} -> ${name}`).not.toContain('agents-united:host');
+        expect(output, `${lead} -> ${name}`).not.toContain('agents-universe:host');
         expect(output, `${lead} -> ${name}`).not.toContain(PARAGRAPH);
       }
     }
@@ -183,7 +183,7 @@ describe('the readers of a canonical agent body (the inventory of ADR 0079)', ()
     for (const lead of LEADS) {
       const output = HostProjector.projectAgent(read(path.join('registry/agents', `${lead}.md`)), 'antigravity', `agents/${lead}.md`).content;
       expect(output, lead).toContain(PARAGRAPH);
-      expect(output, lead).not.toContain('agents-united:host');
+      expect(output, lead).not.toContain('agents-universe:host');
     }
   });
 
@@ -202,11 +202,11 @@ describe('the readers of a canonical agent body (the inventory of ADR 0079)', ()
       const lead = bundle === 'digital-agency' ? 'orchestrator-digital-agency' : 'orchestrator-marketing';
       expect((await fs.readdir(path.join(root, 'ws'))).sort()).toEqual(['.agents', 'AGENTS.md']);
       const index = (await fs.readFile(path.join(root, 'ws', 'AGENTS.md'), 'utf8')).replace(/\r\n/g, '\n');
-      expect(index).not.toContain('agents-united:host');
+      expect(index).not.toContain('agents-universe:host');
       expect(index).not.toContain(PARAGRAPH);
       expect(index).toContain(`(.agents/agents/${lead}.md)`);
       const store = (await fs.readFile(path.join(agentsDir, 'agents', `${lead}.md`), 'utf8')).replace(/\r\n/g, '\n');
-      expect(store).not.toContain('agents-united:host');
+      expect(store).not.toContain('agents-universe:host');
       expect(store).toContain(PARAGRAPH);
       expect(store.indexOf('If you are running on Antigravity:')).toBeGreaterThanOrEqual(0);
       expect(store.indexOf('If you are running on Antigravity:')).toBeLessThan(store.indexOf(PARAGRAPH));
@@ -223,7 +223,7 @@ describe('the readers of a canonical agent body (the inventory of ADR 0079)', ()
         const all = await texts(path.join(root, 'ws'));
         const store = path.join(agentsDir, 'agents', `${lead}.md`);
         for (const { file, text } of all) {
-          expect(text, file).not.toContain('agents-united:host');
+          expect(text, file).not.toContain('agents-universe:host');
           if (file === store) continue;
           expect(text, file).not.toContain(PARAGRAPH);
         }
@@ -238,7 +238,7 @@ describe('the readers of a canonical agent body (the inventory of ADR 0079)', ()
   it('keeps the lockfile hash of a store copy equal to the bytes written, so that a re-install and the doctor see no edit', async () => {
     const agentsDir = path.join(root, 'ws', '.agents');
     await new InstallEngine().install('growth-marketing', { targetDir: agentsDir, method: 'copy' });
-    const lock = await fs.readJson(path.join(agentsDir, 'agents-united.json')) as { files: Record<string, { hash: string }> };
+    const lock = await fs.readJson(path.join(agentsDir, 'agents-universe.json')) as { files: Record<string, { hash: string }> };
     const record = lock.files['agents/orchestrator-marketing.md'];
     expect(record).toBeDefined();
     const crypto = await import('node:crypto');
@@ -313,7 +313,7 @@ describe('the registry refuses a malformed host section when it loads (ADR 0079,
   });
 
   for (const [name, text, pattern] of [
-    ['an unknown host', `a\n<!-- agents-united:host claude -->\nb\n${END}`, /names the host "claude"/],
+    ['an unknown host', `a\n<!-- agents-universe:host claude -->\nb\n${END}`, /names the host "claude"/],
     ['a nested section', `a\n${OPEN}\nb\n${OPEN}\nc\n${END}\n${END}`, /nested/],
     ['an unclosed section', `a\n${OPEN}\nb`, /not closed/],
     ['a stray end marker', `a\n${END}`, /without a start/],
@@ -370,7 +370,7 @@ describe('the other readers of the store copy and of a canonical body (ADR 0079,
       const copy = path.join(root, 'ws', '.gemini', 'agents', 'orchestrator-marketing.md');
       const text = (await fs.readFile(copy, 'utf8')).replace(/\r\n/g, '\n');
       expect(text).toContain(PARAGRAPH);
-      expect(text).not.toContain('agents-united:host');
+      expect(text).not.toContain('agents-universe:host');
     } finally {
       process.chdir(originalCwd);
       await fs.remove(root);

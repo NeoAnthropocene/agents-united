@@ -90,7 +90,7 @@ describe('the files exist', () => {
     const shared = frontmatter(SKILL_FILE);
     expect(shared).toContain(`name: ${NAME}`);
     expect(shared).toMatch(/description: "?Use when /);
-    expect(shared).toMatch(/author: agents-united/);
+    expect(shared).toMatch(/author: agents-universe/);
     expect(shared).toMatch(/version: "?1\.1\.0"?/);
     expect(shared).toMatch(/license: MIT/);
     expect(frontmatter(LAYER_FILE)).toBe(shared);

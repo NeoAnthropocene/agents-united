@@ -28,7 +28,7 @@ describe('read-only guard', () => {
   ])('blocks %s with exit 2 and a reason on stderr', (tool, input) => {
     const result = call(tool, input);
     expect(result.status).toBe(2);
-    expect(result.stderr).toMatch(/Blocked by agents-united read-only guard/);
+    expect(result.stderr).toMatch(/Blocked by agents-universe read-only guard/);
     expect(result.stderr).toContain(tool);
   });
 
@@ -50,7 +50,7 @@ describe('read-only guard', () => {
   it.each(['Agent', 'Workflow', 'CronCreate', 'EnterWorktree', 'Artifact', 'SendUserFile'])('blocks the delegation tool %s with exit 2 and a short reason', tool => {
     const result = call(tool, { prompt: 'x' });
     expect(result.status).toBe(2);
-    expect(result.stderr).toBe(`Blocked by agents-united read-only guard: ${tool} would hand work or output outside this role, and this role only reads and reports.\n`);
+    expect(result.stderr).toBe(`Blocked by agents-universe read-only guard: ${tool} would hand work or output outside this role, and this role only reads and reports.\n`);
     expect(result.stderr.length).toBeLessThan(200);
   });
 

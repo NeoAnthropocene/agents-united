@@ -5,7 +5,7 @@ description: How to render rich interactive HTML widgets inline in the chat or
   diagrams, data visualizations, interactive controls, educational walkthroughs,
   or any rich visual content beyond plain text and markdown.
 metadata:
-  author: Google DeepMind Antigravity / agents-united
+  author: Google DeepMind Antigravity / agents-universe
   version: 2.0.0
   source: https://antigravity.google
   license: Apache-2.0

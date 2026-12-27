@@ -21,7 +21,7 @@ import { UninstallEngine } from '../src/core/uninstaller.js';
 
 /**
  * Plan 032 Phase 8 / ADR 0031 addendum — the Antigravity guard in the `--native` lane. The script is a tracked projection (hash, owners,
- * refcounted like every native file). `.agents/hooks.json` is the user's own file and is only MERGED: our one key `agents-united-guard` is
+ * refcounted like every native file). `.agents/hooks.json` is the user's own file and is only MERGED: our one key `agents-universe-guard` is
  * added beside whatever hooks the user has, formatting is kept, and removing the guard removes that key and nothing else. Whether the hook
  * is in effect is judged by that key alone, so a hook the user adds never reads as drift.
  */
@@ -34,7 +34,7 @@ const USER_HOOKS = { 'my-linter': { PostToolUse: [{ matcher: 'run_command', hook
 
 describe('the guard hook entry', () => {
   it('is the one key of the committed hooks.json, with a hash that ignores key order and white space', () => {
-    expect(ANTIGRAVITY_HOOK_NAME).toBe('agents-united-guard');
+    expect(ANTIGRAVITY_HOOK_NAME).toBe('agents-universe-guard');
     expect(entry).toEqual(JSON.parse(read(path.join(REGISTRY, 'hosts/antigravity/hooks/hooks.json')))[ANTIGRAVITY_HOOK_NAME]);
     expect(hookEntryHash(entry)).toMatch(/^[0-9a-f]{16}$/);
     expect(hookEntryHash(JSON.parse(JSON.stringify(entry, null, 4)))).toBe(hookEntryHash(entry));
@@ -44,18 +44,18 @@ describe('the guard hook entry', () => {
 
   it('names the file and the script the lane installs, and the writer tools the doctor looks for are exactly the catalog\'s shell and editing tools', () => {
     expect(ANTIGRAVITY_HOOKS_FILE).toBe('.agents/hooks.json');
-    expect(ANTIGRAVITY_GUARD_SCRIPT).toBe('.agents/hooks/agents-united-guard.js');
-    expect(nativeHookSource(REGISTRY, 'antigravity', 'agents-united-guard')).toBe(path.join(REGISTRY, 'hosts/antigravity/hooks/agents-united-guard.js'));
+    expect(ANTIGRAVITY_GUARD_SCRIPT).toBe('.agents/hooks/agents-universe-guard.js');
+    expect(nativeHookSource(REGISTRY, 'antigravity', 'agents-universe-guard')).toBe(path.join(REGISTRY, 'hosts/antigravity/hooks/agents-universe-guard.js'));
     const guarded = loadToolPolicy(REGISTRY, 'antigravity').catalog.filter(tool => ['shell', 'edit'].includes(tool.class)).map(tool => tool.name).sort();
     expect([...ANTIGRAVITY_WRITER_TOOLS].sort()).toEqual(guarded);
   });
 
   it('is installed as code the host runs, unchanged, with the marker as a trailing comment', () => {
-    const source = read(path.join(REGISTRY, 'hosts/antigravity/hooks/agents-united-guard.js'));
-    const rendered = renderNativeHook(source, 'hosts/antigravity/hooks/agents-united-guard.js', 'antigravity');
+    const source = read(path.join(REGISTRY, 'hosts/antigravity/hooks/agents-universe-guard.js'));
+    const rendered = renderNativeHook(source, 'hosts/antigravity/hooks/agents-universe-guard.js', 'antigravity');
     expect(rendered.startsWith(source.replace(/\r\n/g, '\n').replace(/\n*$/, '\n'))).toBe(true);
     const last = rendered.trimEnd().split('\n').pop()!;
-    expect(last).toMatch(/^\/\/ managed-by: agents-united \| profile: antigravity-native \| canonical: hosts\/antigravity\/hooks\/agents-united-guard\.js \| source: sha256:[0-9a-f]{64} \| do not edit$/);
+    expect(last).toMatch(/^\/\/ managed-by: agents-universe \| profile: antigravity-native \| canonical: hosts\/antigravity\/hooks\/agents-universe-guard\.js \| source: sha256:[0-9a-f]{64} \| do not edit$/);
   });
 });
 
@@ -123,7 +123,7 @@ describe('merging into hooks.json', () => {
     expect(read(file)).toBe(before);
     expect(await inspectAntigravityHook(file, entry)).toBe('disabled');
 
-    const older = { PreToolUse: [{ matcher: 'run_command', hooks: [{ type: 'command', command: 'node hooks/agents-united-guard.js', timeout: 5 }] }] };
+    const older = { PreToolUse: [{ matcher: 'run_command', hooks: [{ type: 'command', command: 'node hooks/agents-universe-guard.js', timeout: 5 }] }] };
     await fs.outputFile(file, JSON.stringify({ [ANTIGRAVITY_HOOK_NAME]: older, other: {} }, null, 2));
     expect(await inspectAntigravityHook(file, entry)).toBe('modified');
     expect((await mergeAntigravityHook(file, entry)).status).toBe('modified');
@@ -162,12 +162,12 @@ describe('merging into hooks.json', () => {
 describe('the guard in the native install lane (agents add --native)', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-native-antigravity-guard');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
   const at = (rel: string): string => path.join(workspace, rel);
   const install = (nativeLane?: boolean, extra: Record<string, unknown> = {}, bundle = BUNDLE) =>
     new InstallEngine().install(bundle, { targetDir: agentsDir, method: 'copy', nativeLane, ...extra });
   const expectedScript = (): string =>
-    renderNativeHook(read(nativeHookSource(REGISTRY, 'antigravity', 'agents-united-guard')!), 'hosts/antigravity/hooks/agents-united-guard.js', 'antigravity');
+    renderNativeHook(read(nativeHookSource(REGISTRY, 'antigravity', 'agents-universe-guard')!), 'hosts/antigravity/hooks/agents-universe-guard.js', 'antigravity');
   const sha256 = (text: string): string => `sha256:${crypto.createHash('sha256').update(text).digest('hex')}`;
   const wired = (): Record<string, unknown> => JSON.parse(read(at(ANTIGRAVITY_HOOKS_FILE))) as Record<string, unknown>;
 
@@ -306,7 +306,7 @@ describe('the guard in the native install lane (agents add --native)', () => {
 
     it.each([
       ['hooks.json is deleted', async (): Promise<void> => void (await fs.remove(at(ANTIGRAVITY_HOOKS_FILE))), /does not exist/],
-      ['our key is removed from hooks.json', async (): Promise<void> => fs.outputFile(at(ANTIGRAVITY_HOOKS_FILE), JSON.stringify(USER_HOOKS)), /no 'agents-united-guard' entry/],
+      ['our key is removed from hooks.json', async (): Promise<void> => fs.outputFile(at(ANTIGRAVITY_HOOKS_FILE), JSON.stringify(USER_HOOKS)), /no 'agents-universe-guard' entry/],
       ['our key is switched off', async (): Promise<void> => fs.outputFile(at(ANTIGRAVITY_HOOKS_FILE), JSON.stringify({ [ANTIGRAVITY_HOOK_NAME]: { ...entry, enabled: false } })), /disabled/],
       ['our key is edited by hand', async (): Promise<void> => fs.outputFile(at(ANTIGRAVITY_HOOKS_FILE), JSON.stringify({ [ANTIGRAVITY_HOOK_NAME]: { PreToolUse: [] } })), /edited by hand/],
       ['hooks.json stops being valid JSON', async (): Promise<void> => fs.outputFile(at(ANTIGRAVITY_HOOKS_FILE), '{ nope'), /not valid JSON/],

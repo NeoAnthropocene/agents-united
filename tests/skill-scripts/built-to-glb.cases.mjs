@@ -164,7 +164,7 @@ describe('conversion', () => {
 
   it('writes one plain glTF scene with a named node', () => {
     const { json } = readGlb(convertBuilt(built()).glb);
-    assert.deepEqual(json.asset, { version: '2.0', generator: 'agents-united built-to-glb' });
+    assert.deepEqual(json.asset, { version: '2.0', generator: 'agents-universe built-to-glb' });
     assert.equal(json.scene, 0);
     assert.deepEqual(json.scenes, [{ nodes: [0] }]);
     assert.deepEqual(json.nodes, [{ name: 'Box', mesh: 0 }]);

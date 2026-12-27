@@ -3,7 +3,7 @@ name: coordinate-artifact
 description: "Use when coordinating one supplied shared pair into a checked Claude agent draft through realization and independent review. Trigger phrases: coordinate this artifact, review this agent draft, repair the checked candidate, plan a host-update sync. Skip pair authoring, Bundle realization, installation, publication, library refresh, clearing a hold and other adapters."
 user-invocable: false
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

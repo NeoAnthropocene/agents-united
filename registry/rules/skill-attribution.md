@@ -32,7 +32,7 @@ For copied or adapted material, preserve these obligations:
    - Add or maintain an entry in `README.md` under `## Credits & Acknowledgments` with the author's handle, repository link, and list of adapted capabilities.
 
 3. **Integrity & Adaptation**:
-   - Adapt external skills to conform to Agents United schema and execution standards rather than importing them as unformatted raw files.
+   - Adapt external skills to conform to Agents Universe schema and execution standards rather than importing them as unformatted raw files.
 
 ## Evidence and completion
 

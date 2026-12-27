@@ -4,7 +4,7 @@ Use for Remotion-selected production, or when the user asks to look at the offic
 
 ## Distribution and licence boundary
 
-Agents United does **not distribute** the official Remotion Skills. Their repository has no licence file and states no licence (read 2026-12-18 at the pin). ADR 0059 keeps the history; ADR 0101 sets this route. Never commit or copy their text into this repository or into the project's git. The `remotion-production` Skill, its helpers and templates remain MIT. Whether the user may use the runtime is a separate question: see [preflight](preflight.md).
+Agents Universe does **not distribute** the official Remotion Skills. Their repository has no licence file and states no licence (read 2026-12-18 at the pin). ADR 0059 keeps the history; ADR 0101 sets this route. Never commit or copy their text into this repository or into the project's git. The `remotion-production` Skill, its helpers and templates remain MIT. Whether the user may use the runtime is a separate question: see [preflight](preflight.md).
 
 ## Read one file at the pin
 
@@ -12,7 +12,7 @@ The pin is commit `2d814248b8204fd4ee081ec67a8d334f020a3b88` of `remotion-dev/sk
 
 1. Choose the file from the table below. Take only the file the shot needs.
 2. Fetch it from `https://raw.githubusercontent.com/remotion-dev/skills/2d814248b8204fd4ee081ec67a8d334f020a3b88/skills/<Skill>/<file>`. Never a branch, never `npx skills add`: that takes the newest files and writes into the host's Skill folder.
-3. Keep it in `.agents-united/external-skills/remotion@2d81424/<Skill>/` in the project, and see that git ignores this folder.
+3. Keep it in `.agents-universe/external-skills/remotion@2d81424/<Skill>/` in the project, and see that git ignores this folder.
 4. Open it with the file tool. The Skill tool does not find it. Record it as **reference use**, which is not a Skill invocation.
 
 | The work | File |
@@ -64,7 +64,7 @@ Only for finding a copy or plugin that is already there. The table was read on 2
 | GitHub Copilot | `.agents/skills/` | `~/.copilot/skills/` |
 | Kimi Code | `.agents/skills/` | `~/.agents/skills/` |
 
-## Existing Agents United-managed installations
+## Existing Agents Universe-managed installations
 
 Removing source folders from a new package does not uninstall previously copied files. Inventory the existing installation and back up customized Skills and project source before migration. Keep the agency installed as its own Bundle if it must survive removing the historical child Bundle. The dry run must show the intended scope:
 

@@ -26,7 +26,7 @@ describe('InstallEngine', () => {
     expect(result.installed.agents.length).toBeGreaterThan(0);
     expect(result.installed.skills.length).toBeGreaterThan(0);
 
-    const lockfilePath = path.join(testWorkspace, '.agents', 'agents-united.json');
+    const lockfilePath = path.join(testWorkspace, '.agents', 'agents-universe.json');
     expect(await fs.pathExists(lockfilePath)).toBe(true);
 
     const lockfile = await fs.readJson(lockfilePath);
@@ -77,7 +77,7 @@ describe('InstallEngine', () => {
       method: 'copy',
     });
 
-    const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-universe.json'));
     for (const asset of Object.values(lockfile.files as Record<string, { projectedTo?: string[] }>)) {
       expect(asset.projectedTo).toBeUndefined();
     }
@@ -105,7 +105,7 @@ describe('InstallEngine', () => {
         expect(await fs.pathExists(path.join(rulesDir, rule)), `${rule} should be deployed`).toBe(true);
       }
 
-      const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-united.json'));
+      const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-universe.json'));
       const record = lockfile.files['rules/git-guardrails.md'];
       expect(record).toBeDefined();
       expect(record.bundle).toBe('software-engineering');
@@ -123,7 +123,7 @@ describe('InstallEngine', () => {
       await installer.install('software-engineering', { targetDir: targetAgentsDir, method: 'copy' });
       await installer.install('frontend-engineering', { targetDir: targetAgentsDir, method: 'copy' });
 
-      const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-united.json'));
+      const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-universe.json'));
       const record = lockfile.files['rules/git-guardrails.md'];
       expect(record.owners).toContain('software-engineering');
       expect(record.owners).toContain('frontend-engineering');
@@ -138,7 +138,7 @@ describe('InstallEngine', () => {
     it('drops a stale renamed projection on re-projection while keeping current entries', async () => {
       const installer = new InstallEngine();
       const targetAgentsDir = path.join(testWorkspace, '.agents');
-      const lockfilePath = path.join(targetAgentsDir, 'agents-united.json');
+      const lockfilePath = path.join(targetAgentsDir, 'agents-universe.json');
       const canonicalKey = 'skills/workflow-implement/SKILL.md';
       const legacyPath = '.cline/workflows/implement-feature-or-fix.md';
 
@@ -174,7 +174,7 @@ describe('InstallEngine', () => {
     it('preserves another bundle\'s plugin-lane projections when re-projecting one bundle', async () => {
       const installer = new InstallEngine();
       const targetAgentsDir = path.join(testWorkspace, '.agents');
-      const lockfilePath = path.join(targetAgentsDir, 'agents-united.json');
+      const lockfilePath = path.join(targetAgentsDir, 'agents-universe.json');
       const canonicalKey = 'skills/workflow-implement/SKILL.md';
 
       await installer.install('software-engineering', {

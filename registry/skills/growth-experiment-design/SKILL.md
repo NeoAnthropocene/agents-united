@@ -2,7 +2,7 @@
 name: growth-experiment-design
 description: "Use when a funnel number is bad and nobody knows what to test, or the brief asks for a growth plan, an experiment backlog or a ranked test list; trigger phrases: what should we test first, build us an experiment backlog, where is the funnel leaking, activation is low, we need a growth plan, the last test was inconclusive. Produces a bottleneck statement, an ICE-ranked backlog, briefs for the top three and an experiment log. Skip it for a one-off copy tweak with no measurable outcome (hand it to the copywriter as a finding) and for sizing a single test (use ab-test-setup)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 🧪
 disable-slash-command: true

@@ -59,7 +59,7 @@ const GOOD = [
   '',
   '## Authoring notes',
   '',
-  '- Uncited bullets outside "Rules" are allowed (agents-united guidance, not host behaviour).',
+  '- Uncited bullets outside "Rules" are allowed (agents-universe guidance, not host behaviour).',
   '',
 ].join('\n');
 

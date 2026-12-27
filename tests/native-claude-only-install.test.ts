@@ -5,7 +5,7 @@ import { InstallEngine } from '../src/core/installer.js';
 
 /**
  * Plan 032 close-out, defect found in the first real Claude session: `agents add <bundle> -t claude --native` is a Claude-only install,
- * which is store-less (ADR 0022: the state lives in the `.claude/.agents-united/` sidecar). The Antigravity native lane ran against that
+ * which is store-less (ADR 0022: the state lives in the `.claude/.agents-universe/` sidecar). The Antigravity native lane ran against that
  * sidecar anyway, so a Claude-only project received `.agents/agents`, `.agents/rules`, `.agents/hooks/`, `.agents/hooks.json` and
  * `.agents/mcp_config.json`, files only Antigravity reads, and the lockfile recorded `nativeLanes.antigravity`. The legacy install of the
  * same project writes no `.agents/` at all. The lane belongs to the `.agents/` main library, so it must run only when that library is the state dir.
@@ -13,7 +13,7 @@ import { InstallEngine } from '../src/core/installer.js';
 
 const BUNDLE = 'software-engineering';
 const WS = path.resolve(process.cwd(), 'scratch/test-native-claude-only');
-const SIDECAR = path.join(WS, '.claude', '.agents-united');
+const SIDECAR = path.join(WS, '.claude', '.agents-universe');
 const STORE = path.join(WS, '.agents');
 
 describe('--native on a Claude-only (store-less) install', () => {
@@ -38,7 +38,7 @@ describe('--native on a Claude-only (store-less) install', () => {
 
   it('records the Claude lane only, not an Antigravity one', async () => {
     await claudeOnly();
-    const lock = await fs.readJson(path.join(SIDECAR, 'agents-united.json'));
+    const lock = await fs.readJson(path.join(SIDECAR, 'agents-universe.json'));
     expect(lock.nativeLane).toBe(true);
     expect(lock.nativeLanes?.antigravity).toBeUndefined();
     expect(lock.antigravityHooks).toBeUndefined();
@@ -56,7 +56,7 @@ describe('--native on a Claude-only (store-less) install', () => {
   it('still runs the Antigravity lane when the .agents/ library is the state dir', async () => {
     await new InstallEngine().install(BUNDLE, { targetDir: STORE, method: 'copy', fanout: ['claude'], nativeLane: true } as never);
     expect(await fs.pathExists(path.join(STORE, 'hooks.json'))).toBe(true);
-    const lock = await fs.readJson(path.join(STORE, 'agents-united.json'));
+    const lock = await fs.readJson(path.join(STORE, 'agents-universe.json'));
     expect(lock.nativeLanes?.antigravity).toBe(true);
   });
 });

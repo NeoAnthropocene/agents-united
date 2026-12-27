@@ -10,16 +10,16 @@
 
 ## Licence terms for this folder
 
-MPL-2.0 is file-level copyleft: every file in this folder taken or modified from upstream stays under MPL-2.0, and the licence text travels with it in `LICENSE`. New files written for agents-united in this folder (`SKILL.md`, this `NOTICE.md`) are also released under MPL-2.0 so the folder has one licence. The rest of agents-united stays MIT.
+MPL-2.0 is file-level copyleft: every file in this folder taken or modified from upstream stays under MPL-2.0, and the licence text travels with it in `LICENSE`. New files written for agents-universe in this folder (`SKILL.md`, this `NOTICE.md`) are also released under MPL-2.0 so the folder has one licence. The rest of agents-universe stays MIT.
 
 ## What changed
 
-Adapted for agents-united on 2026-09-28 (Plan 030):
+Adapted for agents-universe on 2026-09-28 (Plan 030):
 
 - A new `SKILL.md` was written in this catalog's runbook format (PROJECT.md §7.2: Overview,
   Execution Triggers, Input & Output Requirements, Step-by-Step Execution Runbook,
   Code & Config Exemplars, Edge Cases & Error Recovery, Verification Checklist). It
-  condenses the upstream method, adds boundaries against neighbouring agents-united skills,
+  condenses the upstream method, adds boundaries against neighbouring agents-universe skills,
   and replaces host-specific tool names (AskUserQuestion, TaskCreate, `{baseDir}`) with
   host-neutral steps.
 - The upstream `SKILL.md` body, frontmatter removed, is kept as `references/upstream-method.md`

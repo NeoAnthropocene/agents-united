@@ -97,7 +97,7 @@ describe('native e2e-tester: the guard claims', () => {
   });
 
   describe('against the real guard script', () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-e2e-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-e2e-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));

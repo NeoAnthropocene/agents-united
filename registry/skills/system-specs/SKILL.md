@@ -2,7 +2,7 @@
 name: system-specs
 description: "Use when a plan depends on the machine it will run on: which OS and shell, how much memory, CPU or GPU, free disk, or whether a tool (node, python, git, docker, a cloud CLI) is installed and at what version. Trigger phrases: system specs, what machine is this, what is installed, can this machine run it, check my tools, hardware limits, the environment changed. Skip it when the question is about the project's own code or settings, and inside a task that never needs the machine."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.4.0
   license: MIT
 ---
@@ -16,7 +16,7 @@ Collect machine facts into a Markdown sheet and a JSON twin. Use `check` to see 
 Use it before a plan that picks a tool, runtime, model size, build parallelism or download size.
 
 ## Input/Output Requirements
-Input: the working folder. Output: `.agents-united/system-specs.md` and `.json` beside it, relative to the working folder; the folder ignores itself in git. `references/sheet-format.md` holds every field, the privacy rule, the trust rule and what `check` cannot see. **Evidence to attach**: the collected-at time of the sheet you used, and which tools the plan relies on.
+Input: the working folder. Output: `.agents-universe/system-specs.md` and `.json` beside it, relative to the working folder; the folder ignores itself in git. `references/sheet-format.md` holds every field, the privacy rule, the trust rule and what `check` cannot see. **Evidence to attach**: the collected-at time of the sheet you used, and which tools the plan relies on.
 
 ## Step-by-Step Runbook
 1. **The coordinating agent collects once, while planning**: `node "${CLAUDE_SKILL_DIR}/scripts/specs.mjs" collect` (Node 20+). Only the coordinating agent, or an agent working alone, runs `collect`; a specialist runs `check` only. It reuses a valid sheet whose fingerprint is identical or differs only in PATH. Exit 0 is success, 1 means the sheet could not be written (use `--json`), 2 means wrong arguments or a refused `--out` or `--addendum`. The hand-over is the sheet's path in each brief, never its pasted text.

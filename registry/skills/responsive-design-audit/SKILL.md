@@ -2,7 +2,7 @@
 name: responsive-design-audit
 description: "Use when layout, navigation, images, tables or typography change, before sign-off of a page, or when a user reports it is broken on their phone; trigger phrases: test the page on mobile, is it responsive, check the viewports, horizontal scroll on phone, touch targets too small, broken on my phone. Produces a viewport-by-result table, a screenshot per viewport, defects with viewport, selector, measured value, severity and owner, and the gate status. Skip it for visual taste (a design review) and for performance (use debug-optimize-lcp)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 📱
 disable-slash-command: true

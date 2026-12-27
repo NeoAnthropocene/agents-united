@@ -1,5 +1,5 @@
 {
-  "schema": "agents-united/fframes-downloads@1",
+  "schema": "agents-universe/fframes-downloads@1",
   "fframes": {
     "version": "1.5.0",
     "commit": "7182563714adf1390bb7a23a34c714c3c6509b94"

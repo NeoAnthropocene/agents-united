@@ -129,7 +129,7 @@ describe('native ai-model-architect: the guard claims', () => {
   });
 
   describe('against the real guard script', () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-ai-model-architect-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-ai-model-architect-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));

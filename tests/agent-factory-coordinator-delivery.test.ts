@@ -68,7 +68,7 @@ describe('factory coordinator required native delivery through public installati
     expect(meta).toMatchObject({ name: 'orchestrator-agent-factory', model: 'inherit', effort: 'medium', background: false, skills: ['coordinate-artifact'] });
     expect(meta.tools).toContain(GRANT);
     expect(receipt.requiredInstalled).toEqual(expect.arrayContaining([...SYNC_CLOSURE_INSTALLED]));
-    const lock = await fs.readJson(path.join(fixture.state, 'agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json')) as LockfileManifest;
     for (const skill of ['coordinate-artifact', 'realize-artifact', 'evaluate-artifact', 'sync-host']) {
       const root = `.claude/skills/${skill}`;
       const binding = await fs.readJson(fixture.installed(`${root}/assets/claude-binding.json`));
@@ -308,7 +308,7 @@ describe('factory coordinator required native delivery through public installati
     'skills/realize-artifact/scripts/check-handback.mjs', 'skills/evaluate-artifact/assets/rubric.json',
     'hosts/claude/agent-factory-sync.binding.json', 'hosts/claude/agents/factory-sync.md', 'core/subagent-host-update-sync.core.md',
     'skills/sync-host/scripts/check-sync.mjs', 'skills/sync-host/assets/sync-plan.schema.json',
-    'hosts/claude/hooks/agents-united-guard.js', 'hosts/claude/hooks/agents-united-readonly-guard.js',
+    'hosts/claude/hooks/agents-universe-guard.js', 'hosts/claude/hooks/agents-universe-readonly-guard.js',
   ])('refuses missing complete-closure source %s before writes', async rel => {
     await fs.remove(fixture.source(rel));
     const before = await coordinatorTree(fixture.workspace);

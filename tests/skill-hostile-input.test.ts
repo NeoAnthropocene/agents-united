@@ -21,7 +21,7 @@ const referenceBashFlagged = (content: string): boolean =>
   OLD_BASH_ONLY_SHEBANG.test(content.split('\n')[0] ?? '') || OLD_BASH_ONLY_SYNTAX.test(content);
 const referenceThirdParty = (frontMatter: string): boolean => {
   const source = frontMatter.match(OLD_THIRD_PARTY_SOURCE)?.[1];
-  return source !== undefined && !/NeoAnthropocene\/agents-united/i.test(source);
+  return source !== undefined && !/NeoAnthropocene\/agents-universe/i.test(source);
 };
 
 // ---- The code under test, reached only through its public entry points ----------------------
@@ -167,8 +167,8 @@ describe('quality measure: the third-party source test is linear and answers exa
   const table: Array<[string, string]> = [
     ['no source at all', 'name: a\ndescription: b'],
     ['an indented upstream source', 'name: a\nmetadata:\n  source: https://example.com/x'],
-    ['an indented source from this repository', 'name: a\nmetadata:\n  source: https://github.com/NeoAnthropocene/agents-united/x'],
-    ['the repository name in another case', 'name: a\nmetadata:\n  source: https://github.com/neoanthropocene/AGENTS-UNITED/x'],
+    ['an indented source from this repository', 'name: a\nmetadata:\n  source: https://github.com/NeoAnthropocene/agents-universe/x'],
+    ['the repository name in another case', 'name: a\nmetadata:\n  source: https://github.com/neoanthropocene/AGENTS-UNIVERSE/x'],
     ['a tab-indented source', 'metadata:\n\tsource: https://example.com/x'],
     ['a source with no space after the colon', 'metadata:\n  source:https://example.com/x'],
     ['a source with many spaces after the colon', 'metadata:\n  source:      https://example.com/x'],
@@ -188,8 +188,8 @@ describe('quality measure: the third-party source test is linear and answers exa
     ['source as the last word of a value line', 'description: use the source: https://example.com/x'],
     ['a key that merely ends in source', 'metadata:\n  open-source: https://example.com/x'],
     ['an upper case Source key', 'metadata:\n  Source: https://example.com/x'],
-    ['two sources, the first from this repository', 'a:\n  source: NeoAnthropocene/agents-united\nb:\n  source: https://example.com/x'],
-    ['two sources, the first upstream', 'a:\n  source: https://example.com/x\nb:\n  source: NeoAnthropocene/agents-united'],
+    ['two sources, the first from this repository', 'a:\n  source: NeoAnthropocene/agents-universe\nb:\n  source: https://example.com/x'],
+    ['two sources, the first upstream', 'a:\n  source: https://example.com/x\nb:\n  source: NeoAnthropocene/agents-universe'],
     ['a first candidate with no value, then a real one', 'a:\n  source:   \nb:\n  source: https://example.com/x'],
     ['a first candidate cut by a column 0 key, then a real one', 'a:\n  source:\nb: 1\nc:\n  source: https://example.com/x'],
     ['a non-breaking space indent', 'metadata:\n\u00a0\u00a0source: https://example.com/x'],
@@ -207,7 +207,7 @@ describe('quality measure: the third-party source test is linear and answers exa
 
   it('reports the cases that matter the way they were reported', () => {
     expect(newThirdParty(skill('name: a\nmetadata:\n  source: https://example.com/x'))).toBe(true);
-    expect(newThirdParty(skill('name: a\nmetadata:\n  source: https://github.com/NeoAnthropocene/agents-united/x'))).toBe(false);
+    expect(newThirdParty(skill('name: a\nmetadata:\n  source: https://github.com/NeoAnthropocene/agents-universe/x'))).toBe(false);
     // Preserved on purpose: `\s+` spans newlines, so a column 0 source right after a blank line matches.
     expect(newThirdParty(skill('name: a\n\nsource: https://example.com/x'))).toBe(true);
     expect(newThirdParty(skill('name: a\nsource: https://example.com/x'))).toBe(false);
@@ -215,7 +215,7 @@ describe('quality measure: the third-party source test is linear and answers exa
 
   it('agrees with the old expression on 1,500 random front matters built from the interesting characters', () => {
     const next = prng(0xfeed);
-    const pieces = ['source:', 'source: ', ' ', '  ', '\t', '\n', '\r', '\r\n', '\u2028', '\u2029', '\u00a0', 'x', 'k:', 'NeoAnthropocene/agents-united', 'https://example.com/y', '---', '#'];
+    const pieces = ['source:', 'source: ', ' ', '  ', '\t', '\n', '\r', '\r\n', '\u2028', '\u2029', '\u00a0', 'x', 'k:', 'NeoAnthropocene/agents-universe', 'https://example.com/y', '---', '#'];
     for (let i = 0; i < 1500; i += 1) {
       const text = `---\n${randomText(next, pieces, 14)}\n---\n\nbody text here\n`;
       expect(newThirdParty(text), JSON.stringify(text)).toBe(referenceThirdParty(frontMatterOf(text)));

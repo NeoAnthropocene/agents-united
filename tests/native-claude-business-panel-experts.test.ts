@@ -94,7 +94,7 @@ describe('native business-panel-experts: what it keeps from the canonical agent'
 });
 
 describe('native business-panel-experts: the permission mode and the guard, against the real script', () => {
-  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-business-guard-'));
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-business-guard-'));
   beforeAll(() => {
     fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
     for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));
@@ -162,7 +162,7 @@ describe('native business-panel-experts: the engineering family sections', () =>
   });
 
   it('names no lead and no sibling in its authored body', () => {
-    const body = text().split('<!-- agents-united:floor:end -->')[1]!;
+    const body = text().split('<!-- agents-universe:floor:end -->')[1]!;
     expect(body).not.toMatch(/(orchestrator-w+|backend-architect|frontend-architect|devops-engineer|deep-research|Chris|Ava|Kaan|Jale|Selin|Yavuz)/);
   });
 

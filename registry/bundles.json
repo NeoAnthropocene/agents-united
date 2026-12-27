@@ -1,12 +1,12 @@
 {
-  "$schema": "https://agents-united.dev/schema/bundles.v1.json",
+  "$schema": "https://github.com/NeoAnthropocene/agents-universe/schema/bundles.v1.json",
   "version": 1,
   "bundles": {
     "agent-factory": {
       "name": "agent-factory",
       "tier": "domain",
       "domain": "contributor",
-      "category": "Developers only: contribute to Agents United",
+      "category": "Developers only: contribute to Agents Universe",
       "status": "under-construction",
       "description": "Contributor Skill/shared-contract authoring, reviewable Bundle proposals, Skill comparisons with and without the Skill, bounded Claude agent drafts, read-only evaluator opinions and read-only host-update sync planning with caller-checked records. Claude Code CLI workspace native installs only; orchestration, actual invocation and evaluator and sync usefulness remain unverified.",
       "agents": [],

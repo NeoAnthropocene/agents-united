@@ -98,7 +98,7 @@ describe.each(Object.entries(BATCH))('path scoping of %s (KEY-5)', (name, globs)
     expect(meta['user-invocable']).toBe(false);
     expect(meta.activation).toBeUndefined();
     // The projection adds its managed marker as the first body line; everything after it is the canonical body.
-    expect(body.replace(/^<!-- managed-by: agents-united[^\n]*-->\n/, '').trim()).toBe(split(raw).body.trim());
+    expect(body.replace(/^<!-- managed-by: agents-universe[^\n]*-->\n/, '').trim()).toBe(split(raw).body.trim());
   });
 
   it('gives Cline and Antigravity the Host note and a companion rule naming the same globs', () => {

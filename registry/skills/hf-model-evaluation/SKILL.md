@@ -4,7 +4,7 @@ description: Automated evaluation, benchmarking, dataset curation, and
   leaderboard metric verification using the Hugging Face ecosystem (Evaluate,
   Datasets, Transformers).
 metadata:
-  author: Hugging Face / agents-united
+  author: Hugging Face / agents-universe
   version: 2.0.0
   license: MIT
   icon: 🤗

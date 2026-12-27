@@ -2,7 +2,7 @@
 name: image-creation
 description: "Use when a design needs an unsupplied photograph or raster scene and an image service or local generation via creative-tech-triage is available; trigger phrases: generate a photo, hero photo, AI image, Nano Banana, image-gen, local image. Teaches the sourcing ladder, the go-ahead, the two-regeneration cap, reading the saved file and the provenance record. Skip it when SVG or CSS can draw it, for a logo (brand-identity), a chart or text, a real person or customer face (never), the client's real product, and when neither route is available (write the image brief)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.1.0
   icon: 🖼️
 disable-slash-command: true

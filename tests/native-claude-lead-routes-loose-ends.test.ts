@@ -13,7 +13,7 @@ import { inHistory, inPreflightFile } from './helpers/agency-lead-moved.js';
  */
 
 const LEAD = fs.readFileSync(path.resolve('registry/hosts/claude/agents/orchestrator-digital-agency.md'), 'utf8').replace(/\r\n/g, '\n');
-const AFTER_FLOOR = LEAD.split('<!-- agents-united:floor:end -->')[1] ?? '';
+const AFTER_FLOOR = LEAD.split('<!-- agents-universe:floor:end -->')[1] ?? '';
 const PREFLIGHT = AFTER_FLOOR.slice(AFTER_FLOOR.indexOf('## Preflight: the integrations the plan needs'), AFTER_FLOOR.indexOf('## Run the team'));
 const line = (opening: RegExp): string => PREFLIGHT.split('\n').find(candidate => opening.test(candidate)) ?? '';
 

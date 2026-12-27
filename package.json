@@ -1,9 +1,10 @@
 {
-  "name": "agents-united",
+  "name": "agents-universe",
   "version": "0.15.0",
   "description": "The universal package manager for AI agents.",
   "main": "./dist/cli.js",
   "bin": {
+    "agents-universe": "./dist/cli.js",
     "agents-united": "./dist/cli.js",
     "agents": "./dist/cli.js",
     "agents-session-report": "./dist/session-report.js"
@@ -52,12 +53,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/NeoAnthropocene/agents-united.git"
+    "url": "https://github.com/NeoAnthropocene/agents-universe.git"
   },
   "bugs": {
-    "url": "https://github.com/NeoAnthropocene/agents-united/issues"
+    "url": "https://github.com/NeoAnthropocene/agents-universe/issues"
   },
-  "homepage": "https://github.com/NeoAnthropocene/agents-united#readme",
+  "homepage": "https://github.com/NeoAnthropocene/agents-universe#readme",
   "publishConfig": {
     "access": "public"
   },

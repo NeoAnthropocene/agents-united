@@ -6,7 +6,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..');
-const DEFAULT_ROOT = path.join(os.tmpdir(), 'agents-united-stock-sourcer-test');
+const DEFAULT_ROOT = path.join(os.tmpdir(), 'agents-universe-stock-sourcer-test');
 const HOSTS = ['claude', 'cline', 'antigravity', 'codex'];
 const SKILLS_TO_COPY = ['commercial-stock-sourcer', 'image-creation', 'color-theory'];
 

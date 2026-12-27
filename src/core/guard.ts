@@ -20,7 +20,7 @@
  * not a security boundary: variables, aliases, interpreters, encoded commands and scripts written to a file then run are not seen.
  *
  * Input it cannot read (empty or white space, not JSON, or JSON that is not an object) is blocked with exit 2 and a message that
- * starts `Blocked by agents-united guard: unreadable hook input` (the maintainer's decision of 2026-11-17). A BOM is trimmed first.
+ * starts `Blocked by agents-universe guard: unreadable hook input` (the maintainer's decision of 2026-11-17). A BOM is trimmed first.
  * A valid object, including `{}` and one without `tool_input`, is read as before.
  *
  * Testing this by hand? Asking a session hypothetically tests the model, not the hook — see
@@ -28,7 +28,7 @@
  */
 export function guardScript(): string {
   // The session guard (`session-guard.ts`) does not call this with text: it builds its script by inserting its hint after the unreadable-input sentence of GUARD_SCRIPT.
-  return String.raw`let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{let i;try{i=JSON.parse(s.trim())}catch(e){}if(i===null||typeof i!=="object"||Array.isArray(i)){process.stderr.write("Blocked by agents-united guard: unreadable hook input. The input of this tool call could not be read, so the guard cannot tell whether it is safe.\n");process.exit(2)}const t=i.tool_input||{},c=String(t.command||""),f=String(t.file_path||t.notebook_path||"").replace(/\\/g,"/");
+  return String.raw`let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{let i;try{i=JSON.parse(s.trim())}catch(e){}if(i===null||typeof i!=="object"||Array.isArray(i)){process.stderr.write("Blocked by agents-universe guard: unreadable hook input. The input of this tool call could not be read, so the guard cannot tell whether it is safe.\n");process.exit(2)}const t=i.tool_input||{},c=String(t.command||""),f=String(t.file_path||t.notebook_path||"").replace(/\\/g,"/");
 const ps=i.tool_name==="PowerShell",AS=/^[A-Za-z_]\w*=/;
 const KW=new Set(["{","!","then","do","else","if","while","until"]),W=new Set(["env","command","exec","nohup","time","builtin","xargs","nice","timeout",...KW]),A=new Set(["sudo","doas","pkexec","runas"]),S=new Set(["shutdown","reboot","halt","poweroff","stop-computer","restart-computer"]),SH=new Set(["bash","sh","zsh","dash","ksh","fish","pwsh","powershell","cmd","eval"]);
 const B=w=>(/^([\/\\]|[A-Za-z]:[\/\\])/.test(w)?w.replace(/^.*[\/\\]/,""):w).replace(/\.exe$/i,"").toLowerCase();
@@ -65,7 +65,7 @@ if(/^mkfs(\.\w+)?$/.test(v)||v==="wipefs"||v==="diskpart"||/^(format-volume|clea
 if(/^(rm|rmdir|rd|del|erase|ri|remove-item|rimraf)$/.test(v)&&(v==="rimraf"||R.some(h=>F(h)||h==="--recursive"||h.toLowerCase()==="/s"))&&R.some(h=>h[0]!=="-"&&!/^\/[a-z]$/i.test(h)&&X(h)))return "a recursive delete of a root, home or project folder"}
 return ""};
 let r="";if(/\bgit\b[^;&|]*\bpush\b[^;&|]*(--force(?!-with-lease)\b|(^|\s)-f\b)/.test(c))r="git push --force";else if(/\bvercel\b[^;&|]*--prod\b/.test(c))r="vercel --prod";else if(/(^|\/)\.env(\.(?!example$)[^\/]+)?$/.test(f)||/>\s*(\S*\/)?\.env(\.(?!example\b)\S+)?(\s|$)/.test(c))r="a .env write";else if(c){try{r=D(c,0)}catch(e){r="a command the guard could not analyse"}}
-if(r){process.stderr.write("Blocked by agents-united guard: "+r+" requires explicit human approval outside the agent session. If you mean it, run it yourself in your own terminal.\n");process.exit(2)}})`.replace(/\n\s*/g, '');
+if(r){process.stderr.write("Blocked by agents-universe guard: "+r+" requires explicit human approval outside the agent session. If you mean it, run it yourself in your own terminal.\n");process.exit(2)}})`.replace(/\n\s*/g, '');
 }
 
 /** The generic script: the role guards and the legacy inline form carry exactly this text. */
@@ -99,7 +99,7 @@ export const SHARED_GUARD_PATTERNS: readonly string[] = [
 ];
 
 /** Text every version of the destructive guard script carries: the ownership marker (the read-only guard says "read-only guard", so it never matches). */
-export const GUARD_OWNERSHIP_MARKER = 'Blocked by agents-united guard';
+export const GUARD_OWNERSHIP_MARKER = 'Blocked by agents-universe guard';
 
 /**
  * The exec-form handler: `node -e <script>`, no shell on any OS. It carries `onFailure: 'block'` (Claude Code 2.1.295 or later; the
@@ -129,27 +129,27 @@ export type NativeGuardKind = 'destructive' | 'read-only' | 'mode-line' | 'team'
  */
 export const NATIVE_GUARD_FILES: Record<NativeGuardKind, { name: string; rel: string; reference: string }> = {
   destructive: {
-    name: 'agents-united-guard',
-    rel: '.claude/hooks/agents-united-guard.js',
-    reference: '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js',
+    name: 'agents-universe-guard',
+    rel: '.claude/hooks/agents-universe-guard.js',
+    reference: '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js',
   },
   'read-only': {
-    name: 'agents-united-readonly-guard',
-    rel: '.claude/hooks/agents-united-readonly-guard.js',
-    reference: '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-readonly-guard.js',
+    name: 'agents-universe-readonly-guard',
+    rel: '.claude/hooks/agents-universe-readonly-guard.js',
+    reference: '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-readonly-guard.js',
   },
   // Plan 035 N2 slice (e): not a guard of what a role may do but a gate on the lead's first message (`mode-line-gate.ts`); it rides on the same
   // script-file machinery, so it is installed, refcounted, uninstalled and checked by the doctor like the other two.
   'mode-line': {
-    name: 'agents-united-mode-line-gate',
-    rel: '.claude/hooks/agents-united-mode-line-gate.js',
-    reference: '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-mode-line-gate.js',
+    name: 'agents-universe-mode-line-gate',
+    rel: '.claude/hooks/agents-universe-mode-line-gate.js',
+    reference: '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-mode-line-gate.js',
   },
   // ADR 0112: the agent types a lead may start (`team-guard.ts`); its handler passes the types after the file.
   team: {
-    name: 'agents-united-team-guard',
-    rel: '.claude/hooks/agents-united-team-guard.js',
-    reference: '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-team-guard.js',
+    name: 'agents-universe-team-guard',
+    rel: '.claude/hooks/agents-universe-team-guard.js',
+    reference: '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-team-guard.js',
   },
 };
 

@@ -4,7 +4,7 @@ description: Next.js and frontend deployment optimization on Vercel, Edge
   Middleware, Incremental Static Regeneration (ISR), Server Actions, and Preview
   environments.
 metadata:
-  author: Agents United Frontend Group
+  author: Agents Universe Frontend Group
   version: 1.0.0
   license: MIT
   icon: ▲

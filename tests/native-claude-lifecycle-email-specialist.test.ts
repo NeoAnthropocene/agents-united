@@ -24,7 +24,7 @@ describeMarketingRole({
 });
 
 const text = (): string => nativeText('lifecycle-email-specialist');
-const floorOf = (source: string): string => /<!-- agents-united:floor:start[\s\S]*?<!-- agents-united:floor:end -->/.exec(source)![0];
+const floorOf = (source: string): string => /<!-- agents-universe:floor:start[\s\S]*?<!-- agents-universe:floor:end -->/.exec(source)![0];
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())?.[1] ?? '';
 const step = (n: number): string => new RegExp(`^${n}\\. .*$`, 'm').exec(section('How to work'))?.[0] ?? '';
 
@@ -85,7 +85,7 @@ describe('native lifecycle-email-specialist: the five directives of the core, in
 describe('native lifecycle-email-specialist: the sequences go back to the lead', () => {
   it('hands the sequences with their triggers and timing back to orchestrator-marketing as a fixed input, naming no engineering role', () => {
     expect(step(8)).toContain('Hand the sequences with their triggers and timing back to `orchestrator-marketing` as a fixed input for whoever loads them into the email platform (the user\'s team); you author and specify, you send no email and configure no platform.');
-    expect(text().split('<!-- agents-united:floor:end -->')[1]).not.toMatch(/engineering (role|team)|frontend|backend/i);
+    expect(text().split('<!-- agents-universe:floor:end -->')[1]).not.toMatch(/engineering (role|team)|frontend|backend/i);
   });
 
   it('sends launch campaigns, channel priorities, conversion copy and template design to their owners through the lead, and sends nothing itself', () => {

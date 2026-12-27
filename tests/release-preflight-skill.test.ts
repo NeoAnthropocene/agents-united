@@ -84,7 +84,7 @@ describe('release-preflight Skill', () => {
     expect(meta.argumentHint).toBe('<environment: staging, production or another name the project uses>');
     expect(meta.tools).toEqual({ allow: [{ script: 'scripts/preflight.mjs' }] });
     expect(meta.liveContext).toEqual(['git status --short --branch', 'git log --oneline -10']);
-    expect(meta.metadata).toEqual({ author: 'agents-united', version: '1.0.0', license: 'MIT' });
+    expect(meta.metadata).toEqual({ author: 'agents-universe', version: '1.0.0', license: 'MIT' });
     expect(Object.hasOwn(meta.metadata as Record<string, unknown>, 'source')).toBe(false);
 
     expect(validateSkillKeys(meta, script => fs.existsSync(path.join(SKILL_DIR, script)))).toEqual([]);
@@ -208,15 +208,15 @@ describe('release-preflight Skill', () => {
       expect(out.checks.find(c => c.id === 'branch-rule')?.status).toBe('fail');
     });
 
-    it('reports releaseCommand from .agents-united/release.json', () => {
+    it('reports releaseCommand from .agents-universe/release.json', () => {
       const repo = createTempRepo('main');
-      fs.mkdirSync(path.join(repo, '.agents-united'), { recursive: true });
+      fs.mkdirSync(path.join(repo, '.agents-universe'), { recursive: true });
       fs.writeFileSync(
-        path.join(repo, '.agents-united', 'release.json'),
+        path.join(repo, '.agents-universe', 'release.json'),
         JSON.stringify({ environments: { staging: { command: 'npm run deploy:staging', branch: 'main' } } }),
         'utf8',
       );
-      execFileSync('git', ['add', '.agents-united/release.json'], { cwd: repo });
+      execFileSync('git', ['add', '.agents-universe/release.json'], { cwd: repo });
       execFileSync('git', ['commit', '-m', 'add release config'], { cwd: repo });
 
       const res = runPreflight(['--env', 'staging'], repo);
@@ -259,11 +259,11 @@ describe('release-preflight Skill', () => {
       expect(out.checks.find(c => c.id === 'internal-error')?.status).toBe('fail');
     });
 
-    it('reads .agents-united/release.json from the repository root when run from a subdirectory', () => {
+    it('reads .agents-universe/release.json from the repository root when run from a subdirectory', () => {
       const repo = createTempRepo('main');
-      fs.mkdirSync(path.join(repo, '.agents-united'), { recursive: true });
+      fs.mkdirSync(path.join(repo, '.agents-universe'), { recursive: true });
       fs.writeFileSync(
-        path.join(repo, '.agents-united', 'release.json'),
+        path.join(repo, '.agents-universe', 'release.json'),
         JSON.stringify({ environments: { staging: { command: 'npm run deploy:staging', branch: 'dev' } } }),
         'utf8',
       );
@@ -282,8 +282,8 @@ describe('release-preflight Skill', () => {
 
     it('ignores the untracked external-skills fetch folder in the working-tree check', () => {
       const repo = createTempRepo('main');
-      fs.mkdirSync(path.join(repo, '.agents-united', 'external-skills', 'some-skill'), { recursive: true });
-      fs.writeFileSync(path.join(repo, '.agents-united', 'external-skills', 'some-skill', 'SKILL.md'), 'fetched\n', 'utf8');
+      fs.mkdirSync(path.join(repo, '.agents-universe', 'external-skills', 'some-skill'), { recursive: true });
+      fs.writeFileSync(path.join(repo, '.agents-universe', 'external-skills', 'some-skill', 'SKILL.md'), 'fetched\n', 'utf8');
       const clean = JSON.parse(runPreflight(['--env', 'staging'], repo).stdout) as Report;
       expect(clean.checks.find(c => c.id === 'working-tree')?.status).toBe('pass');
 

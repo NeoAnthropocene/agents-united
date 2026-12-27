@@ -1,4 +1,4 @@
-# agents-united
+# agents-universe
 
 Guidance for Claude Code sessions in this repo. `PROJECT.md` and `CONTEXT.md` hold the full architecture and domain terms.
 

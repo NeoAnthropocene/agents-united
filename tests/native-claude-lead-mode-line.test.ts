@@ -19,7 +19,7 @@ import { describe, expect, it } from 'vitest';
  */
 
 const LEAD = fs.readFileSync(path.resolve('registry/hosts/claude/agents/orchestrator-digital-agency.md'), 'utf8').replace(/\r\n/g, '\n');
-const AFTER_FLOOR = LEAD.split('<!-- agents-united:floor:end -->')[1] ?? '';
+const AFTER_FLOOR = LEAD.split('<!-- agents-universe:floor:end -->')[1] ?? '';
 const HEADING = '## The first message: the mode line';
 const RUNS_AT = AFTER_FLOOR.indexOf('## How this agent runs');
 const SECTION = AFTER_FLOOR.slice(AFTER_FLOOR.indexOf(HEADING), RUNS_AT);
@@ -146,7 +146,7 @@ describe('the mode line of the Claude lead', () => {
     expect(LEAD).toContain('The personas of the AstrolabsAI team, and the type that plays each:');
   });
 
-  // Slice (e): a PreToolUse gate holds the first call once (registry/hosts/claude/hooks/agents-united-mode-line-gate.js). The lead has to know that it will meet it and
+  // Slice (e): a PreToolUse gate holds the first call once (registry/hosts/claude/hooks/agents-universe-mode-line-gate.js). The lead has to know that it will meet it and
   // what to do, since in live test 6 it answered the first message of the gate with a false claim that the line was written.
   it('tells the lead that calls are held until its mode line is saved, including retries while the transcript lags', () => {
     expect(SECTION).toContain('A hook holds your calls other than `ToolSearch` until the mode line is visible in the saved transcript');

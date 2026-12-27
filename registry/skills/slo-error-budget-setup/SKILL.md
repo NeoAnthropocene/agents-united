@@ -2,7 +2,7 @@
 name: slo-error-budget-setup
 description: "Use when service level objectives must be set up for one service: SLIs as good/valid ratios, SLO targets and windows, the error budget, multi-window burn-rate alerts and an error-budget policy. Trigger phrases: SLO, SLI, error budget, burn rate, burn-rate alert, service level objective, availability target, nines, budget policy, feature freeze policy. Skip it for instrumentation and dashboards (`telemetry-monitoring`), incident triage (`sentry-incident-triage`), chaos experiments or SLA contract terms."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.0.0
   license: MIT
 ---

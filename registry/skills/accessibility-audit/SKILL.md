@@ -2,7 +2,7 @@
 name: accessibility-audit
 description: "Use when a UI surface enters QA, after a design or component change, before a launch, when a user reports a barrier, or when someone asks for a compliance statement; trigger phrases: run an accessibility audit, is this page accessible, axe results, keyboard test, WCAG check, a user cannot use the form with a keyboard, write a WCAG compliance statement, can we say we are accessible. Produces the gate status, a findings table (criterion, severity, location, evidence, owner, fix), what was and was not checked, and the axe report file; asked for a compliance claim it declines (an audit finds problems, it never proves their absence) and hands the legal question to the compliance reviewer. Skip it for the root cause of one violation (use a11y-debugging)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: ♿
 disable-slash-command: true

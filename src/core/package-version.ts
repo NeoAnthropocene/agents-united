@@ -7,7 +7,7 @@ export function readPackageVersion(candidates: readonly string[]): string {
   for (const candidate of candidates) {
     try {
       const manifest = JSON.parse(fs.readFileSync(candidate, 'utf8')) as { name?: unknown; version?: unknown } | null;
-      if (manifest?.name === 'agents-united' && typeof manifest.version === 'string' && manifest.version !== '') return manifest.version;
+      if (manifest?.name === 'agents-universe' && typeof manifest.version === 'string' && manifest.version !== '') return manifest.version;
     } catch {
       // Missing or unreadable: try the next candidate.
     }

@@ -39,7 +39,7 @@ export class UninstallEngine {
   private async isManagedProjection(absPath: string, isAgentsMd: boolean, recordedHash?: string): Promise<boolean> {
     const content = await fs.readFile(absPath, 'utf8');
     if (isAgentsMd) {
-      return content.includes('managed-by: agents-united');
+      return content.includes('managed-by: agents-universe');
     }
     if (HostProjector.hasManagedMarker(content)) return true;
     // ADR 0017 amendment (Gate 7, 2026-09-25): markerless sidecar artifacts (LICENSE.txt,
@@ -210,7 +210,7 @@ export class UninstallEngine {
     const hosts = this.parseHosts(options);
 
     // Plan 023 B (ADR 0022) — the `agents` host's directory is the discovered state dir: the
-    // `.agents/` store or the store-less `.claude/.agents-united/` sidecar.
+    // `.agents/` store or the store-less `.claude/.agents-universe/` sidecar.
     const targetDirs: string[] = hosts.map(h => h === 'agents'
       ? resolveStateDir(scope, options.targetDir)
       : AgentHostAdapter.resolveHostDir(scope, h, options.targetDir));
@@ -528,7 +528,7 @@ export class UninstallEngine {
             await this.refreshParentCoordination(bundleName, workspaceRoot, lockfile, scope);
 
             // ADR 0031 addendum — the Antigravity guard's key in the user-owned `.agents/hooks.json` goes with the guard script (which is
-            // refcounted above): only our key is removed, and the file is deleted only when agents-united created it and nothing remains.
+            // refcounted above): only our key is removed, and the file is deleted only when agents-universe created it and nothing remains.
             const antigravityHooks = lockfile.antigravityHooks;
             if (antigravityHooks && lockfile.projections?.[ANTIGRAVITY_GUARD_SCRIPT] === undefined) {
               const hooksFile = path.join(workspaceRoot, antigravityHooks.file);
@@ -539,7 +539,7 @@ export class UninstallEngine {
 
             // ADR 0032 — the MCP servers wired into the user-owned `.agents/mcp_config.json` are refcounted by bundle: this bundle stops
             // owning its servers, and a server nobody owns any more is removed (one the user edited is left, and the file is deleted only
-            // when agents-united created it and nothing remains).
+            // when agents-universe created it and nothing remains).
             const antigravityMcp = lockfile.antigravityMcp;
             if (antigravityMcp) {
               const outcome = await syncAntigravityMcp(path.join(workspaceRoot, antigravityMcp.file), { desired: {}, bundle: bundleName, record: antigravityMcp });
@@ -551,7 +551,7 @@ export class UninstallEngine {
             // Plan 023 A — the plain-session guard serves the whole workspace, so it goes with the
             // LAST bundle: only the handlers that are ours and not hand-edited are removed (a hook of the
             // user's own in the same group stays, and so does an edited handler, reported), and the
-            // settings file is deleted only when agents-united created it and nothing of the user's remains.
+            // settings file is deleted only when agents-universe created it and nothing of the user's remains.
             // A guard in the user settings file is removed too, although other projects may record it: there
             // is no reference count, so the note says the file is shared.
             const guard = lockfile.sessionGuard;
@@ -565,7 +565,7 @@ export class UninstallEngine {
               const scriptNote = sessionGuardScriptLeftNote(guardFile, outcome, display);
               if (scriptNote) totalNotes.push(scriptNote);
               if (outcome.status === 'skipped-invalid') {
-                totalNotes.push(`Session guard not removed: ${guard.file} is not valid JSON (comments or trailing commas?), so agents-united left it untouched. Remove the agents-united guard entries from it by hand.`);
+                totalNotes.push(`Session guard not removed: ${guard.file} is not valid JSON (comments or trailing commas?), so agents-universe left it untouched. Remove the agents-universe guard entries from it by hand.`);
               } else if (outcome.left > 0) {
                 totalNotes.push(`Session guard in ${guard.file} was edited by hand, so ${outcome.left} entr${outcome.left === 1 ? 'y was' : 'ies were'} left in place; remove ${outcome.left === 1 ? 'it' : 'them'} by hand.`);
               }
@@ -583,7 +583,7 @@ export class UninstallEngine {
             }
 
             // Plan 024 S4 — the command-permission preset is workspace-wide too: remove only the
-            // entries this install recorded, and delete the file only if agents-united created it.
+            // entries this install recorded, and delete the file only if agents-universe created it.
             const preset = lockfile.permissionPreset;
             if (lockfile.installed.bundles.length === 0 && preset && !('off' in preset)) {
               const presetFile = path.isAbsolute(preset.file) ? preset.file : path.join(workspaceRoot, preset.file);

@@ -63,7 +63,7 @@ describe('nativeWorkflowNote (printed after a native Claude install)', () => {
 
 describe('doctor and a Claude native install with workflows', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-native-workflows-gate');
-  const sidecar = path.join(workspace, '.claude', '.agents-united');
+  const sidecar = path.join(workspace, '.claude', '.agents-universe');
   const configDir = path.join(workspace, 'claude-config');
   const saved = { dir: process.env.CLAUDE_CONFIG_DIR, off: process.env.CLAUDE_CODE_DISABLE_WORKFLOWS };
 

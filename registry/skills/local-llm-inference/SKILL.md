@@ -3,7 +3,7 @@ name: local-llm-inference
 description: Local and on-premise LLM inference with Ollama, vLLM, GGUF
   quantizations, PagedAttention, and OpenAI-compatible API servers.
 metadata:
-  author: Ollama & vLLM Community / agents-united
+  author: Ollama & vLLM Community / agents-universe
   version: 2.0.0
   license: MIT
   icon: 🦙

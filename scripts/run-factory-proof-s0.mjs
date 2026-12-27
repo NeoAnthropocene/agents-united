@@ -1,4 +1,4 @@
-// Original agents-united helper; MIT licensed. Runs proof scenario S0 on a prepared s0-launcher workspace: the Claude start dry run of the
+// Original agents-universe helper; MIT licensed. Runs proof scenario S0 on a prepared s0-launcher workspace: the Claude start dry run of the
 // installed agent factory, its refused flags and two tampered installs. It never starts Claude or any other Host and never uses the network.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 
 const USAGE = 'Usage: node scripts/run-factory-proof-s0.mjs --workspace ABS --cli ABS --out ABS';
-const GUARD = '.claude/hooks/agents-united-guard.js';
+const GUARD = '.claude/hooks/agents-universe-guard.js';
 const COORDINATOR = '.claude/skills/coordinate-artifact';
 // The wording below is the launcher's own: src/cli.ts (runClaudeStart) and src/core/claude-factory-start.ts.
 const FLAG_REFUSAL = ['Claude factory startup supports only foreground project native sessions', '--bg, --global, --plugin and --teams are unavailable, including dry-run'];

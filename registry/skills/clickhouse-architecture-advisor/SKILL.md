@@ -7,7 +7,7 @@ description: Prescriptive ClickHouse and ClickHouse Cloud architecture
   self-hosted ReplicatedMergeTree and Cloud SharedMergeTree, or diagnosing
   slow ClickHouse queries.
 metadata:
-  author: ClickHouse / agents-united
+  author: ClickHouse / agents-universe
   version: 1.0.0
   source: https://github.com/ClickHouse/agent-skills
   commit: 2f6ec4b17a81a435dd116f9ac19d7b45d44dbd61

@@ -176,9 +176,9 @@ Accepted by the maintainer on 2026-10-14, including the shared Local environment
 
 | Provider | Holder in Desktop's Local editor | Reference mapped to the server |
 | --- | --- | --- |
-| Gemini | `AGENTS_UNITED_GEMINI_API_KEY` | `GEMINI_API_KEY` |
-| OpenAI | `AGENTS_UNITED_OPENAI_API_KEY` | `OPENAI_API_KEY` |
-| BytePlus Seedream | `AGENTS_UNITED_ARK_API_KEY` | `ARK_API_KEY` |
+| Gemini | `AGENTS_UNIVERSE_GEMINI_API_KEY` | `GEMINI_API_KEY` |
+| OpenAI | `AGENTS_UNIVERSE_OPENAI_API_KEY` | `OPENAI_API_KEY` |
+| BytePlus Seedream | `AGENTS_UNIVERSE_ARK_API_KEY` | `ARK_API_KEY` |
 
 The pinned image server calls the third provider **Seedream** (`seedream`), not Seedance. Holders are variable names, never credential values. A user with OpenAI alone gets only its key mapping and `IMAGE_PROVIDER=openai`; likewise for Seedream. With all three selected, retain all three mappings and the chosen default.
 

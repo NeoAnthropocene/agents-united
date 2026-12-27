@@ -3,7 +3,7 @@ name: subagent-driven-development
 description: Production-grade Multi-Agent Orchestration playbook for task
   decomposition, parallel execution, and boundary isolation.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 🤖
 disable-slash-command: true
@@ -12,7 +12,7 @@ disable-slash-command: true
 # Subagent-Driven Development & Autonomous Task Orchestration
 
 ## Overview & Purpose
-The Subagent-Driven Development & Autonomous Task Orchestration skill provides a deterministic, battle-tested framework for executing subagent-driven-development processes across the Agents United multi-agent ecosystem.
+The Subagent-Driven Development & Autonomous Task Orchestration skill provides a deterministic, battle-tested framework for executing subagent-driven-development processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -79,7 +79,7 @@ On Claude Code, a lead that sees a coordinated Agent Team reads [its shutdown, r
 
 ### Phase 5: Master Verification & Final Deliverable Reporting
 1. Execute full project verification pipeline: npm run typecheck && npm test && npm run build.
-2. Run workspace health check: npx agents-united doctor.
+2. Run workspace health check: npx agents-universe doctor.
 3. Compile comprehensive orchestration walkthrough summarizing all subagent contributions.
 4. Commit all unified changes to git with structured conventional commit message.
 5. Present final deliverables to user.
@@ -129,7 +129,7 @@ export interface OrchestratorPlan {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

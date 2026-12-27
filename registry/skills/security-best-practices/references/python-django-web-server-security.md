@@ -1,4 +1,4 @@
-<!-- Adapted for agents-united from https://github.com/trailofbits/skills-curated/blob/6d05be4889017b06fb15069f371afd220daffb62/plugins/openai-security-best-practices/skills/openai-security-best-practices/references/python-django-web-server-security.md
+<!-- Adapted for agents-universe from https://github.com/trailofbits/skills-curated/blob/6d05be4889017b06fb15069f371afd220daffb62/plugins/openai-security-best-practices/skills/openai-security-best-practices/references/python-django-web-server-security.md
      Licence: see ../LICENSE; changes: see ../NOTICE.md. -->
 
 # Django (Python) Web Security Spec (Django 6.0.x, Python 3.x)

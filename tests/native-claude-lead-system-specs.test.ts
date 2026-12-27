@@ -17,7 +17,7 @@ import { heldTools } from './helpers/held-tools.js';
 const read = (file: string): string => fs.readFileSync(path.resolve(file), 'utf8').replace(/\r\n/g, '\n');
 const LEAD = read('registry/hosts/claude/agents/orchestrator-digital-agency.md');
 const SKILL = read('registry/skills/system-specs/SKILL.md');
-const AFTER_FLOOR = LEAD.split('<!-- agents-united:floor:end -->')[1] ?? '';
+const AFTER_FLOOR = LEAD.split('<!-- agents-universe:floor:end -->')[1] ?? '';
 const FIRST_MESSAGE = AFTER_FLOOR.slice(AFTER_FLOOR.indexOf('## The first message: the mode line'), AFTER_FLOOR.indexOf('## How this agent runs'));
 const STEP0 = AFTER_FLOOR.slice(AFTER_FLOOR.indexOf('## Step 0: '), AFTER_FLOOR.indexOf('## The team'));
 const point = (n: number): string => STEP0.split('\n').find(line => line.startsWith(`${n}. `)) ?? '';

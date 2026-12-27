@@ -19,7 +19,7 @@ const count = (text: string, part: string): number => text.split(part).length - 
 describe('the start block "Before the first worker"', () => {
   it('belongs to the seven department leads and to no other lead', () => {
     expect([...START_BLOCK_LEADS].sort()).toEqual([...LEADS].sort());
-    for (const lead of OTHER_LEADS) expect(nativeText(lead), lead).not.toContain('agents-united:start-block');
+    for (const lead of OTHER_LEADS) expect(nativeText(lead), lead).not.toContain('agents-universe:start-block');
   });
 
   it.each(LEADS)('%s carries it once, as generated, before the installed-team step and before it plans or delegates', lead => {
@@ -96,7 +96,7 @@ describe('no second version of the consultation rule', () => {
   });
 
   it('the Antigravity and Cline engineering leads and the Cline coordinator rule know the short path', () => {
-    for (const file of ['registry/hosts/antigravity/agents/orchestrator-engineering.md', 'registry/hosts/cline/rules/agents-united-orchestrator-engineering.md']) {
+    for (const file of ['registry/hosts/antigravity/agents/orchestrator-engineering.md', 'registry/hosts/cline/rules/agents-universe-orchestrator-engineering.md']) {
       expect(count(lf(file), CORE_RULE), file).toBe(1);
     }
     for (const file of ['registry/hosts/antigravity/agents/orchestrator-engineering.md', 'registry/hosts/cline/skills/orchestrator-engineering/SKILL.md']) {

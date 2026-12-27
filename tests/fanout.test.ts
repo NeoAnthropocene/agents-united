@@ -42,8 +42,8 @@ describe('InstallEngine fan-out (plan 007 M3)', () => {
     const guardHandler = (YAML.parse(claudeFrontmatter) as { hooks: { PreToolUse: Array<{ hooks: Array<{ command: string; args: string[] }> }> } })
       .hooks.PreToolUse[0].hooks[0];
     expect(guardHandler.command).toBe('node');
-    expect(guardHandler.args.join(' ')).toContain('Blocked by agents-united guard');
-    expect(claude).toContain('managed-by: agents-united');
+    expect(guardHandler.args.join(' ')).toContain('Blocked by agents-universe guard');
+    expect(claude).toContain('managed-by: agents-universe');
     expect(claude).toContain('Read');
 
     // Cline projection present (configured agent YAML, ADR 0013)
@@ -51,7 +51,7 @@ describe('InstallEngine fan-out (plan 007 M3)', () => {
     expect(await fs.pathExists(clineProj)).toBe(true);
 
     // Lockfile projectedTo recorded (forward slashes, workspace-root-relative)
-    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
     const asset = lockfile.files[['agents', 'orchestrator-engineering.md'].join('/')];
     expect(asset).toBeDefined();
     expect(asset.projectedTo).toContain('.claude/agents/orchestrator-engineering.md');
@@ -72,7 +72,7 @@ describe('InstallEngine fan-out (plan 007 M3)', () => {
     expect(result.projections).toEqual([]);
     expect(await fs.pathExists(path.join(testWorkspace, '.claude'))).toBe(false);
 
-    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
     for (const asset of Object.values(lockfile.files as Record<string, { projectedTo?: string[] }>)) {
       expect(asset.projectedTo).toBeUndefined();
     }
@@ -132,7 +132,7 @@ describe('InstallEngine fan-out (plan 007 M3)', () => {
       path.join(testWorkspace, '.cline', 'agents', 'orchestrator-engineering.yml'),
       'utf8'
     );
-    expect(proj).toContain('managed-by: agents-united');
+    expect(proj).toContain('managed-by: agents-universe');
   });
 
   it('throws on a pre-existing foreign AGENTS.md without --force, but regenerates a managed one', async () => {
@@ -176,10 +176,10 @@ describe('InstallEngine fan-out (plan 007 M3)', () => {
     const bridgePath = path.join(testWorkspace, 'AGENTS.md');
     expect(await fs.pathExists(bridgePath)).toBe(true);
     const bridge = await fs.readFile(bridgePath, 'utf8');
-    expect(bridge).toContain('managed-by: agents-united');
+    expect(bridge).toContain('managed-by: agents-universe');
     expect(bridge).toContain('orchestrator-engineering');
 
-    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
     const asset = lockfile.files[['agents', 'orchestrator-engineering.md'].join('/')];
     expect(asset.projectedTo).toContain('AGENTS.md');
 

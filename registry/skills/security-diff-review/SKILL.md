@@ -7,7 +7,7 @@ description: Security-focused review of one change (PR, commit or diff) -
   report file. Use when reviewing a PR or diff for security impact or
   asking whether a change re-opens an old bug; not for greenfield code.
 metadata:
-  author: Trail of Bits / agents-united
+  author: Trail of Bits / agents-universe
   version: 1.0.0
   source: https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/differential-review
   commit: 0cc1c73a5e96749ab32d7ea5e14892fafa6972ae

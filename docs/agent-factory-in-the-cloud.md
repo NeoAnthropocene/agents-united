@@ -37,9 +37,9 @@ huggingface.co
    #!/bin/bash
    set -e
    export PATH="/opt/node24/bin:$PATH"
-   rm -rf /opt/agents-united-setup
-   git clone --depth 1 --branch dev https://github.com/NeoAnthropocene/agents-united.git /opt/agents-united-setup
-   cd /opt/agents-united-setup
+   rm -rf /opt/agents-universe-setup
+   git clone --depth 1 --branch dev https://github.com/NeoAnthropocene/agents-universe.git /opt/agents-universe-setup
+   cd /opt/agents-universe-setup
    npm ci --ignore-scripts
    npm run build
    node scripts/cloud-factory.mjs setup --home "$HOME"

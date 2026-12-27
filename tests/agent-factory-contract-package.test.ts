@@ -19,7 +19,7 @@ describe('production contract helper from an offline npm package', () => {
     const pack = parseNpmPackJson(execFileSync(process.execPath, [npmCli, 'pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', root], { encoding: 'utf8' }));
     const runtime = path.join(root, 'runtime');
     installPackedPackage({ npmCli, prefix: runtime, tarball: path.join(root, pack[0]!.filename) });
-    const packageRoot = path.join(runtime, 'node_modules/agents-united');
+    const packageRoot = path.join(runtime, 'node_modules/agents-universe');
     const target = path.join(root, 'consumer'); await fs.ensureDir(target);
     const packedCli = path.join(packageRoot, 'dist/cli.js');
     const installed = spawnSync(process.execPath, [packedCli, 'add', 'agent-factory', '-t', 'claude', '--native', '--copy', '--allow-under-construction', '-y'], { cwd: target, encoding: 'utf8', env: { ...process.env, CI: 'true' } });

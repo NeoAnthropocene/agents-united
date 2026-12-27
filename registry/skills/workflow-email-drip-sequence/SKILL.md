@@ -5,9 +5,9 @@ description: Workflow for architecting automated email nurture sequences,
   playbooks. Use when executing automated email drip sequence & lifecycle
   nurturing workflows, phase transitions, and verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---
@@ -66,7 +66,7 @@ Before a push, a public post, a mail send, a paid launch, or a change to live in
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-united doctor` | Doctor health check succeeds with 0 errors |
+| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-universe doctor` | Doctor health check succeeds with 0 errors |
 | Phase 2 -> Phase 3 | Execution steps complete | `npm run test --if-present` | Email template validator confirms responsive HTML layout, merge tag syntax, and link tracking |
 | Phase 3 -> Completion | Verification complete & artifacts signed off | `npm run build --if-present` | Automation sequence configuration and email templates compile without errors |
 

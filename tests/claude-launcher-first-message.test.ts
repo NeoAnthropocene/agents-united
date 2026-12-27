@@ -79,7 +79,7 @@ describe('Plan 035 N2 slice (b): the kickoff prompt points the lead at its first
   ])('leaves the first message of the %s main without any of the factory Skill-entry sentences', (bundleName, orchestrator) => {
     const prompt = plan({ bundleName, orchestrator }).bootstrapPrompt;
 
-    expect(prompt).toContain(`You are coordinating the "${bundleName}" team in Agents United.`);
+    expect(prompt).toContain(`You are coordinating the "${bundleName}" team in Agents Universe.`);
     expect(prompt).not.toContain('coordinate-artifact');
     expect(prompt).not.toContain('SKILL.md');
     expect(prompt).not.toContain('CLAUDE_SKILL_DIR');

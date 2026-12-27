@@ -16,7 +16,7 @@ describe('Plan 016 Step 4 — Claude lane installer, lockfile & migration', () =
   const agentsDir = path.join(testWorkspace, '.agents');
   const claudeDir = path.join(testWorkspace, '.claude');
   const claudeAgentsDir = path.join(claudeDir, 'agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
 
   const sha256 = (buf: Buffer) => crypto.createHash('sha256').update(buf).digest('hex');
   /** Workspace-root-relative, forward-slash path -> absolute path. */
@@ -251,7 +251,7 @@ describe('Plan 016 Step 4 — Claude lane installer, lockfile & migration', () =
     // marker (copied from the fresh projection with the canonical value swapped),
     // plus its lockfile projection + files[...].projectedTo records.
     const native = await fs.readFile(abs(nativeRel), 'utf8');
-    const nativeMarker = native.split(/\r?\n/).find(l => l.includes('managed-by: agents-united'));
+    const nativeMarker = native.split(/\r?\n/).find(l => l.includes('managed-by: agents-universe'));
     expect(nativeMarker).toBeDefined();
     const legacyMarker = nativeMarker!.replace(
       /canonical:\s*[^|]*\|/,

@@ -54,7 +54,7 @@ describe('native design-systems-architect: the guard and acceptEdits claims', ()
   });
 
   describe('against the real guard script', () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-design-systems-architect-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-design-systems-architect-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));

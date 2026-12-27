@@ -23,7 +23,7 @@ const ROLE = 'orchestrator-business';
 const BUNDLE = 'business-strategy';
 const text = (): string => nativeText(ROLE);
 // The generated requests block (ADR 0076) is not authored text: scans of the authored wording leave it out.
-const withoutRequests = (value: string): string => value.replace(/<!-- agents-united:requests:start[^>]*-->[\s\S]*?<!-- agents-united:requests:end -->\n?/, '');
+const withoutRequests = (value: string): string => value.replace(/<!-- agents-universe:requests:start[^>]*-->[\s\S]*?<!-- agents-universe:requests:end -->\n?/, '');
 const frontmatter = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(text())![1]!);
 const tools = (): string[] => heldTools(text());
 const names = (): string[] => tools().map(tool => tool.split('(')[0]!);
@@ -98,8 +98,8 @@ describe('native orchestrator-business: its tools', () => {
 
   it('is a domain lead: no Operation Mode line, no mode-line gate hook and no welcome (ADR 0053 covers organization leads only)', () => {
     expect(text()).not.toMatch(/Operation Mode|mode line|welcome/i);
-    expect(text()).not.toContain('agents-united-mode-line-gate.js');
-    expect(text()).toContain('agents-united-guard.js');
+    expect(text()).not.toContain('agents-universe-mode-line-gate.js');
+    expect(text()).toContain('agents-universe-guard.js');
     expect(bundles()[BUNDLE].tier).toBe('domain');
   });
 });
@@ -273,7 +273,7 @@ describe('native orchestrator-business: the guard claims', () => {
   });
 
   describe('against the real guard script', () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-orchestrator-business-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-orchestrator-business-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));

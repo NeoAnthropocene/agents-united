@@ -73,7 +73,7 @@ describe('author-skill final source gates', () => {
     const raw = fs.readFileSync(path.join(candidate, 'SKILL.md'), 'utf8');
     const fm = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/)![1]!;
     const meta = YAML.parse(fm) as { name: string; metadata: { author: string; version: string; license: string; source?: string; adaptedFrom?: string } };
-    expect(meta.metadata).toEqual({ author: 'agents-united', version: '1.0.0', license: 'MIT' });
+    expect(meta.metadata).toEqual({ author: 'agents-universe', version: '1.0.0', license: 'MIT' });
     expect(lintSkillPortability({ dirName: 'author-skill', name: meta.name, body: raw.slice(fm.length), scripts: files(candidate).filter(f => f.startsWith('scripts/')).map(relPath => ({ relPath, content: fs.readFileSync(path.join(candidate, relPath), 'utf8') })) })).toEqual([]);
     expect(lintSkillLicence({ dirName: 'author-skill', license: meta.metadata.license, source: meta.metadata.source, files: files(candidate) })).toEqual([]);
   });

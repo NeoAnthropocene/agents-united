@@ -4,7 +4,7 @@ description: Advanced Retrieval-Augmented Generation (RAG) pipelines with
   LangChain, LlamaIndex, hybrid search (dense + sparse), and cross-encoder
   re-ranking.
 metadata:
-  author: LangChain & LlamaIndex / agents-united
+  author: LangChain & LlamaIndex / agents-universe
   version: 2.0.0
   license: MIT
   icon: 🧠

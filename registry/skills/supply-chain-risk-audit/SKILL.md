@@ -8,7 +8,7 @@ description: Audits a project's dependencies for supply-chain risk -
   for npm, PyPI or Go projects; not for licence compliance or scanning the
   project's own source.
 metadata:
-  author: Trail of Bits / agents-united
+  author: Trail of Bits / agents-universe
   version: 1.0.0
   source: https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/supply-chain-risk-auditor
   commit: 0cc1c73a5e96749ab32d7ea5e14892fafa6972ae

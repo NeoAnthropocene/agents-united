@@ -2,7 +2,7 @@
 name: remotion-production
 description: "Use when producing or repairing approved Remotion projects with editable React compositions and measured exports; trigger phrases: Remotion video, frame-driven React animation, revise a Remotion handoff. Skip footage/audio generation and automatic entitlement claims."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.5.0"
   license: MIT
 ---

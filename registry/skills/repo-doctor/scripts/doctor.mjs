@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// repo-doctor fast checks (Plan 052 step 1, ADR 0080). Reads an agents-united checkout and prints one JSON line:
+// repo-doctor fast checks (Plan 052 step 1, ADR 0080). Reads an agents-universe checkout and prints one JSON line:
 // { ok, root, checks, skipped, findings: [{ check, evidence, proposedFix }] }. Writes nothing except the --out report.
-// Exit 0: no finding. Exit 1: findings. Exit 2: usage error or not an agents-united checkout.
+// Exit 0: no finding. Exit 1: findings. Exit 2: usage error or not an agents-universe checkout.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -340,7 +340,7 @@ if (args.error) stop(args.error);
 const root = path.resolve(args.root);
 let name;
 try { name = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).name; } catch { name = undefined; }
-if (name !== 'agents-united' || !fs.existsSync(path.join(root, 'registry', 'bundles.json'))) stop(`${root} is not an agents-united checkout (package.json name and registry/bundles.json).`);
+if (name !== 'agents-universe' || !fs.existsSync(path.join(root, 'registry', 'bundles.json'))) stop(`${root} is not an agents-universe checkout (package.json name and registry/bundles.json).`);
 
 if (args.out) {
   const problem = reportPathProblem(root, args.out);

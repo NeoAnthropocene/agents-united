@@ -2,7 +2,7 @@
 name: skill-host-eval
 description: "Use when somebody asks whether a Skill helps, asks to test or compare a Skill on Claude Code, or asks whether a changed role, Skill or rule text works better. Trigger phrases: does this skill help, test this skill, compare with and without the skill, is this skill worth keeping, compare the old and new role text. Skip reviewing a draft by reading (evaluate-artifact), writing a Skill, and hosts other than Claude Code."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.1.0"
   license: MIT
 ---

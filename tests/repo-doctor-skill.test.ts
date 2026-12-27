@@ -34,7 +34,7 @@ function write(root: string, rel: string, text: string): void {
 function cleanFixture(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-doctor-'));
   temps.push(root);
-  write(root, 'package.json', JSON.stringify({ name: 'agents-united' }));
+  write(root, 'package.json', JSON.stringify({ name: 'agents-universe' }));
   write(root, 'registry/bundles.json', JSON.stringify({ bundles: {
     one: { name: 'one' }, two: { name: 'two' }, wip: { name: 'wip', status: 'under-construction' },
   } }));
@@ -336,13 +336,13 @@ describe('the repo-doctor script writes its report only at the checkout root, as
   });
 });
 
-describe('the repo-doctor script refuses what is not an agents-united checkout', () => {
+describe('the repo-doctor script refuses what is not an agents-universe checkout', () => {
   it('exits 2 with a reason and writes nothing', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-doctor-not-'));
     temps.push(root);
     const child = spawnSync(process.execPath, [SCRIPT, '--root', root, '--offline', '--out', path.join(root, '.repo-doctor-report.md')], { encoding: 'utf8' });
     expect(child.status).toBe(2);
-    expect(child.stdout).toMatch(/not an agents-united checkout/);
+    expect(child.stdout).toMatch(/not an agents-universe checkout/);
     expect(fs.readdirSync(root)).toEqual([]);
   });
 });

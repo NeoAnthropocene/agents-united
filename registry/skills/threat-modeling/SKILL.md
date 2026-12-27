@@ -7,7 +7,7 @@ description: Repository-grounded threat modeling that maps components, trust
   threats or abuse paths, or run an AppSec threat-modeling pass; not for
   general architecture summaries or ordinary code review.
 metadata:
-  author: OpenAI (via Trail of Bits skills-curated) / agents-united
+  author: OpenAI (via Trail of Bits skills-curated) / agents-universe
   version: 2.0.0
   source: https://github.com/trailofbits/skills-curated/tree/6d05be4889017b06fb15069f371afd220daffb62/plugins/openai-security-threat-model
   commit: 6d05be4889017b06fb15069f371afd220daffb62

@@ -473,15 +473,15 @@ const guardGroups = (role: RoleSpec): Record<string, unknown> => {
 };
 
 /** A project directory holding the committed guard scripts where the agents' `${CLAUDE_PROJECT_DIR}/.claude/hooks/...` points. */
-const guardProject = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-guard-project-'));
+const guardProject = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-guard-project-'));
 afterAll(() => fs.rmSync(guardProject, { recursive: true, force: true }));
 const guardScripts = path.resolve('registry/hosts/claude/hooks');
 /** The guard scripts are the inline guards of `src/core`, written out as files (one author), by the same regeneration as the hooks block. */
 const SCRIPT_FILES: Array<[string, string]> = [
-  ['agents-united-guard.js', GUARD_SCRIPT],
-  ['agents-united-readonly-guard.js', READ_ONLY_GUARD_SCRIPT],
-  ['agents-united-mode-line-gate.js', MODE_LINE_GATE_SCRIPT],
-  ['agents-united-team-guard.js', TEAM_GUARD_SCRIPT],
+  ['agents-universe-guard.js', GUARD_SCRIPT],
+  ['agents-universe-readonly-guard.js', READ_ONLY_GUARD_SCRIPT],
+  ['agents-universe-mode-line-gate.js', MODE_LINE_GATE_SCRIPT],
+  ['agents-universe-team-guard.js', TEAM_GUARD_SCRIPT],
 ];
 
 let cores: Map<string, SemanticCore>;
@@ -559,7 +559,7 @@ describe.each(ROLES)('native Claude $name', role => {
       const handback = role.name === HANDBACK_CHECK_ROLE && hook.args[0] === HANDBACK_CHECK_REFERENCE;
       // Only the team guard of a lead takes arguments after its script: the types it allows.
       const team = hook.args[0] === NATIVE_GUARD_FILES.team.reference;
-      expect([hook.command, team ? hook.args.slice(1) : hook.args.length - 1, handback || hook.args[0].startsWith('${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-')]).toEqual(['node', team ? teamTypesOf(role) : 0, true]);
+      expect([hook.command, team ? hook.args.slice(1) : hook.args.length - 1, handback || hook.args[0].startsWith('${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-')]).toEqual(['node', team ? teamTypesOf(role) : 0, true]);
     }
     const covered = (tool: string): boolean => groups.some(group => new RegExp(`^(?:${group.matcher})$`).test(tool));
     if (role.guard === 'read-only') {
@@ -624,8 +624,8 @@ describe.each(ROLES)('native Claude $name', role => {
   // row ("when `Workflow` is among your tools") and the note on what the host withholds from a lead that runs as a subagent. Six leads lack the tool, so for a lead those two mentions are exempt;
   // every other tool the block names, and any other mention of `Workflow` in it, must be in the grant.
   const WORKFLOW_SENTENCES: RegExp[] = [/when `Workflow` is among your tools/g, /withholds `AskUserQuestion`, `Workflow` and `ScheduleWakeup`/g];
-  const REQUESTS_BLOCK = /<!-- agents-united:requests:start[^>]*-->[\s\S]*?<!-- agents-united:requests:end -->/;
-  const PUBLISHING_BLOCK = /<!-- agents-united:publishing:start[^>]*-->[\s\S]*?<!-- agents-united:publishing:end -->/;
+  const REQUESTS_BLOCK = /<!-- agents-universe:requests:start[^>]*-->[\s\S]*?<!-- agents-universe:requests:end -->/;
+  const PUBLISHING_BLOCK = /<!-- agents-universe:publishing:start[^>]*-->[\s\S]*?<!-- agents-universe:publishing:end -->/;
   /** The tool names a text puts in backticks that the role's grant does not hold; `exemptWorkflowSentences` blanks the token in the two sentences above. */
   const ungranted = (text: string, exemptWorkflowSentences: boolean): string[] => {
     const catalog = new Set(loadToolPolicy('registry', 'claude').catalog.map(entry => entry.name));
@@ -639,16 +639,16 @@ describe.each(ROLES)('native Claude $name', role => {
 
   it('flags a `Workflow` mention in a lead\'s requests block that is not one of the two conditional sentences', () => {
     if (!role.mainThread || declaredNames().includes('Workflow')) return;
-    const block = REQUESTS_BLOCK.exec(read().split('<!-- agents-united:floor:end -->')[1])?.[0];
+    const block = REQUESTS_BLOCK.exec(read().split('<!-- agents-universe:floor:end -->')[1])?.[0];
     if (block === undefined) return;
     expect(ungranted(block, true)).toEqual([]);
-    const planted = block.replace('<!-- agents-united:requests:end -->', '- Always start with `Workflow`.\n<!-- agents-united:requests:end -->');
+    const planted = block.replace('<!-- agents-universe:requests:end -->', '- Always start with `Workflow`.\n<!-- agents-universe:requests:end -->');
     expect(ungranted(planted, true)).toEqual(['Workflow']);
   });
 
   it('names no tool outside its grant, and only skills that exist, in the authored guidance', () => {
     // The generated publishing block (ADR 0077) is checked by its own suite: it names the bundled skills design and slides, which only a role that lists them can invoke.
-    const authored = read().split('<!-- agents-united:floor:end -->')[1];
+    const authored = read().split('<!-- agents-universe:floor:end -->')[1];
     const withoutPublishing = authored.replace(PUBLISHING_BLOCK, '');
     const body = withoutPublishing.replace(REQUESTS_BLOCK, '');
     const block = REQUESTS_BLOCK.exec(withoutPublishing)?.[0] ?? '';
@@ -667,7 +667,7 @@ describe.each(ROLES)('native Claude $name', role => {
 
 describe('the roster block of a main-thread role follows its Agent tool', () => {
   const leads = ROLES.filter(role => role.mainThread);
-  const markers = (text: string, edge: 'start' | 'end'): number => text.split(`<!-- agents-united:roster:${edge}`).length - 1;
+  const markers = (text: string, edge: 'start' | 'end'): number => text.split(`<!-- agents-universe:roster:${edge}`).length - 1;
 
   it('finds main-thread roles that hold Agent, so that no test below passes on an empty list', () => {
     expect(leads.filter(role => ceilingOf(role).includes('Agent')).length).toBeGreaterThan(0);

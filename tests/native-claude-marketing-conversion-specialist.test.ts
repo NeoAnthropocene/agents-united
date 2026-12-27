@@ -47,7 +47,7 @@ describe('native marketing-conversion-specialist: copy, not design or code', () 
 
 describe('native marketing-conversion-specialist: the hand-off outside the department', () => {
   it('carries the one sentence that sends a hand-off to a role outside marketing through the lead', () => {
-    const body = nativeText('marketing-conversion-specialist').split('<!-- agents-united:floor:end -->')[1]!;
+    const body = nativeText('marketing-conversion-specialist').split('<!-- agents-universe:floor:end -->')[1]!;
     expect(body).toContain(OUT_OF_DEPARTMENT_HANDOFF);
     expect(body.split(OUT_OF_DEPARTMENT_HANDOFF).length).toBe(2);
   });

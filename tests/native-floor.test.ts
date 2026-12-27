@@ -52,7 +52,7 @@ describe('native floor block', () => {
 
   it('checkFloor reports a stale block even when the verbatim text still appears elsewhere', () => {
     const synced = syncFloor(template, core);
-    const stale = synced.replace(/(<!-- agents-united:floor:start[^>]*-->)[\s\S]*?(<!-- agents-united:floor:end -->)/, '$1\nold\n$2') + `\n${core.safety}\n`;
+    const stale = synced.replace(/(<!-- agents-universe:floor:start[^>]*-->)[\s\S]*?(<!-- agents-universe:floor:end -->)/, '$1\nold\n$2') + `\n${core.safety}\n`;
     expect(checkFloor(stale, core).length).toBeGreaterThan(0);
   });
 });

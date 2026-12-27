@@ -2,7 +2,7 @@
 name: viral-referral-loops
 description: "Use when the brief asks for a referral program, a viral mechanic or lower blended CAC through existing users, activation and day-30 retention are already healthy, or a program exists and its cost per acquired user is unknown; trigger phrases: build a referral program, how do we get users to invite others, what reward should we offer, what is our viral coefficient. Produces a one-page loop model (K, cycle time, reward against CAC), trigger moments, abuse and consent controls, the event list and a first test brief. Skip it while the funnel leaks before activation (fix onboarding-cro first)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 🔁
 disable-slash-command: true

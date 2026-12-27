@@ -129,7 +129,7 @@ describe('native ml-platform-engineer: the guard claims', () => {
   });
 
   describe('against the real guard script', () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-ml-platform-engineer-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-ml-platform-engineer-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));

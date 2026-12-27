@@ -185,7 +185,7 @@ function readPlan(planFile, out) {
       if (entry.isDirectory()) dirs.add(file.toLowerCase());
     });
     if (files.some(isSettings)) stop(`case ${name}: the project holds a settings file`);
-    if (files.some((file) => file.split('/').includes('.agents-united'))) stop(`case ${name}: the project holds the store of an install (.agents-united), remove that folder`);
+    if (files.some((file) => file.split('/').includes('.agents-universe'))) stop(`case ${name}: the project holds the store of an install (.agents-universe), remove that folder`);
     return { name, prompt, criteria, project, files, dirs };
   });
 

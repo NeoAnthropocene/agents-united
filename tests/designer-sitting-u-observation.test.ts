@@ -167,7 +167,7 @@ describe('the protocol, ADRs 0049 and 0053 and the plan state Sitting U', () => 
     expect(h).toMatch(/hello-open/);
     expect(h).toMatch(/Hello: one message, `Hi`/);
     expect(h).toMatch(/no red hook error/);
-    expect(h).toMatch(/AGENTS_UNITED_MODE_LINE_WAIT_MS=0/);
+    expect(h).toMatch(/AGENTS_UNIVERSE_MODE_LINE_WAIT_MS=0/);
   });
 
   it('amends H10k with the result of Sitting U, the new pass and fail words, and the ceiling of Sitting V', () => {

@@ -2,7 +2,7 @@
 name: workflow-agency-full-campaign
 description: "Use when a brief covers strategy through launch; trigger phrases: run the full campaign, launch this product end to end, coordinate the whole team. Produces a delegation map, slice artefacts, QA and compliance gates and an evidenced final report. Skip for one deliverable (ask its specialist) or one discipline (use the narrower workflow-agency playbook)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   license: MIT
   icon: 🔄

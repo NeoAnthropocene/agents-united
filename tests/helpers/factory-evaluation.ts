@@ -60,7 +60,7 @@ export async function prepareEvaluationJob(fixture: EvaluationFixture) {
     ...binding.roles.map(role => fixture.installed(role.installed))];
   const selected: Array<[string, string, string]> = [
     ...loadingFiles.map((file, index) => [`loading-${index}`, 'loading', file] as [string, string, string]),
-    ['guard', 'guard', fixture.installed('.claude/hooks/agents-united-readonly-guard.js')],
+    ['guard', 'guard', fixture.installed('.claude/hooks/agents-universe-readonly-guard.js')],
     ['skill-guide', 'guide', path.resolve('host-library/claude/guide/skill.md')],
     ['skill-page', 'snapshot', path.resolve('host-library/claude/pages/skill/skills.md')],
     ['library-lock', 'library-lock', path.resolve('host-library/claude/library.lock.json')],

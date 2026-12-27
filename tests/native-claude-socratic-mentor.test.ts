@@ -69,7 +69,7 @@ describe('native socratic-mentor: the question tool is the gap, pinned in code',
   });
 
   it('says in one sentence, without naming the tool, that the lead asks the user', () => {
-    const body = text().split('<!-- agents-united:floor:end -->')[1]!;
+    const body = text().split('<!-- agents-universe:floor:end -->')[1]!;
     expect(body).toContain('As a subagent or a teammate you cannot put a question to the user yourself. Your probing questions and your own clarifying questions go to the engineer as `ask-user` entries under `Requests for the lead`; the report\'s `Probing Questions` section lists the probing questions of this turn in the order you asked them.');
     expect(body).not.toContain('AskUserQuestion');
     expect(body).not.toContain('ask_question');
@@ -77,7 +77,7 @@ describe('native socratic-mentor: the question tool is the gap, pinned in code',
 });
 
 describe('native socratic-mentor: read-only, against the real script', () => {
-  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-mentor-guard-'));
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-mentor-guard-'));
   beforeAll(() => {
     fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
     for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));

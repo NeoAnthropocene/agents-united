@@ -2,7 +2,7 @@
 name: workflow-agency-client-pitch-proposal
 description: "Use when the input is an RFP, a discovery call, a deck or a brief to be answered with a proposal; trigger phrases: respond to this RFP, write a proposal for this client, scope and price this engagement. Produces the restated brief with assumptions and unknowns, a scope with milestones and exclusions, each specialist's sizing as an hours range, a price table from the rate card, a claims register and Defne's review. Skip it to run the engagement itself (use workflow-agency-full-campaign); this team never sends the proposal."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   license: MIT
   icon: 🔄

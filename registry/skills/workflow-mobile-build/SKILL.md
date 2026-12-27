@@ -5,9 +5,9 @@ description: Workflow for executing cross-platform mobile builds
   compilation status. Use when executing mobile multi-platform build &
   verification workflows, phase transitions, and verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---

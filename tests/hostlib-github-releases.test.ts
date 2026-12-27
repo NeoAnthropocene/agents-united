@@ -107,7 +107,7 @@ describe('requestHeaders', () => {
     const github = requestHeaders('https://api.github.com/repos/cline/cline/releases', { GITHUB_TOKEN: 'secret-token' });
     expect(github.accept).toBe('application/vnd.github+json');
     expect(github.authorization).toBe('Bearer secret-token');
-    expect(github['user-agent']).toBe('agents-united-hostlib');
+    expect(github['user-agent']).toBe('agents-universe-hostlib');
 
     const other = requestHeaders('https://docs.cline.bot/llms.txt', { GITHUB_TOKEN: 'secret-token' });
     expect(other.authorization).toBeUndefined();

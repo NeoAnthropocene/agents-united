@@ -30,7 +30,7 @@ describe('installed 3D helper lifecycle', () => {
     const edited = path.join(targetDir, 'skills/3d-asset-review/SKILL.md');
     const originalSkill = await fs.readFile(edited, 'utf8');
     await fs.writeFile(edited, 'user customized skill\n');
-    const lockPath = path.join(targetDir, 'agents-united.json');
+    const lockPath = path.join(targetDir, 'agents-universe.json');
     const lock = await fs.readJson(lockPath);
     lock.bundleVersions['agency-3d-production'] = '0.0.0';
     await fs.writeJson(lockPath, lock);

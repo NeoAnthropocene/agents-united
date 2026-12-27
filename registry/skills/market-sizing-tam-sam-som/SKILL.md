@@ -2,7 +2,7 @@
 name: market-sizing-tam-sam-som
 description: "Use when a market size (TAM, SAM, SOM) must be built, triangulated or checked from sourced top-down and bottom-up inputs, with a source log, assumptions and sensitivity. Trigger phrases: market sizing, TAM SAM SOM, total addressable market, serviceable addressable market, obtainable market, top-down sizing, bottom-up sizing, triangulate market size, investor deck market slide. Skip it when the ask is competitor teardowns, pricing design, a SaaS financial model (`saas-financial-model`), or investment advice."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.0.0
   license: MIT
 ---

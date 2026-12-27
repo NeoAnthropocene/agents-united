@@ -25,7 +25,7 @@ const isLink = (target: string): boolean => fs.lstatSync(target).isSymbolicLink(
 describe('Antigravity native lane: skills are copies, not links', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-native-antigravity-skill-copies');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
   const skillDir = path.join(agentsDir, 'skills', SKILL);
   const registrySkill = path.join(REGISTRY, 'skills', SKILL);
   // `method: 'symlink'` is the default of `agents add`; the lane must turn it into copies for skills only.

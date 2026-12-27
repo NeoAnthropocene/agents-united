@@ -9,8 +9,8 @@
 import { anchorHeadingPoint, checkBlock, writeBlock, type BlockMarkers } from './native-blocks.js';
 
 export const REQUESTS_START =
-  '<!-- agents-united:requests:start (generated from src/core/native-requests.ts and the tools line, regenerate with UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts, do not edit) -->';
-export const REQUESTS_END = '<!-- agents-united:requests:end -->';
+  '<!-- agents-universe:requests:start (generated from src/core/native-requests.ts and the tools line, regenerate with UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts, do not edit) -->';
+export const REQUESTS_END = '<!-- agents-universe:requests:end -->';
 
 /** Roles outside the protocol, they carry no block: the factory's three fixed-job roles with their own hand-back contract, its coordinator, and the universal front door (no `Agent` tool, no specialist, it routes and instructs). */
 export const REQUESTS_EXEMPT_ROLES: readonly string[] = ['factory-realizer', 'factory-evaluator', 'factory-sync', 'orchestrator-agent-factory', 'orchestrator-universal'];

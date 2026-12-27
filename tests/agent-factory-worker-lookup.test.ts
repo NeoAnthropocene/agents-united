@@ -267,7 +267,7 @@ describe('factory worker table cross-checks', () => {
       const body = await fs.readJson(receipt) as ClaudeFactoryBinding;
       body.requiredInstalled = [edge];
       await fs.writeJson(receipt, body);
-      const lockFile = path.join(fixture.state, 'agents-united.json');
+      const lockFile = path.join(fixture.state, 'agents-universe.json');
       const lock = await fs.readJson(lockFile) as LockfileManifest;
       lock.projections!['.claude/skills/evaluate-artifact/assets/claude-binding.json']!.hash = `sha256:${crypto.createHash('sha256').update(await fs.readFile(receipt)).digest('hex')}`;
       await fs.writeJson(lockFile, lock);

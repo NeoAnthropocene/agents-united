@@ -342,7 +342,7 @@ describe('the MCP location registry', () => {
 describe('MCP wiring in the native install lane (agents add --native)', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-native-antigravity-mcp');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
   const at = (rel: string): string => path.join(workspace, rel);
   const install = (nativeLane?: boolean, extra: Record<string, unknown> = {}, bundle = BUNDLE) =>
     new InstallEngine().install(bundle, { targetDir: agentsDir, method: 'copy', nativeLane, ...extra });

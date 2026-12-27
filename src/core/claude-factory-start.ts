@@ -41,7 +41,7 @@ export function readClaudeFactoryMain(workspace: string): ClaudeFactoryMainSelec
   workspace = path.resolve(workspace);
   try {
     const state = resolveStateDir('project', undefined, { cwd: workspace });
-    const stateRel = path.relative(workspace, path.join(state, 'agents-united.json')).split(path.sep).join('/');
+    const stateRel = path.relative(workspace, path.join(state, 'agents-universe.json')).split(path.sep).join('/');
     const lock = JSON.parse(fs.readFileSync(physicalFile(workspace, stateRel), 'utf8')) as LockfileManifest;
     if (!Array.isArray(lock.installed?.bundles) || !lock.installed.bundles.every(name => typeof name === 'string')
       || !lock.installed.bundles.includes('agent-factory') || lock.scope !== 'project' || lock.nativeLane !== true
@@ -63,7 +63,7 @@ export function readClaudeFactoryMain(workspace: string): ClaudeFactoryMainSelec
       const hash = `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}`;
       if (hash !== record.hash) fail(`edited required file ${rel}`);
       const text = bytes.toString('utf8');
-      if (managed && !text.includes('managed-by: agents-united')) fail(`missing managed marker ${rel}`);
+      if (managed && !text.includes('managed-by: agents-universe')) fail(`missing managed marker ${rel}`);
       checked.set(rel, hash);
       return text;
     };
@@ -82,7 +82,7 @@ export function readClaudeFactoryMain(workspace: string): ClaudeFactoryMainSelec
         assertClaudeFactoryRoleMechanics(read(role.installed, 'role', true), role.name, binding.skill, role.guard === 'destructive');
         const guard = NATIVE_GUARD_FILES[role.guard];
         const text = read(guard.rel, 'hook', true);
-        const script = text.replace(/\r\n/g, '\n').replace(/\/\/ managed-by: agents-united[^\n]*\n?$/, '').trimEnd();
+        const script = text.replace(/\r\n/g, '\n').replace(/\/\/ managed-by: agents-universe[^\n]*\n?$/, '').trimEnd();
         if (script !== (role.guard === 'destructive' ? GUARD_SCRIPT : READ_ONLY_GUARD_SCRIPT).trimEnd()) fail(`critical guard bytes differ ${guard.rel}`);
       }
       // Coordinator edges are checked by the three fixed worker entries in this loop.

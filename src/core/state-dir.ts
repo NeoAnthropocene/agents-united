@@ -3,11 +3,11 @@
  *
  * The whole install state machine (installer, doctor, updater, uninstaller, inventory, launchers)
  * is keyed on one directory holding both the canonical copies and the lockfile
- * `agents-united.json`, with lockfile `files` keys relative to that directory and `projections`
+ * `agents-universe.json`, with lockfile `files` keys relative to that directory and `projections`
  * keys relative to the workspace root. Two shapes exist:
  *
  *   - store   (`<root>/.agents/`)                — the canonical store, as before;
- *   - sidecar (`<root>/.claude/.agents-united/`) — a hidden, machine-owned snapshot + lockfile for
+ *   - sidecar (`<root>/.claude/.agents-universe/`) — a hidden, machine-owned snapshot + lockfile for
  *     a store-less Claude-only install (ADR 0022). Claude Code never loads from this path.
  *
  * Only state-dir DISCOVERY and WORKSPACE-ROOT derivation differ between them (B0 inventory:
@@ -19,16 +19,16 @@ import fs from 'fs-extra';
 import type { InstallScope } from './types.js';
 
 /** The store-less sidecar, relative to the workspace root (POSIX form). */
-export const SIDECAR_DIR = '.claude/.agents-united';
+export const SIDECAR_DIR = '.claude/.agents-universe';
 const STORE_DIR = '.agents';
-const LOCKFILE = 'agents-united.json';
+const LOCKFILE = 'agents-universe.json';
 
 export type StoreShape = 'store' | 'sidecar';
 
-/** True when `stateDir` is a sidecar (`…/.claude/.agents-united`). */
+/** True when `stateDir` is a sidecar (`…/.claude/.agents-universe`). */
 export function isSidecarDir(stateDir: string): boolean {
   const resolved = path.resolve(stateDir);
-  return path.basename(resolved) === '.agents-united' && path.basename(path.dirname(resolved)) === '.claude';
+  return path.basename(resolved) === '.agents-universe' && path.basename(path.dirname(resolved)) === '.claude';
 }
 
 /** The workspace (or, for global installs, home) root that projections are relative to. */

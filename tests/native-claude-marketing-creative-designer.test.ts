@@ -26,7 +26,7 @@ describeMarketingRole({
 
 const text = (): string => nativeText('marketing-creative-designer');
 // The generated publishing block (ADR 0077) names the skill design-artifact-publishing for every holder; the role's own text still names no skill of the image route.
-const body = (): string => withoutPublishingBlock(text().split('<!-- agents-united:floor:end -->')[1]!);
+const body = (): string => withoutPublishingBlock(text().split('<!-- agents-universe:floor:end -->')[1]!);
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())?.[1] ?? '';
 const step = (n: number): string => new RegExp(`^${n}\\. .*$`, 'm').exec(section('How to work'))?.[0] ?? '';
 

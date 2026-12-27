@@ -95,7 +95,7 @@ describe('the official Remotion Skills are read at a pin, on demand', () => {
   it('gives the fixed address, the folder and the maker version', () => {
     const guide = read(OFFICIAL);
     expect(guide).toContain(`https://raw.githubusercontent.com/remotion-dev/skills/${SKILLS_COMMIT}/skills/`);
-    expect(guide).toContain('.agents-united/external-skills/remotion@2d81424/');
+    expect(guide).toContain('.agents-universe/external-skills/remotion@2d81424/');
     expect(guide).toContain(VERSION);
     expect(guide).toMatch(/only the file the shot needs/i);
     expect(guide).toMatch(/never .*(?:commit|copy).*(?:repository|project's git)/i);

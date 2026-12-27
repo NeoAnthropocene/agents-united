@@ -18,7 +18,7 @@ describe('Plan 016 Step 5 — doctor and the Claude projection lane', () => {
   const suiteRoot = path.resolve(process.cwd(), 'scratch/test-claude-doctor');
   const workspace = path.join(suiteRoot, 'ws');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
   const claudeAgents = path.join(workspace, '.claude', 'agents');
 
   /** The recorded file-record key for a canonical, tolerant of the platform separator. */

@@ -29,12 +29,12 @@ import * as skillLicenceLint from '../src/core/skill-licence-lint.js';
 const NAME = 'sample-skill';
 const BODY = '\n# Sample Skill\n\n## Overview & Purpose\nText.\n\n## Execution Triggers\nText.\n\n## Input/Output Requirements\nEvidence to produce: a table.\n\n## Step-by-Step Runbook\nHand off the result to Kaan.\n\n## Code & Config Exemplars\n### Worked example\nNumbers.\n\nAnti-patterns: none.\n\n## Edge Cases & Error Recovery\nText.\n\n## Verification Checklist\n- [ ] Text.\n';
 const DESC = 'description: A sample skill that explains, for one role, when and how to do one thing well.';
-const GOOD = `---\nname: ${NAME}\n${DESC}\nmetadata:\n  author: agents-united\n  version: 3.0.0\n---\n${BODY}`;
+const GOOD = `---\nname: ${NAME}\n${DESC}\nmetadata:\n  author: agents-universe\n  version: 3.0.0\n---\n${BODY}`;
 const SUPPORT = 'some supporting text with evidence';
-const BAD_AUTHOR = GOOD.replace('author: agents-united', 'author: someone-else');
-const BAD_AUTHOR_SOURCE = GOOD.replace('author: agents-united', 'author: someone-else\n  source: https://example.com/x');
+const BAD_AUTHOR = GOOD.replace('author: agents-universe', 'author: someone-else');
+const BAD_AUTHOR_SOURCE = GOOD.replace('author: agents-universe', 'author: someone-else\n  source: https://example.com/x');
 const BAD_SECTION = GOOD.replace('## Edge Cases & Error Recovery', '## Other');
-const BAD_SECTION_AUTHOR = BAD_SECTION.replace('author: agents-united', 'author: someone-else');
+const BAD_SECTION_AUTHOR = BAD_SECTION.replace('author: agents-universe', 'author: someone-else');
 const NAME42 = GOOD.replace(`name: ${NAME}`, 'name: 42');
 const DESC_SHORT = GOOD.replace(DESC, 'description: short');
 const DESC_NULL = GOOD.replace(DESC, 'description: null');
@@ -45,19 +45,19 @@ const FM_LIST = `---\n- one\n- two\n---\n${BODY}`;
 const FM_TILDE = `---\n~\n---\n${BODY}`;
 const FM_EMPTY = `---\n\n---\n${BODY}`;
 const YAML_BROKEN = `---\nmeta: [1, 2\n---\n${BODY}`;
-const YAML_DUP_NAME = `---\nname: ${NAME}\nname: second-name\n${DESC}\nmetadata:\n  author: agents-united\n  version: 3.0.0\n---\n${BODY}`;
+const YAML_DUP_NAME = `---\nname: ${NAME}\nname: second-name\n${DESC}\nmetadata:\n  author: agents-universe\n  version: 3.0.0\n---\n${BODY}`;
 describe('the contract gate: policy options (requireProjectAuthor, forbidSource)', () => {
   /** The planned behaviour of the options; the `today` arrays are the findings captured from the gates before any code changed. */
   const CASES: Array<[string, string, string[]]> = [
     ['a valid skill', GOOD, []],
-    ['an author finding', BAD_AUTHOR, ['sample-skill: metadata.author must be agents-united']],
+    ['an author finding', BAD_AUTHOR, ['sample-skill: metadata.author must be agents-universe']],
     ['an author and a source finding', BAD_AUTHOR_SOURCE, [
-      'sample-skill: metadata.author must be agents-united',
+      'sample-skill: metadata.author must be agents-universe',
       'sample-skill: original work carries no metadata.source',
     ]],
     ['a missing section', BAD_SECTION, ['sample-skill: missing section "## Edge Cases & Error Recovery"']],
     ['an author finding and a missing section', BAD_SECTION_AUTHOR, [
-      'sample-skill: metadata.author must be agents-united',
+      'sample-skill: metadata.author must be agents-universe',
       'sample-skill: missing section "## Edge Cases & Error Recovery"',
     ]],
     ['a front matter name that is not a string', NAME42, ['sample-skill: front matter name is 42']],
@@ -66,12 +66,12 @@ describe('the contract gate: policy options (requireProjectAuthor, forbidSource)
     ['front matter that parses to a plain string', FM_STRING, [
       'sample-skill: front matter name is undefined',
       'sample-skill: description must be 40 to 1,024 characters, is 0',
-      'sample-skill: metadata.author must be agents-united',
+      'sample-skill: metadata.author must be agents-universe',
     ]],
     ['front matter that parses to a list', FM_LIST, [
       'sample-skill: front matter name is undefined',
       'sample-skill: description must be 40 to 1,024 characters, is 0',
-      'sample-skill: metadata.author must be agents-united',
+      'sample-skill: metadata.author must be agents-universe',
     ]],
   ];
 
@@ -104,15 +104,15 @@ describe('the contract gate: policy options (requireProjectAuthor, forbidSource)
 
   it('forbidSource: false drops only the metadata.source finding', () => {
     expect(validateRewrittenSkill(NAME, BAD_AUTHOR_SOURCE, '', { forbidSource: false }))
-      .toEqual(['sample-skill: metadata.author must be agents-united']);
+      .toEqual(['sample-skill: metadata.author must be agents-universe']);
     expect(validateRewrittenSkill(NAME, BAD_AUTHOR_SOURCE, '', { requireProjectAuthor: false, forbidSource: false })).toEqual([]);
     expect(validateRewrittenSkill(NAME, BAD_AUTHOR, '', { forbidSource: false }))
-      .toEqual(['sample-skill: metadata.author must be agents-united']);
+      .toEqual(['sample-skill: metadata.author must be agents-universe']);
     expect(validateRewrittenSkill(NAME, GOOD, '', { forbidSource: false })).toEqual([]);
   });
 
   it('drops both findings together for an authored-outside skill that carries an upstream source', () => {
-    const adapted = GOOD.replace('author: agents-united', 'author: someone-else\n  source: https://github.com/example/skills/tree/30d4553ecd46fbc5212fd0ff006ae43af522158b/skills/demo');
+    const adapted = GOOD.replace('author: agents-universe', 'author: someone-else\n  source: https://github.com/example/skills/tree/30d4553ecd46fbc5212fd0ff006ae43af522158b/skills/demo');
     expect(validateRewrittenSkill(NAME, adapted, '', { requireProjectAuthor: false, forbidSource: false })).toEqual([]);
     expect(validateRewrittenSkill(NAME, adapted, SUPPORT, { requireProjectAuthor: false, forbidSource: false })).toEqual([]);
   });
@@ -123,7 +123,7 @@ describe('the contract gate: malformed front matter and metadata find defects in
       'sample-skill: front matter is not a YAML mapping',
       'sample-skill: front matter name is undefined',
       'sample-skill: description must be 40 to 1,024 characters, is 0',
-      'sample-skill: metadata.author must be agents-united',
+      'sample-skill: metadata.author must be agents-universe',
     ];
     expect(validateRewrittenSkill(NAME, FM_TILDE)).toEqual(expected);
     expect(validateRewrittenSkill(NAME, FM_EMPTY)).toEqual(expected);
@@ -142,7 +142,7 @@ describe('the contract gate: malformed front matter and metadata find defects in
       expect(joined, label).toContain('front matter is not valid YAML');
       expect(joined, label).toContain('front matter name is undefined');
       expect(joined, label).toContain('description must be 40 to 1,024 characters, is 0');
-      expect(joined, label).toContain('metadata.author must be agents-united');
+      expect(joined, label).toContain('metadata.author must be agents-universe');
     }
   });
 

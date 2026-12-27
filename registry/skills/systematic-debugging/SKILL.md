@@ -3,7 +3,7 @@ name: systematic-debugging
 description: Production-grade Systematic Debugging playbook for isolating
   elusive bugs, root-cause analysis, and regression prevention.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 🐞
 disable-slash-command: true
@@ -12,7 +12,7 @@ disable-slash-command: true
 # Hypothesis-Driven Systematic Debugging & Root Cause Isolation
 
 ## Overview & Purpose
-The Hypothesis-Driven Systematic Debugging & Root Cause Isolation skill provides a deterministic, battle-tested framework for executing systematic-debugging processes across the Agents United multi-agent ecosystem.
+The Hypothesis-Driven Systematic Debugging & Root Cause Isolation skill provides a deterministic, battle-tested framework for executing systematic-debugging processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -134,7 +134,7 @@ export interface DebugHypothesis {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

@@ -55,7 +55,7 @@ describe('native orchestrator-design: the guard claim', () => {
   });
 
   describe('against the real guard script', () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-orchestrator-design-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-orchestrator-design-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));
@@ -129,8 +129,8 @@ describe('native orchestrator-design: no image tool, no mode line', () => {
 
   it('is a domain lead: no Operation Mode line and no mode-line gate hook (ADR 0053 covers organization leads only)', () => {
     expect(text()).not.toMatch(/Operation Mode|mode line/i);
-    expect(text()).not.toContain('agents-united-mode-line-gate.js');
-    expect(text()).toContain('agents-united-guard.js');
+    expect(text()).not.toContain('agents-universe-mode-line-gate.js');
+    expect(text()).toContain('agents-universe-guard.js');
   });
 
   it('holds the posture of a native coordinator: opus, medium effort, acceptEdits', () => {
@@ -151,7 +151,7 @@ describe('native orchestrator-design: its domain map', () => {
   });
 
   it('keeps frontend-architect and accessibility-lead out of the roster and reaches them through the cross-bundle table with the agents add hand-back', () => {
-    const [before, after] = text().split('<!-- agents-united:roster:end -->') as [string, string];
+    const [before, after] = text().split('<!-- agents-universe:roster:end -->') as [string, string];
     for (const type of ['frontend-architect', 'accessibility-lead']) {
       expect(tools().some(tool => tool.startsWith('Agent(') && tool.includes(type)), type).toBe(false);
       expect(before.includes(`| \`${type}\` |`), `${type} in the generated roster`).toBe(false);

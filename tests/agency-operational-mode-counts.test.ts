@@ -35,7 +35,7 @@ const NOTE = CANONICAL.split('\n').find(line => line.startsWith('*(Note: You mus
 const ENVELOPE = CANONICAL.split('\n').find(line => line.startsWith('   - **Fully Operational**: Uses authenticated MCP servers')) ?? '';
 
 const CLAUDE_LEAD = read('registry/hosts/claude/agents/orchestrator-digital-agency.md');
-const AFTER_FLOOR = CLAUDE_LEAD.split('<!-- agents-united:floor:end -->')[1] ?? '';
+const AFTER_FLOOR = CLAUDE_LEAD.split('<!-- agents-universe:floor:end -->')[1] ?? '';
 
 describe('the canonical lead cross-checks six required integrations', () => {
   it('finds the two greeting branches and the two lines it checks, so that no test below passes on an empty match', () => {

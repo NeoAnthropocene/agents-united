@@ -137,8 +137,8 @@ describe('the shipped review-job builder', () => {
     const built = build(await writeSpec(await skillSpec()));
     expect(built.status, built.stderr).toBe(0);
     const { jobDigest } = JSON.parse(built.stdout) as { jobDigest: string };
-    expect(await fs.pathExists(path.join(RUNNER_TEMP, 'agents-united', 'review-jobs', `${jobDigest}.txt`))).toBe(false);
-    expect(await fs.readdir(path.join(fixture.root, 'tmp', 'agents-united', 'review-jobs'))).toEqual([`${jobDigest}.txt`]);
+    expect(await fs.pathExists(path.join(RUNNER_TEMP, 'agents-universe', 'review-jobs', `${jobDigest}.txt`))).toBe(false);
+    expect(await fs.readdir(path.join(fixture.root, 'tmp', 'agents-universe', 'review-jobs'))).toEqual([`${jobDigest}.txt`]);
   });
 
   it('writes the hand-back hook\'s pointer in the temp folder: named by the job digest, holding the job path and nothing else, and never needed by the checker (ADR 0070)', async () => {
@@ -147,7 +147,7 @@ describe('the shipped review-job builder', () => {
     const built = build(specFile);
     expect(built.status, built.stderr).toBe(0);
     const out = JSON.parse(built.stdout);
-    const pointers = path.join(temp, 'agents-united', 'review-jobs');
+    const pointers = path.join(temp, 'agents-universe', 'review-jobs');
     expect(await fs.readdir(pointers)).toEqual([`${out.jobDigest}.txt`]);
     expect(await fs.readFile(path.join(pointers, `${out.jobDigest}.txt`), 'utf8')).toBe(path.join(review(), 'job.json'));
     // A temp folder whose path passes a link (macOS /var) is resolved once: the pointer sits in the real folder, where the hook looks for it.
@@ -159,7 +159,7 @@ describe('the shipped review-job builder', () => {
     if (linked) {
       const throughLink = build(specFile, link);
       expect(throughLink.status, throughLink.stderr).toBe(0);
-      expect(await fs.readFile(path.join(real, 'agents-united', 'review-jobs', `${JSON.parse(throughLink.stdout).jobDigest}.txt`), 'utf8')).toBe(path.join(review(), 'job.json'));
+      expect(await fs.readFile(path.join(real, 'agents-universe', 'review-jobs', `${JSON.parse(throughLink.stdout).jobDigest}.txt`), 'utf8')).toBe(path.join(review(), 'job.json'));
     }
     // The pointer is a locator, not evidence: the job checks without it, and the build does not depend on a usable temp folder.
     await fs.remove(pointers);
@@ -921,7 +921,7 @@ describe('the shipped review-job builder', () => {
   it('builds the live session shape: a portable Skill, one passed skill-check and the task file as extra evidence, accepted at the first call', async () => {
     await writeCandidate(INVOICE_FILES);
     const cli = path.join(CHECKOUT, 'dist/cli.js');
-    const argv = [cli, 'skill-check', '--artifact', candidate(), '--corpus', path.join(CHECKOUT, 'registry/quality/skill-boilerplate-corpus.txt'), '--policy', 'agents-united-original'];
+    const argv = [cli, 'skill-check', '--artifact', candidate(), '--corpus', path.join(CHECKOUT, 'registry/quality/skill-boilerplate-corpus.txt'), '--policy', 'agents-universe-original'];
     const candidateDigest = await digestOf(await baseSpec());
     const ran = await callerRun('skill-check', argv);
     expect(ran.exit, await fs.readFile(ran.output, 'utf8')).toBe(0);

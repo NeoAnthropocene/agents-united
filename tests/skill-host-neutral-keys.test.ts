@@ -11,7 +11,7 @@ import type { TranslationLedgerEntry } from '../src/core/types.js';
 const NAME = 'release-check';
 const CANONICAL_PATH = `skills/${NAME}/SKILL.md`;
 const DESCRIPTION = 'Use when preparing a release. Trigger phrases: release check. Skip it for local experiments.';
-const MARKER = `<!-- managed-by: agents-united | profile: claude | canonical: ${CANONICAL_PATH} | do not edit -->`;
+const MARKER = `<!-- managed-by: agents-universe | profile: claude | canonical: ${CANONICAL_PATH} | do not edit -->`;
 const SCRIPT = 'scripts/deploy/release.mjs';
 const BODY = 'Check the release status.';
 const ALL_KEYS = {

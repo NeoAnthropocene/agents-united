@@ -109,7 +109,7 @@ name: generative_ui
 description: How to render rich interactive HTML widgets inline in chat.
 disable-slash-command: true
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: "🎨"
   customField: should-be-stripped
@@ -209,7 +209,7 @@ describe('ClaudeProjector.renderRole — frontmatter translation', () => {
     const { content } = ClaudeProjector.renderRole(SAMPLE, CANONICAL_AGENT_PATH);
     const firstBodyLine = bodyOf(content).split('\n')[0];
     expect(firstBodyLine).toBe(
-      '<!-- managed-by: agents-united | profile: claude | canonical: agents/subagent-backend-architect.md | do not edit -->'
+      '<!-- managed-by: agents-universe | profile: claude | canonical: agents/subagent-backend-architect.md | do not edit -->'
     );
   });
 });
@@ -365,7 +365,7 @@ describe('ClaudeProjector.renderSkill — skills lane', () => {
   it('places the managed marker as the first body line', () => {
     const { content } = ClaudeProjector.renderSkill(SKILL_SAMPLE, CANON);
     expect(bodyOf(content).split('\n')[0]).toBe(
-      '<!-- managed-by: agents-united | profile: claude | canonical: skills/generative_ui/SKILL.md | do not edit -->'
+      '<!-- managed-by: agents-universe | profile: claude | canonical: skills/generative_ui/SKILL.md | do not edit -->'
     );
   });
 });
@@ -388,7 +388,7 @@ describe('ClaudeProjector.renderRule — lean rules lane', () => {
     // optional, so an unscoped rule must not emit a stray empty `--- {} ---` block — it is noise, and
     // it diverges from the Cline lane, whose rules are also marker + body with no frontmatter.
     expect(content.startsWith('---')).toBe(false);
-    expect(content.split('\n')[0]).toContain('managed-by: agents-united');
+    expect(content.split('\n')[0]).toContain('managed-by: agents-universe');
     expect(content.split('\n')[0]).toContain('canonical: rules/git-guardrails.md');
     expect(content).toContain('Never force-push.');
   });
@@ -425,9 +425,9 @@ describe('ClaudeProjector.planCompoundProjection — compound lane', () => {
     expect(paths).not.toContain('.claude/rules/GEMINI.md');
   });
 
-  it('never emits an .claude/agents-united/ duplicate or a workflows artifact', async () => {
+  it('never emits an .claude/agents-universe/ duplicate or a workflows artifact', async () => {
     const artifacts = await ClaudeProjector.planCompoundProjection(bundle, 'project', resolved, registryDir);
-    expect(artifacts.some(a => a.relPath.startsWith('.claude/agents-united/'))).toBe(false);
+    expect(artifacts.some(a => a.relPath.startsWith('.claude/agents-universe/'))).toBe(false);
     expect(artifacts.some(a => a.relPath.startsWith('.claude/workflows/'))).toBe(false);
     expect(artifacts.every(a => a.relPath.startsWith('.claude/'))).toBe(true);
   });

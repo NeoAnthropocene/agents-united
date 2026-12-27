@@ -5,7 +5,7 @@ description: Semantic Design System Skill for Google Stitch. Generates
   — strict typography, calibrated color, asymmetric layouts, perpetual
   micro-motion, and hardware-accelerated performance.
 metadata:
-  author: Google Stitch Labs / agents-united
+  author: Google Stitch Labs / agents-universe
   version: 2.0.0
   source: https://labs.google/stitch
   license: MIT

@@ -3,11 +3,11 @@
 `scripts/specs.mjs` writes schema 4 using the fields below, in the order shown.
 
 ## Files
-- `.agents-united/system-specs.md`: the short, human-readable sheet (target under 2,500 characters).
-- `.agents-united/system-specs.json`: the same facts as data, written beside the Markdown file.
+- `.agents-universe/system-specs.md`: the short, human-readable sheet (target under 2,500 characters).
+- `.agents-universe/system-specs.json`: the same facts as data, written beside the Markdown file.
 - `--out <file.md>` names the Markdown file; the JSON file takes the same name with `.json`. The file must end in `.md`, stay inside the working folder (no absolute path outside it, no `..` escape), and may overwrite only an earlier sheet (first line `# System specs`) or an empty file; the `.json` beside it may overwrite only an earlier sheet. Each refusal exits 2.
 - Writes go through a temporary file in the same folder and a rename, the JSON last.
-- When the sheet is created in the default folder `.agents-united/`, the script writes a `.gitignore` containing `*` there, so the sheet is never committed by accident. An existing `.gitignore` in that folder with other content is left alone and the output line says so. No project-level `.gitignore` is edited.
+- When the sheet is created in the default folder `.agents-universe/`, the script writes a `.gitignore` containing `*` there, so the sheet is never committed by accident. An existing `.gitignore` in that folder with other content is left alone and the output line says so. No project-level `.gitignore` is edited.
 
 ## Fields (JSON)
 | Field | Meaning |

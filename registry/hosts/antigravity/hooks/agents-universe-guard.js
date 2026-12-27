@@ -1,4 +1,4 @@
-// agents-united guard hook for Antigravity (ADR 0030). One reviewed, dependency-free file, installed beside hooks.json in `.agents/hooks/`.
+// agents-universe guard hook for Antigravity (ADR 0030). One reviewed, dependency-free file, installed beside hooks.json in `.agents/hooks/`.
 // It denies what no agent should do without a human: a forced push, a production deploy, a .env write. The patterns are the ones of the
 // Claude guard (src/core/guard.ts); a test keeps the two identical. It runs as a PreToolUse command hook for the main agent and for
 // subagents alike. Observed on agy 1.2.15: an answer with no decision, non-JSON output or a non-zero exit blocks the call, so this file
@@ -34,6 +34,6 @@ process.stdin.on('data', chunk => (raw += chunk)).on('end', () => {
   } catch {
     reason = ''; // a shape this file does not know is not a match: hand it back to the user's settings
   }
-  const answer = reason ? { decision: 'deny', reason: `Blocked by agents-united guard: ${reason} requires explicit human approval outside the agent session.` } : { decision: 'ask' };
+  const answer = reason ? { decision: 'deny', reason: `Blocked by agents-universe guard: ${reason} requires explicit human approval outside the agent session.` } : { decision: 'ask' };
   process.stdout.write(`${JSON.stringify(answer)}\n`);
 });

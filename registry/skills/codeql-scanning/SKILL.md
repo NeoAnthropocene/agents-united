@@ -7,7 +7,7 @@ description: Scans a codebase with CodeQL's inter-procedural data-flow and
   CodeQL scan, taint or data-flow analysis, or a deep SAST pass on Python,
   JS/TS, Go, Java/Kotlin, C/C++, C#, Ruby or Swift.
 metadata:
-  author: Trail of Bits / agents-united
+  author: Trail of Bits / agents-universe
   version: 1.0.0
   source: https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/static-analysis/skills/codeql
   commit: 0cc1c73a5e96749ab32d7ea5e14892fafa6972ae

@@ -133,7 +133,7 @@ describe('Part 1 — Recommendation contract (Cross-Bundle Dynamic Recommendatio
       for (const host of hosts) {
         for (const file of [
           path.join(hostsDir, host.name, 'agents', bundle.orchestrator),
-          path.join(hostsDir, host.name, 'rules', `agents-united-${stem}.md`),
+          path.join(hostsDir, host.name, 'rules', `agents-universe-${stem}.md`),
           path.join(hostsDir, host.name, 'skills', stem, 'SKILL.md'),
         ]) {
           if (await fs.pathExists(file)) leaderFiles.add(file);
@@ -218,8 +218,8 @@ describe('Part 1 — Recommendation contract (Cross-Bundle Dynamic Recommendatio
       const bundle = (await resolver.getBundle('software-engineering'))!;
       const registryAddons = bundle.recommendedAddons ?? [];
 
-      const rulePath = path.join(testWorkspace, '.cline', 'rules', 'agents-united-software-engineering.md');
-      const manifestPath = path.join(testWorkspace, '.agents', 'plugins', 'software-engineering', 'agents-united', 'teams', 'software-engineering.yaml');
+      const rulePath = path.join(testWorkspace, '.cline', 'rules', 'agents-universe-software-engineering.md');
+      const manifestPath = path.join(testWorkspace, '.agents', 'plugins', 'software-engineering', 'agents-universe', 'teams', 'software-engineering.yaml');
       expect(await fs.pathExists(rulePath)).toBe(true);
       expect(await fs.pathExists(manifestPath)).toBe(true);
 
@@ -282,8 +282,8 @@ describe('Part 1 — Recommendation contract (Cross-Bundle Dynamic Recommendatio
 describe('Part 2 — installed-addon freshness (parent rule + manifest stop recommending installed addons)', () => {
   const testWorkspace = path.resolve(process.cwd(), 'scratch/test-recommendation-freshness');
   const agentsDir = path.join(testWorkspace, '.agents');
-  const parentRulePath = path.join(testWorkspace, '.cline', 'rules', 'agents-united-software-engineering.md');
-  const parentManifestPath = path.join(testWorkspace, '.agents', 'plugins', 'software-engineering', 'agents-united', 'teams', 'software-engineering.yaml');
+  const parentRulePath = path.join(testWorkspace, '.cline', 'rules', 'agents-universe-software-engineering.md');
+  const parentManifestPath = path.join(testWorkspace, '.agents', 'plugins', 'software-engineering', 'agents-universe', 'teams', 'software-engineering.yaml');
 
   async function readParentState(): Promise<{ ruleAddons: string[]; manifestAddons: string[] }> {
     const ruleContent = await fs.readFile(parentRulePath, 'utf8');

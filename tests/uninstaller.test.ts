@@ -30,7 +30,7 @@ describe('UninstallEngine', () => {
     });
 
     expect(result.removed.length).toBeGreaterThan(0);
-    const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-universe.json'));
     expect(lockfile.installed.bundles).not.toContain('software-engineering');
   });
 
@@ -42,7 +42,7 @@ describe('UninstallEngine', () => {
     });
 
     expect(result.dryRun).toBe(true);
-    const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-universe.json'));
     expect(lockfile.installed.bundles).toContain('software-engineering');
   });
 
@@ -95,7 +95,7 @@ describe('UninstallEngine', () => {
 
       // frontend-engineering still owns it → the shared rule must survive.
       expect(await fs.pathExists(ruleFile)).toBe(true);
-      const lock = await fs.readJson(path.join(agentsDir, 'agents-united.json'));
+      const lock = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
       expect(lock.files['rules/git-guardrails.md'].owners).toContain('frontend-engineering');
 
       await uninstaller.uninstall('frontend-engineering', { targetDir: agentsDir });

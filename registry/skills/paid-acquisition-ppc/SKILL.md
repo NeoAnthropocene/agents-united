@@ -4,7 +4,7 @@ description: Production-grade Paid Acquisition PPC playbook for multi-channel ad
   campaign structure, bidding algorithms, audience segmentation, UTM taxonomy,
   and ad copy matrix.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 💰
 disable-slash-command: true
@@ -113,7 +113,7 @@ Following this skill enforces strict campaign naming taxonomy, negative keyword 
           },
           "rsaHeadlines": [
             "Autonomous AI Agent Suite",
-            "Agents United - Dev Tools",
+            "Agents Universe - Dev Tools",
             "Deploy AI Teams in Minutes"
           ]
         }
@@ -161,7 +161,7 @@ export function buildCampaignUrl(baseUrl: string, utm: UtmParameters): string {
    - Step 3: Resubmit ad group for automated re-review.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Multi-channel campaign structures (Google, Meta, LinkedIn) detailed.

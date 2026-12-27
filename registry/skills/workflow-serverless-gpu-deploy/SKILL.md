@@ -5,9 +5,9 @@ description: Deploying and stress-testing serverless GPU workers on Modal,
   when executing serverless gpu deployment workflow workflows, phase
   transitions, and verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---
@@ -54,9 +54,9 @@ Before a push, a public post, a mail send, a paid launch, or a change to live in
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Guardrails verified | `npx agents-united doctor` | Budget alert and credentials verified |
+| Phase 1 -> Phase 2 | Guardrails verified | `npx agents-universe doctor` | Budget alert and credentials verified |
 | Phase 2 -> Phase 3 | Container built | `npm run test --if-present` | Smoke test inference returns 200 OK |
-| Phase 3 -> Completion | Metrics validated | `npx agents-united doctor` | Endpoint scales from 0 to N and returns cleanly |
+| Phase 3 -> Completion | Metrics validated | `npx agents-universe doctor` | Endpoint scales from 0 to N and returns cleanly |
 
 ## Validation Checkpoints & Recovery
 - **Validation Checkpoint 1**: Validate timeout parameters and scale-to-zero settings in deployment manifest.

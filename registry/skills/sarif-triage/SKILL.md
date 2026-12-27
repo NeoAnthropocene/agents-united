@@ -6,7 +6,7 @@ description: Reads, filters, deduplicates, merges and diffs SARIF results from
   scan results already exist as SARIF and need triage, aggregation, CI gating
   or conversion; not for running scans or reading source code directly.
 metadata:
-  author: Trail of Bits / agents-united
+  author: Trail of Bits / agents-universe
   version: 1.0.0
   source: https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/static-analysis/skills/sarif-parsing
   commit: 0cc1c73a5e96749ab32d7ea5e14892fafa6972ae

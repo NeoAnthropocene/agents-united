@@ -18,7 +18,7 @@ import type { SemanticCore } from '../src/core/types.js';
 
 const registry = path.resolve('registry');
 const HOST = path.join(registry, 'hosts/cline');
-const RULE_FILE = path.join(HOST, 'rules/agents-united-orchestrator-engineering.md');
+const RULE_FILE = path.join(HOST, 'rules/agents-universe-orchestrator-engineering.md');
 const SKILL_DIR = path.join(HOST, 'skills/orchestrator-engineering');
 const SKILL_FILE = path.join(SKILL_DIR, 'SKILL.md');
 const CORE_STEM = 'orchestrator-engineering';
@@ -59,7 +59,7 @@ const ticked = (text: string): string[] => [...text.matchAll(/`([^`\n]+)`/g)].ma
 
 describe('the files', () => {
   it('ships exactly one rule and one skill, and the orchestrator is still not a file-defined agent', () => {
-    expect(fs.readdirSync(path.join(HOST, 'rules'))).toEqual(['agents-united-orchestrator-engineering.md']);
+    expect(fs.readdirSync(path.join(HOST, 'rules'))).toEqual(['agents-universe-orchestrator-engineering.md']);
     expect(fs.readdirSync(path.join(HOST, 'skills'))).toEqual(['orchestrator-engineering']);
     expect(fs.readdirSync(SKILL_DIR)).toEqual(['SKILL.md']);
     expect(specialists).toEqual(['backend-architect', 'code-reviewer', 'frontend-architect', 'repo-index']);

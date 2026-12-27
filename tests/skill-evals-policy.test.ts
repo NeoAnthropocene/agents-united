@@ -14,7 +14,7 @@ import { SKILL_CHECK_POLICIES } from '../src/core/skill-check.js';
 describe('the table of policies that require the evals file', () => {
   it('names every skill-check policy once, and exempts only adapted-source', () => {
     expect(Object.keys(EVALS_FILE_REQUIRED).sort()).toEqual([...SKILL_CHECK_POLICIES].sort());
-    expect(EVALS_FILE_REQUIRED).toEqual({ 'agents-united-original': true, 'private-owner': true, 'adapted-source': false });
+    expect(EVALS_FILE_REQUIRED).toEqual({ 'agents-universe-original': true, 'private-owner': true, 'adapted-source': false });
   });
 });
 
@@ -88,7 +88,7 @@ describe('the postflight checker carries a literal copy of the table', () => {
     expect(match, 'a function evalsRequired(policy) in check-skill-return.mjs').not.toBeNull();
     const table = /const EVALS_REQUIRED_BY_POLICY = (\{[^}]*\});/.exec(source)![1];
     const evalsRequired = new Function(`const EVALS_REQUIRED_BY_POLICY = ${table}; ${match![0]}; return evalsRequired;`)() as (policy: unknown) => boolean;
-    for (const policy of ['agents-united-original', 'private-owner']) expect(evalsRequired(policy), policy).toBe(true);
+    for (const policy of ['agents-universe-original', 'private-owner']) expect(evalsRequired(policy), policy).toBe(true);
     for (const policy of ['adapted-source', 'made-up-policy', null, undefined, '', 'toString', '__proto__', 7]) expect(evalsRequired(policy), String(policy)).toBe(true);
   });
 

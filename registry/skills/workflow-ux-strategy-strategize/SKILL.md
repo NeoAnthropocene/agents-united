@@ -5,9 +5,9 @@ description: Strategic workflow for synthesizing research, business goals, and
   executing comprehensive ux strategy roadmap workflows, phase transitions, and
   verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---
@@ -57,8 +57,8 @@ graph TD
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-united doctor` | Doctor health check succeeds with 0 errors |
-| Phase 2 -> Phase 3 | Execution steps complete | `npx agents-united doctor` | Doctor health check validates UX strategy document structure |
+| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-universe doctor` | Doctor health check succeeds with 0 errors |
+| Phase 2 -> Phase 3 | Execution steps complete | `npx agents-universe doctor` | Doctor health check validates UX strategy document structure |
 | Phase 3 -> Completion | Verification complete & artifacts signed off | `npm run build --if-present` | Build pipeline confirms documentation artifacts compile cleanly |
 
 ## Validation Checkpoints & Automated Rollback Protocols

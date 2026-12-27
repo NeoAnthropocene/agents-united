@@ -115,7 +115,7 @@ describe('HostProjector.projectAgent (claude-code)', () => {
     const res = HostProjector.projectAgent(SAMPLE, 'claude-code', CANONICAL_PATH);
     const { body } = parsedProjection(res);
 
-    const marker = `<!-- managed-by: agents-united | profile: claude-code | canonical: ${CANONICAL_PATH} | do not edit -->`;
+    const marker = `<!-- managed-by: agents-universe | profile: claude-code | canonical: ${CANONICAL_PATH} | do not edit -->`;
     expect(body).toBe(`${marker}\n${originalBody}`);
     expect(res.content).toContain(marker);
   });
@@ -141,7 +141,7 @@ describe('HostProjector.projectAgent (profile-specific key sets)', () => {
       expect(res.content).toContain(`profile: ${profile}`);
       expect(
         res.content.includes(
-          `<!-- managed-by: agents-united | profile: ${profile} | canonical: ${CANONICAL_PATH} | do not edit -->`
+          `<!-- managed-by: agents-universe | profile: ${profile} | canonical: ${CANONICAL_PATH} | do not edit -->`
         )
       ).toBe(true);
     });
@@ -164,7 +164,7 @@ describe('HostProjector.projectAgent (profile-specific key sets)', () => {
     expect('version' in meta).toBe(false);
 
     expect(res.content).toContain('profile: cline');
-    expect(body).toContain('<!-- managed-by: agents-united | profile: cline');
+    expect(body).toContain('<!-- managed-by: agents-universe | profile: cline');
     expect(body).toContain('## Cline runtime note');
     expect(body).toContain('You are a senior TypeScript/Node.js backend architect.');
   });

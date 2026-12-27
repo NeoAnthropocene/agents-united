@@ -2,7 +2,7 @@
 name: marketing-creative-design
 description: "Use when a campaign needs a visual set (hero, social cards, email header, banners), assets must be adapted from one master, or exported files are too heavy or inconsistent; trigger phrases: make the campaign visuals, adapt this to all the aspect ratios, build the asset kit, why are our images so heavy, export the social cards. Produces the master, one adaptation per ratio, an export table with size budgets and measured sizes, alt text, the asset list with sources and licences, and the hand-over note. Skip it for a logo or identity (use brand-identity), a design system (use design-system-tokens) and a paid creative test (use ad-creative-design)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 🖼️
 disable-slash-command: true

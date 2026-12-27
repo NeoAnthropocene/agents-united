@@ -2,7 +2,7 @@
 name: workflow-follow-pins
 description: "Use when the maintainer asks to follow, check or bump the tested pins in registry/tested-pins.json, on the weekly or monthly rhythm or before a release; trigger phrases: follow pins, follow-pins, check tested pins, bump tested pins. Skip for installing or running anything, adding a new pin, and anything outside registry/tested-pins.json."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

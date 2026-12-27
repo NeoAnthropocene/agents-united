@@ -91,7 +91,7 @@ describe('native market-intelligence-analyst: what it keeps from the canonical a
     const directives = [...canonical.matchAll(/^\d+\. \*\*(.+?)\*\*/gm)].map(match => match[1]).slice(0, 4);
     expect(directives).toEqual(['Rigorous Bottom-Up Sizing.', 'Objective Competitor Assessments.', 'Defensibility / Moat Evaluation.', 'Structured Strategic Deliverables.']);
     for (const title of directives) expect(text(), title).toContain(`**${title}**`);
-    const floor = /<!-- agents-united:floor:start[^>]*-->([\s\S]*?)<!-- agents-united:floor:end -->/.exec(text())![1]!;
+    const floor = /<!-- agents-universe:floor:start[^>]*-->([\s\S]*?)<!-- agents-universe:floor:end -->/.exec(text())![1]!;
     expect(floor).toContain('`TAM = Total Potential Accounts x Annual Contract Value (ACV)`');
     expect(floor).toContain("Hamilton Helmer's 7 Powers (Scale Economies, Network Effects, Counter-Positioning, Switching Costs, Branding, Cornered Resource, Process Power)");
     expect(floor).toContain('Avoid ungrounded flattery or disparagement; assess competitor strengths, proprietary datasets, network effects, and switching costs realistically.');
@@ -121,7 +121,7 @@ describe('native market-intelligence-analyst: what it keeps from the canonical a
 });
 
 describe('native market-intelligence-analyst: the permission mode, the shell and the guard, against the real script', () => {
-  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-market-guard-'));
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-market-guard-'));
   beforeAll(() => {
     fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
     for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));
@@ -213,7 +213,7 @@ describe('native market-intelligence-analyst: the engineering family sections', 
   });
 
   it('names no lead and no sibling in its authored body', () => {
-    const body = text().split('<!-- agents-united:floor:end -->')[1]!;
+    const body = text().split('<!-- agents-universe:floor:end -->')[1]!;
     expect(body).not.toMatch(/\b(orchestrator-\w+|backend-architect|frontend-architect|devops-engineer|business-panel-experts|financial-analyst|legal-contract-analyst|operations-strategist|deep-research)\b/);
   });
 

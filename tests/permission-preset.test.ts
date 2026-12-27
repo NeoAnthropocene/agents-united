@@ -68,7 +68,7 @@ const SHARED = path.join(WS, '.claude', 'settings.json');
 const BUNDLE = 'software-engineering';
 
 const readJson = async (file: string): Promise<Record<string, any>> => fs.readJson(file);
-const lockfile = async (): Promise<Record<string, any>> => fs.readJson(path.join(AGENTS_DIR, 'agents-united.json'));
+const lockfile = async (): Promise<Record<string, any>> => fs.readJson(path.join(AGENTS_DIR, 'agents-universe.json'));
 
 beforeEach(async () => {
   await fs.remove(WS);

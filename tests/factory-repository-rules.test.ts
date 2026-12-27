@@ -377,7 +377,7 @@ describe('the factory\'s checks use the same rules', () => {
   it('factory-check names a roster name of a lead that stands on no core', async () => {
     const registry = path.join(ROOT, 'registry');
     await stage(path.join(FIXTURES, 'final'));
-    const text = nativeOf('orchestrator-marketing').replace('agents-united-team-guard.js",', 'agents-united-team-guard.js","no-such-role",');
+    const text = nativeOf('orchestrator-marketing').replace('agents-universe-team-guard.js",', 'agents-universe-team-guard.js","no-such-role",');
     expect(text).toContain('"no-such-role"');
     const file = path.join(scratch, 'orchestrator-marketing.md');
     await fs.writeFile(file, text);

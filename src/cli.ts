@@ -38,14 +38,14 @@ import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, install
 import type { InstallScope, InstallMethod, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport, ClineCapabilityReport } from './core/types.js';
 import { isEmptyContributorBundle } from './core/types.js';
 
-export const cli = cac('agents-united');
+export const cli = cac('agents-universe');
 const registry = new RegistryResolver();
 const installer = new InstallEngine(registry);
 const uninstaller = new UninstallEngine(registry);
 const scanner = new InventoryScanner(registry);
 const updater = new UpdateEngine(registry, scanner, installer);
-const CONTRIBUTOR_LABEL = 'Developers only: contribute to Agents United';
-const CONTRIBUTOR_GUIDANCE = 'Author Agents United artifacts for local drafts or a reviewed PR to dev.';
+const CONTRIBUTOR_LABEL = 'Developers only: contribute to Agents Universe';
+const CONTRIBUTOR_GUIDANCE = 'Author Agents Universe artifacts for local drafts or a reviewed PR to dev.';
 /** ADR 0112: said when `--session-guard` turns the guard on. */
 const TEAM_LIMIT_NOTE = 'The session guard also holds each installed lead to its team, in headless runs too.';
 
@@ -392,7 +392,7 @@ cli
   .allowUnknownOptions()
   .option('--artifact [path]', 'Required: absolute path of the Skill folder to check')
   .option('--corpus [path]', 'Required: absolute path of the reviewed frozen boilerplate corpus (only its exact bytes are accepted)')
-  .option('--policy [name]', 'Required: the authorship policy; agents-united-original, private-owner or adapted-source')
+  .option('--policy [name]', 'Required: the authorship policy; agents-universe-original, private-owner or adapted-source')
   .action((options: Record<string, unknown>) => {
     // Unknown or malformed options take the same JSON exit-2 route as every other normal outcome, not CAC's prose error.
     const problems: string[] = [];
@@ -529,8 +529,8 @@ cli
   .option('--plugin', 'Claude lane only: also emit the distribution-only plugin package (.agents/plugins/<bundle>/.claude-plugin/plugin.json + agents/) for `claude --plugin-dir`. Adds nothing when --fanout claude is absent; never the behavioural source. Sticky: the opt-in is recorded in the lockfile, so `agents update` keeps it. Use --no-plugin to turn it back off.')
   .option('--native', 'Claude, Cline and Antigravity lanes: install the committed native files (registry/hosts/<host>/: agents, workflows, rules and, for Cline, the orchestrator rule and skill and the guard plugin) instead of projecting them from the canonical assets; for Antigravity the native agents and rules replace the copies in the .agents/ main library (the legacy GEMINI.md, which repeats the rules, is left out), and the guard hook is installed in .agents/hooks/ and registered by merging one key into .agents/hooks.json (your own hooks stay); the MCP servers its agents declare are merged into .agents/mcp_config.json (your own servers stay, no credential is written, a server that needs one is not written but printed for you to add); the skills in .agents/skills/ are installed as real copies, not links (agy 1.2.16 does not list a skill folder that is a link). The Antigravity files in .agents/ are written only when Antigravity is a target (the default `-t agents`, or --canonical-store); a Cline- or plugin-only install keeps .agents/ for Cline and leaves out the three generic skills (workflow-implement, workflow-review, workflow-test) that a skill-named command would otherwise let shadow the native Cline workflows. Anything without a native file keeps the legacy projection. Recorded per host. Sticky: recorded in the lockfile, so `agents update` keeps it. Use --no-native to turn it back off.')
   .option('--no-native', 'Turn a recorded --native choice back off (legacy projections return).')
-  .option('--canonical-store', 'Keep the .agents/ main library even for a Claude-only install (by default a Claude-only install is store-less: its state lives in the hidden .claude/.agents-united/ folder, ADR 0022)')
-  .option('--session-guard [where]', 'Claude lane only: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-united-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
+  .option('--canonical-store', 'Keep the .agents/ main library even for a Claude-only install (by default a Claude-only install is store-less: its state lives in the hidden .claude/.agents-universe/ folder, ADR 0022)')
+  .option('--session-guard [where]', 'Claude lane only: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-universe-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
   .option('--permission-preset [tier]', 'Opt-in only, never implied by -y: pre-approve a small, fixed set of commands in .claude/settings.local.json (never the shared/committed settings.json) so background specialists are not refused command approval outside auto mode. tier = verify (default: git status/diff/log, npx tsc/vitest/eslint) | build (adds npm install/run/test — executes project code, request explicitly). Never includes git commit/push, rm, curl/wget, or any deploy/publish command. Workspace-scoped only (ignored for --global). Sticky; --no-permission-preset turns it off. Claude only today; other hosts report "not supported yet".')
   .option('--mode <mode>', 'Execution mode for organization bundles (operational | brainstorming)', { default: 'operational' })
   .option('--allow-missing-prereqs', 'Proceed with installation even if some prerequisites are missing')
@@ -540,7 +540,7 @@ cli
   .option('--start', 'Start the installed team in Cline immediately after setup')
   .option('--dry-run', 'Simulate installation without writing files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
-    intro(pc.cyan('Agents United — AI Agent Ecosystem'));
+    intro(pc.cyan('Agents Universe — AI Agent Ecosystem'));
 
     let identifier = targetIdentifier;
     let scope: InstallScope = options.global ? 'global' : 'project';
@@ -718,7 +718,7 @@ cli
       }
       sessionGuard = where;
     } else if (isInteractive && fanout.includes('claude')) {
-      const recordedLockfile = path.join(resolveStateDir(scope), 'agents-united.json');
+      const recordedLockfile = path.join(resolveStateDir(scope), 'agents-universe.json');
       const recorded = await fs.readJson(recordedLockfile).catch(() => null);
       if (!recorded?.sessionGuard) {
         // ADR 0036 — for a native Tier-2 bundle the question says why it matters: a teammate gets no frontmatter hook, only this guard.
@@ -1032,7 +1032,7 @@ cli
     }
 
     // Plan 023 B (ADR 0022, D4) — Claude alone is store-less: no `.agents/`, the machine state
-    // lives in the hidden `.claude/.agents-united/` sidecar. `--canonical-store`, the plugin lane or
+    // lives in the hidden `.claude/.agents-universe/` sidecar. `--canonical-store`, the plugin lane or
     // any other assistant keeps the main library.
     const targetPlan = planInstallTargets([...selectedHosts, ...fanout], {
       canonicalStore: options.canonicalStore === true,
@@ -1044,7 +1044,7 @@ cli
     if (storeShape === 'sidecar' && !options.dryRun) {
       note(
         'Claude only: no .agents/ main library is created. The install state is kept in the hidden\n' +
-          '.claude/.agents-united/ folder (machine-owned — do not edit). Add --canonical-store to keep .agents/.',
+          '.claude/.agents-universe/ folder (machine-owned — do not edit). Add --canonical-store to keep .agents/.',
         'Claude-only install'
       );
     }
@@ -1116,7 +1116,7 @@ cli
       if (result.projections.some(p => p.host === 'claude')) {
         const installedBundle = result.installed.targetBundle || identifier;
         const teamDefinition = installedBundle ? await registry.getBundle(installedBundle).catch(() => null) : null;
-        const lockfiles = await Promise.all(result.targetDirs.map(dir => fs.readJson(path.join(dir, 'agents-united.json')).catch(() => null)));
+        const lockfiles = await Promise.all(result.targetDirs.map(dir => fs.readJson(path.join(dir, 'agents-universe.json')).catch(() => null)));
         const lock = lockfiles.find(entry => entry !== null) as { nativeLane?: boolean; sessionGuard?: Record<string, unknown> } | undefined;
         const teamNote = installedBundle
           ? nativeTeamNote({
@@ -1274,7 +1274,7 @@ cli
   .option('-f, --force', 'Force removal of modified files')
   .option('--dry-run', 'Simulate removal without unlinking files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
-    intro(pc.cyan('Agents United — Remove Package'));
+    intro(pc.cyan('Agents Universe — Remove Package'));
 
     let identifier = targetIdentifier;
     let selectedRecord: InstalledPackageRecord | undefined;
@@ -1398,7 +1398,7 @@ cli
   .option('--session-guard [where]', 'Claude lane only: turn the settings-level session guard on again (where = project | local | user; default: where it was, else project). --no-session-guard removes our entries from the settings file (nothing else in it is touched) and the script file of the guard, and records the guard as off. Both reach only the install of the scope the command addresses (the current project; --global for the global install).')
   .option('--dry-run', 'Simulate update without writing files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
-    intro(pc.cyan('Agents United — Package Update Engine'));
+    intro(pc.cyan('Agents Universe — Package Update Engine'));
 
     // --session-guard [where] / --no-session-guard, parsed like the add command.
     let updateSessionGuard: 'project' | 'local' | 'user' | boolean | undefined;
@@ -1615,7 +1615,7 @@ cli
         const unprojected: string[] = [];
         for (const rec of result.updated) {
           try {
-            const lf = await fs.readJson(path.join(rec.targetDir, 'agents-united.json'));
+            const lf = await fs.readJson(path.join(rec.targetDir, 'agents-universe.json'));
             if (!lf.fanout || lf.fanout.length === 0) unprojected.push(rec.name);
           } catch { /* ignore */ }
         }
@@ -1820,7 +1820,7 @@ function renderBundleDetailTree(bundle: BundleDefinition): string {
 }
 
 function renderFullCatalogTree(bundles: BundleDefinition[]): void {
-  intro(pc.cyan('Agents United — Registry Catalog Tree'));
+  intro(pc.cyan('Agents Universe — Registry Catalog Tree'));
 
   const domainTitles: Record<string, string> = {
     engineering: '🛠️  Software Engineering & Delivery',
@@ -2240,7 +2240,7 @@ cli
     }
 
     // Interactive 2-Stage Catalog Explorer
-    intro(pc.cyan('🌐 Agents United — Interactive Catalog Explorer'));
+    intro(pc.cyan('🌐 Agents Universe — Interactive Catalog Explorer'));
 
     const domainMeta: Record<string, { label: string; icon: string }> = {
       universal: { label: 'Universal Autonomous Department', icon: '🌐 ' },
@@ -2448,7 +2448,7 @@ cli
     const totalCount =
       results.bundles.length + results.agents.length + results.skills.length + results.workflows.length;
 
-    intro(pc.cyan(`Agents United - Search Results: "${q || '*'}" (${totalCount} found)`));
+    intro(pc.cyan(`Agents Universe - Search Results: "${q || '*'}" (${totalCount} found)`));
 
     if (results.bundles.length > 0) {
       console.log(pc.bold(`\n📦 Bundles (${results.bundles.length}):`));
@@ -2525,7 +2525,7 @@ cli
   .option('--copy', 'Use standalone copies')
   .option('-t, --target <hosts>', 'Target agent hosts', { default: 'agents' })
   .action(async (options: any) => {
-    intro(pc.cyan('Agents United - Initialize Workspace'));
+    intro(pc.cyan('Agents Universe - Initialize Workspace'));
     const s = spinner();
     s.start(`Initializing workspace with bundle "${options.bundle}"...`);
 
@@ -2561,7 +2561,7 @@ cli
   .option('--plugin', 'Pass --plugin-dir with the bundle plugin root (claude host only)')
   .option('--dry-run', 'Print activation resolution and argv summary without launching')
   .action(async (bundle: string, prompt?: string, options: any = {}) => {
-    intro(pc.cyan('Agents United — Runtime Activation'));
+    intro(pc.cyan('Agents Universe — Runtime Activation'));
 
     const launcher = new ClineLauncher();
     const probe = new ClineCapabilityProbe();
@@ -2679,7 +2679,7 @@ cli
   .command('doctor', 'Verify health of installed agents, frontmatter schemas, and hooks')
   .option('--host <host>', 'Audit specific host runtime (e.g. cline, claude)')
   .action(async (options: any = {}) => {
-    intro(pc.cyan('🩺 Agents United — Health Doctor'));
+    intro(pc.cyan('🩺 Agents Universe — Health Doctor'));
     const report = await DoctorEngine.runDoctor(undefined, options.host);
 
     if (!report.isInitialized || (report.agentsCount === 0 && report.skillsCount === 0 && report.workflowsCount === 0 && report.issues.length === 0)) {

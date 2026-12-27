@@ -2,7 +2,7 @@
 name: image-generation
 description: "Use when calling or briefing mcp__image-gen__generate_image, or a local image (creative-tech-triage); trigger phrases: generate an image, edit this photo, input image, OpenAI, Seedream, prompt for an image, local image. Holds the nine rules, provider choice, parameters, errors and sixteen recipes. Skip it when neither route is available, when SVG or CSS can draw it, for a logo, a chart or text in a picture, and for whether to generate (image-creation)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.0.0
   icon: 🎛️
 disable-slash-command: true

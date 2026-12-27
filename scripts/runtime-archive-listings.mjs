@@ -20,7 +20,7 @@ export const REPORT_SCHEMA = 'creative-tech-triage-listing-report/1';
 export const DEFAULT_STACKS_DIR = fileURLToPath(new URL('../registry/skills/creative-tech-triage/references/stacks', import.meta.url));
 const SCAN_LIMIT = 10000;
 const NEAR_LIMIT = 9000;
-const MARKER_FILE = '.agents-united-archive-listings';
+const MARKER_FILE = '.agents-universe-archive-listings';
 const LOCK_FILE = 'run.lock';
 const DL_DIR_RE = /^dl-[0-9a-f]{8}$/;
 const STATE_TMP_RE = /^\.state\.json\.[0-9a-f]{8}\.tmp$/;
@@ -337,7 +337,7 @@ export async function collect(options = {}, deps = {}) {
 
   let defaultTmpDir = os.tmpdir();
   try { defaultTmpDir = fs.realpathSync(defaultTmpDir); } catch { /* keep raw tmpdir */ }
-  const workDir = path.resolve(options.work ?? path.join(defaultTmpDir, 'agents-united-archive-listings'));
+  const workDir = path.resolve(options.work ?? path.join(defaultTmpDir, 'agents-universe-archive-listings'));
   const workReady = prepareWorkDir(workDir);
   if (workReady.error) return { code: 2, out: '', err: `${workReady.error}\n` };
   const lock = acquireLock(workDir);

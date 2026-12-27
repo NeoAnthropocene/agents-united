@@ -3,7 +3,7 @@ name: google-ads-optimization
 description: Google Search & Performance Max campaign optimization, keyword
   match types, negative keyword sculpting, and Quality Score improvement.
 metadata:
-  author: Agents United Performance Group
+  author: Agents Universe Performance Group
   version: 1.0.0
   license: MIT
   icon: 📈

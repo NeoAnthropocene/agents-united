@@ -3,7 +3,7 @@ name: realize-artifact
 description: "Use when a checked factory job requests one target-host agent draft from a supplied shared pair; trigger phrases: realize this artifact for Claude, repair this native draft. Skip shared-contract authoring, host-library refresh, other artifact types, installation and publication."
 user-invocable: false
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

@@ -2,7 +2,7 @@
 name: native-motion-production
 description: "Use when producing or repairing approved native HTML, SVG or canvas motion with deterministic browser capture; trigger phrases: native motion, seek-controlled animation, editable motion source. Confirm Native before setup. Skip footage generation, audio synthesis and metadata-only quality claims."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: "1.0.0"
   license: MIT
 ---

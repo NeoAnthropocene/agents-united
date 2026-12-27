@@ -22,7 +22,7 @@ import { assetOwners, mergeAssetOwners } from '../src/core/types.js';
 describe('Ownership refcount — unbundled installs, legacy records and shared assets', () => {
   const ws = path.resolve(process.cwd(), 'scratch/test-ownership-refcount');
   const agentsDir = path.join(ws, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
 
   afterEach(async () => {
     await fs.remove(ws);
@@ -159,7 +159,7 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
     // plugin package (the team manifest + plugin.json + skill mirrors). Deleting that package
     // stripped the domain's software-engineering team manifest, which coordinator rules cite as
     // their deterministic phase gate (owner-reported, 2026-09-22).
-    expect(await fs.pathExists(path.join(ws, '.agents', 'plugins', 'software-engineering', 'agents-united', 'teams', 'software-engineering.yaml'))).toBe(true);
+    expect(await fs.pathExists(path.join(ws, '.agents', 'plugins', 'software-engineering', 'agents-universe', 'teams', 'software-engineering.yaml'))).toBe(true);
     expect(await fs.pathExists(path.join(ws, '.agents', 'plugins', 'software-engineering'))).toBe(true);
     // what made `agents doctor` emit a "Missing projection" storm after the removal.
     const after = await fs.readJson(lockPath) as { files: Record<string, { projectedTo?: string[] }> };
@@ -223,7 +223,7 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
 
     // The team manifest and plugin package survive, and the manifest is now owned by the domain.
     const after = await fs.readJson(lockPath) as { projections: Record<string, { owners?: string[] }> };
-    const manifest = after.projections['.agents/plugins/software-engineering/agents-united/teams/software-engineering.yaml'];
+    const manifest = after.projections['.agents/plugins/software-engineering/agents-universe/teams/software-engineering.yaml'];
     expect(manifest).toBeDefined();
     expect(manifest?.owners).toEqual(['domain:engineering']);
   });

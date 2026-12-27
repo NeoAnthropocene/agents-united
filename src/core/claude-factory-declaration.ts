@@ -140,7 +140,7 @@ const declaration = (entry: FactoryEntry, receipt: boolean): z.ZodType<ClaudeFac
   requiredInstalled: z.array(REL.refine(value => value.startsWith('.claude/'), 'expected a Claude delivery edge')),
   reviewedInputs: z.array(z.string().min(1)).min(1),
   }).strict();
-  const shape = receipt ? base.extend({ _agentsUnitedManaged: z.literal('managed-by: agents-united | profile: claude-native'), sourceHash: z.string().regex(/^sha256:[a-f0-9]{64}$/) }) : base;
+  const shape = receipt ? base.extend({ _agentsUniverseManaged: z.literal('managed-by: agents-universe | profile: claude-native'), sourceHash: z.string().regex(/^sha256:[a-f0-9]{64}$/) }) : base;
   return entry.skill === 'coordinate-artifact'
     ? shape.extend({ skill: z.literal('coordinate-artifact'), requiredRoles: z.tuple([z.literal('factory-realizer'), z.literal('factory-evaluator'), z.literal('factory-sync')]) }).strict()
     : shape.extend({ skill: z.literal(entry.skill) }).strict();

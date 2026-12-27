@@ -1,4 +1,4 @@
-# Contributing to Agents United
+# Contributing to Agents Universe
 
 This guide is for maintainers and contributors who change this repository. If you only want to install and use agent teams, read [README.md](./README.md) instead.
 
@@ -9,8 +9,8 @@ The architecture is in [PROJECT.md](./PROJECT.md), the domain terms are in [CONT
 You need Node.js 24 or later (`engines` in [package.json](./package.json), pinned in [.nvmrc](./.nvmrc)), npm and Git.
 
 ```bash
-git clone https://github.com/NeoAnthropocene/agents-united.git
-cd agents-united
+git clone https://github.com/NeoAnthropocene/agents-universe.git
+cd agents-universe
 npm ci
 npm run build
 ```

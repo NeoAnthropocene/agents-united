@@ -2,7 +2,7 @@
 name: brand-consistency-audit
 description: "Use when finished creatives, a banner set, a brand board or a built page must be checked against the brand before hand-off, or someone asks whether the work is on brand; trigger phrases: is this on brand, brand audit, brand consistency check, check the creatives against the brand, off-brand colours, wrong logo usage, brand drift, review the set before we ship. Produces a findings table (location, what differs, the rule it breaks, evidence, severity, owner, fix), the count of what was checked and the list of what was not; it reports and never edits. Skip it when no brand source exists yet (use brand-identity), for the accessibility gate on a built page (accessibility-audit) and for the truth of a claim (Defne)."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.0.0
   icon: 🔎
 disable-slash-command: true

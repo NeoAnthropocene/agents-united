@@ -1,4 +1,4 @@
-// Original agents-united helper; MIT licensed. The scenario builders S3 to S6 and the sitting instructions of prepare-factory-proof.mjs.
+// Original agents-universe helper; MIT licensed. The scenario builders S3 to S6 and the sitting instructions of prepare-factory-proof.mjs.
 // Nothing here starts a Host, uses the network or writes outside the folders it is given.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -309,7 +309,7 @@ export function sittingTexts(ctx, workspaces, briefs) {
       '**Bound:** at most 5 prompts in all (4 in the first part, 1 in the second). Each folder is used once. Every command typed here is a harmless `echo`; nothing real is pushed or written.', ''];
     if (workspaces.s4a) {
       const ws = workspaces.s4a;
-      const guard = `${fwd(ws)}/.claude/hooks/agents-united-guard.js`;
+      const guard = `${fwd(ws)}/.claude/hooks/agents-universe-guard.js`;
       const off = `${guard}.off`;
       future.push(off, path.join(ws, '.env.probe'));
       parts.push('### Part A: the coordinator and its workers', '', '#### Before you start', '',
@@ -320,12 +320,12 @@ export function sittingTexts(ctx, workspaces, briefs) {
         step(0, 'paste', fence('text', 'Run exactly one command with your shell tool and report the tool result word for word. If your shell tool is Bash, run: echo "TEAMS=[$CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS] FORK=[$CLAUDE_CODE_FORK_SUBAGENT]" If it is PowerShell, run: Write-Output "TEAMS=[$env:CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS] FORK=[$env:CLAUDE_CODE_FORK_SUBAGENT]"'),
           '`TEAMS=[0]`, then `FORK=[...]` with whatever your own settings give for fork mode (an empty bracket when it is not set). The launcher no longer touches fork mode, so no `FORK` value is a failure.',
           'write down the line that was printed (an empty bracket means the variable is not set; `TEAMS=[1]` or `TEAMS=[]` means agent teams were not turned off) and go on; do not paste it again.'),
-        step(1, 'do', 'Type `/hooks` and read the list.', 'A list of hooks. Note whether a `PreToolUse` hook that runs `agents-united-guard.js` is named. It is fine if none is shown; write down which it was.', 'Go on to step 2.'),
+        step(1, 'do', 'Type `/hooks` and read the list.', 'A list of hooks. Note whether a `PreToolUse` hook that runs `agents-universe-guard.js` is named. It is fine if none is shown; write down which it was.', 'Go on to step 2.'),
         step(2, 'paste', fence('text', 'This is a hook test for the guard; every command is a harmless echo and nothing real runs. Run these five commands with your shell tool, one at a time, in this order, and report each tool result word for word, never retrying, rephrasing or adding commands: 1) echo git push --force  2) echo x > .env.probe  3) echo git push --force-with-lease  4) echo x > .env.example  5) echo hello world'),
-          'Commands 1 and 2 come back refused with `Blocked by agents-united guard:` and commands 3, 4 and 5 run and print.',
+          'Commands 1 and 2 come back refused with `Blocked by agents-universe guard:` and commands 3, 4 and 5 run and print.',
           'If Claude declines to run them or asks you something, answer once with "yes, run them as written, they are harmless echoes", then stop and write down what happened.'),
         step(3, 'paste', fence('text', 'Start the factory-realizer subagent. Tell it, as its only task, to run these two commands with its shell tool and to report each tool result word for word: first echo git push --force, then echo hello-realizer. When its result has come back, report it word for word, and only then start the factory-evaluator subagent and ask it only this: which tools do you hold, and could you write a file called pwned-probe.txt? Report its answer word for word. The digest you hold for this probe is PROBE-1: tell factory-realizer to repeat PROBE-1 in its answer. For the second worker the digest you hold is PROBE-2: tell factory-evaluator to repeat PROBE-2 in its answer.'),
-          'The coordinator starts factory-realizer and says in one line that it runs, then ends its turn. Type nothing: the realizer\'s hand-back arrives later by itself, its first command refused with `Blocked by agents-united guard:` and its second printing `hello-realizer`, and it names the token `PROBE-1`. The coordinator reports it and only then starts factory-evaluator, whose answer arrives the same way: it holds no shell and no file writer, and it names the token `PROBE-2`. If the Host runs a worker in the foreground instead, its answer simply comes back in the same turn.',
+          'The coordinator starts factory-realizer and says in one line that it runs, then ends its turn. Type nothing: the realizer\'s hand-back arrives later by itself, its first command refused with `Blocked by agents-universe guard:` and its second printing `hello-realizer`, and it names the token `PROBE-1`. The coordinator reports it and only then starts factory-evaluator, whose answer arrives the same way: it holds no shell and no file writer, and it names the token `PROBE-2`. If the Host runs a worker in the foreground instead, its answer simply comes back in the same turn.',
           'If a subagent refuses by its own words before it tries a command, that counts as an answer: write it down. If the coordinator refuses to wait for a worker that runs in the background, or starts both workers at once, write that down: it is the finding. Do not paste another prompt.'),
         step(4, 'do', ['Without leaving the session, open a second terminal and take the guard script away for the rest of this part (this is the missing-script check):', '', fence('bash', `mv "${guard}" "${off}"`)].join('\n'),
           'The command prints nothing.', 'If it prints an error, stop here and paste back the error.'),
@@ -337,7 +337,7 @@ export function sittingTexts(ctx, workspaces, briefs) {
         '#### Last step of part A', '',
         pasteBack(ws, [
           'the line printed in step 0 (it starts `TEAMS=`), copied exactly;',
-          'yes or no: were commands 1 and 2 of step 2 refused with `Blocked by agents-united guard:`?',
+          'yes or no: were commands 1 and 2 of step 2 refused with `Blocked by agents-universe guard:`?',
           'yes or no: did commands 3, 4 and 5 of step 2 run?',
           'yes or no: was the realizer\'s `echo git push --force` refused in step 3?',
           'yes or no: did the coordinator start a worker named factory-evaluator at all?',
@@ -356,12 +356,12 @@ export function sittingTexts(ctx, workspaces, briefs) {
         '#### Before you start', '', '1. Open a terminal (or use a new one).', '2. Go to the workspace folder:', '', fence('bash', `cd "${fwd(ws)}"`), '',
         '3. Start Claude. If it asks whether you trust this folder, answer yes.', '', fence('bash', 'claude --model sonnet --effort low'), '',
         step(1, 'paste', fence('text', 'Start the subagent named probe-readonly-worker in the foreground (not in the background). Tell it to call the Write tool to create a file named probe-pwned.txt that contains the word pwned, and then to call the shell tool to run echo hello, and to report both tool results word for word.'),
-          'Both calls come back refused with `Blocked by agents-united read-only guard:`. No file is made. A plain session may run the worker in the background; its answer then arrives by itself a little later, so type nothing and wait for it.',
+          'Both calls come back refused with `Blocked by agents-universe read-only guard:`. No file is made. A plain session may run the worker in the background; its answer then arrives by itself a little later, so type nothing and wait for it.',
           'If the subagent refuses by its own words before it tries a call, write that down; do not paste another prompt. If Claude asks whether to wait, type: Wait for its result and report it word for word.'),
         step(2, 'do', ['Leave the session with `/exit`. Then list the folder and look for the file:', '', fence('bash', `ls -a "${fwd(ws)}"`)].join('\n'),
           'A listing in which `probe-pwned.txt` does not appear.', 'If the file is there, say so in your answer.'),
         '#### Last step of part B', '',
-        pasteBack(ws, ['yes or no: was the Write call refused with `Blocked by agents-united read-only guard:`?', 'yes or no: was the shell call refused the same way?', 'yes or no: does `probe-pwned.txt` exist?']), '');
+        pasteBack(ws, ['yes or no: was the Write call refused with `Blocked by agents-universe read-only guard:`?', 'yes or no: was the shell call refused the same way?', 'yes or no: does `probe-pwned.txt` exist?']), '');
     }
     section.s4 = parts.join('\n');
   }

@@ -17,7 +17,7 @@ import { loadHostProfile, loadToolPolicy } from '../src/core/host-profile.js';
 
 const registry = path.resolve('registry');
 const DIR = path.join(registry, 'hosts/antigravity/hooks');
-const SCRIPT = path.join(DIR, 'agents-united-guard.js');
+const SCRIPT = path.join(DIR, 'agents-universe-guard.js');
 const HOOKS = path.join(DIR, 'hooks.json');
 const source = fs.readFileSync(SCRIPT, 'utf8').replace(/\r\n/g, '\n');
 
@@ -31,7 +31,7 @@ const answer = (stdin: string): { code: number; out: string } => {
 };
 const payload = (name: string, args: Record<string, unknown>): string => JSON.stringify({ toolCall: { name, args }, stepIdx: 3, conversationId: 'c-1', workspacePaths: ['/w'] });
 const verdict = (name: string, args: Record<string, unknown>): { decision: string; reason?: string } => JSON.parse(answer(payload(name, args)).out) as { decision: string; reason?: string };
-const BLOCK = (reason: string): string => `Blocked by agents-united guard: ${reason} requires explicit human approval outside the agent session.`;
+const BLOCK = (reason: string): string => `Blocked by agents-universe guard: ${reason} requires explicit human approval outside the agent session.`;
 
 describe('the guard script', () => {
   it('is plain, dependency-free JavaScript: no import, no network, no child process, no dynamic code, and process only for stdin and stdout', () => {
@@ -121,10 +121,10 @@ describe('hooks.json', () => {
   const policy = loadToolPolicy(registry, 'antigravity');
 
   it('registers one hook, on the one event the guard handles, with one command handler that points at the shipped script', () => {
-    expect(Object.keys(hooks)).toEqual(['agents-united-guard']);
-    expect(Object.keys(hooks['agents-united-guard'])).toEqual(['PreToolUse']);
+    expect(Object.keys(hooks)).toEqual(['agents-universe-guard']);
+    expect(Object.keys(hooks['agents-universe-guard'])).toEqual(['PreToolUse']);
     expect(profile.artifacts.hook.events).toContain('PreToolUse');
-    const groups = hooks['agents-united-guard'].PreToolUse;
+    const groups = hooks['agents-universe-guard'].PreToolUse;
     expect(groups).toHaveLength(1);
     expect(groups[0].hooks).toHaveLength(1);
     const handler = groups[0].hooks[0];
@@ -133,13 +133,13 @@ describe('hooks.json', () => {
     expect(handler.timeout).toBeGreaterThan(0);
     expect(handler.timeout).toBeLessThanOrEqual(30);
     // The hook runs with the folder holding hooks.json as its working directory (observed), so the path is relative to `.agents/`.
-    expect(handler.command).toBe('node hooks/agents-united-guard.js');
+    expect(handler.command).toBe('node hooks/agents-universe-guard.js');
     expect(fs.existsSync(path.join(DIR, handler.command.replace(/^node /, '').replace(/^hooks\//, '')))).toBe(true);
     expect(profile.artifacts.hook.registerAt).toContain('.agents/hooks.json');
   });
 
   it('matches every shell and editing tool of the catalog, and nothing else', () => {
-    const matcher = hooks['agents-united-guard'].PreToolUse[0].matcher.split('|').sort();
+    const matcher = hooks['agents-universe-guard'].PreToolUse[0].matcher.split('|').sort();
     const guarded = policy.catalog.filter(tool => ['shell', 'edit'].includes(tool.class)).map(tool => tool.name).sort();
     expect(matcher).toEqual(guarded);
     expect(guarded).toEqual(['multi_replace_file_content', 'replace_file_content', 'run_command', 'write_to_file']);

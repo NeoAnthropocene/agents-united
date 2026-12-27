@@ -20,7 +20,7 @@ const ROLE = 'orchestrator-universal';
 const BUNDLE = 'universal-orchestration';
 const text = (): string => nativeText(ROLE);
 /** The authored part of the file, after the generated floor. */
-const body = (): string => text().split('<!-- agents-united:floor:end -->')[1]!;
+const body = (): string => text().split('<!-- agents-universe:floor:end -->')[1]!;
 const frontmatter = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(text())![1]!);
 const tools = (): string[] => heldTools(text());
 const names = (): string[] => tools().map(tool => tool.split('(')[0]!);
@@ -87,7 +87,7 @@ describe('native orchestrator-universal: its tools', () => {
   });
 
   it('carries no roster block and no Agent allowlist anywhere in its frontmatter', () => {
-    expect(text()).not.toContain('agents-united:roster');
+    expect(text()).not.toContain('agents-universe:roster');
     const front = /^---\n([\s\S]*?)\n---\n/.exec(text())![1]!;
     expect(front).not.toContain('Agent(');
     expect(text()).not.toMatch(/## Domain map/);
@@ -121,8 +121,8 @@ describe('native orchestrator-universal: a domain lead has no opening of its own
     expect(text()).not.toMatch(/Operation Mode|mode line|welcome/i);
     expect(text()).not.toMatch(/introduce yourself|name your team/i);
     expect(text()).not.toMatch(/\n## The first message/);
-    expect(text()).not.toContain('agents-united-mode-line-gate.js');
-    expect(text()).toContain('agents-united-guard.js');
+    expect(text()).not.toContain('agents-universe-mode-line-gate.js');
+    expect(text()).toContain('agents-universe-guard.js');
   });
 
   it('serves a Bundle of the domain tier, which the opening test leaves to the organization tier', () => {
@@ -404,7 +404,7 @@ describe('native orchestrator-universal: the guard claims', () => {
   });
 
   describe('against the real guard script', () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-orchestrator-universal-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-orchestrator-universal-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));
@@ -470,8 +470,8 @@ describe('native orchestrator-universal: the shared core', () => {
 
   it('pins key paths, install-choice, delegation-duty, polling and server-check wording below the floor', () => {
     const below = body();
-    expect(below).toContain('.claude/.agents-united/agents-united.json');
-    expect(below).toContain('.agents/agents-united.json');
+    expect(below).toContain('.claude/.agents-universe/agents-universe.json');
+    expect(below).toContain('.agents/agents-universe.json');
     expect(below).toContain('docs/handoff/');
     expect(below).toContain('If it fails, say so and show the output; do not go on to the hand-off as if it had worked.');
     expect(below).toContain('An install that names neither `--native` nor `--no-native` keeps the native choice the workspace recorded.');

@@ -69,7 +69,7 @@ Check it: switch on "reduce motion" in the browser's developer tools and look ag
 
 1. With the user's yes, add one line per choice to the project's instructions file:
    `UI library: data tables use TanStack Table (chosen 2026-12-18, reason: own look, sort and filter). Do not add another table library.`
-2. Copied files: write `.agents-united/ui-libraries/copied.json`, and nothing else in that folder:
+2. Copied files: write `.agents-universe/ui-libraries/copied.json`, and nothing else in that folder:
    `{ "schema": "ui-library-copies/1", "files": { "components/ui/toast.tsx": "<sha256>" } }`
    `verify-copy` prints the hash of each file and later says if a file changed.
 

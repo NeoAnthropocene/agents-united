@@ -30,7 +30,7 @@ const run = (argv: string[], deps: Deps = {}): { code: number; out: string; json
 const prepare = (...more: string[]) => run(['prepare', '--project', project, '--role', 'backend-architect', '--name', 'orders-api', ...more]);
 const ROLE = [
   '---', 'name: backend-architect', 'model: sonnet', 'hooks:',
-  '  PreToolUse: [{"matcher":"Bash","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-united-guard.js"],"onFailure":"block"}]}]',
+  '  PreToolUse: [{"matcher":"Bash","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]}]',
   '---', '', '# backend-architect', '',
 ].join('\n');
 const commitAll = (message: string): void => { git(project, 'add', '-A'); git(project, 'commit', '-qm', message); };
@@ -49,7 +49,7 @@ beforeEach(() => {
   write(path.join(project, '.gitignore'), '.env\nnode_modules/\n');
   write(path.join(project, '.claude/agents/backend-architect.md'), ROLE);
   write(path.join(project, '.claude/agents/orchestrator-engineering.md'), ROLE.replaceAll('backend-architect', 'orchestrator-engineering'));
-  write(path.join(project, '.claude/hooks/agents-united-guard.js'), '// guard\n');
+  write(path.join(project, '.claude/hooks/agents-universe-guard.js'), '// guard\n');
   write(path.join(project, '.claude/settings.json'), '{"agent":"orchestrator-engineering"}\n');
   commitAll('start');
 });
@@ -89,7 +89,7 @@ describe('prepare', () => {
     ['another system', () => undefined, { platform: 'darwin' }, /Windows/],
     ['no repository', () => fs.rmSync(path.join(project, '.git'), { recursive: true, force: true }), {}, /git repository/],
     ['a role that is not there', () => { git(project, 'rm', '-q', '.claude/agents/backend-architect.md'); git(project, 'commit', '-qm', 'x'); }, {}, /backend-architect\.md.*commit/s],
-    ['a guard that is not there', () => { git(project, 'rm', '-q', '.claude/hooks/agents-united-guard.js'); git(project, 'commit', '-qm', 'x'); }, {}, /agents-united-guard\.js/],
+    ['a guard that is not there', () => { git(project, 'rm', '-q', '.claude/hooks/agents-universe-guard.js'); git(project, 'commit', '-qm', 'x'); }, {}, /agents-universe-guard\.js/],
     ['a role without a guard', () => { write(path.join(project, '.claude/agents/backend-architect.md'), '---\nname: backend-architect\nmodel: sonnet\n---\n'); commitAll('x'); }, {}, /names no guard/],
     ['a private settings file in the commit', () => { write(path.join(project, EXCLUDE), '{}'); git(project, 'add', '-f', '.claude/settings.local.json'); git(project, 'commit', '-qm', 'x'); }, {}, /settings\.local\.json/],
     ['a branch that exists', () => { git(project, 'branch', 'session/orders-api'); }, {}, /branch/],

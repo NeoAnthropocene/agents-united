@@ -79,8 +79,8 @@ describe('registry validation of nativeRoles', () => {
 
 describe('the native install of digital-agency (Claude only, project scope)', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-native-role-names');
-  const sidecar = path.join(workspace, '.claude', '.agents-united');
-  const lockPath = path.join(sidecar, 'agents-united.json');
+  const sidecar = path.join(workspace, '.claude', '.agents-universe');
+  const lockPath = path.join(sidecar, 'agents-universe.json');
   const agentFile = (name: string): string => path.join(workspace, '.claude/agents', `${name}.md`);
   const exists = (name: string): Promise<boolean> => fs.pathExists(agentFile(name));
   const install = (bundle: string, nativeLane?: boolean, extra: Record<string, unknown> = {}) =>

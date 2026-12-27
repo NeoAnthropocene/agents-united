@@ -1,5 +1,5 @@
 /**
- * An independently written, original Skill candidate that passes every `agents skill-check` gate (policy agents-united-original).
+ * An independently written, original Skill candidate that passes every `agents skill-check` gate (policy agents-universe-original).
  * The text is the one the skill-check package test uses for its valid candidate; it is kept here so the Skill-return package
  * test can emulate a producer whose draft the packaged validator accepts. It is fixture data only: no upstream declaration,
  * executable resource or generated validator.
@@ -8,7 +8,7 @@ export const INVOICE_SKILL = `---
 name: invoice-action-csv
 description: 'Use when one supplied invoice must become an action CSV; trigger phrases: invoice action row, export invoice CSV. Skip payment execution, invoice discovery, and requests to infer missing purchase-order details.'
 metadata:
-  author: agents-united
+  author: agents-universe
   version: '1.0.0'
   license: MIT
 ---

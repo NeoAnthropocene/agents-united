@@ -109,7 +109,7 @@ describe('Plan 033 slice 3 Claude skill loading', () => {
     await install();
     expect(await inventory(installed(skillRoot))).toEqual(['SKILL.md', ...support, 'references/skill-attribution.md'].sort());
     expect(await fs.pathExists(installed('.claude/rules/skill-attribution.md'))).toBe(false);
-    const lock = await fs.readJson(installed('.agents/agents-united.json')) as LockfileManifest;
+    const lock = await fs.readJson(installed('.agents/agents-universe.json')) as LockfileManifest;
     const rule = lock.projections?.[binding.rule.installed];
     expect(rule).toMatchObject({ host: 'claude', kind: 'rule', canonical: 'rules/skill-attribution.md', owners: ['agent-factory'], managedMarker: true });
     const actualHash = crypto.createHash('sha256').update(await fs.readFile(installed(binding.rule.installed))).digest('hex');

@@ -39,7 +39,7 @@ describe('the script of the version before is an earlier form of ours', () => {
     expect(EARLIER_GUARD_SCRIPTS).toHaveLength(3);
     expect(sha(TODAYS_SCRIPT)).toBe('d3810f46621abe2b63b231c757efe7509e439dde94a4a877a45daf810e79db4a');
     expect(TODAYS_SCRIPT).not.toBe(GUARD_SCRIPT);
-    expect(TODAYS_SCRIPT).toContain('Blocked by agents-united guard');
+    expect(TODAYS_SCRIPT).toContain('Blocked by agents-universe guard');
     expect(TODAYS_SCRIPT).not.toContain('sudo');
   });
 
@@ -54,7 +54,7 @@ describe('the session script written by today\'s version (the hazard: EARLIER_SE
   /** The session script of the version before, composed the way that version composed it: its generic script plus the current hint. */
   const todays = (kind: 'project' | 'user'): string => {
     const hint = sessionGuardHint(kind);
-    const failure = JSON.stringify(`Blocked by agents-united guard: the guard failed while reading this tool call. ${hint}\n`).slice(1, -1);
+    const failure = JSON.stringify(`Blocked by agents-universe guard: the guard failed while reading this tool call. ${hint}\n`).slice(1, -1);
     const inScript = JSON.stringify(hint).slice(1, -1);
     return `process.on("uncaughtException",()=>{process.stderr.write("${failure}");process.exit(2)});${TODAYS_SCRIPT.replace(SENTENCE, () => `${SENTENCE} ${inScript}`)}`;
   };
@@ -72,11 +72,11 @@ describe('the session script written by today\'s version (the hazard: EARLIER_SE
   });
 
   describe('on disk', () => {
-    const ROOT = path.join(os.tmpdir(), `agents-united-guard-upgrade-${process.pid}`);
+    const ROOT = path.join(os.tmpdir(), `agents-universe-guard-upgrade-${process.pid}`);
     const HOME = path.join(ROOT, 'home');
     const PROJECT = path.join(ROOT, 'project');
     const SETTINGS = path.join(PROJECT, '.claude', 'settings.json');
-    const SCRIPT = path.join(PROJECT, '.claude', 'hooks', 'agents-united-session-guard.js');
+    const SCRIPT = path.join(PROJECT, '.claude', 'hooks', 'agents-universe-session-guard.js');
     const installProject = (opts: Record<string, unknown> = {}) =>
       new InstallEngine().install('software-engineering', { targetDir: path.join(PROJECT, '.agents'), method: 'copy', fanout: ['claude'], ...opts } as never);
     const update = () => new UpdateEngine().update('__all__', { hosts: ['agents'], cwd: PROJECT } as never);
@@ -138,7 +138,7 @@ describe('the three factory byte checks follow the new script and refuse the old
     const fixture = await prepareFactoryCoordinator();
     root = fixture.root;
     const engine = new InstallEngine(new RegistryResolver(fixture.registry));
-    const hookFile = fixture.source('hosts/claude/hooks/agents-united-guard.js');
+    const hookFile = fixture.source('hosts/claude/hooks/agents-universe-guard.js');
     expect(fs.readFileSync(hookFile, 'utf8').replace(/\r\n/g, '\n').trimEnd()).toBe(GUARD_SCRIPT);
     await fs.writeFile(hookFile, `${TODAYS_SCRIPT}\n`);
     await expect(engine.install('agent-factory', fixture.options)).rejects.toThrow(/differs from its reviewed script/);
@@ -152,13 +152,13 @@ describe('the three factory byte checks follow the new script and refuse the old
     root = fixture.root;
     await new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options);
     expect(() => readClaudeFactoryMain(fixture.workspace)).not.toThrow();
-    const rel = '.claude/hooks/agents-united-guard.js';
+    const rel = '.claude/hooks/agents-universe-guard.js';
     const installed = fixture.installed(rel);
     const text = await fs.readFile(installed, 'utf8');
     expect(text).toContain(GUARD_SCRIPT);
     // The old bytes with a matching recorded hash: only the byte comparison with the reviewed script can refuse them.
     await fs.writeFile(installed, text.replace(GUARD_SCRIPT, TODAYS_SCRIPT));
-    const lockFile = path.join(fixture.state, 'agents-united.json');
+    const lockFile = path.join(fixture.state, 'agents-universe.json');
     const lock = (await fs.readJson(lockFile)) as LockfileManifest;
     lock.projections![rel]!.hash = `sha256:${crypto.createHash('sha256').update(await fs.readFile(installed)).digest('hex')}`;
     await fs.writeJson(lockFile, lock);
@@ -175,7 +175,7 @@ describe('the three factory byte checks follow the new script and refuse the old
       capabilities: ['read', 'search', 'edit', 'shell', 'handback'],
     });
     const write = async (hookSource: string): Promise<void> => {
-      await fs.outputFile(path.join(registry, 'hosts/claude/hooks/agents-united-guard.js'), `${hookSource}\n`);
+      await fs.outputFile(path.join(registry, 'hosts/claude/hooks/agents-universe-guard.js'), `${hookSource}\n`);
     };
     const check = () => checkFactoryArtifact({ registryDir: registry, definition: 'subagent-example', host: 'claude', artifactPath: artifact });
     beforeEach(async () => {
@@ -249,7 +249,7 @@ describe('the README says when a role guard runs and when it does not', () => {
   const README = fs.readFileSync(path.resolve('README.md'), 'utf8').replace(/\r\n/g, '\n');
 
   it('no longer claims the guard always runs while a role is active', () => {
-    expect(README).not.toContain('always runs while an Agents United role is active');
+    expect(README).not.toContain('always runs while an Agents Universe role is active');
   });
 
   it('says the .env rule sees a shell `>` redirect and not cp, mv or tee', () => {

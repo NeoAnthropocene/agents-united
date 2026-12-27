@@ -3,7 +3,7 @@ name: finishing-a-development-branch
 description: Production-grade Branch Finalization playbook for clean git
   history, branch updates, and automated release validation.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 🏁
 disable-slash-command: true
@@ -12,7 +12,7 @@ disable-slash-command: true
 # Development Branch Finalization, Cleanup & PR Readiness
 
 ## Overview & Purpose
-The Development Branch Finalization, Cleanup & PR Readiness skill provides a deterministic, battle-tested framework for executing finishing-a-development-branch processes across the Agents United multi-agent ecosystem.
+The Development Branch Finalization, Cleanup & PR Readiness skill provides a deterministic, battle-tested framework for executing finishing-a-development-branch processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -69,7 +69,7 @@ Before a push, a public post, a mail send, a paid launch, or a change to live in
 1. Run complete TypeScript typecheck: npm run typecheck.
 2. Execute full test suite: npm test.
 3. Execute production build: npm run build.
-4. Execute workspace doctor check: npx agents-united doctor.
+4. Execute workspace doctor check: npx agents-universe doctor.
 5. Confirm 100% test pass rate with zero lint or build errors.
 
 ### Phase 4: Pull Request Description & Documentation Assembly
@@ -130,7 +130,7 @@ export interface BranchChecklist {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

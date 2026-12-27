@@ -7,7 +7,7 @@ description: Hunts for the other instances of a bug already found - the
   pattern is confirmed and the question is "where else does this happen?";
   not for initial discovery with no bug in hand.
 metadata:
-  author: Trail of Bits / agents-united
+  author: Trail of Bits / agents-universe
   version: 1.0.0
   source: https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/variant-analysis
   commit: 0cc1c73a5e96749ab32d7ea5e14892fafa6972ae

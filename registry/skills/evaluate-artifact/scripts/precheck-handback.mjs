@@ -8,7 +8,7 @@
 //   2. The text is written to a temporary file and checked as exactly one JSON object. If it is not (prose, a code fence, a syntax fault, an array, a string, a number,
 //      null, empty or only white space), the hand-back is blocked with the checker's own reason; no job is needed. A hand-back larger than the checker's byte limit for a result
 //      (256 KiB) cannot be checked and passes; the caller's check decides.
-//   3. The result names its job by `jobDigest`. The pointer file `<temp>/agents-united/review-jobs/<jobDigest>.txt` (written by review-job.mjs, holding the absolute path of the
+//   3. The result names its job by `jobDigest`. The pointer file `<temp>/agents-universe/review-jobs/<jobDigest>.txt` (written by review-job.mjs, holding the absolute path of the
 //      job file and nothing else) says where the job is. The pointer is only a locator and is never trusted: the checker verifies the job's own digest against the result's.
 //      No pointer, or a `jobDigest` that is missing or mistyped, means that this worker is not doing a factory review, and the hand-back passes.
 //   4. The checker runs with the job. Exit 1 (the result itself is refused) blocks; exit 0 passes; exit 3 (the environment is at fault: the job no longer checks, a pinned
@@ -28,7 +28,7 @@
 // The temp folder is resolved ONCE with the real path (on macOS /var is a link, and the checker refuses a path that passes a link): the temporary result file, the count and
 // the pointer lookup all use that path; review-job.mjs writes the pointer under the same resolved folder. The checker keeps its link rule for jobs and review roots.
 //
-// It writes nothing except its state under <temp>/agents-united/handback-checks/ and one temporary result file. The temporary file is removed on every exit path of this
+// It writes nothing except its state under <temp>/agents-universe/handback-checks/ and one temporary result file. The temporary file is removed on every exit path of this
 // process (a normal end, process.exit, an uncaught exception, a rejected promise, a thrown spawnSync). A hook killed from outside (the Host's timeout, a signal) can leave it
 // behind; the next run removes it once it is a day old. It runs no command except the checker. It does not run in a headless session (`claude -p` skips a project agent's
 // frontmatter hooks, ADR 0042), and the Host provides SubagentHandback only in auto mode. It is also inert when the `node` that runs it is not the one the review job pins (the
@@ -36,10 +36,10 @@
 //
 // The checker it runs is the check-review.mjs beside this file, resolved from this file's own location, and nothing else: no script or command is taken from the environment or from
 // the hook input (the temp folder's location and the `node` that runs it do come from the environment).
-// Test-only seams, never set by the Host, named so that nobody sets them by accident, and ENUMERATED: AGENTS_UNITED_TEST_ONLY_HANDBACK_FAULT takes one name from a fixed list
+// Test-only seams, never set by the Host, named so that nobody sets them by accident, and ENUMERATED: AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_FAULT takes one name from a fixed list
 // (uncaught | rejection | spawn | temp-write-fail | checker-second-crash | checker-crash | checker-exit2-silent | checker-not-json | checker-no-reason | checker-hang) and anything
 // else is ignored; each fault is simulated
-// inside this script around the checker's child call or its result. AGENTS_UNITED_TEST_ONLY_HANDBACK_TIMEOUT_MS takes a positive integer (milliseconds), clamped to 100..90000;
+// inside this script around the checker's child call or its result. AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_TIMEOUT_MS takes a positive integer (milliseconds), clamped to 100..90000;
 // any other value is ignored and the bound is 90000.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -50,7 +50,7 @@ import { fileURLToPath } from 'node:url';
 
 const MAX_BLOCKS = 2;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const SEAM = 'AGENTS_UNITED_TEST_ONLY_HANDBACK_';
+const SEAM = 'AGENTS_UNIVERSE_TEST_ONLY_HANDBACK_';
 const DEFAULT_TIMEOUT_MS = 90_000;
 const requestedTimeout = /^[1-9][0-9]{0,8}$/.test(process.env[`${SEAM}TIMEOUT_MS`] ?? '') ? Number(process.env[`${SEAM}TIMEOUT_MS`]) : DEFAULT_TIMEOUT_MS;
 const CHECK_TIMEOUT_MS = Math.min(Math.max(requestedTimeout, 100), DEFAULT_TIMEOUT_MS);
@@ -78,7 +78,7 @@ process.on('unhandledRejection', () => process.exit(0));
 
 /** The state folder under the resolved temp folder, or null when there is none to use. */
 function stateRoot() {
-  try { return path.join(fs.realpathSync.native(os.tmpdir()), 'agents-united'); } catch { return null; }
+  try { return path.join(fs.realpathSync.native(os.tmpdir()), 'agents-universe'); } catch { return null; }
 }
 
 /** Removes count, pointer and temporary result files older than a day; they are state of an earlier journey. */
@@ -182,7 +182,7 @@ async function main() {
     fs.writeFileSync(stateFile, JSON.stringify({ blocks: blocks + 1 }));
   } catch { return process.exit(0); /* a block that cannot be counted could repeat for ever */ }
   // The exit waits for the write to be flushed: the Host shows this text to the evaluator.
-  process.stderr.write(`Hand-back check (agents-united), attempt ${blocks + 1} of ${MAX_BLOCKS}: your hand-back was NOT delivered, because the record check would refuse it. Correct every item listed below and hand back the complete result again as ONE JSON object; after ${MAX_BLOCKS} blocked attempts the hand-back goes through as it is.\n${reason}\n`, () => process.exit(2));
+  process.stderr.write(`Hand-back check (agents-universe), attempt ${blocks + 1} of ${MAX_BLOCKS}: your hand-back was NOT delivered, because the record check would refuse it. Correct every item listed below and hand back the complete result again as ONE JSON object; after ${MAX_BLOCKS} blocked attempts the hand-back goes through as it is.\n${reason}\n`, () => process.exit(2));
 }
 
 main().catch(() => process.exit(0));

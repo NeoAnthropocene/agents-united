@@ -111,7 +111,7 @@ const MARKER_PROFILE = 'claude';
  * the JSON plugin manifest (which cannot carry the HTML-comment form) must contain exactly this
  * substring to be recognised as ours by both `applyCompoundLane` and `agents doctor`.
  */
-export const MARKER_PREFIX = 'managed-by: agents-united';
+export const MARKER_PREFIX = 'managed-by: agents-universe';
 
 const HOST = 'claude';
 export const ENTRYPOINT_RULES: ReadonlySet<string> = new Set(['CLAUDE.md', 'CLAUDE.local.md', 'GEMINI.md', 'AGENTS.md', 'CURSOR.md']);
@@ -335,7 +335,7 @@ export class ClaudeProjector {
   /** Uniform managed-projection marker; always the first line of the projected body. */
   private static marker(canonicalRelPath: string): string {
     const norm = canonicalRelPath.replace(/\\/g, '/');
-    return `<!-- managed-by: agents-united | profile: ${MARKER_PROFILE} | canonical: ${norm} | do not edit -->`;
+    return `<!-- managed-by: agents-universe | profile: ${MARKER_PROFILE} | canonical: ${norm} | do not edit -->`;
   }
 
   /** `generative_ui` -> `generative-ui`: every dialect requires lowercase-hyphen names. */
@@ -1098,14 +1098,14 @@ export class ClaudeProjector {
       );
     }
 
-    // JSON cannot carry the `<!-- managed-by: agents-united ... -->` comment the markdown
+    // JSON cannot carry the `<!-- managed-by: agents-universe ... -->` comment the markdown
     // renderers use, yet BOTH `InstallEngine.applyCompoundLane` (regeneration of our own
     // artifact) and `agents doctor` (drift/marker integrity) classify an artifact by that
     // marker *string* (`HostProjector.hasManagedMarker`). The manifest is declared
     // `managedMarker: true` — a machine-generated file we own and must be able to
     // regenerate and drift-check — so the marker travels inside `description`, the only
     // free-text field of the seven. Without it the second flagged install would refuse
-    // with "not managed by agents-united" and doctor would report a false
+    // with "not managed by agents-universe" and doctor would report a false
     // "user-modified projection" on every run.
     const markerText = `${MARKER_PREFIX} | profile: ${MARKER_PROFILE} | do not edit`;
     const description = bundle.description

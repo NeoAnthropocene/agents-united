@@ -2,7 +2,7 @@
 name: seo-audit
 description: "Use when the brief is audit our SEO, a launch or migration needs a check, traffic dropped, a content plan needs a baseline, or someone asks to guarantee a ranking; trigger phrases: audit our SEO, why did our traffic drop, what is wrong with our search visibility, give me an SEO health score, can you guarantee we rank number one. Produces the audit report: a health score by a stated rule, indexation status, graded findings that name a page with evidence and an owner, a per-URL intent table and a plan by impact against effort; asked to promise a ranking or traffic number it declines (no audit can know it) and says what the audit can establish. Skip it for paid search; crawl depth is technical-seo-audit."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 3.0.0
   icon: 🔍
 disable-slash-command: true

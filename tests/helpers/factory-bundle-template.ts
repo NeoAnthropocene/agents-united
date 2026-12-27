@@ -25,7 +25,7 @@ export async function prepareBundleTemplate() {
   factory.skills = ['author-skill', 'author-rule', 'author-workflow', 'author-bundle', 'host-agent-router', 'handoff', 'git-guardrails'];
   await fs.writeJson(path.join(registry, 'bundles.json'), catalog);
   for (const name of ['realize', 'evaluate', 'sync', 'contract']) await fs.remove(path.join(registry, `hosts/claude/agent-factory-${name}.binding.json`));
-  const state = path.join(workspace, '.claude/.agents-united');
+  const state = path.join(workspace, '.claude/.agents-universe');
   const options: InstallOptions = { targetDir: state, method: 'copy', fanout: ['claude'], nativeLane: true };
   return { root, registry, workspace, state, options,
     source: (rel: string): string => path.join(registry, rel),

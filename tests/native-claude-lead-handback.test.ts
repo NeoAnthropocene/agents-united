@@ -15,7 +15,7 @@ const LEAD = fs.readFileSync(path.resolve('registry/hosts/claude/agents/orchestr
 /** What the lead opens for a coordinated team, and where its observations went (ADR 0113). */
 const TEAM = fs.readFileSync(path.resolve('registry/skills/subagent-driven-development/references/coordinated-team.md'), 'utf8').replace(/\r\n/g, '\n');
 const ADR = fs.readFileSync(path.resolve('docs/adr/0113-the-agency-lead-holds-rules-not-their-history.md'), 'utf8').replace(/\r\n/g, '\n');
-const AFTER_FLOOR = LEAD.split('<!-- agents-united:floor:end -->')[1] ?? '';
+const AFTER_FLOOR = LEAD.split('<!-- agents-universe:floor:end -->')[1] ?? '';
 
 describe('the lead reports its mode first', () => {
   it('says the mode comes before any question, consultation or spawn, and what skipping it looked like', () => {

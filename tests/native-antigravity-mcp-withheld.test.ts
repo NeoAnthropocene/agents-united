@@ -30,7 +30,7 @@ describe('the catalog marks what needs a credential and never ships a switch', (
 describe('MCP wiring does not write credentialed servers (agents add --native)', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-native-antigravity-mcp-withheld');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
   const file = path.join(workspace, ANTIGRAVITY_MCP_FILE);
   const install = (nativeLane?: boolean, extra: Record<string, unknown> = {}, bundle = BUNDLE) =>
     new InstallEngine().install(bundle, { targetDir: agentsDir, method: 'copy', nativeLane, ...extra });

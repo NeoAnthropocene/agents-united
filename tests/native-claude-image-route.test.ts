@@ -22,7 +22,7 @@ const TOOL = 'mcp__image-gen__generate_image';
 const read = (rel: string): string => fs.readFileSync(path.resolve(rel), 'utf8').replace(/\r\n/g, '\n');
 const frontmatter = (role: string): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(nativeText(role))![1]!);
 const tools = (role: string): string[] => heldTools(nativeText(role));
-const body = (role: string): string => nativeText(role).split('<!-- agents-united:floor:end -->')[1]!;
+const body = (role: string): string => nativeText(role).split('<!-- agents-universe:floor:end -->')[1]!;
 type Bundles = Record<string, { prerequisites?: { requiredMcps?: Array<{ name: string; optional?: boolean }> }; skills?: string[] }>;
 const bundles = (): Bundles => (JSON.parse(read('registry/bundles.json')) as { bundles: Bundles }).bundles;
 
@@ -364,7 +364,7 @@ describe('ADR 0079: the media servers in the base roles, and the image tool shar
     expect(a).toMatch(/servers go in the base roles/);
     expect(a).toMatch(/image tool is shared with marketing/);
     expect(a).toMatch(/image-generator/);
-    expect(a).toMatch(/needs the user's own provider key, which agents-united never writes/);
+    expect(a).toMatch(/needs the user's own provider key, which agents-universe never writes/);
     expect(a).toMatch(/OAuth[^.]*not run on Claude Code/);
     expect(a).toMatch(/Cline drops `mcpServers`/);
     expect(a).toMatch(/no live image call|No live image call/);
@@ -404,7 +404,7 @@ describe('ADR 0079: the media servers in the base roles, and the image tool shar
     expect(a).toMatch(/Reading, recorded as the coordinating session's/);
     expect(a).toMatch(/Antigravity image-choice paragraph is in the two canonical leads, inside one host section each/);
     expect(a).toMatch(/Host sections: a new behaviour in src/);
-    expect(a).toContain('`<!-- agents-united:host antigravity -->`');
+    expect(a).toContain('`<!-- agents-universe:host antigravity -->`');
     expect(a).toMatch(/fails closed/);
     expect(a).toMatch(/Claude native lead files are unchanged/);
     expect(a).toMatch(/store copy in `\.agents\/agents\/` is the Antigravity copy/);

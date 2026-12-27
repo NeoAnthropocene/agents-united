@@ -1,4 +1,4 @@
-<!-- Adapted for agents-united from https://github.com/hashicorp/agent-skills/blob/516354c484b43fa5469567485113dd0c769c3d24/plugins/terraform/skills/terraform-test/references/EXAMPLES.md
+<!-- Adapted for agents-universe from https://github.com/hashicorp/agent-skills/blob/516354c484b43fa5469567485113dd0c769c3d24/plugins/terraform/skills/terraform-test/references/EXAMPLES.md
      Licence: see ../LICENSE; changes: see ../NOTICE.md. -->
 
 # Example Test Suite

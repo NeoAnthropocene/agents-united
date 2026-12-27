@@ -2,7 +2,7 @@
 name: saas-financial-model
 description: "Use when a SaaS planning model has to be built or checked: revenue built from cohorts, the MRR movement bridge, MRR and ARR (MRR x 12), NRR and GRR, churn and expansion, CAC, LTV and CAC payback, the headcount and cost plan with cloud COGS in gross margin, burn, runway, the cash-zero date and the three scenarios. Trigger phrases: SaaS financial model, pro-forma, MRR bridge, ARR forecast, NRR GRR, unit economics, CAC LTV payback, churn model, burn and runway, cash-zero date, three-scenario forecast, check my model. Skip it when the ask is actuals versus budget variance (the `variance-analysis` entry of the `external-skill-catalog` Skill), pricing and packaging design (its `pricing` entry), or audited figures, tax and accounting treatment, which a qualified human must answer."
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 1.0.0
   license: MIT
 ---

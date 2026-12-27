@@ -16,7 +16,7 @@ import { UninstallEngine } from '../src/core/uninstaller.js';
  * guard script as the host would, checks the known-tool list, and installs into temporary folders with a faked home directory.
  */
 
-const SCRIPT_FILE = path.resolve('registry/hosts/claude/hooks/agents-united-team-guard.js');
+const SCRIPT_FILE = path.resolve('registry/hosts/claude/hooks/agents-universe-team-guard.js');
 const run = (args: string[], input: unknown) =>
   spawnSync(process.execPath, args, { input: typeof input === 'string' ? input : JSON.stringify(input), encoding: 'utf8' });
 const call = (type?: unknown, extra: Record<string, unknown> = {}) => ({ tool_name: 'Agent', tool_input: type === undefined ? {} : { subagent_type: type }, ...extra });
@@ -120,13 +120,13 @@ describe('what a role holds, as the checks read it', () => {
 });
 
 describe('install, update and removal', () => {
-  const ROOT = path.join(os.tmpdir(), `agents-united-team-guard-${process.pid}`);
+  const ROOT = path.join(os.tmpdir(), `agents-universe-team-guard-${process.pid}`);
   const HOME = path.join(ROOT, 'home');
   const PROJECT = path.join(ROOT, 'project');
   const SETTINGS = path.join(PROJECT, '.claude', 'settings.json');
   const HOOKS = path.join(PROJECT, '.claude', 'hooks');
-  const ROLE_GUARD = path.join(HOOKS, 'agents-united-team-guard.js');
-  const SESSION_TEAM = path.join(HOOKS, 'agents-united-session-team-guard.js');
+  const ROLE_GUARD = path.join(HOOKS, 'agents-universe-team-guard.js');
+  const SESSION_TEAM = path.join(HOOKS, 'agents-universe-session-team-guard.js');
   const install = (bundle: string, options: Record<string, unknown> = {}) =>
     new InstallEngine().install(bundle, { targetDir: path.join(PROJECT, '.agents'), method: 'copy', fanout: ['claude'], nativeLane: true, ...options } as never);
   const uninstall = (bundle: string) => new UninstallEngine().uninstall(bundle, { targetDir: path.join(PROJECT, '.agents'), yes: true } as never);

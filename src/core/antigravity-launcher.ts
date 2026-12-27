@@ -117,12 +117,12 @@ export class AntigravityLauncher {
       scope = 'project';
     }
 
-    const lockfilePath = path.join(targetDir, 'agents-united.json');
+    const lockfilePath = path.join(targetDir, 'agents-universe.json');
     if (!await fs.pathExists(lockfilePath)) {
       if (!isGlobal) {
         // Check if global installation exists as fallback
         const globalTarget = resolveStateDir('global');
-        const globalLockfile = path.join(globalTarget, 'agents-united.json');
+        const globalLockfile = path.join(globalTarget, 'agents-universe.json');
         if (await fs.pathExists(globalLockfile)) {
           const gLock: LockfileManifest = await fs.readJson(globalLockfile);
           if (gLock.installed?.bundles?.includes(bundleName)) {
@@ -138,7 +138,7 @@ export class AntigravityLauncher {
       throw new Error(`Bundle '${bundleName}' is not installed in ${scope} scope.`);
     }
 
-    const manifestRel = `.agents/plugins/${bundleName}/agents-united/teams/${bundleName}.yaml`;
+    const manifestRel = `.agents/plugins/${bundleName}/agents-universe/teams/${bundleName}.yaml`;
 
     return {
       scope,
@@ -168,15 +168,15 @@ export class AntigravityLauncher {
     const coordinatorCanonical = `.agents/agents/${coordinatorName}.md`;
 
     const manifestRel = scope === 'global'
-      ? `~/.agents/plugins/${bundleName}/agents-united/teams/${bundleName}.yaml`
-      : `.agents/plugins/${bundleName}/agents-united/teams/${bundleName}.yaml`;
+      ? `~/.agents/plugins/${bundleName}/agents-universe/teams/${bundleName}.yaml`
+      : `.agents/plugins/${bundleName}/agents-universe/teams/${bundleName}.yaml`;
 
     const taskText = prompt && prompt.trim().length > 0
       ? `User task: ${prompt.trim()}`
       : 'Please ask the user for their first task.';
 
     const bootstrapPrompt = [
-      `You are coordinating the "${bundleName}" team in Agents United.`,
+      `You are coordinating the "${bundleName}" team in Agents Universe.`,
       `Read the Team Manifest at "${manifestRel}" and your coordinator role definition at "${coordinatorCanonical}" before acting.`,
       `Delegate specialist work with the invoke_subagent tool; register a specialist with define_subagent only when it is not already reachable by name, and pass the canonical role body verbatim rather than a summary.`,
       `Use specialist roles only when necessary.`,

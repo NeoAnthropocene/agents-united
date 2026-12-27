@@ -66,7 +66,7 @@ describe('native package helpers', () => {
     const [, front, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(rendered)!;
     expect(yaml.parse(front)).toEqual({ name: 'demo', description: 'A demo.' });
     const lines = body.replace(/^\n/, '').split('\n');
-    expect(lines[0]).toMatch(/^<!-- managed-by: agents-united \| profile: claude-native \| canonical: agents\/subagent-demo\.md \| source: sha256:[0-9a-f]{64} \| do not edit -->$/);
+    expect(lines[0]).toMatch(/^<!-- managed-by: agents-universe \| profile: claude-native \| canonical: agents\/subagent-demo\.md \| source: sha256:[0-9a-f]{64} \| do not edit -->$/);
     expect(lf(rendered).endsWith('# demo\n\nBody.\n')).toBe(true);
   });
 
@@ -99,7 +99,7 @@ describe('native agents follow the model posture of ADR 0018 decision 7 as amend
 describe('native install lane (agents add --native)', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-native-install-lane');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
   const claudeAgent = (role: string): string => path.join(workspace, '.claude', 'agents', `${role}.md`);
 
   const install = (nativeLane?: boolean, extra: Record<string, unknown> = {}) =>
@@ -727,7 +727,7 @@ describe('native install lane (agents add --native)', () => {
     expect(record.kind).toBe('role');
     expect(record.canonical).toBe('agents/orchestrator-universal.md');
     expect(record.managedMarker).toBe(true);
-    expect(await fs.pathExists(path.join(workspace, '.claude/hooks/agents-united-guard.js'))).toBe(true);
+    expect(await fs.pathExists(path.join(workspace, '.claude/hooks/agents-universe-guard.js'))).toBe(true);
   });
 
   it('installs the native cloud-security-architect for the secops-cloud-security bundle, recorded as a managed role of its canonical agent', async () => {
@@ -781,7 +781,7 @@ describe('native install lane (agents add --native)', () => {
 
   it('refuses to overwrite an unmanaged file of the same name without --force', async () => {
     await fs.outputFile(claudeAgent('code-reviewer'), '---\nname: code-reviewer\n---\nMine.\n');
-    await expect(install(true)).rejects.toThrow(/not managed by agents-united/);
+    await expect(install(true)).rejects.toThrow(/not managed by agents-universe/);
     await install(true, { force: true });
     expect(await fs.readFile(claudeAgent('code-reviewer'), 'utf8')).toBe(expected('code-reviewer'));
   });
@@ -820,7 +820,7 @@ describe('native install lane (agents add --native)', () => {
 describe('native workflows (agents add --native installs the host workflow in place of the skill of the same name)', () => {
   const workspace = path.resolve(process.cwd(), 'scratch/test-native-workflows');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
   const workflowFile = path.join(workspace, '.claude', 'workflows', 'workflow-review.js');
   const skillDir = path.join(workspace, '.claude', 'skills', 'workflow-review');
   const install = (nativeLane?: boolean, extra: Record<string, unknown> = {}) =>
@@ -841,7 +841,7 @@ describe('native workflows (agents add --native installs the host workflow in pl
     const rendered = renderNativeWorkflow(source.replace(/\n/g, '\r\n'), 'skills/x/SKILL.md');
     expect(rendered.startsWith(source)).toBe(true);
     const last = rendered.trimEnd().split('\n').pop()!;
-    expect(last).toMatch(/^\/\/ managed-by: agents-united \| profile: claude-native \| canonical: skills\/x\/SKILL\.md \| source: sha256:[0-9a-f]{64} \| do not edit$/);
+    expect(last).toMatch(/^\/\/ managed-by: agents-universe \| profile: claude-native \| canonical: skills\/x\/SKILL\.md \| source: sha256:[0-9a-f]{64} \| do not edit$/);
     expect(HostProjector.hasManagedMarker(rendered)).toBe(true);
     expect(renderNativeWorkflow(source, 'skills/x/SKILL.md')).toBe(rendered);
     expect(lintWorkflow(rendered)).toEqual([]);

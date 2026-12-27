@@ -1,6 +1,6 @@
 # Media Requests and project choices
 
-Original agents-united Media Request and project-preference contract. The lead collects requests during bounded
+Original agents-universe Media Request and project-preference contract. The lead collects requests during bounded
 consultation, resolves questions with the human and records include/defer/decline. A valid
 request or saved preference never authorizes production, provider setup or paid calls.
 

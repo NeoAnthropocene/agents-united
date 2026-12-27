@@ -512,7 +512,7 @@ describe('run-ideogram: buildGraph', () => {
   const types = (g: Record<string, { class_type: string }>): string[] => Object.values(g).map((n) => n.class_type);
 
   it('skin: the LoRA is in the model chain, the trigger in the text, and there is no Snapback', () => {
-    const { graph } = graphFor('skin', EDIT, ['agents-united/a.png [temp]']);
+    const { graph } = graphFor('skin', EDIT, ['agents-universe/a.png [temp]']);
     expect(graph.lora0.inputs).toMatchObject({ model: ['unet', 0], lora_name: 'ID46dev_NB3_000001400.safetensors', strength_model: 0.75 });
     expect(graph.guider.inputs.model).toEqual(['lora0', 0]);
     expect(graph.encode.inputs.text).toBe('Change the cup in image 1 to a mug skntxtr');
@@ -671,7 +671,7 @@ async function startFake(options: FakeOptions): Promise<Fake> {
       } else if (url.pathname === '/queue') json({ queue_running: options.busy ? [[1]] : [], queue_pending: [] });
       else if (url.pathname === '/upload/image') {
         fake.uploads.push(body.toString('latin1').match(/filename="([^"]+)"/)?.[1] ?? '');
-        json({ name: `up${fake.uploads.length}.png`, subfolder: 'agents-united', type: 'temp' });
+        json({ name: `up${fake.uploads.length}.png`, subfolder: 'agents-universe', type: 'temp' });
       } else if (url.pathname === '/prompt') {
         fake.prompts.push(JSON.parse(body.toString('utf8')) as Obj);
         json({ prompt_id: 'p1' });
@@ -721,7 +721,7 @@ describe('run-ideogram: main against a fake ComfyUI', () => {
     expect(fake.prompts).toHaveLength(1);
     const graph = fake.prompts[0].prompt as Record<string, { class_type: string; inputs: Obj }>;
     expect(graph.snapback.class_type).toBe('Ideogram46Snapback');
-    expect(graph.load0.inputs.image).toBe('agents-united/up1.png [temp]');
+    expect(graph.load0.inputs.image).toBe('agents-universe/up1.png [temp]');
     expect(lines.join('\n')).toContain('"out": "media/assets/out.png"');
   });
 

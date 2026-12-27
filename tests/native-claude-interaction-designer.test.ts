@@ -51,7 +51,7 @@ describe('native interaction-designer: the guard and acceptEdits claims', () => 
   });
 
   describe('against the real guard script', () => {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-interaction-designer-guard-'));
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-interaction-designer-guard-'));
     beforeAll(() => {
       fs.mkdirSync(path.join(project, '.claude/hooks'), { recursive: true });
       for (const file of fs.readdirSync(path.resolve('registry/hosts/claude/hooks'))) fs.copyFileSync(path.resolve('registry/hosts/claude/hooks', file), path.join(project, '.claude/hooks', file));

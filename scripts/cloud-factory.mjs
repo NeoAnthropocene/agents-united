@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const REPOSITORY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BUNDLE = 'agent-factory';
 const LEAD = 'orchestrator-agent-factory';
-const MARKER = 'agents-united-cloud.json';
+const MARKER = 'agents-universe-cloud.json';
 // the launcher sets the same two values when it starts the lead on a computer
 const ENV = { CLAUDE_CODE_ENABLE_TODO_TOOLS: '1', CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: '0' };
 
@@ -34,7 +34,7 @@ function install(workspace, home, extra = []) {
 
 /** Runs `use` with a throwaway workspace that holds a fresh install, session guard included. */
 function withInstall(use) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-united-cloud-'));
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'agents-universe-cloud-'));
   try {
     const workspace = path.join(folder, 'workspace');
     fs.mkdirSync(workspace);
@@ -70,7 +70,7 @@ function setup({ home }) {
     for (const name of fs.readdirSync(path.join(from, 'workflows'))) fs.copyFileSync(path.join(from, 'workflows', name), path.join(target, 'workflows', name));
     for (const { name, text } of agentsOf(from, home)) fs.writeFileSync(path.join(target, 'agents', name), text);
     const guards = JSON.parse(atHome(read(path.join(from, 'settings.json')), home)).hooks.PreToolUse;
-    const others = (settings.hooks?.PreToolUse ?? []).filter(item => !JSON.stringify(item).includes('/.claude/hooks/agents-united-'));
+    const others = (settings.hooks?.PreToolUse ?? []).filter(item => !JSON.stringify(item).includes('/.claude/hooks/agents-universe-'));
     const next = { ...settings, agent: LEAD, env: { ...settings.env, ...ENV }, hooks: { ...settings.hooks, PreToolUse: [...others, ...guards] } };
     fs.writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);
     fs.writeFileSync(path.join(target, MARKER), `${JSON.stringify({ version: 1, bundle: BUNDLE }, null, 2)}\n`);
@@ -91,7 +91,7 @@ function session({ home, checkout }) {
   const lead = stale.some(item => item.name === `${LEAD}.md`)
     ? 'The lead of this session is not the one in this checkout. Tell the user in one line: the environment still holds an older copy; it is replaced when its setup script changes or after about two days.'
     : 'The lead is current.';
-  process.stdout.write(`Agents United: the ${BUNDLE} Bundle of this checkout is installed. ${lead}\n`);
+  process.stdout.write(`Agents Universe: the ${BUNDLE} Bundle of this checkout is installed. ${lead}\n`);
 }
 
 function options(argv) {

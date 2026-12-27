@@ -21,7 +21,7 @@ describe('3D standalone Bundle symlink installation', () => {
     await new InstallEngine(registry).install('agency-3d-production', { targetDir, method: 'symlink', fanout: ['claude'], nativeLane: true });
     const role = path.join(project, '.claude', 'agents', 'agency-3d-designer.md');
     expect(await fs.pathExists(role)).toBe(true);
-    expect(await fs.readFile(role, 'utf8')).toContain('agents-united:floor:start');
+    expect(await fs.readFile(role, 'utf8')).toContain('agents-universe:floor:start');
     const installed = path.join(project, '.claude', 'skills', '3d-design-direction', 'scripts', 'project-3d.mjs');
     const executed = await run(process.execPath, [installed, '--help'], { cwd: root });
     expect(JSON.parse(executed.stdout).ok).toBe(true);

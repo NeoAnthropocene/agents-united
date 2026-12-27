@@ -7,7 +7,7 @@
  *   node specs.mjs check [--out <path.md>]
  *   node specs.mjs help
  *
- * `collect` collects once: it writes `.agents-united/system-specs.md` and `.json` beside it (relative to the working folder;
+ * `collect` collects once: it writes `.agents-universe/system-specs.md` and `.json` beside it (relative to the working folder;
  * `--out` names the Markdown file, which must end in .md and stay inside the working folder; the JSON goes next to it). A valid
  * sheet of this machine is reused when its environment fingerprint is identical or differs only in PATH, whatever its age (the
  * Markdown is rewritten from the validated JSON); any other difference collects again. `--refresh` always collects again. `--json` prints the JSON to stdout and writes nothing.
@@ -33,7 +33,7 @@ import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 
 export const SCHEMA_VERSION = 4;
-export const DEFAULT_OUT = path.join('.agents-united', 'system-specs.md');
+export const DEFAULT_OUT = path.join('.agents-universe', 'system-specs.md');
 export const SHEET_HEADER = '# System specs';
 const DEFAULT_TIMEOUT_MS = 5000;
 const SLOW_TIMEOUT_MS = 12000;
