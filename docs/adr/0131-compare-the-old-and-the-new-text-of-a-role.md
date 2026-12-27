@@ -25,7 +25,7 @@ Claude Code 2.1.358, Windows, Sonnet, effort medium, made-up projects, 3 runs pe
 - **A change with a known effect** (the factory lead before and after its step for missing Skills, ADR 0130; two tasks): BETTER WITH THE NEW TEXT, 6 of 6 against 0 of 6, p = 0.0025. The tasks were chosen because the effect was known, so this tests the method and is no new evidence for that step.
 - **The same text on both sides** (one task): NO DIFFERENCE SHOWN, 3 of 3 against 3 of 3. Every run passed, so this shows only that the method did not invent a difference there. A control whose task sometimes fails was not tried.
 - **The reader could see the side by its form**: all six answers with the new text used the same table, and no answer with the old text did.
-- **Found by a review after these runs**: the test projects still held the install store with a second copy of the old texts, open to both sides. No run read or matched one of those copies. The script now refuses such a project; the 18 runs were not repeated.
+- **Found by a review after these runs**: the test projects still held the install store with a second copy of the old texts, open to both sides. No run read or matched one of those copies. The script now refuses such a project; the 18 runs were not repeated. Two more runs with a clean project and the corrected script finished; they were not graded.
 
 ## Consequences and open points
 
