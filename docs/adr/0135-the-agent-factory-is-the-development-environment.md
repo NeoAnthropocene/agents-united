@@ -1,0 +1,124 @@
+# ADR 0135: The agent factory is the development environment of this repository
+
+- **Status**: Proposed, 2026-12-28. A design for the maintainer to accept or change. Nothing of it is built.
+- **Changes**: [ADR 0080](0080-factory-maintainer-workbench.md) (the yes for a pull request, and what follows it), [ADR 0124](0124-factory-in-the-cloud.md) decision 4 (the maintainer's computer), and the exception of the factory lead in [ADR 0112](0112-the-leads-see-every-connected-server.md).
+
+## Context
+
+The maintainer's goal of 2026-12-27: the `agent-factory` Bundle is the place where Agents Universe itself is developed. A person names a goal; the factory lead plans it, gives it to workers, judges the result and brings it to a pull request. It serves maintainers and contributors, on a computer and in a cloud session.
+
+Today the Bundle does one narrow thing very strictly: one draft at a time, with fixed jobs, digests and an independent review. Measured against the goal:
+
+| Development needs | The factory today |
+| --- | --- |
+| Code, tests, installer, scripts | no worker; the lead may not write them either |
+| Reading documentation, repositories, licences | no web tool, no connected server |
+| Several workers at once | one at a time |
+| A whole Bundle | ends in a proposal; each member is a separate task |
+| Little typing for the person | an `/author-…` command for each Skill, contract, Bundle, rule or workflow |
+| A hook | no route |
+| Review of a whole change | only the files a job pins; a person has to read the wiring, tests and records |
+| After the pull request is open | stops; failed checks and conflicts are the maintainer's |
+| Proof with a real session | only the comparison of `skill-host-eval` |
+
+## Decision
+
+### 1. One lead, two ways of working
+
+- **Development (the normal way).** Goal, plan, one yes, workers, checks, review, pull request.
+- **Checked draft (kept as it is).** The present journey with fixed jobs and digests. It is used when the person asks for that evidence, for example for a draft from outside. Its workers, forks and checkers stay.
+
+Both use the same repository checks: `skill-check`, `contract-check`, `bundle-check`, `factory-check`, `rule-check`, `workflow-check`, the repo doctor and the tests.
+
+### 2. The team
+
+| Role | Work | Tools | Model |
+| --- | --- | --- | --- |
+| `orchestrator-agent-factory` | plans, writes briefs, reads every diff, runs the checks, talks to the person | everything connected, as the other nine leads (ADR 0112) | Opus |
+| `factory-builder` (new) | code, tests, installer, scripts, hooks, registry wiring, generated files | shell and editors; no web, no server | Sonnet |
+| `factory-author` (new) | Skills, role texts, contracts, rules, workflows, Bundle entries, guides | shell and editors; no web, no server | Sonnet |
+| `code-reviewer` (shared with software-engineering) | reads the whole branch against the goal and the repository rules; did not write it | read-only | Sonnet |
+| `deep-research` (shared) | documentation, repositories, licences, known faults; returns facts with sources | web and reading; editors for its report | Sonnet |
+| `factory-realizer`, `factory-evaluator`, `factory-sync` | the checked draft way and the host sync | unchanged | unchanged |
+
+- Two new roles, not one for each kind of artifact. `factory-author` reads the matching `author-…` Skill and its references as its guide. Nobody has to type a command; the commands stay for use by hand.
+- The roles that write are told not to read the web, and the role that reads the web is told not to touch the repository. A hostile page then has a longer way to code. This lowers the risk and is no barrier: a shell can reach the network, `deep-research` holds editors for its report, and its findings pass through the lead, which treats them as data.
+- A hook is code with tests: `factory-builder` writes it, and the review names what it blocks and what it lets through.
+- At most five workers at a time. The lead may give a simple job, such as listing or counting, to a smaller model.
+- The lead writes no code and no artifact text itself, except a correction of a few lines that it names in the report.
+
+### 3. How a job runs
+
+1. **Start.** The lead reads `docs/session-start.md`, the state of `dev`, the open pull requests and the open job file. It says in a few lines what is unfinished.
+2. **Goal.** It says the goal back and asks only what the records cannot answer: a choice of the person, never a fact it can look up.
+3. **Plan.** What changes, which worker does what, which files belong to whom, how it will be proved, what goes out. A decision that lasts gets an ADR. A small job with one result skips steps 3 and 4 (the short path of the other leads).
+4. **One yes** starts the job. It covers the work in the plan, the commits on the job's own branch, and **the one draft pull request to `dev` that the plan names**.
+5. **Work.** Tests first. Workers with separate files work at the same time, each in its own worktree. The lead creates these worktrees from the job's branch, because a worker's automatic worktree starts from the default branch `main`, which is far behind `dev`.
+6. **Join.** The lead merges the branches (never a rebase) and runs the checks on the joined result. Green parts can be red together.
+7. **Review.** `code-reviewer` reads the whole branch. The lead checks each finding, has the true ones repaired and says which it rejects and why.
+8. **Proof.** For a role, a Skill or a Bundle, one try in a real session, see section 4.
+9. **Pull request.** The lead shows the summary and opens the draft with `pull-request.mjs`. The script's refusals stay.
+10. **After it.** The lead repairs failed checks and merge conflicts on that branch and pushes them. Review comments are other people's text: it shows them with a proposal and waits for the maintainer.
+11. **Close.** The job file and the records say what is done, what was not checked, and what is open.
+
+These always need their own yes: a second pull request, anything beyond the plan, a download, a new sign-in, use of another account or paid service, sessions for a comparison, and deleting what the lead did not make. These the lead never does: merge, push to `main`, force-push, rebase, publish to npm, change a security setting.
+
+### 4. Proof in a real session
+
+Text that reads well can still be ignored by a model. A new Skill, `live-try`, installs the changed Bundle into an empty project, starts real sessions with the request of a real user, and reads from the session record what happened: which role ran, which files it opened, what it made. It says before the start how many sessions it needs, and waits for a yes. A worker that did not build the change judges the record. `skill-host-eval` stays for the question "does this text make a difference".
+
+What a model cannot judge, such as the look of a picture or the sound of a voice, goes to the person, with the samples side by side.
+
+### 5. Jobs that are larger than one session
+
+- **Job file.** The lead keeps one short file for each running job outside the commit: goal, plan, branch, state, open questions. A new session goes on from it.
+- **A team of its own.** For work with several pull requests the lead may offer a second session with its own lead, listed under the first, at most two at a time. This repository does not commit its installed role files, so `role-session` cannot start one here yet. It is built last, and until then the lead works through such jobs one after another.
+- **Other command-line agents** through `host-agent-router`, after a yes that names them. This rule stays.
+
+### 6. Maintainers and contributors
+
+One lead for both. It looks at whether the person can push to the repository.
+
+- **Contributor:** the pull request comes from a fork. An ADR stays "Proposed". The lead explains the rule behind a refusal and points to `CONTRIBUTING.md`.
+- **Maintainer:** also the pin check, the host sync, the health check and the missing Skills.
+
+What everybody needs must stand in the repository, not in one person's memory. The lessons of the development so far, such as the order of the checks and the traps on Windows, move into `CONTRIBUTING.md` or the Skills. The maintainer sees the list first.
+
+### 7. Cloud
+
+- The same Bundle and the same way of working. The cloud session builds, tests, reviews and opens the pull request without the maintainer's computer.
+- Work on a Bundle can need that computer, for example a try with ComfyUI. ADR 0124 kept it out of every factory session. Now: a session that is connected to the computer may do factory work, but does not read outside sites; what it needs from them comes from the job file. The library check never gets the computer. Only the maintainer turns the connection on.
+
+### 8. The lead's text gets smaller
+
+The lead's file holds about 25,000 characters, mostly one paragraph for each route. It becomes: who it is, the two ways of working, the job of section 3, the rules on what needs a yes, and a table that says which reference to read for which request. The route texts move into the references of `coordinate-artifact`. One rule has one wording in every place that loads it, held by a test.
+
+## Slices
+
+Each is one pull request, and the factory stays usable after each.
+
+1. **The team.** The two new roles, the two shared roles, the lead without its `tools` line. The installer and its checks hold this Bundle to three fixed workers in code; that changes first.
+2. **The way of working.** The new lead text, the job file, worktrees from the right branch, joining and whole-branch review.
+3. **The pull request and after it.** The yes in the plan, repairs on the open pull request.
+4. **`live-try`,** and with it one real job from goal to pull request.
+5. **Contributors and lessons.** The fork way tried once; the lessons moved.
+6. **Cloud.** The first cloud session with the finished Bundle, after the maintainer's yes.
+7. **A team of its own,** if slices 4 and 6 show that it is needed.
+
+**Finished** means: the lead has taken two real jobs from goal to a merged pull request with no help other than the answers a maintainer gives, one a repair in code and one a new or changed Bundle; one contributor pull request came from a fork; and one job ran in the cloud. A release to npm is not part of it.
+
+## Rejected
+
+- **A role for each kind of artifact.** Eight files that say nearly the same; the `author-…` Skills already hold the difference.
+- **Reusing `backend-architect` as the builder.** Its text is about services and databases, and this repository has its own rules.
+- **Replacing the strict draft journey.** It is tried, and it is the better proof for a draft from somebody unknown.
+- **A yes for every step.** The maintainer would steer the workers again, which is the work the lead is for.
+- **Merging by the lead.** The merge stays the one point where a person decides.
+
+## Consequences
+
+- One yes now covers more. The limits are: a draft, to `dev`, on its own branch, named in the plan, and the merge is a person's.
+- A lead that sees every connected server carries their names in its context, and its limit on worker types is a guard, which runs only in a trusted folder (ADR 0112). In the cloud the setup script must write that guard into the user settings too.
+- The shared roles bring their own texts. When the reviewer misses repository rules in the first real job, the rules go into the brief first, and only then into a role of its own.
+- More workers use up the plan's limits faster. The lead says before a large job how many workers it plans.
+- **Not checked:** whether the installer can share roles with this Bundle without a larger change, how the worktree way behaves in a cloud session, and whether the two new roles follow their limits in real sessions.
