@@ -112,7 +112,7 @@ agents remove               # uninstall a bundle safely
 
 The project was called agents-united before. To bring an install made under that name over:
 
-1. If you installed the old package globally, remove it first (`npm uninstall -g agents-united`): both packages bring the command `agents`.
+1. If you installed the old package globally, remove it first (`npm uninstall -g agents-united`): both packages bring the command `agents`. An install made with links (the default method) pointed into that package, so it reads as broken until step 3.
 2. Install the new package: `npm install -g agents-universe`.
 3. Run `agents update --all` in each project that has an install, and `agents update --all --global` for one in your home folder.
 

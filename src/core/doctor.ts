@@ -475,7 +475,12 @@ export class DoctorEngine {
       const agentFiles = await fs.readdir(subPaths.agentsDir);
       for (const file of agentFiles) {
         if (file.endsWith('.md')) {
-          const content = await fs.readFile(path.join(subPaths.agentsDir, file), 'utf8');
+          // A link whose target is gone (the package it pointed into was removed) is a finding, not the end of the report.
+          const content = await fs.readFile(path.join(subPaths.agentsDir, file), 'utf8').catch(() => undefined);
+          if (content === undefined) {
+            issues.push(`Agent ${file} cannot be read: it may be a link to a file that is gone. "agents update" writes it again.`);
+            continue;
+          }
           const frontmatterMatch = content.match(/^---\r?\n([\s\S]+?)\r?\n---/);
           if (!frontmatterMatch) {
             warnings.push(`Agent ${file} is missing YAML frontmatter.`);

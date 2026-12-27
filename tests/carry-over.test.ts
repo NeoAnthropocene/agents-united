@@ -88,6 +88,24 @@ describe.each(KINDS)('an old %s install', (kind) => {
   });
 });
 
+// The default install method links into the package, so removing the old package first (as the README says) leaves links with no target.
+describe('an old install whose links point into a package that is gone', () => {
+  it('is still reported by doctor, and update writes it again', async () => {
+    const install = await formerInstall(at('old'), 'agy');
+    const agent = path.join(install.ws, '.agents/agents/orchestrator-universal.md');
+    await fs.remove(agent);
+    await fs.symlink(path.join(install.root, 'removed-package', 'orchestrator-universal.md'), agent, 'file');
+
+    const doctor = cli(install, ['doctor']);
+    expect(doctor.text).not.toContain('ENOENT');
+    expect(doctor.text).toContain('agents update');
+    expect(doctor.text).toContain('orchestrator-universal.md cannot be read');
+
+    expect(cli(install, ['update', '--all']).status).toBe(0);
+    await expect(fs.readFile(agent, 'utf8')).resolves.toContain('orchestrator-universal');
+  });
+});
+
 describe('the update menu', () => {
   it('counts an old install as one to update, so that it is offered even when its versions are current', async () => {
     const install = await formerInstall(at('old'), 'claude');
