@@ -11,7 +11,7 @@ Read this before fixing the number of runs, and to reach a verdict without a she
 
 ## Verdict order
 
-Take the first that applies.
+Take the first that applies. The words and the use check below are for a comparison with and without a Skill. For an old and a new text, "with" is the new text and "without" the old one, and [the old and new text reference](old-new-text.md) replaces the use check.
 
 1. CANNOT TELL: the result is partial; a run has a non-null `error`, an `aborted` field or `skippedPaidGraders` true; a case has no use check; the use checks name different Skills; or in some case no with-arm run passed the use check.
 2. TOO FEW RUNS: any arm of any case has under 3 runs.

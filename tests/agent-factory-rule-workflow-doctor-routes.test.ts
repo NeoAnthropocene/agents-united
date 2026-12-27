@@ -72,6 +72,18 @@ describe('the lead routes to every Skill of its Bundle', () => {
     expect(sentence('Real Host/model')).toContain('"Does a Skill change the results"');
   });
 
+  it('compares the old and the new text of a role with the same Skill (ADR 0131)', () => {
+    const text = section('Does a Skill change the results');
+    for (const needle of ['the old and the new text of a role, Skill or rule', '`compare-text.mjs --yes`']) expect(text, needle).toContain(needle);
+    const skill = read('registry/skills/skill-host-eval/SKILL.md').replace(/\r\n/g, '\n');
+    expect(skill.length).toBeLessThanOrEqual(6000);
+    expect(skill.split('\n').find(line => line.startsWith('description:'))).toContain('compare the old and new role text');
+    expect(skill).toContain('(references/old-new-text.md)');
+    const reference = read('registry/skills/skill-host-eval/references/old-new-text.md');
+    for (const word of ['BETTER WITH THE NEW TEXT', 'BETTER WITH THE OLD TEXT', 'NO DIFFERENCE SHOWN', 'TOO FEW RUNS', 'CANNOT TELL']) expect(reference, word).toContain(word);
+    for (const needle of ['before the first run', 'wait for a yes', 'compare-text.mjs', 'blind-pack.mjs', 'verdict.mjs', 'hooks', 'cannot prove', 'Report every round', 'no shell']) expect(reference, needle).toContain(needle);
+  });
+
   it('keeps the sentences about routes, review kinds and typed forks in agreement', () => {
     const routes = sentence('Use only the current P2');
     for (const needle of ['Skill draft', 'contract draft', 'Bundle proposal', 'rule or workflow draft', 'host-update sync', 'tested-pin', 'repository health', 'Skill comparison', 'missing Skills']) expect(routes, needle).toContain(needle);

@@ -115,8 +115,8 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
       expect(await fs.pathExists(path.join(root, '.claude/skills/repo-doctor', rel)), rel).toBe(true);
     }
     expect(await fs.pathExists(path.join(root, '.claude/skills/repo-doctor/evals'))).toBe(false);
-    // ADR 0128: both scripts and both references of the comparison Skill arrive; its evals stay in the source.
-    for (const rel of ['scripts/verdict.mjs', 'scripts/blind-pack.mjs', 'references/claude-code.md', 'references/run-count.md']) {
+    // ADR 0128 and 0131: the scripts and references of the comparison Skill arrive; its evals stay in the source.
+    for (const rel of ['scripts/verdict.mjs', 'scripts/blind-pack.mjs', 'scripts/compare-text.mjs', 'references/old-new-text.md', 'references/claude-code.md', 'references/run-count.md']) {
       expect(await fs.pathExists(path.join(root, '.claude/skills/skill-host-eval', rel)), rel).toBe(true);
     }
     expect(await fs.pathExists(path.join(root, '.claude/skills/skill-host-eval/evals'))).toBe(false);

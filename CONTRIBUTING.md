@@ -120,6 +120,8 @@ Background: [docs/agent-factory-foundation.md](./docs/agent-factory-foundation.m
 
 The repository health review is the [`repo-doctor` Skill](./registry/skills/repo-doctor/SKILL.md) of the agent-factory Bundle. Its script runs the fast checks (README counts, relative links, the plans index, ADR numbers, and ADR numbers of open pull requests), it runs the quick gates that write nothing, and it reads the latest CI result with its commit and age. It writes only the git-ignored `.repo-doctor-report.md`, each finding with its evidence and a proposed fix; each fix goes through the normal route below. Run it by hand before a pull request; the factory running it automatically and recording the result in the pull request body is Plan 052 step 4 ([ADR 0080](./docs/adr/0080-factory-maintainer-workbench.md)).
 
+To see whether a changed text of a role, Skill or rule works better than the old one, ask the lead to compare the old and the new text. It uses [`skill-host-eval`](./registry/skills/skill-host-eval/SKILL.md) too ([ADR 0131](./docs/adr/0131-compare-the-old-and-the-new-text-of-a-role.md)), and starts nothing before your yes to the number of sessions.
+
 `agents doctor` is a different tool: it checks an installed workspace, not this repository.
 
 ## Check the library pins
