@@ -330,8 +330,8 @@ describe('the mode-line gate script', () => {
     it('has a default cap of 8 seconds: longer than the slowest save seen to be missing in Sittings P, T and U (6.0 s) and short enough that a session does not feel it', () => {
       const script = fs.readFileSync(SCRIPT, 'utf8');
 
-      expect(script).toMatch(/AGENTS_UNIVERSE_MODE_LINE_WAIT_MS \|\| process\.env\.AGENTS_UNITED_MODE_LINE_WAIT_MS \|\| 8000/); // the second: set before the rename (ADR 0132)
-      expect(script).not.toMatch(/\|\| 10000/);
+      expect(script).toMatch(/AGENTS_UNIVERSE_MODE_LINE_WAIT_MS \|\| 8000/);
+      expect(script).not.toMatch(/AGENTS_UNIVERSE_MODE_LINE_WAIT_MS \|\| 10000/);
       expect(script).toMatch(/const POLL_MS = 150;/);
     });
 

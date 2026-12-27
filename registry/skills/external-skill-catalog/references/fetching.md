@@ -8,5 +8,5 @@ Read this at step 4 of the runbook.
 - Assets: `https://codeload.github.com/<repo>/tar.gz/<full commit>`.
 - Unpack only the files and directories listed in `fetch`, and honour `skip` for every download.
 - Refuse archive entries with absolute paths, paths containing `..`, or links that resolve outside the target folder.
-- Put the files in `.agents-universe/external-skills/<source>@<7-char commit>/<last path segment>/` inside the project. A copy fetched before the rename, under `.agents-united/external-skills/`, is as good while there is none here.
+- Put the files in `.agents-universe/external-skills/<source>@<7-char commit>/<last path segment>/` inside the project. A copy fetched before the rename, under `.agents-united/external-skills/`, is as good while there is none here. Before recording a use, take over any older `.agents-united/external-skills/used.json`.
 - Git is never required.
