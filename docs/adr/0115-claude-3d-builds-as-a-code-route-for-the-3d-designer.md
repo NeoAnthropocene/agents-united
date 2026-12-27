@@ -49,6 +49,7 @@ The consumer terms (effective 2025-10-08) assign Anthropic's rights in the outpu
    - **A GLB from the client's own CAD file.** This widens decision 8, for this case only: before, a GLB was made only from an object designed here. Scenes, game assets and other product shots, viewers and films stay out.
    - **"Will it hold?"** A strength test answers it, never a rule of thumb. The result is an estimate, never "safe". Where people could be hurt, a qualified person must check the part, also after an estimated pass.
    - The refusal of weapons and weapon parts, also as props, replicas or scale models, covers files that a client brings, and changes, exports and strength tests.
+   - A fifth use, a print file from a local 3D model, is postponed: [ADR 0133](0133-a-print-file-from-a-local-3d-model.md).
 
 ## What was found, 2026-12-24
 

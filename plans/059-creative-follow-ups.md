@@ -28,6 +28,8 @@ Status, 2026-12-24: built and checked live, waiting for the maintainer's merge. 
 
 Status, 2026-12-25: both are merged. Four further uses follow in one pull request (decision 9): the client's own file, laser and cardboard files, a GLB from the client's CAD file, and "will it hold?".
 
+Status, 2026-12-27: the four uses are merged. The fifth, a print file from a local 3D model, is postponed and recorded in [ADR 0133](../docs/adr/0133-a-print-file-from-a-local-3d-model.md).
+
 1. **Probe, before any code.** In a test project: can a subagent create a page of this type, fill it and update it? Does our guard let the build command run? One simple object, for example a phone stand. Record the usage before and after.
 2. Export 3MF and STL, turn one into a GLB, and compare size and colours in our own viewer.
 3. Then build: the need `3d-buildable` and the entry in the 3D stack, the tool for the role and its leads, the page type in the publishing Skill, the go-ahead text, tests.
