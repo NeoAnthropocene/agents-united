@@ -101,7 +101,7 @@ Then run the same test file without `UPDATE_NATIVE` and check that it passes.
 
 ## The agent factory and the repo doctor
 
-The `agent-factory` Bundle is the contributor toolkit for authoring artifacts in this repository: Skills, shared definition and contract pairs, Claude agent drafts, Bundle proposals and host-update plans. It also compares the results with and without one Skill ([`skill-host-eval`](./registry/skills/skill-host-eval/SKILL.md), [ADR 0128](./docs/adr/0128-compare-results-with-and-without-a-skill.md)), or with the old and the new text of a role, Skill or rule ([ADR 0131](./docs/adr/0131-compare-the-old-and-the-new-text-of-a-role.md)): ask the lead, which says how many sessions this uses on your own account and waits for your yes; its check is the Skill's verdict script. The Bundle is under construction and installs for the Claude Code CLI, workspace scope, native lane only:
+The `agent-factory` Bundle is the contributor toolkit for authoring artifacts in this repository: Skills, shared definition and contract pairs, Claude agent drafts, Bundle proposals and host-update plans. It also compares the results with and without one Skill ([`skill-host-eval`](./registry/skills/skill-host-eval/SKILL.md), [ADR 0128](./docs/adr/0128-compare-results-with-and-without-a-skill.md)): ask the lead, which says how many sessions this uses on your own account and waits for your yes; its check is the Skill's verdict script. The Bundle is under construction and installs for the Claude Code CLI, workspace scope, native lane only:
 
 ```bash
 agents add agent-factory -t claude --native --allow-under-construction --copy -y
@@ -119,6 +119,8 @@ node dist/cli.js bundle-check --help
 Background: [docs/agent-factory-foundation.md](./docs/agent-factory-foundation.md), the upstream contribution route in [docs/artifact-contribution.md](./docs/artifact-contribution.md), and the plan for the factory as a workbench in [plans/052-factory-maintainer-workbench.md](./plans/052-factory-maintainer-workbench.md).
 
 The repository health review is the [`repo-doctor` Skill](./registry/skills/repo-doctor/SKILL.md) of the agent-factory Bundle. Its script runs the fast checks (README counts, relative links, the plans index, ADR numbers, and ADR numbers of open pull requests), it runs the quick gates that write nothing, and it reads the latest CI result with its commit and age. It writes only the git-ignored `.repo-doctor-report.md`, each finding with its evidence and a proposed fix; each fix goes through the normal route below. Run it by hand before a pull request; the factory running it automatically and recording the result in the pull request body is Plan 052 step 4 ([ADR 0080](./docs/adr/0080-factory-maintainer-workbench.md)).
+
+To see whether a changed text of a role, Skill or rule works better than the old one, ask the lead to compare the old and the new text. It uses [`skill-host-eval`](./registry/skills/skill-host-eval/SKILL.md) too ([ADR 0131](./docs/adr/0131-compare-the-old-and-the-new-text-of-a-role.md)), and starts nothing before your yes to the number of sessions.
 
 `agents doctor` is a different tool: it checks an installed workspace, not this repository.
 
