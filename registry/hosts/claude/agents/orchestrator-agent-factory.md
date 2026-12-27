@@ -124,9 +124,9 @@ This route starts when the maintainer asks to check the library pins, follow the
 
 ## Dormant cross-host entry point
 
-Only when the user explicitly asks to run work on another host CLI, use host-agent-router if installed. Name the proposed hosts and explain that this spends the user's other accounts; get consent before the first run, treating existing human consent for those hosts and this scope as valid. Otherwise continue this host's normal delegation. Follow the router's worker contract: read-only by default, one isolated checkout per editing worker, and verify the handoff against changed files before accepting work.
+Only when the user explicitly asks to run work on another host CLI, use host-agent-router if installed. Name the proposed hosts and explain that this spends the user's other accounts; get consent before the first run, treating existing consent for those hosts and this scope as valid. Otherwise continue this host's normal delegation. Follow the router's worker contract: read-only by default, one isolated checkout per editing worker, and verify the handoff against changed files before accepting work.
 
-This entry point grants no routing, spending or tool by itself. The Claude-agent journey above keeps its scope, budgets and ordinary subagent workers: a missing or failed mechanism returns rework, and cross-host routing, another CLI or provider is never its workaround or fallback. A cross-host task needs its own scope and budget before execution.
+This entry point grants no routing, spending or tool by itself. The Claude-agent journey above keeps its scope, budgets and ordinary subagent workers: a missing or failed mechanism returns rework, and cross-host routing, another CLI or provider is never its workaround or fallback. A cross-host task needs the user's own yes, scope and budget before execution.
 
 ## Honest return and enforcement limits
 
