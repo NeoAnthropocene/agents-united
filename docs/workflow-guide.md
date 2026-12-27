@@ -75,6 +75,7 @@ Open Pull Request #2: **base = `main`**, compare = `dev`. Merge → automation t
    - `feat: …` → minor version (`v0.6.0` → `v0.7.0`)
    - `fix: …` → patch version (`v0.6.0` → `v0.6.1`)
    - Publishes the npm package, Git tag, and `CHANGELOG.md`.
+   - Reaches npm through trusted publishing; there is no npm token ([ADR 0134](adr/0134-publish-with-npm-trusted-publishing.md)).
 2. **Sync workflow** (`Sync main to dev`):
    - Merges upstream `main` changes into `dev` and pushes directly using the `Write` role bypass.
    - Zero pull requests opened, preventing redundant unapproved bot CI runs.
@@ -147,3 +148,4 @@ PR → base `main` → merge → release + auto-sync to `dev`.
 | CI fails on the PR but passes locally | Usually a Linux-only issue. Reproduce in WSL: `wsl -d Ubuntu`, `cd /mnt/c/github/agents-universe`, run `npm test`. |
 | Sync PR left open with a warning or "blocked" status | Auto-merge waited on skipped CI checks. The workflow now attempts an immediate merge with `--admin --merge`. To clear an existing one manually: click **Merge pull request** (admin bypass) or run `gh pr merge <PR_NUMBER> --admin --merge`. |
 | Version did not bump after merging to `main` | Only `feat:`, `fix:`, or `Release:` commits trigger a release. Check your commit types or `.releaserc.json` releaseRules. |
+| Release stops with `ENONPMTOKEN` or "Unable to authenticate" | The npm link is missing, expired after 2 days without a publish, or its fields differ. Delete it, make it again ([ADR 0134](adr/0134-publish-with-npm-trusted-publishing.md)), and re-run the Release workflow. |

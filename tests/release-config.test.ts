@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs-extra';
 import path from 'path';
+import { parse } from 'yaml';
 // @ts-ignore
 import { analyzeCommits } from '@semantic-release/commit-analyzer';
+// The template engine @semantic-release/github renders the release body with.
+// @ts-ignore
+import { template } from 'lodash-es';
 
 describe('semantic-release configuration (.releaserc.json)', () => {
   const releasercPath = path.resolve(process.cwd(), '.releaserc.json');
@@ -61,5 +65,114 @@ describe('semantic-release configuration (.releaserc.json)', () => {
       logger: { log: () => {} },
     });
     expect(choreCommit).toBeNull();
+  });
+});
+
+/** True when `version` is `minimum` or newer. Pre-release tags are not expected here. */
+function atLeast(version: string, minimum: string): boolean {
+  const a = version.split('.').map(n => parseInt(n, 10));
+  const b = minimum.split('.').map(n => parseInt(n, 10));
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] > b[i];
+  }
+  return true;
+}
+
+describe('npm trusted publishing (ADR 0134)', () => {
+  const workflowPath = path.resolve(process.cwd(), '.github/workflows/release.yml');
+  const text = fs.readFileSync(workflowPath, 'utf8');
+  const workflow = parse(text);
+
+  it('publishes without a stored npm token, registry setting or npm cache', () => {
+    expect(text).not.toContain('NPM_TOKEN');
+    expect(text).not.toContain('NODE_AUTH_TOKEN');
+    expect(text).not.toContain('registry-url');
+    expect(text).not.toContain('actions/cache');
+    const steps = Object.values<any>(workflow.jobs).flatMap(job => job.steps);
+    for (const step of steps) {
+      expect(step.with?.cache).toBeUndefined();
+    }
+  });
+
+  it('lets the release job ask GitHub for an OIDC identity', () => {
+    expect(workflow.permissions).toEqual({ contents: 'read' });
+    expect(workflow.jobs.release.permissions).toEqual({
+      contents: 'write',
+      issues: 'write',
+      'pull-requests': 'write',
+      'id-token': 'write',
+    });
+  });
+
+  it('runs only on pushes to main and by hand', () => {
+    expect(Object.keys(workflow.on).sort()).toEqual(['push', 'workflow_dispatch']);
+    expect(workflow.on.push).toEqual({ branches: ['main'] });
+  });
+
+  it('runs the locked semantic-release, never a downloaded one', () => {
+    const commands = workflow.jobs.release.steps.map((step: any) => step.run ?? '');
+    expect(commands).toContain('npx --no-install semantic-release');
+  });
+
+  it('names the package and repository exactly as registered on npm', () => {
+    const pkg = fs.readJsonSync(path.resolve(process.cwd(), 'package.json'));
+    expect(pkg.name).toBe('agents-universe');
+    expect(pkg.repository.url).toBe('https://github.com/NeoAnthropocene/agents-universe.git');
+  });
+
+  it('locks an npm plugin and an npm CLI that can use trusted publishing', () => {
+    const { packages } = fs.readJsonSync(path.resolve(process.cwd(), 'package-lock.json'));
+    const suffix = 'node_modules/@semantic-release/npm';
+    const plugins = Object.keys(packages).filter(key => key === suffix || key.endsWith(`/${suffix}`));
+    expect(plugins.length).toBeGreaterThan(0);
+
+    for (const plugin of plugins) {
+      expect(atLeast(packages[plugin].version, '13.1.0'), `${plugin} ${packages[plugin].version}`).toBe(true);
+
+      // Find the npm copy the plugin would load: its own folder first, then each parent.
+      let dir = plugin;
+      while (dir && !packages[`${dir}/node_modules/npm`]) {
+        dir = dir.slice(0, Math.max(dir.lastIndexOf('/node_modules/'), 0));
+      }
+      const npm = packages[dir ? `${dir}/node_modules/npm` : 'node_modules/npm'];
+      expect(npm, `no npm CLI for ${plugin}`).toBeDefined();
+      expect(atLeast(npm.version, '11.5.1'), `npm ${npm.version} for ${plugin}`).toBe(true);
+    }
+  });
+});
+
+describe('a very large release still goes through (ADR 0134)', () => {
+  const config = fs.readJsonSync(path.resolve(process.cwd(), '.releaserc.json'));
+  const options = (name: string): any =>
+    config.plugins.find((p: any) => Array.isArray(p) && p[0] === name)?.[1] ?? {};
+  const render = (notes: string): string =>
+    template(options('@semantic-release/github').releaseBodyTemplate)({
+      nextRelease: { notes, gitTag: 'v9.8.7' },
+    });
+
+  it('keeps the notes out of the release commit message, a single git argument', () => {
+    expect(options('@semantic-release/git').message).toBe('chore(release): ${nextRelease.version} [skip ci]');
+  });
+
+  it('uses short notes unchanged as the GitHub release body', () => {
+    const notes = '## 9.8.7\n\n* fix: a "quoted" <tag> & ${text}\n';
+    expect(render(notes)).toBe(notes);
+    expect(render('x'.repeat(120_000))).toBe('x'.repeat(120_000));
+  });
+
+  it('replaces notes over GitHub\'s limit with a link to the changelog at the tag', () => {
+    const body = render('x'.repeat(323_332));
+    expect(body.length).toBeLessThan(125_000);
+    expect(body).not.toContain('xxx');
+    expect(body).toContain('https://github.com/NeoAnthropocene/agents-universe/blob/v9.8.7/CHANGELOG.md');
+  });
+
+  it('does not comment on or label the pull requests and issues of a release', () => {
+    const github = options('@semantic-release/github');
+    expect(github.successCommentCondition).toBe(false);
+    expect(github.releasedLabels).toBe(false);
+    // The issue that reports a failed release stays on.
+    expect(github.failComment).toBeUndefined();
+    expect(github.failTitle).toBeUndefined();
   });
 });
