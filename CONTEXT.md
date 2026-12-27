@@ -650,6 +650,9 @@ The specific agent environments targeted for deployment:
 **Lockfile (`agents-universe.json`)**:
 The machine-generated manifest stored at the root of target agent directories, recording installed bundles, assets, installation methods, scopes, and target host mappings to guarantee deterministic reproducibility.
 
+**Former name**:
+The project was agents-united until [ADR 0132](docs/adr/0132-rename-to-agents-universe.md). The name is read and never written: `src/core/former-name.ts` holds it, and `src/core/carry-over.ts` moves an install made under it before `add`, `update` or `remove` changes it.
+
 **Health Doctor**:
 The diagnostic engine (`agents doctor` / `node dist/cli.js doctor`) that scans installed agent directories, validating frontmatter schema compliance, lifecycle hook configurations, file integrity, and lockfile synchronization.
 

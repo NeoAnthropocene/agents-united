@@ -18,6 +18,10 @@ People have installs on their computers: a lockfile `agents-united.json`, the fo
 6. **Old variables still count** when the new one is not set.
 7. **Nothing is published by this change.** The first release under the new name, the deprecation of the old package and the connection between npm and GitHub are steps of their own, on the maintainer's word.
 
+## How an old install is carried over
+
+`src/core/carry-over.ts` runs before `add`, `update` or `remove` changes an old install. It moves only what the lockfile and the settings files show to be ours and needs no catalog, so a Bundle that no longer exists is moved too. If a file it would rewrite was edited by hand, it moves nothing and names the file; `--force` moves it with the edit, and it still counts as edited. It notes its moves in the new lockfile before the first one, writes the new files before it removes the old, and so a run that stops is finished by the next one. With an install under each name, the new one counts and the old one is left alone.
+
 ## Rejected
 
 - Renaming only what people see and keeping the old names on disk: less risk today, but the old name would stay in every new install for good.

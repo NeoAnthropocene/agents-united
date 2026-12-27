@@ -39,6 +39,7 @@ Agents Universe is the package manager for **expert AI agent teams**. Install a 
 
 - [Why Agents Universe](#-why-agents-universe)
 - [Quick Start](#-quick-start)
+- [Coming from agents-united](#-coming-from-agents-united)
 - [How It Works](#-how-it-works)
 - [Supported Assistants](#-supported-assistants)
 - [What You Can Install](#-what-you-can-install)
@@ -104,6 +105,18 @@ agents find playwright      # search bundles, agents, skills, and workflows
 agents update               # pull newer catalog versions into your project
 agents remove               # uninstall a bundle safely
 ```
+
+---
+
+## 🔁 Coming from agents-united
+
+The project was called agents-united before. To bring an install made under that name over:
+
+1. If you installed the old package globally, remove it first (`npm uninstall -g agents-united`): both packages bring the command `agents`.
+2. Install the new package: `npm install -g agents-universe`.
+3. Run `agents update --all` in each project that has an install, and `agents update --all --global` for one in your home folder.
+
+`agents doctor` says when an install still uses the old name. Reading commands leave it as it is; `add`, `update` and `remove` move it to the new names. A file of ours that you edited is not moved without your word: the command names it and changes nothing until you put it back or add `--force`, which moves it with your changes. The command `agents-united` keeps working for now.
 
 ---
 
