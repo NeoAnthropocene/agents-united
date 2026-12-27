@@ -55,7 +55,8 @@
     "assets/bundle-return.schema.json",
     "references/branch-drafts.md",
     "references/pull-request.md",
-    "scripts/pull-request.mjs"
+    "scripts/pull-request.mjs",
+    "references/skill-gaps.md"
   ],
   "references": [
     {

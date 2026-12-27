@@ -95,13 +95,13 @@ describe('the contribution runbook is a seventeenth coordinator support path', (
   it('exists and is the seventeenth declared support path and required support of the binding, followed by the four Bundle route paths the branch drafts reference and the pull request route', async () => {
     expect(await fs.pathExists(path.resolve(RUNBOOK_FILE))).toBe(true);
     const bundleRoute = ['references/bundle-authoring.md', 'scripts/check-bundle-return.mjs', 'assets/bundle-task.schema.json', 'assets/bundle-return.schema.json'];
-    expect(DECLARED_SUPPORT).toHaveLength(24);
+    expect(DECLARED_SUPPORT).toHaveLength(25);
     expect(DECLARED_SUPPORT[16]).toBe(RUNBOOK);
-    expect(DECLARED_SUPPORT.slice(17)).toEqual([...bundleRoute, 'references/branch-drafts.md', 'references/pull-request.md', 'scripts/pull-request.mjs']);
+    expect(DECLARED_SUPPORT.slice(17)).toEqual([...bundleRoute, 'references/branch-drafts.md', 'references/pull-request.md', 'scripts/pull-request.mjs', 'references/skill-gaps.md']);
     const binding = await fs.readJson(path.resolve('registry', COORDINATOR_DECLARATION)) as { requiredSupport: string[] };
-    expect(binding.requiredSupport).toHaveLength(24);
+    expect(binding.requiredSupport).toHaveLength(25);
     expect(binding.requiredSupport[16]).toBe(RUNBOOK);
-    expect(binding.requiredSupport.slice(17)).toEqual([...bundleRoute, 'references/branch-drafts.md', 'references/pull-request.md', 'scripts/pull-request.mjs']);
+    expect(binding.requiredSupport.slice(17)).toEqual([...bundleRoute, 'references/branch-drafts.md', 'references/pull-request.md', 'scripts/pull-request.mjs', 'references/skill-gaps.md']);
     expect([...COORDINATOR_SUPPORT]).toEqual([...DECLARED_SUPPORT]);
   });
 
