@@ -10,11 +10,13 @@
  * finished by the next one: every new file is written before any old one is deleted, and a guard is never named before it is there.
  *
  * A lockfile is a file of the project, so anyone who can write the project can write one: what it names is checked before it is used.
+ * A link above an item is the user's own arrangement (a host folder, or a folder in it, kept elsewhere) and is followed, as the
+ * installer follows it. A link at an item (a file, or a Skill's folder) is what the installer makes itself: it is never read through.
  */
 import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'fs-extra';
-import { FORMER_ANTIGRAVITY_HOOK_NAME, FORMER_LOCKFILE, FORMER_SESSION_GUARD_SCRIPT_NAME, FORMER_SESSION_TEAM_GUARD_NAME, FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
+import { FORMER_ANTIGRAVITY_HOOK_NAME, FORMER_LOCKFILE, FORMER_NAME, FORMER_SESSION_GUARD_SCRIPT_NAME, FORMER_SESSION_TEAM_GUARD_NAME, FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
 import { ANTIGRAVITY_HOOK_NAME, hookEntryHash, readHooksFile, writeHooksFile } from './antigravity-hooks.js';
 import {
   SESSION_GUARD_FILES, SESSION_GUARD_SCRIPT_NAME, hashHandler, hashSessionGuardScript, isKnownSessionScript, readSettingsFile,
@@ -69,12 +71,29 @@ const writeLockfile = (file: string, lock: LockfileManifest): Promise<void> => w
 
 const isLink = async (file: string): Promise<boolean> => (await fs.lstat(file).catch(() => null))?.isSymbolicLink() === true;
 
-/** The first part of a path below `root` that is a link, if there is one: such a thing is moved, never written through. */
+/** Does the link lead into a registry of ours, or the package that ships one? */
+async function leadsIntoRegistry(link: string): Promise<boolean> {
+  const real = await fs.realpath(link).catch(() => undefined);
+  if (!real) return false;
+  if (new RegExp(`[\\\\/]node_modules[\\\\/](?:agents-universe|${FORMER_NAME})([\\\\/]|$)`).test(real)) return true;
+  for (let folder = real; folder !== path.dirname(folder); folder = path.dirname(folder)) {
+    if (await fs.pathExists(path.join(folder, 'bundles.json')) && await fs.pathExists(path.join(folder, 'skills'))) return true;
+  }
+  return false;
+}
+
+/**
+ * The link on a recorded path that is moved and never read through: one at the item (a file, or a Skill's folder) or inside it, or
+ * one above it that leads into a registry. Any other link above the item is the user's own arrangement.
+ */
 async function linkOn(root: string, relPath: string): Promise<string | undefined> {
   const parts = relPath.split('/');
+  const skills = parts.indexOf('skills');
+  const item = skills >= 0 && skills + 2 <= parts.length ? skills + 2 : parts.length;
   for (let length = 1; length <= parts.length; length += 1) {
     const prefix = parts.slice(0, length).join('/');
-    if (await isLink(path.join(root, prefix))) return prefix;
+    if (!(await isLink(path.join(root, prefix)))) continue;
+    if (length >= item || await leadsIntoRegistry(path.join(root, prefix))) return prefix;
   }
   return undefined;
 }
@@ -357,7 +376,8 @@ async function plan(formerDir: string, stateDir: string, former: LockfileManifes
 async function removeEmptied(root: string, relPaths: string[]): Promise<void> {
   for (const relPath of relPaths) {
     let folder = path.dirname(path.join(root, relPath));
-    while (folder !== root && folder.startsWith(root)) {
+    // A link is the user's: it stays, even when what it leads to is empty.
+    while (folder !== root && folder.startsWith(root) && !(await isLink(folder))) {
       const entries = await fs.readdir(folder).catch(() => undefined);
       if (entries && entries.length > 0) break;
       if (entries) await fs.rmdir(folder).catch(() => undefined);
@@ -368,6 +388,7 @@ async function removeEmptied(root: string, relPaths: string[]): Promise<void> {
 
 /** The former sidecar was ours alone: folders in it that hold no file go, whether or not a record named something in them. */
 async function removeEmptyTree(folder: string): Promise<void> {
+  if (await isLink(folder)) return;
   const entries = await fs.readdir(folder, { withFileTypes: true }).catch(() => undefined);
   if (!entries) return;
   for (const entry of entries) if (entry.isDirectory()) await removeEmptyTree(path.join(folder, entry.name));
