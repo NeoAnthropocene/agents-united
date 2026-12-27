@@ -31,7 +31,8 @@ export type {
 
 type Json = Record<string, unknown>;
 
-const GUARD_MARK = 'Blocked by agents-united guard';
+/** The guard's mark, under the project's name now or before (ADR 0132): a recorded session keeps the text of its own time. */
+const GUARD_MARK = /Blocked by agents-(?:universe|united) guard/;
 const WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
 
@@ -464,7 +465,7 @@ function guardFinding(session: Session): Finding {
   const evidence: string[] = [];
   for (const a of session.agents) {
     for (const c of a.calls) {
-      if ((c.result ?? '').includes(GUARD_MARK)) evidence.push(`${a.name}: ${c.name} refused by the guard (${c.isError ? 'is_error' : 'not flagged as an error'}): ${short(str(c.input.command) || filePathOf(c), 70)}`);
+      if (GUARD_MARK.test(c.result ?? '')) evidence.push(`${a.name}: ${c.name} refused by the guard (${c.isError ? 'is_error' : 'not flagged as an error'}): ${short(str(c.input.command) || filePathOf(c), 70)}`);
     }
   }
   const verdict: Verdict = evidence.length > 0 ? 'seen' : 'not seen';

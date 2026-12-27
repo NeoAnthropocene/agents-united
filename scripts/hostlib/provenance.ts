@@ -37,7 +37,7 @@ export const REPO_ALIASES: Record<string, string> = {
   'huggingface/trl': 'huggingface/skills',
 };
 
-const IN_HOUSE = /github\.com\/NeoAnthropocene\/agents-united/i;
+const IN_HOUSE = /github\.com\/NeoAnthropocene\/agents-(?:universe|united)/i;
 const SHA = /^[0-9a-f]{40}$/i;
 
 export function parseSource(raw: string | undefined, commit?: string): ParsedSource {

@@ -22,6 +22,8 @@ const cache = (skillDirs: string[]): RepoCache => ({ dir: '/unused', head: SHA, 
 describe('parseSource', () => {
   it('treats missing and self-referencing sources as in-house', () => {
     expect(parseSource(undefined).kind).toBe('in-house');
+    expect(parseSource('https://github.com/NeoAnthropocene/agents-universe').kind).toBe('in-house');
+    // ADR 0132: the former name of this repository still names it.
     expect(parseSource('https://github.com/NeoAnthropocene/agents-united').kind).toBe('in-house');
   });
 
