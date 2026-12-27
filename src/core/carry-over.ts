@@ -8,6 +8,8 @@
  * Two rules keep it safe. A file that was changed by hand and would have to be rewritten stops the whole move before anything is
  * written, unless `--force` is given. And the new lockfile is written first, with the list of moves in it, so a run that stops is
  * finished by the next one: every new file is written before any old one is deleted, and a guard is never named before it is there.
+ *
+ * A lockfile is a file of the project, so anyone who can write the project can write one: what it names is checked before it is used.
  */
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -15,8 +17,8 @@ import fs from 'fs-extra';
 import { FORMER_ANTIGRAVITY_HOOK_NAME, FORMER_LOCKFILE, FORMER_SESSION_GUARD_SCRIPT_NAME, FORMER_SESSION_TEAM_GUARD_NAME, FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
 import { ANTIGRAVITY_HOOK_NAME, hookEntryHash, readHooksFile, writeHooksFile } from './antigravity-hooks.js';
 import {
-  SESSION_GUARD_SCRIPT_NAME, hashHandler, hashSessionGuardScript, isKnownSessionScript, readSettingsFile, sessionGuardHandler,
-  sessionGuardScriptContent, variantOfFile, writeSettingsFile,
+  SESSION_GUARD_FILES, SESSION_GUARD_SCRIPT_NAME, hashHandler, hashSessionGuardScript, isKnownSessionScript, readSettingsFile,
+  resolveSessionGuardFile, sameSessionGuardFile, sessionGuardHandler, sessionGuardScriptContent, variantOfFile, writeSettingsFile,
 } from './session-guard.js';
 import { SESSION_TEAM_GUARD_NAME, mapOf, sessionTeamGuardHandler } from './session-team-guard.js';
 import { LOCKFILE, SIDECAR_DIR, workspaceRootOf } from './state-dir.js';
@@ -55,26 +57,101 @@ const read = async (file: string): Promise<Buffer | undefined> => {
 
 const exists = async (file: string): Promise<boolean> => (await fs.lstat(file).catch(() => null)) !== null;
 
-/** Write beside and rename over, so a stopped write never leaves half a file. */
+/** Write beside and rename over, so a stopped write never leaves half a file. What is already beside is removed, not written into. */
 async function writeWhole(file: string, bytes: Buffer | string): Promise<void> {
   await fs.ensureDir(path.dirname(file));
-  await fs.writeFile(`${file}.tmp`, bytes);
+  await fs.rm(`${file}.tmp`, { force: true });
+  await fs.writeFile(`${file}.tmp`, bytes, { flag: 'wx' });
   await fs.rename(`${file}.tmp`, file);
 }
 
 const writeLockfile = (file: string, lock: LockfileManifest): Promise<void> => writeWhole(file, `${JSON.stringify(lock, null, 2)}\n`);
+
+const isLink = async (file: string): Promise<boolean> => (await fs.lstat(file).catch(() => null))?.isSymbolicLink() === true;
 
 /** The first part of a path below `root` that is a link, if there is one: such a thing is moved, never written through. */
 async function linkOn(root: string, relPath: string): Promise<string | undefined> {
   const parts = relPath.split('/');
   for (let length = 1; length <= parts.length; length += 1) {
     const prefix = parts.slice(0, length).join('/');
-    if ((await fs.lstat(path.join(root, prefix)).catch(() => null))?.isSymbolicLink()) return prefix;
+    if (await isLink(path.join(root, prefix))) return prefix;
   }
   return undefined;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/**
+ * A relative path with no step that leaves the folder it is read from. Backslashes separate too: Windows reads them so, and earlier
+ * releases recorded a few keys with them there.
+ */
+const isInside = (value: unknown): value is string =>
+  typeof value === 'string' && !/\0|^[A-Za-z]:/.test(value) && value.split(/[\\/]/).every(part => part !== '' && !/^\.{1,2}[ .]*$/.test(part));
+
+/** Is `to` the path `from` itself, with our name in it spelled anew at most? */
+const spelledAnew = (from: string, to: string): boolean => {
+  const before = from.split('/');
+  const after = to.split('/');
+  return before.length === after.length && after.every((part, index) => part === before[index] || part === currentPath(before[index]!));
+};
+
+/** Every entry of a lockfile that the move follows, checked for its shape and for where it leads. Throws, naming the entry. */
+async function checkEntries(lock: unknown, name: string): Promise<void> {
+  const refuse = (entry: string): never => {
+    throw new Error(`${name} has an entry that cannot be used: ${entry}. Nothing was changed. Correct or remove that entry and run the command again.`);
+  };
+  const object = (value: unknown, entry: string): Record<string, unknown> => (isRecord(value) ? value : refuse(entry));
+  const inside = (value: unknown, entry: string): string => (isInside(value) ? value : refuse(`${entry} "${String(value)}"`));
+  const top = object(lock, 'the whole file');
+  for (const field of ['files', 'projections']) {
+    for (const [key, value] of Object.entries(top[field] === undefined ? {} : object(top[field], field))) {
+      inside(key, field);
+      const record = object(value, `${field} "${key}"`);
+      if (record.canonical !== undefined) inside(record.canonical, 'canonical');
+      if (record.projectedTo === undefined) continue;
+      if (!Array.isArray(record.projectedTo)) refuse(`projectedTo of "${key}"`);
+      for (const entry of record.projectedTo as unknown[]) inside(entry, 'projectedTo');
+    }
+  }
+  if (top.sessionGuard !== undefined) {
+    const guard = object(top.sessionGuard, 'sessionGuard');
+    if (!guard.off) {
+      // The two files of a workspace, or the user's own settings file by its absolute path; nothing else is ever recorded.
+      const file = typeof guard.file === 'string' ? guard.file : refuse('sessionGuard.file');
+      const ofWorkspace = file === SESSION_GUARD_FILES.project || file === SESSION_GUARD_FILES.local;
+      if (!ofWorkspace && !(path.isAbsolute(file) && await sameSessionGuardFile(file, resolveSessionGuardFile('user', '')))) refuse(`sessionGuard.file "${file}"`);
+    }
+  }
+  if (top.antigravityHooks !== undefined) inside(object(top.antigravityHooks, 'antigravityHooks').file, 'antigravityHooks.file');
+  if (top.carryOver === undefined) return;
+  const moves = object(top.carryOver, 'carryOver').moves;
+  if (!Array.isArray(moves)) refuse('carryOver.moves');
+  for (const move of moves as unknown[]) {
+    const { from, to, was, is, link } = object(move, 'carryOver.moves');
+    const source = inside(from, 'carryOver.moves from');
+    const target = inside(to, 'carryOver.moves to');
+    if (typeof was !== 'string' || typeof is !== 'string' || (link !== undefined && link !== true)) refuse(`carryOver.moves of "${source}"`);
+    if (!spelledAnew(source, target)) refuse(`carryOver.moves from "${source}" to "${target}"`);
+  }
+}
+
+/**
+ * Where a new path parts from the old one it goes into a folder under our name. The installer makes no folder link there, so one
+ * that is there is not the user's arrangement and nothing is written through it.
+ */
+async function checkDestinations(root: string, moves: ReadonlyArray<{ from: string; to: string }>): Promise<void> {
+  for (const { from, to } of moves) {
+    const before = from.split('/');
+    const after = to.split('/');
+    const parted = after.findIndex((part, index) => part !== before[index]);
+    for (let length = parted + 1; parted >= 0 && length < after.length; length += 1) {
+      const prefix = after.slice(0, length).join('/');
+      if (await isLink(path.join(root, prefix))) {
+        throw new Error(`${prefix} is a link, so ${to} cannot be written there. Nothing was changed. Remove the link and run the command again.`);
+      }
+    }
+  }
+}
 
 const namesScript = (handler: unknown, name: string): handler is Record<string, unknown> & { args: string[] } =>
   isRecord(handler) && Array.isArray(handler.args) && typeof handler.args[0] === 'string' && handler.args[0].replace(/\\/g, '/').endsWith(`/.claude/hooks/${name}`);
@@ -304,7 +381,7 @@ async function apply(root: string, lock: LockfileManifest): Promise<void> {
     const from = path.join(root, move.from);
     const to = path.join(root, move.to);
     if (move.link) {
-      if (!(await exists(to)) && (await exists(from))) {
+      if (!(await exists(to)) && (await isLink(from))) {
         await fs.ensureDir(path.dirname(to));
         await fs.rename(from, to);
       }
@@ -335,19 +412,20 @@ export async function carryOver(stateDir: string, options: { force?: boolean } =
   const lockFile = path.join(dir, LOCKFILE);
   const formerLockFile = path.join(formerDir, FORMER_LOCKFILE);
   const root = workspaceRootOf(dir);
-  let lock: LockfileManifest;
-  if (await fs.pathExists(lockFile)) {
-    lock = await fs.readJson(lockFile);
-    if (!lock.carryOver) return false;
-  } else {
-    if (!(await fs.pathExists(formerLockFile))) return false;
-    lock = await plan(formerDir, dir, await fs.readJson(formerLockFile), options.force === true);
-    await writeLockfile(lockFile, lock);
-  }
+  const shown = (file: string): string => path.relative(root, file).split(path.sep).join('/');
+  const stopped = await fs.pathExists(lockFile);
+  if (!stopped && !(await fs.pathExists(formerLockFile))) return false;
+  const source = stopped ? lockFile : formerLockFile;
+  let lock: LockfileManifest = await fs.readJson(source);
+  if (stopped && !lock?.carryOver) return false;
+  await checkEntries(lock, shown(source));
+  if (!stopped) lock = await plan(formerDir, dir, lock, options.force === true);
+  await checkDestinations(root, [{ from: shown(formerLockFile), to: shown(lockFile) }, ...lock.carryOver!.moves]);
+  if (!stopped) await writeLockfile(lockFile, lock);
   await apply(root, lock);
   const moved = lock.carryOver!.moves.filter(move => move.to !== move.from).map(move => move.from);
   await fs.remove(formerLockFile);
-  await removeEmptied(root, [...moved, path.relative(root, formerLockFile).split(path.sep).join('/'), `.claude/hooks/${FORMER_SESSION_GUARD_SCRIPT_NAME}`]);
+  await removeEmptied(root, [...moved, shown(formerLockFile), `.claude/hooks/${FORMER_SESSION_GUARD_SCRIPT_NAME}`]);
   if (formerDir !== dir) await removeEmptyTree(formerDir);
   delete lock.carryOver;
   await writeLockfile(lockFile, lock);
