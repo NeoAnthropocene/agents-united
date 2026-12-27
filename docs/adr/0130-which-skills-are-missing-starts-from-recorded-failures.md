@@ -36,5 +36,6 @@ Claude Code 2.1.358, headless, Sonnet, two small made-up repositories, three run
 
 - Records only show failures that somebody wrote down. "None" means none found in what was read, and the answer says so.
 - The rule is prose. No script checks that the lead opened a cited place.
-- Not tried: a large repository, a real `gh` read, work that a Host command already does, and more than one recorded failure.
+- Not tried by the lead: a large repository, a real `gh` read, work that a Host command already does, and more than one recorded failure.
+- The two `gh` calls were run by hand on this repository on 2026-12-27. The bare issue call returned 366 KB for 50 entries, more than a session can read; the text now filters it to titles and matching lines, about 7 KB. The repository had no issue and no review comment then, so its pull request texts are the only such source.
 - The search limits (30 opened hits, 50 issues and pull requests, 50 review comments, 200 commits) are a first guess.

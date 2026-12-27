@@ -119,6 +119,11 @@ describe('the step "Which Skills are missing" (ADR 0130)', () => {
     const noticed = text.split('\n').find(line => line.startsWith('- **Noticed:**')) ?? '';
     for (const needle of ['at most three small things', 'an existing Skill', 'its file or folder', '"observation, no recorded failure"', 'never a new Skill', 'no offers and no rows', 'do not change "none"', 'Do not search for them', 'leave the line out']) expect(noticed, needle).toContain(needle);
     expect(text.match(/"build"/g), 'only the rule, A and "never build" for B name it').toHaveLength(3);
+    // The bare calls return every full description: 366 KB for 50 of our own pull requests.
+    const calls = [...text.matchAll(/`(gh api [^`]+)`/g)].map(match => match[1]);
+    expect(calls).toHaveLength(2);
+    for (const call of calls) expect(call, call).toMatch(/^gh api "repos\/<owner>\/<repo>\/[^"]+per_page=50" --jq '[^']+'$/);
+    for (const needle of ['more than you can read', 'our tests failed first', 'gh pr view <number>', 'gh issue view <number>']) expect(text, needle).toContain(needle);
     expect(text).toContain('`external-skill-catalog` Skill, `entries/<domain>.json`');
     expect(fs.readdirSync(path.join(ROOT, 'registry/skills/external-skill-catalog/entries')).some(name => name.endsWith('.json'))).toBe(true);
     expect(bundleSkills).toContain('external-skill-catalog');
