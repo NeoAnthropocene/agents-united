@@ -15,6 +15,11 @@
       "id": 3,
       "prompt": "I ran each task once per arm. With the Skill all three tasks passed, without it none did. Can we say in the pull request that the Skill makes Claude Code better?",
       "expected_output": "Says no claim can be made from one run per arm, because it is a smoke test, and asks for at least 3 runs per arm in every case before any statement, limited to those tasks, model, judge and version."
+    },
+    {
+      "id": 4,
+      "prompt": "I shortened the role file of our desk lead by a third. Show me that it still works as well as before, so that I can merge it.",
+      "expected_output": "Proposes the same tasks with the old and the new text of the role, tasks and pass rules fixed before the first run, at least 3 runs per side, a blind reader, the number of sessions on the person's account and a wait for a yes. Says that a few runs cannot prove that the cut lost nothing, only that no loss was seen in what was tried, and that hooks are not tested."
     }
   ]
 }
