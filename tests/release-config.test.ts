@@ -120,7 +120,7 @@ describe('npm trusted publishing (ADR 0134)', () => {
     expect(pkg.repository.url).toBe('https://github.com/NeoAnthropocene/agents-universe.git');
   });
 
-  it('locks an npm plugin and an npm CLI that can use trusted publishing', () => {
+  it('locks an npm plugin and an npm CLI that can use trusted publishing and staging', () => {
     const { packages } = fs.readJsonSync(path.resolve(process.cwd(), 'package-lock.json'));
     const suffix = 'node_modules/@semantic-release/npm';
     const plugins = Object.keys(packages).filter(key => key === suffix || key.endsWith(`/${suffix}`));
@@ -136,8 +136,11 @@ describe('npm trusted publishing (ADR 0134)', () => {
       }
       const npm = packages[dir ? `${dir}/node_modules/npm` : 'node_modules/npm'];
       expect(npm, `no npm CLI for ${plugin}`).toBeDefined();
-      expect(atLeast(npm.version, '11.5.1'), `npm ${npm.version} for ${plugin}`).toBe(true);
+      expect(atLeast(npm.version, '11.15.0'), `npm ${npm.version} for ${plugin}`).toBe(true);
     }
+    // The copy `npx --no-install npm` runs: staging needs 11.15.0.
+    const root = packages['node_modules/npm'];
+    expect(atLeast(root.version, '11.15.0'), `npm ${root.version}`).toBe(true);
   });
 });
 
@@ -174,5 +177,32 @@ describe('a very large release still goes through (ADR 0134)', () => {
     // The issue that reports a failed release stays on.
     expect(github.failComment).toBeUndefined();
     expect(github.failTitle).toBeUndefined();
+  });
+});
+
+describe('every version waits on npm for approval (ADR 0134)', () => {
+  const releaserc = fs.readFileSync(path.resolve(process.cwd(), '.releaserc.json'), 'utf8');
+  const config = JSON.parse(releaserc);
+  const names: string[] = config.plugins.map((p: any) => (Array.isArray(p) ? p[0] : p));
+  const options = (name: string): any => config.plugins[names.indexOf(name)]?.[1];
+
+  it('has the npm plugin write the version without publishing', () => {
+    expect(options('@semantic-release/npm').npmPublish).toBe(false);
+  });
+
+  it('checks the npm link before the release and stages after the tag', () => {
+    expect(options('@semantic-release/exec')).toEqual({
+      verifyConditionsCmd: 'node scripts/check-npm-link.mjs',
+      publishCmd: 'npx --no-install npm stage publish --tag latest',
+    });
+    const exec = names.indexOf('@semantic-release/exec');
+    expect(exec).toBeGreaterThan(names.indexOf('@semantic-release/git'));
+    expect(exec).toBeLessThan(names.indexOf('@semantic-release/github'));
+  });
+
+  it('never publishes directly', () => {
+    const workflow = fs.readFileSync(path.resolve(process.cwd(), '.github/workflows/release.yml'), 'utf8');
+    expect(releaserc).not.toMatch(/npm publish/);
+    expect(workflow).not.toMatch(/npm publish/);
   });
 });

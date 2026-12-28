@@ -785,7 +785,7 @@ _Avoid_: Manual JSON editing, unverified MCP startup
 ### Git & Release Workflow
 
 **Release Line (`main`)**:
-The production branch of this repository. Accepts merges only from `dev` via PR; `semantic-release` publishes the npm package, Git tag, and `CHANGELOG.md` from it.
+The production branch of this repository. Accepts merges only from `dev` via PR; `semantic-release` publishes the Git tag and `CHANGELOG.md` from it and stages the npm package, which the maintainer approves on npm.
 _Avoid_: Trunk, production-branch edits, default-branch direct commits
 
 **Integration Line (`dev`)**:

@@ -659,7 +659,7 @@ The repository follows a two-line branch model with a protected integration bran
 
 | Branch | Purpose |
 | :--- | :--- |
-| `main` | **The release line.** Only merges from `dev` via PR. `semantic-release` publishes the npm package, Git tag, and `CHANGELOG.md` from here (ADR 0005). |
+| `main` | **The release line.** Only merges from `dev` via PR. `semantic-release` publishes the Git tag and `CHANGELOG.md` from here and stages the npm package, which the maintainer approves on npm (ADR 0005, ADR 0134). |
 | `dev` | **The integration line.** Protected by a GitHub branch ruleset: PR-only merges with the required **`test`** status check (CI: typecheck + build + Vitest on `ubuntu-latest`), admin bypass as emergency escape hatch. The `Sync main to dev` workflow auto-merges `main` back into `dev` after every release, keeping the lines in lockstep. |
 | `feat/…` `fix/…` `docs/…` `ci/…` | Short-lived work branches, always cut from a fresh `origin/dev`. |
 
