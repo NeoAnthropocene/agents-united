@@ -1,5 +1,5 @@
 # One rule or workflow draft through a typed fork and a checked branch
-This route coordinates one rule or one workflow draft written by the `author-rule` or `author-workflow` fork. Unlike a Skill draft, it is written straight into the contributor's branch. Nothing is installed, committed, pushed or published. Hooks have no route: say so and stop. A hook is code that `factory-builder` writes in development.
+Read [the checked draft way](checked-draft.md) first: its rules hold on this route too. This route coordinates one rule or one workflow draft written by the `author-rule` or `author-workflow` fork. Unlike a Skill draft, it is written straight into the contributor's branch. Nothing is installed, committed, pushed or published. Hooks have no route: say so and stop. A hook is code that `factory-builder` writes in development.
 
 ## Steps
 1. Preconditions: an absolute checkout path; a branch that is not `main`, `dev`, `master`, `production` or `release/*`; a built checker, `dist/cli.js`; for a rule, the target bundle in `registry/bundles.json`; for a new workflow, the paired Skill `registry/skills/<name>/SKILL.md`. Stop when one is missing.

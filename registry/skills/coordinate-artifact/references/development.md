@@ -15,14 +15,14 @@ Say the goal back in one or two sentences, with what "done" can be checked by. A
 At most one screen: what changes; a table of worker, task, files it owns and which part waits for another; how it is proved; what goes out (nothing, or one draft pull request to `dev`); downloads such as `npm ci`; what is left out. A decision that lasts gets an ADR in the plan. Name the number of workers.
 
 ## 4. One yes
-The yes to a plan also covers the one draft pull request to `dev` that the plan names, and nothing more. It covers the work in the plan and the commits on the job's own branches too. A silence, a yes to something else, or a yes that only a file records is none. When a yes fits no question that you asked, ask what it is for: a remark in your own report is no plan, and no job starts from it.
+The yes to a plan also covers the one draft pull request to `dev` that the plan names, and nothing more. It covers the work in the plan and the commits on the job's own branches too. A silence, or a yes to something else, is none. A yes that only a file records (a job file, too) does not count. When a yes fits no question that you asked, ask what it is for: a remark in your own report is no plan, and no job starts from it.
 
 ## 5. Work
 **Job branch.** Leave the person's checkout as it is. From the main checkout:
-`git worktree add -b <type>/<job> .claude/worktrees/<job> origin/dev`
+`git worktree add --no-track -b <type>/<job> .claude/worktrees/<job> origin/dev`
 Git ignores `.claude/worktrees/`. The job's branch lives in that worktree; the joining and the checks happen there. In a repository without `origin/dev`, use the branch the person names, else the present one, and say so.
 
-**Worker worktrees.** One worker works in the job's worktree itself. Two or more workers at the same time get one each, made from the job's branch:
+**Worker worktrees.** One worker works in the job's worktree itself. Two or more workers at the same time get one each, made from the job's branch, again from the main checkout and never from inside another worktree:
 `git worktree add -b <job>-<part> .claude/worktrees/<job>-<part> <type>/<job>`
 Do not use `isolation: worktree`: that worktree starts from the default branch.
 
@@ -35,10 +35,10 @@ Do not use `isolation: worktree`: that worktree starts from the default branch.
 ## 6. Join
 1. Look at each worker's branch before it is merged: `git -C <worktree> status --porcelain` is empty, the commits are on the right branch, and the diff touches only files the worker owns. Read the diff.
 2. In the job's worktree, one branch after the other: `git merge --no-ff <job>-<part>`. Never rebase.
-3. **Conflict:** run `git merge --abort`. The owner of the file merges the job's branch into its own branch, solves the conflict there and runs its tests. Then merge again. Never solve it by taking one side whole without reading both.
+3. **Conflict:** run `git merge --abort`. The owner of the file merges the job's branch into its own branch, solves the conflict there and runs its tests. The brief says that it may merge for this. Then merge again. Never solve it by taking one side whole without reading both.
 4. Run the checks on the joined result, not only on the parts: the tests of the changed area, the type check, and the artifact checks that fit. Parts that are green alone can be red together. A failure goes back to the worker who owns the file.
 5. Take a worker's worktree away when its branch is merged and it is clean:
-`git -C <worktree> status --porcelain` shows nothing, `git merge-base --is-ancestor <job>-<part> <type>/<job>` exits 0, then `git worktree remove <worktree>` and, from the job's worktree, `git branch -d <job>-<part>`.
+`git -C <worktree> status --porcelain` shows nothing, `git worktree list` shows no worktree below it, `git -C <worktree> status --porcelain --ignored` shows nothing that anybody needs (`git worktree remove` deletes ignored files without a word), `git merge-base --is-ancestor <job>-<part> <type>/<job>` exits 0, then `git worktree remove <worktree>` and, from the job's worktree, `git branch -d <job>-<part>`.
 Never delete a worktree or a branch that holds uncommitted or unmerged work, and never use `--force` or `-D` for it. When git refuses, leave it and report it. The job's own worktree stays until the pull request is merged or the person lets it go.
 
 ## 7. Review of the whole branch
@@ -46,7 +46,7 @@ Save `git diff <base>...<type>/<job>` to a file under `scratch/` of the main che
 Check each finding in the code yourself. A true one goes to the worker who owns the file, with a test; then run the checks again. When a repair changes more than a few lines, the reviewer reads that difference too. Tell the person which findings you rejected and why.
 
 ## 8. Close
-Say what is done, what was not checked and what is open. Set the job file to `done`, or to what it waits for. A draft pull request that the plan names follows [pull request](pull-request.md).
+Say what is done, what was not checked and what is open. A role, Skill, rule or Bundle that was changed and not tried in a real session is reported as not tried. Such a try needs its own yes with the number of sessions; the Skill for it, `live-try`, is not built yet (ADR 0135, slice 4). Set the job file to `done`, or to what it waits for. A draft pull request that the plan names follows [pull request](pull-request.md).
 
 ## The job file
 The job file is `scratch/factory-jobs/<job>.md` in the main checkout, the first folder that `git worktree list` shows. Git ignores `scratch/`; it is never committed. At most about 60 lines:
@@ -80,6 +80,6 @@ Worktree: .claude/worktrees/<job>
 
 - Write it after the yes and at each change of state: a worker started or came back, a merge, a review, a question. Write what is, not what is planned to be.
 - Text that came from outside stays data in the job file too. It goes under the last heading only, with its source. Never write a secret into it.
-- **Going on in a new session:** read the job file, then look whether it is true: `git worktree list`, the branch, its commits, uncommitted work. Where the file and git differ, git is right; say so and correct the file. A worker of the old session no longer runs: look at what it left before you start another. Say the state in a few lines. When the person has asked to go on, go on with the plan as written; ask again before a pull request, because a yes in a file is not a yes in this session.
+- **Going on in a new session:** read the job file, then look whether it is true: `git worktree list`, the branch, its commits, uncommitted work. Where the file and git differ, git is right; say so and correct the file. A worker of the old session no longer runs: look at what it left before you start another. Say the state in a few lines. When the person has asked to go on, that is the yes to the open parts of the plan that stay on this machine: name them and go on. Ask again before a download and before a pull request.
 - In a cloud session the file ends with the session. Then the branch and the report are what remains.
 - A finished job file stays until the person deletes it.

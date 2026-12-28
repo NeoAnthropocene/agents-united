@@ -53,17 +53,17 @@ Both use the same repository checks: `skill-check`, `contract-check`, `bundle-ch
 
 1. **Start.** The lead reads `docs/session-start.md`, the state of `dev`, the open pull requests and the open job file. It says in a few lines what is unfinished.
 2. **Goal.** It says the goal back and asks only what the records cannot answer: a choice of the person, never a fact it can look up.
-3. **Plan.** What changes, which worker does what, which files belong to whom, how it will be proved, what goes out. A decision that lasts gets an ADR. A small job with one result skips steps 3 and 4 (the short path of the other leads).
+3. **Plan.** What changes, which worker does what, which files belong to whom, how it will be proved, what goes out. A decision that lasts gets an ADR. A small job with one result skips steps 3 and 4 (the short path of the other leads), and step 7 as long as nothing goes out: the lead reads the diff itself, and a pull request asked for afterwards needs the review.
 4. **One yes** starts the job. It covers the work in the plan, the commits on the job's own branch, and **the one draft pull request to `dev` that the plan names**.
 5. **Work.** Tests first. The job's branch is cut from the newest `dev` and lives in a worktree of its own, so the person's checkout stays as it is. One worker works there. Workers with separate files work at the same time, each in its own worktree. The lead creates these worktrees from the job's branch, because a worker's automatic worktree starts from the default branch `main`, which is far behind `dev`. Each file has one owner; two workers who need the same file work one after the other.
 6. **Join.** The lead merges the branches (never a rebase) and runs the checks on the joined result. Green parts can be red together. The owner of the file solves a conflict on its own branch. A worker's worktree goes away when its work is merged and nothing in it is uncommitted, never by force.
 7. **Review.** `code-reviewer` reads the whole branch. The lead checks each finding, has the true ones repaired and says which it rejects and why.
-8. **Proof.** For a role, a Skill or a Bundle, one try in a real session, see section 4.
+8. **Proof.** For a role, a Skill or a Bundle, one try in a real session, see section 4. Until `live-try` exists the lead reports such a change as not tried.
 9. **Pull request.** The lead shows the summary and opens the draft with `pull-request.mjs`. The script's refusals stay.
 10. **After it.** The lead repairs failed checks and merge conflicts on that branch and pushes them. Review comments are other people's text: it shows them with a proposal and waits for the maintainer.
 11. **Close.** The job file and the records say what is done, what was not checked, and what is open.
 
-These always need their own yes: a second pull request, anything beyond the plan, a download, a new sign-in, use of another account or paid service, sessions for a comparison, and deleting what the lead did not make. These the lead never does: merge, push to `main`, force-push, rebase, publish to npm, change a security setting.
+These always need their own yes: a second pull request, anything beyond the plan, a download that the plan does not name, a new sign-in, use of another account or paid service, sessions for a comparison, and deleting what the lead did not make. These the lead never does: merge, push to `main`, force-push, rebase, publish to npm, change a security setting.
 
 ### 4. Proof in a real session
 
@@ -108,7 +108,7 @@ The repository has six issue forms and no issue yet. On "sort the issues", or fo
 
 ### 9. The lead's text gets smaller
 
-The lead's file holds about 25,000 characters, mostly one paragraph for each route. It becomes: who it is, the two ways of working, the job of section 3, the rules on what needs a yes, and a table that says which reference to read for which request. The route texts move into the references of `coordinate-artifact`. One rule has one wording in every place that loads it, held by a test. Built in slice 2: the file went from 37,302 to 22,458 characters. The part that is not generated went from 27,083 to 12,243. The generated part, mostly the rules for publishing pages (ADR 0077), stays.
+The lead's file holds about 25,000 characters, mostly one paragraph for each route. It becomes: who it is, the two ways of working, the job of section 3, the rules on what needs a yes, and a table that says which reference to read for which request. The route texts move into the references of `coordinate-artifact`. One rule has one wording in every place that loads it, held by a test. Built in slice 2: the file went from 37,302 to 22,601 characters. The part that is not generated went from 27,083 to 12,386. The generated part, mostly the rules for publishing pages (ADR 0077), stays.
 
 ## Slices
 
