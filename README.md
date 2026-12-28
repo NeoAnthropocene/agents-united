@@ -1,4 +1,4 @@
-![Agents Universe](.assets/image/agents-united-hero-banner_name.png)
+![Agents Universe](.assets/image/agents-universe-lockup.png)
 ![Agents Universe](.assets/image/agents-united-hero-banner_diagram.jpg)
 
 # Agents Universe
