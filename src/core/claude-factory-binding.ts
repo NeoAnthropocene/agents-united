@@ -18,7 +18,7 @@ import { deniedToolsFor } from './known-tools.js';
 import { loadHostProfile, loadToolPolicy, resolveGrant } from './host-profile.js';
 import { hasClaudeContractTaskReceipt } from './claude-contract-binding.js';
 import { FACTORY_BINDINGS, type FactoryEntry, parseClaudeFactoryBinding, assertClaudeFactoryWorkerBinding, assertClaudeFactoryLoader, assertClaudeFactoryRoleMechanics, normalizeClaudeFactoryCoordinatorTools, factoryEntryBySkill, factoryWorkerByRole, factoryWorkerBySkill,
-  FACTORY_LEAD, FACTORY_LEAD_CAPABILITIES, FACTORY_LEAD_TOOLS, FACTORY_TEAM_ROLES, SERVER_RESOURCE_TOOLS, factoryLeadGuardTypes } from './claude-factory-declaration.js';
+  FACTORY_SHARED_ROLES, FACTORY_LEAD, FACTORY_LEAD_CAPABILITIES, FACTORY_LEAD_TOOLS, FACTORY_TEAM_ROLES, SERVER_RESOURCE_TOOLS, factoryLeadGuardTypes } from './claude-factory-declaration.js';
 export { normalizeClaudeFactoryCoordinatorTools } from './claude-factory-declaration.js';
 
 function fail(message: string): never { throw new Error(`Claude factory binding: ${message}.`); }
@@ -192,6 +192,11 @@ export function assertClaudeFactoryTargets(
       ...binding.references.map(ref => ref.installed), ...binding.requiredInstalled, `${entry.root}/assets/claude-binding.json`];
   }));
   const root = path.resolve(workspaceRoot);
+  // The ordinary path writes the shared roles last; without this check a user's own file of that name would stop the install halfway.
+  if (entries.some(entry => entry.skill === 'coordinate-artifact')) for (const name of FACTORY_SHARED_ROLES) {
+    const rel = `.claude/agents/${name}.md`;
+    if (fs.lstatSync(path.resolve(root, rel), { throwIfNoEntry: false }) && !lock.projections?.[rel]) fail(`unmanaged delivery collision at ${rel}; preserve the file and move it away or remove the conflict explicitly`);
+  }
   for (const rel of targets) {
     const file = path.resolve(root, rel);
     for (let current = file; current !== root; current = path.dirname(current)) {

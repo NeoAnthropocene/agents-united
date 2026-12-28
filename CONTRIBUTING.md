@@ -107,6 +107,8 @@ The `agent-factory` Bundle is the contributor toolkit for authoring artifacts in
 agents add agent-factory -t claude --native --allow-under-construction --copy -y
 ```
 
+If you start the lead with `claude -p`, or in a folder you have not trusted, add `--session-guard project` to the install. Without it, nothing limits which workers the lead can start there ([ADR 0112](./docs/adr/0112-the-leads-see-every-connected-server.md)).
+
 Its lead is `orchestrator-agent-factory`. It works in two ways ([ADR 0135](./docs/adr/0135-the-agent-factory-is-the-development-environment.md)). To develop the repository, it shows a plan, waits for your yes and gives the work to `factory-builder`, `factory-author`, `factory-triager`, `code-reviewer` and `deep-research`. For a checked draft and the host sync, it uses `factory-realizer`, `factory-evaluator` and `factory-sync`. Each checked route ends with a read-only check that you can also run yourself from a built checkout:
 
 ```bash

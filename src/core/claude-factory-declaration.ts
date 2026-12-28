@@ -300,6 +300,17 @@ function assertTeamMechanics(text: string, row: FactoryTeamRole, skill: string, 
   if (skill !== 'coordinate-artifact' || destructive !== (row.guard === 'destructive')) mechanicsFail(`critical role binding differs for ${row.role}`);
 }
 
+/** What the lead relies on in a shared role: its guard, its permission mode and no tool that its guard class rules out. The rest belongs to its own path. */
+export function assertClaudeFactorySharedRole(text: string, name: typeof FACTORY_SHARED_ROLES[number]): void {
+  const facts = inspectNativeAgent(text);
+  const reader = name === 'code-reviewer';
+  if (!isDeepStrictEqual(facts.meta.hooks, expectedWorkerHooks(name, reader ? 'read-only' : 'destructive'))) mechanicsFail(`critical shared role ${name} has another guard registration`);
+  if (facts.meta.permissionMode !== (reader ? 'plan' : 'acceptEdits')) mechanicsFail(`critical shared role ${name} has another permission mode`);
+  const denied = ['Agent', 'Bash', 'PowerShell', ...(reader ? ['Edit', 'MultiEdit', 'NotebookEdit', 'Write'] : [])];
+  const wider = facts.meta.tools === undefined ? ['every tool'] : facts.tools.filter(tool => denied.includes(tool.replace(/\(.*$/, '')));
+  if (wider.length) mechanicsFail(`critical shared role ${name} holds ${wider.join(', ')}`);
+}
+
 /** The approved fixed grants, independent of source-policy availability at startup. */
 export function assertClaudeFactoryRoleMechanics(text: string, name: string, skill: string, destructive: boolean): void {
   if (name === FACTORY_LEAD) return assertLeadMechanics(text, skill, destructive);

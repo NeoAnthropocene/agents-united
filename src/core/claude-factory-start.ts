@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { FACTORY_BINDINGS, COORDINATOR_RULES, COORDINATOR_SUPPORT, COORDINATOR_WORKER_SUPPORT, assertClaudeFactoryLoader, assertClaudeFactoryWorkerBinding, parseClaudeFactoryBinding, assertClaudeFactoryRoleMechanics, factoryEntryBySkill, factoryWorkerBySkill,
-  FACTORY_SHARED_ROLES, FACTORY_TEAM_ROLES } from './claude-factory-declaration.js';
+  FACTORY_SHARED_ROLES, FACTORY_TEAM_ROLES, assertClaudeFactorySharedRole } from './claude-factory-declaration.js';
 import { NATIVE_GUARD_FILES, GUARD_SCRIPT } from './guard.js';
 import { READ_ONLY_GUARD_SCRIPT } from './readonly-guard.js';
 import { TEAM_GUARD_SCRIPT } from './team-guard.js';
@@ -98,8 +98,8 @@ export function readClaudeFactoryMain(workspace: string): ClaudeFactoryMainSelec
       // Coordinator edges are checked by the three fixed worker entries in this loop.
       if (entry.skill !== 'coordinate-artifact') for (const rel of factoryWorkerBySkill(entry.skill).requiredInstalled) read(rel, 'rule', true);
     }
-    // Shared with other Bundles: owned by agent-factory among others and unchanged; their mechanics belong to their own path.
-    for (const name of FACTORY_SHARED_ROLES) read(`.claude/agents/${name}.md`, 'role', true);
+    // Shared with other Bundles: owned by agent-factory among others, unchanged, with their guard and no wider grant.
+    for (const name of FACTORY_SHARED_ROLES) assertClaudeFactorySharedRole(read(`.claude/agents/${name}.md`, 'role', true), name);
     return { kind: 'factory-native', name: MAIN, installed: ROLE, receipt: RECEIPT,
       checked: [...checked].sort(([a], [b]) => a.localeCompare(b)).map(([file, hash]) => ({ path: file, hash })) };
   } catch (error) {

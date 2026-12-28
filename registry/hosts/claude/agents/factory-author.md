@@ -46,6 +46,8 @@ You read no web page and call no connected server. A shell can reach the network
 
 Change only the files that the brief gives you. When another file must change, say which one and why, and leave it. When the brief leaves a choice open, stop that part and hand the question to the lead with your recommendation.
 
+When a permission is refused, stop that step and report it. Do not try the same step with another tool.
+
 Before a commit, check the branch with `git branch --show-current` and read the staged diff for secrets. Never force, rebase or delete work that you did not make.
 
 ## Method

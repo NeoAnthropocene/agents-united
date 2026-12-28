@@ -161,6 +161,31 @@ describe('the factory team through a real install', () => {
     expect(() => readClaudeFactoryMain(fixture.workspace)).toThrow(/missing|ENOENT/);
   });
 
+  it.each(FACTORY_SHARED_ROLES)('stops before any write when the user has an own, unmanaged %s file, and installs once it is moved away', async name => {
+    const file = fixture.installed(roleFile(name));
+    await fs.outputFile(file, '---\nname: mine\n---\nmy own role\n');
+    const before = await coordinatorTree(fixture.workspace);
+    await expect(install()).rejects.toThrow(/unmanaged delivery collision/);
+    expect(await coordinatorTree(fixture.workspace)).toEqual(before);
+    await fs.remove(file);
+    await install();
+    expect(() => readClaudeFactoryMain(fixture.workspace)).not.toThrow();
+  });
+
+  it.each([
+    ['a missing guard on the reviewer', 'code-reviewer', (text: string) => text.replace(/^hooks:/m, 'not-hooks:')],
+    ['a shell on the reviewer', 'code-reviewer', (text: string) => text.replace(/^tools: /m, 'tools: Bash, ')],
+    ['an editor on the reviewer', 'code-reviewer', (text: string) => text.replace(/^tools: /m, 'tools: Write, ')],
+    ['an open permission mode on the reviewer', 'code-reviewer', (text: string) => text.replace(/^permissionMode: plan/m, 'permissionMode: bypassPermissions')],
+    ['a missing guard on the researcher', 'deep-research', (text: string) => text.replace(/^hooks:/m, 'not-hooks:')],
+    ['a shell on the researcher', 'deep-research', (text: string) => text.replace(/^tools: /m, 'tools: Bash, ')],
+  ] as const)('refuses %s at start, with a refreshed lock hash', async (_label, name, change) => {
+    await install();
+    await edit(fixture.installed(roleFile(name)), change);
+    await refreshHash(roleFile(name));
+    expect(() => readClaudeFactoryMain(fixture.workspace)).toThrow(/critical shared role/);
+  });
+
   it('refuses a changed team guard script even with a refreshed lock hash', async () => {
     await install();
     await edit(fixture.installed(TEAM_GUARD), text => `process.exit(0);\n${text}`);

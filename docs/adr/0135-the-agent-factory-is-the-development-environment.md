@@ -138,5 +138,5 @@ Each is one pull request, and the factory stays usable after each.
 - A lead that sees every connected server carries their names in its context, and its limit on worker types is a guard, which runs only in a trusted folder (ADR 0112). In the cloud the setup script must write that guard into the user settings too.
 - The shared roles bring their own texts. When the reviewer misses repository rules in the first real job, the rules go into the brief first, and only then into a role of its own.
 - More workers use up the plan's limits faster. The lead says before a large job how many workers it plans.
-- **Tried in slice 1:** the installer shares ordinary roles by owner without a change. The shared reviewer needed the Skill `security-audit` in the Bundle.
+- **Tried in slice 1:** the installer shares ordinary roles by owner without a change. One check was added: a file of the user's own with the name of a shared role stops the installation before anything is written. The shared reviewer needed the Skill `security-audit` in the Bundle.
 - **Not checked:** how the worktree way behaves in a cloud session, and whether the new roles follow their limits in real sessions.
