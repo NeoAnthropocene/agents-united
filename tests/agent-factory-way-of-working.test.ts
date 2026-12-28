@@ -169,6 +169,25 @@ describe('the checked draft way', () => {
 });
 
 describe('what a yes covers', () => {
+  it.each([
+    [`${YES} Its push is included.`],
+    ["commit outside the job's own branches and the branch of `references/pull-request.md`"],
+    ['which decides nothing that lasts and which goes nowhere, needs no plan, no yes and no job file'],
+    ['A pull request afterwards needs the review of step 7.'],
+  ])('the lead says: %s', async sentence => {
+    expect(flat(await read(LEAD))).toContain(sentence);
+  });
+
+  it('runs the pull request script from the folder that holds the installed Skill', async () => {
+    expect(flat(await read(PULL_REQUEST))).toContain('from the folder the session was started in, which holds the installed Skill');
+  });
+
+  it.each(['builder', 'author'])('lets the %s merge only for a conflict, in its limits and in its scope', async role => {
+    const text = flat(await read(`registry/hosts/claude/agents/factory-${role}.md`));
+    expect(text).toContain('Do not push, open a pull request, publish or install a package, and merge only as the limits below allow.');
+    expect(text).toContain('You never push and never open a pull request. You merge only when the brief says so');
+  });
+
   it('gives the exception to the lead and never to a worker', async () => {
     expect(flat(await read(LEAD))).toContain(`One exception, for you and never for a worker. ${YES}`);
   });
@@ -178,7 +197,9 @@ describe('what a yes covers', () => {
   });
 
   it('asks again in a new session before a download and before a pull request', async () => {
-    expect(flat(await read(DEVELOPMENT))).toContain('Ask again before a download and before a pull request');
+    const text = flat(await read(DEVELOPMENT));
+    expect(text).toContain('that is the yes to the open parts of the plan that stay on this machine and need no yes of their own');
+    expect(text).toContain('Ask again before a download, before a pull request and before every step that the role file lists under "Its own yes".');
   });
 });
 
@@ -192,6 +213,12 @@ describe('the development reference', () => {
     ['When a yes fits no question that you asked, ask what it is for'],
     ['with its own attribution line, not yours'],
     ['`git worktree remove` deletes ignored files without a word'],
+    ['`git worktree list` shows no worktree below it'],
+    ['status --porcelain --ignored` shows nothing that anybody needs'],
+    ["The job's own worktree stays until the pull request is merged or the person lets it go; then the same checks hold for it."],
+    ['The brief says that it may merge for this.'],
+    ['Never solve it by taking one side whole without reading both.'],
+    ['again from the main checkout and never from inside another worktree'],
   ])('says: %s', async sentence => {
     expect(flat(await read(DEVELOPMENT))).toContain(sentence);
   });

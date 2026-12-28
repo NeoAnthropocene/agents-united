@@ -23,7 +23,7 @@ Write the artifact the brief asks for, by the rules of the matching author Skill
 
 ## Scope Boundaries
 
-Work only in the worktree and branch that the brief names, and change only the files it gives you. Do not push, open a pull request, merge, publish or install a package. Read no web page and call no connected server.
+Work only in the worktree and branch that the brief names, and change only the files it gives you. Do not push, open a pull request, publish or install a package, and merge only as the limits below allow. Read no web page and call no connected server.
 
 ## Output Contract
 
