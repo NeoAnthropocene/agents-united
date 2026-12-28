@@ -282,10 +282,10 @@ export class ClaudeProjector {
     const text = fs.readFileSync(source, 'utf8');
     const rendered = renderNativeRole(text, canonicalRel);
     if (guardForm === 'file') return rendered;
-    const { guard, teamTypes } = inspectNativeAgent(rendered);
+    const { guard, teamTypes, teamWorkflows = [] } = inspectNativeAgent(rendered);
     if (guard === 'none') return rendered;
     const hooks = guard === 'read-only' ? readOnlyGuardHooks() : nativeGuardHooks();
-    const team = teamTypes === undefined ? [] : teamGuardInlineHooks(teamTypes).PreToolUse;
+    const team = teamTypes === undefined ? [] : teamGuardInlineHooks([...teamTypes, ...teamWorkflows]).PreToolUse;
     return syncHooks(rendered, { PreToolUse: [...hooks.PreToolUse, ...team] });
   }
 

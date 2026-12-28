@@ -79,7 +79,7 @@ describe('cloud-factory setup', () => {
   it('holds the factory lead to its team from the user settings, with the script in the home folder', async () => {
     setup();
     const { hooks } = await settings();
-    const guards = hooks.PreToolUse.filter((item: { matcher: string }) => item.matcher === 'Agent|Task').flatMap((item: { hooks: Array<{ args: string[] }> }) => item.hooks);
+    const guards = hooks.PreToolUse.filter((item: { matcher: string }) => item.matcher === 'Agent|Task|Workflow').flatMap((item: { hooks: Array<{ args: string[] }> }) => item.hooks);
     expect(guards).toHaveLength(1);
     const [script] = guards[0].args;
     expect(script).toContain(home.split(path.sep).join('/'));

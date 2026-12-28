@@ -3,7 +3,7 @@
  * hooks do not run in a headless run and settings hooks do, so one handler on `Agent` holds a map of lead name to types and picks the
  * lead by the hook input field `agent_type`; every other call passes. The script is a file beside the settings file, like the session
  * guard's, and the same ownership rule holds: ours is exactly the text this module renders for the map it carries; a file or entry that
- * was edited by hand is left and reported.
+ * was edited by hand is left and reported. The former script and matcher (ADR 0136) are ours too: a sync replaces them.
  */
 import os from 'node:os';
 import path from 'node:path';
@@ -11,7 +11,7 @@ import fs from 'fs-extra';
 import type { FailClosedHandler } from './guard.js';
 import { inspectNativeAgent } from './native-guard.js';
 import { readSettingsFile, removeOwnedSessionGuard, variantOfFile, writeSettingsFile } from './session-guard.js';
-import { sessionTeamGuardScript, TEAM_GUARD_MATCHER, type LeadTeams } from './team-guard.js';
+import { formerSessionTeamGuardScript, FORMER_TEAM_GUARD_MATCHER, leadWorkflows, sessionTeamGuardScript, TEAM_GUARD_MATCHER, type LeadTeams } from './team-guard.js';
 import type { LockfileManifest } from './types.js';
 
 export const SESSION_TEAM_GUARD_NAME = 'agents-universe-session-team-guard.js';
@@ -28,7 +28,7 @@ export function sessionTeamGuardHandler(settingsFile: string): FailClosedHandler
   return { type: 'command', command: 'node', args: [reference], onFailure: 'block' };
 }
 
-/** The installed Claude leads and what each may start, read from the role files the lockfile records. */
+/** The installed Claude leads and what each may start, read from the role files the lockfile records. A former role names no workflows, so it gets its list by name. */
 export async function installedLeadTeams(workspaceRoot: string, lockfile: LockfileManifest): Promise<LeadTeams> {
   const teams: LeadTeams = {};
   for (const [relPath, projection] of Object.entries(lockfile.projections ?? {})) {
@@ -36,7 +36,8 @@ export async function installedLeadTeams(workspaceRoot: string, lockfile: Lockfi
     const text = await fs.readFile(path.join(workspaceRoot, relPath), 'utf8').catch(() => undefined);
     if (text === undefined) continue;
     const facts = inspectNativeAgent(text);
-    if (facts.teamTypes !== undefined && typeof facts.meta.name === 'string') teams[facts.meta.name] = facts.teamTypes;
+    const name = facts.meta.name;
+    if (facts.teamTypes !== undefined && typeof name === 'string') teams[name] = [...facts.teamTypes, ...(facts.teamGuardFormer ? leadWorkflows(name) : facts.teamWorkflows!)];
   }
   return teams;
 }
@@ -44,25 +45,32 @@ export async function installedLeadTeams(workspaceRoot: string, lockfile: Lockfi
 const content = (teams: LeadTeams): string => `${sessionTeamGuardScript(teams)}\n`;
 const normalize = (text: string): string => text.replace(/\r\n/g, '\n');
 
-/** The map a script of ours carries, or undefined when the text is not exactly one of ours. */
-export function mapOf(text: string): LeadTeams | undefined {
+/** A script of ours, present or former, or undefined when the text is not exactly one of ours. */
+function scriptOf(text: string): { teams: LeadTeams; former: boolean } | undefined {
   const first = /^const LEADS=(.*);\n/.exec(normalize(text));
   if (!first) return undefined;
   try {
     const teams = JSON.parse(first[1]!) as LeadTeams;
-    return normalize(text) === content(teams) ? teams : undefined;
+    if (normalize(text) === content(teams)) return { teams, former: false };
+    return normalize(text) === `${formerSessionTeamGuardScript(teams)}\n` ? { teams, former: true } : undefined;
   } catch {
     return undefined;
   }
 }
+
+/** The map a script of ours carries, or undefined when the text is not exactly one of ours. */
+export const mapOf = (text: string): LeadTeams | undefined => scriptOf(text)?.teams;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const hooksOf = (group: unknown): unknown[] => (isRecord(group) && Array.isArray(group.hooks) ? group.hooks : []);
 /** An entry that runs our team script, whatever else it says. */
 const namesScript = (handler: unknown): boolean =>
   isRecord(handler) && Array.isArray(handler.args) && typeof handler.args[0] === 'string' && handler.args[0].replace(/\\/g, '/').endsWith(`/.claude/hooks/${SESSION_TEAM_GUARD_NAME}`);
-const isCurrent = (group: unknown, handler: unknown, settingsFile: string): boolean =>
-  isRecord(group) && group.matcher === TEAM_GUARD_MATCHER && JSON.stringify(handler) === JSON.stringify(sessionTeamGuardHandler(settingsFile));
+/** What an entry that runs our script is: ours as written now or by the former release, or changed by hand. */
+function formOf(group: unknown, handler: unknown, settingsFile: string): 'current' | 'former' | 'edited' {
+  if (!isRecord(group) || JSON.stringify(handler) !== JSON.stringify(sessionTeamGuardHandler(settingsFile))) return 'edited';
+  return group.matcher === TEAM_GUARD_MATCHER ? 'current' : group.matcher === FORMER_TEAM_GUARD_MATCHER ? 'former' : 'edited';
+}
 
 /** Is the team limit for `teams` in this settings file? */
 export async function inspectSessionTeamGuard(settingsFile: string, teams: LeadTeams): Promise<SessionTeamGuardState> {
@@ -71,11 +79,14 @@ export async function inspectSessionTeamGuard(settingsFile: string, teams: LeadT
   if (parsed === 'absent') return 'missing';
   const ours = (parsed.settings.hooks?.PreToolUse ?? []).flatMap(group => hooksOf(group).filter(namesScript).map(handler => ({ group, handler })));
   if (ours.length === 0) return 'missing';
-  if (!ours.every(entry => isCurrent(entry.group, entry.handler, settingsFile))) return 'modified';
+  const forms = ours.map(entry => formOf(entry.group, entry.handler, settingsFile));
+  if (forms.includes('edited')) return 'modified';
   const text = await fs.readFile(sessionTeamGuardPath(settingsFile), 'utf8').catch(() => undefined);
   if (text === undefined) return 'missing';
-  const carried = mapOf(text);
-  if (carried === undefined) return 'modified';
+  const script = scriptOf(text);
+  if (script === undefined) return 'modified';
+  if (script.former || forms.includes('former')) return 'outdated';
+  const carried = script.teams;
   // The user file is shared, so it may hold the leads of other installs beside ours.
   const holds = Object.entries(teams).every(([lead, types]) => JSON.stringify(carried[lead]) === JSON.stringify(types));
   return holds && (variantOfFile(settingsFile) === 'user' || Object.keys(carried).length === Object.keys(teams).length) ? 'wired' : 'outdated';
@@ -94,7 +105,7 @@ export async function removeSessionTeamGuard(settingsFile: string): Promise<{ le
       const hooks = hooksOf(group);
       const rest = hooks.filter(handler => {
         if (!namesScript(handler)) return true;
-        if (!isCurrent(group, handler, settingsFile)) { left = true; return true; }
+        if (formOf(group, handler, settingsFile) === 'edited') { left = true; return true; }
         removed = true;
         return false;
       });
@@ -141,9 +152,11 @@ export async function syncSessionTeamGuard(settingsFile: string, teams: LeadTeam
   }
   const target = sessionTeamGuardPath(settingsFile);
   const text = await fs.readFile(target, 'utf8').catch(() => undefined);
-  const carried = text === undefined ? {} : mapOf(text);
+  const script = text === undefined ? { teams: {}, former: false } : scriptOf(text);
   const refused = (what: string): string => `The leads' team limit was not written to ${settingsFile}: ${what}. Without it a headless run has no team limit.`;
-  if (carried === undefined) return refused(`${target} was edited by hand`);
+  if (script === undefined) return refused(`${target} was edited by hand`);
+  // A former map holds no tokens: each lead another install wrote gets its list, so that its saved workflows keep working until that install is updated.
+  const carried: LeadTeams = script.former ? Object.fromEntries(Object.entries(script.teams).map(([lead, types]) => [lead, [...types, ...leadWorkflows(lead)]])) : script.teams;
   const parsed = await readSettingsFile(settingsFile);
   if (parsed === 'invalid') return refused('it is not valid JSON or cannot be read');
   // The user settings file is shared by every install: the leads another install wrote there stay.
@@ -155,12 +168,25 @@ export async function syncSessionTeamGuard(settingsFile: string, teams: LeadTeam
   const base = parsed === 'absent' ? { indent: 2, eol: '\n', trailingNewline: true, bom: false } : parsed;
   const settings = parsed === 'absent' ? {} as Extract<typeof parsed, object>['settings'] : parsed.settings;
   const pre: unknown[] = ((settings.hooks ??= {}).PreToolUse ??= []);
-  const ours = pre.flatMap(group => hooksOf(group).filter(namesScript).map(handler => ({ group, handler })));
-  if (ours.some(entry => !isCurrent(entry.group, entry.handler, settingsFile))) return refused('its entry for the team guard was edited by hand');
+  const ours = pre.flatMap(group => hooksOf(group).filter(namesScript).map(handler => ({ group, handler, form: formOf(group, handler, settingsFile) })));
+  if (ours.some(entry => entry.form === 'edited')) return refused('its entry for the team guard was edited by hand');
+  let changed = false;
+  for (const { group, handler, form } of ours) {
+    if (form !== 'former') continue;
+    const own = group as { matcher: string; hooks: unknown[] };
+    // A hook of the user in the same group keeps the matcher it was given; only ours moves.
+    if (own.hooks.every(namesScript)) own.matcher = TEAM_GUARD_MATCHER;
+    else {
+      own.hooks = own.hooks.filter(other => other !== handler);
+      pre.push({ matcher: TEAM_GUARD_MATCHER, hooks: [handler] });
+    }
+    changed = true;
+  }
   if (ours.length === 0) {
     pre.push({ matcher: TEAM_GUARD_MATCHER, hooks: [sessionTeamGuardHandler(settingsFile)] });
-    await writeSettingsFile(settingsFile, base, settings);
+    changed = true;
   }
+  if (changed) await writeSettingsFile(settingsFile, base, settings);
   return undefined;
 }
 

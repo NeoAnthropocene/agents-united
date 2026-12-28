@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { InstallEngine } from '../src/core/installer.js';
 import { ClaudeProjector } from '../src/core/claude-projector.js';
 import { RegistryResolver } from '../src/core/registry.js';
+import { leadWorkflows } from '../src/core/team-guard.js';
 import type { LockfileManifest } from '../src/core/types.js';
 import { SKILL_MD_MAX_CHARS, SKILL_MD_MAX_LINES, checkSkillLayout } from './helpers/skill-layout.js';
 import { COORDINATOR_DECLARATION, COORDINATOR_ROOT, COORDINATOR_SUPPORT, coordinatorTree, prepareFactoryCoordinator } from './helpers/factory-coordinator.js';
@@ -32,9 +33,9 @@ const NEW_WAY_SUPPORT = ['references/development.md', 'references/checked-draft.
 const SYNC_CLOSURE_INSTALLED = ['.claude/agents/factory-sync.md', '.claude/skills/sync-host/SKILL.md', '.claude/skills/sync-host/assets/claude-binding.json',
   '.claude/skills/sync-host/assets/sync-job.schema.json', '.claude/skills/sync-host/assets/sync-plan.schema.json', '.claude/skills/sync-host/scripts/check-sync.mjs'] as const;
 const TEAM = ['factory-builder', 'factory-author', 'factory-triager', 'code-reviewer', 'deep-research', 'factory-realizer', 'factory-evaluator', 'factory-sync', 'web-fetch'];
-/** The team list as the lead's guard carries it, the arguments after the script. */
-const GRANT = TEAM.map(name => JSON.stringify(name)).join(',');
-const withTeam = (names: readonly string[]): string => names.map(name => JSON.stringify(name)).join(',');
+/** The team list and the workflow tokens as the lead's guard carries them, the arguments after the script. */
+const withTeam = (names: readonly string[]): string => [...names, ...leadWorkflows('orchestrator-agent-factory')].map(name => JSON.stringify(name)).join(',');
+const GRANT = withTeam(TEAM);
 
 describe('factory coordinator required native delivery through public installation', () => {
   let fixture: Awaited<ReturnType<typeof prepareFactoryCoordinator>>;

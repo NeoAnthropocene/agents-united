@@ -116,7 +116,7 @@ describe('the factory team through a real install', () => {
     ['a missing team role', LEAD, leadArgs('"factory-triager",', '')],
     ['an additional team role', LEAD, leadArgs('"factory-sync",', '"factory-sync","general-purpose",')],
     ['a renamed team role', LEAD, leadArgs('"code-reviewer",', '"code-review",')],
-    ['a missing team guard', LEAD, text => text.replace(/,\{"matcher":"Agent\|Task".*?\]\}\]/, ']')],
+    ['a missing team guard', LEAD, text => text.replace(/,\{"matcher":"Agent\|Task\|Workflow".*?\]\}\]/, ']')],
     ['a narrower deny list', LEAD, text => text.replace(/^(disallowedTools:.*?), Workflow\b|^(disallowedTools:.*?), [A-Za-z]+$/m, '$1$2')],
     ['a server in the deny list', LEAD, text => text.replace(/^disallowedTools: /m, 'disallowedTools: mcp__github, ')],
     ['a tools line on the lead', LEAD, text => text.replace(/^disallowedTools:/m, 'tools: Read\ndisallowedTools:')],

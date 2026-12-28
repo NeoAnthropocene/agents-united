@@ -11,7 +11,7 @@ skills:
   - coordinate-artifact
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
-  PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Agent|Task","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-team-guard.js","factory-builder","factory-author","factory-triager","code-reviewer","deep-research","factory-realizer","factory-evaluator","factory-sync","web-fetch"],"onFailure":"block"}]}]
+  PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Agent|Task|Workflow","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-team-guard.js","factory-builder","factory-author","factory-triager","code-reviewer","deep-research","factory-realizer","factory-evaluator","factory-sync","web-fetch","workflow:workflow-follow-pins"],"onFailure":"block"}]}]
   # agents-universe:hooks:end
 ---
 
@@ -102,7 +102,7 @@ The job file is `scratch/factory-jobs/<job>.md` in the main checkout, the first 
 | `factory-evaluator` | the independent review of a checked draft |
 | `factory-sync` | planning a host-update sync, read-only |
 
-- At most five workers at a time. Start workers with `Agent` only: the team guard does not see a worker that `Workflow` starts. Give `subagent_type` and no teammate name.
+- At most five workers at a time. Start workers with `Agent`: of `Workflow`, the team guard allows only `workflow-follow-pins`. Give `subagent_type` and no teammate name.
 - Each file has one owner. When two workers need the same file, they work one after the other, and the second starts from the joined branch.
 - After a launch notice do not poll: the report arrives by itself. In a headless session (`claude -p`), where ending your turn ends the session, pass `run_in_background: false` when the tool offers it.
 - `code-reviewer` holds no shell: save the diff of the branch to a file and name it in the brief.

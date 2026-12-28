@@ -1419,10 +1419,11 @@ describe('workflow-check', () => {
     // and does not verify them; they still pass. workflow-review.js writes its types as literals and lists none. Any finding on
     // any committed workflow fails this test. The number of unresolved sites is pinned (Codex round 2: "at least one" would pass if
     // the tokenizer lost some): workflow-implement.js has three (the specialist lookup and the two spawns that pass task.agentType)
-    // and workflow-test.js one (the fixer spawn). A change here means either the scripts or the tokenizer changed; look at which.
-    const KNOWN_DYNAMIC_AGENT_TYPE = new Map<string, number>([['workflow-implement.js', 4], ['workflow-test.js', 3]]);
+    // and workflow-test.js one (the fixer spawn). workflow-follow-pins.js names its two types once as constants: four sites.
+    // A change here means either the scripts or the tokenizer changed; look at which.
+    const KNOWN_DYNAMIC_AGENT_TYPE = new Map<string, number>([['workflow-follow-pins.js', 4], ['workflow-implement.js', 4], ['workflow-test.js', 3]]);
 
-    it('passes workflow-check for every committed workflow, and lists the run-time agent types of the two that pick their specialist at run time', () => {
+    it('passes workflow-check for every committed workflow, and lists the agent types it cannot resolve in three of them', () => {
       const failures: string[] = [];
       for (const name of files) {
         const result = runWorkflowCheck({ artifact: path.join(REAL_WORKFLOWS, name) });

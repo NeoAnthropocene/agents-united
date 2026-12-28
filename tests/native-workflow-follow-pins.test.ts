@@ -708,6 +708,48 @@ describe('workflow-follow-pins: detect and compare in code', () => {
   });
   const promptOf = (calls: Call[], name: string): string => calls.find(call => stage(call) === name)!.prompt;
 
+  // ADR 0112: a start without a type is the host's general worker, which sees every connected server.
+  const startsOf = (calls: Call[]) => calls.map(call => [label(call), call.opts.agentType]);
+  const nine = (): any[] => Array.from({ length: 9 }, (_, index) => pkg(index + 1));
+
+  it('names a type in every start: a shell worker for the scripts, a web reader without a shell for Evidence and Security', async () => {
+    const small = await run({ today: '2026-11-29', size: 'small' }, answering(allOf(nine())));
+    expect(startsOf(small.calls)).toEqual([['detect', 'factory-builder'], ['evidence', 'deep-research'], ['security', 'deep-research'], ['prepare', 'factory-builder']]);
+    const medium = await run({ today: '2026-11-29', size: 'medium' }, answering(allOf(nine())));
+    expect(startsOf(medium.calls)).toEqual([
+      ['detect', 'factory-builder'],
+      ['evidence 1', 'deep-research'], ['evidence 2', 'deep-research'],
+      ['security 1', 'deep-research'], ['security 2', 'deep-research'],
+      ['prepare', 'factory-builder'],
+    ]);
+  });
+
+  // The host throws on a type that is not installed; it does not fall back to a general worker.
+  const without = (type: string, answers: Answers): Handler => (call, index) => {
+    if (call.opts.agentType === type) throw new Error(`agent type '${type}' not found`);
+    return answering(answers)(call, index);
+  };
+
+  it('without the shell worker nothing is read or decided, and the run is Held', async () => {
+    const { result, calls } = await run({ today: '2026-11-29' }, without('factory-builder', happy()));
+    expect(calls.map(stage)).toEqual(['detect']);
+    expect(result).toMatchObject({ verdict: 'Held', decisions: [], prepared: [], filesChanged: [] });
+    expect(result.unverified.join(' ')).toContain('The Detect agent did not complete');
+  });
+
+  it('without the web reader the newer entry is held as evidence incomplete, never passed', async () => {
+    const { result } = await run(dry, without('deep-research', happy()));
+    expect(byId(result, 'mcp-image')).toMatchObject({ decision: 'hold', reason: 'evidence incomplete: Evidence result missing' });
+    expect(result).toMatchObject({ verdict: 'Held', prepared: [] });
+  });
+
+  it('a prepare worker that cannot start ends the run as incomplete instead of throwing', async () => {
+    const answers = happy({ prepare: () => { throw new Error('agent type not found'); } });
+    const { result } = await run({ today: '2026-11-29' }, answering(answers));
+    expect(result).toMatchObject({ verdict: 'Bumps decided (prepare incomplete)', filesChanged: [] });
+    expect(result.unverified.join(' ')).toContain('The prepare agent did not complete');
+  });
+
   it('Detect runs exactly the two repository scripts, with the options of the request', async () => {
     const plain = (await run(dry, answering(happy()))).calls[0];
     expect(plain.prompt).toContain('node registry/skills/workflow-follow-pins/scripts/detect-pins.mjs --out');

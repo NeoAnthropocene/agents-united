@@ -67,6 +67,16 @@ describe.each(KINDS)('an old %s install', (kind) => {
     expect(await fs.pathExists(path.join(install.base, '.claude/.agents-united'))).toBe(false);
     expect(await paths(install.root)).toEqual(await paths(fresh.root));
     expect(cli(install, ['doctor'], install.base).status).toBe(0);
+    // ADR 0136: the old team guard held no `Workflow` call. It is ours, so it ends in the present form and is never listed as edited.
+    if (kind === 'claude' || kind === 'global') {
+      expect(update.text).not.toMatch(/by hand/);
+      for (const rel of ['.claude/hooks/agents-universe-session-team-guard.js', '.claude/hooks/agents-universe-team-guard.js']) {
+        expect(await fs.readFile(path.join(install.base, rel), 'utf8').catch(() => 'absent'), rel)
+          .toBe(await fs.readFile(path.join(fresh.base, rel), 'utf8').catch(() => 'absent'));
+      }
+      expect(await fs.readFile(path.join(install.base, '.claude/settings.json'), 'utf8')).toContain('"Agent|Task|Workflow"');
+      expect(await fs.readFile(path.join(install.base, '.claude/settings.json'), 'utf8')).not.toContain('"Agent|Task"');
+    }
 
     const after = await paths(install.root);
     const again = cli(install, ['update', '--all', ...install.scope]);

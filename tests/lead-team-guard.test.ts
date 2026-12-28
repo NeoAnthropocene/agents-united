@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
@@ -8,8 +9,17 @@ import { loadToolPolicy } from '../src/core/host-profile.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { deniedToolsFor, KNOWN_BUILTIN_TOOLS, UNCATALOGUED_TOOLS } from '../src/core/known-tools.js';
 import { inspectNativeAgent, nativeGuardProblem } from '../src/core/native-guard.js';
-import { sessionTeamGuardScript, TEAM_GUARD_SCRIPT, teamGuardFileHooks } from '../src/core/team-guard.js';
+import { RegistryResolver } from '../src/core/registry.js';
+import { inspectSessionTeamGuard, installedLeadTeams, mapOf, syncSessionTeamGuard } from '../src/core/session-team-guard.js';
+import {
+  FORMER_TEAM_GUARD_MATCHER, FORMER_TEAM_GUARD_SCRIPT, formerSessionTeamGuardScript, LEAD_WORKFLOWS, sessionTeamGuardScript,
+  TEAM_GUARD_MATCHER, TEAM_GUARD_SCRIPT, teamGuardFileHooks, teamGuardInlineHooks,
+} from '../src/core/team-guard.js';
+import { lockfilePathIn } from '../src/core/state-dir.js';
+import type { LockfileManifest } from '../src/core/types.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
+import { UpdateEngine } from '../src/core/updater.js';
+import { extractMetaLiteral } from './helpers/workflow-lint.js';
 
 /**
  * ADR 0112: a lead has no `tools` line; a deny list holds its built-ins and a team guard holds its agent types. This suite runs the
@@ -92,6 +102,244 @@ describe('the settings-level team guard', () => {
   });
 });
 
+/** ADR 0136: the tool `Workflow` starts workers too, without an `Agent` hook. */
+const workflow = (input: unknown, extra: Record<string, unknown> = {}) => ({ tool_name: 'Workflow', tool_input: input, ...extra });
+const tokensOf = (lead: string): readonly string[] => LEAD_WORKFLOWS[lead] ?? [];
+const teamOfLead = (lead: string): string[] => inspectNativeAgent(fs.readFileSync(path.resolve('registry/hosts/claude/agents', `${lead}.md`), 'utf8')).teamTypes!;
+const HOLDERS = ['orchestrator-agent-factory', 'orchestrator-engineering', 'orchestrator-security'];
+/** `workflow:<name>[:<arg>=<v1>|<v2>]`, read here by the test's own hand. */
+const parsedToken = (token: string): { name: string; key?: string; values: string[] } => {
+  const [, name, rule] = token.split(':');
+  const [key, values] = rule === undefined ? [undefined, ''] : rule.split('=');
+  return { name: name!, key, values: rule === undefined ? [] : values!.split('|') };
+};
+/** Every call of a listed workflow that the guard must let pass: one per allowed argument value, an empty value meaning "left out". */
+const allowedCalls = (lead: string): Array<{ name: string; args?: Record<string, string> }> => tokensOf(lead).flatMap(token => {
+  const { name, key, values } = parsedToken(token);
+  if (key === undefined) return [{ name }];
+  return values.map(value => (value === '' ? { name } : { name, args: { [key]: value } }));
+});
+
+type Fire = (lead: string, input: Record<string, unknown>) => ReturnType<typeof run>;
+const ROLE_FORMS: Array<[string, Fire]> = [
+  ['the script file of a role', (lead, input) => run([SCRIPT_FILE, ...teamOfLead(lead), ...tokensOf(lead)], input)],
+  ['the inline script of a role', (lead, input) => run(['-e', TEAM_GUARD_SCRIPT, ...teamOfLead(lead), ...tokensOf(lead)], input)],
+  ['the settings-level script', (lead, input) => run(['-e', sessionTeamGuardScript(Object.fromEntries(
+    [...HOLDERS, 'orchestrator-research'].map(name => [name, [...teamOfLead(name), ...tokensOf(name)]])))], { ...input, agent_type: lead })],
+];
+
+describe('the workflows of a lead', () => {
+  it('are listed for the three leads that hold Workflow', () => {
+    expect(Object.keys(LEAD_WORKFLOWS).sort()).toEqual(HOLDERS);
+  });
+
+  describe.each(ROLE_FORMS)('held by %s', (_name, fire) => {
+    it.each(HOLDERS)('lets %s start every listed workflow, resumed or not', lead => {
+      for (const input of allowedCalls(lead)) {
+        for (const extra of [{}, { resumeFromRunId: 'wf_1' }]) {
+          const result = fire(lead, workflow({ ...input, ...extra }));
+          expect([result.status, result.stderr], JSON.stringify({ ...input, ...extra })).toEqual([0, '']);
+        }
+      }
+    });
+
+    const refusals: Array<[string, string, unknown]> = [
+      ['an inline script', 'orchestrator-engineering', { script: 'export const meta = {}' }],
+      ['a scriptPath', 'orchestrator-engineering', { scriptPath: '/tmp/x.js' }],
+      ['a name beside a script', 'orchestrator-engineering', { name: 'workflow-review', script: 'x' }],
+      ['a name beside a scriptPath', 'orchestrator-engineering', { name: 'workflow-review', scriptPath: 'x.js' }],
+      ['a name beside an empty script', 'orchestrator-engineering', { name: 'workflow-review', script: '' }],
+      ['an unknown name', 'orchestrator-engineering', { name: 'deep-research' }],
+      ['the name of another lead', 'orchestrator-security', { name: 'workflow-implement' }],
+      ['a name of the object prototype', 'orchestrator-engineering', { name: 'constructor' }],
+      ['a whole token as the name', 'orchestrator-agent-factory', { name: 'workflow:workflow-follow-pins' }],
+      ['no name', 'orchestrator-engineering', {}],
+      ['a name that is not a string', 'orchestrator-engineering', { name: ['workflow-review'] }],
+      ['a resume without a name', 'orchestrator-engineering', { resumeFromRunId: 'wf_1' }],
+      ['no tool_input', 'orchestrator-engineering', undefined],
+      ['a tool_input that is a string', 'orchestrator-engineering', 'workflow-review'],
+      ['args as a string where an argument picks the worker', 'orchestrator-engineering', { name: 'workflow-test', args: '{"specialist":"backend"}' }],
+      ['args as an array there', 'orchestrator-engineering', { name: 'workflow-test', args: [] }],
+      ['args as null there', 'orchestrator-engineering', { name: 'workflow-test', args: null }],
+      ['the wrong specialist of the engineering lead', 'orchestrator-engineering', { name: 'workflow-test', args: { specialist: 'security' } }],
+      ['an empty specialist', 'orchestrator-engineering', { name: 'workflow-test', args: { specialist: '' } }],
+      ['a specialist that is not a string', 'orchestrator-engineering', { name: 'workflow-test', args: { specialist: ['backend'] } }],
+      ['the wrong specialist of the security lead', 'orchestrator-security', { name: 'workflow-test', args: { specialist: 'backend' } }],
+      ['the security lead without its specialist', 'orchestrator-security', { name: 'workflow-test' }],
+      ['the security lead with other args only', 'orchestrator-security', { name: 'workflow-test', args: {} }],
+      ['any workflow of a lead with none', 'orchestrator-research', { name: 'workflow-review' }],
+    ];
+    it.each(refusals)('refuses %s', (_case, lead, input) => {
+      const result = fire(lead, workflow(input));
+      expect(result.status, result.stderr).toBe(2);
+      const lines = result.stderr.trim().split('\n');
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toMatch(/^Blocked by agents-universe team guard: /);
+      expect(lines[0]).toContain('Allowed workflows: ');
+      expect(lines[0]).toContain('could see every connected server');
+      expect(lines[0]).toContain('with Agent instead');
+    });
+
+    it('says in words what it allows, and cuts what it quotes', () => {
+      expect(fire('orchestrator-security', workflow({ name: 'x'.repeat(500) })).stderr).toContain('Allowed workflows: workflow-test with args.specialist "security".');
+      expect(fire('orchestrator-research', workflow({ name: 'x' })).stderr).toContain('Allowed workflows: none.');
+      const engineering = fire('orchestrator-engineering', workflow({ name: 'x'.repeat(500) })).stderr;
+      expect(engineering).toContain('workflow-implement, workflow-review, workflow-test with args.specialist "backend" or "frontend", or left out.');
+      expect(engineering).toContain(`"${'x'.repeat(80)}"`);
+      expect(engineering).not.toContain('x'.repeat(81));
+    });
+
+    it('never takes a token for an agent type, and never lists one', () => {
+      const result = fire('orchestrator-agent-factory', call(tokensOf('orchestrator-agent-factory')[0]));
+      expect(result.status).toBe(2);
+      expect(result.stderr).not.toContain('workflow:workflow-follow-pins,');
+      expect(result.stderr.split('Allowed types: ')[1]).not.toContain('workflow:');
+    });
+  });
+
+  it('passes a Workflow call of another agent and of a session without a role at settings level', () => {
+    const script = sessionTeamGuardScript({ 'orchestrator-x': ['backend-architect'] });
+    for (const extra of [{}, { agent_type: 'code-reviewer' }]) expect(run(['-e', script], workflow({ script: 'x' }, extra)).status).toBe(0);
+    expect(run(['-e', script], workflow({ script: 'x' }, { agent_type: 'orchestrator-x' })).status).toBe(2);
+  });
+
+  it('matches Agent, Task and Workflow', () => {
+    const matches = (matcher: string, tool: string): boolean => new RegExp(`^(?:${matcher})$`).test(tool);
+    for (const tool of ['Agent', 'Task', 'Workflow']) expect(matches(TEAM_GUARD_MATCHER, tool), tool).toBe(true);
+    expect(FORMER_TEAM_GUARD_MATCHER).toBe('Agent|Task');
+  });
+
+  const LEAD_FILES = fs.readdirSync(path.resolve('registry/hosts/claude/agents')).filter(file => /^orchestrator-.*\.md$/.test(file)).map(file => file.slice(0, -3));
+
+  it('has a role file for each lead with a list', () => {
+    expect(LEAD_FILES).toEqual(expect.arrayContaining(Object.keys(LEAD_WORKFLOWS)));
+  });
+
+  it.each(LEAD_FILES)('%s holds Workflow exactly when it has a list, and then its guard matches it and carries the list', lead => {
+    const facts = inspectNativeAgent(fs.readFileSync(path.resolve('registry/hosts/claude/agents', `${lead}.md`), 'utf8'));
+    const listed = Object.prototype.hasOwnProperty.call(LEAD_WORKFLOWS, lead);
+    expect(facts.tools.includes('Workflow')).toBe(listed);
+    expect(String(facts.meta.disallowedTools).split(', ').includes('Workflow')).toBe(!listed);
+    expect((facts.meta.hooks as { PreToolUse: Array<{ matcher: string }> }).PreToolUse.map(group => group.matcher)).toContain(TEAM_GUARD_MATCHER);
+    expect([facts.teamTypes !== undefined, facts.teamWorkflows, facts.teamGuardFormer]).toEqual([true, [...tokensOf(lead)], false]);
+    expect(facts.teamTypes!.filter(type => type.includes(':'))).toEqual([]);
+  });
+
+  it('names only shipped workflows that a Bundle installs beside the lead', async () => {
+    const registry = new RegistryResolver();
+    const bundles = (await fs.readJson(path.resolve('registry/bundles.json'))).bundles as Record<string, unknown>;
+    const resolved = [];
+    for (const name of Object.keys(bundles)) {
+      try { resolved.push(await registry.resolve(name)); } catch { /* an empty contributor shell */ }
+    }
+    for (const lead of HOLDERS) {
+      for (const token of tokensOf(lead)) {
+        const { name } = parsedToken(token);
+        expect(await fs.pathExists(path.resolve('registry/hosts/claude/workflows', `${name}.js`)), name).toBe(true);
+        // The factory lead comes with its Skill `coordinate-artifact`, not through the agent list of its Bundle.
+        const installsLead = (bundle: { agents: string[]; skills: string[] }): boolean => (lead === 'orchestrator-agent-factory'
+          ? bundle.skills.includes('coordinate-artifact')
+          : bundle.agents.some(agent => agent.replace(/^subagent-|\.md$/g, '') === lead));
+        const together = resolved.some(bundle => installsLead(bundle) && [...bundle.skills, ...bundle.workflows].includes(name));
+        expect(together, `${lead} and ${name}`).toBe(true);
+      }
+    }
+  });
+
+  it('agrees with the contract of the factory lead', async () => {
+    const contract = await fs.readJson(path.resolve('registry/core/orchestrator-agent-factory.contract.json'));
+    expect(tokensOf('orchestrator-agent-factory').map(token => parsedToken(token).name)).toEqual(contract.workflows);
+  });
+});
+
+/** Every worker type a shipped workflow can start, seen by running it with a fake `agent()`. */
+describe('what a listed workflow starts', () => {
+  const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (...args: string[]) => (...values: unknown[]) => Promise<unknown>;
+  const startedBy = async (name: string, args: unknown, answer: (label: string) => unknown): Promise<string[]> => {
+    const source = fs.readFileSync(path.resolve('registry/hosts/claude/workflows', `${name}.js`), 'utf8').replace(/\r\n/g, '\n');
+    const script = new AsyncFunction('agent', 'pipeline', 'parallel', 'phase', 'log', 'args', 'budget', 'workflow', source.slice(extractMetaLiteral(source)!.end));
+    const types: string[] = [];
+    const agent = async (_prompt: string, opts: { agentType?: string; label?: string } = {}): Promise<unknown> => {
+      types.push(String(opts.agentType));
+      return answer(String(opts.label)) ?? null;
+    };
+    const parallel = (thunks: Array<() => Promise<unknown>>) => Promise.all(thunks.map(thunk => Promise.resolve().then(thunk).catch(() => null)));
+    await script(agent, async () => [], parallel, () => undefined, () => undefined, args, { total: null }, async () => null);
+    return types;
+  };
+
+  const failing = { suites: [{ name: 'tests', command: 'npm test', passed: false, total: 1, failed: 1, failures: [{ test: 't', file: 'a.test.ts', message: 'm' }] }], coverage: { measured: false, percent: 0, lowFiles: [] }, problem: '' };
+  const finding = { severity: 'high', title: 't', file: 'a.ts', line: 1, evidence: 'e', fix: 'f' };
+  const pins = fs.readJsonSync(path.resolve('tests/fixtures/workflow-follow-pins/tested-pins.json'));
+  const pin = pins.entries.find((item: { id: string }) => item.id === 'mcp-image');
+  const detected = {
+    today: '', problem: '', folder: 'C:\\Temp\\pins', counts: { checked: 1, unchanged: 0, routine: 0, notRead: 0 }, notRead: [],
+    records: [{ id: pin.id, kind: pin.kind, name: pin.name, status: pin.status, pinned: pin.pin.version, pinField: 'version', latest: '99.0.0', latestPublishedAt: '2026-10-01T00:00:00Z',
+      newer: true, securityFix: false, source: pin.source, policy: pin.policy, usedBy: pin.usedBy, read: { url: 'https://registry.example/r', version: '1', at: '2026-11-29T08:00:00Z' } }],
+  };
+  /** Per workflow: the answers that lead it into every stage, and the stages that must have started. */
+  const DRIVES: Record<string, { args: Record<string, unknown>; answer: (label: string) => unknown; stages: number }> = {
+    'workflow-test': { args: {}, stages: 3, answer: label => (label === 'run' || label.startsWith('verify') ? failing : label.startsWith('fix') ? { fixed: true, filesChanged: ['a.test.ts'] } : null) },
+    'workflow-implement': {
+      args: { size: 'large', tasks: [{ spec: 'one' }, { spec: 'two', specialist: 'frontend' }] }, stages: 6,
+      answer: label => (/^(implement|fix) /.test(label) ? { status: 'done', summary: 's', filesChanged: ['src/a.ts'], red: '1 failed', typecheckPassed: true, testsPassed: true, concerns: [], blocker: '' }
+        : label === 'checks' ? { typecheckPassed: true, testsPassed: true, output: '' }
+          : label.startsWith('review') ? { specCompliant: false, issues: [{ severity: 'HIGH', file: 'src/a.ts', line: 1, title: 't', detail: 'd' }] } : { specCompliant: true, issues: [] }),
+    },
+    'workflow-review': { args: { files: ['src/a.ts'], size: 'large' }, stages: 2, answer: () => ({ findings: [finding] }) },
+    'workflow-follow-pins': {
+      args: { today: '2026-11-29' }, stages: 4,
+      answer: label => ({ detect: detected, evidence: { results: [{ id: pin.id, regression: [], removedFlags: [], changedPaths: [], evidence: ['CI green'] }] },
+        security: { results: [{ id: pin.id, findings: [], checks: ['licence unchanged'] }] }, prepare: { filesChanged: [], testsUpdated: [], pageRegenerated: true, problem: '' } } as Record<string, unknown>)[label],
+    },
+  };
+
+  const cases = Object.keys(LEAD_WORKFLOWS).flatMap(lead => allowedCalls(lead).map(input => [lead, input.name, JSON.stringify(input.args ?? {}), input.args] as const));
+
+  it.each(cases)('%s: %s with %s starts only types of the team', async (lead, name, _shown, args) => {
+    const drive = DRIVES[name]!;
+    const types = await startedBy(name, { ...drive.args, ...args }, drive.answer);
+    expect(types.length).toBeGreaterThanOrEqual(drive.stages);
+    expect([...new Set(types)].filter(type => !teamOfLead(lead).includes(type))).toEqual([]);
+  });
+});
+
+/** The guard of the release before `Workflow`: its bytes, and how an install of it is taken over. */
+describe('the former team guard', () => {
+  const sha = (text: string): string => crypto.createHash('sha256').update(text).digest('hex');
+  // Taken from what `git show origin/dev:src/core/team-guard.ts` renders, not from the present code.
+  it('is rendered byte for byte', () => {
+    expect(sha(FORMER_TEAM_GUARD_SCRIPT)).toBe('9b06d9df9a404897d7cd3905be54c5dd906efb6ee18a395f5ba3221a59b20d8f');
+    expect(sha(formerSessionTeamGuardScript({ 'orchestrator-x': ['backend-architect'], 'orchestrator-universal': [] }))).toBe('395178409ba6ca690ca4234befab4ee8d170ff35de164843146ee9717e2436d5');
+  });
+
+  const frontmatter = (hooks: unknown): string => ['---', 'name: probe', 'disallowedTools: Write', `hooks: ${JSON.stringify(hooks)}`, '---', ''].join('\n');
+  const types = ['backend-architect', 'web-fetch'];
+  const former = (args: string[], matcher = FORMER_TEAM_GUARD_MATCHER) => ({ PreToolUse: [{ matcher, hooks: [{ type: 'command', command: 'node', args, onFailure: 'block' }] }] });
+
+  it.each([
+    ['the file form', teamGuardFileHooks(types).PreToolUse[0]!.hooks[0]!.args],
+    ['the inline form', ['-e', FORMER_TEAM_GUARD_SCRIPT, ...types]],
+  ])('still reads %s of a role as a lead with its team', (_form, args) => {
+    const facts = inspectNativeAgent(frontmatter(former(args)));
+    expect([facts.teamTypes, facts.teamWorkflows, facts.teamGuardFormer, facts.unbounded]).toEqual([types, [], true, false]);
+  });
+
+  it.each([
+    ['another matcher', former(['-e', FORMER_TEAM_GUARD_SCRIPT, ...types], 'Agent')],
+    ['the former script under the present matcher', former(['-e', FORMER_TEAM_GUARD_SCRIPT, ...types], TEAM_GUARD_MATCHER)],
+    ['the present script under the former matcher', former(['-e', TEAM_GUARD_SCRIPT, ...types])],
+    ['an edited script', former(['-e', `${FORMER_TEAM_GUARD_SCRIPT} `, ...types])],
+  ])('does not read %s as a team limit', (_case, hooks) => {
+    expect(inspectNativeAgent(frontmatter(hooks)).teamTypes).toBeUndefined();
+  });
+
+  it('reads the tokens of the present inline form apart from the types', () => {
+    const facts = inspectNativeAgent(frontmatter(teamGuardInlineHooks([...types, 'workflow:workflow-review'])));
+    expect([facts.teamTypes, facts.teamWorkflows]).toEqual([types, ['workflow:workflow-review']]);
+  });
+});
+
 describe('what a role holds, as the checks read it', () => {
   const role = (frontmatter: string[]): string => ['---', 'name: probe', ...frontmatter, '---', ''].join('\n');
   const hooks = `hooks:\n  PreToolUse: ${JSON.stringify(teamGuardFileHooks(['backend-architect', 'web-fetch']).PreToolUse)}`;
@@ -132,7 +380,7 @@ describe('install, update and removal', () => {
   const uninstall = (bundle: string) => new UninstallEngine().uninstall(bundle, { targetDir: path.join(PROJECT, '.agents'), yes: true } as never);
   const leads = async (): Promise<string[]> => Object.keys(JSON.parse(/^const LEADS=(.*);/.exec(await fs.readFile(SESSION_TEAM, 'utf8'))![1]!)).sort();
   const teamEntries = async (): Promise<unknown[]> =>
-    ((await fs.readJson(SETTINGS)).hooks?.PreToolUse ?? []).filter((group: { matcher: string }) => group.matcher === 'Agent|Task');
+    ((await fs.readJson(SETTINGS)).hooks?.PreToolUse ?? []).filter((group: { matcher: string }) => group.matcher === TEAM_GUARD_MATCHER);
 
   beforeEach(async () => {
     await fs.remove(ROOT);
@@ -181,7 +429,7 @@ describe('install, update and removal', () => {
 
     await install('software-engineering', { sessionGuard: 'project' });
     const settings = await fs.readJson(SETTINGS);
-    settings.hooks.PreToolUse.find((group: { matcher: string }) => group.matcher === 'Agent|Task').hooks[0].timeout = 5;
+    settings.hooks.PreToolUse.find((group: { matcher: string }) => group.matcher === TEAM_GUARD_MATCHER).hooks[0].timeout = 5;
     await fs.writeJson(SETTINGS, settings);
     const health = await DoctorEngine.runDoctor(path.join(PROJECT, '.agents'), 'claude');
     expect(health.warnings.join('\n')).toContain('team limit in .claude/settings.json is modified');
@@ -190,11 +438,145 @@ describe('install, update and removal', () => {
     expect(await fs.pathExists(SESSION_TEAM)).toBe(true);
   });
 
+  const NEW_SCRIPT = (teams: Record<string, readonly string[]>): string => `${sessionTeamGuardScript(teams as Record<string, string[]>)}\n`;
+  const OLD_SCRIPT = (teams: Record<string, readonly string[]>): string => `${formerSessionTeamGuardScript(teams as Record<string, string[]>)}\n`;
+  const ENGINEERING = 'orchestrator-engineering';
+  const SECURITY = 'orchestrator-security';
+  const withoutTokens = (teams: Record<string, readonly string[]>) => Object.fromEntries(Object.entries(teams).map(([lead, list]) => [lead, list.filter(item => !item.startsWith('workflow:'))]));
+  const lockfileFile = lockfilePathIn(path.join(PROJECT, '.agents'));
+  const recorded = async (): Promise<LockfileManifest> => fs.readJson(lockfileFile);
+
+  /** Put an installed file into the former release's bytes, with the hash that release recorded for them. */
+  const age = async (rel: string, change: (text: string) => string): Promise<void> => {
+    const file = path.join(PROJECT, rel);
+    const before = await fs.readFile(file, 'utf8');
+    const after = change(before);
+    expect(after, rel).not.toBe(before);
+    await fs.writeFile(file, after);
+    const lockfile = await recorded();
+    expect(lockfile.projections![rel], rel).toBeDefined();
+    lockfile.projections![rel]!.hash = `sha256:${crypto.createHash('sha256').update(await fs.readFile(file)).digest('hex')}`;
+    await fs.writeJson(lockfileFile, lockfile, { spaces: 2 });
+  };
+  const ROLE_REL = `.claude/agents/${ENGINEERING}.md`;
+  const GUARD_REL = '.claude/hooks/agents-universe-team-guard.js';
+  const formerRole = (text: string): string => text.replace('"matcher":"Agent|Task|Workflow"', '"matcher":"Agent|Task"').replace(/,"workflow:[^"]*"/g, '');
+  const formerFile = (text: string): string => text.replace(TEAM_GUARD_SCRIPT, () => FORMER_TEAM_GUARD_SCRIPT);
+  /** The install as the former release left it: role, role script, settings script and settings entry. */
+  const formerInstall = async (): Promise<void> => {
+    await install('software-engineering', { sessionGuard: 'project' });
+    await age(ROLE_REL, formerRole);
+    await age(GUARD_REL, formerFile);
+    const teams = mapOf(await fs.readFile(SESSION_TEAM, 'utf8'))!;
+    await fs.writeFile(SESSION_TEAM, OLD_SCRIPT(withoutTokens(teams)));
+    const settings = await fs.readJson(SETTINGS);
+    settings.hooks.PreToolUse.find((group: { matcher: string }) => group.matcher === TEAM_GUARD_MATCHER).matcher = FORMER_TEAM_GUARD_MATCHER;
+    await fs.writeJson(SETTINGS, settings, { spaces: 2 });
+  };
+  const teamGroups = async (): Promise<Array<{ matcher: string; hooks: Array<{ args: string[] }> }>> =>
+    (await fs.readJson(SETTINGS)).hooks.PreToolUse.filter((group: { hooks: Array<{ args?: string[] }> }) => group.hooks.some(hook => hook.args?.[0]?.endsWith('session-team-guard.js')));
+  const doctorText = async (): Promise<string> => (await DoctorEngine.runDoctor(path.join(PROJECT, '.agents'), 'claude')).warnings.join('\n');
+
+  it('a former install is not called edited, and the doctor says what it does not hold', async () => {
+    await formerInstall();
+    const text = await doctorText();
+    expect(text).not.toMatch(/user-modified|modified|edited by hand|unbounded|no team limit/i);
+    expect(text).toContain('team limit in .claude/settings.json is outdated');
+    expect(text).toContain('not Workflow');
+  });
+
+  it.each([
+    ['install', () => install('software-engineering')],
+    ['update', () => { vi.spyOn(process, 'cwd').mockReturnValue(PROJECT); return new UpdateEngine().update('__all__', { scope: 'project', cwd: PROJECT } as never); }],
+  ])('%s replaces the former guard everywhere', async (_how, act) => {
+    await formerInstall();
+    await act();
+    expect(await fs.readFile(path.join(PROJECT, ROLE_REL), 'utf8')).toContain('"matcher":"Agent|Task|Workflow"');
+    expect(await fs.readFile(ROLE_GUARD, 'utf8')).toContain(TEAM_GUARD_SCRIPT);
+    expect((await teamGroups()).map(group => group.matcher)).toEqual([TEAM_GUARD_MATCHER]);
+    expect(mapOf(await fs.readFile(SESSION_TEAM, 'utf8'))![ENGINEERING]).toEqual(expect.arrayContaining([...LEAD_WORKFLOWS[ENGINEERING]!]));
+    expect(await doctorText()).not.toContain('team limit');
+  });
+
+  it('removal takes a former install out', async () => {
+    await formerInstall();
+    await uninstall('software-engineering');
+    for (const file of [SETTINGS, SESSION_TEAM, ROLE_GUARD, path.join(PROJECT, ROLE_REL)]) expect(await fs.pathExists(file), file).toBe(false);
+  });
+
+  it("moves our entry alone out of a former group that also holds the user's hook", async () => {
+    await formerInstall();
+    const mine = { type: 'command', command: 'node', args: ['mine.js'] };
+    const settings = await fs.readJson(SETTINGS);
+    settings.hooks.PreToolUse.find((group: { matcher: string }) => group.matcher === FORMER_TEAM_GUARD_MATCHER).hooks.push(mine);
+    await fs.writeJson(SETTINGS, settings, { spaces: 2 });
+    expect(await syncSessionTeamGuard(SETTINGS, await installedLeadTeams(PROJECT, await recorded()))).toBeUndefined();
+    const groups = (await fs.readJson(SETTINGS)).hooks.PreToolUse as Array<{ matcher: string; hooks: Array<{ args: string[] }> }>;
+    expect(groups.find(group => group.matcher === FORMER_TEAM_GUARD_MATCHER)!.hooks).toEqual([mine]);
+    expect((await teamGroups()).map(group => [group.matcher, group.hooks.length])).toEqual([[TEAM_GUARD_MATCHER, 1]]);
+  });
+
+  it.each([
+    ['one character more in the script', async () => fs.appendFile(SESSION_TEAM, ' ')],
+    ['a changed handler', async () => { const s = await fs.readJson(SETTINGS); s.hooks.PreToolUse.find((g: { matcher: string }) => g.matcher === FORMER_TEAM_GUARD_MATCHER).hooks[0].timeout = 5; await fs.writeJson(SETTINGS, s); }],
+    ['another matcher', async () => { const s = await fs.readJson(SETTINGS); s.hooks.PreToolUse.find((g: { matcher: string }) => g.matcher === FORMER_TEAM_GUARD_MATCHER).matcher = 'Agent'; await fs.writeJson(SETTINGS, s); }],
+  ])('leaves a former install with %s and reports it', async (_case, edit) => {
+    await formerInstall();
+    await edit();
+    const teams = await installedLeadTeams(PROJECT, await recorded());
+    expect(await inspectSessionTeamGuard(SETTINGS, teams)).toBe('modified');
+    const settings = await fs.readJson(SETTINGS);
+    expect(await syncSessionTeamGuard(SETTINGS, teams)).toContain('edited by hand');
+    expect(await fs.readJson(SETTINGS)).toEqual(settings);
+  });
+
+  describe('in the shared user file', () => {
+    const USER = path.join(HOME, '.claude', 'settings.json');
+    const USER_SCRIPT = path.join(HOME, '.claude', 'hooks', 'agents-universe-session-team-guard.js');
+    const A = { [ENGINEERING]: ['backend-architect', ...LEAD_WORKFLOWS[ENGINEERING]!] };
+    const OLD_B = { [SECURITY]: ['security-engineer'] };
+    const NEW_B = { [SECURITY]: ['security-engineer', ...LEAD_WORKFLOWS[SECURITY]!] };
+    const carried = async () => mapOf(await fs.readFile(USER_SCRIPT, 'utf8'));
+    const formerOfB = async (): Promise<void> => {
+      await syncSessionTeamGuard(USER, OLD_B);
+      await fs.writeFile(USER_SCRIPT, OLD_SCRIPT(OLD_B));
+      const settings = await fs.readJson(USER);
+      settings.hooks.PreToolUse[0].matcher = FORMER_TEAM_GUARD_MATCHER;
+      await fs.writeJson(USER, settings, { spaces: 2 });
+    };
+
+    it("a new install keeps the former install's lead, with that lead's workflows", async () => {
+      await formerOfB();
+      expect(await inspectSessionTeamGuard(USER, A)).toBe('outdated');
+      expect(await syncSessionTeamGuard(USER, A)).toBeUndefined();
+      expect(await carried()).toEqual({ ...A, ...NEW_B });
+      expect((await fs.readJson(USER)).hooks.PreToolUse.map((group: { matcher: string }) => group.matcher)).toEqual([TEAM_GUARD_MATCHER]);
+      expect(await fs.readFile(USER_SCRIPT, 'utf8')).toBe(NEW_SCRIPT({ ...A, ...NEW_B }));
+    });
+
+    it('an install whose role is still former writes its lead with the workflows beside a new one', async () => {
+      await syncSessionTeamGuard(USER, A);
+      await install('security-operations');
+      const rel = `.claude/agents/${SECURITY}.md`;
+      await age(rel, formerRole);
+      const teams = await installedLeadTeams(PROJECT, await recorded());
+      expect(teams[SECURITY]).toEqual(expect.arrayContaining([...LEAD_WORKFLOWS[SECURITY]!]));
+      await syncSessionTeamGuard(USER, teams);
+      expect(Object.keys((await carried())!).sort()).toEqual([ENGINEERING, SECURITY]);
+    });
+
+    it('removal takes the former entry and script out', async () => {
+      await formerOfB();
+      await syncSessionTeamGuard(USER, {});
+      expect([await fs.pathExists(USER_SCRIPT), (await fs.readJson(USER)).hooks]).toEqual([false, undefined]);
+    });
+  });
+
   it('a global install carries the team guard inline, with the same types', async () => {
     await new InstallEngine().install('software-engineering', { targetDir: path.join(HOME, '.agents'), method: 'copy', fanout: ['claude'], nativeLane: true, scope: 'global' } as never);
     const facts = inspectNativeAgent(await fs.readFile(path.join(HOME, '.claude', 'agents', 'orchestrator-engineering.md'), 'utf8'));
     const project = inspectNativeAgent(await fs.readFile(path.resolve('registry/hosts/claude/agents/orchestrator-engineering.md'), 'utf8'));
     expect(facts.guardFiles).toEqual([]);
-    expect([facts.tools, facts.teamTypes, facts.seesAllServers]).toEqual([project.tools, project.teamTypes, true]);
+    expect([facts.tools, facts.teamTypes, facts.teamWorkflows, facts.seesAllServers]).toEqual([project.tools, project.teamTypes, project.teamWorkflows, true]);
   });
 });
