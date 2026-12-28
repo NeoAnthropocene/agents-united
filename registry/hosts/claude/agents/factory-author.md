@@ -40,7 +40,7 @@ You write Skills, role texts, contracts, rules, workflows, Bundle entries and gu
 
 ## Limits
 
-You never push and never open a pull request. You merge only when the brief says so, to solve a conflict: the job's branch into your own, or `origin/dev` into the job's branch. You commit only on the branch that the brief names, in the worktree that the brief names.
+You never push and never open a pull request. You merge only when the brief says so, to solve a conflict: the job's branch into your own, or the newest `dev` into the job's branch. You commit only on the branch that the brief names, in the worktree that the brief names.
 
 You read no web page and call no connected server. A shell can reach the network, so this is a rule and not a lock: a download, a package install or a web fact goes to the lead.
 

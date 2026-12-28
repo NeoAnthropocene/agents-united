@@ -54,7 +54,7 @@ Say what is done, what was not checked and what is open. A role, Skill, rule or 
 **After the merge.** Once the pull request is merged and `read` says that it reached `dev` with its commits, take the job away, from the main checkout:
 1. `git fetch origin`
 2. The checks of section 6, step 5: the worktree is clean, no worktree stands below it, and no ignored file in it is needed.
-3. `git merge-base --is-ancestor <type>/<job> origin/dev` exits 0. It fails after a squash merge, and when a commit was added after the merge.
+3. `git merge-base --is-ancestor <type>/<job> origin/dev` exits 0. It fails after a squash merge, when a commit was added after the merge, and in a fork whose own `dev` is not up to date yet: say so and leave the rest until the person has brought it up to date.
 4. `git worktree remove .claude/worktrees/<job>`
 5. `git branch --set-upstream-to=origin/dev <type>/<job>`
 6. `git branch -d <type>/<job>`. `-d` compares with the upstream; the main checkout stands on another branch.

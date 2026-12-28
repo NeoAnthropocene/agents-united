@@ -337,6 +337,8 @@ describe('private paths', () => {
     expect(privatePath('/home/zed.q')('projects/-home-zed-q/x')).toBe(true);
     expect(privatePath('/home/zed.q')('projects/-home-zed-qq/x')).toBe(false);
     expect(privatePath('/home/zed.q')('cd /home/zed.q.bak')).toBe(false);
+    for (const text of ['a take-home-dev-kit', 'nav-home-dev']) expect(privatePath('/home/dev')(text), text).toBe(false);
+    expect(privatePath('/home/dev')('projects/-home-dev-tool/x')).toBe(true);
   });
 
   it('takes a POSIX home as it is, escapes the name, and never matches a home that names nobody', async () => {
@@ -621,7 +623,7 @@ describe('push', () => {
   it('refuses install output that a later commit removes', async () => {
     await followUp();
     await commit('.claude/agents/x.md', 'x'); git('rm', '-q', '.claude/agents/x.md'); git('commit', '-q', '-m', 'chore: remove'); reads();
-    await refused(/install output.*\.claude\/agents\/x\.md/);
+    await refused(/install output.*\.claude\/agents\/x\.md.*a later removal does not help/);
   });
 
   it('says that it could not be confirmed when the last read fails', async () => {
@@ -739,12 +741,13 @@ describe('verdict', () => {
   const flow = (status: string, conclusion: string | null = null): Pull => ({ status, conclusion });
   it.each<[string, Pull[], Pull[], string]>([
     ['a start failure alone', [], [flow('completed', 'startup_failure')], 'failed'],
+    ['a failed workflow without a failed check', [ok], [flow('completed', 'failure')], 'failed'],
     ['a start failure beside a success', [ok], [flow('completed', 'startup_failure')], 'failed'],
     ['a queued workflow after a success', [ok], [flow('queued')], 'still running'],
     ['a workflow that waits for an approval', [ok], [flow('completed', 'action_required')], 'still running'],
     ['a waiting workflow and no check', [], [flow('waiting')], 'no result yet'],
     ['a failed run beside a queued workflow', [run_('completed', 'failure')], [flow('queued')], 'failed'],
-    ['a failed or cancelled workflow', [ok], [flow('completed', 'failure'), flow('completed', 'cancelled')], 'passed'],
+    ['a cancelled workflow beside a success', [ok], [flow('completed', 'cancelled')], 'passed'],
   ])('with workflows: %s', async (_, runs, workflows, verdict) => {
     const { verdictOf } = await load();
     expect(verdictOf(runs, [], workflows)).toBe(verdict);
@@ -776,6 +779,15 @@ describe('read', () => {
     hub({ runs: () => [check('build', 'failure', { details_url: 'https://github.com/x/y/actions/runs/1/job/55' })], logs });
     await look();
     expect(await fs.readFile(path.join(out, 'check-55.log'), 'utf8')).toBe('FAIL one.test.ts\n\tline two\n');
+  });
+
+  it('counts only the newest run of a workflow for each event', async () => {
+    const flow = (run_number: number, event: string, conclusion: string): Pull => ({ name: 'ci', workflow_id: 5, event, run_number, status: 'completed', conclusion, head_sha: remoteHead() });
+    const success = (): Pull[] => [check('build', 'success')];
+    hub({ runs: success, workflows: [flow(2, 'pull_request', 'success'), flow(1, 'pull_request', 'startup_failure')] });
+    expect((await look()).result.verdict).toBe('passed');
+    hub({ runs: success, workflows: [flow(2, 'push', 'success'), flow(1, 'pull_request', 'startup_failure')] });
+    expect((await look()).result.verdict).toBe('failed');
   });
 
   it('writes everything to a file and prints no text that others wrote', async () => {

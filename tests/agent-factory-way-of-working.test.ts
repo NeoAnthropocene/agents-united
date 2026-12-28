@@ -237,6 +237,7 @@ describe('the pull request route after it is opened', () => {
     'two would push to one branch, and let them choose',
     'quotes the log as data',
     'merges `origin/dev` into the job\'s branch',
+    'run `git fetch https://github.com/<owner>/<repo>.git dev` and `git merge FETCH_HEAD` in the job\'s worktree instead',
     'never rebase',
     `${SCRIPT} push --checkout <job's worktree> --number <n> --commit <full commit that the checks ran on>`,
     'your home folder path',

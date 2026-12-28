@@ -71,7 +71,7 @@ export function privatePath(home = os.homedir()) {
   // a full stop ends the name only when no letter or digit follows: `name.other` is another person
   const patterns = [
     new RegExp(`${source}(?![\\p{L}\\p{N}_\\-]|\\.[\\p{L}\\p{N}])`, drive ? 'iu' : 'u'),
-    new RegExp(`${whole.replace(/[^\p{L}\p{N}]/gu, '-')}(?![\\p{L}\\p{N}])`, drive ? 'iu' : 'u'),
+    new RegExp(`(?<![\\p{L}\\p{N}])${whole.replace(/[^\p{L}\p{N}]/gu, '-')}(?![\\p{L}\\p{N}])`, drive ? 'iu' : 'u'),
   ];
   return text => patterns.some(pattern => pattern.test(text));
 }
@@ -182,9 +182,9 @@ function checkCheckout(checkout, run) {
   return { git, branch, head, ...names, base };
 }
 
-function refuseInstalled(files) {
+function refuseInstalled(files, advice) {
   const installed = files.filter(file => INSTALLED.test(file));
-  if (installed.length > 0) refuse(`install output of a Host is in the change: ${installed.slice(0, 5).join(', ')}`);
+  if (installed.length > 0) refuse(`install output of a Host is in the change: ${installed.slice(0, 5).join(', ')}. ${advice}`);
 }
 
 const changedFiles = (git, base, head) => git('-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', `${base}...${head}`).split('\n').filter(Boolean);
@@ -199,8 +199,8 @@ export function readState({ checkout, title, body, doctor }, run = runProgram, w
   const diff = git('diff', '--no-color', '--no-ext-diff', '--no-textconv', `${base}...${head}`);
   const found = readCommits(git, [`${base}..${head}`]);
   // also what a later commit removes again: the push publishes every commit
-  refuseInstalled([...new Set([...files, ...found.files])]);
   const later = 'The push would publish every commit, so a later removal does not help: cut a new branch without that commit';
+  refuseInstalled([...new Set([...files, ...found.files])], later);
   if (found.secrets.length > 0) refuse(`possible secrets: ${firstFew(found.secrets)}. ${later}, and replace the credential if it is real`);
 
   const bodyText = fs.readFileSync(body, 'utf8').replace(/\r\n/g, '\n'), report = fs.readFileSync(doctor, 'utf8');
@@ -316,8 +316,8 @@ export function push({ checkout, number: given, commit }, run = runProgram) {
   }
   const range = [head, `^${from}`, `^${base}`];
   const outgoing = readCommits(git, range);
-  refuseInstalled([...new Set([...changedFiles(git, base, head), ...outgoing.files])]);
   const advice = 'nothing went out yet, so make the change again on top of the pull request\'s head without that commit';
+  refuseInstalled([...new Set([...changedFiles(git, base, head), ...outgoing.files])], `The push would publish every commit, so a later removal does not help; ${advice}`);
   if (outgoing.secrets.length > 0) refuse(`possible secrets: ${firstFew(outgoing.secrets)}; ${advice}, and replace the credential if it is real`);
   if (outgoing.paths.length > 0) refuse(`your home folder path would go out: ${firstFew(outgoing.paths)}; ${advice}`);
   const commits = git('log', '--no-show-signature', '--format=%h %s', ...range).split('\n').filter(Boolean);
@@ -346,13 +346,16 @@ const NOT_READABLE = 'not readable';
 const QUIET = new Set(['skipped', 'neutral']);
 const failedRun = one => one.status === 'completed' && one.conclusion !== 'success' && !QUIET.has(one.conclusion);
 
-// a workflow can stand before any check run: one that could not start, one that has not created its jobs yet, one that waits for an approval
-const startFailed = one => one.conclusion === 'startup_failure';
+// a workflow can stand without any check run: one that could not start or failed as a whole, one that has not created its jobs yet, one that waits for an approval
+const flowFailed = one => one.conclusion === 'startup_failure' || one.conclusion === 'failure';
 const holdsUp = one => one.status !== 'completed' || one.conclusion === 'action_required';
+
+/** One commit can have several runs of a workflow; the newest of each event counts. */
+const newestRuns = list => list.filter(one => !list.some(other => other.workflow_id === one.workflow_id && other.event === one.event && other.run_number > one.run_number));
 
 /** One word for the check runs, statuses and workflows of one commit. GitHub's combined state is not used: it says "pending" when there is no status. */
 export function verdictOf(runs, statuses, workflows = []) {
-  if (runs.some(failedRun) || statuses.some(one => one.state === 'failure' || one.state === 'error') || workflows.some(startFailed)) return 'failed';
+  if (runs.some(failedRun) || statuses.some(one => one.state === 'failure' || one.state === 'error') || workflows.some(flowFailed)) return 'failed';
   if (statuses.length === 0 && runs.every(one => one.status === 'completed' && QUIET.has(one.conclusion))) return 'no result yet';
   if (runs.some(one => one.status !== 'completed') || statuses.some(one => one.state === 'pending') || workflows.some(holdsUp)) return 'still running';
   return 'passed';
@@ -386,10 +389,10 @@ function readChecks(run, target, sha) {
   const statuses = countedPages(run, `repos/${target}/commits/${sha}/status`, 'statuses');
   const workflows = countedPages(run, `repos/${target}/actions/runs`, 'workflow_runs', [`head_sha=${sha}`]);
   const ofCommit = list => (list ?? []).filter(one => one.head_sha === sha);
-  const own = ofCommit(runs), flows = ofCommit(workflows);
+  const own = ofCommit(runs), flows = newestRuns(ofCommit(workflows));
   return {
     verdict: runs && statuses && workflows ? verdictOf(own, statuses, flows) : NOT_READABLE,
-    workflows: flows.filter(one => startFailed(one) || holdsUp(one)).map(one => ({ name: one.name, status: one.status, conclusion: one.conclusion, url: one.html_url })),
+    workflows: flows.filter(one => flowFailed(one) || holdsUp(one)).map(one => ({ name: one.name, status: one.status, conclusion: one.conclusion, url: one.html_url })),
     runs: own.map(one => ({ name: one.name, status: one.status, conclusion: one.conclusion, url: one.details_url })),
     statuses: (statuses ?? []).map(one => ({ context: one.context, state: one.state, url: one.target_url })),
   };
