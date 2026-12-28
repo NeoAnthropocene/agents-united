@@ -2,8 +2,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import YAML from 'yaml';
-import { inspectNativeAgent } from './native-guard.js';
+import { inspectNativeAgent, splitTools } from './native-guard.js';
 import { expectedWorkerHooks } from './handback-check.js';
+import { deniedToolsFor } from './known-tools.js';
+import { startableTypes } from './team-guard.js';
 import type { ClaudeFactoryBinding } from './types.js';
 
 function fail(message: string): never { throw new Error(`Claude factory binding: ${message}.`); }
@@ -35,6 +37,40 @@ export const FACTORY_WORKERS = [
     capabilityRefusal: 'sync capabilities must retain exactly the reviewed read/search/report/handback classes' },
 ] as const;
 export type FactoryWorker = typeof FACTORY_WORKERS[number];
+
+/** The one coordinator of the factory. */
+export const FACTORY_LEAD = 'orchestrator-agent-factory';
+
+/**
+ * ADR 0135 — the development roles of the factory that have no canonical agent file and no Skill: the one table that the binding, the start
+ * check, factory-check, the native delta and the generator read. `tools` is the class grant without the two server-resource tools, which reach
+ * connected servers.
+ */
+export const FACTORY_TEAM_ROLES = [
+  { role: 'factory-builder', definition: 'subagent-factory-builder', guard: 'destructive',
+    capabilities: ['read', 'search', 'edit', 'shell', 'report', 'handback'],
+    tools: ['Bash', 'Edit', 'Glob', 'Grep', 'NotebookEdit', 'PowerShell', 'Read', 'ReportFindings', 'SubagentHandback', 'Write'] },
+  { role: 'factory-author', definition: 'subagent-factory-author', guard: 'destructive',
+    capabilities: ['read', 'search', 'edit', 'shell', 'report', 'handback'],
+    tools: ['Bash', 'Edit', 'Glob', 'Grep', 'NotebookEdit', 'PowerShell', 'Read', 'ReportFindings', 'SubagentHandback', 'Write'] },
+  { role: 'factory-triager', definition: 'subagent-factory-triager', guard: 'read-only',
+    capabilities: ['read', 'search', 'report', 'handback'],
+    tools: ['Glob', 'Grep', 'Read', 'ReportFindings', 'SubagentHandback'] },
+] as const;
+export type FactoryTeamRole = typeof FACTORY_TEAM_ROLES[number];
+/** The tools of a class grant that reach a connected server; no role of `FACTORY_TEAM_ROLES` holds them. */
+export const SERVER_RESOURCE_TOOLS: readonly string[] = ['ListMcpResourcesTool', 'ReadMcpResourceTool'];
+/** Roles that come through the ordinary agent path of the Bundle and are owned together with other Bundles. */
+export const FACTORY_SHARED_ROLES = ['code-reviewer', 'deep-research'] as const;
+/** What the lead may start, in the order of its team guard (the guard adds the page reader). */
+export const FACTORY_LEAD_TEAM: readonly string[] = [...FACTORY_TEAM_ROLES.map(row => row.role), ...FACTORY_SHARED_ROLES, ...FACTORY_WORKERS.map(row => row.role)];
+export const FACTORY_LEAD_CAPABILITIES = ['read', 'search', 'code-intel', 'edit', 'shell', 'web', 'delegate', 'workflow', 'ask-user', 'background-monitor', 'notify', 'worktree', 'report', 'messaging', 'artifacts', 'skill', 'task-tracking', 'mcp-discovery'] as const;
+/** The built-ins of the lead, the class grant of `FACTORY_LEAD_CAPABILITIES`; its deny list is every other known built-in. A test holds it to the policy. */
+export const FACTORY_LEAD_TOOLS: readonly string[] = ['Agent', 'Artifact', 'AskUserQuestion', 'Bash', 'Edit', 'EnterWorktree', 'ExitWorktree', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'LSP',
+  'Monitor', 'NotebookEdit', 'PowerShell', 'PushNotification', 'Read', 'ReadMcpResourceTool', 'ReportFindings', 'SendMessage', 'SendUserFile', 'Skill', 'TaskCreate', 'TaskGet', 'TaskList',
+  'TaskStop', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'WaitForMcpServers', 'WebFetch', 'WebSearch', 'Workflow', 'Write'];
+/** The team guard groups' types of the lead. */
+export const factoryLeadGuardTypes = (): string[] => startableTypes(FACTORY_LEAD_TEAM, true);
 
 /** Resolve a closed binding entry by its Skill name; an unregistered Skill is refused, never guessed by position. */
 export function factoryEntryBySkill(skill: string): FactoryEntry {
@@ -118,6 +154,10 @@ export const COORDINATOR_WORKER_SUPPORT = {
 const COORDINATOR_ROLE = { name: 'orchestrator-agent-factory', definition: 'orchestrator-agent-factory',
   contract: 'core/orchestrator-agent-factory.contract.json', source: 'hosts/claude/agents/orchestrator-agent-factory.md',
   installed: '.claude/agents/orchestrator-agent-factory.md', loading: 'main', skills: ['coordinate-artifact'], guard: 'destructive' } as const;
+/** The roles the coordinate-artifact binding delivers: the lead, then the development roles of the table. */
+const coordinatorRoles = () => [COORDINATOR_ROLE, ...FACTORY_TEAM_ROLES.map(row => ({ name: row.role, definition: row.definition,
+  contract: `core/${row.definition}.contract.json`, source: `hosts/claude/agents/${row.role}.md`, installed: `.claude/agents/${row.role}.md`,
+  loading: 'subagent' as const, skills: [] as string[], guard: row.guard }))];
 const ID = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const REL = z.string().regex(/^[A-Za-z0-9_.\/-]+$/).refine(value =>
   !value.startsWith('/') && value.split('/').every(part => part && part !== '.' && part !== '..'), 'must be a contained relative path');
@@ -162,8 +202,8 @@ export function parseClaudeFactoryBinding(raw: unknown, entry: FactoryEntry, rec
     loading: 'subagent', skills: ['sync-host'], guard: 'read-only',
   }])) fail('required sync role binding must deliver factory-sync with its reviewed definition, preload and read-only worker mechanism');
   if (entry.skill === 'coordinate-artifact') {
-    if (!isDeepStrictEqual(result.data.roles, [COORDINATOR_ROLE])) fail('coordinate-artifact requires its exact main role, preload and destructive guard');
-    if (!isDeepStrictEqual(result.data.hooks, [{ id: 'reject-destructive-operations', kind: 'destructive' }])) fail('coordinate-artifact requires its exact existing guard mapping');
+    if (!isDeepStrictEqual(result.data.roles, coordinatorRoles())) fail('coordinate-artifact requires its exact main role, preload and destructive guard, and its exact team roles');
+    if (!isDeepStrictEqual(result.data.hooks, [{ id: 'reject-destructive-operations', kind: 'destructive' }, { id: 'reject-mutating-tools', kind: 'read-only' }])) fail('coordinate-artifact requires its exact existing guard mapping');
     if (!isDeepStrictEqual([...result.data.requiredSupport].sort(), [...COORDINATOR_SUPPORT].sort())) fail('coordinate-artifact required support differs from its reviewed closure');
     const references = COORDINATOR_RULES.map(name => ({ source: `rules/${name}`, installed: `${entry.root}/references/rules/${name}` }));
     if (!isDeepStrictEqual(result.data.references, references)) fail('coordinate-artifact required policy references differ');
@@ -201,7 +241,7 @@ export function normalizeClaudeFactoryCoordinatorTools(tools: readonly string[])
   const delegates = tools.filter(tool => /^Agent(?:\b|\()/.test(tool));
   const match = delegates.length === 1 ? /^Agent\(([^()]*)\)$/.exec(delegates[0]!) : null;
   const names = match?.[1]?.split(',').map(name => name.trim());
-  if (!names || !isDeepStrictEqual([...names].sort(), ['factory-evaluator', 'factory-realizer', 'factory-sync'])) fail('coordinate-artifact requires exactly Agent(factory-realizer, factory-evaluator, factory-sync) without a bare, duplicate, missing or additional delegate');
+  if (!names || !isDeepStrictEqual([...names].sort(), [...FACTORY_LEAD_TEAM].sort())) fail(`coordinate-artifact requires exactly Agent(${FACTORY_LEAD_TEAM.join(', ')}) without a bare, duplicate, missing or additional delegate`);
   return tools.map(tool => tool === delegates[0] ? 'Agent' : tool);
 }
 
@@ -237,24 +277,45 @@ export function assertClaudeFactoryLoader(binding: ClaudeFactoryBinding, entry: 
 }
 
 const mechanicsFail = (message: string): never => { throw new Error(`Claude factory critical mechanics: ${message}.`); };
+/** The lead: no tools line, the generated deny list, its team guard, opus at medium effort and its one preload. */
+function assertLeadMechanics(text: string, skill: string, destructive: boolean): void {
+  const facts = inspectNativeAgent(text);
+  const shape = z.object({ name: z.literal(FACTORY_LEAD), description: z.string().min(1), model: z.literal('opus'), effort: z.literal('medium'),
+    background: z.literal(false), disallowedTools: z.string().min(1), skills: z.tuple([z.literal(skill)]), hooks: z.unknown().optional() }).strict();
+  if (!shape.safeParse(facts.meta).success) mechanicsFail('coordinate-artifact main must retain its exact reviewed posture and preload');
+  if (!isDeepStrictEqual(splitTools(facts.meta.disallowedTools), deniedToolsFor(FACTORY_LEAD_TOOLS))) mechanicsFail(`critical deny list differs for ${FACTORY_LEAD}`);
+  if (!isDeepStrictEqual(facts.meta.hooks, expectedWorkerHooks(FACTORY_LEAD, 'destructive', factoryLeadGuardTypes()))) mechanicsFail(`critical guard registration differs for ${FACTORY_LEAD}`);
+  if (!isDeepStrictEqual(normalizeClaudeFactoryCoordinatorTools(facts.tools).sort(), [...FACTORY_LEAD_TOOLS].sort())) mechanicsFail(`critical tool grant differs for ${FACTORY_LEAD}`);
+  if (skill !== 'coordinate-artifact' || !destructive) mechanicsFail(`critical role binding differs for ${FACTORY_LEAD}`);
+}
+
+/** A development role: exactly its table tools, sonnet at medium effort, no preload, background, permission, memory, server or deny key. */
+function assertTeamMechanics(text: string, row: FactoryTeamRole, skill: string, destructive: boolean): void {
+  const facts = inspectNativeAgent(text);
+  const shape = z.object({ name: z.literal(row.role), description: z.string().min(1), model: z.literal('sonnet'), effort: z.literal('medium'),
+    tools: z.string().min(1), hooks: z.unknown().optional() }).strict();
+  if (!shape.safeParse(facts.meta).success) mechanicsFail(`critical role posture or preload differs for ${row.role}`);
+  if (!isDeepStrictEqual([...facts.tools].sort(), [...row.tools].sort())) mechanicsFail(`critical tool grant differs for ${row.role}`);
+  if (!isDeepStrictEqual(facts.meta.hooks, expectedWorkerHooks(row.role, row.guard))) mechanicsFail(`critical guard registration differs for ${row.role}`);
+  if (skill !== 'coordinate-artifact' || destructive !== (row.guard === 'destructive')) mechanicsFail(`critical role binding differs for ${row.role}`);
+}
+
 /** The approved fixed grants, independent of source-policy availability at startup. */
 export function assertClaudeFactoryRoleMechanics(text: string, name: string, skill: string, destructive: boolean): void {
+  if (name === FACTORY_LEAD) return assertLeadMechanics(text, skill, destructive);
+  const member = FACTORY_TEAM_ROLES.find(row => row.role === name);
+  if (member) return assertTeamMechanics(text, member, skill, destructive);
   const facts = inspectNativeAgent(text);
   const shape = z.object({ name: z.literal(name), description: z.string().min(1), model: z.literal('inherit'),
     effort: z.literal('medium'), background: z.literal(false), tools: z.string().min(1),
     skills: z.tuple([z.literal(skill)]), hooks: z.unknown().optional() }).strict();
-  if (!shape.safeParse(facts.meta).success) mechanicsFail(name === 'orchestrator-agent-factory' ? 'coordinate-artifact main must retain its exact reviewed posture and preload' : `critical role posture or preload differs for ${name}`);
+  if (!shape.safeParse(facts.meta).success) mechanicsFail(`critical role posture or preload differs for ${name}`);
   const base = ['Glob', 'Grep', 'ListMcpResourcesTool', 'Read', 'ReadMcpResourceTool', 'ReportFindings'];
-  const tools = name === 'orchestrator-agent-factory' ? normalizeClaudeFactoryCoordinatorTools(facts.tools) : facts.tools;
-  const expected = name === 'orchestrator-agent-factory'
-    ? [...base, 'Agent', 'AskUserQuestion', 'Bash', 'Edit', 'NotebookEdit', 'PowerShell', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'Write']
-    : [...base, ...factoryWorkerByRole(name).grant];
-  if (!isDeepStrictEqual([...tools].sort(), expected.sort())) mechanicsFail(`critical tool grant differs for ${name}`);
+  const expected = [...base, ...factoryWorkerByRole(name).grant];
+  if (!isDeepStrictEqual([...facts.tools].sort(), expected.sort())) mechanicsFail(`critical tool grant differs for ${name}`);
   if (!isDeepStrictEqual(facts.meta.hooks, expectedWorkerHooks(name, destructive ? 'destructive' : 'read-only'))) mechanicsFail(`critical guard registration differs for ${name}`);
-  // The caller's Skill and guard class must be the table's for a worker role; the coordinator main is not a table worker.
-  if (name !== 'orchestrator-agent-factory') {
-    const worker = factoryWorkerByRole(name);
-    if (skill !== worker.skill || destructive !== (worker.guard === 'destructive')) mechanicsFail(`critical role binding differs for ${name}`);
-  }
+  // The caller's Skill and guard class must be the table's for a worker role.
+  const worker = factoryWorkerByRole(name);
+  if (skill !== worker.skill || destructive !== (worker.guard === 'destructive')) mechanicsFail(`critical role binding differs for ${name}`);
 }
 

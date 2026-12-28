@@ -1,0 +1,6 @@
+{
+  "definition": "subagent-factory-triager",
+  "workflows": [],
+  "skills": [],
+  "hooks": ["reject-mutating-tools"]
+}

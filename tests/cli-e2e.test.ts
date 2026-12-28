@@ -68,8 +68,8 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
       name: string; domain?: string; tier?: string; status?: string; agents?: string[]; skills?: string[];
     }>;
     const factory = list.find(bundle => bundle.name === 'agent-factory');
-    expect(factory).toMatchObject({ domain: 'contributor', tier: 'domain', status: 'under-construction', agents: [] });
-    expect([...(factory?.skills ?? [])].sort()).toEqual(['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'coordinate-artifact', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'realize-artifact', 'repo-doctor', 'skill-host-eval', 'sync-host', 'workflow-follow-pins']);
+    expect(factory).toMatchObject({ domain: 'contributor', tier: 'domain', status: 'under-construction', agents: ['subagent-code-reviewer.md', 'subagent-deep-research.md'] });
+    expect([...(factory?.skills ?? [])].sort()).toEqual(['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'code-refactoring', 'coordinate-artifact', 'design-artifact-publishing', 'domain-modeling', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'realize-artifact', 'receiving-code-review', 'repo-doctor', 'requesting-code-review', 'security-audit', 'skill-host-eval', 'sync-host', 'technical-documentation', 'workflow-follow-pins']);
     const search = JSON.parse(execSync(`node "${cliPath}" find --category contributor --type bundle --json`, { encoding: 'utf8' })) as {
       bundles: Array<{ name: string }>;
     };

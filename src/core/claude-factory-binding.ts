@@ -9,17 +9,24 @@ import type { PlannedClaudeArtifact } from './claude-projector.js';
 import { nativeWorkflowSource, renderNativeRole, renderNativeRule } from './native-package.js';
 import { loadSemanticCore, validateSubagentContract } from './semantic-core.js';
 import { GUARD_SCRIPT, NATIVE_GUARD_FILES } from './guard.js';
+import { TEAM_GUARD_SCRIPT } from './team-guard.js';
 import { READ_ONLY_GUARD_SCRIPT } from './readonly-guard.js';
 import { expectedWorkerHooks } from './handback-check.js';
 import { checkFloor } from './native-floor.js';
-import { inspectNativeAgent } from './native-guard.js';
+import { inspectNativeAgent, splitTools } from './native-guard.js';
+import { deniedToolsFor } from './known-tools.js';
 import { loadHostProfile, loadToolPolicy, resolveGrant } from './host-profile.js';
 import { hasClaudeContractTaskReceipt } from './claude-contract-binding.js';
-import { FACTORY_BINDINGS, type FactoryEntry, parseClaudeFactoryBinding, assertClaudeFactoryWorkerBinding, assertClaudeFactoryLoader, assertClaudeFactoryRoleMechanics, normalizeClaudeFactoryCoordinatorTools, factoryEntryBySkill, factoryWorkerByRole, factoryWorkerBySkill } from './claude-factory-declaration.js';
+import { FACTORY_BINDINGS, type FactoryEntry, parseClaudeFactoryBinding, assertClaudeFactoryWorkerBinding, assertClaudeFactoryLoader, assertClaudeFactoryRoleMechanics, normalizeClaudeFactoryCoordinatorTools, factoryEntryBySkill, factoryWorkerByRole, factoryWorkerBySkill,
+  FACTORY_LEAD, FACTORY_LEAD_CAPABILITIES, FACTORY_LEAD_TOOLS, FACTORY_TEAM_ROLES, SERVER_RESOURCE_TOOLS, factoryLeadGuardTypes } from './claude-factory-declaration.js';
 export { normalizeClaudeFactoryCoordinatorTools } from './claude-factory-declaration.js';
 
 function fail(message: string): never { throw new Error(`Claude factory binding: ${message}.`); }
 const activeBindings = (resolved: ResolvedAssets): readonly FactoryEntry[] => FACTORY_BINDINGS.filter(entry => resolved.skills.includes(entry.skill));
+
+/** The guard script files a bound role needs: its own guard, and for the lead also its team guard. */
+const guardRels = (role: ClaudeFactoryBinding['roles'][number]): string[] =>
+  [NATIVE_GUARD_FILES[role.guard].rel, ...(role.name === FACTORY_LEAD ? [NATIVE_GUARD_FILES.team.rel] : [])];
 
 function requiredFile(root: string, rel: string): string {
   const file = path.resolve(root, rel);
@@ -81,6 +88,12 @@ async function planFactoryEntry(
   const policy = loadToolPolicy(registryDir, 'claude');
   const profile = loadHostProfile(registryDir, 'claude');
   for (const role of binding.roles) {
+    const lead = entry.skill === 'coordinate-artifact' && role.name === FACTORY_LEAD;
+    const member = entry.skill === 'coordinate-artifact' ? FACTORY_TEAM_ROLES.find(row => row.role === role.name) : undefined;
+    if (lead) {
+      const teamGuard = requiredFile(registryDir, `hosts/claude/hooks/${NATIVE_GUARD_FILES.team.name}.js`);
+      if (fs.readFileSync(teamGuard, 'utf8').replace(/\r\n/g, '\n').trimEnd() !== TEAM_GUARD_SCRIPT.trimEnd()) fail('required team guard differs from its reviewed script');
+    }
     requiredFile(registryDir, `core/${role.definition}.core.md`);
     const contractFile = requiredFile(registryDir, role.contract);
     const contract = validateSubagentContract(JSON.parse(fs.readFileSync(contractFile, 'utf8')) as unknown, cores);
@@ -94,12 +107,13 @@ async function planFactoryEntry(
     if (facts.meta.name !== role.name) fail(`native role name must be ${role.name}`);
     if (typeof facts.meta.description !== 'string' || !facts.meta.description.trim()) fail(`required description missing for ${role.name}`);
     for (const key of Object.keys(facts.meta)) if (!profile.artifacts.agent.allowedKeys.includes(key)) fail(`unknown native key ${key} for ${role.name}`);
-    if (facts.meta.disallowedTools !== undefined) fail(`native deny overlay changes the required grant for ${role.name}`);
+    // The lead may carry exactly the generated deny list; every other role carries none.
+    if (facts.meta.disallowedTools !== undefined && !(lead && isDeepStrictEqual(splitTools(facts.meta.disallowedTools), deniedToolsFor(FACTORY_LEAD_TOOLS)))) fail(`native deny overlay changes the required grant for ${role.name}`);
     if (role.loading === 'subagent' && (facts.meta.permissionMode !== undefined || facts.meta.memory !== undefined || facts.meta.mcpServers !== undefined)) {
       fail(`permission, memory or server override is unavailable for worker ${role.name}`);
     }
-    if (role.loading === 'subagent' && facts.meta.background !== false) fail(`role ${role.name} must declare background: false`);
-    if (role.loading === 'subagent' && (facts.meta.model !== 'inherit' || facts.meta.effort !== 'medium')) fail(`worker ${role.name} must retain the reviewed inherited model and medium effort`);
+    if (role.loading === 'subagent' && !member && facts.meta.background !== false) fail(`role ${role.name} must declare background: false`);
+    if (role.loading === 'subagent' && !member && (facts.meta.model !== 'inherit' || facts.meta.effort !== 'medium')) fail(`worker ${role.name} must retain the reviewed inherited model and medium effort`);
     const preloaded = Array.isArray(facts.meta.skills) ? facts.meta.skills as unknown[] : [];
     if (!isDeepStrictEqual([...preloaded].sort(), [...role.skills].sort())) fail(`required preload mismatch for ${role.name}`);
     for (const skill of role.skills) if (!contract.skills.includes(skill)) fail(`unbound preload ${skill} for ${role.name}`);
@@ -112,14 +126,16 @@ async function planFactoryEntry(
     const floorProblems = checkFloor(text, core);
     if (floorProblems.length) fail(`floor mismatch for ${role.name}: ${floorProblems.join('; ')}`);
     let realization = facts.tools;
-    if (entry.skill === 'coordinate-artifact') {
-      if (!isDeepStrictEqual([...(core.capabilities ?? [])].sort(), ['ask-user', 'delegate', 'edit', 'read', 'report', 'search', 'shell', 'task-tracking'])) fail('coordinate-artifact main capability classes differ');
+    if (lead) {
+      if (!isDeepStrictEqual([...(core.capabilities ?? [])].sort(), [...FACTORY_LEAD_CAPABILITIES].sort())) fail('coordinate-artifact main capability classes differ');
       realization = normalizeClaudeFactoryCoordinatorTools(facts.tools);
     }
-    const granted = resolveGrant(policy, core.capabilities ?? [], { subagent: role.loading === 'subagent', background: false }).tools;
+    if (member && !isDeepStrictEqual([...(core.capabilities ?? [])].sort(), [...member.capabilities].sort())) fail(`capability classes of ${role.name} differ`);
+    const granted = resolveGrant(policy, core.capabilities ?? [], { subagent: role.loading === 'subagent', background: false }).tools
+      .filter(tool => !member || !SERVER_RESOURCE_TOOLS.includes(tool));
     if (!isDeepStrictEqual([...realization].sort(), [...granted].sort())) fail(`grant mismatch for ${role.name}`);
     // The guard of the role, and for the evaluator the hand-back entry after it (ADR 0070); no other role carries it.
-    const hooks = expectedWorkerHooks(role.name, role.guard);
+    const hooks = expectedWorkerHooks(role.name, role.guard, lead ? factoryLeadGuardTypes() : undefined);
     if (!isDeepStrictEqual(facts.meta.hooks, hooks)) fail(`required guard registration mismatch for ${role.name}`);
     if (resolved.skills.includes('coordinate-artifact')) assertClaudeFactoryRoleMechanics(text, role.name, binding.skill, role.guard === 'destructive');
   }
@@ -154,7 +170,7 @@ export function assertClaudeFactoryDelivery(resolved: ResolvedAssets, registryDi
     }
     return [binding.installed, ...binding.roles.map(role => role.installed),
       ...binding.requiredSupport.map(rel => `${entry.root}/${rel}`), ...binding.references.map(ref => ref.installed),
-      ...binding.requiredInstalled, ...binding.roles.map(role => NATIVE_GUARD_FILES[role.guard].rel), `${entry.root}/assets/claude-binding.json`];
+      ...binding.requiredInstalled, ...new Set(binding.roles.flatMap(guardRels)), `${entry.root}/assets/claude-binding.json`];
   });
   const counts = new Map<string, number>();
   for (const artifact of artifacts) counts.set(artifact.relPath, (counts.get(artifact.relPath) ?? 0) + 1);
@@ -171,7 +187,7 @@ export function assertClaudeFactoryTargets(
   if (!entries.length) return;
   const targets = new Set(entries.flatMap(entry => {
     const binding = readBinding(registryDir, entry);
-    return [...binding.roles.map(role => role.installed), ...binding.roles.map(role => NATIVE_GUARD_FILES[role.guard].rel),
+    return [...binding.roles.map(role => role.installed), ...binding.roles.flatMap(guardRels),
       binding.installed, ...binding.requiredSupport.map(rel => `${entry.root}/${rel}`),
       ...binding.references.map(ref => ref.installed), ...binding.requiredInstalled, `${entry.root}/assets/claude-binding.json`];
   }));

@@ -107,7 +107,7 @@ The `agent-factory` Bundle is the contributor toolkit for authoring artifacts in
 agents add agent-factory -t claude --native --allow-under-construction --copy -y
 ```
 
-Its lead is `orchestrator-agent-factory`, with the workers `factory-realizer`, `factory-evaluator` and `factory-sync`. Each route ends with a read-only check that you can also run yourself from a built checkout:
+Its lead is `orchestrator-agent-factory`. It works in two ways ([ADR 0135](./docs/adr/0135-the-agent-factory-is-the-development-environment.md)). To develop the repository, it shows a plan, waits for your yes and gives the work to `factory-builder`, `factory-author`, `factory-triager`, `code-reviewer` and `deep-research`. For a checked draft and the host sync, it uses `factory-realizer`, `factory-evaluator` and `factory-sync`. Each checked route ends with a read-only check that you can also run yourself from a built checkout:
 
 ```bash
 node dist/cli.js skill-check --help

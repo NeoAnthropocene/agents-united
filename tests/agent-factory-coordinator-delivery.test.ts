@@ -30,7 +30,10 @@ const NEW_SKILL_GAP_SUPPORT = ['references/skill-gaps.md'] as const;
 /** The installed files of the sync worker closure that the coordinator declares it depends on. */
 const SYNC_CLOSURE_INSTALLED = ['.claude/agents/factory-sync.md', '.claude/skills/sync-host/SKILL.md', '.claude/skills/sync-host/assets/claude-binding.json',
   '.claude/skills/sync-host/assets/sync-job.schema.json', '.claude/skills/sync-host/assets/sync-plan.schema.json', '.claude/skills/sync-host/scripts/check-sync.mjs'] as const;
-const GRANT = 'Agent(factory-realizer, factory-evaluator, factory-sync)';
+const TEAM = ['factory-builder', 'factory-author', 'factory-triager', 'code-reviewer', 'deep-research', 'factory-realizer', 'factory-evaluator', 'factory-sync', 'web-fetch'];
+/** The team list as the lead's guard carries it, the arguments after the script. */
+const GRANT = TEAM.map(name => JSON.stringify(name)).join(',');
+const withTeam = (names: readonly string[]): string => names.map(name => JSON.stringify(name)).join(',');
 
 describe('factory coordinator required native delivery through public installation', () => {
   let fixture: Awaited<ReturnType<typeof prepareFactoryCoordinator>>;
@@ -62,11 +65,15 @@ describe('factory coordinator required native delivery through public installati
       name: 'orchestrator-agent-factory', definition: 'orchestrator-agent-factory',
       contract: 'core/orchestrator-agent-factory.contract.json', source: 'hosts/claude/agents/orchestrator-agent-factory.md',
       installed: '.claude/agents/orchestrator-agent-factory.md', loading: 'main', skills: ['coordinate-artifact'], guard: 'destructive',
-    }]);
+    }, ...([['factory-builder', 'destructive'], ['factory-author', 'destructive'], ['factory-triager', 'read-only']] as const).map(([name, guard]) => ({
+      name, definition: `subagent-${name}`, contract: `core/subagent-${name}.contract.json`, source: `hosts/claude/agents/${name}.md`,
+      installed: `.claude/agents/${name}.md`, loading: 'subagent', skills: [], guard,
+    }))]);
     const native = await fs.readFile(fixture.installed('.claude/agents/orchestrator-agent-factory.md'), 'utf8');
     const meta = YAML.parse(/^---\r?\n([\s\S]*?)\r?\n---/.exec(native)![1]!);
-    expect(meta).toMatchObject({ name: 'orchestrator-agent-factory', model: 'inherit', effort: 'medium', background: false, skills: ['coordinate-artifact'] });
-    expect(meta.tools).toContain(GRANT);
+    expect(meta).toMatchObject({ name: 'orchestrator-agent-factory', model: 'opus', effort: 'medium', background: false, skills: ['coordinate-artifact'] });
+    expect(meta.tools).toBeUndefined();
+    expect(native).toContain(GRANT);
     expect(receipt.requiredInstalled).toEqual(expect.arrayContaining([...SYNC_CLOSURE_INSTALLED]));
     const lock = await fs.readJson(path.join(fixture.state, 'agents-universe.json')) as LockfileManifest;
     for (const skill of ['coordinate-artifact', 'realize-artifact', 'evaluate-artifact', 'sync-host']) {
@@ -81,30 +88,36 @@ describe('factory coordinator required native delivery through public installati
     expect(await fs.pathExists(fixture.source('agents/orchestrator-agent-factory.md'))).toBe(false);
   });
   it.each([
-    'Agent', 'Agent, Agent(factory-realizer, factory-evaluator, factory-sync)', 'Agent(factory-realizer)',
-    'Agent(factory-realizer, factory-evaluator)', 'Agent(factory-realizer, factory-sync)', 'Agent(factory-evaluator, factory-sync)',
-    'Agent(factory-realizer, factory-evaluator, factory-sync, Explore)', 'Agent(factory-realizer, factory-evaluator, Explore)',
-    'Agent(factory-realizer, factory-evaluator, factory-evaluator)', 'Agent(factory-realizer, factory-realizer)',
-    'Agent(*)', 'Agent(factory-realizer, factory-evaluator, Agent(factory-sync))', 'Task(factory-realizer, factory-evaluator, factory-sync)',
-  ])('refuses unsafe delegate grant %s before any workspace mutation', async grant => {
+    ['the old three-worker list', ['factory-realizer', 'factory-evaluator', 'factory-sync', 'web-fetch']],
+    ['a missing team role', TEAM.filter(name => name !== 'code-reviewer')],
+    ['an additional type', [...TEAM, 'Explore']],
+    ['a substitute', TEAM.map(name => (name === 'factory-sync' ? 'Explore' : name))],
+    ['a repeated name', [...TEAM, 'factory-sync']],
+    ['another order', [...TEAM].reverse()],
+    ['a wildcard', ['*']],
+    ['no page reader', TEAM.filter(name => name !== 'web-fetch')],
+    ['an empty list', []],
+  ] as const)('refuses %s in the lead team guard before any workspace mutation', async (_label, names) => {
     const file = fixture.source('hosts/claude/agents/orchestrator-agent-factory.md');
     const text = await fs.readFile(file, 'utf8');
-    await fs.writeFile(file, text.replace(GRANT, grant));
+    expect(text).toContain(GRANT);
+    await fs.writeFile(file, text.replace(GRANT, withTeam(names)));
     const before = await coordinatorTree(fixture.workspace);
-    await expect(new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options)).rejects.toThrow(/coordinate-artifact.*(Agent|delegate)|grant mismatch/i);
+    await expect(new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options)).rejects.toThrow(/coordinate-artifact.*(Agent|delegate)|grant mismatch|guard registration|posture/i);
     expect(await coordinatorTree(fixture.workspace)).toEqual(before);
   });
 
-  // Maintainer decision: no scripted workflow ships, so the coordinator's tools never include Workflow.
-  it('refuses a coordinator tools line that also lists Workflow before any workspace mutation, and the committed tools have none', async () => {
+  // Maintainer decision: no scripted workflow is started by the factory's fixed journeys; the deny list is the class grant's complement, so a change is refused.
+  it('refuses a lead deny list that denies less or more than the reviewed one before any workspace mutation', async () => {
     const file = fixture.source('hosts/claude/agents/orchestrator-agent-factory.md');
     const text = await fs.readFile(file, 'utf8');
-    const committed = YAML.parse(/^---\r?\n([\s\S]*?)\r?\n---/.exec(text)![1]!).tools as string;
-    expect(committed.split(',').map(tool => tool.trim())).not.toContain('Workflow');
-    await fs.writeFile(file, text.replace(GRANT, `${GRANT}, Workflow`));
-    const before = await coordinatorTree(fixture.workspace);
-    await expect(new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options)).rejects.toThrow(/grant|Workflow/i);
-    expect(await coordinatorTree(fixture.workspace)).toEqual(before);
+    for (const changed of [text.replace(/^disallowedTools: [A-Za-z]+, /m, 'disallowedTools: '), text.replace(/^disallowedTools: /m, 'disallowedTools: Read, ')]) {
+      expect(changed).not.toBe(text);
+      await fs.writeFile(file, changed);
+      const before = await coordinatorTree(fixture.workspace);
+      await expect(new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options)).rejects.toThrow(/grant|deny/i);
+      expect(await coordinatorTree(fixture.workspace)).toEqual(before);
+    }
   });
 
   it('refuses an unreviewed extra coordinator support file before writes', async () => {
@@ -341,7 +354,7 @@ describe('factory coordinator required native delivery through public installati
     expect(await coordinatorTree(fixture.workspace)).toEqual(before);
   });
 
-  it.each([{ model: 'opus' }, { background: true }, { permissionMode: 'acceptEdits' }, { memory: 'project' }, { disallowedTools: ['Agent'] }])('rejects unreviewed main mechanics %j', async delta => {
+  it.each([{ model: 'inherit' }, { background: true }, { permissionMode: 'acceptEdits' }, { memory: 'project' }, { disallowedTools: ['Agent'] }])('rejects unreviewed main mechanics %j', async delta => {
     const file = fixture.source('hosts/claude/agents/orchestrator-agent-factory.md'), text = await fs.readFile(file, 'utf8');
     const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(text)!;
     await fs.writeFile(file, `---\n${YAML.stringify({ ...YAML.parse(match[1]!), ...delta })}---\n${match[2]}`);

@@ -315,11 +315,13 @@ describe('the factory\'s checks use the same rules', () => {
       await fs.writeFile(file, text);
       return (await checkFactoryArtifact({ registryDir: registry, definition: 'orchestrator-agent-factory', host: 'claude', artifactPath: file, loading: 'main', requiredSkills: [] })).findings.join('\n');
     };
-    const fixed = 'coordinate-artifact requires exactly Agent(factory-realizer, factory-evaluator, factory-sync)';
+    const fixed = 'coordinate-artifact requires exactly Agent(factory-builder, factory-author, factory-triager, code-reviewer, deep-research, factory-realizer, factory-evaluator, factory-sync)';
     expect(await check(committed)).not.toContain(fixed);
     expect(await check(committed)).not.toContain('Native tools differ');
     // A well-formed but different list would pass the generic stand-in; the factory coordinator's own rule refuses it.
-    expect(await check(committed.replace(/Agent\([^)]*\)/, 'Agent(factory-realizer, factory-evaluator)'))).toContain(fixed);
+    const narrowed = committed.replace('"factory-triager",', '');
+    expect(narrowed).not.toBe(committed);
+    expect(await check(narrowed)).toContain(fixed);
   });
 
   it('factory-check measures a lead that holds no delegate class (the front door) as a lead, as the repository\'s tests do', async () => {

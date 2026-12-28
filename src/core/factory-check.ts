@@ -13,7 +13,7 @@ import { READ_ONLY_GUARD_SCRIPT } from './readonly-guard.js';
 import { expectedWorkerHooks } from './handback-check.js';
 import { connectorToolsOf, delegateNamesOf, loadPageTypesIfPresent, roleStemResolver, typesOfRole, unknownRosterNames } from './page-types.js';
 import { RESIDUE_PATTERNS_BY_HOST } from './residue-patterns.js';
-import { normalizeClaudeFactoryCoordinatorTools } from './claude-factory-declaration.js';
+import { FACTORY_TEAM_ROLES, SERVER_RESOURCE_TOOLS, normalizeClaudeFactoryCoordinatorTools } from './claude-factory-declaration.js';
 import { canonicalFloorProblems, canonicalServerTools, coverageFileProblems, isLeadRole, isReadOnlyRole, nativeToolOrder, nativeToolsWanted, postureProblems, publishingBlockProblems, requestsBlockProblems, serverEntryProblems, serverPlacementProblems, sessionTrackingProblems, type NativeKind } from './native-repository-rules.js';
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -102,7 +102,10 @@ export async function checkFactoryArtifact(input: FactoryCheckInput): Promise<Fa
       const coordinator = isLeadRole(core, canonicalText);
       const delegates = core.capabilities?.includes('delegate') ?? false;
       const factorySkill = factoryBindingSkill(registry, input.definition);
-      const kind: NativeKind = factorySkill !== undefined ? 'factory-worker' : coordinator ? 'coordinator' : 'specialist';
+      // ADR 0135: the development roles of the factory hold the specialist posture and their class grant without the server-resource tools; the factory lead holds the lead posture.
+      const teamRole = FACTORY_TEAM_ROLES.some(row => row.definition === input.definition);
+      const factoryLead = factorySkill === 'coordinate-artifact' && !teamRole;
+      const kind: NativeKind = teamRole ? 'specialist' : factoryLead ? 'coordinator' : factorySkill !== undefined ? 'factory-worker' : coordinator ? 'coordinator' : 'specialist';
       findings.push(...postureProblems(facts.meta, kind));
       // ADR 0112: only a lead may replace its `tools` line with a deny list and the team guard.
       const leadForm = facts.seesAllServers && kind === 'coordinator';
@@ -129,7 +132,7 @@ export async function checkFactoryArtifact(input: FactoryCheckInput): Promise<Fa
           try { coverage = JSON.parse(fs.readFileSync(input.coverageFile, 'utf8')) as unknown; } catch { coverage = null; }
           findings.push(...coverageFileProblems(core, text, coverage, { role: path.basename(input.artifactPath, '.md'), definition: input.definition }));
         }
-      } else if (kind !== 'factory-worker') findings.push("Invariant coverage needs the candidate's coverage file (--coverage).");
+      } else if (factorySkill === undefined) findings.push("Invariant coverage needs the candidate's coverage file (--coverage).");
       if (core.capabilities === undefined) findings.push('Native grant validation needs explicit core capability classes.');
       else {
         const grant = resolveGrant(policy, core.capabilities, { subagent: input.loading !== 'main', background: facts.meta.background === true }).tools;
@@ -139,10 +142,10 @@ export async function checkFactoryArtifact(input: FactoryCheckInput): Promise<Fa
         // servers whole or per read-only tool, alone or with their routes; the connector tools of the page types (ADR 0078); and, for a lead, the entries of
         // the roles of its roster.
         const servers = canonicalText === undefined ? [] : canonicalServerTools(canonicalText);
-        const expected = nativeToolOrder(grant, []);
+        const expected = nativeToolOrder(teamRole ? grant.filter(tool => !SERVER_RESOURCE_TOOLS.includes(tool)) : grant, []);
         const held = facts.tools.filter(tool => !tool.startsWith('mcp__'));
         let wanted = nativeToolsWanted(expected, held, { coordinator: delegates });
-        if (factorySkill === 'coordinate-artifact') {
+        if (factoryLead) {
           try {
             normalizeClaudeFactoryCoordinatorTools(facts.tools);
             wanted = nativeToolsWanted(expected, held, { coordinator: true });

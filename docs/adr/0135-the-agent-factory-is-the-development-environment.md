@@ -1,6 +1,6 @@
 # ADR 0135: The agent factory is the development environment of this repository
 
-- **Status**: Accepted, 2026-12-28. The maintainer accepted the design and asked for a role that sorts the repository's issues (section 7). Nothing of it is built yet.
+- **Status**: Accepted, 2026-12-28. The maintainer accepted the design and asked for a role that sorts the repository's issues (section 7). Slice 1 (the team) is built; slices 2 to 7 are not.
 - **Changes**: [ADR 0080](0080-factory-maintainer-workbench.md) (the yes for a pull request, and what follows it), [ADR 0124](0124-factory-in-the-cloud.md) decision 4 (the maintainer's computer), and the exception of the factory lead in [ADR 0112](0112-the-leads-see-every-connected-server.md).
 
 ## Context
@@ -138,4 +138,5 @@ Each is one pull request, and the factory stays usable after each.
 - A lead that sees every connected server carries their names in its context, and its limit on worker types is a guard, which runs only in a trusted folder (ADR 0112). In the cloud the setup script must write that guard into the user settings too.
 - The shared roles bring their own texts. When the reviewer misses repository rules in the first real job, the rules go into the brief first, and only then into a role of its own.
 - More workers use up the plan's limits faster. The lead says before a large job how many workers it plans.
-- **Not checked:** whether the installer can share roles with this Bundle without a larger change, how the worktree way behaves in a cloud session, and whether the new roles follow their limits in real sessions.
+- **Tried in slice 1:** the installer shares ordinary roles by owner without a change. The shared reviewer needed the Skill `security-audit` in the Bundle.
+- **Not checked:** how the worktree way behaves in a cloud session, and whether the new roles follow their limits in real sessions.

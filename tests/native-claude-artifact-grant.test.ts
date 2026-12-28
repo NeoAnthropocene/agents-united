@@ -77,8 +77,8 @@ describe('the grant: the roles that make documents hold Artifact', () => {
     for (const needed of ['Edit', 'Write', 'Read', 'Glob', 'Grep', 'Skill', 'SendMessage', 'mcp__figma', 'mcp__stitch']) expect(held, needed).toContain(needed);
   });
 
-  it('gives the six leads the tool, because the class is in their cores and a lead reads back a page before it passes a link on', () => {
-    expect([...HOLDER_LEADS].sort()).toEqual(['orchestrator-business', 'orchestrator-design', 'orchestrator-digital-agency', 'orchestrator-marketing', 'orchestrator-research', 'orchestrator-system-architecture']);
+  it('gives the seven leads the tool, because the class is in their cores and a lead reads back a page before it passes a link on', () => {
+    expect([...HOLDER_LEADS].sort()).toEqual(['orchestrator-agent-factory', 'orchestrator-business', 'orchestrator-design', 'orchestrator-digital-agency', 'orchestrator-marketing', 'orchestrator-research', 'orchestrator-system-architecture']);
     for (const lead of HOLDER_LEADS) expect(toolsOf(lead), lead).toContain('Artifact');
   });
 });
@@ -129,7 +129,8 @@ describe('the publishing block: generated, in every holder and in no other role'
 });
 
 describe('the leads\' rosters', () => {
-  it.each(HOLDER_LEADS)('%s: every holder row says "publishes pages" and no other row does', lead => {
+  // The factory lead has a fixed team in its own text, no generated roster.
+  it.each(HOLDER_LEADS.filter(lead => lead !== 'orchestrator-agent-factory'))('%s: every holder row says "publishes pages" and no other row does', lead => {
     const rows = rosterRows(lead);
     expect(rows.length).toBeGreaterThan(3);
     for (const { type, row } of rows) {
@@ -230,10 +231,10 @@ const ADR_0077_STEMS = [
 const ids = (roles: readonly string[]): string[] => [...roles].sort();
 
 describe('the page types (ADR 0078): who holds which, and what each kind needs', () => {
-  it('has 34 holder files on 29 cores, and the new holders are exactly the six of ADR 0078 and the one of ADR 0115', () => {
-    expect(HOLDER_ROLES).toHaveLength(34);
-    expect(new Set(HOLDER_STEMS).size).toBe(29);
-    expect(HOLDER_STEMS.filter(stem => !ADR_0077_STEMS.includes(stem)).sort()).toEqual([...NEW_HOLDER_STEMS, 'subagent-3d-designer'].sort());
+  it('has 35 holder files on 30 cores, and the new holders are exactly the six of ADR 0078, the one of ADR 0115 and the factory lead of ADR 0135', () => {
+    expect(HOLDER_ROLES).toHaveLength(35);
+    expect(new Set(HOLDER_STEMS).size).toBe(30);
+    expect(HOLDER_STEMS.filter(stem => !ADR_0077_STEMS.includes(stem)).sort()).toEqual([...NEW_HOLDER_STEMS, 'subagent-3d-designer', 'orchestrator-agent-factory'].sort());
     expect(NEW_HOLDER_STEMS).toEqual([
       'subagent-paid-acquisition-specialist',
       'subagent-plg-strategist',
@@ -246,15 +247,15 @@ describe('the page types (ADR 0078): who holds which, and what each kind needs',
   });
 
   it('counts the native files that hold each type, leads included', () => {
-    expect(holdersOfType('design')).toHaveLength(27);
-    expect(holdersOfType('slides')).toHaveLength(27);
+    expect(holdersOfType('design')).toHaveLength(28);
+    expect(holdersOfType('slides')).toHaveLength(28);
     expect(holdersOfType('design-system')).toHaveLength(9);
-    expect(holdersOfType('docs')).toHaveLength(20);
+    expect(holdersOfType('docs')).toHaveLength(21);
     expect(holdersOfType('sheets')).toHaveLength(17);
     expect(holdersOfType('whiteboard')).toHaveLength(6);
     expect(holdersOfType('data')).toHaveLength(8);
     expect(ids(holdersOfType('3d-builds'))).toEqual(['agency-3d-designer', 'orchestrator-digital-agency']);
-    expect(holdersOfKind('connector')).toHaveLength(24);
+    expect(holdersOfKind('connector')).toHaveLength(25);
     expect(holdersOfKind('store')).toHaveLength(12);
   });
 
@@ -262,7 +263,7 @@ describe('the page types (ADR 0078): who holds which, and what each kind needs',
     const leads = (roles: readonly string[]): string[] => roles.filter(role => HOLDER_LEADS.includes(role));
     const specialists = (roles: readonly string[]): string[] => roles.filter(role => !HOLDER_LEADS.includes(role));
     expect(specialists(holdersOfKind('connector'))).toHaveLength(18);
-    expect(leads(holdersOfKind('connector'))).toHaveLength(6);
+    expect(leads(holdersOfKind('connector'))).toHaveLength(7);
     expect(specialists(holdersOfKind('store'))).toHaveLength(7);
     expect(leads(holdersOfKind('store'))).toHaveLength(5);
   });

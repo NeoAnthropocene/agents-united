@@ -36,7 +36,7 @@ describe('nothing goes out without a yes', () => {
     // The factory roles do fixed jobs and may not publish at all (their own files say so).
     const without = globSync(`${agents}/*.md`).filter(file => !read(file).includes(`- **Nothing goes out without a yes.** ${OUTWARD_STEP_RULE}`))
       .map(file => file.replaceAll('\\', '/').split('/').at(-1));
-    expect(without.sort()).toEqual(['factory-evaluator.md', 'factory-realizer.md', 'factory-sync.md', 'orchestrator-agent-factory.md']);
+    expect(without.sort()).toEqual(['factory-author.md', 'factory-builder.md', 'factory-evaluator.md', 'factory-realizer.md', 'factory-sync.md', 'factory-triager.md', 'orchestrator-agent-factory.md']);
   });
 
   it.each(skills)('%s gives the rule before the first phase and a handback without a yes', name => {

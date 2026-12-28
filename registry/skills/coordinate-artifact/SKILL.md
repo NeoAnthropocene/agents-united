@@ -20,7 +20,7 @@ Read [the fixed brief](references/job.md) and keep its digest outside worker rep
 Return candidate/evidence or rework with original/revision digests, complete paths/bytes/hashes/diffs, actual check commands/raw output/exits, invocation observations, independent findings, repair linkage and open items.
 
 ## Step-by-Step Runbook
-1. Consult [dispatch](references/dispatch.md) before any worker call. The native binding supplies seven on-demand policies and an installed receipt; consult attribution before sources and other rules when applicable.
+1. Consult [dispatch](references/dispatch.md) before a draft worker call. The native binding supplies seven on-demand policies and an installed receipt; consult attribution before sources and other rules when applicable.
 2. Follow [verification](references/verification.md): independently check the supplied pair, installed P2 job and current physical source/baseline before dispatch.
 3. Give the realizer the complete job and caller-held digest. Start every worker as an ordinary subagent and, when it runs in the background, wait for its hand-back as the waiting rule in [dispatch](references/dispatch.md) says. Then inspect the actual return. Read and independently inventory/hash all candidate and preserved bytes, check the realizer handback and run trusted final-byte validators.
 4. Build and validate the existing P5 claude-agent review job against those final bytes. Start a fresh independent evaluator the same way, with complete job/candidate digests; save its returned data, run the installed review checker and inspect actual citations, coverage and findings.

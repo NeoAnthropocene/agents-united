@@ -7,6 +7,9 @@ import path from 'node:path';
  */
 export const NATIVE_ROLES: ReadonlyArray<{ role: string; stem: string; tier: 1 | 2; coordinator: boolean }> = [
   { role: 'orchestrator-agent-factory', stem: 'orchestrator-agent-factory', tier: 1, coordinator: true },
+  { role: 'factory-author', stem: 'subagent-factory-author', tier: 1, coordinator: false },
+  { role: 'factory-builder', stem: 'subagent-factory-builder', tier: 1, coordinator: false },
+  { role: 'factory-triager', stem: 'subagent-factory-triager', tier: 1, coordinator: false },
   { role: 'factory-evaluator', stem: 'subagent-factory-evaluator', tier: 1, coordinator: false },
   { role: 'factory-realizer', stem: 'subagent-realize-for-host', tier: 1, coordinator: false },
   { role: 'factory-sync', stem: 'subagent-host-update-sync', tier: 1, coordinator: false },
