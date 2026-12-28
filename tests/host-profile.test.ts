@@ -16,6 +16,7 @@ import { supportsVersion } from '../src/core/claude-capabilities.js';
 import { GUARD_ON_FAILURE_MIN_VERSION } from '../src/core/guard.js';
 import { loadSemanticCore, validateCoreSchema } from '../src/core/semantic-core.js';
 import { inspectNativeAgent } from '../src/core/native-guard.js';
+import { FACTORY_TEAM_ROLES, SERVER_RESOURCE_TOOLS } from '../src/core/claude-factory-declaration.js';
 import { nativeText, NATIVE_ROLES } from './helpers/native-roles.js';
 
 /**
@@ -326,7 +327,9 @@ describe('the committed Claude host profile and tool policy', () => {
       );
       expect(report.roles.map(r => r.role).sort()).toEqual(NATIVE_ROLES.map(r => r.role).sort());
       for (const entry of report.roles) {
-        expect(entry.gains, `${entry.role}: tools its classes grant that the file leaves out`).toEqual([]);
+        // ADR 0135: the factory's development roles reach no connected server, so they leave out exactly the two server-resource tools.
+        const leftOut = FACTORY_TEAM_ROLES.some(row => row.role === entry.role) ? SERVER_RESOURCE_TOOLS : [];
+        expect([...entry.gains].sort(), `${entry.role}: tools its classes grant that the file leaves out`).toEqual([...leftOut]);
         expect(entry.extras, `${entry.role}: tools hand-granted beyond its classes`).toEqual([]);
       }
       expect(report.unreachable.map(u => u.tool)).toEqual(expect.arrayContaining(['EndConversation', 'SendFeedback']));
