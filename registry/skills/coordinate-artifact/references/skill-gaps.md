@@ -1,5 +1,5 @@
 # Which Skills are missing
-This route answers "Which Skills do we miss?" from what is written down in the repository, not from what a role promises. It changes nothing and writes at most one notes file, outside the checkout. It ends with at most four rows, or with "none", and the maintainer chooses.
+This route answers "Which Skills do we miss?", or which to build next, from what is written down in the repository, not from what a role promises. It needs no worker, changes nothing and writes at most one notes file, outside the checkout. It ends with at most four rows, or with "none", and the maintainer chooses.
 
 **Rule:** Offer "build" only for a recorded failure, or work done by hand more than once, that you opened yourself; at most four rows or "none", then stop.
 

@@ -33,10 +33,20 @@ describe('nothing goes out without a yes', () => {
   });
 
   it('gives the same rule to every lead and every specialist', () => {
-    // The factory workers may not send anything out, and their files say so. The factory lead has the rule in its own words ("Connected is not consent") until its text is rewritten (ADR 0135, slice 2).
+    // The factory workers may not send anything out, and their files say so.
     const without = globSync(`${agents}/*.md`).filter(file => !read(file).includes(`- **Nothing goes out without a yes.** ${OUTWARD_STEP_RULE}`))
       .map(file => file.replaceAll('\\', '/').split('/').at(-1));
-    expect(without.sort()).toEqual(['factory-author.md', 'factory-builder.md', 'factory-evaluator.md', 'factory-realizer.md', 'factory-sync.md', 'factory-triager.md', 'orchestrator-agent-factory.md']);
+    expect(without.sort()).toEqual(['factory-author.md', 'factory-builder.md', 'factory-evaluator.md', 'factory-realizer.md', 'factory-sync.md', 'factory-triager.md']);
+  });
+
+  // ADR 0135, slice 2: the lead gives the shared rule, and after it the one exception that a plan's yes makes.
+  it('the factory lead follows the shared rule with the yes to a plan, once', () => {
+    const lead = read(`${agents}/orchestrator-agent-factory.md`).replace(/\s+/g, ' ');
+    const yes = 'The yes to a plan also covers the one draft pull request to `dev` that the plan names, and nothing more.';
+    const rule = lead.indexOf(`- **Nothing goes out without a yes.** ${OUTWARD_STEP_RULE}`);
+    expect(rule).toBeGreaterThan(-1);
+    expect(lead.split(yes)).toHaveLength(2);
+    expect(lead.indexOf(yes)).toBeGreaterThan(rule);
   });
 
   it.each(skills)('%s gives the rule before the first phase and a handback without a yes', name => {

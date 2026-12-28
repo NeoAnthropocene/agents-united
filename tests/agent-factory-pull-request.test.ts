@@ -195,10 +195,12 @@ describe('the texts of the route', () => {
 
   it('the lead and the runbook ask for a yes to each pull request, and neither names main as a target', () => {
     const lead = read('registry/hosts/claude/agents/orchestrator-agent-factory.md');
-    const section = lead.slice(lead.indexOf('## One pull request'), lead.indexOf('## Following tested pins'));
-    for (const needle of ['Only when the maintainer asks', 'references/pull-request.md', 'every pull request needs its own', 'opens a draft to `dev`', 'never to `main`', 'never merge, force-push or rebase', 'A refusal is a stop']) expect(section, needle).toContain(needle);
-    expect(lead, 'the list of allowed routes').toContain('only when the maintainer asks, the one pull request route below');
+    // ADR 0135, slice 2: a plan's yes covers the one draft pull request that it names; every other one needs its own.
+    for (const needle of ['| a pull request | `references/pull-request.md` |', 'covers the one draft pull request to `dev` that the plan names, and nothing more', '**Its own yes:** a second pull request',
+      '**Never:** merge a pull request, push to `main` or `dev`, force-push, rebase', 'Never push or open a pull request another way than `references/pull-request.md` says; a refusal there is a stop']) expect(lead, needle).toContain(needle);
+    expect(read('registry/skills/coordinate-artifact/references/checked-draft.md'), 'the list of allowed routes').toContain('only when the maintainer asks, the one pull request route');
     const route = read(ROUTE);
+    for (const needle of ['only when the maintainer asks', 'opens one draft pull request to `dev`', 'It never merges, force-pushes, rebases or touches a protected branch', 'A refusal is a stop']) expect(route, needle).toContain(needle);
     for (const needle of ['ask for a yes to this one pull request', 'No answer means no', 'the script cannot see a yes', 'never `git add -A`', 'never go around it', 'Do not run `open` twice', 'Never read, print or pass a token']) expect(route, needle).toContain(needle);
     expect(route.indexOf('7. Ask:')).toBeLessThan(route.indexOf('8. Open, only after that yes'));
   });

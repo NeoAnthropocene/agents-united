@@ -90,7 +90,10 @@
     "references/branch-drafts.md",
     "references/pull-request.md",
     "scripts/pull-request.mjs",
-    "references/skill-gaps.md"
+    "references/skill-gaps.md",
+    "references/development.md",
+    "references/checked-draft.md",
+    "references/on-request.md"
   ],
   "references": [
     {

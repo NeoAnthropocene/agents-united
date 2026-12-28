@@ -37,7 +37,7 @@ describe('the agent factory states no aggregate journey budget', () => {
   });
 
   it('says once, in one wording, that a journey has no aggregate budget', () => {
-    for (const file of [`${REFS}/repair.md`, `${REFS}/job.md`, `${REFS}/skill-authoring.md`, `${REFS}/contract-authoring.md`, `${REFS}/bundle-authoring.md`, `${REFS}/host-sync.md`, AGENT]) {
+    for (const file of [`${REFS}/repair.md`, `${REFS}/job.md`, `${REFS}/skill-authoring.md`, `${REFS}/contract-authoring.md`, `${REFS}/bundle-authoring.md`, `${REFS}/host-sync.md`]) {
       expect(read(file).toLowerCase(), file).toContain(SENTENCE.toLowerCase());
     }
   });

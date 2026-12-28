@@ -104,12 +104,12 @@ Then run the same test file without `UPDATE_NATIVE` and check that it passes.
 The `agent-factory` Bundle is the contributor toolkit for authoring artifacts in this repository: Skills, shared definition and contract pairs, Claude agent drafts, Bundle proposals and host-update plans. It also compares the results with and without one Skill ([`skill-host-eval`](./registry/skills/skill-host-eval/SKILL.md), [ADR 0128](./docs/adr/0128-compare-results-with-and-without-a-skill.md)): ask the lead, which says how many sessions this uses on your own account and waits for your yes; its check is the Skill's verdict script. Ask the lead "Which Skills do we miss?" to get at most four rows ordered by recorded evidence, or "none"; it changes nothing, and you choose ([ADR 0130](./docs/adr/0130-which-skills-are-missing-starts-from-recorded-failures.md)). The Bundle is under construction and installs for the Claude Code CLI, workspace scope, native lane only:
 
 ```bash
-agents add agent-factory -t claude --native --allow-under-construction --copy -y
+agents add agent-factory -t claude --native --allow-under-construction --copy --session-guard local -y
 ```
 
-If you start the lead with `claude -p`, or in a folder you have not trusted, add `--session-guard project` to the install. Without it, nothing limits which workers the lead can start there ([ADR 0112](./docs/adr/0112-the-leads-see-every-connected-server.md)).
+`--session-guard local` writes the guards into `.claude/settings.local.json`, which Git ignores here. Without it, nothing limits which workers the lead can start with `claude -p` or in a folder you have not trusted ([ADR 0112](./docs/adr/0112-the-leads-see-every-connected-server.md)). Do not use `project` in this repository: it would change the tracked `.claude/settings.json`.
 
-Its lead is `orchestrator-agent-factory`. It works in two ways ([ADR 0135](./docs/adr/0135-the-agent-factory-is-the-development-environment.md)). To develop the repository, it shows a plan, waits for your yes and gives the work to `factory-builder`, `factory-author`, `factory-triager`, `code-reviewer` and `deep-research`. For a checked draft and the host sync, it uses `factory-realizer`, `factory-evaluator` and `factory-sync`. Each checked route ends with a read-only check that you can also run yourself from a built checkout:
+Its lead is `orchestrator-agent-factory`. It works in two ways ([ADR 0135](./docs/adr/0135-the-agent-factory-is-the-development-environment.md)). To develop the repository, name a goal. The lead shows a plan and waits for your yes, gives the parts to `factory-builder`, `factory-author`, `factory-triager`, `code-reviewer` and `deep-research`, joins their branches and has the whole branch reviewed. A yes to a plan that names a draft pull request covers that one too. A small job needs no plan. The state of a running job stands in `scratch/factory-jobs/`, which Git ignores; in a new session say "go on with the job". For a checked draft and the host sync, it uses `factory-realizer`, `factory-evaluator` and `factory-sync`. Each checked route ends with a read-only check that you can also run yourself from a built checkout:
 
 ```bash
 node dist/cli.js skill-check --help
@@ -136,7 +136,7 @@ Check the library pins as CONTRIBUTING.md says.
 
 You get a short report: first the pins that stay on a version with a known advisory and until when, then what moved, what is held and why, and what needs your decision. The moves are prepared on a branch, and nothing is merged.
 
-For the session: work on a new branch from `origin/dev`, follow "Following tested pins" in [the lead of the factory](./registry/hosts/claude/agents/orchestrator-agent-factory.md), and give rows that need a reader to read-only workers when `/workflow-follow-pins` is not installed. To see only what is due, run `node registry/skills/workflow-follow-pins/scripts/detect-pins.mjs --due`.
+For the session: work on a new branch from `origin/dev`, follow [the route for tested pins](./registry/skills/coordinate-artifact/references/on-request.md), and give rows that need a reader to read-only workers when `/workflow-follow-pins` is not installed. To see only what is due, run `node registry/skills/workflow-follow-pins/scripts/detect-pins.mjs --due`.
 
 ## The pull request route
 

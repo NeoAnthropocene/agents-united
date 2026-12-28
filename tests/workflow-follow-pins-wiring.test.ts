@@ -17,6 +17,9 @@ const REGISTRY = path.resolve('registry');
 const read = (rel: string): string => fs.readFileSync(path.join(REGISTRY, ...rel.split('/')), 'utf8').replace(/\r\n/g, '\n');
 const bundles = JSON.parse(read('bundles.json')).bundles as Record<string, { skills: string[]; workflows: string[] }>;
 
+/** The "Library pins" section of the on-request reference (ADR 0135, slice 2). */
+const libraryPins = (): string => read('skills/coordinate-artifact/references/on-request.md').replace(/\r\n/g, '\n').split('\n## Library pins\n')[1]?.split('\n## ')[0] ?? '';
+
 describe('workflow-follow-pins wiring', () => {
   it('is permitted by the orchestrator contract', () => {
     const contract = JSON.parse(read('core/orchestrator-agent-factory.contract.json')) as { workflows: string[] };
@@ -30,19 +33,17 @@ describe('workflow-follow-pins wiring', () => {
     expect(bundles.full!.workflows ?? []).not.toContain(NAME);
   });
 
-  it('has an orchestrator section that names the slash command and never opens a pull request', () => {
-    const text = read('hosts/claude/agents/orchestrator-agent-factory.md');
-    const start = text.indexOf('## Following tested pins');
-    expect(start).toBeGreaterThanOrEqual(0);
-    const rest = text.slice(start + 3);
-    const section = rest.includes('\n## ') ? rest.slice(0, rest.indexOf('\n## ')) : rest;
+  it('is routed to by the orchestrator, names the slash command and never opens a pull request', () => {
+    expect(read('hosts/claude/agents/orchestrator-agent-factory.md')).toContain('| the library pins, `registry/tested-pins.json` | `references/on-request.md`, "Library pins" |');
+    const section = libraryPins();
     expect(section).toContain('/workflow-follow-pins');
     expect(section).toMatch(/never commits, merges or opens a pull request/);
   });
 
   it('gives the lead a maintenance route: the reminder, the three scripts it runs itself, the reader it asks for and what it brings back', () => {
-    const text = read('hosts/claude/agents/orchestrator-agent-factory.md');
-    const section = text.slice(text.indexOf('## Following tested pins')).split('\n## ')[0]!;
+    const section = libraryPins();
+    // The lead itself keeps the reminder at session start.
+    expect(read('hosts/claude/agents/orchestrator-agent-factory.md')).toContain('registry/skills/workflow-follow-pins/scripts/detect-pins.mjs --due');
     for (const script of ['detect-pins.mjs --due', 'detect-pins.mjs --out', 'compare-packages.mjs --out', 'record-review.mjs --out']) {
       expect(section, script).toContain(`registry/skills/workflow-follow-pins/scripts/${script}`);
       expect(fs.existsSync(path.join(REGISTRY, 'skills', NAME, 'scripts', script.split(' ')[0]!))).toBe(true);
