@@ -26,6 +26,7 @@ export const HOLDER_LEAD_STEMS: readonly string[] = [
   'orchestrator-business',
   'orchestrator-research',
   'orchestrator-system-architecture',
+  'orchestrator-agent-factory',
 ];
 
 /** The holders ADR 0078 added to the ones of ADR 0077: five specialists and the system-architecture lead. */

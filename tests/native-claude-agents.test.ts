@@ -21,6 +21,7 @@ import { REQUESTS_EXEMPT_ROLES, REQUESTS_START, syncRequests } from '../src/core
 import { MODE_LINE_GATE_SCRIPT } from '../src/core/mode-line-gate.js';
 import { READ_ONLY_GUARD_SCRIPT } from '../src/core/readonly-guard.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
+import { FACTORY_LEAD_TEAM, SERVER_RESOURCE_TOOLS } from '../src/core/claude-factory-declaration.js';
 import type { SemanticCore } from '../src/core/types.js';
 import { attempt, preToolUseGroups } from './helpers/claude-host-hooks.js';
 import { allowlist, rosterTypes, teamOf } from './helpers/native-coordinator.js';
@@ -51,6 +52,10 @@ interface RoleSpec {
   mainThread?: boolean;
   /** The bundle whose domain map a coordinator carries (default: the Tier-1 engineering bundle). */
   coordinatorBundle?: string;
+  /** A lead whose team is a fixed list instead of a bundle's domain map (ADR 0135: the factory lead); it carries no roster block. */
+  team?: readonly string[];
+  /** Tools of the class grant this role does not hold (ADR 0135: the server-resource tools of the factory's development roles). */
+  without?: readonly string[];
   /** What the role searches and works with, when its classes differ from a Tier-1 engineer's (no `LSP` without code intelligence, no `Bash` without a shell). */
   searchTools?: string[];
   workTools?: string[];
@@ -69,6 +74,11 @@ const MEDIA_VIDEO_SERVERS = ['mcp__higgsfield', 'mcp__klingai'];
 const MEDIA_AUDIO_SERVERS = ['mcp__elevenlabs', 'mcp__fish-audio'];
 
 const BASE_ROLES: RoleSpec[] = [
+  // ADR 0135: the factory lead and its development roles.
+  { name: 'orchestrator-agent-factory', stem: 'orchestrator-agent-factory', guard: 'destructive', skills: ['coordinate-artifact'], serverTools: [], mutating: true, mustHold: ['Agent', 'AskUserQuestion', 'Skill', 'SendMessage', 'WebSearch', 'Workflow', 'Bash', 'Edit', 'Write', 'ToolSearch'], mainThread: true, team: FACTORY_LEAD_TEAM, model: 'opus', effort: 'medium' },
+  { name: 'factory-builder', stem: 'subagent-factory-builder', guard: 'destructive', skills: [], serverTools: [], mutating: true, without: SERVER_RESOURCE_TOOLS, mustHold: ['Glob', 'Grep', 'Read', 'ReportFindings', 'SubagentHandback', 'Bash', 'Edit', 'Write'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'factory-author', stem: 'subagent-factory-author', guard: 'destructive', skills: [], serverTools: [], mutating: true, without: SERVER_RESOURCE_TOOLS, mustHold: ['Glob', 'Grep', 'Read', 'ReportFindings', 'SubagentHandback', 'Bash', 'Edit', 'Write'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'factory-triager', stem: 'subagent-factory-triager', guard: 'read-only', skills: [], serverTools: [], mutating: false, without: SERVER_RESOURCE_TOOLS, mustHold: ['Glob', 'Grep', 'Read', 'ReportFindings', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   { name: 'factory-evaluator', stem: 'subagent-factory-evaluator', guard: 'read-only', skills: ['evaluate-artifact'], serverTools: [], mutating: false, mustHold: ['Glob', 'Grep', 'Read', 'ListMcpResourcesTool', 'ReadMcpResourceTool', 'ReportFindings', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'inherit', effort: 'medium' },
   { name: 'factory-realizer', stem: 'subagent-realize-for-host', guard: 'destructive', skills: ['realize-artifact'], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'Skill', 'ReportFindings', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'inherit', effort: 'medium' },
   { name: 'factory-sync', stem: 'subagent-host-update-sync', guard: 'read-only', skills: ['sync-host'], serverTools: [], mutating: false, mustHold: ['Glob', 'Grep', 'Read', 'ListMcpResourcesTool', 'ReadMcpResourceTool', 'ReportFindings', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'inherit', effort: 'medium' },
@@ -453,15 +463,16 @@ const ROLES: RoleSpec[] = BASE_ROLES.map(role => {
 const WRITERS = ['Bash', 'PowerShell', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
 const fileOf = (role: RoleSpec): string => path.resolve('registry/hosts/claude/agents', `${role.name}.md`);
 const ceilingOf = (role: RoleSpec): string[] =>
-  resolveGrant(loadToolPolicy('registry', 'claude'), cores.get(role.stem)!.capabilities ?? [], { subagent: !role.mainThread, background: false }).tools;
+  resolveGrant(loadToolPolicy('registry', 'claude'), cores.get(role.stem)!.capabilities ?? [], { subagent: !role.mainThread, background: false }).tools
+    .filter(tool => !role.without?.includes(tool));
 
 /** ADR 0112: the types a lead's team guard allows, from the same team list as its `Agent(...)` entry, plus the page reader when it holds `WebFetch`. */
 const teamTypesOf = (role: RoleSpec): string[] | undefined =>
-  role.mainThread ? startableTypes(ceilingOf(role).includes('Agent') ? teamOf(role.coordinatorBundle) : [], ceilingOf(role).includes('WebFetch')) : undefined;
+  role.mainThread ? startableTypes(ceilingOf(role).includes('Agent') ? [...(role.team ?? teamOf(role.coordinatorBundle))] : [], ceilingOf(role).includes('WebFetch')) : undefined;
 
 /** The held tools as the generator means them: the ceiling, a lead's `Agent` with its team, then the server tools. */
 const generatedTools = (role: RoleSpec): string[] =>
-  nativeToolOrder(ceilingOf(role).map(tool => (role.mainThread && tool === 'Agent' ? allowlist(role.coordinatorBundle) : tool)), role.serverTools);
+  nativeToolOrder(ceilingOf(role).map(tool => (role.mainThread && tool === 'Agent' ? (role.team ? `Agent(${role.team.join(', ')})` : allowlist(role.coordinatorBundle)) : tool)), role.serverTools);
 
 /** The one frontmatter line that says what a role holds: a lead's deny list, another role's tools. */
 const grantLine = (role: RoleSpec): string =>
@@ -494,13 +505,13 @@ beforeAll(async () => {
     for (const role of [...ROLES].sort((a, b) => Number(a.mainThread ?? false) - Number(b.mainThread ?? false))) {
       if (!fs.existsSync(fileOf(role))) continue;
       const tools = generatedTools(role);
-      let synced = syncHooks(syncFloor(fs.readFileSync(fileOf(role), 'utf8'), cores.get(role.stem)!), guardGroups(role)).replace(/^(?:tools|disallowedTools): .*$/m, grantLine(role));
+      let synced = syncHooks(syncFloor(fs.readFileSync(fileOf(role), 'utf8'), cores.get(role.stem)!), guardGroups(role)).replace(/^(?:tools|disallowedTools): .*(?:\n[ \t]+\S.*)*$/m, grantLine(role));
       // ADR 0076: the requests block, after the tools line is set (a specialist's open types are computed from it); the factory's fixed-job roles carry none.
       if (!REQUESTS_EXEMPT_ROLES.includes(role.name)) synced = syncRequests(synced, role.mainThread ? 'coordinator' : 'specialist', tools);
       // ADR 0077: the publishing block directly after the requests block, only for a role whose tools hold `Artifact` (a role without it carries none).
       synced = syncPublishing(synced, role.mainThread ? 'coordinator' : 'specialist', tools, pageTypesOf(role.stem, role.mainThread ?? false, tools));
       // A roster block belongs to a lead that spawns the roster: only a main-thread role that holds `Agent` carries one.
-      if (role.mainThread && ceilingOf(role).includes('Agent')) synced = syncRoster(synced, rosterTypes(role.coordinatorBundle), { webFetch: ceilingOf(role).includes('WebFetch') });
+      if (role.mainThread && !role.team && ceilingOf(role).includes('Agent')) synced = syncRoster(synced, rosterTypes(role.coordinatorBundle), { webFetch: ceilingOf(role).includes('WebFetch') });
       // ADR 0015, amendment of 2026-12-22: the start block of a department lead.
       if (START_BLOCK_LEADS.includes(role.name)) synced = syncStartBlock(synced);
       // The same amendment: the workers block of every lead that starts a team, directly before its requests block.
@@ -677,6 +688,7 @@ describe('the roster block of a main-thread role follows its Agent tool', () => 
     const text = fs.readFileSync(fileOf(role), 'utf8').replace(/\r\n/g, '\n');
     const holdsAgent = inspectNativeAgent(text).tools.some(tool => tool.split('(')[0] === 'Agent');
     expect(holdsAgent).toBe(ceilingOf(role).includes('Agent'));
-    expect([markers(text, 'start'), markers(text, 'end')]).toEqual(holdsAgent ? [1, 1] : [0, 0]);
+    // ADR 0135: the factory lead has a fixed team in its text and no generated roster block.
+    expect([markers(text, 'start'), markers(text, 'end')]).toEqual(holdsAgent && !role.team ? [1, 1] : [0, 0]);
   });
 });

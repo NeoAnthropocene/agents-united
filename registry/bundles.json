@@ -8,8 +8,8 @@
       "domain": "contributor",
       "category": "Developers only: contribute to Agents Universe",
       "status": "under-construction",
-      "description": "Contributor Skill/shared-contract authoring, reviewable Bundle proposals, Skill comparisons with and without the Skill, bounded Claude agent drafts, read-only evaluator opinions and read-only host-update sync planning with caller-checked records. Claude Code CLI workspace native installs only; orchestration, actual invocation and evaluator and sync usefulness remain unverified.",
-      "agents": [],
+      "description": "Development of this repository through a factory lead with builder, author, triager, code review and research workers, and a checked draft way: contributor Skill/shared-contract authoring, reviewable Bundle proposals, Skill comparisons with and without the Skill, bounded Claude agent drafts, read-only evaluator opinions and read-only host-update sync planning with caller-checked records. Claude Code CLI workspace native installs only; orchestration, actual invocation and the usefulness of the workers remain unverified.",
+      "agents": ["subagent-code-reviewer.md","subagent-deep-research.md"],
       "skills": [
         "author-skill",
         "author-rule",
@@ -26,7 +26,14 @@
         "handoff",
         "git-guardrails",
         "external-skill-catalog",
-        "workflow-follow-pins"
+        "workflow-follow-pins",
+        "security-audit",
+        "receiving-code-review",
+        "requesting-code-review",
+        "code-refactoring",
+        "technical-documentation",
+        "domain-modeling",
+        "design-artifact-publishing"
       ],
       "workflows": [],
       "rules": [

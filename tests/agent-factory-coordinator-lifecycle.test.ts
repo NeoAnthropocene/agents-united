@@ -27,7 +27,7 @@ describe('factory coordinator native production lifecycle', () => {
     const catalog = await resolver.loadBundles();
     expect(Object.values(catalog.bundles).filter(bundle => bundle.skills?.includes('coordinate-artifact')).map(bundle => bundle.name)).toEqual(['agent-factory']);
     const factory = catalog.bundles['agent-factory']!;
-    expect(factory.agents).toEqual([]);
+    expect(factory.agents).toEqual(['subagent-code-reviewer.md', 'subagent-deep-research.md']);
     expect(factory.orchestrator).toBeUndefined();
     expect((await resolver.resolve('full')).skills).not.toContain('coordinate-artifact');
     expect(await fs.pathExists(path.resolve('registry/agents/orchestrator-agent-factory.md'))).toBe(false);

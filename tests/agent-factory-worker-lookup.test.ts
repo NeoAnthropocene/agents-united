@@ -87,25 +87,29 @@ describe('factory worker posture lookup', () => {
 
 describe('coordinator delegate grant', () => {
   const others = ['AskUserQuestion', 'Bash', 'Read'];
-  it('accepts exactly the three reviewed workers and reduces the scoped grant to Agent', () => {
-    expect(normalizeClaudeFactoryCoordinatorTools(['Agent(factory-realizer, factory-evaluator, factory-sync)', ...others])).toEqual(['Agent', ...others]);
-    expect(normalizeClaudeFactoryCoordinatorTools(['Agent(factory-sync, factory-evaluator, factory-realizer)', ...others])).toEqual(['Agent', ...others]);
+  const TEAM = ['factory-builder', 'factory-author', 'factory-triager', 'code-reviewer', 'deep-research', 'factory-realizer', 'factory-evaluator', 'factory-sync'];
+  const grant = (names: readonly string[]): string => `Agent(${names.join(', ')})`;
+  const without = (name: string): string[] => TEAM.filter(item => item !== name);
+  it('accepts exactly the reviewed team and reduces the scoped grant to Agent', () => {
+    expect(normalizeClaudeFactoryCoordinatorTools([grant(TEAM), ...others])).toEqual(['Agent', ...others]);
+    expect(normalizeClaudeFactoryCoordinatorTools([grant([...TEAM].reverse()), ...others])).toEqual(['Agent', ...others]);
   });
   it.each([
-    ['the old two-worker grant', 'Agent(factory-realizer, factory-evaluator)'],
-    ['a missing realizer', 'Agent(factory-evaluator, factory-sync)'],
-    ['a fourth name', 'Agent(factory-realizer, factory-evaluator, factory-sync, Explore)'],
-    ['a substitute for the sync worker', 'Agent(factory-realizer, factory-evaluator, Explore)'],
-    ['a repeated name', 'Agent(factory-realizer, factory-evaluator, factory-evaluator)'],
-    ['a duplicate sync worker', 'Agent(factory-realizer, factory-evaluator, factory-sync, factory-sync)'],
+    ['the old three-worker grant', grant(['factory-realizer', 'factory-evaluator', 'factory-sync'])],
+    ['a missing realizer', grant(without('factory-realizer'))],
+    ['a missing builder', grant(without('factory-builder'))],
+    ['a ninth name', grant([...TEAM, 'Explore'])],
+    ['a substitute for the sync worker', grant([...without('factory-sync'), 'Explore'])],
+    ['a repeated name', grant([...without('factory-sync'), 'factory-evaluator'])],
+    ['a duplicate sync worker', grant([...TEAM, 'factory-sync'])],
     ['a wildcard', 'Agent(*)'],
     ['a bare Agent', 'Agent'],
-  ])('refuses %s', (_label, grant) => {
-    expect(() => normalizeClaudeFactoryCoordinatorTools([grant, ...others])).toThrow(/coordinate-artifact requires exactly Agent\(factory-realizer, factory-evaluator, factory-sync\)/);
+  ])('refuses %s', (_label, scoped) => {
+    expect(() => normalizeClaudeFactoryCoordinatorTools([scoped, ...others])).toThrow(/coordinate-artifact requires exactly Agent\(factory-builder, /);
   });
   it('refuses a bare Agent beside the scoped grant and a second scoped grant', () => {
-    expect(() => normalizeClaudeFactoryCoordinatorTools(['Agent', 'Agent(factory-realizer, factory-evaluator, factory-sync)', ...others])).toThrow(/coordinate-artifact requires exactly/);
-    expect(() => normalizeClaudeFactoryCoordinatorTools(['Agent(factory-realizer, factory-evaluator, factory-sync)', 'Agent(factory-sync)', ...others])).toThrow(/coordinate-artifact requires exactly/);
+    expect(() => normalizeClaudeFactoryCoordinatorTools(['Agent', grant(TEAM), ...others])).toThrow(/coordinate-artifact requires exactly/);
+    expect(() => normalizeClaudeFactoryCoordinatorTools([grant(TEAM), 'Agent(factory-sync)', ...others])).toThrow(/coordinate-artifact requires exactly/);
   });
 });
 

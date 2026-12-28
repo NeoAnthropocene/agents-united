@@ -33,10 +33,10 @@ describe('nothing goes out without a yes', () => {
   });
 
   it('gives the same rule to every lead and every specialist', () => {
-    // The factory roles do fixed jobs and may not publish at all (their own files say so).
+    // The factory workers may not send anything out, and their files say so. The factory lead has the rule in its own words ("Connected is not consent") until its text is rewritten (ADR 0135, slice 2).
     const without = globSync(`${agents}/*.md`).filter(file => !read(file).includes(`- **Nothing goes out without a yes.** ${OUTWARD_STEP_RULE}`))
       .map(file => file.replaceAll('\\', '/').split('/').at(-1));
-    expect(without.sort()).toEqual(['factory-evaluator.md', 'factory-realizer.md', 'factory-sync.md', 'orchestrator-agent-factory.md']);
+    expect(without.sort()).toEqual(['factory-author.md', 'factory-builder.md', 'factory-evaluator.md', 'factory-realizer.md', 'factory-sync.md', 'factory-triager.md', 'orchestrator-agent-factory.md']);
   });
 
   it.each(skills)('%s gives the rule before the first phase and a handback without a yes', name => {

@@ -25,22 +25,22 @@ describe('RegistryResolver', () => {
       domain: 'contributor',
       tier: 'domain',
       status: 'under-construction',
-      agents: [],
+      agents: ['subagent-code-reviewer.md', 'subagent-deep-research.md'],
       workflows: [],
       rules: ['skill-attribution.md'],
       hostAvailability: { claude: { lane: 'native', scopes: ['workspace'] } },
     });
-    expect([...(bundle?.skills ?? [])].sort()).toEqual(['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'coordinate-artifact', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'realize-artifact', 'repo-doctor', 'skill-host-eval', 'sync-host', 'workflow-follow-pins']);
+    expect([...(bundle?.skills ?? [])].sort()).toEqual(['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'code-refactoring', 'coordinate-artifact', 'design-artifact-publishing', 'domain-modeling', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'realize-artifact', 'receiving-code-review', 'repo-doctor', 'requesting-code-review', 'security-audit', 'skill-host-eval', 'sync-host', 'technical-documentation', 'workflow-follow-pins']);
     expect(bundle?.orchestrator).toBeUndefined();
     expect(bundle?.parentBundle).toBeUndefined();
   });
 
   it('resolves the explicit contributor toolkit without adding it to end-user inventories', async () => {
     const authoring = await resolver.resolve('agent-factory');
-    expect([...authoring.skills].sort()).toEqual(['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'coordinate-artifact', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'realize-artifact', 'repo-doctor', 'skill-host-eval', 'sync-host', 'workflow-follow-pins']);
-    expect(authoring.agents).toEqual([]);
+    expect([...authoring.skills].sort()).toEqual(['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'code-refactoring', 'coordinate-artifact', 'design-artifact-publishing', 'domain-modeling', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'realize-artifact', 'receiving-code-review', 'repo-doctor', 'requesting-code-review', 'security-audit', 'skill-host-eval', 'sync-host', 'technical-documentation', 'workflow-follow-pins']);
+    expect(authoring.agents).toEqual(['subagent-code-reviewer.md', 'subagent-deep-research.md']);
     expect(authoring.workflows).toEqual([]);
-    expect([...authoring.rules].sort()).toEqual(['GEMINI.md', 'skill-attribution.md']);
+    expect([...authoring.rules].sort()).toEqual(['GEMINI.md', 'clean-code-and-architecture.md', 'skill-attribution.md']);
     for (const identifier of ['full', 'domain:engineering', 'digital-agency']) {
       const ordinary = await resolver.resolve(identifier);
       expect(ordinary.skills).not.toContain('author-skill');

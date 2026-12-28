@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // checkout, so no test touches the real user settings.
 const SCRIPT = path.resolve('scripts/cloud-factory.mjs');
 const LEAD = 'orchestrator-agent-factory';
-const TEAM = [LEAD, 'factory-realizer', 'factory-evaluator', 'factory-sync'];
+const TEAM = [LEAD, 'factory-builder', 'factory-author', 'factory-triager', 'code-reviewer', 'deep-research', 'factory-realizer', 'factory-evaluator', 'factory-sync'];
 
 let root: string, home: string, checkout: string;
 
@@ -74,6 +74,22 @@ describe('cloud-factory setup', () => {
     });
     expect(call('git push --force origin dev').status).toBe(2);
     expect(call('git status').status).toBe(0);
+  });
+
+  it('holds the factory lead to its team from the user settings, with the script in the home folder', async () => {
+    setup();
+    const { hooks } = await settings();
+    const guards = hooks.PreToolUse.filter((item: { matcher: string }) => item.matcher === 'Agent|Task').flatMap((item: { hooks: Array<{ args: string[] }> }) => item.hooks);
+    expect(guards).toHaveLength(1);
+    const [script] = guards[0].args;
+    expect(script).toContain(home.split(path.sep).join('/'));
+    expect(await fs.pathExists(script)).toBe(true);
+    const call = (input: object) => spawnSync(process.execPath, guards[0].args, {
+      encoding: 'utf8', cwd: checkout, input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Agent', cwd: checkout, ...input }),
+    }).status;
+    expect(call({ agent_type: LEAD, tool_input: { subagent_type: 'general-purpose' } })).toBe(2);
+    expect(call({ agent_type: LEAD, tool_input: { subagent_type: 'factory-builder' } })).toBe(0);
+    expect(call({ tool_input: { subagent_type: 'general-purpose' } })).toBe(0);
   });
 
   it('keeps settings that are already there and can run twice', async () => {

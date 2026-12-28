@@ -32,6 +32,12 @@ const sentence = (opening: string): string => {
 const NOT_NAMED: Record<string, string> = {
   'realize-artifact': 'the preload of the factory-realizer worker; the lead dispatches the worker',
   'sync-host': 'the preload of the factory-sync worker; the lead dispatches the worker',
+  'code-refactoring': 'a Skill that the shared code reviewer or researcher declares; the lead dispatches the role',
+  'domain-modeling': 'a Skill that the shared code reviewer or researcher declares; the lead dispatches the role',
+  'receiving-code-review': 'a Skill that the shared code reviewer or researcher declares; the lead dispatches the role',
+  'requesting-code-review': 'a Skill that the shared code reviewer or researcher declares; the lead dispatches the role',
+  'security-audit': 'a Skill that the shared code reviewer or researcher declares; the lead dispatches the role',
+  'technical-documentation': 'a Skill that the shared code reviewer or researcher declares; the lead dispatches the role',
   handoff: 'a portable session handoff, not a factory route',
   'git-guardrails': 'a safety policy that the lead receives as an installed rule reference',
   'external-skill-catalog': 'a catalog for picking third-party Skills, not a factory route',
@@ -51,7 +57,7 @@ describe('the lead routes to every Skill of its Bundle', () => {
   it('has a short rule and workflow route: the reference, the two typed forks, the lead\'s own check and the P5 review', () => {
     const text = section('One rule or workflow draft');
     for (const needle of ['references/branch-drafts.md', '`/author-rule <absolute brief path>`', '`/author-workflow <absolute brief path>`',
-      'This main has no Skill tool', 'run `rule-check` or `workflow-check` yourself', 'P5 `rule` or `workflow` review']) expect(text, needle).toContain(needle);
+      'On this route this main does not use the Skill tool', 'run `rule-check` or `workflow-check` yourself', 'P5 `rule` or `workflow` review']) expect(text, needle).toContain(needle);
     // Live 2026-12-25: a short diff did not name the bundle, so the review of a sound rule stayed inconclusive.
     expect(read(REFERENCE)).toContain('a diff of `registry/bundles.json` that shows the bundle key');
     expect(LEAD.indexOf('## One Bundle proposal')).toBeLessThan(LEAD.indexOf('## One rule or workflow draft'));

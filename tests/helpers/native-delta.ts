@@ -70,7 +70,9 @@ export async function nativeDeltaRows(registryDir: string, host: string, options
     const core = cores.get(factoryRole?.definition ?? scopedCoreStem(role) ?? `subagent-${role}`) ?? cores.get(role);
     // A coordinator (it can delegate) runs as the main thread, whose ceiling includes what a subagent never gets. So does a lead that routes and holds no `delegate` class (the Prime Orchestrator): the role table says it is one.
     const coordinator = (core?.capabilities?.includes('delegate') ?? false) || (NATIVE_ROLES.find(entry => entry.role === role)?.coordinator ?? false);
-    const kind: NativeKind = factoryRole ? 'factory-worker' : coordinator ? 'coordinator' : 'specialist';
+    // ADR 0135: the factory lead and its development roles hold the ordinary lead and specialist postures.
+    const development = factoryBinding?.skill === 'coordinate-artifact';
+    const kind: NativeKind = factoryRole && !development ? 'factory-worker' : coordinator ? 'coordinator' : 'specialist';
 
     let floor: NativeDeltaRow['floor'] = 'ok';
     let toolGains: string[] = [];
@@ -85,7 +87,7 @@ export async function nativeDeltaRows(registryDir: string, host: string, options
       }
       const ceiling = resolveGrant(policy, core.capabilities ?? [], { subagent: !coordinator, background: false });
       let realization = facts.tools;
-      if (factoryBinding?.skill === 'coordinate-artifact') {
+      if (development && coordinator) {
         if (factoryRole?.loading !== 'main') issues.push('Factory coordinator loading must be main.');
         try { realization = normalizeClaudeFactoryCoordinatorTools(facts.tools); }
         catch (error) { issues.push(error instanceof Error ? error.message : String(error)); }

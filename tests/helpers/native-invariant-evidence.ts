@@ -558,6 +558,23 @@ export const ROLE_EVIDENCE: Record<string, Record<string, RegExp>> = {
     'Hand your result back to the coordinator, not across to a peer.': /- \*\*Your final report is your one hand-back\.\*\* Do not use `SendMessage` to push results to the lead mid-run\./,
     'Message a peer directly only in team mode, when the brief lists that peer; otherwise put peer questions under open items.': /- \*\*Team mode\*\* is only for a live Agent Team, and then your brief lists each peer you may message directly by name with `SendMessage`\. Message a peer only when a peer's answer is genuinely required, at most two exchanges per pair \(an exchange is one message and its reply\) and one directed question per peer per planning round\. A message to a teammate that has gone idle wakes it, but the lead owns the relay: when a peer has finished, ask the lead\./,
   },
+  'factory-builder': {
+    'Write the test first and see it fail for the right reason.': /Write the test first\. Run it and see it fail for the right reason/,
+    'Change only the files that the brief gives you.': /Change only the files that the brief gives you\. When another file must change/,
+    'Generated blocks change only through their generator.': /A generated block, such as a floor or hooks block in a role file, changes only through its generator\./,
+    'Report what was not checked.': /End with what was not checked and the questions for the lead\./,
+  },
+  'factory-author': {
+    'Read the matching author Skill before you write.': /Your guide is the matching author Skill, read as text:/,
+    'Change only the files that the brief gives you.': /Change only the files that the brief gives you\. When another file must change/,
+    'One rule has one wording in every place that loads it, held by a test.': /Keep one rule to one wording in every place that loads it, and hold it by a test\./,
+    'Report what was not checked.': /End with what was not checked and the questions for the lead\./,
+  },
+  'factory-triager': {
+    'Say what you took from the issue and what you checked in the code.': /what you took from the issue, and what you checked in the code with file and line/,
+    'An open security hole gets no public answer with details.': /When an issue may describe a hole that is still open, mark it security, put it first, and write no public answer with details\./,
+    'Report what was not checked.': /End with what was not checked and the questions for the lead\./,
+  },
   // `statistical-analyst`: the five role invariants are bound by sentences of its own "How to analyze" steps; the peer-messaging ones by the engineering family's peers section.
   'statistical-analyst': {
     'Present all statistical formulations using exact KaTeX notation and transparent assumptions.': /write every formula in KaTeX with its assumptions beside it/,

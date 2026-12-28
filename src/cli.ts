@@ -62,6 +62,7 @@ export function underConstructionNotice(bundle: BundleDefinition): string {
       + '`author-workflow` creates or repairs one native Claude workflow for an existing Skill and prepares draft evidence.\n'
       + '`author-contract` prepares a shared definition/contract pair; `factory-realizer` prepares one Claude agent draft.\n'
       + '`factory-evaluator` gives an independent read-only review of a draft; `factory-sync` plans host-update syncs, read-only.\n'
+      + 'Development of this repository: the factory lead with builder, author, triager, code review and research workers.\n'
       + 'First delivery: Claude Code CLI in a workspace with --native. Use:\n'
       + 'agents add agent-factory -t claude --native --allow-under-construction --copy -y\n'
       + 'Validation requires a reviewed source checkout and Node.js 24+. Local work ends with a draft; live invocation remains unverified.';

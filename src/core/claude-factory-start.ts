@@ -4,9 +4,11 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { FACTORY_BINDINGS, COORDINATOR_RULES, COORDINATOR_SUPPORT, COORDINATOR_WORKER_SUPPORT, assertClaudeFactoryLoader, assertClaudeFactoryWorkerBinding, parseClaudeFactoryBinding, assertClaudeFactoryRoleMechanics, factoryEntryBySkill, factoryWorkerBySkill } from './claude-factory-declaration.js';
+import { FACTORY_BINDINGS, COORDINATOR_RULES, COORDINATOR_SUPPORT, COORDINATOR_WORKER_SUPPORT, assertClaudeFactoryLoader, assertClaudeFactoryWorkerBinding, parseClaudeFactoryBinding, assertClaudeFactoryRoleMechanics, factoryEntryBySkill, factoryWorkerBySkill,
+  FACTORY_SHARED_ROLES, FACTORY_TEAM_ROLES, assertClaudeFactorySharedRole } from './claude-factory-declaration.js';
 import { NATIVE_GUARD_FILES, GUARD_SCRIPT } from './guard.js';
 import { READ_ONLY_GUARD_SCRIPT } from './readonly-guard.js';
+import { TEAM_GUARD_SCRIPT } from './team-guard.js';
 import { resolveStateDir, lockfilePathIn } from './state-dir.js';
 import type { ClaudeFactoryMainSelection, LockfileManifest, ProjectionKind } from './types.js';
 import { FORMER_LOCKFILE, FORMER_NAME, currentSpelling } from './former-name.js';
@@ -16,6 +18,7 @@ const ROLE = '.claude/agents/orchestrator-agent-factory.md' as const;
 const RECEIPT = '.claude/skills/coordinate-artifact/assets/claude-binding.json' as const;
 /** The coordinator first, then its workers in workflow order. */
 const FACTORY_CHECK_ORDER = ['coordinate-artifact', 'realize-artifact', 'evaluate-artifact', 'sync-host'] as const;
+const GUARD_SCRIPTS = { destructive: GUARD_SCRIPT, 'read-only': READ_ONLY_GUARD_SCRIPT, team: TEAM_GUARD_SCRIPT } as const;
 const HASH = /^sha256:[a-f0-9]{64}$/;
 const REL = /^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*|\.claude|\.agents)(?:\/[A-Za-z0-9_.-]+)*$/;
 const fail = (message: string): never => { throw new Error(`Claude factory startup: ${message}. Run 'agents update agent-factory --fanout claude --native' in this workspace.`); };
@@ -37,7 +40,7 @@ function physicalFile(workspace: string, rel: string): string {
   return current;
 }
 
-/** Strict receipt/ownership/physical-byte validation of main and all three complete workers. */
+/** Strict receipt/ownership/physical-byte validation of main, its development roles, all three complete workers and the shared roles. */
 export function readClaudeFactoryMain(workspace: string): ClaudeFactoryMainSelection {
   workspace = path.resolve(workspace);
   try {
@@ -70,6 +73,12 @@ export function readClaudeFactoryMain(workspace: string): ClaudeFactoryMainSelec
       checked.set(listed, hash);
       return text;
     };
+    const guardScript = (kind: 'destructive' | 'read-only' | 'team'): void => {
+      const guard = NATIVE_GUARD_FILES[kind];
+      const text = read(former ? guard.rel.replace('agents-universe', FORMER_NAME) : guard.rel, 'hook', true, guard.rel);
+      const script = text.replace(/\r\n/g, '\n').replace(/\/\/ managed-by: agents-universe[^\n]*\n?$/, '').trimEnd();
+      if (script !== GUARD_SCRIPTS[kind].trimEnd()) fail(`critical guard bytes differ ${guard.rel}`);
+    };
     // The main coordinator is checked first, then its workers in workflow order; each entry resolves by Skill name, never by list position.
     for (const entry of FACTORY_CHECK_ORDER.map(factoryEntryBySkill)) {
       const receipt = `${entry.root}/assets/claude-binding.json`;
@@ -83,14 +92,14 @@ export function readClaudeFactoryMain(workspace: string): ClaudeFactoryMainSelec
       for (const ref of binding.references) read(ref.installed, 'rule', true);
       for (const role of binding.roles) {
         assertClaudeFactoryRoleMechanics(read(role.installed, 'role', true), role.name, binding.skill, role.guard === 'destructive');
-        const guard = NATIVE_GUARD_FILES[role.guard];
-        const text = read(former ? guard.rel.replace('agents-universe', FORMER_NAME) : guard.rel, 'hook', true, guard.rel);
-        const script = text.replace(/\r\n/g, '\n').replace(/\/\/ managed-by: agents-universe[^\n]*\n?$/, '').trimEnd();
-        if (script !== (role.guard === 'destructive' ? GUARD_SCRIPT : READ_ONLY_GUARD_SCRIPT).trimEnd()) fail(`critical guard bytes differ ${guard.rel}`);
+        guardScript(role.guard);
+        if (role.name === MAIN) guardScript('team');
       }
       // Coordinator edges are checked by the three fixed worker entries in this loop.
       if (entry.skill !== 'coordinate-artifact') for (const rel of factoryWorkerBySkill(entry.skill).requiredInstalled) read(rel, 'rule', true);
     }
+    // Shared with other Bundles: owned by agent-factory among others, unchanged, with their guard and no wider grant.
+    for (const name of FACTORY_SHARED_ROLES) assertClaudeFactorySharedRole(read(`.claude/agents/${name}.md`, 'role', true), name);
     return { kind: 'factory-native', name: MAIN, installed: ROLE, receipt: RECEIPT,
       checked: [...checked].sort(([a], [b]) => a.localeCompare(b)).map(([file, hash]) => ({ path: file, hash })) };
   } catch (error) {
@@ -110,7 +119,8 @@ export function assertClaudeFactorySelection(selection: ClaudeFactoryMainSelecti
     return [`.claude/agents/${name}.md`, `${entry.root}/SKILL.md`, `${entry.root}/assets/claude-binding.json`,
       ...support.map(rel => `${entry.root}/${rel}`), ...COORDINATOR_RULES.map(rule => `${entry.root}/references/rules/${rule}`)];
   });
-  paths.push(NATIVE_GUARD_FILES.destructive.rel, NATIVE_GUARD_FILES['read-only'].rel,
+  paths.push(NATIVE_GUARD_FILES.destructive.rel, NATIVE_GUARD_FILES['read-only'].rel, NATIVE_GUARD_FILES.team.rel,
+    ...[...FACTORY_TEAM_ROLES.map(row => row.role), ...FACTORY_SHARED_ROLES].map(name => `.claude/agents/${name}.md`),
     ...FACTORY_CHECK_ORDER.filter(skill => skill !== 'coordinate-artifact').flatMap(skill => factoryWorkerBySkill(skill).requiredInstalled));
   if (!isDeepStrictEqual(selection!.checked.map(item => item.path).sort(), [...new Set(paths)].sort())) fail('matching complete installed closure inventory is required');
 }

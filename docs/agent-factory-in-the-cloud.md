@@ -56,15 +56,16 @@ huggingface.co
 
 ## Differences from a local session
 
-- **Guards.** The guard hooks in a project's agent files need a trusted folder, and a cloud session starts without trust. The setup therefore writes the guard into the user settings of the cloud computer, where it covers the lead and its workers. The copies of the agent files in the home folder need no trust for their own hooks. After a resume Claude may use the copies in the checkout, whose hooks need trust; the guard in the user settings stays, and the lead still checks every review result itself.
+- **Guards.** The guard hooks in a project's agent files need a trusted folder, and a cloud session starts without trust. The setup therefore writes the guards into the user settings of the cloud computer, where they cover the lead and its workers. One of them limits which worker types the lead may start. The copies of the agent files in the home folder need no trust for their own hooks. After a resume Claude may use the copies in the checkout, whose hooks need trust; the guards in the user settings stay, and the lead still checks every review result itself.
 - **GitHub.** Only the attached repository can be reached through the API. `gh pr` and `gh issue` do not work; use `gh api repos/{owner}/{repo}/...`.
 - **One repository per session.** With two, the session start script does not run.
 - **Not there:** a graphics card, ComfyUI, other signed-in command-line agents, personal settings and local notes.
 
 ## To check in the first cloud session
 
-- [ ] The lead really is the main agent: it names itself and offers its three workers.
+- [ ] The lead really is the main agent: it names itself and offers its workers: `factory-builder`, `factory-author`, `factory-triager`, `code-reviewer`, `deep-research`, `factory-realizer`, `factory-evaluator` and `factory-sync`.
 - [ ] `/author-skill`, `/author-rule` and `/workflow-follow-pins` can be typed.
 - [ ] A worker starts and hands back.
+- [ ] The lead cannot start a worker outside its team, such as `general-purpose`.
 - [ ] The guard blocks `git push --force --dry-run`.
 - [ ] `git status` is clean after the start.

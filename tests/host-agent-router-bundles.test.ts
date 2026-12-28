@@ -106,7 +106,7 @@ describe('Plan 050 — every declared Bundle carries the dormant router contract
     const factory = bundles['agent-factory'];
     expect(factory.status).toBe('under-construction');
     expect(factory.hostAvailability).toEqual({ claude: { lane: 'native', scopes: ['workspace'] } });
-    expect(factory.agents).toEqual([]);
+    expect(factory.agents).toEqual(['subagent-code-reviewer.md', 'subagent-deep-research.md']);
     expect(factory.workflows).toEqual([]);
     expect(factory.rules).toEqual(['skill-attribution.md']);
     expect(factory.skills).toContain('author-skill');

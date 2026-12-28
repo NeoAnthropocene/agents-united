@@ -128,6 +128,8 @@ describe('installed factory main selection through public resolve and plan', () 
     const selection = (await resolve()).nativeFactoryMain!;
     expect(selection.checked.map(item => item.path)).toEqual(expect.arrayContaining([
       '.claude/agents/factory-realizer.md', '.claude/agents/factory-evaluator.md', '.claude/agents/factory-sync.md',
+      '.claude/agents/factory-builder.md', '.claude/agents/factory-author.md', '.claude/agents/factory-triager.md',
+      '.claude/agents/code-reviewer.md', '.claude/agents/deep-research.md', '.claude/hooks/agents-universe-team-guard.js',
       '.claude/skills/author-skill/references/skill-attribution.md',
       '.claude/skills/realize-artifact/references/handback.md', '.claude/skills/evaluate-artifact/scripts/check-review.mjs',
       '.claude/skills/coordinate-artifact/references/skill-authoring.md', '.claude/skills/coordinate-artifact/scripts/check-skill-return.mjs',
@@ -245,7 +247,18 @@ describe('installed factory main selection through public resolve and plan', () 
     }
   });
 
-  it.each(['orchestrator-agent-factory', 'factory-realizer', 'factory-evaluator', 'factory-sync'])('checks %s critical native mechanism beyond its recorded hash', async name => {
+  it('checks the lead critical native mechanism beyond its recorded hash', async () => {
+    await install();
+    const rel = '.claude/agents/orchestrator-agent-factory.md', original = await fs.readFile(fixture.installed(rel), 'utf8');
+    for (const changed of [original.replace('model: opus', 'model: inherit'), original.replace('background: false', 'background: true'), original.replace('disallowedTools: ', 'tools: Workflow\ndisallowedTools: '), original.replace('skills:', 'permissionMode: acceptEdits\nskills:'), original.replace('hooks:', 'not-hooks:')]) {
+      expect(changed).not.toBe(original);
+      await fs.writeFile(fixture.installed(rel), changed);
+      await refreshHash(rel);
+      await expect(resolve()).rejects.toThrow(/posture|preload|grant|registration|mechanics/i);
+    }
+  });
+
+  it.each(['factory-realizer', 'factory-evaluator', 'factory-sync'])('checks %s critical native mechanism beyond its recorded hash', async name => {
     await install();
     const rel = `.claude/agents/${name}.md`, original = await fs.readFile(fixture.installed(rel), 'utf8');
     for (const changed of [original.replace('model: inherit', 'model: opus'), original.replace('background: false', 'background: true'), original.replace('tools: ', 'tools: Workflow, '), original.replace('skills:', 'permissionMode: acceptEdits\nskills:'), original.replace('hooks:', 'not-hooks:')]) {
@@ -269,7 +282,8 @@ describe('installed factory main selection through public resolve and plan', () 
     expect(plan.bootstrapPrompt).toContain('registry/core/');
     expect(plan.bootstrapPrompt).toContain('registry/hosts/claude/');
     expect(plan.bootstrapPrompt).toContain('do not edit them');
-    expect(plan.bootstrapPrompt).toContain('factory-realizer for bounded native draft creation/update, factory-evaluator for fresh independent read-only review and factory-sync for read-only host-update sync planning');
+    expect(plan.bootstrapPrompt).toContain('For a checked draft, these rules apply. The fixed ordinary worker map is factory-realizer for bounded native draft creation/update, factory-evaluator for fresh independent read-only review and factory-sync for read-only host-update sync planning');
+    expect(plan.bootstrapPrompt).toContain('For development, your team also holds factory-builder, factory-author, factory-triager, code-reviewer and deep-research.');
     expect(plan.bootstrapPrompt).not.toContain('Addon auto-installation');
     expect(plan.bootstrapPrompt).not.toContain('Team Manifest');
     expect(plan.env).toEqual({ CLAUDE_CODE_ENABLE_TODO_TOOLS: '1', CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: '0' });

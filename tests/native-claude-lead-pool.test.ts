@@ -20,18 +20,17 @@ const spawnable = (role: string): string[] => {
 };
 const exists = (role: string): boolean => fs.existsSync(`${NATIVE_AGENTS_DIR}/${role}.md`);
 describe('the pool of a coordinator: a teammate gets the MCP tools of the main conversation', () => {
-  // The factory delegates to three workers. Universal routes to another session and has no Agent list.
+  // Universal routes to another session and has no Agent list.
   const leads = fs.readdirSync(NATIVE_AGENTS_DIR).filter(file => /^orchestrator-.*\.md$/.test(file))
     .map(file => file.slice(0, -3)).filter(role => spawnable(role).length > 0);
 
   for (const lead of leads) {
     it(`${lead} sees every MCP server, so every tool a role it may spawn holds is in the pool`, () => {
       expect(spawnable(lead).filter(exists).length, `the roles ${lead} may spawn that have a native file`).toBeGreaterThan(2);
-      // Also the factory lead keeps its `tools` line (ADR 0112); it names every server tool its workers hold.
       const held = toolsOf(lead).filter(t => t.startsWith('mcp__'));
       const missing = spawnable(lead).filter(exists).flatMap(role => toolsOf(role).filter(t => t.startsWith('mcp__') && !held.some(h => h === t || t.startsWith(`${h}__`))).map(t => `${role}: ${t}`));
       if (!seesEveryServer(nativeText(lead))) expect(missing, lead).toEqual([]);
-      expect(seesEveryServer(nativeText(lead))).toBe(lead !== 'orchestrator-agent-factory');
+      expect(seesEveryServer(nativeText(lead))).toBe(true);
     });
   }
 

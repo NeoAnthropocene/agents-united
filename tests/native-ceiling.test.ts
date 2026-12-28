@@ -32,7 +32,7 @@ describe('native agents against the Semantic Core', () => {
     expect(rows['frontend-architect'].guard).toBe('destructive');
     expect(rows['code-reviewer'].serverTools).toContain('mcp__github__search_code');
     expect(rows['backend-architect'].serverTools).toEqual(['mcp__context7', 'mcp__github']);
-    expect(rows['orchestrator-agent-factory']).toMatchObject({ floor: 'ok', toolGains: [], toolExtras: [], guard: 'destructive', model: 'inherit', effort: 'medium', issues: [] });
+    expect(rows['orchestrator-agent-factory']).toMatchObject({ floor: 'ok', toolGains: [], toolExtras: [], guard: 'destructive', model: 'opus', effort: 'medium', issues: [] });
     expect(rows['factory-realizer']).toMatchObject({ floor: 'ok', toolGains: [], toolExtras: [], guard: 'destructive', model: 'inherit', effort: 'medium', issues: [] });
   });
   it.each(['factory-realizer', 'factory-evaluator', 'factory-sync'])('rejects model drift after resolving %s through its native binding', async role => {

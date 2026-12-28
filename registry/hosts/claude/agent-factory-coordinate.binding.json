@@ -10,7 +10,7 @@
     "scope": "workspace",
     "lane": "native"
   },
-  "invocation": "Main thread orchestrator-agent-factory; manual Agent dispatch of one ordinary worker at a time after caller checks, waiting for each hand-back",
+  "invocation": "Main thread orchestrator-agent-factory; for a checked draft, manual Agent dispatch of one ordinary worker at a time after caller checks, waiting for each hand-back",
   "roles": [
     {
       "name": "orchestrator-agent-factory",
@@ -23,12 +23,46 @@
         "coordinate-artifact"
       ],
       "guard": "destructive"
+    },
+    {
+      "name": "factory-builder",
+      "definition": "subagent-factory-builder",
+      "contract": "core/subagent-factory-builder.contract.json",
+      "source": "hosts/claude/agents/factory-builder.md",
+      "installed": ".claude/agents/factory-builder.md",
+      "loading": "subagent",
+      "skills": [],
+      "guard": "destructive"
+    },
+    {
+      "name": "factory-author",
+      "definition": "subagent-factory-author",
+      "contract": "core/subagent-factory-author.contract.json",
+      "source": "hosts/claude/agents/factory-author.md",
+      "installed": ".claude/agents/factory-author.md",
+      "loading": "subagent",
+      "skills": [],
+      "guard": "destructive"
+    },
+    {
+      "name": "factory-triager",
+      "definition": "subagent-factory-triager",
+      "contract": "core/subagent-factory-triager.contract.json",
+      "source": "hosts/claude/agents/factory-triager.md",
+      "installed": ".claude/agents/factory-triager.md",
+      "loading": "subagent",
+      "skills": [],
+      "guard": "read-only"
     }
   ],
   "hooks": [
     {
       "id": "reject-destructive-operations",
       "kind": "destructive"
+    },
+    {
+      "id": "reject-mutating-tools",
+      "kind": "read-only"
     }
   ],
   "requiredSupport": [

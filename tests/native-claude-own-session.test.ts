@@ -13,7 +13,7 @@ const toolsOf = (file: string): string[] => heldTools(read(path.join(directory, 
 
 describe('user-intended session reach (ADR 0054 amended after controlled tests)', () => {
   it('preserves discovery with messaging and grants neither to the bounded factory workers', async () => {
-    expect(files).toHaveLength(75);
+    expect(files).toHaveLength(78);
     expect(files).toContain('agency-3d-designer.md');
     expect(files.map(file => file.slice(0, -3)).sort()).toEqual(NATIVE_ROLES.map(role => role.role).sort());
     const cores = await loadSemanticCore('registry');
