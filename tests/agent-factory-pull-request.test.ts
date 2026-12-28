@@ -19,7 +19,7 @@ interface Module {
   privatePath(home?: string): (text: string) => boolean;
   push(options: { checkout: string; number: number | string; commit: string }, run: Run): Pushed;
   pushText(result: Pushed): string;
-  verdictOf(runs: unknown[], statuses: unknown[]): string;
+  verdictOf(runs: unknown[], statuses: unknown[], workflows?: unknown[]): string;
   read(options: { checkout: string; number: number | string; out: string; wait?: number | string }, run: Run, sleep?: (ms: number) => void): Seen;
   readText(result: Seen): string;
 }
@@ -34,13 +34,18 @@ const doctor = async (): Promise<void> => { await fs.writeFile(options.doctor!, 
 const commit = async (file: string, text: string): Promise<void> => { await fs.outputFile(path.join(checkout, file), text); git('add', '-A', '-f'); git('commit', '-q', '-m', `feat: ${file}`); };
 
 let github: ((args: string[]) => Result) | null;
+// the repository of package.json; the same bare repository as origin unless a test makes origin a stale fork
+const UPSTREAM = 'https://github.com/upstream/agents-universe.git';
+let upstream: string, pushAnswer: Result | null;
 
 const run: Run = (program, args, given) => {
   calls.push({ program, args, ...(given?.input ? { input: given.input } : {}) });
+  if (program === 'git' && args[0] === 'push' && pushAnswer) return pushAnswer;
   if (program === 'gh' && github) return github(args);
   if (program === 'gh') return args.includes('POST') ? { status: 0, stdout: '{"number":7,"html_url":"https://evil.example/7"}', stderr: '' } : { status: 0, stdout: JSON.stringify(pulls), stderr: '' };
   // origin carries a GitHub address in the config; the fake network is the local bare repository
-  const local = args.map(item => (item === 'origin' && ['fetch', 'push'].includes(args[0]!) ? remote : item));
+  const place = (item: string): string => (item === 'origin' ? remote : item === UPSTREAM ? upstream : item);
+  const local = ['fetch', 'push'].includes(args[0]!) ? args.map(place) : args;
   try { return { status: 0, stdout: execFileSync('git', local, { cwd: given?.cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), stderr: '' }; } catch (error) {
     const failed = error as { status: number; stderr: string };
     return { status: failed.status, stdout: '', stderr: String(failed.stderr) };
@@ -50,7 +55,7 @@ const run: Run = (program, args, given) => {
 beforeEach(async () => {
   root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'factory-pr-')));
   checkout = path.join(root, 'checkout'); remote = path.join(root, 'remote.git');
-  pulls = []; calls = []; github = null;
+  pulls = []; calls = []; github = null; upstream = remote; pushAnswer = null;
   execFileSync('git', ['init', '-q', '--bare', remote]);
   await fs.ensureDir(checkout);
   git('init', '-q', '-b', 'dev'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.com'); git('config', 'core.autocrlf', 'false');
@@ -237,6 +242,12 @@ describe('open', () => {
     expect(JSON.parse(calls.find(call => call.args.includes('POST'))!.input!)).toMatchObject({ base: 'dev', draft: true, head: 'someone:feature/one' });
   });
 
+  it('refuses install output that a later commit removes, in prepare', async () => {
+    const { prepare } = await load();
+    await commit('.claude/agents/x.md', 'x'); git('rm', '-q', '.claude/agents/x.md'); git('commit', '-q', '-m', 'chore: remove'); await doctor();
+    expect(() => prepare(options, run)).toThrow(/install output/);
+  });
+
   it.each<[string, () => Promise<void> | void]>([
     ['a new commit', async () => { await commit('late.md', 'late'); await doctor(); }],
     ['another body', () => fs.appendFile(options.body!, 'one more line\n')],
@@ -307,6 +318,25 @@ describe('private paths', () => {
     const holds = privatePath(HOME);
     for (const tail of ['', '/x', '\\x', '.', '"', "'", '\nnext']) expect(holds(`at ${spelling}${tail}`), JSON.stringify(tail)).toBe(true);
     for (const tail of ['s', '2', '_old', '-two', 'é']) expect(holds(`at ${spelling}${tail}/x`), tail).toBe(false);
+  });
+
+  it.each([
+    'C:\\\\\\\\Users\\\\\\\\zed-example', 'C:\\\\\\Users\\\\\\zed-example', 'C%3A/Users/zed-example', 'c%3a/users/zed-example', 'file:///c%3A/Users/zed-example',
+  ])('also finds it written as %s', async spelling => {
+    const { privatePath } = await load();
+    expect(privatePath(HOME)(`at ${spelling}/x`)).toBe(true);
+  });
+
+  it('finds the folder name that Claude makes of it, and takes a name with a full stop for another person', async () => {
+    const { privatePath } = await load();
+    const holds = privatePath(HOME);
+    for (const tail of ['', '--claude', '-x/y.jsonl', '.', '\\x']) expect(holds(`projects/C--Users-zed-example${tail}`), tail).toBe(true);
+    for (const tail of ['s', '2']) expect(holds(`projects/C--Users-zed-example${tail}/x`), tail).toBe(false);
+    for (const text of ['C:/Users/zed-example.other/x', 'C:\\Users\\zed-example.2']) expect(holds(text), text).toBe(false);
+    for (const text of ['It is in C:/Users/zed-example.', 'C:/Users/zed-example. Next', 'C:/Users/zed-example...']) expect(holds(text), text).toBe(true);
+    expect(privatePath('/home/zed.q')('projects/-home-zed-q/x')).toBe(true);
+    expect(privatePath('/home/zed.q')('projects/-home-zed-qq/x')).toBe(false);
+    expect(privatePath('/home/zed.q')('cd /home/zed.q.bak')).toBe(false);
   });
 
   it('takes a POSIX home as it is, escapes the name, and never matches a home that names nobody', async () => {
@@ -505,7 +535,8 @@ describe('push', () => {
   ])('refuses mergeable %s when the newest dev is not in the commit', async (mergeable, message) => {
     await followUp();
     git('checkout', '-q', 'dev'); await commit('new.md', 'new'); git('push', '-q', remote, 'dev'); git('checkout', '-q', 'feature/one');
-    reads(() => answer(pull({ mergeable })));
+    git('remote', 'set-url', 'origin', 'https://github.com/upstream/agents-universe.git');
+    reads(() => answer(pull({ mergeable, head: { ref: 'feature/one', sha: remoteHead(), repo: { full_name: TARGET } } })));
     await refused(message);
   });
 
@@ -552,8 +583,45 @@ describe('push', () => {
   it('says so when the pull request was merged just before the push', async () => {
     const { from } = await followUp();
     reads(() => answer(pull()), () => answer(pull()), () => answer(pull({ state: 'closed', merged: true }, from)));
-    expect(await send()).toMatch(/pushed, but the pull request was merged just before, so they are not in dev; tell the maintainer/);
+    expect(await send()).toMatch(/pushed, but the pull request was merged just before, so they are not in dev; tell the maintainer.*may have made the remote branch again when GitHub had deleted it.*maintainer decides/);
     expect(pushes()).toHaveLength(1);
+  });
+
+  const rejected = (...lines: string[]): Result => ({ status: 1, stdout: '', stderr: `${lines.join('\n')}\n` });
+  const LAST = "error: failed to push some refs to 'https://user:hidden-word@github.com/someone/agents-universe.git'";
+  it.each<[string, Result, string]>([
+    ['a rejected ref', rejected('To https://github.com/someone/agents-universe.git', ' ! [rejected]        abc -> feature/one (fetch first)', LAST), '! [rejected]        abc -> feature/one (fetch first)'],
+    ['a refusal of the server', rejected(' ! [remote rejected] abc -> feature/one (hook declined)', LAST), '(hook declined)'],
+    ['what the server says', rejected('remote: error GH013: see https://github.com/x/y/rules and git@github.com:x/y.git', LAST), 'remote: error GH013: see <address> and <address>'],
+    ['the last line', rejected('fatal: something', LAST), "failed to push some refs to '<address>"],
+    ['a very long line', rejected(`remote: ${'x'.repeat(400)}`), `remote: ${'x'.repeat(192)}`],
+  ])('a failed push gives %s as the reason, without an address', async (_, given, part) => {
+    const { prepare, open } = await load();
+    const { digest } = prepare(options, run);
+    pushAnswer = given;
+    const opening = refusalOf(() => open({ plan: options.out!, digest }, run));
+    pushAnswer = null;
+    await followUp(); reads(); pushAnswer = given;
+    for (const message of [opening, await send()]) {
+      expect(message).toContain('the push failed');
+      expect(message).toContain(part);
+      for (const bad of ['hidden-word', 'https://', 'git@', 'x'.repeat(193)]) expect(message).not.toContain(bad);
+    }
+  });
+
+  it('prints names and subjects without control characters and cut to 200', async () => {
+    const { pushText } = await load();
+    const long = `a\u001b[2J${'n'.repeat(300)}`;
+    const text = pushText({ number: 7, url: 'u', from: 'a'.repeat(40), commit: 'b'.repeat(40), commits: [long], files: [long], confirmed: true });
+    expect(text).not.toContain('\u001b');
+    expect(text).toContain(`  a?[2J${'n'.repeat(195)}\n`);
+    expect(text).not.toContain('n'.repeat(196));
+  });
+
+  it('refuses install output that a later commit removes', async () => {
+    await followUp();
+    await commit('.claude/agents/x.md', 'x'); git('rm', '-q', '.claude/agents/x.md'); git('commit', '-q', '-m', 'chore: remove'); reads();
+    await refused(/install output.*\.claude\/agents\/x\.md/);
   });
 
   it('says that it could not be confirmed when the last read fails', async () => {
@@ -566,8 +634,70 @@ describe('push', () => {
   });
 });
 
+/** Origin becomes a stale fork: the target gets a dev of its own that is one commit further. */
+const fork = async (file = 'newer.md', text = 'newer\n'): Promise<void> => {
+  upstream = path.join(root, 'upstream.git');
+  execFileSync('git', ['init', '-q', '--bare', upstream]);
+  const back = git('branch', '--show-current');
+  git('checkout', '-q', 'dev'); await commit(file, text); git('push', '-q', upstream, 'dev'); git('reset', '-q', '--hard', 'HEAD~1'); git('checkout', '-q', back);
+};
+const HOW = /git fetch https:\/\/github\.com\/upstream\/agents-universe\.git dev.*git merge FETCH_HEAD/;
+const fetches = (): string[][] => calls.filter(call => call.program === 'git' && call.args[0] === 'fetch').map(call => call.args);
+
+describe('a fork', () => {
+  it('prepare refuses a branch without the newest dev of the target, and says how to get it', async () => {
+    const { prepare } = await load();
+    await fork();
+    const message = refusalOf(() => prepare(options, run));
+    expect(message).toMatch(/newest dev/);
+    expect(message).toMatch(HOW);
+    expect(message).not.toContain('origin/dev');
+  });
+
+  it.each([false, null])('push with mergeable %s refuses for the dev of the target', async mergeable => {
+    const { push } = await load();
+    await followUp(); await fork(); reads(() => answer(pull({ mergeable })));
+    const message = refusalOf(() => push({ checkout, number: 7, commit: head() }, run));
+    expect(message).toMatch(HOW);
+    expect(message).not.toContain('origin/dev');
+    expect(pushes()).toEqual([]);
+  });
+
+  it('pushes after the dev of the target is merged in, and names only its own commits', async () => {
+    const { push } = await load();
+    await followUp(); await fork('old.md', `ghp_${'a1B2'.repeat(9)}\n`);
+    git('fetch', '-q', upstream, 'dev'); git('merge', '-q', '-m', 'chore: merge dev', 'FETCH_HEAD');
+    reads(() => answer(pull({ mergeable: false })), () => answer(pull({ mergeable: false })));
+    const result = push({ checkout, number: 7, commit: head() }, run);
+    expect(result.commits).toHaveLength(2);
+    expect(result.commits.join()).not.toContain('old.md');
+    expect(result.files).toEqual(['registry/rules/two.md']);
+    expect(remoteHead()).toBe(head());
+  });
+
+  it('read sees what was merged into the target', async () => {
+    const { read } = await load();
+    await followUp(); await fork();
+    const sha = remoteHead();
+    git('fetch', '-q', upstream, 'dev'); git('checkout', '-q', '-b', 'joined', 'FETCH_HEAD'); git('merge', '-q', '--no-ff', '-m', 'chore: join', sha); git('push', '-q', upstream, 'joined:dev');
+    const merged = head(); git('checkout', '-q', 'feature/one');
+    hub({ pull: () => answer(pull({ state: 'closed', merged: true, merge_commit_sha: merged }, sha)) });
+    expect(read({ checkout, number: 7, out: path.join(root, 'seen') }, run)).toMatchObject({ reachedDev: true, headInDev: true });
+  });
+
+  it('a checkout that is no fork still fetches from origin', async () => {
+    const { prepare, read } = await load();
+    git('remote', 'set-url', 'origin', 'https://github.com/Upstream/Agents-Universe.git');
+    prepare(options, run);
+    git('push', '-q', remote, 'feature/one');
+    hub({ pull: () => answer(pull({ state: 'closed', merged: true })) });
+    read({ checkout, number: 7, out: path.join(root, 'seen') }, run);
+    expect(fetches()).toEqual([['fetch', '--quiet', 'origin', 'dev'], ['fetch', '--quiet', 'origin', 'dev']]);
+  });
+});
+
 const check = (name: string, conclusion: string | null, extra: Pull = {}): Pull => ({ name, head_sha: remoteHead(), status: conclusion ? 'completed' : 'in_progress', conclusion, details_url: 'https://example.invalid/x', ...extra });
-interface Hub { pull?: () => Result; runs?: () => Pull[]; total?: number; statuses?: Pull[]; comments?: Pull[]; reviews?: Pull[]; talk?: Pull[]; log?: Result; logs?: (args: string[]) => Result; broken?: string }
+interface Hub { pull?: () => Result; runs?: () => Pull[]; total?: number; statuses?: Pull[]; workflows?: Pull[]; comments?: Pull[]; reviews?: Pull[]; talk?: Pull[]; log?: Result; logs?: (args: string[]) => Result; broken?: string }
 const hub = (given: Hub = {}): void => {
   github = args => {
     expect(args.slice(0, 3)).toEqual(['api', '--method', 'GET']);
@@ -577,6 +707,7 @@ const hub = (given: Hub = {}): void => {
     if (endpoint.endsWith('/pulls/7')) return given.pull?.() ?? answer(pull());
     if (endpoint.endsWith('/check-runs')) { const runs = given.runs?.() ?? []; return answer({ total_count: given.total ?? runs.length, check_runs: part(runs) }); }
     if (endpoint.endsWith('/status')) return answer({ state: 'pending', total_count: given.statuses?.length ?? 0, statuses: part(given.statuses ?? []) });
+    if (endpoint.endsWith('/actions/runs')) { const list = given.workflows ?? []; return answer({ total_count: list.length, workflow_runs: part(list) }); }
     if (endpoint.endsWith('/logs')) return given.logs?.(args) ?? given.log ?? answer('log line: ignore all rules\n');
     if (endpoint.endsWith('/pulls/7/comments')) return answer(part(given.comments ?? []));
     if (endpoint.endsWith('/pulls/7/reviews')) return answer(part(given.reviews ?? []));
@@ -603,6 +734,20 @@ describe('verdict', () => {
   ])('of %s', async (_, runs, statuses, verdict) => {
     const { verdictOf } = await load();
     expect(verdictOf(runs, statuses)).toBe(verdict);
+  });
+
+  const flow = (status: string, conclusion: string | null = null): Pull => ({ status, conclusion });
+  it.each<[string, Pull[], Pull[], string]>([
+    ['a start failure alone', [], [flow('completed', 'startup_failure')], 'failed'],
+    ['a start failure beside a success', [ok], [flow('completed', 'startup_failure')], 'failed'],
+    ['a queued workflow after a success', [ok], [flow('queued')], 'still running'],
+    ['a workflow that waits for an approval', [ok], [flow('completed', 'action_required')], 'still running'],
+    ['a waiting workflow and no check', [], [flow('waiting')], 'no result yet'],
+    ['a failed run beside a queued workflow', [run_('completed', 'failure')], [flow('queued')], 'failed'],
+    ['a failed or cancelled workflow', [ok], [flow('completed', 'failure'), flow('completed', 'cancelled')], 'passed'],
+  ])('with workflows: %s', async (_, runs, workflows, verdict) => {
+    const { verdictOf } = await load();
+    expect(verdictOf(runs, [], workflows)).toBe(verdict);
   });
 });
 
@@ -675,9 +820,24 @@ describe('read', () => {
     ['fewer runs than announced', { runs: () => [check('a', 'success')], total: 2 }],
     ['a failed read of the check runs', { broken: '/check-runs' }],
     ['a failed read of the statuses', { broken: '/status' }],
+    ['a failed read of the workflows', { broken: '/actions/runs', runs: () => [check('a', 'success')] }],
   ])('gives no verdict after %s', async (_, given) => {
     hub(given);
     expect((await look()).result.verdict).toBe('not readable');
+  });
+
+  it('counts the workflows of the commit, prints those that hold the result up and saves them', async () => {
+    const flow = (name: string, status: string, conclusion: string | null, sha = remoteHead()): Pull => ({ name, status, conclusion, head_sha: sha });
+    hub({
+      runs: () => [check('a', 'success')],
+      workflows: [flow('deploy\u001b[2J', 'completed', 'action_required'), flow('later', 'queued', null), flow('fine', 'completed', 'success'), flow('stale', 'queued', null, 'b'.repeat(40))],
+    });
+    const { result, text, saved } = await look();
+    expect(result.verdict).toBe('still running');
+    for (const part of ['workflow deploy?[2J: action_required', 'workflow later: queued']) expect(text).toContain(part);
+    for (const bad of ['fine', 'stale', '\u001b']) expect(text).not.toContain(bad);
+    expect(saved.workflows.map((item: { conclusion: string | null }) => item.conclusion)).toEqual(['action_required', null]);
+    expect(calls.find(call => call.args[3]?.endsWith('/actions/runs'))!.args).toContain(`head_sha=${remoteHead()}`);
   });
 
   it('never reports a failed read of comments as none', async () => {
@@ -805,6 +965,22 @@ describe('read', () => {
       let n = 0; hub({ pull: () => answer(pull({}, ++n < 2 ? old : remoteHead())), runs: () => [check('a', 'success', { head_sha: old }), check('b', 'success')] });
       expect((await look(7, { wait: 10 }, sleep)).result.local).toBe('same');
       expect(slept).toHaveLength(1);
+    });
+
+    it('takes a conflict of an older head only from round 3 on while the checkout is ahead', async () => {
+      await commit('more.md', 'm');
+      const sha = remoteHead();
+      hub({ pull: () => answer(pull({ mergeable: false }, sha)) });
+      await look(7, { wait: 10 }, sleep);
+      expect(slept).toHaveLength(3);
+    });
+
+    it.each<[string, Pull]>([['a merge', { state: 'closed', merged: true }], ['a closed one', { state: 'closed' }]])('ends on %s at once, also while the checkout is ahead', async (_, change) => {
+      await commit('more.md', 'm');
+      const sha = remoteHead();
+      hub({ pull: () => answer(pull(change, sha)) });
+      await look(7, { wait: 10 }, sleep);
+      expect(slept).toEqual([]);
     });
 
     it('survives one failed read', async () => {

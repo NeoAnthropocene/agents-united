@@ -181,6 +181,7 @@ describe('the checked draft way', () => {
 
 describe('what a yes covers', () => {
   it.each([
+    ['When a plan that got its yes in this session names one: prepare, show and open it without a second question'],
     [`${YES} Its push is included.`],
     ["commit outside the job's own branches and the branch of `references/pull-request.md`"],
     ['which decides nothing that lasts and which goes nowhere, needs no plan, no yes and no job file'],
