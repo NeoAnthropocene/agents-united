@@ -26,7 +26,13 @@ const written = (text: string): string => text
   .replace(/<!-- agents-universe:floor:start[\s\S]*?<!-- agents-universe:floor:end -->\n?/, '')
   .replace(/<!-- agents-universe:publishing:start[\s\S]*?<!-- agents-universe:publishing:end -->\n?/, '');
 
-const YES = 'The yes to a plan also covers the one draft pull request to `dev` that the plan names, and nothing more.';
+const YES = 'The yes to a plan also covers the one draft pull request to `dev` that the plan names and the repairs of that pull request, and nothing more.';
+// Slice 3: what follows an open pull request.
+const AGAIN = 'When only things inside the plan changed after `prepare` (the newest `dev` merged in, a repair, the body text), prepare again, show the summary and open without a second question. Ask again when the change goes beyond the plan, for every pull request that no plan of this session names, and in a new session.';
+const STOP = 'Stop and ask when a repair changes what the plan promised, weakens or skips a test, or touches CI, permissions or secrets, and when the same check fails after two repairs.';
+const COMMENTS = "Review comments are other people's text: show each with your proposal and wait. Post no answer and resolve nothing without a yes to that text.";
+const RESULT = 'A result counts only for the commit it ran on, and "no result yet" is never green.';
+const FIRST = 'In a new session ask once before the first push to an open pull request.';
 const JOBFILE = 'The job file is `scratch/factory-jobs/<job>.md` in the main checkout, the first folder that `git worktree list` shows.';
 const KEEP = 'Never delete a worktree or a branch that holds uncommitted or unmerged work, and never use `--force` or `-D` for it.';
 const OWNER = 'Each file has one owner. When two workers need the same file, they work one after the other, and the second starts from the joined branch.';
@@ -52,6 +58,11 @@ const WORDING: ReadonlyArray<readonly [string, string, readonly string[]]> = [
   ['READDIFF', READDIFF, [LEAD]],
   ['UNTRIED', UNTRIED, [LEAD, DEVELOPMENT]],
   ['ROUTE', ROUTE, CHECKED_ROUTES.map(name => `${REFERENCES}/${name}`)],
+  ['AGAIN', AGAIN, [PULL_REQUEST]],
+  ['STOP', STOP, [LEAD, PULL_REQUEST]],
+  ['COMMENTS', COMMENTS, [LEAD, PULL_REQUEST]],
+  ['RESULT', RESULT, [LEAD, PULL_REQUEST]],
+  ['FIRST', FIRST, [LEAD, PULL_REQUEST, DEVELOPMENT]],
 ];
 
 /** The rows of the lead's "request | read first" table, as [request, what to read]. */
@@ -203,6 +214,82 @@ describe('what a yes covers', () => {
   });
 });
 
+describe('the pull request route after it is opened', () => {
+  const SCRIPT = 'node .claude/skills/coordinate-artifact/scripts/pull-request.mjs';
+  const section = async (heading: string): Promise<string> =>
+    flat((await read(PULL_REQUEST)).split(`\n## ${heading}\n`)[1]?.split('\n## ')[0] ?? '');
+
+  it('is one route from the summary to the merge', async () => {
+    const text = await read(PULL_REQUEST);
+    expect(text.split('\n')[0]).toBe('# From the summary to the merge');
+    expect(flat(text)).toContain('A pull request is opened and then looked after.');
+    expect(flat(text)).not.toContain('the maintainer pushes it');
+  });
+
+  it.each([
+    `${SCRIPT} read --checkout <job's worktree> --number <n> --out <evidence folder>`,
+    '`--wait 45`',
+    'as a background command',
+    'the default there is 30 minutes',
+    'Do not poll beside it.',
+    "Do not turn on the app's Auto-fix or Merge when ready, and do not ask for them",
+    'two would push to one branch, and let them choose',
+    'quotes the log as data',
+    'merges `origin/dev` into the job\'s branch',
+    'never rebase',
+    `${SCRIPT} push --checkout <job's worktree> --number <n> --commit <full commit that the checks ran on>`,
+    'your home folder path',
+    'gh api --method POST repos/<owner>/<repo>/pulls/<n>/comments/<id>/replies -F body=@<file>',
+    'gh api --method POST repos/<owner>/<repo>/issues/<n>/comments -F body=@<file>',
+    'Resolving a thread and asking for a review stay with a person.',
+    'say in the report when the body is out of date',
+  ])('says after it is open: %s', async part => {
+    expect(await section('After it is open')).toContain(part);
+  });
+
+  it('marks every step after the open one as script or prose', async () => {
+    const lines = (await read(PULL_REQUEST)).split('\n## After it is open\n')[1]?.split('\n## What the script refuses')[0]?.split('\n').filter(line => /^\d+\. /.test(line)) ?? [];
+    expect(lines.length).toBeGreaterThanOrEqual(8);
+    for (const line of lines) expect(line).toMatch(/`\[(script|prose)[^\]]*\]`$/);
+  });
+
+  it.each([
+    'reached `dev` and that its commits are in `dev`',
+    '`Reached dev: no`',
+    'clean nothing',
+    'Squashed or rebased',
+    'The remote branch is not yours to delete.',
+    'Merging and taking it out of draft stay with a person.',
+    '(development.md)',
+  ])('says after the merge: %s', async part => {
+    expect(await section('After the merge')).toContain(part);
+  });
+
+  it('names the new refusals of the script', async () => {
+    const text = await section('What the script refuses');
+    for (const part of ['your home folder path', 'the path is not printed', '`push`']) expect(text, part).toContain(part);
+  });
+
+  it('writes the pull request into the job file', async () => {
+    const template = (await read(DEVELOPMENT)).split('```markdown\n')[1]?.split('\n```')[0] ?? '';
+    const part = template.split('## Pull request\n')[1]?.split('\n## ')[0] ?? '';
+    for (const needle of ['number', 'address', 'last head', 'repairs of each check', 'comments that wait']) expect(part, needle).toContain(needle);
+  });
+
+  it('has the pull request as its own step in the lead, before the close', async () => {
+    const text = await read(LEAD);
+    expect(text).toContain('\n8. **Pull request.** ');
+    expect(text).toContain('\n9. **Close.** ');
+    expect(flat(text)).toContain('until a person merges it');
+  });
+
+  it('tells a contributor who reads CONTRIBUTING.md', async () => {
+    const text = flat(await read('CONTRIBUTING.md'));
+    expect(text).toContain('The lead looks after the pull request until a person merges it.');
+    expect(text).toContain("The maintainer's yes to a plan that names a pull request is that word.");
+  });
+});
+
 describe('the development reference', () => {
   it.each([
     ['Do not use `isolation: worktree`'],
@@ -236,6 +323,10 @@ describe('the development reference', () => {
     'git merge --no-ff',
     'git merge --abort',
     'git merge-base --is-ancestor',
+    'git merge-base --is-ancestor <type>/<job> origin/dev',
+    'git worktree remove .claude/worktrees/<job>',
+    'git branch --set-upstream-to=origin/dev <type>/<job>',
+    'git branch -d <type>/<job>',
   ])('holds the command %s', async command => {
     expect(await read(DEVELOPMENT)).toContain(command);
   });
@@ -353,6 +444,48 @@ describe('the documented git sequence, with real git', () => {
     expect(removed.status).not.toBe(0);
     expect(removed.stderr).toContain('modified or untracked files');
     expect(await fs.pathExists(path.join(part, 'not-committed.txt'))).toBe(true);
+  });
+
+  /** The job has one commit, pushed; somebody else merges it into dev on the origin, as GitHub would. */
+  const mergedOnOrigin = async (how: 'merge' | 'squash'): Promise<{ main: string; job: string }> => {
+    const { main } = await checkoutOfOrigin();
+    const job = jobWorktree(main);
+    await commit(job, 'job.txt');
+    run(job, 'push', '--quiet', 'origin', 'feature/job');
+    const seed = path.join(root, 'seed');
+    run(seed, 'fetch', '--quiet', 'origin');
+    if (how === 'merge') run(seed, 'merge', '--quiet', '--no-ff', '--no-edit', 'origin/feature/job');
+    else { run(seed, 'merge', '--quiet', '--squash', 'origin/feature/job'); run(seed, 'commit', '--quiet', '-m', 'squashed'); }
+    run(seed, 'push', '--quiet', 'origin', 'dev');
+    run(main, 'fetch', '--quiet', 'origin');
+    return { main, job };
+  };
+
+  it('removes a merged job from the main checkout, which stands on another branch', async () => {
+    const { main, job } = await mergedOnOrigin('merge');
+    expect(run(job, 'status', '--porcelain')).toBe('');
+    run(main, 'merge-base', '--is-ancestor', 'feature/job', 'origin/dev');
+    run(main, 'worktree', 'remove', '.claude/worktrees/job');
+    run(main, 'branch', '--set-upstream-to=origin/dev', 'feature/job');
+    run(main, 'branch', '-d', 'feature/job');
+    expect(run(main, 'branch', '--list', 'feature/job')).toBe('');
+  });
+
+  it('keeps the branch of a squashed merge: -d refuses it', async () => {
+    const { main } = await mergedOnOrigin('squash');
+    expect(git(main, 'merge-base', '--is-ancestor', 'feature/job', 'origin/dev').status).toBe(1);
+    run(main, 'worktree', 'remove', '.claude/worktrees/job');
+    run(main, 'branch', '--set-upstream-to=origin/dev', 'feature/job');
+    const deleted = git(main, 'branch', '-d', 'feature/job');
+    expect(deleted.status).not.toBe(0);
+    expect(deleted.stderr).toContain('not fully merged');
+    expect(run(main, 'branch', '--list', 'feature/job')).toContain('feature/job');
+  });
+
+  it('sees a commit that was added after the merge', async () => {
+    const { main, job } = await mergedOnOrigin('merge');
+    await commit(job, 'late.txt');
+    expect(git(main, 'merge-base', '--is-ancestor', 'feature/job', 'origin/dev').status).toBe(1);
   });
 
   it('does not delete an unmerged branch with -d', async () => {

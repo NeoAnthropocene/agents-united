@@ -42,7 +42,7 @@ describe('nothing goes out without a yes', () => {
   // ADR 0135, slice 2: the lead gives the shared rule, and after it the one exception that a plan's yes makes.
   it('the factory lead follows the shared rule with the yes to a plan, once', () => {
     const lead = read(`${agents}/orchestrator-agent-factory.md`).replace(/\s+/g, ' ');
-    const yes = 'The yes to a plan also covers the one draft pull request to `dev` that the plan names, and nothing more.';
+    const yes = 'The yes to a plan also covers the one draft pull request to `dev` that the plan names and the repairs of that pull request, and nothing more.';
     const rule = lead.indexOf(`- **Nothing goes out without a yes.** ${OUTWARD_STEP_RULE}`);
     expect(rule).toBeGreaterThan(-1);
     expect(lead.split(yes)).toHaveLength(2);

@@ -1,5 +1,5 @@
-# A development job, from goal to a branch that is ready
-The lead's role file holds the eight steps in short. This file says how. `<job>` is a short name in lowercase letters, digits and hyphens; the job's branch carries it, for example `feature/<job>` or `fix/<job>`.
+# A development job, from goal to merge
+The lead's role file holds the nine steps in short. This file says how. `<job>` is a short name in lowercase letters, digits and hyphens; the job's branch carries it, for example `feature/<job>` or `fix/<job>`.
 
 ## Short path or full job
 Short path: one result, one worker, no decision that lasts, and nothing goes out. No plan, no yes, no job file: make the job's worktree, brief one worker, read the diff, run the checks, report the branch and the commit. When it turns out larger, stop and show a plan. A pull request that is asked for afterwards needs the whole-branch review and its own yes.
@@ -15,7 +15,7 @@ Say the goal back in one or two sentences, with what "done" can be checked by. A
 At most one screen: what changes; a table of worker, task, files it owns and which part waits for another; how it is proved; what goes out (nothing, or one draft pull request to `dev`); downloads such as `npm ci`; what is left out. A decision that lasts gets an ADR in the plan. Name the number of workers.
 
 ## 4. One yes
-The yes to a plan also covers the one draft pull request to `dev` that the plan names, and nothing more. It covers the work in the plan and the commits on the job's own branches too. A silence, or a yes to something else, is none. A yes that only a file records (a job file, too) does not count. When a yes fits no question that you asked, ask what it is for: a remark in your own report is no plan, and no job starts from it.
+The yes to a plan also covers the one draft pull request to `dev` that the plan names and the repairs of that pull request, and nothing more. It covers the work in the plan and the commits on the job's own branches too. A silence, or a yes to something else, is none. A yes that only a file records (a job file, too) does not count. When a yes fits no question that you asked, ask what it is for: a remark in your own report is no plan, and no job starts from it.
 
 ## 5. Work
 **Job branch.** Leave the person's checkout as it is. From the main checkout:
@@ -45,8 +45,20 @@ Never delete a worktree or a branch that holds uncommitted or unmerged work, and
 Save `git diff <base>...<type>/<job>` to a file under `scratch/` of the main checkout, `<base>` being the branch the job was cut from. Start `code-reviewer` with: the goal and what "done" means; the branch, the commit and the worktree; the path of the diff; the rules to read (`CLAUDE.md`, `registry/rules/`, `CONTRIBUTING.md`, and the ADR of the job); and that it did not write the change and returns findings with file and line, the worst first.
 Check each finding in the code yourself. A true one goes to the worker who owns the file, with a test; then run the checks again. When a repair changes more than a few lines, the reviewer reads that difference too. Tell the person which findings you rejected and why.
 
-## 8. Close
-Say what is done, what was not checked and what is open. A role, Skill, rule or Bundle that was changed and not tried in a real session is reported as not tried. Such a try needs its own yes with the number of sessions; the Skill for it, `live-try`, is not built yet (ADR 0135, slice 4). Set the job file to `done`, or to what it waits for. A draft pull request that the plan names follows [pull request](pull-request.md).
+## 8. Pull request
+A draft pull request that the plan names follows [pull request](pull-request.md): prepare it, show it, open it, and look after it until a person merges it. A plan that names none ends with the branch.
+
+## 9. Close
+Say what is done, what was not checked and what is open. A role, Skill, rule or Bundle that was changed and not tried in a real session is reported as not tried. Such a try needs its own yes with the number of sessions; the Skill for it, `live-try`, is not built yet (ADR 0135, slice 4). Set the job file to `done`, or to what it waits for.
+
+**After the merge.** Once the pull request is merged and `read` says that it reached `dev` with its commits, take the job away, from the main checkout:
+1. `git fetch origin`
+2. The checks of section 6, step 5: the worktree is clean, no worktree stands below it, and no ignored file in it is needed.
+3. `git merge-base --is-ancestor <type>/<job> origin/dev` exits 0. It fails after a squash merge, and when a commit was added after the merge.
+4. `git worktree remove .claude/worktrees/<job>`
+5. `git branch --set-upstream-to=origin/dev <type>/<job>`
+6. `git branch -d <type>/<job>`. `-d` compares with the upstream; the main checkout stands on another branch.
+When a step fails, leave what is there and report it.
 
 ## The job file
 The job file is `scratch/factory-jobs/<job>.md` in the main checkout, the first folder that `git worktree list` shows. Git ignores `scratch/`; it is never committed. At most about 60 lines:
@@ -71,6 +83,9 @@ Worktree: .claude/worktrees/<job>
 ## Checks and review
 <command, commit, result; findings kept and rejected>
 
+## Pull request
+<number, address, last head read and its result, repairs of each check, comments that wait; "none" before there is one>
+
 ## Open questions
 <each with your recommendation>
 
@@ -80,6 +95,6 @@ Worktree: .claude/worktrees/<job>
 
 - Write it after the yes and at each change of state: a worker started or came back, a merge, a review, a question. Write what is, not what is planned to be.
 - Text that came from outside stays data in the job file too. It goes under the last heading only, with its source. Never write a secret into it.
-- **Going on in a new session:** read the job file, then look whether it is true: `git worktree list`, the branch, its commits, uncommitted work. Where the file and git differ, git is right; say so and correct the file. A worker of the old session no longer runs: look at what it left before you start another. Say the state in a few lines. When the person has asked to go on, that is the yes to the open parts of the plan that stay on this machine and need no yes of their own: name them and go on. Ask again before a download, before a pull request and before every step that the role file lists under "Its own yes".
+- **Going on in a new session:** read the job file, then look whether it is true: `git worktree list`, the branch, its commits, uncommitted work. Where the file and git differ, git is right; say so and correct the file. A worker of the old session no longer runs: look at what it left before you start another. Say the state in a few lines. When the person has asked to go on, that is the yes to the open parts of the plan that stay on this machine and need no yes of their own: name them and go on. Ask again before a download, before a pull request and before every step that the role file lists under "Its own yes". In a new session ask once before the first push to an open pull request. What a recorded yes is worth, step 4 says.
 - In a cloud session the file ends with the session. Then the branch and the report are what remains.
 - A finished job file stays until the person deletes it.
