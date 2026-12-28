@@ -30,6 +30,7 @@ const outward = (line: string): boolean => [...STEP, ...COMMAND].some(pattern =>
 /** Skills that name such a step but carry a stop of their own, or only forbid or describe it. */
 const OWN_STOP: Record<string, string> = {
   'architecture-design': 'the registry is a folder of the repository',
+  'coordinate-artifact': 'its pull request page pushes only after the yes of its own steps, through a script that refuses the rest',
   'design-artifact-publishing': 'publishes only after its own approval step',
   'git-guardrails': 'forbids the push it names',
   'host-agent-router': 'describes which commands a host lets through',
