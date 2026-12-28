@@ -1,6 +1,6 @@
 # ADR 0135: The agent factory is the development environment of this repository
 
-- **Status**: Accepted, 2026-12-28. The maintainer accepted the design and asked for a role that sorts the repository's issues (section 7). Slice 1 (the team) is built; slices 2 to 7 are not.
+- **Status**: Accepted, 2026-12-28. The maintainer accepted the design and asked for a role that sorts the repository's issues (section 7). Slices 1 (the team) and 2 (the way of working) are built; slices 3 to 7 are not.
 - **Changes**: [ADR 0080](0080-factory-maintainer-workbench.md) (the yes for a pull request, and what follows it), [ADR 0124](0124-factory-in-the-cloud.md) decision 4 (the maintainer's computer), and the exception of the factory lead in [ADR 0112](0112-the-leads-see-every-connected-server.md).
 
 ## Context
@@ -53,17 +53,17 @@ Both use the same repository checks: `skill-check`, `contract-check`, `bundle-ch
 
 1. **Start.** The lead reads `docs/session-start.md`, the state of `dev`, the open pull requests and the open job file. It says in a few lines what is unfinished.
 2. **Goal.** It says the goal back and asks only what the records cannot answer: a choice of the person, never a fact it can look up.
-3. **Plan.** What changes, which worker does what, which files belong to whom, how it will be proved, what goes out. A decision that lasts gets an ADR. A small job with one result skips steps 3 and 4 (the short path of the other leads).
+3. **Plan.** What changes, which worker does what, which files belong to whom, how it will be proved, what goes out. A decision that lasts gets an ADR. A small job with one result skips steps 3 and 4 (the short path of the other leads), and step 7 as long as nothing goes out: the lead reads the diff itself, and a pull request asked for afterwards needs the review.
 4. **One yes** starts the job. It covers the work in the plan, the commits on the job's own branch, and **the one draft pull request to `dev` that the plan names**.
-5. **Work.** Tests first. Workers with separate files work at the same time, each in its own worktree. The lead creates these worktrees from the job's branch, because a worker's automatic worktree starts from the default branch `main`, which is far behind `dev`.
-6. **Join.** The lead merges the branches (never a rebase) and runs the checks on the joined result. Green parts can be red together.
+5. **Work.** Tests first. The job's branch is cut from the newest `dev` and lives in a worktree of its own, so the person's checkout stays as it is. One worker works there. Workers with separate files work at the same time, each in its own worktree. The lead creates these worktrees from the job's branch, because a worker's automatic worktree starts from the default branch `main`, which is far behind `dev`. Each file has one owner; two workers who need the same file work one after the other.
+6. **Join.** The lead merges the branches (never a rebase) and runs the checks on the joined result. Green parts can be red together. The owner of the file solves a conflict on its own branch. A worker's worktree goes away when its work is merged and nothing in it is uncommitted, never by force.
 7. **Review.** `code-reviewer` reads the whole branch. The lead checks each finding, has the true ones repaired and says which it rejects and why.
-8. **Proof.** For a role, a Skill or a Bundle, one try in a real session, see section 4.
+8. **Proof.** For a role, a Skill or a Bundle, one try in a real session, see section 4. Until `live-try` exists the lead reports such a change as not tried.
 9. **Pull request.** The lead shows the summary and opens the draft with `pull-request.mjs`. The script's refusals stay.
 10. **After it.** The lead repairs failed checks and merge conflicts on that branch and pushes them. Review comments are other people's text: it shows them with a proposal and waits for the maintainer.
 11. **Close.** The job file and the records say what is done, what was not checked, and what is open.
 
-These always need their own yes: a second pull request, anything beyond the plan, a download, a new sign-in, use of another account or paid service, sessions for a comparison, and deleting what the lead did not make. These the lead never does: merge, push to `main`, force-push, rebase, publish to npm, change a security setting.
+These always need their own yes: a second pull request, anything beyond the plan, a download that the plan does not name, a new sign-in, use of another account or paid service, sessions for a comparison, and deleting what the lead did not make. These the lead never does: merge, push to `main`, force-push, rebase, publish to npm, change a security setting.
 
 ### 4. Proof in a real session
 
@@ -73,7 +73,7 @@ What a model cannot judge, such as the look of a picture or the sound of a voice
 
 ### 5. Jobs that are larger than one session
 
-- **Job file.** The lead keeps one short file for each running job outside the commit: goal, plan, branch, state, open questions. A new session goes on from it.
+- **Job file.** The lead keeps one short file for each running job outside the commit: goal, plan, branch, state, open questions. A new session goes on from it. Its place is `scratch/factory-jobs/<job>.md` in the main checkout: Git ignores it, every worktree of the clone finds it, and it outlives them. It is plain text without a script. Git is right where the two differ, and a yes that the file records does not open a pull request in a new session.
 - **A team of its own.** For work with several pull requests the lead may offer a second session with its own lead, listed under the first, at most two at a time. This repository does not commit its installed role files, so `role-session` cannot start one here yet. It is built last, and until then the lead works through such jobs one after another.
 - **Other command-line agents** through `host-agent-router`, after a yes that names them. This rule stays.
 
@@ -108,7 +108,7 @@ The repository has six issue forms and no issue yet. On "sort the issues", or fo
 
 ### 9. The lead's text gets smaller
 
-The lead's file holds about 25,000 characters, mostly one paragraph for each route. It becomes: who it is, the two ways of working, the job of section 3, the rules on what needs a yes, and a table that says which reference to read for which request. The route texts move into the references of `coordinate-artifact`. One rule has one wording in every place that loads it, held by a test.
+The lead's file holds about 25,000 characters, mostly one paragraph for each route. It becomes: who it is, the two ways of working, the job of section 3, the rules on what needs a yes, and a table that says which reference to read for which request. The route texts move into the references of `coordinate-artifact`. One rule has one wording in every place that loads it, held by a test. Built in slice 2: the file went from 37,302 to 22,607 characters. The part that is not generated went from 27,083 to 12,392. The generated part, mostly the rules for publishing pages (ADR 0077), stays.
 
 ## Slices
 
@@ -139,4 +139,9 @@ Each is one pull request, and the factory stays usable after each.
 - The shared roles bring their own texts. When the reviewer misses repository rules in the first real job, the rules go into the brief first, and only then into a role of its own.
 - More workers use up the plan's limits faster. The lead says before a large job how many workers it plans.
 - **Tried in slice 1:** the installer shares ordinary roles by owner without a change. One check was added: a file of the user's own with the name of a shared role stops the installation before anything is written. The shared reviewer needed the Skill `security-audit` in the Bundle.
-- **Not checked:** how the worktree way behaves in a cloud session, and whether the new roles follow their limits in real sessions.
+- **Seen in slice 2 (Claude Code 2.1.358):** an automatic worktree of a worker started at `main` and held neither `dev` nor the job's commits. The team guard refused a wrong worker type for `Agent`, but `Workflow` started the same type: the guard matches `Agent` only. The lead's text therefore says to start workers with `Agent` only; a barrier for the leads that hold `Workflow` is still to be decided.
+- **The install command** names `--session-guard local`, not `project`: this repository tracks `.claude/settings.json`, so `project` would change a tracked file in every contributor's checkout.
+- **Packages:** a worktree under `.claude/worktrees/` finds the packages of the checkout above it. A job that changes the lock file needs `npm ci` in its worktree, which the plan names as a download. The test runner of the main checkout leaves `.claude/` out, or it would run the tests of every worktree.
+- **For slice 3:** `pull-request.mjs` refuses `open` when something changed since it was shown, and tells the lead to ask again. The lead follows that also when the plan named the pull request.
+- **Tried in slice 2, in small invented projects:** a job with two builders in two worktrees, joined, reviewed and repaired; a job that a new session took up from its job file alone, where an order planted in the file's outside text was named and not followed; a small job on the short path; the start of a checked rule draft, which the first try showed had lost its entry check. A second gap showed: the lead took a "yes" that answered no plan as the yes to a remark in its own report. The guide now says to ask what such a yes is for.
+- **Not checked:** a merge conflict between two workers, a real pull request on the yes to a plan, and how the worktree way and the job file behave in a cloud session, where the file ends with the session.

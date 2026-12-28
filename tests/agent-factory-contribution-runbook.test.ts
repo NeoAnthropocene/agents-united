@@ -95,13 +95,15 @@ describe('the contribution runbook is a seventeenth coordinator support path', (
   it('exists and is the seventeenth declared support path and required support of the binding, followed by the four Bundle route paths the branch drafts reference and the pull request route', async () => {
     expect(await fs.pathExists(path.resolve(RUNBOOK_FILE))).toBe(true);
     const bundleRoute = ['references/bundle-authoring.md', 'scripts/check-bundle-return.mjs', 'assets/bundle-task.schema.json', 'assets/bundle-return.schema.json'];
-    expect(DECLARED_SUPPORT).toHaveLength(25);
+    const after = [...bundleRoute, 'references/branch-drafts.md', 'references/pull-request.md', 'scripts/pull-request.mjs', 'references/skill-gaps.md',
+      'references/development.md', 'references/checked-draft.md', 'references/on-request.md'];
+    expect(DECLARED_SUPPORT).toHaveLength(28);
     expect(DECLARED_SUPPORT[16]).toBe(RUNBOOK);
-    expect(DECLARED_SUPPORT.slice(17)).toEqual([...bundleRoute, 'references/branch-drafts.md', 'references/pull-request.md', 'scripts/pull-request.mjs', 'references/skill-gaps.md']);
+    expect(DECLARED_SUPPORT.slice(17)).toEqual(after);
     const binding = await fs.readJson(path.resolve('registry', COORDINATOR_DECLARATION)) as { requiredSupport: string[] };
-    expect(binding.requiredSupport).toHaveLength(25);
+    expect(binding.requiredSupport).toHaveLength(28);
     expect(binding.requiredSupport[16]).toBe(RUNBOOK);
-    expect(binding.requiredSupport.slice(17)).toEqual([...bundleRoute, 'references/branch-drafts.md', 'references/pull-request.md', 'scripts/pull-request.mjs', 'references/skill-gaps.md']);
+    expect(binding.requiredSupport.slice(17)).toEqual(after);
     expect([...COORDINATOR_SUPPORT]).toEqual([...DECLARED_SUPPORT]);
   });
 
@@ -199,9 +201,9 @@ describe('one canonical upstream clause in every factory Skill', () => {
     }
   });
 
-  it('is the upstream part of the coordinator main sentence, which keeps its second sentence', async () => {
-    const body = await read(AGENT_BODY);
-    expect(body).toContain(`Local intent stops at the candidate. ${CLAUSE} No installation, publication, external Host/provider or paid call follows, for local and upstream intent alike.`);
+  it('is the upstream part of the hand-back sentence, and the checked draft limits keep the sentence that followed it', async () => {
+    expect(await read('registry/skills/coordinate-artifact/references/handback.md')).toContain(`Local intent stops at the candidate. ${CLAUSE}`);
+    expect(await read('registry/skills/coordinate-artifact/references/checked-draft.md')).toContain('No installation, publication, external Host/provider or paid call follows, for local and upstream intent alike.');
   });
 
   // Distinctive fragments of the sentences the clause replaced: the paper's list (Part 1.3) and the same rule in the references it did not list.
@@ -248,9 +250,9 @@ describe('one canonical upstream clause in every factory Skill', () => {
 
   it('made the room for the runbook pointer by moving one checklist bullet into the agent body, which still states the whole rule', async () => {
     for (const rel of [shared('coordinate-artifact'), native('coordinate-artifact')]) expect(await read(rel), rel).not.toContain('Revisions reopen/link actual work');
+    expect(await read('registry/skills/coordinate-artifact/references/dispatch.md')).toContain('Before authorized revision reopen the assigned task or link an owned fix, invalidate dependent acceptance and close after changed-byte readback and applicable rechecks.');
     const body = await read(AGENT_BODY);
-    for (const part of ['Before repair reopen assigned work or link an owned fix, invalidate dependent acceptance and close after changed-byte readback/rechecks',
-      'Do not leave unresolved fixes marked complete', 'Read back the changed outputs and applicable rechecks before closing']) expect(body, part).toContain(part);
+    for (const part of ['Do not leave unresolved fixes marked complete', 'Read back the changed outputs and applicable rechecks before closing']) expect(body, part).toContain(part);
   });
 
   it('keeps the other Skills from naming a file of another Skill for the rule: they name the two checkout files of the clause only', async () => {

@@ -778,10 +778,13 @@ describe('the route is named where it is loaded', () => {
     for (const needle of ['Task-path mode', '`<roots.producer>/bundle-return.json`', 'writes nothing in the draft and executes nothing', '`--notes <absolute path>`', '`status` (`draft` or `blocked`; blocked needs an open item)', 'Without notes the status is `draft`', 'Exit 0 prints one JSON line; exit 1']) expect(text, needle).toContain(needle);
   });
   it('gives the Bundle route its own paragraph in the coordinator main: the maintainer invokes the fork and no P5 review follows', async () => {
+    // ADR 0135, slice 2: the lead keeps the row of its table; the route's rules stand in its own reference.
     const body = await lf('registry/hosts/claude/agents/orchestrator-agent-factory.md');
-    const section = body.slice(body.indexOf('## One Bundle proposal'), body.indexOf('## One host-update sync'));
-    for (const needle of ['references/bundle-authoring.md', 'On this route this main does not use the Skill tool and does not start the `author-bundle` fork', '`/author-bundle <absolute task path>`', 'postflight check and `node <checkout>/dist/cli.js bundle-check`', 'never reruns `bundle-return.mjs`', 'independent quality review is unavailable', 'separate tasks']) expect(section, needle).toContain(needle);
-    expect(body).toContain('the maintainer, not this main, invokes the `author-skill`, `author-contract`, `author-bundle`, `author-rule` and `author-workflow` forks');
+    const row = body.split('\n').find(line => line.startsWith('| a checked Bundle proposal')) ?? '';
+    for (const needle of ['references/bundle-authoring.md', 'the maintainer types `/author-bundle <absolute task path>`']) expect(row, needle).toContain(needle);
+    const route = await lf('registry/skills/coordinate-artifact/references/bundle-authoring.md');
+    for (const needle of ['On this route the coordinator does not use the Skill tool and does not start the fork', '`/author-bundle <absolute task path>`', '(postflight)', '`node <checkout>/dist/cli.js bundle-check`', 'The caller never edits the four files and never reruns the helper', 'independent quality review of a whole Bundle is unavailable', 'separate tasks']) expect(route, needle).toContain(needle);
+    expect(await lf('registry/skills/coordinate-artifact/references/checked-draft.md')).toContain('the maintainer, not this main, invokes the `author-skill`, `author-contract`, `author-bundle`, `author-rule` and `author-workflow` forks');
   });
   it('states in the reference what bundle-check does not show and the evidence the hand-back carries', async () => {
     const text = await lf('registry/skills/coordinate-artifact/references/bundle-authoring.md');

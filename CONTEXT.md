@@ -112,8 +112,12 @@ A protective safety barrier evaluated by `agents add` preventing the accidental 
 _Avoid_: Broken installer, silent failure
 
 **Agent Factory Shell**:
-The empty, under-construction `agent-factory` Domain Bundle in the Contributor Domain. It is discoverable but unavailable for installation until useful contributor entry points exist.
+The first, empty form of the `agent-factory` Domain Bundle in the Contributor Domain. It has been filled since; today the Bundle holds the lead and the workers that develop this repository (ADR 0135).
 _Avoid_: Working authoring journey, installed contributor tools, native factory support
+
+**Factory Job File**:
+The short file `scratch/factory-jobs/<job>.md` in which the factory lead keeps the goal, plan, branch, state and open questions of one running development job, so that a new session can go on. Git ignores it (ADR 0135).
+_Avoid_: Committed plan, permission record
 
 **Essentials Bundle**:
 The base foundational bundle of a department domain (e.g. `software-engineering`, `system-architecture`, `growth-marketing`, `product-design`, `security-operations`, `deep-research`, `business-strategy`) providing core orchestrators, fundamental skills, and master workflows.

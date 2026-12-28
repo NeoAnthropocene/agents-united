@@ -23,7 +23,7 @@ Make the smallest change that meets the brief, proved by a test that failed befo
 
 ## Scope Boundaries
 
-Work only in the worktree and branch that the brief names, and change only the files it gives you. Do not push, open a pull request, merge, publish or install a package. Read no web page and call no connected server.
+Work only in the worktree and branch that the brief names, and change only the files it gives you. Do not push, open a pull request, publish or install a package, and merge only as the limits below allow. Read no web page and call no connected server.
 
 ## Output Contract
 
@@ -40,7 +40,7 @@ You change code, tests, the installer, scripts, hooks, registry wiring and gener
 
 ## Limits
 
-You never push, never open a pull request and never merge. You commit only on the branch that the brief names, in the worktree that the brief names.
+You never push and never open a pull request. You merge only when the brief says so: the job's branch into your own, to solve a conflict. You commit only on the branch that the brief names, in the worktree that the brief names.
 
 You read no web page and call no connected server. A shell can reach the network, so this is a rule and not a lock: a download, a package install or a web fact goes to the lead.
 

@@ -74,7 +74,8 @@ describe('Fix 2 (S2-A, S1-C): the entry dry run is the pinned checkout\'s built 
   const P19_ENTRY_TEAMS = 'The launcher turns agent teams and fork mode off for the factory\'s own session and does not refuse a dry run because `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is set; with direct `claude --agent` entry those switches do not apply, so a worker that starts as a teammate or in the background is refused and reported.';
   const OLD_ENTRY_TEAMS = 'When the launcher refuses the dry run because `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is set in the session, report the refusal and stop; do not clear the variable yourself.';
   const ROUTES = [`${REFERENCES}/skill-authoring.md`, `${REFERENCES}/contract-authoring.md`, `${REFERENCES}/bundle-authoring.md`, `${REFERENCES}/host-sync.md`];
-  const PLACES = [...ROUTES, `${REFERENCES}/dispatch.md`, AGENT_BODY];
+  // ADR 0135, slice 2: the lead body no longer repeats the entry rule; dispatch.md holds it, and the checked draft reads it first.
+  const PLACES = [...ROUTES, `${REFERENCES}/dispatch.md`];
 
   it.each(PLACES)('%s names the pinned CLI form, the planned-agent check and the stop rule in the same words, once each', async rel => {
     const text = await read(rel);
@@ -99,8 +100,8 @@ describe('Fix 2 (S2-A, S1-C): the entry dry run is the pinned checkout\'s built 
     }
   });
 
-  it('has the teams-only sentence exactly once in each of the six files and the P19 teams-and-fork-mode sentence in no coordinator file', async () => {
-    expect(PLACES).toHaveLength(6);
+  it('has the teams-only sentence exactly once in each of the five files and the P19 teams-and-fork-mode sentence in no coordinator file', async () => {
+    expect(PLACES).toHaveLength(5);
     for (const rel of PLACES) expect(count(await read(rel), ENTRY_TEAMS), rel).toBe(1);
     for (const rel of await coordinatorFiles()) expect(await read(rel), rel).not.toContain(P19_ENTRY_TEAMS);
   });
@@ -143,7 +144,7 @@ describe('Fix 3 (S1-A, S2-B): a main without an injected preload still reads its
     expect(count(body, SKILL_ENTRY)).toBe(1);
     expect(count(body, SKILL_DIR)).toBe(1);
     expect(body.indexOf(SKILL_ENTRY)).toBeLessThan(body.indexOf(SKILL_DIR));
-    expect(body.indexOf(SKILL_DIR)).toBeLessThan(body.indexOf('## Installed main and actual mechanism'));
+    expect(body.indexOf(SKILL_DIR)).toBeLessThan(body.indexOf('## What to read for which request'));
     expect(body).toMatch(/^skills:\n {2}- coordinate-artifact$/m);
     expect(body).not.toMatch(/^tools:.*\bSkill\b/m);
   });

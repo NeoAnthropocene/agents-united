@@ -44,7 +44,6 @@ const COORDINATOR_PLACES = [
   'registry/skills/coordinate-artifact/references/verification.md',
   'registry/skills/coordinate-artifact/references/skill-authoring.md',
   'registry/skills/coordinate-artifact/references/contract-authoring.md',
-  'registry/hosts/claude/agents/orchestrator-agent-factory.md',
 ];
 
 describe('E-1: the evaluator learns the citation limits the record check enforces, in one wording everywhere it reads', () => {
@@ -198,9 +197,9 @@ describe('E-1: the coordinator puts the two sentences into every evaluator promp
     expect(promptBlock()).not.toMatch(/foreground|run_in_background/);
   });
 
-  it('rests on the turn rule of repair.md and the agent file, and names the fresh evaluator as the one additional evaluator turn', () => {
+  it('rests on the turn rule of repair.md, and names the fresh evaluator as the one additional evaluator turn', () => {
     expect(read('registry/skills/coordinate-artifact/references/repair.md')).toContain('One initial realizer plus evaluator, at most one additional of each: <=4 sequential worker turns');
-    expect(read('registry/hosts/claude/agents/orchestrator-agent-factory.md')).toContain('maximum one explicitly preauthorized scoped repair means at most four sequential worker turns');
+    expect(read('registry/skills/coordinate-artifact/references/repair.md')).toContain('At most one repair requires existing explicit caller authorization');
     expect(REFUSED).toContain("if the journey's one additional evaluator turn is still unused (it counts as that turn of the worker-turn limit, so no evaluator turn is then left for a repair's review)");
     expect(REFUSED).toContain('First move the refused result to `result.refused.json` beside it; if that name already exists, stop and report instead of overwriting; only then save');
   });

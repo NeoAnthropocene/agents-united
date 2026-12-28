@@ -10,8 +10,7 @@ import { FACTORY_FORBIDDEN_ENV, cleanFactoryEnv, prepareFactoryCoordinator } fro
 // stands in a subfolder of the workspace. The runbook sentence now says where to run it, and the error names the folder it checked.
 
 const REFERENCES = 'registry/skills/coordinate-artifact/references';
-const AGENT_BODY = 'registry/hosts/claude/agents/orchestrator-agent-factory.md';
-const PLACES = [`${REFERENCES}/skill-authoring.md`, `${REFERENCES}/contract-authoring.md`, `${REFERENCES}/bundle-authoring.md`, `${REFERENCES}/host-sync.md`, `${REFERENCES}/dispatch.md`, AGENT_BODY];
+const PLACES = [`${REFERENCES}/skill-authoring.md`, `${REFERENCES}/contract-authoring.md`, `${REFERENCES}/bundle-authoring.md`, `${REFERENCES}/host-sync.md`, `${REFERENCES}/dispatch.md`];
 const ENTRY_SENTENCE = 'Run the pinned checkout\'s built CLI, `node <checkout>/dist/cli.js start agent-factory --host claude --dry-run`, from the workspace root (the folder the session was started in, which holds the installed bundle; not a subfolder), never a bare `agents` from the path, and save its output in the evidence folder.';
 const OLD_SENTENCE = 'Bundle \'agent-factory\' is not installed in project scope.';
 
@@ -53,7 +52,7 @@ describe('the entry dry run is run from the workspace root', () => {
   });
 });
 
-describe('the entry sentence is identical in all six places', () => {
+describe('the entry sentence is identical in all five places', () => {
   it.each(PLACES)('%s holds the sentence exactly once', async rel => {
     const text = (await fs.readFile(path.resolve(rel), 'utf8')).replace(/\r\n/g, '\n');
     expect(text.split(ENTRY_SENTENCE).length - 1, rel).toBe(1);

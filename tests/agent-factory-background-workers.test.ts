@@ -34,7 +34,9 @@ const WAITING_RULE = 'Start one worker at a time with Agent: `subagent_type`, a 
 
 const NEW_ENTRY = 'The launcher turns agent teams off for the factory\'s own session and does not refuse a dry run because `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is set; with direct `claude --agent` entry that switch does not apply, so a worker that starts as a teammate is refused and reported.';
 const OLD_ENTRY = 'The launcher turns agent teams and fork mode off for the factory\'s own session and does not refuse a dry run because `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is set; with direct `claude --agent` entry those switches do not apply, so a worker that starts as a teammate or in the background is refused and reported.';
-const ENTRY_PLACES = [...AUTHORING_ROUTES, `${SKILL_ROOT}/references/host-sync.md`, DISPATCH, AGENT_BODY];
+const ENTRY_PLACES = [...AUTHORING_ROUTES, `${SKILL_ROOT}/references/host-sync.md`, DISPATCH];
+/** The lead's own sentence for the development workers (ADR 0135, slice 2). The waiting rule of the checked draft stands in dispatch.md. */
+const LEAD_HEADLESS = 'In a headless session (`claude -p`), where ending your turn ends the session, pass `run_in_background: false` when the tool offers it.';
 
 /**
  * Text kept on purpose in the coordinator's files, each with its reason. All of it is about the typed authoring forks, which the human starts
@@ -61,9 +63,12 @@ async function filesBelow(rel: string): Promise<string[]> {
   return found.sort();
 }
 
-describe('P22: the waiting rule stands verbatim once in the dispatch reference and in the coordinator agent body', () => {
-  it.each([DISPATCH, AGENT_BODY])('%s carries the waiting rule exactly once', async rel => {
-    expect(count(await read(rel), WAITING_RULE)).toBe(1);
+describe('P22: the waiting rule stands verbatim once in the dispatch reference', () => {
+  it('the dispatch reference carries the waiting rule exactly once, and the lead reaches it through the checked draft', async () => {
+    expect(count(await read(DISPATCH), WAITING_RULE)).toBe(1);
+    expect(await read(AGENT_BODY)).toContain('`references/checked-draft.md`');
+    expect(await read(`${SKILL_ROOT}/references/checked-draft.md`)).toContain('[dispatch](dispatch.md)');
+    expect(count(await read(AGENT_BODY), LEAD_HEADLESS)).toBe(1);
   });
 
   it('is not in either coordinate-artifact entry (they point to it with the fixed sentence instead)', async () => {
@@ -90,11 +95,9 @@ describe('P22: the waiting rule stands verbatim once in the dispatch reference a
     beforeEach(async () => { fixture = await prepareFactoryCoordinator(); });
     afterEach(async () => { await fs.remove(fixture.root); });
 
-    it('the installed dispatch reference and the installed coordinator main each carry it once', async () => {
+    it('the installed dispatch reference carries it once', async () => {
       await new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options);
-      for (const rel of [`${COORDINATOR_ROOT}/references/dispatch.md`, '.claude/agents/orchestrator-agent-factory.md']) {
-        expect(count(lf(await fs.readFile(fixture.installed(rel), 'utf8')), WAITING_RULE), rel).toBe(1);
-      }
+      expect(count(lf(await fs.readFile(fixture.installed(`${COORDINATOR_ROOT}/references/dispatch.md`), 'utf8')), WAITING_RULE)).toBe(1);
     });
   });
 });
@@ -109,6 +112,7 @@ describe('P22: no coordinator file asks for the foreground or refuses a backgrou
     expect(files.length).toBeGreaterThan(20);
     for (const rel of files) {
       let text = (await read(rel)).split(WAITING_RULE).join('');
+      if (rel === AGENT_BODY) text = text.split(LEAD_HEADLESS).join('');
       if (AUTHORING_ROUTES.includes(rel)) for (const kept of TYPED_FORK_EXCEPTIONS) text = text.split(kept).join('');
       expect(text, rel).not.toContain('run_in_background');
       expect(text, rel).not.toMatch(/foreground/i);
@@ -186,8 +190,8 @@ describe('P23: the dispatch and agent sentences after P22', () => {
     const dispatch = await read(DISPATCH);
     expect(dispatch).toContain('The workers are ordinary subagents, never a fork of this conversation. The Host decides whether an Agent call returns the worker\'s result at once or only a launch notice (its fork-mode default varies); do not change user settings, invent a per-call flag or switch to teams/workflows.');
     expect(dispatch).not.toContain('ordinary non-fork workers');
-    const agent = await read(AGENT_BODY);
-    expect(agent).toContain('The coordinate-artifact Skill, preloaded or read as above, provides the job, dispatch, verification, repair, handback and host-update sync runbook;');
+    const agent = await read(`${SKILL_ROOT}/references/checked-draft.md`);
+    expect(agent).toContain('The coordinate-artifact Skill, preloaded or read in full, provides the job, dispatch, verification, repair, handback and host-update sync runbook;');
     expect(agent).not.toContain('The required coordinate-artifact preload provides');
   });
 });
