@@ -52,7 +52,7 @@ Claude Code 2.1.358, headless, invented projects, settings-level form:
 
 - Before the change the engineering lead ran an inline script that started a `general-purpose` worker. After `update` the same call was refused.
 - Each of the three leads: a call outside its list refused, a listed workflow (with a tiny test script behind the name) ran to its result.
-- The real `workflow-follow-pins` as a dry run on one entry: one `factory-builder` and two `deep-research` workers returned their structured results; the verdict was a hold.
+- The real `workflow-follow-pins` as a dry run on one entry: one `factory-builder` and two `deep-research` workers returned their structured results; the verdict was a hold. In a second run on another entry, in a throwaway clone, the `prepare` step ran too: its script refused the edit (an old fault in the list), the worker changed nothing by hand, and the verdict was "prepare incomplete".
 
 The hook in the role file cannot be tried headless; tests run its script with the same inputs.
 
