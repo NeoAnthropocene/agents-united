@@ -216,7 +216,7 @@ const options = [
 ].filter(Boolean)
 const detectPrompt =
   `${BOUNDARY}\n\nRun exactly these two scripts and nothing else. Both belong to this repository and only read; they are not upstream code.\n` +
-  'Run them in the current repository folder: no worktree, branch or commit is needed, and their reads of package registries are part of this brief. Keep the output folder; a later step reads it.\n' +
+  'Run them in the current repository folder: no worktree, branch or commit is needed, so do not return to ask for one, and what they read or download from package registries is part of this brief. Keep the output folder; a later step reads it.\n' +
   `1. \`node ${SCRIPTS}/detect-pins.mjs --out "<folder>"${options.map(option => ` ${option}`).join('')}\`, where <folder> is a new folder under the system temp directory.\n` +
   `2. \`node ${SCRIPTS}/compare-packages.mjs --out "<folder>"\` with the same folder.\n` +
   (typeof request.today === 'string' ? '' : 'The first script takes the date from the system clock. ') +
@@ -246,6 +246,7 @@ if (!detected || !Array.isArray(detected.records)) {
   if (typeof detected.folder === 'string' && /^[A-Za-z0-9 :\\/._~-]{1,200}$/.test(detected.folder) && !detected.folder.includes('..')) folder = detected.folder
   notReadLines = strings(detected.notRead, 200)
   for (const line of notReadLines) notes.push(`Not read: ${line}`)
+  if (counts && counts.checked === 0) notes.push('Detect read no row, so nothing is known about any entry.')
   if (counts) {
     const expected = counts.checked - counts.notRead - (ids.length > 0 ? 0 : counts.unchanged + (routineAsked ? 0 : counts.routine))
     if (detected.records.length < expected) notes.push(`Detect returned ${detected.records.length} of ${expected} rows that need a closer look; the others were not decided.`)
@@ -606,7 +607,7 @@ if (!dryRun && today !== null && rowsRead > 0) {
     const data = JSON.stringify({ decisions: decisions.map(({ case: _case, ...item }) => item), prepared })
     const pages = prepared.some(item => item.edits.some(edit => edit.path.includes('ui-library-triage')))
     const done = await spawn(
-      `${BOUNDARY}\n\nYou record this review in the working tree and nothing else. Work in the current repository folder: no other worktree, branch or new test is needed, and the files that these commands write are yours to change. First write the JSON at the end, unchanged, to ${folder}/decisions.json. Then run, in this order:\n` +
+      `${BOUNDARY}\n\nYou record this review in the working tree and nothing else. Work in the current repository folder: no other worktree, branch or new test is needed, so do not return to ask for one, and the files that these commands write are yours to change. First write the JSON at the end, unchanged, to ${folder}/decisions.json. Then run, in this order:\n` +
         `1. \`node ${SCRIPTS}/record-review.mjs --out "${folder}" --decisions "${folder}/decisions.json"\`\n` +
         '2. `node scripts/tested-pins.mjs` (regenerates registry/tested-pins.md)\n' +
         '3. `node scripts/tested-pins.mjs --check`\n' +
@@ -624,7 +625,10 @@ if (!dryRun && today !== null && rowsRead > 0) {
       notes.push('The prepare agent did not complete, so no edit is confirmed.')
     } else {
       filesChanged = strings(done.filesChanged, 100)
-      if (typeof done.problem === 'string' && done.problem.trim()) notes.push(`Prepare: ${reason(done.problem)}.`)
+      const problem = typeof done.problem === 'string' && done.problem.trim() !== ''
+      // A worker that reports a problem, or that did not finish the page, has not prepared the bumps.
+      prepareFailed = problem || done.pageRegenerated !== true
+      if (problem) notes.push(`Prepare: ${reason(done.problem)}.`)
       if (done.pageRegenerated !== true) notes.push('The page registry/tested-pins.md was not confirmed regenerated.')
     }
   }

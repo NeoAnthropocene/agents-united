@@ -108,6 +108,29 @@ const happy = (extra: Answers = {}): Answers => ({
 const byId = (result: any, id: string): any => result.decisions.find((item: any) => item.id === id);
 
 describe('workflow-follow-pins (mock runtime, recorded upstream responses)', () => {
+  it.each([
+    ['says that it did nothing', { filesChanged: [], testsUpdated: [], pageRegenerated: false, problem: 'My brief names no branch, so I return and ask.' }],
+    ['reports a failed step', { filesChanged: ['registry/tested-pins.json'], testsUpdated: [], pageRegenerated: true, problem: 'tested-pins.mjs --check failed.' }],
+    ['did not confirm the page', { filesChanged: ['registry/tested-pins.json'], testsUpdated: [], pageRegenerated: false, problem: '' }],
+  ])('never calls the bumps prepared when the prepare worker %s', async (_case, prepare) => {
+    const { result } = await run({ today: '2026-11-29' }, answering(happy({ prepare })));
+    expect(result.verdict).toBe('Bumps decided (prepare incomplete)');
+  });
+
+  it('holds when the detect worker read no row at all', async () => {
+    const none = { ...(detectOf() as object), records: [], problem: '', counts: { checked: 0, unchanged: 0, routine: 0, notRead: 0 } };
+    const { result } = await run({ today: '2026-11-29' }, answering(happy({ detect: none })));
+    expect(result.verdict).toBe('Held');
+  });
+
+  it('tells the shell worker that its brief is complete and which reads belong to it', async () => {
+    const { calls } = await run({ today: '2026-11-29' }, answering(happy()));
+    const promptOf = (kind: string): string => calls.find(call => stage(call) === kind)!.prompt;
+    expect(promptOf('detect')).toContain('no worktree, branch or commit is needed, so do not return to ask for one');
+    expect(promptOf('detect')).toContain('what they read or download from package registries is part of this brief');
+    expect(promptOf('prepare')).toContain('no other worktree, branch or new test is needed, so do not return to ask for one');
+  });
+
   it('dry run on the two seeded entries: mcp-image is bumped to 0.19.0 with four prepared edits, ai-figma-mcp is kept', async () => {
     const { result, calls, phases } = await run({ today: '2026-11-29', dryRun: true }, answering(happy()));
     expect(phases).toEqual(['Detect', 'Evidence', 'Security', 'Decide']);

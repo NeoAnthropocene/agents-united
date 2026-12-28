@@ -286,7 +286,7 @@ describe('what a listed workflow starts', () => {
         : label === 'checks' ? { typecheckPassed: true, testsPassed: true, output: '' }
           : label.startsWith('review') ? { specCompliant: false, issues: [{ severity: 'HIGH', file: 'src/a.ts', line: 1, title: 't', detail: 'd' }] } : { specCompliant: true, issues: [] }),
     },
-    'workflow-review': { args: { files: ['src/a.ts'], size: 'large' }, stages: 2, answer: () => ({ findings: [finding] }) },
+    'workflow-review': { args: { files: ['src/a.ts'], size: 'large' }, stages: 2, answer: () => ({ findings: [finding], verdicts: [] }) },
     'workflow-follow-pins': {
       args: { today: '2026-11-29' }, stages: 4,
       answer: label => ({ detect: detected, evidence: { results: [{ id: pin.id, regression: [], removedFlags: [], changedPaths: [], evidence: ['CI green'] }] },
@@ -296,11 +296,22 @@ describe('what a listed workflow starts', () => {
 
   const cases = Object.keys(LEAD_WORKFLOWS).flatMap(lead => allowedCalls(lead).map(input => [lead, input.name, JSON.stringify(input.args ?? {}), input.args] as const));
 
-  it.each(cases)('%s: %s with %s starts only types of the team', async (lead, name, _shown, args) => {
+  it.each(cases)('%s: %s with %s starts only types of the team, at every size', async (lead, name, _shown, args) => {
     const drive = DRIVES[name]!;
     const types = await startedBy(name, { ...drive.args, ...args }, drive.answer);
     expect(types.length).toBeGreaterThanOrEqual(drive.stages);
+    for (const size of ['small', 'medium', 'large']) {
+      const more = await startedBy(name, { ...drive.args, ...args, size }, drive.answer);
+      expect(more.length, size).toBeGreaterThan(0);
+      types.push(...more);
+    }
     expect([...new Set(types)].filter(type => !teamOfLead(lead).includes(type))).toEqual([]);
+  });
+
+  // A nested workflow fires no hook of its own, so the guard could not hold it to the list.
+  it.each(fs.readdirSync(path.resolve('registry/hosts/claude/workflows')).filter(file => file.endsWith('.js')))('%s starts no other workflow', file => {
+    const code = fs.readFileSync(path.resolve('registry/hosts/claude/workflows', file), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    expect(code).not.toMatch(/\bworkflow\s*\(/);
   });
 });
 

@@ -19,6 +19,7 @@ Tried on Claude Code 2.1.358, headless, in an invented project with a hook that 
 | `name` and `script` together | the saved file runs, not the script |
 | `name` and `scriptPath` together | the file of `scriptPath` runs |
 | `name` and `resumeFromRunId`, the earlier run being another workflow | the script of the named file runs |
+| `name` and `resumeFromRunId` without `args` | the run gets no `args`; it does not take those of the earlier run |
 | `resumeFromRunId` alone, or an unknown name | the host refuses it itself |
 | A person types `/<workflow>` with `claude -p` | it becomes a `Workflow` call and passes the hook, with the lead's name |
 | A worker that a workflow starts | no `Agent` hook runs for it |
@@ -34,15 +35,26 @@ What those files start: `workflow-implement` and `workflow-review` start only ty
 2. **One list**, `LEAD_WORKFLOWS` in `src/core/team-guard.ts`. The role files and the settings-level script get it from there, behind the worker types.
 3. **The list also holds the argument that picks the worker.** For `workflow-test` the security lead must pass `specialist: "security"`, and the engineering lead may leave it out or pass `backend` or `frontend`. With the name alone, each could start a type outside its team.
 4. **Resuming is allowed with a listed name**, because the name then decides which script runs. Resuming with `scriptPath`, which is what the host proposes after a run, is refused.
-5. **Every worker of `workflow-follow-pins` has a type:** `factory-builder` for the steps that run repository scripts, `deep-research` for the steps that read upstream pages. A test holds every start of every listed workflow to the team of its lead.
-6. **An installed former guard counts as ours.** The former script and matcher are recognised word for word: update replaces them, removal takes them out, the doctor says "outdated". What a person edited stays as it is.
+5. **Every worker of `workflow-follow-pins` has a type:** `factory-builder` for the steps that run repository scripts, `deep-research` for the steps that read upstream pages. A test runs every listed workflow at every size and holds the worker types to the team of its lead; no shipped workflow may start another one.
+6. **An installed former guard counts as ours.** The former script and matcher are recognised word for word: update replaces them, removal takes them out, the doctor says "outdated". A settings entry or a settings-level script that a person edited stays as it is.
 
 ## Limits
 
 - A name points to a file in the project (or in the user's own folder) that somebody can edit, also the lead itself. The guard checks the name, not the file. It is no sandbox.
 - As in ADR 0112, the hook of a role file runs only in a trusted folder and not in `claude -p`; there only the settings-level guard holds (`--session-guard`).
 - An older version of the package does not know the new script. If it works on a settings file that a newer version wrote, it reads the guard as edited by hand and leaves it.
-- A workflow that a user saves for a lead is refused. The user can run it in a session without a role.
+- A workflow that a user saves, and a built-in one of the host, is refused for a lead. The user can run it in a session without a role.
+- **Still open:** a Skill with `context: fork` starts a worker of the type in its `agent` line, and neither an `Agent` nor a `Workflow` hook runs for it (tried on 2.1.358). The five `author-*` Skills of the factory name `general-purpose` there. This decision does not close that.
+
+## Tried with this guard
+
+Claude Code 2.1.358, headless, invented projects, settings-level form:
+
+- Before the change the engineering lead ran an inline script that started a `general-purpose` worker. After `update` the same call was refused.
+- Each of the three leads: a call outside its list refused, a listed workflow (with a tiny test script behind the name) ran to its result.
+- The real `workflow-follow-pins` as a dry run on one entry: one `factory-builder` and two `deep-research` workers returned their structured results; the verdict was a hold.
+
+The hook in the role file cannot be tried headless; tests run its script with the same inputs.
 
 ## The way back
 
