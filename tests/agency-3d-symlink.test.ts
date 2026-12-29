@@ -7,6 +7,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { RegistryResolver } from '../src/core/registry.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
+import { isolateHome } from './helpers/isolated-home.js';
+
+isolateHome();
+
 const run = promisify(execFile);
 let root = '';
 afterEach(async () => { if (root) await fs.remove(root); });

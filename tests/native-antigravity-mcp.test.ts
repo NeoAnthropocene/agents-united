@@ -402,7 +402,7 @@ describe('MCP wiring in the native install lane (agents add --native)', () => {
     const servers = wired();
     for (const name of ['higgsfield', 'klingai', 'elevenlabs', 'fish-audio']) expect(servers[name], name).toEqual({ serverUrl: HOSTED_MEDIA_SERVERS[name] });
     expect(Object.keys(servers)).not.toContain('image-gen');
-    expect(read(at(ANTIGRAVITY_MCP_FILE))).not.toMatch(/oauth|headers|env/i);
+    expect(read(at(ANTIGRAVITY_MCP_FILE))).not.toMatch(/"(oauth|headers|env)"/i);
   });
 
   it('is off with the lane: nothing is written, nothing recorded', async () => {
@@ -496,7 +496,7 @@ describe('MCP wiring in the native install lane (agents add --native)', () => {
     const lock = await fs.readJson(lockPath);
     expect(lock.antigravityMcp.servers.context7.owners).toEqual(expect.arrayContaining([BUNDLE, 'system-architecture']));
     await new UninstallEngine().uninstall(BUNDLE, { targetDir: agentsDir });
-    expect(Object.keys(wired())).toEqual(['context7']); // what system-architecture declares and needs no credential; the rest left with the first bundle
+    expect(Object.keys(wired())).toEqual(['context7', 'firecrawl']); // what system-architecture declares and needs no token; the rest left with the first bundle
     await new UninstallEngine().uninstall('system-architecture', { targetDir: agentsDir });
     expect(await fs.pathExists(at(ANTIGRAVITY_MCP_FILE))).toBe(false);
   });
@@ -578,10 +578,10 @@ describe('MCP wiring in the native install lane (agents add --native)', () => {
     });
 
     it('is said also when nothing is left to write', async () => {
-      await fs.outputFile(globalFile(), JSON.stringify({ mcpServers: { context7: {} } }));
+      await fs.outputFile(globalFile(), JSON.stringify({ mcpServers: { context7: {}, firecrawl: {} } })); // all that system-architecture would get
       const result = await install(true, {}, 'system-architecture');
       expect(await fs.pathExists(at(ANTIGRAVITY_MCP_FILE))).toBe(false);
-      expect(about(output(result), 'context7')).toHaveLength(1);
+      for (const name of ['context7', 'firecrawl']) expect(about(output(result), name), name).toHaveLength(1);
     });
 
     it('leaves an entry the lockfile already records as it was', async () => {

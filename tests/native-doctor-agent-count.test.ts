@@ -3,6 +3,7 @@ import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
+import { isolateHome } from './helpers/isolated-home.js';
 
 /**
  * Plan 032 close-out, found preparing the first real Cline session: `agents doctor --host cline` printed "Installed Agents: 0" and
@@ -11,6 +12,8 @@ import { InstallEngine } from '../src/core/installer.js';
  * projections, so the list is empty. When the store lists none, the count falls back to the role projections the lockfile records
  * (for the host asked about, or distinct role names across hosts), so the report matches what is installed.
  */
+
+isolateHome();
 
 const BUNDLE = 'software-engineering';
 const WS = path.resolve(process.cwd(), 'scratch/test-native-doctor-count');

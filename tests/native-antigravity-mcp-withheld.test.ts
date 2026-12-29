@@ -75,7 +75,7 @@ describe('MCP wiring does not write credentialed servers (agents add --native)',
   it('writes only the servers that need nothing, with no disabled switch anywhere, and records only those', async () => {
     await install(true);
     expect(Object.keys(wired()).sort()).toEqual(FREE);
-    expect(read(file)).not.toContain('disabled');
+    expect(read(file)).not.toMatch(/"disabled"\s*:/); // the Firecrawl entry's `disabledTools` is not the switch
     expect(read(file)).not.toContain(SECRET);
     expect(Object.keys((await fs.readJson(lockPath)).antigravityMcp.servers).sort()).toEqual(FREE);
   });

@@ -20,11 +20,14 @@ import type { LockfileManifest } from '../src/core/types.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
 import { UpdateEngine } from '../src/core/updater.js';
 import { extractMetaLiteral } from './helpers/workflow-lint.js';
+import { isolateHome } from './helpers/isolated-home.js';
 
 /**
  * ADR 0112: a lead has no `tools` line; a deny list holds its built-ins and a team guard holds its agent types. This suite runs the
  * guard script as the host would, checks the known-tool list, and installs into temporary folders with a faked home directory.
  */
+
+isolateHome();
 
 const SCRIPT_FILE = path.resolve('registry/hosts/claude/hooks/agents-universe-team-guard.js');
 const run = (args: string[], input: unknown) =>
