@@ -242,6 +242,8 @@ function killTree(child) {
 function turn([program, ...before], args, cwd, prompt, files, milliseconds) {
   const env = { ...process.env };
   for (const name of Object.keys(env)) if (DROPPED_ENV.includes(name.toUpperCase())) delete env[name];
+  // `claude -p` stops a background worker 10 minutes after the last turn (seen on 2.1.358); 0 waits, and the try has its own time limit.
+  env.CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS = '0';
   const out = fs.openSync(files.record, 'wx');
   const err = fs.openSync(files.stderr, 'wx');
   return new Promise((resolve) => {

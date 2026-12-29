@@ -28,7 +28,7 @@ import os from 'node:os';
 import path from 'node:path';
 const prompt = fs.readFileSync(0, 'utf8');
 fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ argv: process.argv.slice(2), prompt, cwd: process.cwd(),
-  env: Object.keys(process.env), had: fs.existsSync('made.txt') }) + '\\n');
+  env: Object.keys(process.env), backgroundWait: process.env.CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS, had: fs.existsSync('made.txt') }) + '\\n');
 const say = (entry) => console.log(JSON.stringify(entry));
 say({ type: 'system', subtype: 'init', session_id: 'sid-1', model: 'made-up-model', claude_code_version: '9.9.9', agents: ['${LEAD}'], mcp_servers: [] });
 if (prompt.includes('CRASH')) { console.error('boom'); process.exit(3); }
@@ -153,6 +153,8 @@ describe('the live-try script', () => {
     expect(seen[0].cwd).not.toBe(seen[1].cwd);
     expect(seen.map((call) => call.had)).toEqual([false, false]);
     for (const name of ['CLAUDECODE', 'CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS']) expect(seen[0].env).not.toContain(name);
+    // Without it the host stops a worker that still runs 10 minutes after the lead's last turn; the try has its own time limit.
+    expect(seen[0].backgroundWait).toBe('0');
     expect(fs.existsSync(at('try/project/made.txt'))).toBe(false);
     const record = fs.readFileSync(at('try/runs/01/turn-1.jsonl'), 'utf8');
     const again = go();

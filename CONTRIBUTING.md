@@ -104,7 +104,7 @@ Then run the same test file without `UPDATE_NATIVE` and check that it passes.
 - **Many texts are held word for word.** Tests compare sentences of role files, Skills and guides. Before you change or move a sentence, search for a few of its words: `git grep -n "<words>" tests src scripts`. A sentence in a lead's file can also belong to a rule that every lead carries.
 - **A worktree under `.claude/worktrees/` uses the packages of the checkout above it.** They can be older than the lock file. A type error that an untouched `dev` shows there too is not yours. A change of the lock file needs its own `npm ci` in that worktree.
 - **An automatic worktree of a worker starts at the default branch `main`,** without `dev` and without your commits. Make it yourself from `origin/dev` or from the job's branch.
-- **`claude -p` does not run the hooks in a role file.** A try without `--session-guard` shows nothing about the guards.
+- **`claude -p` does not run the hooks in a role file.** A try without `--session-guard` shows nothing about the guards. It also stops a background worker 10 minutes after the lead's last turn; `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` waits (seen on Claude Code 2.1.358).
 
 ## The agent factory and the repo doctor
 
