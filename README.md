@@ -545,7 +545,7 @@ Agents Universe never installs or configures MCP servers for you, and never writ
 
 - **Every orchestrator** declares `context7`, `firecrawl`, and `github`. Engineering, architecture, and security specialists that need current vendor docs also get `context7`, and the security specialists get `github`.
 - **On Claude Code**, projected roles carry these servers in their `mcpServers:` frontmatter, so they can call the tools despite each role's explicit `tools:` list.
-- **`agents doctor --host <host>`** warns about each declared server your assistant has not configured and prints the matching command: `claude mcp add ...`, `agy mcp add ...`, or the `cline mcp` wizard. A server that an installed bundle lists as an optional extra (`optional: true`, as `digital-agency` does for `markitdown` and `stitch`) is not warned about.
+- **`agents doctor --host <host>`** warns about each declared server your assistant has not configured and prints the matching command: `claude mcp add ...`, `agy mcp add ...`, or the `cline mcp` wizard (for a hosted server on Antigravity, the address or entry instead of `agy mcp add`). A server that an installed bundle lists as an optional extra (`optional: true`, as `digital-agency` does for `markitdown` and `stitch`) is not warned about.
 - **The `mcp-setup` skill** (in `universal-skills`) walks an orchestrator through configuring a server with you.
 
 ---
