@@ -751,7 +751,7 @@ describe('the team guard of the user settings file, shared by two installs', { t
     const { notes } = await uninstall(A, bundle);
     await guards(stays);
     const text = notes.join('\n');
-    expect(text).toContain(`still holds ${ENGINEERING}: agents-universe cannot tell which install uses it`);
+    expect(text).toContain(`still holds ${ENGINEERING}: agents-universe cannot tell which installs use it (for example, an earlier version wrote it or the owners file was deleted)`);
     for (const part of [USER, SCRIPT, OWNERS]) expect(text).toContain(part);
   });
 
@@ -785,7 +785,7 @@ describe('the team guard of the user settings file, shared by two installs', { t
     const { notes } = await uninstall(A, 'security-operations');
     expect(await teamMatchers()).toEqual([TEAM_GUARD_MATCHER]);
     expect(await fs.readFile(SCRIPT, 'utf8')).toBe(edited);
-    expect(notes.join('\n')).toContain(`${SCRIPT} was edited by hand and other installs may use it`);
+    expect(notes.join('\n')).toContain(`${SCRIPT} was edited by hand, so agents-universe cannot tell which leads it holds`);
   });
 
   it.each([
@@ -805,7 +805,7 @@ describe('the team guard of the user settings file, shared by two installs', { t
     // Whichever write failed, the other install's lead is still held.
     expect(refused(ENGINEERING)).toBe(2);
     expect(await teamMatchers()).toEqual([TEAM_GUARD_MATCHER]);
-    await install(A, 'software-engineering');
+    await uninstall(A, 'security-operations');
     await guards([ENGINEERING]);
     expect((await fs.readJson(OWNERS) as { unknown: string[] }).unknown).toEqual([]);
   });
@@ -824,5 +824,172 @@ describe('the team guard of the user settings file, shared by two installs', { t
     await fs.writeJson(USER, settings);
     await uninstall(A, 'security-operations');
     await guards([ENGINEERING]);
+  });
+
+  interface Owners { installs: Record<string, string[]>; unknown: string[] }
+  const owners = async (): Promise<Owners> => fs.readJson(OWNERS);
+  const recordedLeads = async (): Promise<string[][]> => Object.values((await owners()).installs).sort();
+  const editScript = async (): Promise<string> => {
+    await fs.appendFile(SCRIPT, '//mine\n');
+    return fs.readFile(SCRIPT, 'utf8');
+  };
+  const editEntry = async (): Promise<void> => {
+    const settings = await fs.readJson(USER);
+    settings.hooks.PreToolUse.find((group: { matcher: string }) => group.matcher === TEAM_GUARD_MATCHER).hooks[0].timeout = 5;
+    await fs.writeJson(USER, settings);
+  };
+  /** Make the user settings file unreadable as JSON; the returned function puts it back. */
+  const breakSettings = async (): Promise<() => Promise<void>> => {
+    const before = await fs.readFile(USER, 'utf8');
+    await fs.writeFile(USER, '{ // not json\n');
+    return () => fs.writeFile(USER, before);
+  };
+  const installNotes = async (project: string, bundle: string): Promise<string> =>
+    ((await install(project, bundle)) as { projections?: Array<{ warnings?: string[] }> }).projections?.flatMap(projection => projection.warnings ?? []).join('\n') ?? '';
+  const removalNotes = async (project: string, bundle: string): Promise<string> => (await uninstall(project, bundle)).notes.join('\n');
+  const EDITED_SCRIPT = `${SCRIPT} was edited by hand, so agents-universe cannot tell which leads it holds`;
+  const MISSING_SCRIPT = `runs ${SCRIPT}, which is missing, so Claude Code may refuse every Agent, Task and Workflow call`;
+
+  describe('with a script that is not ours', () => {
+    it('keeps the entry when only an unknown lead may be left in it', async () => {
+      await install(B, 'software-engineering');
+      await byEarlierVersion();
+      await install(A, 'security-operations');
+      const edited = await editScript();
+      const notes = await removalNotes(A, 'security-operations');
+      expect(await teamMatchers()).toEqual([TEAM_GUARD_MATCHER]);
+      expect(await fs.readFile(SCRIPT, 'utf8')).toBe(edited);
+      expect(await owners()).toMatchObject({ installs: {}, unknown: [ENGINEERING] });
+      expect(notes).toContain(EDITED_SCRIPT);
+    });
+
+    it('keeps the entry also for the only recorded install', async () => {
+      await install(A, 'software-engineering');
+      const edited = await editScript();
+      const notes = await removalNotes(A, 'software-engineering');
+      expect(await teamMatchers()).toEqual([TEAM_GUARD_MATCHER]);
+      expect(await fs.readFile(SCRIPT, 'utf8')).toBe(edited);
+      expect((await owners()).installs).toEqual({});
+      expect(notes).toContain(EDITED_SCRIPT);
+    });
+  });
+
+  describe('with a missing script', () => {
+    it.each([
+      ['another install records a lead', async () => undefined],
+      ['only an unknown lead is left', async () => byEarlierVersion()],
+      ['the owners file cannot be read', async () => { await fs.writeFile(OWNERS, 'not json'); }],
+    ])('keeps the entry and says what that does when %s', async (_case, prepare) => {
+      await install(B, 'software-engineering');
+      await prepare();
+      await install(A, 'security-operations');
+      await fs.remove(SCRIPT);
+      const notes = await removalNotes(A, 'security-operations');
+      expect(await teamMatchers()).toEqual([TEAM_GUARD_MATCHER]);
+      expect(notes).toContain(MISSING_SCRIPT);
+      expect(notes).toContain('agents update --all --session-guard user');
+    });
+
+    it('says nothing of an entry that is not there', async () => {
+      await install(B, 'software-engineering');
+      await install(A, 'security-operations');
+      await fs.remove(SCRIPT);
+      await fs.writeJson(USER, {});
+      expect(await removalNotes(A, 'security-operations')).not.toContain('which is missing');
+    });
+
+    it.each([
+      ['a recorded lead', async () => undefined],
+      ['an unknown lead', async () => { await byEarlierVersion(); await install(B, 'universal-skills'); }],
+    ])('writing it again names %s it cannot rebuild, keeps the name, and the next sync of its install restores it', async (_case, prepare) => {
+      await install(B, 'software-engineering');
+      await prepare();
+      const before = await owners();
+      await fs.remove(SCRIPT);
+      const notes = await installNotes(A, 'security-operations');
+      expect(await leads()).toEqual([SECURITY]);
+      expect(notes).toContain(`does not hold ${ENGINEERING}, which ${OWNERS} records`);
+      expect((await owners()).unknown).toEqual(before.unknown);
+      expect((await recordedLeads()).flat()).toEqual(expect.arrayContaining(Object.values(before.installs).flat()));
+      await install(B, 'software-engineering');
+      await guards([ENGINEERING, SECURITY]);
+    });
+
+    it('a recorded lead that an existing script does not hold is named too', async () => {
+      await install(B, 'software-engineering');
+      await install(A, 'security-operations');
+      const teams = mapOf(await fs.readFile(SCRIPT, 'utf8'))!;
+      await fs.writeFile(SCRIPT, `${sessionTeamGuardScript({ [SECURITY]: teams[SECURITY]! })}\n`);
+      expect(await installNotes(A, 'security-operations')).toContain(`does not hold ${ENGINEERING}, which ${OWNERS} records`);
+    });
+
+    it('a name that no script holds does not keep the guard alive', async () => {
+      await install(B, 'software-engineering');
+      await byEarlierVersion();
+      await install(B, 'universal-skills');
+      await fs.remove(SCRIPT);
+      await install(A, 'security-operations');
+      await uninstall(A, 'security-operations');
+      for (const file of [SCRIPT, OWNERS, HOOKS]) expect(await fs.pathExists(file), file).toBe(false);
+    });
+  });
+
+  describe('when a sync is refused', () => {
+    it('invalid settings: the caller is recorded, so the other install leaving does not take the shared lead', async () => {
+      await install(B, 'software-engineering');
+      const restore = await breakSettings();
+      await install(A, 'software-engineering');
+      await restore();
+      expect(await recordedLeads()).toEqual([[ENGINEERING], [ENGINEERING]]);
+      await uninstall(B, 'software-engineering');
+      await guards([ENGINEERING]);
+    });
+
+    it('invalid settings: an unknown lead stays unknown', async () => {
+      await install(B, 'software-engineering');
+      await byEarlierVersion();
+      const restore = await breakSettings();
+      await install(A, 'software-engineering');
+      await restore();
+      expect(await owners()).toMatchObject({ unknown: [ENGINEERING] });
+      expect(await recordedLeads()).toEqual([[ENGINEERING]]);
+    });
+
+    it('an edited script: the caller is recorded, and a lead that nobody had recorded counts as unknown', async () => {
+      await install(B, 'software-engineering');
+      const clean = await fs.readFile(SCRIPT, 'utf8');
+      await editScript();
+      await install(A, 'software-engineering');
+      await install(A, 'security-operations');
+      expect(await recordedLeads()).toEqual([[ENGINEERING], [ENGINEERING, SECURITY]]);
+      expect((await owners()).unknown).toEqual([SECURITY]);
+      await fs.writeFile(SCRIPT, clean);
+      await uninstall(B, 'software-engineering');
+      await guards([ENGINEERING]);
+    });
+  });
+
+  describe('a removal that leaves the guard', () => {
+    it('because its entry was edited: drops the record and says so', async () => {
+      await install(A, 'software-engineering');
+      await editEntry();
+      const notes = await removalNotes(A, 'software-engineering');
+      expect(await teamMatchers()).toEqual([TEAM_GUARD_MATCHER]);
+      expect(await leads()).toEqual([ENGINEERING]);
+      expect((await owners()).installs).toEqual({});
+      expect(notes).toContain(`stays in ${USER}: its entry was edited by hand`);
+    });
+
+    it.each([
+      ['the last owner', false],
+      ['one of two', true],
+    ])('because the settings file is not valid JSON, as %s: says so', async (_case, shared) => {
+      if (shared) await install(B, 'software-engineering');
+      await install(A, 'security-operations');
+      await breakSettings();
+      const notes = await removalNotes(A, 'security-operations');
+      expect(notes).toContain(`was not taken out of ${USER}: it is not valid JSON or cannot be read`);
+      expect((await recordedLeads()).flat()).toContain(SECURITY);
+    });
   });
 });

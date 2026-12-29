@@ -45,7 +45,7 @@ async function expectKeptTeamGuard(home: string, output: string): Promise<void> 
   expect(Object.keys(mapOf(await fs.readFile(path.join(home, TEAM_SCRIPT), 'utf8'))!)).toEqual([LEAD]);
   // The command wraps its notes in a frame: read the words only.
   expect(output.replace(/[│├╮╯─]/g, ' ').replace(/\s+/g, ' '))
-    .toContain(`still holds ${LEAD}: agents-universe cannot tell which install uses it (written by an earlier version), so it never removes it by itself.`);
+    .toContain(`still holds ${LEAD}: agents-universe cannot tell which installs use it (for example, an earlier version wrote it or the owners file was deleted), so it never removes it by itself.`);
 }
 
 describe.each(KINDS)('an old %s install', (kind) => {
