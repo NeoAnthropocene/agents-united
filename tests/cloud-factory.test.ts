@@ -264,7 +264,11 @@ describe.skipIf(!BASH)('the session start script, with stand-ins for nvm, npm an
 describe.skipIf(!BASH)('the session start script and an old checkout', () => {
   const posix = (file: string) => file.split(path.sep).join('/');
   const SCRIPT_FILE = 'scripts/cloud-session-start.sh';
-  const STARTUP = JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup' });
+  // the fields of the documented input, over several lines, with a title that could mislead a simple search
+  const STARTUP = `${JSON.stringify({
+    session_id: 'abc123', transcript_path: '/home/u/.claude/projects/p/abc123.jsonl', cwd: '/home/u/p', hook_event_name: 'SessionStart',
+    source: 'startup', model: 'claude-opus-5', session_title: 'a {title} with "source":"resume" and } in "quotes"',
+  }, null, 2)}\n`;
   const SAID = /checkout is old|could not be checked|brought up to date/;
   let origin: string, work: string, clone: string, bin: string, log: string, env: NodeJS.ProcessEnv, script: string;
 
@@ -400,7 +404,7 @@ describe.skipIf(!BASH)('the session start script and an old checkout', () => {
     expect(await state()).toEqual(before);
     const line = result.output.split('\n').filter(text => SAID.test(text));
     expect(line, result.output).toHaveLength(1);
-    expect(line[0]).toContain('The checkout is old: it lacks 1 commit of origin/dev.');
+    expect(line[0]).toContain('The checkout is old: it lacks 1 change of origin/dev.');
     expect(line[0]).toMatch(reason);
   });
 
@@ -442,7 +446,7 @@ describe.skipIf(!BASH)('the session start script and an old checkout', () => {
     const result = await start(JSON.stringify({ source: 'resume' }));
     wentOn(result);
     expect(tip()).toBe(before);
-    expect(result.output).toContain('The checkout is old: it lacks 1 commit of origin/dev, as of the last fetch.');
+    expect(result.output).toContain('The checkout is old: it lacks 1 change of origin/dev, as of the last fetch.');
   });
 
   it('goes on and says so when origin cannot be reached', async () => {
@@ -454,10 +458,51 @@ describe.skipIf(!BASH)('the session start script and an old checkout', () => {
     expect(result.output).toContain('It could not be checked whether the checkout is old');
   });
 
+  it('says from the last fetch that the checkout is old when origin cannot be reached, and updates nothing', async () => {
+    await commit({ 'file.txt': 'two\n' });
+    await commit({ 'file.txt': 'three\n' });
+    git(clone, 'fetch', '-q', 'origin');
+    git(clone, 'remote', 'set-url', 'origin', posix(path.join(root, 'gone.git')));
+    const before = tip();
+    const result = await start();
+    wentOn(result);
+    expect(tip()).toBe(before);
+    expect(result.output).toContain('The checkout is old: it lacks 2 changes of origin/dev, as of the last fetch. It was not updated: dev could not be fetched from origin.');
+    expect(result.output).not.toMatch(/could not be checked|brought up to date/);
+  });
+
+  /** A branch forked before the shallow boundary of the clone, merged into dev: one change, more commits than that. */
+  async function mergeOldSideBranch(): Promise<string> {
+    git(work, 'switch', '-qc', 'side', 'HEAD~1');
+    await commit({ 'side.txt': 'side\n' }, false);
+    git(work, 'switch', '-q', 'dev');
+    git(work, 'merge', '-q', '--no-ff', '-m', 'merge side', 'side');
+    git(work, 'push', '-q', 'origin', 'dev');
+    return git(work, 'rev-parse', 'HEAD');
+  }
+
+  it('counts a merged side branch as one change in a shallow clone', async () => {
+    await mergeOldSideBranch();
+    await fs.outputFile(path.join(clone, 'mine.txt'), 'mine\n');
+    const before = tip();
+    const result = await start();
+    wentOn(result);
+    expect(tip()).toBe(before);
+    expect(result.output).toContain('The checkout is old: it lacks 1 change of origin/dev. It was not updated');
+  });
+
+  it('brings a shallow clone up to date over a merged side branch', async () => {
+    const next = await mergeOldSideBranch();
+    const result = await start();
+    wentOn(result);
+    expect(tip()).toBe(next);
+    expect(result.output).toContain('brought up to date');
+  });
+
   it.skipIf(process.platform === 'win32')('ends a fetch that never answers, with its children, and goes on', async () => {
     const pid = path.join(root, 'pid');
     git(clone, 'config', 'remote.origin.uploadpack', `echo $$ > "${pid}"; exec sleep 600 #`);
-    const result = await start(STARTUP, { AGENTS_FETCH_SECONDS: '1' });
+    const result = await start(STARTUP, { AGENTS_FETCH_SECONDS: '5' });
     wentOn(result);
     expect(result.output).toContain('It could not be checked whether the checkout is old');
     const server = Number(await fs.readFile(pid, 'utf8'));
