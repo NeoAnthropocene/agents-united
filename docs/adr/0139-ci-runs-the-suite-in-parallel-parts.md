@@ -26,7 +26,7 @@ A release also ran the suite twice on `main`: once in CI and once in the release
 
 ## Consequences
 
-- The expected time is 3 to 5 minutes. This is calculated, not measured yet.
+- The first run of the pull request took 4 minutes from start to end, with the slowest part at 195 seconds.
 - A run uses six of the 20 parallel jobs of the free plan for the parts, and one more for the type check.
 - One slow file (191 seconds) is the lower bound for the time of a part.
 - The required check name `test` must not be renamed.
