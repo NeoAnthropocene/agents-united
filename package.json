@@ -19,6 +19,8 @@
     "dev": "tsup --watch",
     "start": "node dist/cli.js",
     "test": "vitest run --testTimeout=30000 --hookTimeout=30000",
+    "pretest:quick": "npm run build",
+    "test:quick": "node scripts/test-quick.mjs",
     "test:evals": "vitest run tests/e2e-evals/",
     "test:watch": "vitest",
     "typecheck": "npm run build && tsc --noEmit && tsc --noEmit -p tsconfig.test.json && tsc -p scripts/hostlib/tsconfig.json && tsc -p scripts/skill-quality/tsconfig.json",

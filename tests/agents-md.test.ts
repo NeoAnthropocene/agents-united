@@ -42,7 +42,7 @@ describe('AGENTS.md', () => {
     expect(agents).toMatch(/never `?main`?/i);
     expect(agents).toMatch(/force-push/i);
     expect(agents).toMatch(/test first/i);
-    expect(agents).toMatch(/npm run typecheck && npm test/);
+    expect(agents).toMatch(/npm run typecheck && npm run test:quick/);
     expect(agents).toMatch(/hostlib:session/);
     // 2026-11-13: the maintainer lifted "never start one". Headless runs on the host an artifact is built for are expected, routed
     // workers go through the router skill, every run is bounded, and an interactive TUI test is still the maintainer's to type.

@@ -23,25 +23,25 @@ In Claude Code on the web, [.claude/settings.json](./.claude/settings.json) runs
 
 Pick the gate by the size of the change.
 
-**A local change** (one doc, one test file, one Skill, one config line): run the focused tests for what you touched, plus the type check of the test tree:
-
-```bash
-npx vitest run tests/<the-test-you-changed>.ts
-npx tsc --noEmit -p tsconfig.test.json
-```
-
-Then let CI on the pull request run the whole suite.
-
-**A cross-area change** (source in `src/`, the registry, the installer, several Bundles): run the full gate before you push.
+**A local change** (one doc, one test file, one Skill, one config line): run the type check and the quick tests.
 
 ```bash
 npm run typecheck                      # build, then tsc over src, tests and the two script trees
-npm test                               # the whole Vitest suite (builds first)
+npm run test:quick                     # builds, then the tests that are fast or seem to touch your change
+```
+
+To run one file: `npx vitest run tests/<the-test-you-changed>.ts`. CI then runs every test on the pull request, in six parallel parts.
+
+`npm run test:quick` leaves out the slow files of [tests/slow-test-files.json](./tests/slow-test-files.json) unless a slow file is changed or names a changed file. That is a guess, so a green quick run does not replace CI. It compares with `origin/dev`; `-- --base <ref>` changes that.
+
+**A cross-area change** (source in `src/`, the registry, the installer, several Bundles): run the same two commands, and these when they apply. If you do not want to wait for CI, you can also run the whole suite with `npm test`.
+
+```bash
 AGENTS_CI_FULL=1 npx vitest run tests/e2e-domain-conformance.test.ts
 npm run hostlib:verify                 # host-library lock hashes and guide citations
 ```
 
-- `npm run typecheck && npm test` is what CI runs.
+- CI runs the type check, the conformance files and the whole suite (`npm test`).
 - The `AGENTS_CI_FULL=1` run is the full addon lifecycle matrix. It takes a few minutes and CI does not run it, so run it yourself when you touch install or removal behaviour.
 - `npm run hostlib:verify` checks the host docs library under [host-library/](./host-library). Run it when you touch `host-library/` or a native artifact that cites it.
 
@@ -60,7 +60,7 @@ The serial full suite is slow (an hour or more). On a busy computer many tests r
 
 ### CI is Linux only
 
-[CI](./.github/workflows/ci.yml) runs on `ubuntu-latest` with Node 24: `npm ci`, `npm run typecheck`, `npm run build`, the conformance files (`tests/semantic-core.test.ts`, `tests/native-conformance.test.ts`, `tests/native-invariant-coverage.test.ts`), then `npm test`.
+[CI](./.github/workflows/ci.yml) runs [the suite workflow](./.github/workflows/tests.yml) on `ubuntu-latest` with Node 24. One job runs `npm run typecheck` and the conformance files (`tests/semantic-core.test.ts`, `tests/native-conformance.test.ts`, `tests/native-invariant-coverage.test.ts`). Six jobs run `npm test` at the same time, one sixth of the files each. The required check `test` passes only when all of them passed ([ADR 0139](./docs/adr/0139-ci-runs-the-suite-in-parallel-parts.md)).
 
 A green run on Windows is not a green run on CI. The usual differences:
 
@@ -190,7 +190,7 @@ Never:
 
 ## For maintainers
 
-- **Before a pull request:** the gate for its size (focused tests and the test-tree type check for a local change; typecheck, the full suite, the addon matrix and `npm run hostlib:verify` for a cross-area change), and the repo doctor's report.
+- **Before a pull request:** `npm run typecheck` and `npm run test:quick`, for a cross-area change also the addon matrix and `npm run hostlib:verify` when they apply, and the repo doctor's report.
 - **After a push:** read the pull request's CI result once, when it finishes. Fix a red run on the same branch with a new commit.
 - **Merging is the maintainer's.** The maintainer merges pull requests to `dev`. An agent never merges, and pushes or opens a pull request only at the maintainer's word ([ADR 0080](./docs/adr/0080-factory-maintainer-workbench.md), decision 6). The maintainer's yes to a plan that names a pull request is that word.
 - **Live host sessions** (Claude Code, Cline, Antigravity, Codex) spend the maintainer's account. Keep each run bounded and read the host's own records afterwards: see [docs/live-test-protocol.md](./docs/live-test-protocol.md).

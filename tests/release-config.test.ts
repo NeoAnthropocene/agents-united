@@ -88,8 +88,11 @@ describe('npm trusted publishing (ADR 0134)', () => {
     expect(text).not.toContain('NODE_AUTH_TOKEN');
     expect(text).not.toContain('registry-url');
     expect(text).not.toContain('actions/cache');
-    const steps = Object.values<any>(workflow.jobs).flatMap(job => job.steps);
-    for (const step of steps) {
+    // The release job builds what is published. The `tests` job only runs the suite (ADR 0139): it may call the
+    // suite workflow and nothing else, without secrets or more rights.
+    expect(workflow.jobs.tests).toEqual({ uses: './.github/workflows/tests.yml' });
+    expect(Object.keys(workflow.jobs).sort()).toEqual(['release', 'tests']);
+    for (const step of workflow.jobs.release.steps) {
       expect(step.with?.cache).toBeUndefined();
     }
   });
