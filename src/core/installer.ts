@@ -26,7 +26,7 @@ import { isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, workspaceRo
 import { carryOver, currentStateDir } from './carry-over.js';
 import { FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
 import { displaySessionGuardPath, sessionGuardScriptUsedBy, inspectSessionGuard, inspectSessionGuardScript, mergeSessionGuard, sameSessionGuardFile, undoSessionGuardScript, sameSessionGuardPath, sessionGuardEntriesKind, resolveSessionGuardFile, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath, variantOfRecordedFile, sessionGuardSnippet } from './session-guard.js';
-import { installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
+import { hasSessionTeamGuardEntry, installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
 import { mergePermissionPreset, SUPPORTED_PERMISSION_PRESET_HOSTS } from './permission-preset.js';
 import YAML from 'yaml';
 import type { BundleDefinition, InstallOptions, LockfileManifest, ResolvedAssets, InstallScope, InstallMethod, AgentHost, PlannedProjectionArtifact, ProjectionInfo, SessionGuardChoiceResult, SessionGuardStep } from './types.js';
@@ -871,6 +871,11 @@ export class InstallEngine {
       const state = await inspectSessionGuard(file, sameFileRecord.handlerHash);
       if (state === 'missing' || state === 'absent') {
         const warnings = [`Session guard not restored in ${file}: it is absent from the user settings file, which every install shares, and a plain update does not re-create it there (a way out may have removed it on purpose). To restore it, run: ${sessionGuardRestoreCommand(scope)}`];
+        // Another install's team guard may still be there (ADR 0137). It is kept current: what this install uses is recorded in it.
+        if (await hasSessionTeamGuardEntry(file)) {
+          const teamWarning = await syncSessionTeamGuard(file, await installedLeadTeams(workspaceRoot, lockfile), workspaceRoot);
+          if (teamWarning) warnings.push(teamWarning);
+        }
         projections.push({ host: 'claude', path: recordedFile, warnings });
         return { warnings };
       }

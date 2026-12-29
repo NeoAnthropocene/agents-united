@@ -90,6 +90,12 @@ function formOf(group: unknown, handler: unknown, settingsFile: string): 'curren
   return group.matcher === TEAM_GUARD_MATCHER ? 'current' : group.matcher === FORMER_TEAM_GUARD_MATCHER ? 'former' : 'edited';
 }
 
+/** Does an entry of this settings file run our team script, whatever else it says? */
+export async function hasSessionTeamGuardEntry(settingsFile: string): Promise<boolean> {
+  const parsed = await readSettingsFile(settingsFile);
+  return parsed !== 'absent' && parsed !== 'invalid' && ourEntries(parsed.settings.hooks?.PreToolUse ?? [], settingsFile).length > 0;
+}
+
 /** Is the team limit for `teams` in this settings file? */
 export async function inspectSessionTeamGuard(settingsFile: string, teams: LeadTeams): Promise<SessionTeamGuardState> {
   const parsed = await readSettingsFile(settingsFile);
@@ -164,7 +170,7 @@ const updateToRestore = `'${sessionGuardRestoreCommand('project')}' (with --glob
 const editedScriptNote = (settingsFile: string): string =>
   `The leads' team limit stays in ${settingsFile}: ${sessionTeamGuardPath(settingsFile)} was edited by hand, so agents-universe cannot tell which leads it holds or who uses them, and leaves it and its entry. ${byHand(settingsFile, bothFiles(settingsFile))}`;
 const missingScriptNote = (settingsFile: string): string =>
-  `The entry of the leads' team limit in ${settingsFile} runs ${sessionTeamGuardPath(settingsFile)}, which is missing, so Claude Code may refuse every Agent, Task and Workflow call. An install that uses the limit writes the script again with ${updateToRestore}; if no install needs it, delete that entry from ${settingsFile} by hand.`;
+  `The entry of the leads' team limit in ${settingsFile} runs ${sessionTeamGuardPath(settingsFile)}, which is missing, so Claude Code may refuse every Agent, Task and Workflow call. An install that uses the limit writes the script again with ${updateToRestore}; if no install needs it, delete that entry from ${settingsFile} and then ${ownersPath(settingsFile)} by hand.`;
 const editedEntryNote = (settingsFile: string): string =>
   `The leads' team limit stays in ${settingsFile}: its entry was edited by hand, so agents-universe leaves it and its script. ${byHand(settingsFile, bothFiles(settingsFile))}`;
 const invalidSettingsNote = (settingsFile: string): string =>
@@ -175,7 +181,7 @@ function lackingNote(settingsFile: string, owners: TeamGuardOwners, map: LeadTea
   const lacking = [...new Set([...Object.values(owners.installs).flat(), ...owners.unknown])].filter(lead => !Object.hasOwn(map, lead)).sort();
   if (lacking.length === 0) return undefined;
   const [them, their] = lacking.length === 1 ? ['it', 'its list'] : ['them', 'their lists'];
-  return `The leads' team limit in ${settingsFile} does not hold ${lacking.join(', ')}, which ${ownersPath(settingsFile)} records: agents-universe cannot rebuild ${their} of types. An install that uses ${them} writes ${them} again with ${updateToRestore}.`;
+  return `The leads' team limit in ${settingsFile} does not hold ${lacking.join(', ')}, which ${ownersPath(settingsFile)} records: agents-universe cannot rebuild ${their} of types. An install that uses ${them} writes ${them} again with ${updateToRestore}. If no install uses ${them}, take ${their === 'its list' ? 'its name' : 'their names'} out of ${ownersPath(settingsFile)} by hand, from "unknown" and from each list under "installs", and change nothing else.`;
 }
 
 const unreadableNote = (settingsFile: string): string =>
@@ -187,7 +193,7 @@ function keptNote(settingsFile: string, others: string[], unknown: string[]): st
   if (others.length > 0) notes.push(`The leads' team limit stays in ${settingsFile} for ${others.join(', ')}: other installs use ${others.length === 1 ? 'it' : 'them'}.`);
   if (unknown.length > 0) {
     const them = unknown.length === 1 ? 'it' : 'them';
-    notes.push(`The leads' team limit in ${settingsFile} still holds ${unknown.join(', ')}: agents-universe cannot tell which installs use ${them} (for example, an earlier version wrote it or the owners file was deleted), so it never removes ${them} by itself. ${byHand(settingsFile, bothFiles(settingsFile))}`);
+    notes.push(`The leads' team limit in ${settingsFile} still holds ${unknown.join(', ')}: agents-universe cannot tell which installs use ${them} (for example, an earlier version wrote it, the owners file was deleted, or it was installed while the script was edited by hand), so it never removes ${them} by itself. ${byHand(settingsFile, bothFiles(settingsFile))}`);
   }
   return notes.length > 0 ? notes.join(' ') : undefined;
 }
@@ -392,7 +398,8 @@ export async function syncSessionTeamGuard(settingsFile: string, teams: LeadTeam
     const owners = await readOwners(ownersFile);
     if (owners === 'unreadable') {
       map = { ...carried, ...teams };
-      if (gone.length > 0) note = unreadableNote(settingsFile);
+      // With the script gone there is nothing to keep: say only what the new one holds.
+      if (gone.length > 0 && text !== undefined) note = unreadableNote(settingsFile);
       if (text === undefined) lacking = `The leads' team limit in ${settingsFile} holds only the leads of this install: ${target} was missing and ${ownersFile} cannot be read. Every other install that uses the limit must run ${updateToRestore}.`;
     } else {
       const key = await installKey(install);
