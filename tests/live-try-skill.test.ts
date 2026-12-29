@@ -1,0 +1,223 @@
+import { spawnSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'fs-extra';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+/** ADR 0135 section 4: the `live-try` factory Skill. The installer and `claude` are made up; no Host session runs. */
+const SCRIPT = path.resolve('registry/skills/live-try/scripts/live-try.mjs');
+const LEAD = 'orchestrator-demo';
+
+// The stand-in installer of a made-up checkout. It records what it was given and writes the lead's role file.
+const INSTALLER = `
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+fs.writeFileSync(path.join(__dirname, '..', 'seen.json'), JSON.stringify(
+  { argv: process.argv.slice(2), HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, home: os.homedir(), cwd: process.cwd() }));
+if (fs.existsSync(path.join(__dirname, '..', 'fail'))) { console.log('installer says no'); console.error('because of this'); process.exit(2); }
+fs.writeFileSync(path.join(os.homedir(), 'installer-wrote.txt'), 'x');
+fs.mkdirSync(path.join('.claude', 'agents'), { recursive: true });
+fs.writeFileSync(path.join('.claude', 'agents', '${LEAD}.md'), 'lead');
+`;
+
+// The stand-in `claude`: prints a canned record. The request text picks how it misbehaves.
+const CLAUDE = `
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+const prompt = fs.readFileSync(0, 'utf8');
+fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ argv: process.argv.slice(2), prompt, cwd: process.cwd(),
+  env: Object.keys(process.env), had: fs.existsSync('made.txt') }) + '\\n');
+const say = (entry) => console.log(JSON.stringify(entry));
+say({ type: 'system', subtype: 'init', session_id: 'sid-1', model: 'made-up-model', claude_code_version: '9.9.9', agents: ['${LEAD}'], mcp_servers: [] });
+if (prompt.includes('CRASH')) { console.error('boom'); process.exit(3); }
+if (prompt.includes('CUT')) process.exit(0);
+if (prompt.includes('SLOW')) await new Promise((resolve) => setTimeout(resolve, 600000));
+const use = (parent, id, name, input) => say({ type: 'assistant', parent_tool_use_id: parent, message: { content: [{ type: 'tool_use', id, name, input }] } });
+const back = (parent, id, error, content) => say({ type: 'user', parent_tool_use_id: parent, message: { content: [{ type: 'tool_result', tool_use_id: id, is_error: error, content }] } });
+use(null, 'a1', 'Agent', { subagent_type: 'helper-worker', description: 'do it' });
+use('a1', 's1', 'Skill', { skill: 'worker-skill' });
+use('a1', 'r1', 'Read', { file_path: path.join(process.cwd(), '.claude/skills/x/references/notes.md') });
+use(null, 'w1', 'Write', { file_path: path.join(process.cwd(), 'made.txt'), content: 'x' });
+fs.writeFileSync('made.txt', 'x');
+use(null, 'b1', 'Bash', { command: 'cat ' + os.homedir().replaceAll('\\\\', '/') + '/secret-place' });
+back(null, 'b1', true, 'hook refused this: ' + path.join(os.homedir(), 'x'));
+use(null, 'q1', 'AskUserQuestion', { questions: [{ question: 'Which colour?' }] });
+say({ type: 'result', subtype: 'success', is_error: false, num_turns: 4, permission_denials: [{ tool_name: 'PowerShell' }], result: 'Done: ' + prompt });
+`;
+
+describe('the live-try script', () => {
+  let dir: string;
+  let checkout: string;
+  const at = (...parts: string[]) => path.join(dir, ...parts);
+  const git = (...args: string[]) => expect(spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: checkout }).status).toBe(0);
+  const run = (args: string[], env: Record<string, string> = {}) => {
+    const done = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, FAKE_LOG: at('calls.log'), ...env } });
+    return { status: done.status, out: `${done.stdout}${done.stderr}` };
+  };
+  const calls = () => (fs.existsSync(at('calls.log')) ? fs.readFileSync(at('calls.log'), 'utf8').trim().split('\n').map((line) => JSON.parse(line)) : []);
+  const spec = (requests: unknown[], extra: object = {}) => {
+    fs.writeJsonSync(at('spec.json'), { change: 'the lead hands on the work', bundle: 'demo', lead: LEAD, requests, ...extra });
+    return at('spec.json');
+  };
+  const want = (request: unknown) => ({ request, seen: ['a worker is started'], notSeen: ['the lead writes the file'] });
+  const prepare = (requests: unknown[] = [want('make a thing')], extra: object = {}, more: string[] = []) =>
+    run(['prepare', '--spec', spec(requests, extra), '--out', at('try'), '--checkout', checkout, ...more]);
+  const go = (more: string[] = ['--yes'], env: Record<string, string> = {}) =>
+    run(['run', '--plan', at('try', 'plan.json'), '--claude', at('claude.mjs'), ...more], env);
+  const report = () => run(['report', '--plan', at('try', 'plan.json')]);
+  const page = (n = '01') => fs.readFileSync(at('try', 'reports', `session-${n}.md`), 'utf8');
+
+  beforeEach(async () => {
+    dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'au-live-try-')));
+    checkout = at('checkout');
+    fs.outputFileSync(at('checkout/dist/cli.js'), INSTALLER);
+    fs.outputJsonSync(at('checkout/registry/bundles.json'), { bundles: { demo: { status: 'under-construction' } } });
+    fs.outputFileSync(at('checkout/.gitignore'), 'seen.json\nfail\n');
+    git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'one');
+    fs.outputFileSync(at('claude.mjs'), CLAUDE);
+  });
+  afterEach(async () => { await fs.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); });
+
+  it('prepare installs from the checkout with a home of its own, shows the count and starts no session', () => {
+    fs.outputFileSync(at('start/brief.txt'), 'start file');
+    const done = prepare([want('one'), want('two')], {}, ['--start', at('start')]);
+    expect(done.status, done.out).toBe(0);
+    expect(done.out).toContain('2 sessions');
+    expect(done.out).toContain('your own Claude account');
+    const seen = fs.readJsonSync(at('checkout/seen.json'));
+    expect(seen.argv).toEqual(['add', 'demo', '-t', 'claude', '--native', '--copy', '--session-guard', 'local', '-y', '--allow-under-construction']);
+    expect([seen.HOME, seen.USERPROFILE, seen.home]).toEqual(Array(3).fill(at('try', 'home')));
+    expect(seen.cwd).toBe(at('try', 'project'));
+    expect(fs.existsSync(path.join(os.homedir(), 'installer-wrote.txt'))).toBe(false);
+    expect(fs.readFileSync(at('try/project/brief.txt'), 'utf8')).toBe('start file');
+    expect(spawnSync('git', ['rev-list', '--count', 'HEAD'], { cwd: at('try', 'project'), encoding: 'utf8' }).stdout.trim()).toBe('1');
+    const plan = fs.readJsonSync(at('try/plan.json'));
+    expect(plan).toMatchObject({ bundle: 'demo', lead: LEAD, sessions: 2, clean: true, permissionMode: 'acceptEdits', timeoutMinutes: 20 });
+    expect(plan.commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(plan.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(calls()).toEqual([]);
+  });
+
+  it('prepare refuses a folder inside a checkout, a folder that is not empty, and bypassPermissions', () => {
+    const inside = run(['prepare', '--spec', spec([want('x')]), '--out', at('checkout', 'try'), '--checkout', checkout]);
+    expect(inside.status).toBe(1);
+    expect(inside.out).toContain('inside a Git checkout');
+    fs.outputFileSync(at('try/old.txt'), 'x');
+    expect(prepare().out).toContain('not empty');
+    fs.removeSync(at('try'));
+    expect(prepare([want('x')], { permissionMode: 'bypassPermissions' }).out).toContain('permissionMode');
+    expect(prepare([want('a'), want('b'), want('c'), want('d')]).out).toContain('1 to 3');
+    expect(prepare([{ request: 'a', seen: [], notSeen: [] }]).out).toContain('seen');
+  });
+
+  it('prepare stops with the installer output when the installer fails', () => {
+    fs.outputFileSync(at('checkout/fail'), '');
+    const done = prepare();
+    expect(done.status).toBe(1);
+    expect(done.out).toContain('installer says no');
+    expect(done.out).toContain('because of this');
+    expect(fs.existsSync(at('try/plan.json'))).toBe(false);
+  });
+
+  it('run shows the count and refuses without --yes', () => {
+    prepare();
+    const done = go([]);
+    expect(done.status).toBe(1);
+    expect(done.out).toContain('1 session');
+    expect(done.out).toContain('--yes');
+    expect(calls()).toEqual([]);
+  });
+
+  it('run refuses a changed expectation, in the plan or in the spec', () => {
+    prepare();
+    const plan = fs.readJsonSync(at('try/plan.json'));
+    const changed = structuredClone(plan);
+    changed.requests[0].seen = ['anything at all'];
+    fs.writeJsonSync(at('try/plan.json'), changed);
+    expect(go().out).toContain('changed since prepare');
+    fs.writeJsonSync(at('try/plan.json'), plan);
+    spec([{ request: 'make a thing', seen: ['easier'], notSeen: ['nothing'] }]);
+    expect(go().out).toContain('changed since prepare');
+    expect(calls()).toEqual([]);
+  });
+
+  it('each request is its own session in a fresh copy, and a second run keeps the records', () => {
+    prepare([want('one'), want('two')]);
+    const done = go(['--yes'], { CLAUDECODE: '1', CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: '1' });
+    expect(done.status, done.out).toBe(0);
+    const seen = calls();
+    expect(seen.map((call) => call.prompt)).toEqual(['one', 'two']);
+    expect(seen[0].argv).toEqual(['-p', '--agent', LEAD, '--strict-mcp-config', '--permission-mode', 'acceptEdits', '--output-format', 'stream-json', '--verbose']);
+    expect(seen[0].cwd).not.toBe(seen[1].cwd);
+    expect(seen.map((call) => call.had)).toEqual([false, false]);
+    for (const name of ['CLAUDECODE', 'CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS']) expect(seen[0].env).not.toContain(name);
+    expect(fs.existsSync(at('try/project/made.txt'))).toBe(false);
+    const record = fs.readFileSync(at('try/runs/01/turn-1.jsonl'), 'utf8');
+    const again = go();
+    expect(again.status).toBe(1);
+    expect(again.out).toContain('already has a record');
+    expect(calls()).toHaveLength(2);
+    expect(fs.readFileSync(at('try/runs/01/turn-1.jsonl'), 'utf8')).toBe(record);
+  });
+
+  it('a list of turns is one session that resumes, with the model and the turn limit', () => {
+    prepare([want(['first', 'second'])], { model: 'some-model', maxTurns: 7 });
+    expect(go().out).toContain('1 session');
+    const [first, second] = calls();
+    expect(first.argv.join(' ')).toContain('--model some-model --max-turns 7');
+    expect(second.argv.join(' ')).toContain('--resume sid-1');
+    expect(second.cwd).toBe(first.cwd);
+    report();
+    expect(page()).toContain('Turns sent: 2 of 2 (one session)');
+  });
+
+  it('a crashed, a cut-off and a time-limited session are not ended normally', () => {
+    prepare([want('CRASH'), want('CUT'), want('SLOW')], { timeoutMinutes: 0.05 });
+    const done = go();
+    expect(done.status, done.out).toBe(1);
+    report();
+    expect(page('01')).toContain('Ended normally: NO (exit code 3)');
+    expect(page('01')).toContain('boom');
+    expect(page('02')).toContain('Ended normally: NO (cut off: no result line)');
+    expect(page('03')).toContain('Ended normally: NO (time limit)');
+    for (const n of ['01', '02', '03']) expect(page(n)).not.toContain('Ended normally: yes');
+  }, 30_000);
+
+  it('the report tells worker calls from lead calls and hides the home path', () => {
+    prepare([want('make a thing')]);
+    go();
+    const done = report();
+    expect(done.status, done.out).toBe(0);
+    const text = page();
+    expect(text).toContain('Ended normally: yes');
+    expect(text).toContain('made-up-model');
+    expect(text).toContain('9.9.9');
+    expect(text).toContain(`\`${LEAD}\` is listed: yes`);
+    expect(text).toMatch(/helper-worker.*started by lead/);
+    expect(text).toMatch(/Skill `worker-skill`.*by helper-worker/);
+    expect(text).toMatch(/references\/notes\.md.*by helper-worker/);
+    expect(text).toMatch(/Write `made\.txt`.*by lead/);
+    expect(text).toContain('added: made.txt');
+    expect(text).toContain('Which colour?');
+    expect(text).toContain('hook refused this');
+    expect(text).toContain('PowerShell');
+    expect(text).toContain('Done: make a thing');
+    expect(text).toMatch(/turn 1, line \d+/);
+    const home = os.homedir();
+    for (const form of [home, home.replaceAll('\\', '/'), JSON.stringify(home).slice(1, -1)]) expect(text.toLowerCase()).not.toContain(form.toLowerCase());
+    expect(text).toContain('~/secret-place');
+    expect(fs.readFileSync(at('try/reports/expectations.md'), 'utf8')).toContain('the lead writes the file');
+  });
+
+  it('the report says unknown for what the record does not hold', () => {
+    prepare([want('CUT')]);
+    go();
+    fs.writeFileSync(at('try/runs/01/turn-1.jsonl'), '{"type":"system","subtype":"init"}\nnot json\n');
+    report();
+    expect(page()).toContain('Model: unknown');
+    expect(page()).toContain('Claude Code version: unknown');
+    expect(page()).toContain('is listed: unknown');
+  });
+});
