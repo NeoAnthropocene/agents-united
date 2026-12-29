@@ -140,6 +140,8 @@ For the session: work on a new branch from `origin/dev`, follow [the route for t
 
 ## The pull request route
 
+A security hole does not go into a public issue or pull request: see [SECURITY.md](./SECURITY.md).
+
 All work lands on `dev` through a reviewed pull request. `main` receives releases only. The full branch and release flow is in [docs/workflow-guide.md](./docs/workflow-guide.md).
 
 1. **Branch from a fresh `origin/dev`.**
