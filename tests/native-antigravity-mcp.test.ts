@@ -634,6 +634,15 @@ describe('MCP wiring in the native install lane (agents add --native)', () => {
       expect(output(result)).not.toMatch(/Unexpected|position \d|EISDIR|SyntaxError|\/\/ mine/);
     });
 
+    // Every bundle's lead declares github, which is printed; this agent alone declares only context7, so no other line carries the report.
+    it('says so also when nothing is recorded and no server is printed', async () => {
+      await fs.outputFile(globalFile(), '{ nope');
+      const result = await install(true, {}, 'subagent-ai-model-architect');
+      expect(await fs.pathExists(at(ANTIGRAVITY_MCP_FILE))).toBe(false);
+      const lines = result.projections.find(p => p.path === ANTIGRAVITY_MCP_FILE)?.warnings ?? [];
+      expect(lines).toEqual([expect.stringMatching(/"context7" not written[^\n]*could not be read as strict JSON/)]);
+    });
+
     it('keeps the recorded servers as they are while the file is unreadable, and names only the new ones', async () => {
       await fs.remove(globalFile());
       await install(true, {}, 'system-architecture');
