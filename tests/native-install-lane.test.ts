@@ -12,6 +12,7 @@ import { ClaudeProjector } from '../src/core/claude-projector.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
 import { lintWorkflow } from './helpers/workflow-lint.js';
+import { isolateHome } from './helpers/isolated-home.js';
 
 /**
  * Plan 032 Phase 7 — the native-package install lane for Claude agents. Opt-in beside the legacy projection lane
@@ -19,6 +20,8 @@ import { lintWorkflow } from './helpers/workflow-lint.js';
  * marker, with no rendering step and no LLM. The lane is sticky in the lockfile like the plugin lane, and doctor's
  * freshness check compares against the same native render.
  */
+
+isolateHome();
 
 const REGISTRY = path.resolve('registry');
 const BUNDLE = 'software-engineering';

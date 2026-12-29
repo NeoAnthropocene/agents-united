@@ -96,7 +96,7 @@ describe('mcp-setup: references/claude-code.md', () => {
     for (const needle of [
       'claude mcp add --scope local --transport http github https://api.githubcopilot.com/mcp/ --header "Authorization: Bearer <your-token>"',
       'claude mcp add --scope local firecrawl --env FIRECRAWL_API_KEY=<your-api-key> --env FIRECRAWL_MCP_LIBRARY_SKILLS=false -- npx -y firecrawl-mcp@3.43.1',
-      'claude mcp add --scope local --transport http stitch https://stitch.googleapis.com/mcp --header "X-Goog-Api-Key: <your-api-key>"',
+      'claude mcp add --scope local --transport http stitch https://stitch.googleapis.com/mcp --header "X-Goog-Api-Key: <your-key>"',
       'claude mcp add --scope local figma --env FIGMA_ACCESS_TOKEN=<your-token> -- npx -y ai-figma-mcp@1.0.8',
     ]) expect(text, needle).toContain(needle);
     // `@modelcontextprotocol/server-github` (the skill's matrix) is deprecated on npm ("Package no longer supported"); the host docs use GitHub's remote server.

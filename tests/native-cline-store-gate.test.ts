@@ -3,6 +3,7 @@ import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
+import { isolateHome } from './helpers/isolated-home.js';
 
 /**
  * Plan 032 close-out, found in the first real Cline session: the native Cline workflows (`/workflow-test`, `/workflow-review`,
@@ -14,6 +15,8 @@ import { InstallEngine } from '../src/core/installer.js';
  * run and a native Cline lane leaves the three same-named skills out; when Antigravity is a target they stay and doctor says the
  * workflows are shadowed.
  */
+
+isolateHome();
 
 const BUNDLE = 'software-engineering';
 const WS = path.resolve(process.cwd(), 'scratch/test-native-cline-store-gate');

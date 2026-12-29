@@ -9,6 +9,9 @@ import { UpdateEngine } from '../src/core/updater.js';
 import { ClaudeProjector } from '../src/core/claude-projector.js';
 import { domainTypes, syncRoster } from '../src/core/native-roster.js';
 import { inspectNativeAgent } from '../src/core/native-guard.js';
+import { isolateHome } from './helpers/isolated-home.js';
+
+isolateHome();
 
 // Synthetic placement surrogate, not a 3D role or a production registry entry.
 describe('optional agency role placement feasibility', () => {

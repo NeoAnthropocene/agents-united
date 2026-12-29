@@ -571,6 +571,7 @@ describe('MCP wiring in the native install lane (agents add --native)', () => {
       expect(lines).toHaveLength(1);
       expect(lines[0]).toContain(globalFile());
       expect(lines[0]).toMatch(/not written/);
+      expect(lines[0]).toMatch(/may be switched off there/);
       const everything = `${output(result)}${read(at(ANTIGRAVITY_MCP_FILE))}${read(lockPath)}`;
       expect(everything).not.toContain(SECRET);
       expect(everything).not.toContain('own.example');
@@ -596,16 +597,112 @@ describe('MCP wiring in the native install lane (agents add --native)', () => {
 
     it.each([
       ['is missing', async (): Promise<void> => fs.remove(globalFile())],
-      ['is not valid JSON', async (): Promise<void> => fs.outputFile(globalFile(), '{ "mcpServers": { "firecrawl": ')],
-      ['has no server map', async (): Promise<void> => fs.outputFile(globalFile(), '{ "mcpServers": ["firecrawl"] }')],
-      ['cannot be read', async (): Promise<void> => {
+      ['is empty', async (): Promise<void> => fs.outputFile(globalFile(), '')],
+      ['holds only white space', async (): Promise<void> => fs.outputFile(globalFile(), '\uFEFF \r\n\t\n')],
+      ['has no server map', async (): Promise<void> => fs.outputFile(globalFile(), '{ "other": 1 }')],
+    ])('counts no name when the file %s', async (_label, damage) => {
+      await damage();
+      const result = await install(true);
+      expect(Object.keys(wired()).sort()).toEqual(SE_WIRED);
+      expect(output(result)).not.toContain(globalFile());
+    });
+
+    const UNREADABLE: [string, () => Promise<void>][] = [
+      ['has a comment', async () => fs.outputFile(globalFile(), `// mine\n{ "mcpServers": { "firecrawl": { "env": { "K": "${SECRET}" } } } }`)],
+      ['has a trailing comma', async () => fs.outputFile(globalFile(), '{ "mcpServers": { "firecrawl": {}, } }')],
+      ['is in another encoding', async () => fs.outputFile(globalFile(), Buffer.from(`\uFEFF${JSON.stringify(GLOBAL)}`, 'utf16le'))],
+      ['holds a list instead of a server map', async () => fs.outputFile(globalFile(), '{ "mcpServers": ["firecrawl"] }')],
+      ['cannot be opened', async () => {
         await fs.remove(globalFile());
         await fs.ensureDir(globalFile());
       }],
-    ])('counts no name when the file %s', async (_label, damage) => {
+    ];
+
+    it.each(UNREADABLE)('writes no new server when the file %s, and says so in one line that quotes nothing of it', async (_label, damage) => {
       await damage();
+      const result = await install(true);
+      expect(await fs.pathExists(at(ANTIGRAVITY_MCP_FILE))).toBe(false);
+      expect((await fs.readJson(lockPath)).antigravityMcp).toBeUndefined();
+      const lines = output(result).split('\n').filter(line => line.includes(globalFile()));
+      expect(lines).toHaveLength(1);
+      for (const name of SE_WIRED) expect(lines[0], name).toContain(`"${name}"`);
+      expect(lines[0]).toMatch(/could not be read as strict JSON/);
+      expect(lines[0]).toMatch(/names could not be checked/);
+      expect(lines[0]).toMatch(/[Rr]epair[^\n]*agents update/);
+      expect(output(result)).not.toContain(SECRET);
+      expect(output(result)).not.toMatch(/Unexpected|position \d|EISDIR|SyntaxError|\/\/ mine/);
+    });
+
+    it('keeps the recorded servers as they are while the file is unreadable, and names only the new ones', async () => {
+      await fs.remove(globalFile());
+      await install(true, {}, 'system-architecture');
+      const before = Object.keys(wired());
+      await fs.outputFile(globalFile(), '{ nope');
+      const result = await install(true);
+      expect(Object.keys(wired())).toEqual(before);
+      const line = output(result).split('\n').find(l => l.includes(globalFile()))!;
+      for (const name of SE_WIRED) expect(line.includes(`"${name}"`), name).toBe(!before.includes(name));
+    });
+  });
+
+  // A server the user deleted from the workspace file, and has globally, is theirs: the release hands it back instead of writing it again.
+  describe('a recorded server that the user moved to their global file', () => {
+    const OTHER = 'system-architecture';
+    const globalFile = (): string => McpLocationRegistry.getPrimaryWritePath('gemini', workspace);
+    const output = (result: Awaited<ReturnType<typeof install>>): string => result.projections.find(p => p.path === ANTIGRAVITY_MCP_FILE)?.warnings.join('\n') ?? '';
+    const record = async (): Promise<Record<string, { owners: string[] }>> => (await fs.readJson(lockPath)).antigravityMcp?.servers ?? {};
+    const mcpWarnings = async (): Promise<string> => (await DoctorEngine.runDoctor(agentsDir)).warnings.filter(w => /MCP/.test(w)).join('\n');
+    const move = async (): Promise<void> => {
+      const servers = wired();
+      delete servers.firecrawl;
+      await fs.outputFile(at(ANTIGRAVITY_MCP_FILE), JSON.stringify({ mcpServers: servers }, null, 2));
+      await fs.outputFile(globalFile(), JSON.stringify({ mcpServers: { firecrawl: {} } }));
+    };
+    afterEach(async () => {
+      await fs.remove(globalFile());
+    });
+
+    it('is released by its one bundle, with the same line, and the doctor stops reporting it', async () => {
       await install(true);
-      expect(Object.keys(wired()).sort()).toEqual(SE_WIRED);
+      await move();
+      expect(await mcpWarnings()).toMatch(/firecrawl/);
+      const result = await install(undefined, { force: true });
+      expect(wired()).not.toHaveProperty('firecrawl');
+      expect(await record()).not.toHaveProperty('firecrawl');
+      expect(output(result).split('\n').filter(l => l.includes('"firecrawl"'))).toEqual([expect.stringMatching(/not written[^\n]*already has a server of that name/)]);
+      expect(await mcpWarnings()).toBe('');
+    });
+
+    it('is released bundle by bundle when two own it', async () => {
+      await install(true);
+      await install(undefined, {}, OTHER);
+      expect((await record()).firecrawl!.owners).toEqual([BUNDLE, OTHER]);
+      await move();
+      const first = await install(undefined, { force: true });
+      expect(wired()).not.toHaveProperty('firecrawl');
+      expect((await record()).firecrawl!.owners).toEqual([OTHER]);
+      expect(output(first)).toMatch(/"firecrawl" is not written/);
+      const second = await install(undefined, { force: true }, OTHER);
+      expect(wired()).not.toHaveProperty('firecrawl');
+      expect(await record()).not.toHaveProperty('firecrawl');
+      expect(output(second)).toMatch(/"firecrawl" is not written/);
+      expect(await mcpWarnings()).toBe('');
+    });
+
+    it('is written again as before when the global file does not have the name', async () => {
+      await install(true);
+      await move();
+      await fs.remove(globalFile());
+      await install(undefined, { force: true });
+      expect(wired().firecrawl).toEqual(catalog.firecrawl!.entry);
+    });
+
+    it('keeps its record while the workspace file is not valid JSON', async () => {
+      await install(true);
+      await move();
+      await fs.outputFile(at(ANTIGRAVITY_MCP_FILE), '{ nope');
+      await install(undefined, { force: true });
+      expect((await record()).firecrawl!.owners).toEqual([BUNDLE]);
     });
   });
 
