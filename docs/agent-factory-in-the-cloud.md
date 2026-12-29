@@ -13,8 +13,8 @@ A Claude Code cloud session is a fresh Linux computer with a clone of this repos
 5. Turn on the Firecrawl connector.
 6. Start an ordinary cloud session (not a thread of a Claude project) with this repository only, on the branch `dev`, in that environment.
 7. Type as the first sentence: `Small job on the short path: make one unclear sentence in README.md clearer, show me the diff, and open no pull request.`
-8. Go through [To check in the first cloud session](#to-check-in-the-first-cloud-session).
-9. Send back the ticked list, what the session said at its start, and the text of every error. Send no token and no key.
+8. Go through the open boxes under [To check in a cloud session](#to-check-in-a-cloud-session).
+9. Send back the result of each of them, what the session said at its start, and the text of every error. Send no token and no key.
 
 ## Which session may reach your computer
 
@@ -87,14 +87,14 @@ The steps are in the Skill's [cloud reference](../registry/skills/workflow-follo
 - Pages of `api.github.com` can be fetched by a connected server and handed in with `--answers`. Where `git ls-remote` is refused, a release row stays "not read". Do not add `--gh`.
 - `/workflow-follow-pins` uses those answers only when it is started with `{ "answers": "<the folder>" }`.
 
-## To check in the first cloud session
+## To check in a cloud session
 
 The snapshots in `host-library/claude/` do not settle these. Confirmed in the first session, on 2026-12-29:
 
-- a cloud session reads the settings which the setup script wrote into the home folder of the cloud computer: the main agent and the guards from there were in force;
+- a cloud session reads the settings which the setup script wrote into the home folder of the cloud computer: the main agent from there was in force, and so were the guards: the one against destructive Git commands and the team guard each refused a call;
 - a hook of the main session gets the lead's name in the cloud when the `agent` setting chose it: the team guard acts only on that name, and it acted;
 - `/opt/node24` exists;
-- the allowed domains above, `raw.githubusercontent.com`, registry.npmjs.org and pypi.org answered, and the proxy refused a site outside the list with 403;
+- `api.osv.dev`, `osv.dev`, `huggingface.co`, `raw.githubusercontent.com`, `registry.npmjs.org` and `pypi.org` answered, and the proxy refused a site outside the list with 403;
 - `git fetch origin` and `git ls-remote` on another public GitHub repository work; `gh api` answers on this repository and is refused (403) on another; `gh pr list` is refused, because GraphQL is not available.
 
 Not confirmed: that the cloud keeps a copy of the setup result for about two days, and that a subdomain under `*.huggingface.co` answers (none was tried).
