@@ -56,7 +56,7 @@ env -u CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS npm test -- --maxWorkers=1 --filePar
 env -u CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS npx vitest run tests/<file>.ts --maxWorkers=1 --fileParallelism=false
 ```
 
-The serial full suite is slow (an hour or more). On a busy computer many tests reach their limit of 5 seconds, on an untouched `dev` too: add `--testTimeout=60000 --hookTimeout=60000`. Run nothing else heavy while it runs; a timing failure under load is not a reason to change code. Rerun the failing file alone, then the whole gate.
+The serial full suite is slow (an hour or more). On a busy computer many tests reach their limit of 5 seconds, on an untouched `dev` too: add `--testTimeout=60000 --hookTimeout=60000`. When nothing else runs, several workers with a long limit are much faster: `--maxWorkers=8 --testTimeout=120000 --hookTimeout=120000` took 16 minutes for the whole suite on a computer with 20 threads (2026-12-29). Run nothing else heavy while it runs; a timing failure under load is not a reason to change code. Rerun the failing file alone, then the whole gate.
 
 ### CI is Linux only
 
