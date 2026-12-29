@@ -349,13 +349,15 @@ describe.skipIf(!BASH)('the session start script and an old checkout', () => {
     await commit({ 'later.txt': 'later\n' }, false);
     git(work, 'update-ref', 'refs/heads/later', 'HEAD');
     // origin moves on right after the update, before the script starts again
-    await fs.outputFile(path.join(clone, '.git/hooks/post-merge'), `#!/bin/sh\nunset GIT_DIR GIT_WORK_TREE\ngit -C "${posix(work)}" push -q origin later:dev\n`, { mode: 0o755 });
+    await fs.outputFile(path.join(clone, '.git/hooks/post-merge'), `#!/bin/sh\nunset GIT_DIR GIT_WORK_TREE\ngit -C "${posix(work)}" push -q origin later:dev\ngit -C "${posix(clone)}" fetch -q origin\n`, { mode: 0o755 });
     const result = await start();
     wentOn(result);
-    expect(git(origin, 'rev-parse', 'dev')).not.toBe(next);
+    expect(known()).not.toBe(next);
     expect(tip()).toBe(next);
     expect(result.output.match(/brought up to date/g)).toHaveLength(1);
     expect(result.output.match(/the new script ran/g)).toHaveLength(1);
+    // the second run skips the whole step, so it says nothing either
+    expect(result.output).not.toContain('checkout is old');
   });
 
   it.each([
@@ -408,6 +410,7 @@ describe.skipIf(!BASH)('the session start script and an old checkout', () => {
     ['the word startup in a title', JSON.stringify({ session_title: 'x "source":"startup"', source: 'resume' })],
     ['the word startup in a title and no source', JSON.stringify({ session_title: '{"source":"startup"}' })],
     ['broken JSON', '{"source":"startup"'],
+    ['JSON that is cut off after an inner object', '{"source":"startup","extra":{}'],
     ['no JSON', 'source startup'],
     ['empty input', ''],
   ])('changes nothing in the checkout or its refs for %s', async (_, input) => {
@@ -445,7 +448,8 @@ describe.skipIf(!BASH)('the session start script and an old checkout', () => {
     wentOn(result);
     expect(result.output).toContain('It could not be checked whether the checkout is old');
     const server = Number(await fs.readFile(pid, 'utf8'));
-    await expect.poll(() => { try { process.kill(server, 0); return 'running'; } catch { return 'gone'; } }).toBe('gone');
+    // a killed process stays listed as a zombie until somebody reaps it
+    await expect.poll(() => spawnSync('ps', ['-o', 'stat=', '-p', String(server)], { encoding: 'utf8' }).stdout.trim()).toMatch(/^(Z.*)?$/);
   }, 60_000);
 
   it('goes on when stdin is never closed', async () => {
