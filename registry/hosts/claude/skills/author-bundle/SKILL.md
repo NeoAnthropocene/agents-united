@@ -4,6 +4,7 @@ description: "Use when drafting or revising a Domain or Organization Bundle prop
 context: fork
 agent: general-purpose
 background: false
+disable-model-invocation: true
 metadata:
   author: agents-universe
   version: "1.0.0"

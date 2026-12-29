@@ -4,6 +4,7 @@ description: "Use when reusing, authoring or updating one shared subagent defini
 context: fork
 agent: general-purpose
 background: false
+disable-model-invocation: true
 metadata:
   author: agents-universe
   version: "1.0.0"
@@ -19,7 +20,7 @@ Produce one checked shared definition/contract pair for a specified semantic job
 Create an absent pair, reuse a compatible existing pair unchanged, or update explicitly scoped shared semantics. Preserve the existing floor when a native preference does not require a shared change.
 
 ## Input/Output Requirements
-The invocation text is the absolute path of a task record; read it and write only inside the task's draft and producer roots. Save the exact `draft-pair.mjs` job, stdout, stderr and exit code under the producer root, then run [`contract-return.mjs`](scripts/contract-return.mjs) once (flags: [job notes](references/job.md)) to write `contract-return.json`, never by hand; the `assets/report.json` outline is not that return. With no task path, or a path that does not exist or is not a task record of this Skill, stop with a blocked note naming the path; never choose another task file. This foreground built-in general-purpose fork receives no prior conversation history. Require the complete [fixed job](references/job.md), caller-held digest, selected validation checkout/runtime, source and output roots, pins/baseline, intended reuse or changes, provenance, constraints and offline budget. Use [the job schema](assets/job.schema.json) and the installed [binding receipt](assets/claude-binding.json). The task binding supplies attribution and standing-rule references; missing required edges block the dependent action.
+The invocation text is the absolute path of a task record; read it and write only inside the task's draft and producer roots. Save the exact `draft-pair.mjs` job, stdout, stderr and exit code under the producer root, then run [`contract-return.mjs`](scripts/contract-return.mjs) once (flags: [job notes](references/job.md)) to write `contract-return.json`, never by hand; the `assets/report.json` outline is not that return. With no task path, or a path that does not exist or is not a task record of this Skill, stop with a blocked note naming the path; never choose another task file. This fork receives no prior conversation history. Require the complete [fixed job](references/job.md), caller-held digest, selected validation checkout/runtime, source and output roots, pins/baseline, intended reuse or changes, provenance, constraints and offline budget. Use [the job schema](assets/job.schema.json) and the installed [binding receipt](assets/claude-binding.json). The task binding supplies attribution and standing-rule references; missing required edges block the dependent action.
 Return the pair, complete inventory/hashes/diff, preserved notes/files, source disposition, actual check commands/logs/exits, [binding findings](references/bindings.md), quality findings and open items through [the report](assets/report.json). Keep helper preparation, caller validation, evaluator judgment and live evidence distinct.
 
 ## Step-by-Step Runbook

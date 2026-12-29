@@ -49,6 +49,22 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
     expect(report.issues).toEqual([]);
     expect(report.warnings.filter(w => /projection|drift|Outdated|author-skill|skill-attribution/i.test(w))).toEqual([]);
   });
+  it('update renews an author Skill entry of the earlier release, which a model could start, without calling it edited by hand', async () => {
+    await new InstallEngine().install('agent-factory', options());
+    const rel = '.claude/skills/author-skill/SKILL.md';
+    const file = path.join(root, rel);
+    const current = await fs.readFile(file, 'utf8');
+    const former = current.replace(/^disable-model-invocation: true\r?\n/m, '');
+    expect(former).not.toBe(current);
+    await fs.writeFile(file, former);
+    const lockFile = path.join(state, 'agents-universe.json');
+    const lock = await fs.readJson(lockFile) as LockfileManifest;
+    lock.projections![rel]!.hash = `sha256:${crypto.createHash('sha256').update(former).digest('hex')}`;
+    await fs.writeJson(lockFile, lock);
+    const result = await new UpdateEngine().update('agent-factory', { targetDir: state });
+    expect(await fs.readFile(file, 'utf8')).toBe(current);
+    expect(JSON.stringify(result)).not.toMatch(/edited by hand|user-modified|preserv[^"]*author-skill/i);
+  });
   it('excludes maintainer evals even when an implicit store requests symlinks', async () => {
     const store = path.join(root, '.agents');
     await new InstallEngine().install('agent-factory', options({ targetDir: store, implicitStore: true, method: 'symlink' }));

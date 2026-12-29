@@ -259,8 +259,8 @@ function loaderFrontmatter(entryBytes, bindingBytes) {
     top.set(match[1], value.replace(/^(["'])(.*)\1$/, '$2'));
   }
   if (top.get('name') !== 'author-bundle' || top.get('context') !== 'fork' || top.get('agent') !== 'general-purpose'
-    || top.get('background') !== 'false' || top.has('disable-model-invocation')) {
-    stop('LOADER_MECHANISM', 'Installed author-bundle entry must select context: fork, agent: general-purpose, background: false and stay model-invocable.');
+    || top.get('background') !== 'false' || top.get('disable-model-invocation') !== 'true') {
+    stop('LOADER_MECHANISM', 'Installed author-bundle entry must select context: fork, agent: general-purpose, background: false and disable-model-invocation: true, so that only a person starts it. An entry from an earlier release has no such line: run agents update in the workspace, then check again.');
   }
   const binding = parseJson(bindingBytes, 'Installed author-bundle binding', 'LOADER_MECHANISM');
   if (!isObject(binding) || binding.version !== 1 || binding.bundle !== 'agent-factory' || binding.skill !== 'author-bundle'

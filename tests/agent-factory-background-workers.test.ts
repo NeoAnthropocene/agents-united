@@ -267,12 +267,12 @@ describe('P22: what stays as it was', () => {
   });
 
   it.each(['author-skill', 'author-contract', 'author-bundle'])('the typed authoring entry %s still declares context: fork and background: false', async skill => {
-    expect(frontmatter(await fs.readFile(path.resolve(`registry/hosts/claude/skills/${skill}/SKILL.md`), 'utf8'))).toMatchObject({ context: 'fork', background: false });
+    expect(frontmatter(await fs.readFile(path.resolve(`registry/hosts/claude/skills/${skill}/SKILL.md`), 'utf8'))).toMatchObject({ context: 'fork', background: false, 'disable-model-invocation': true });
   });
 
   it.each(RETURN_CHECKERS)('the return checker %s still refuses an entry whose background is not false', async rel => {
     const text = await read(rel);
     expect(text).toContain("top.get('background') !== 'false'");
-    expect(text).toMatch(/stop\('LOADER_MECHANISM', 'Installed author-(skill|contract|bundle) entry must select context: fork, agent: general-purpose, background: false/);
+    expect(text).toMatch(/stop\('LOADER_MECHANISM', 'Installed author-(skill|contract|bundle) entry must select context: fork, agent: general-purpose, background: false and disable-model-invocation: true/);
   });
 });

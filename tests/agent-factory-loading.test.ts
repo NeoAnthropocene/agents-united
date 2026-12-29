@@ -21,7 +21,7 @@ const bundle: BundleDefinition = {
   status: 'under-construction', hostAvailability: { claude: { lane: 'native', scopes: ['workspace'] } }, skills: ['author-skill', 'author-rule', 'author-workflow'], rules: ['skill-attribution.md'],
 };
 const shared = '---\nname: author-skill\ndescription: Create one local skill draft.\nmetadata:\n  author: NeoAnthropocene\n  version: "1.0.0"\n  license: MIT\n---\n# Shared authoring job\n';
-const native = shared.replace('metadata:', 'context: fork\nagent: general-purpose\nbackground: false\nmetadata:')
+const native = shared.replace('metadata:', 'context: fork\nagent: general-purpose\nbackground: false\ndisable-model-invocation: true\nmetadata:')
   + '\nRead [the attribution rule](references/skill-attribution.md) before inspecting a source or writing a draft.\n';
 const binding = {
   version: 1, bundle: 'agent-factory', skill: 'author-skill',
@@ -134,6 +134,7 @@ describe('Plan 033 slice 3 Claude skill loading', () => {
     ['wrong role', native.replace('agent: general-purpose', 'agent: Explore')],
     ['main context', native.replace('context: fork', 'context: inline')],
     ['background', native.replace('background: false', 'background: true')],
+    ['model-invocable entry', native.replace('disable-model-invocation: true\n', '')],
     ['renamed command', native.replace('name: author-skill', 'name: other-skill')],
   ])('rejects %s in the actual native loader before writing', async (_label, content) => {
     await fs.writeFile(at(binding.source), content);
