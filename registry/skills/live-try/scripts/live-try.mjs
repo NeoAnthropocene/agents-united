@@ -13,6 +13,9 @@ const USAGE = 'usage: live-try.mjs prepare --spec <spec.json> --out <new-folder>
   + ' | run --plan <plan.json> --yes [--claude <file>] | report --plan <plan.json>';
 const MODES = ['default', 'acceptEdits', 'plan', 'dontAsk', 'auto'];
 const SPEC_FIELDS = ['change', 'bundle', 'lead', 'requests', 'model', 'permissionMode', 'timeoutMinutes', 'maxTurns'];
+// With `claude -p` each of these goes before the subscription login (code.claude.com/docs/en/authentication, "Authentication precedence").
+const BILLING = ['CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY', 'CLAUDE_CODE_USE_MANTLE', 'CLAUDE_CODE_USE_ANTHROPIC_AWS',
+  'CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY', 'ANTHROPIC_PROFILE', 'ANTHROPIC_FEDERATION_RULE_ID'];
 const DROPPED_ENV = ['CLAUDECODE', 'CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS'];
 
 class Stop extends Error {}
@@ -20,6 +23,8 @@ const stop = (message) => { throw new Stop(message); };
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isWord = (value) => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:/[\]-]*$/.test(value);
+// A bundle or a lead: it becomes an argument of the installer and of `claude`, so no path, no mark and no option.
+const isName = (value) => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(value);
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 const twoDigits = (n) => String(n).padStart(2, '0');
 const count = (n) => `${n} session${n === 1 ? '' : 's'}`;
@@ -72,6 +77,12 @@ function hideHome(text) {
 
 const say = (text) => console.log(hideHome(text));
 
+// Who pays: only the names of the variables, never a value.
+function billing() {
+  const names = BILLING.filter((name) => process.env[name]);
+  return names.length ? [`set in this shell: ${names.join(', ')}. The sessions may be billed there and not to your Claude subscription.`] : [];
+}
+
 // --- plan
 
 const onlyRequests = (value) => value.map((item) => ({ request: item?.request, seen: item?.seen, notSeen: item?.notSeen }));
@@ -82,7 +93,7 @@ function checkSpec(spec) {
   for (const name of Object.keys(spec)) if (!SPEC_FIELDS.includes(name)) stop(`spec: unknown field ${name}`);
   const { change, bundle, lead, requests, model = null, permissionMode = 'acceptEdits', timeoutMinutes = 20, maxTurns = null } = spec;
   if (!isText(change)) stop('spec: change must say what was changed');
-  if (!isWord(bundle) || !isWord(lead)) stop('spec: bundle and lead must each be one name');
+  if (!isName(bundle) || !isName(lead)) stop('spec: bundle and lead must each be a plain name: letters, digits, - and _');
   if (model !== null && !isWord(model)) stop('spec: model must be one name');
   if (!MODES.includes(permissionMode)) stop(`spec: permissionMode must be one of ${MODES.join(', ')}`);
   if (typeof timeoutMinutes !== 'number' || !(timeoutMinutes > 0 && timeoutMinutes <= 240)) stop('spec: timeoutMinutes must be above 0 and at most 240');
@@ -187,6 +198,7 @@ function prepare(args) {
     `commit: ${plan.commit} (${plan.clean ? 'clean' : 'WITH UNCOMMITTED CHANGES'})`,
     `bundle: ${plan.bundle}, lead: ${plan.lead}, model: ${plan.model ?? 'the default of the account'}, permission mode: ${plan.permissionMode}`,
     `This try needs ${count(plan.sessions)}. They run on your own Claude account.`,
+    ...billing(),
     'No session was started. After a yes: run --plan <plan file> --yes',
   ].join('\n'));
 }
@@ -363,7 +375,7 @@ async function session(plan, folder, index, program) {
 async function run(args) {
   const given = options(args, ['plan', 'claude'], ['yes']);
   const { plan, folder } = readPlan(given.plan, true);
-  say(`This try has ${count(plan.requests.length)} on your own Claude account. The turns of one session count as one session.`);
+  say([`This try has ${count(plan.requests.length)} on your own Claude account. The turns of one session count as one session.`, ...billing()].join('\n'));
   if (!given.yes) stop('nothing was started; after a yes to this number, run again with --yes');
   const open = plan.requests.map((_, i) => i).filter((i) => !fs.existsSync(path.join(folder, 'runs', twoDigits(i + 1))));
   if (open.length === 0) stop('every session already has a record; a second try is a new prepare, and this one stays');

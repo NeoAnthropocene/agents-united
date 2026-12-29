@@ -132,6 +132,32 @@ describe('the live-try script', () => {
     expect(prepare([{ request: 'a', seen: [], notSeen: [] }]).out).toContain('seen');
   });
 
+  it.each(['demo/other', '../demo', 'demo:one', 'demo[1m]', 'demo.md', '-y', ''])('prepare refuses %j as the name of the bundle or the lead', (name) => {
+    for (const extra of [{ bundle: name }, { lead: name }]) {
+      const done = prepare([want('x')], extra);
+      expect(done.status, done.out).toBe(1);
+      expect(done.out).toContain('bundle and lead must each be a plain name');
+      expect(fs.existsSync(at('checkout/seen.json'))).toBe(false);
+    }
+  });
+
+  it('prepare and run name a set billing variable, never its value, and say nothing when none is set', () => {
+    const none = Object.fromEntries(Object.keys(process.env).filter((name) => /^(ANTHROPIC_|CLAUDE_CODE_USE_)/.test(name)).map((name) => [name, '']));
+    const set = { ...none, ANTHROPIC_API_KEY: 'value-of-the-test', CLAUDE_CODE_USE_BEDROCK: '1' };
+    const args = ['prepare', '--spec', spec([want('x')]), '--out', at('try'), '--checkout', checkout];
+    const note = 'set in this shell: CLAUDE_CODE_USE_BEDROCK, ANTHROPIC_API_KEY. The sessions may be billed there and not to your Claude subscription.';
+    const prepared = run(args, set);
+    expect(prepared.status, prepared.out).toBe(0);
+    const asked = go([], set);
+    for (const { out } of [prepared, asked]) {
+      expect(out).toContain(note);
+      expect(out).not.toContain('value-of-the-test');
+    }
+    expect(fs.readFileSync(at('try/plan.json'), 'utf8')).not.toContain('value-of-the-test');
+    expect(go([], none).out).not.toContain('billed');
+    expect(calls()).toEqual([]);
+  });
+
   it('prepare stops with the installer output when the installer fails', () => {
     fs.outputFileSync(at('checkout/fail'), '');
     const done = prepare();

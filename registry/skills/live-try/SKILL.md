@@ -28,7 +28,7 @@ Output: the report of step 7. The records in the try folder are its evidence.
    node "${CLAUDE_SKILL_DIR}/scripts/live-try.mjs" prepare --spec <spec.json> --out <new-folder> --checkout <checkout> [--start <folder-with-starting-files>]
    ```
 
-3. Show the number of sessions, say that they run on the person's own Claude account, and wait for a yes. A yes to a plan that named this number counts.
+3. Show the number of sessions, say that they run on the person's own Claude account, and wait for a yes. A yes to a plan that named this number counts. If the script names a variable such as `ANTHROPIC_API_KEY` as set, repeat its name before the yes: the sessions may then be billed there and not to the subscription. The script does not look into settings files; an `apiKeyHelper` there also goes before the login.
 4. After the yes:
 
    ```

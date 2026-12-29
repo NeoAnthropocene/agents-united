@@ -31,7 +31,7 @@ The plain session guard does not change. The rule of ADR 0068 still holds for it
 
 ## Consequences
 
-- **Every existing user of the shared guard keeps a leftover**, also with one install. After its leads are removed, the team limit stays until the user deletes it by hand.
+- **Whoever wrote the shared team limit with a build from before this record keeps a leftover**, also with one install. After its leads are removed, the team limit stays until the user deletes it by hand. No release is affected: up to v0.15.0 none writes this limit, so only installs from the development branch can have it.
 - To remove it: delete the hook entry that runs `agents-universe-session-team-guard.js` from `~/.claude/settings.json`, then the script and the owners file in `~/.claude/hooks/`. This takes out the limit of every lead. An install that still needs it writes it again with `agents update --all --session-guard user` (with `--global` for the global install).
 - While the entry is there and the script is missing, the entry fails closed. Claude Code may then refuse every `Agent`, `Task` and `Workflow` call, until the script is written again or the entry is deleted by hand.
 - When the install that created `settings.json` leaves first and the team limit stays, a later removal can leave `{}` in the file.
