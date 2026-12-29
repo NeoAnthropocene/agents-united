@@ -4,7 +4,7 @@ The brief: a PetPal feed ad, 4:5 (1080 x 1350), hero "a dog on a sofa, a sitter'
 
 ## 1. The ladder
 
-Rungs 1 and 2 have nothing to offer. Rung 3: `ToolSearch` lists `mcp__image-gen__generate_image` and the user said go. Before the first call she tells them: "Two images at 2K on Gemini (`gemini-nano-banana-2.1`), $0.0504 each: $0.10 if I keep the first of each, $0.30 at most with two regenerations each. The prompts go to Google." The report will say: rung 3, because no photography was supplied, the tool is connected and the user said go.
+Rungs 1 and 2 have nothing to offer. Rung 3: `ToolSearch` lists `mcp__image-gen__generate_image` and the user said go. Before the first call she tells them: "Two images at 2K on Gemini (`gemini-nano-banana-3`), $0.0504 each: $0.10 if I keep the first of each, $0.30 at most with two regenerations each. The prompts go to Google." The report will say: rung 3, because no photography was supplied, the tool is connected and the user said go.
 
 ## 2. The prompt and the call
 
@@ -30,8 +30,8 @@ She `Read`s the saved path. The room, the light and the palette are right and th
   "asset": "petpal-hero-sofa",
   "attempt": 2,
   "createdAt": "2026-10-09T09:15:02Z",
-  "server": "image-gen (mcp-image 0.18.0)",
-  "model": "gemini-nano-banana-2.1",
+  "server": "image-gen (mcp-image 0.20.1)",
+  "model": "gemini-nano-banana-3",
   "prompt": "A photograph of a sleepy golden retriever curled on a cream linen sofa in a sunlit living room, a person's hand resting on its back, the person's face out of frame. Soft window light from the left on an early morning, gentle shadows. Shot on a 50mm lens at eye level, shallow depth of field, focus on the dog's face. The dog sits in the lower two thirds of the frame; the upper third is an even, plain cream wall with nothing on it. Palette: cream, warm sand, one muted terracotta cushion. Natural and unposed. Each front paw separate and clearly visible, resting on the cushion.",
   "parameters": { "provider": "gemini", "aspectRatio": "4:5", "imageSize": "2K", "quality": "fast" },
   "approvedBy": "the user: go, two images, 2K",

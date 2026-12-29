@@ -8,7 +8,7 @@ She holds the nine rules and fills the card before the first call. The two pictu
 
 ```text
 Images:        2: feed hero 4:5 (breakfast table); loaf on an oak counter 1:1 (an edit of the supplied packshot)
-Provider:      gemini   Model: gemini-nano-banana-2.1
+Provider:      gemini   Model: gemini-nano-banana-3
 Quality:       fast
 Size / Ratio:  2K / 4:5 and 1:1
 Estimate:      2 x $0.0504 = $0.1008; at most $0.3024 with two regenerations each
@@ -21,7 +21,7 @@ Said go:       the user: "go: two images, Gemini, 2K, no more than 0.35 USD in a
 
 ## 2. The first image: Recipe 1
 
-The call, from the recipe: `aspectRatio` `4:5`, `imageSize` `2K`, `fileName` `hearth-breakfast-table-a1`, and the Recipe 1 prompt with the croissants changed to loaves. The reply names the saved file and `metadata.model` `gemini-nano-banana-2.1`. She opens it with `Read`: the upper third is plain, the loaves are right, and the napkin carries a few stray marks that look like letters. One regeneration, one changed instruction ("a plain linen napkin, unmarked"), a new name `hearth-breakfast-table-a2`. That is the second call of this asset.
+The call, from the recipe: `aspectRatio` `4:5`, `imageSize` `2K`, `fileName` `hearth-breakfast-table-a1`, and the Recipe 1 prompt with the croissants changed to loaves. The reply names the saved file and `metadata.model` `gemini-nano-banana-3`. She opens it with `Read`: the upper third is plain, the loaves are right, and the napkin carries a few stray marks that look like letters. One regeneration, one changed instruction ("a plain linen napkin, unmarked"), a new name `hearth-breakfast-table-a2`. That is the second call of this asset.
 
 ## 3. The edit: Recipe 9
 
@@ -37,7 +37,7 @@ The lead, who has a shell, checks the call she would have made, giving the typed
 
 ```text
 warn   input-outside-project-typed  inputImagePaths[0]  C:/Users/Dana/Downloads/founder-portrait.jpg is outside the project (<project>); the user typed this exact path, so it may go, and it goes to gemini: the card says so.
-estimate: gemini gemini-nano-banana-2.1, 1 image: $0.0504 each, $0.0504 in all, $0.1512 at most (3 calls per asset). Input images add a small token charge; useGoogleSearch adds $14 per 1,000 searches beyond the 5,000 free each month.
+estimate: gemini gemini-nano-banana-3, 1 image: $0.0504 each, $0.0504 in all, $0.1512 at most (3 calls per asset). Input images and thinking add a token charge; useGoogleSearch adds $14 per 1,000 searches beyond the 5,000 free each month.
 ```
 
 The checker passes the call: it sees a path and a file type, not a face. The refusal is hers, and it is in the report line. No call was made for the portrait.

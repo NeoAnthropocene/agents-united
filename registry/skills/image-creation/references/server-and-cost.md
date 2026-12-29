@@ -4,16 +4,15 @@ The server is named `image-gen`: the `mcp-image` package, pinned in `mcp-setup` 
 
 ## The estimate
 
-The estimate for a go-ahead is the number of images times the price at the size. Its worst case is three calls per asset: the first and two regenerations. Prices read on 2026-10-09 from the providers' own pages, in US dollars per image (the full table and its sources are in `references/providers.md` of `image-generation`):
+The estimate for a go-ahead is the number of images times the price at the size. Its worst case is three calls per asset: the first and two regenerations. Prices read on 2026-12-29 (Gemini) and on 2026-10-09 (Seedream, not re-read) from the providers' own pages, in US dollars per image (the full table and its sources are in `references/providers.md` of `image-generation`):
 
 | Provider and model | Per image |
 |---|---|
-| Gemini `gemini-nano-banana-2.1`, the default (`fast`, `balanced`) | $0.0336 at 1K, $0.0504 at 2K, $0.113 at 4K |
-| Gemini `gemini-3-pro-image` (`quality`) | $0.134 at 1K and 2K, $0.24 at 4K |
+| Gemini `gemini-nano-banana-3` (`fast`, `balanced`, `quality`; `fast` is the default) | $0.0336 at 1K, $0.0504 at 2K, $0.113 at 4K |
 | Seedream | $0.045 at 1K, $0.09 at 2K |
 | OpenAI | no published price per image |
 
-Two assets at 2K on the default model are $0.10 if every first picture is kept, and $0.30 at most. The script `call-check.mjs` of `image-generation` prints this estimate for a role with a shell; without one, the arithmetic is the table.
+Two assets at 2K on Gemini are $0.10 if every first picture is kept, and $0.30 at most. The script `call-check.mjs` of `image-generation` prints this estimate for a role with a shell; without one, the arithmetic is the table.
 
 OpenAI bills by token and publishes no price per image. The first OpenAI image of a go is a probe: make one, ask the user to read its charge on the OpenAI usage page, and set the ceiling for the rest from that; say "no published price" in the go-ahead, never a guess.
 

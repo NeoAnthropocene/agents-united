@@ -213,13 +213,14 @@ describe('the references, the assets, the example and the evals', () => {
     expect(s).toContain('image-generation');
     expect(s).toContain('references/providers.md');
     for (const price of ['$0.0336', '$0.0504', '$0.113']) expect(s, price).toContain(price);
-    expect(s).toMatch(/Prices read on 2026-10-09/);
+    expect(s).toMatch(/Prices read on 2026-12-29 \(Gemini\) and on 2026-10-09 \(Seedream/);
+    expect(s).toContain('`gemini-nano-banana-3`');
     expect(s).toMatch(/no free tier/i);
     expect(s).toMatch(/three calls/i);
     expect(s).toMatch(/probe/i);
     expect(s).toMatch(/go(es)? to the provider/i);
     expect(s).toMatch(/SynthID/);
-    expect(s, 'the old default model\'s prices are gone').not.toMatch(/\$0\.067|\$0\.101|\$0\.151/);
+    expect(s, 'the prices of models the server no longer calls are gone').not.toMatch(/\$0\.067|\$0\.101|\$0\.151|\$0\.134|\$0\.24\b/);
   });
 
   it('has the provenance fields, the disclosure rule and the never-generate list', () => {
@@ -279,8 +280,8 @@ describe('the references, the assets, the example and the evals', () => {
       asset,
       attempt,
       createdAt: '2026-10-09T09:12:00Z',
-      server: 'image-gen (mcp-image 0.18.0)',
-      model: 'gemini-nano-banana-2.1',
+      server: 'image-gen (mcp-image 0.20.1)',
+      model: 'gemini-nano-banana-3',
       prompt: 'A scene.',
       parameters: { aspectRatio, imageSize, quality: 'fast' },
       approvedBy: 'the user: go, two images, 2K',
