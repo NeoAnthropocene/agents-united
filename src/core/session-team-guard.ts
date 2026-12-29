@@ -436,6 +436,8 @@ export async function syncSessionTeamGuard(settingsFile: string, teams: LeadTeam
 
 /** The way out: the team limit and then the session guard itself, so that a settings file agents-universe created can still be deleted. */
 export async function removeSessionGuards(file: string, install: string, options: Parameters<typeof removeOwnedSessionGuard>[1]): Promise<Awaited<ReturnType<typeof removeOwnedSessionGuard>> & { teamNote?: string }> {
-  const { note } = await removeSessionTeamGuard(file, install);
+  // A team limit that cannot be changed must not keep the session guard in place: that one may be what blocks the person.
+  const note = await removeSessionTeamGuard(file, install).then(result => result.note, (error: unknown) =>
+    `The leads' team limit could not be taken out of ${file} (${error instanceof Error ? error.message : String(error)}). Make its files writable. ${byHand(file, bothFiles(file))}`);
   return { ...await removeOwnedSessionGuard(file, options), teamNote: note };
 }

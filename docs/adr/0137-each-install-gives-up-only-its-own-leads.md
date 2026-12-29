@@ -46,6 +46,9 @@ The plain session guard does not change. The rule of ADR 0068 still holds for it
 - For a missing script, `agents doctor` says that a headless run does not hold the leads to their teams, while the calls may in fact be refused.
 - An install folder that is deleted or moved by hand keeps its leads. Removing them is the manual step above.
 - Two lockfiles in one folder (the store and the sidecar) count as one install.
+- When the script is missing and there is no owners file either, nothing says that another install uses the guard. The install that leaves then takes the entry out. Another install has its limit again after `agents update --all --session-guard user`.
+- A lead whose role file is missing or no longer readable as a lead, for example on another branch, counts as given up at the next command. It comes back with the next update that finds the file.
+- When the store and the sidecar of one folder hold different leads, the record follows the one that the last command used.
 - There is no lock against two commands that run at once.
 - Not tried in a live Claude Code session. Tried on Windows only; the tests run the script as the host would.
 

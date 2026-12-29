@@ -1063,6 +1063,20 @@ describe('the team guard of the user settings file, shared by two installs', { t
     });
   });
 
+  it('a team guard that cannot be changed does not block the removal of the session guard', async () => {
+    await install(B, 'software-engineering');
+    await install(A, 'security-operations');
+    const write = fs.writeFile.bind(fs) as (...args: unknown[]) => Promise<void>;
+    vi.spyOn(fs, 'writeFile').mockImplementation((async (...args: unknown[]) => {
+      if (args[0] === OWNERS) throw new Error('EPERM: blocked by the test');
+      return write(...args);
+    }) as never);
+    const notes = await removalNotes(A, 'security-operations');
+    expect(notes).toContain('blocked by the test');
+    expect(await fs.readFile(USER, 'utf8')).not.toContain('agents-universe-session-guard.js');
+    expect(refused(ENGINEERING)).toBe(2);
+  });
+
   describe('a removal that leaves the guard', () => {
     it.each([
       ['there is no team guard', false],
