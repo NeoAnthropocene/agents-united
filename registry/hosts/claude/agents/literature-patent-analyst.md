@@ -4,7 +4,7 @@ description: Literature and patent analyst. Use to review academic papers and pa
 model: sonnet
 effort: medium
 permissionMode: acceptEdits
-tools: Bash, Edit, Glob, Grep, ListAgents, ListMcpResourcesTool, NotebookEdit, PowerShell, Read, ReadMcpResourceTool, SendMessage, Skill, SubagentHandback, TaskCreate, TaskGet, TaskList, TaskUpdate, TodoWrite, ToolSearch, Write, mcp__firecrawl, mcp__claude_ai_Firecrawl, mcp__markitdown
+tools: Bash, Edit, Glob, Grep, ListAgents, ListMcpResourcesTool, NotebookEdit, PowerShell, Read, ReadMcpResourceTool, SendMessage, Skill, SubagentHandback, TaskCreate, TaskGet, TaskList, TaskUpdate, TodoWrite, ToolSearch, Write, mcp__firecrawl, mcp__plugin_firecrawl_firecrawl, mcp__claude_ai_Firecrawl, mcp__markitdown
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]}]

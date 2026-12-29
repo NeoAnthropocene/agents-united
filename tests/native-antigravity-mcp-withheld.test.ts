@@ -40,11 +40,13 @@ describe('MCP wiring does not write credentialed servers (agents add --native)',
   const saved: Record<string, string | undefined> = {};
   /** What an older release left: the credentialed entry written switched off, recorded in the lockfile. */
   const plantLegacy = async (name: string, state: 'off' | 'on' | 'edited'): Promise<void> => {
-    const entry: McpEntry = { ...catalog[name].entry, ...(state === 'on' ? {} : { disabled: true }), ...(state === 'edited' ? { args: ['-y', 'my-own-fork'] } : {}) };
+    // For github an older release wrote the npm package that the catalog no longer holds (ADR 0138): the migration is tested on what is really out there.
+    const shipped: McpEntry = name === 'github' ? { command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'] } : catalog[name].entry;
+    const entry: McpEntry = { ...shipped, ...(state === 'on' ? {} : { disabled: true }), ...(state === 'edited' ? { args: ['-y', 'my-own-fork'] } : {}) };
     const servers = { ...wired(), [name]: entry };
     await fs.outputFile(file, JSON.stringify({ mcpServers: servers }, null, 2));
     const lock = await fs.readJson(lockPath);
-    lock.antigravityMcp.servers[name] = { entryHash: mcpEntryHash({ ...catalog[name].entry, disabled: true }), owners: [BUNDLE] };
+    lock.antigravityMcp.servers[name] = { entryHash: mcpEntryHash({ ...shipped, disabled: true }), owners: [BUNDLE] };
     await fs.writeJson(lockPath, lock, { spaces: 2 });
   };
 
@@ -78,7 +80,10 @@ describe('MCP wiring does not write credentialed servers (agents add --native)',
     expect(text).toContain('GITHUB_PERSONAL_ACCESS_TOKEN');
     expect(text).toContain('FIRECRAWL_API_KEY');
     expect(text).toContain('STITCH_API_KEY');
-    expect(text).toContain('@modelcontextprotocol/server-github');
+    // ADR 0138: GitHub's hosted server, with the token as a header the user fills in; the archived package is never named.
+    expect(text).toContain('"github":{"serverUrl":"https://api.githubcopilot.com/mcp/","headers":{"Authorization":"Bearer <your-token>"}}');
+    expect(text).toContain('~/.gemini/config/mcp_config.json');
+    expect(text).not.toContain('server-github');
     expect(text).toMatch(/environment agy starts from/);
     expect(text).toMatch(/not written/i);
     expect(text).not.toMatch(/agy mcp enable/);

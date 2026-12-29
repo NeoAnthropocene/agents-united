@@ -128,10 +128,11 @@ describe('PrerequisiteChecker & Organization Bundles', () => {
       'operational'
     );
     expect(res.configured).toBe(true);
-    expect(res.addedServers).toEqual(['github', 'firecrawl', 'context7']);
+    // ADR 0138: GitHub's hosted server takes the user's token, so no entry is written for it and it is reported as skipped.
+    expect([res.addedServers, res.skippedServers]).toEqual([['firecrawl', 'context7'], ['github']]);
 
     const targetJson = await fs.readJson(path.join(testWorkspace, '.cursor', 'mcp.json'));
-    expect(targetJson.mcpServers.github).toBeDefined();
+    expect(targetJson.mcpServers.github).toBeUndefined();
     expect(targetJson.mcpServers.firecrawl).toBeDefined();
     expect(targetJson.mcpServers.context7).toBeDefined();
   });

@@ -12,6 +12,9 @@ import path from 'node:path';
 
 const OFFICIAL_MARKETPLACE = 'claude-plugins-official';
 const OFFICIAL_REPO = 'github.com/anthropics/claude-plugins-official';
+// The built-in "Anthropic Directory" marketplace (seen on 2.1.358 with Apify): its plugins install by name, with no `marketplace add`.
+const DIRECTORY_MARKETPLACE = 'anthropic-plugin-directory';
+const PLAIN_NAME = /^[a-z0-9][a-z0-9._-]*$/;
 const USAGE = 'Usage: node find-plugin.mjs <word> [<word>...] [--json] [--limit N] [--official FILE] [--directory FILE]';
 const REFRESH = 'run `claude plugin marketplace update` to refresh the catalogs';
 
@@ -49,6 +52,13 @@ function readCatalog(file) {
 
 const repoKey = url => String(url ?? '').toLowerCase().replace(/^[a-z+]+:\/\//, '').replace(/^git@github\.com:/, 'github.com/').replace(/\.git$/, '').replace(/\/+$/, '');
 const pathKey = value => String(value ?? '').replace(/^\.\//, '').replace(/^\/+|\/+$/g, '');
+
+/** The install line for a directory listing: only for a plain plugin name that lists Claude Code, so nothing odd from a catalog reaches a shell. */
+function directoryInstall(listing) {
+  const name = String(listing?.name ?? '').toLowerCase();
+  const surfaces = Array.isArray(listing?.surfaces) ? listing.surfaces : [];
+  return PLAIN_NAME.test(name) && surfaces.includes('claude_code') ? `claude plugin install ${name}@${DIRECTORY_MARKETPLACE} --scope project` : null;
+}
 
 function formatRepo(url, repoPath, commit) {
   const where = repoPath ? `${url} (${pathKey(repoPath)})` : String(url ?? 'unknown');
@@ -106,7 +116,7 @@ function buildEntries(official, directory) {
       catalogs: ['directory'],
       surfaces: Array.isArray(listing?.surfaces) ? [...listing.surfaces] : [],
       source: formatRepo(repository.url, repository.path, repository.reviewed_commit),
-      install: null,
+      install: directoryInstall(listing),
       description: String(listing?.summary ?? ''),
     });
   }
@@ -140,7 +150,8 @@ function renderHits(hits, query) {
     lines.push(`  catalogs: ${hit.catalogs.map(name => (name === 'official' ? 'official marketplace' : 'built-in directory')).join(', ')}`);
     lines.push(`  surfaces: ${hit.catalogs.includes('directory') ? hit.surfaces.join(', ') : 'unknown (not in the directory cache)'}`);
     lines.push(`  source: ${hit.source}${hit.source.startsWith('./') ? ' (inside the marketplace clone)' : ''}`);
-    lines.push(`  install: ${hit.install ?? 'none, not in the official marketplace'}`);
+    lines.push(`  install: ${hit.install ?? 'none printed; the user looks for it in `/plugin`'}`);
+    if (hit.install && !hit.catalogs.includes('official')) lines.push('  not in the official marketplace: check that the publisher is the service itself (see the source) before you offer it');
     if (hit.description) lines.push(`  ${truncate(hit.description, 200)}`);
     lines.push('');
   }

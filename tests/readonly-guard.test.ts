@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { READ_ONLY_MCP_TOOL_GRANTS } from '../src/core/read-only-mcp-tools.js';
+import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { describe, expect, it } from 'vitest';
 import { READ_ONLY_GUARD_SCRIPT, readOnlyGuardHandler, readOnlyGuardHooks } from '../src/core/readonly-guard.js';
 
@@ -127,6 +128,14 @@ describe('read-only guard', () => {
       for (const server of ['mcp__firecrawl', 'mcp__apify', 'mcp__claude_ai_Firecrawl', 'mcp__plugin_apify_apify']) expect(call(`${server}__${tool}`).status, `${server}__${tool}`).toBe(2);
     }
     for (const tool of [...READ_ONLY_MCP_TOOL_GRANTS.firecrawl!, ...READ_ONLY_MCP_TOOL_GRANTS.apify!]) expect(call(tool).status, tool).toBe(0);
+  });
+
+  it('lets the same read-only tools through under the plugin and connector names, and still blocks a writing one (ADR 0138)', () => {
+    for (const tool of withRoutes(Object.values(READ_ONLY_MCP_TOOL_GRANTS).flat())) expect(call(tool).status, tool).toBe(0);
+    for (const tool of [
+      'mcp__plugin_github_github__create_pull_request', 'mcp__plugin_github_github__issue_write', 'mcp__plugin_context7_context7__update_docs',
+      'mcp__plugin_firecrawl_firecrawl__firecrawl_crawl', 'mcp__plugin_apify_apify__call-actor',
+    ]) expect(call(tool).status, tool).toBe(2);
   });
 
   it('fails closed on unreadable hook input', () => {

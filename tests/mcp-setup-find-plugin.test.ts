@@ -90,14 +90,25 @@ describe('find-plugin: a name', () => {
     expect(result.stdout.match(/^figma$/gim)).toHaveLength(1);
   });
 
-  it('says plainly when a plugin is only in the directory and gives no install command for it', () => {
+  // Seen on 2.1.358 with Apify: the built-in directory is a marketplace named `anthropic-plugin-directory`, so it needs no `marketplace add`.
+  it('gives the built-in directory form for a plugin that only the directory lists, and tells the user to check the publisher', () => {
     const result = withFixtures('acme');
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('acme-notes');
     expect(result.stdout).toContain('catalogs: built-in directory');
     expect(result.stdout).toContain('source: https://github.com/acme/notes-plugin @ abcdef1');
-    expect(result.stdout).toContain('install: none, not in the official marketplace');
-    expect(result.stdout).not.toContain('claude plugin install acme-notes');
+    expect(result.stdout).toContain('install: claude plugin install acme-notes@anthropic-plugin-directory --scope project');
+    expect(result.stdout).not.toContain('acme-notes@claude-plugins-official');
+    expect(result.stdout).toContain('check that the publisher is the service itself');
+  });
+
+  it('prints no command for a directory listing whose name is not a plain plugin name, or that does not list Claude Code', () => {
+    const file = path.join(tmp(), 'cache.json');
+    const listing = (name: string, surfaces: string[]) => ({ name, summary: 'zzz tool', surfaces, source: { repository: { url: 'https://github.com/x/y' } } });
+    fs.writeFileSync(file, JSON.stringify({ listings: [listing('Zzz Books & more', ['claude_code']), listing('zzz-web', ['claude_ai'])] }));
+    const hits = JSON.parse(find(['zzz', '--json', '--official', OFFICIAL, '--directory', file]).stdout) as Hit[];
+    expect(hits.map(hit => hit.install)).toEqual([null, null]);
+    expect(find(['zzz', '--official', OFFICIAL, '--directory', file]).stdout).toContain('install: none printed; the user looks for it in `/plugin`');
   });
 
   it('reports a surface as unknown for a plugin that only the marketplace lists', () => {
@@ -162,9 +173,9 @@ describe('find-plugin: --json', () => {
     });
   });
 
-  it('gives null for the install of a plugin that only the directory lists, and an empty array with exit 1 for no match', () => {
+  it('gives the directory install in the JSON too, and an empty array with exit 1 for no match', () => {
     const only = JSON.parse(withFixtures('acme', '--json').stdout) as Hit[];
-    expect(only[0]?.install).toBeNull();
+    expect(only[0]?.install).toBe('claude plugin install acme-notes@anthropic-plugin-directory --scope project');
     expect(only[0]?.catalogs).toEqual(['directory']);
     const none = withFixtures('stitch', '--json');
     expect(none.status).toBe(1);

@@ -52,9 +52,9 @@ Official documentation retrieved **2026-10-24**; authored 2026-10-25. These are 
 ## Comfy Cloud — hosted MCP
 
 - Hosted MCP address: `https://cloud.comfy.org/mcp`. Use the server name `comfy-cloud` for triage.
-- Auth/setup: add the remote HTTP server and sign in with the user's Comfy account through OAuth.
+- Auth/setup: the routes for each Host, the sign-in and the asking rules are in [comfy-cloud.md](comfy-cloud.md).
 - Capability: run image and video workflows. Check which workflows the connected tools offer before submitting a job.
-- Account/billing: new users who sign up with Google or GitHub get 5 free Standard runs, then need a paid plan. Running a workflow spends credits on active GPU time and Partner Nodes. The docs list `get_billing_status` (credit balance, tier and billing link), but it is off by default and hidden until billing reconciliation ships, so most connections will not expose it. For spend, the docs point to `get_usage_report` or `get_billing_activity`; read a balance through `get_billing_status` only when the connected server exposes it.
+- Account/billing: new users who sign up with Google or GitHub get 5 free Standard runs, then need a paid plan (read 2026-12-01; the MCP page read 2026-12-29 names Google only). Running a workflow spends credits on active GPU time and Partner Nodes. The docs list `get_billing_status` (credit balance, tier and billing link), but it is off by default and hidden until billing reconciliation ships, so most connections will not expose it. For spend, the docs point to `get_usage_report` or `get_billing_activity`; read a balance through `get_billing_status` only when the connected server exposes it.
 - Sources: [Comfy MCP documentation](https://docs.comfy.org/agent-tools/mcp), [Comfy Cloud pricing](https://comfy.org/pricing/).
 
 ## Dated costs (read 2026-12-01)

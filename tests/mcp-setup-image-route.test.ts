@@ -171,7 +171,7 @@ describe('mcp-setup: the optional image server', () => {
 
   it('is pointed to from the Claude Code step of the runbook, and the credentialed commands above it are untouched', () => {
     const skill = read('SKILL.md');
-    const phase3 = skill.slice(skill.indexOf('### Phase 3'));
+    const phase3 = skill.slice(skill.indexOf('## After the yes'));
     expect(phase3).toContain('image-gen');
     expect(phase3).toContain('references/claude-code.md');
     expect(phase3).toMatch(/key or keys|keys/);

@@ -311,7 +311,7 @@ const ageFloor = record => (VERSION_KINDS.includes(record.kind) ? 14 : record.ki
 // Detect is agent output. Only these recorded decisions can lower the floor in this file-free runtime.
 const APPROVED = [
   { id: 'comfy-mcp', kind: 'pypi', name: 'comfy-mcp', on: '2026-12-12', adr: 'docs/adr/0090-comfy-mcp-follows-latest.md',
-    note: 'Before accepting the comfy-mcp bump, run and record a pilot with the pinned comfy-cli and keep the seven denied tools blocked (ADR 0090).' },
+    note: 'Before accepting the comfy-mcp bump, run and record a pilot with the pinned comfy-cli and keep the eight denied tools blocked (ADR 0090).' },
   { id: 'hyperframes-npm', kind: 'npm', name: 'hyperframes', on: '2026-12-18', adr: 'docs/adr/0099-hyperframes-follows-latest-after-a-security-check.md',
     note: 'Before accepting the hyperframes bump, run and record a smoke render, and move the hyperframes git pin to the same release tag (ADR 0099).' },
   { id: 'remotion-npm', kind: 'npm', name: 'remotion', on: '2026-12-18', adr: 'docs/adr/0101-remotion-follows-latest-and-its-skills-are-read-at-a-pin.md',

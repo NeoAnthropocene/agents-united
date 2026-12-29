@@ -14,6 +14,7 @@ import { expectedWorkerHooks } from './handback-check.js';
 import { connectorToolsOf, delegateNamesOf, loadPageTypesIfPresent, roleStemResolver, typesOfRole, unknownRosterNames } from './page-types.js';
 import { RESIDUE_PATTERNS_BY_HOST } from './residue-patterns.js';
 import { FACTORY_TEAM_ROLES, SERVER_RESOURCE_TOOLS, normalizeClaudeFactoryCoordinatorTools } from './claude-factory-declaration.js';
+import { withRoutes } from './claude-mcp-routes.js';
 import { canonicalFloorProblems, canonicalServerTools, coverageFileProblems, isLeadRole, isReadOnlyRole, nativeToolOrder, nativeToolsWanted, postureProblems, publishingBlockProblems, requestsBlockProblems, serverEntryProblems, serverPlacementProblems, sessionTrackingProblems, type NativeKind } from './native-repository-rules.js';
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -139,7 +140,7 @@ export async function checkFactoryArtifact(input: FactoryCheckInput): Promise<Fa
         // The generator's own form (ADR 0072) for what is not a server: the class grant sorted. The factory's own coordinator must hold exactly its
         // fixed delegate list (the same function as tests/helpers/native-delta.ts); any other delegating role's one well-formed `Agent(...)` allowlist
         // stands for `Agent`. The server entries are compared as the repository's tests do, without regard to order (serverEntryProblems): the canonical
-        // servers whole or per read-only tool, alone or with their routes; the connector tools of the page types (ADR 0078); and, for a lead, the entries of
+        // servers whole or per read-only tool, with their routes (ADR 0138); the connector tools of the page types (ADR 0078); and, for a lead, the entries of
         // the roles of its roster.
         const servers = canonicalText === undefined ? [] : canonicalServerTools(canonicalText);
         const expected = nativeToolOrder(teamRole ? grant.filter(tool => !SERVER_RESOURCE_TOOLS.includes(tool)) : grant, []);
@@ -152,7 +153,7 @@ export async function checkFactoryArtifact(input: FactoryCheckInput): Promise<Fa
           } catch (error) { findings.push(error instanceof Error ? error.message : String(error)); }
         }
         const connectors = connectorToolsOf(types);
-        if ((facts.meta.tools === undefined && !leadForm) || !isDeepStrictEqual(held, wanted)) findings.push(`Native tools differ from the generator's form: expected ${[...new Set([...wanted, ...servers, ...connectors])].join(', ')}.`);
+        if ((facts.meta.tools === undefined && !leadForm) || !isDeepStrictEqual(held, wanted)) findings.push(`Native tools differ from the generator's form: expected ${[...new Set([...wanted, ...withRoutes(servers), ...connectors])].join(', ')}.`);
         // The roster's entries are taken only by a role that delegates (the other roster checks here are keyed on the same class), and a read-only role takes
         // only read-only per-tool entries from it (as canonicalServerTools does for its own servers).
         const inherited = delegates ? rosterServerEntries(registry, delegateNamesOf(facts.tools)) : [];

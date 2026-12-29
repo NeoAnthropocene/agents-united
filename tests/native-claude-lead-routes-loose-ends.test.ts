@@ -26,17 +26,18 @@ describe('the Preflight, the route that is recommended', () => {
     expect(ROUTES).not.toBe('');
   });
 
-  it('marks the manual option as the recommended one and gives pinned versions and stable names as the reason', () => {
-    expect(inPreflightFile(ROUTES)).toContain('Mark the manual option "(Recommended)" and give its reason: pinned versions and the tool names the roles carry');
+  // ADR 0138 (2026-12-29) replaced the manual default: the recommended option is now the first route of the order that exists.
+  it('marks the first route of the order as the recommended one and gives its reason', () => {
+    expect(inPreflightFile(ROUTES)).toContain('Mark the option of the first route that exists "(Recommended)" and give its reason');
   });
 
-  it('never recommends the plugin route because the team would be lost, since no teammate exists at the Preflight, and quotes the run that did', () => {
-    expect(inPreflightFile(ROUTES)).toContain('never recommend the plugin route to save a team: the Preflight runs before any teammate exists');
+  it('never recommends a route because the team would be lost, since no teammate exists at the Preflight, and quotes the run that did', () => {
+    expect(inPreflightFile(ROUTES)).toContain('Never recommend a route to save a team: the Preflight runs before any teammate exists');
     expect(inPreflightFile(ROUTES)).toContain('"so the team survives"');
   });
 
   it('keeps the plugin option as the no-restart choice, and the user who said they do not want a restart gets it unasked', () => {
-    expect(inPreflightFile(ROUTES)).toContain('plugin (no restart: the user types `/reload-plugins --force`; it floats with the plugin\'s version)');
+    expect(inPreflightFile(ROUTES)).toContain('plugin (no restart: the user types `/reload-plugins --force`; its version is the marketplace\'s choice)');
     expect(inPreflightFile(ROUTES)).toContain('a user who has already said they do not want to restart gets the plugin route without being asked');
   });
 });

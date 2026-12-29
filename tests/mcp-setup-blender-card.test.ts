@@ -80,13 +80,13 @@ describe('mcp-setup: the Blender Lab MCP card', () => {
     expect(text).toMatch(/lead never (installs|runs)/i);
   });
 
-  it('SKILL.md carries a short entry 10 after entry 9 that points to the reference', () => {
+  it('SKILL.md carries a short card after the Comfy card that points to the reference', () => {
     const skill = SKILL();
-    const nine = skill.indexOf('### 9. Comfy MCP, local');
-    const start = skill.indexOf('### 10. Blender Lab MCP (official, opt-in)');
+    const nine = skill.indexOf('### ComfyUI: local');
+    const start = skill.indexOf('### Blender Lab MCP (official, opt-in)');
     expect(nine).toBeGreaterThanOrEqual(0);
     expect(start).toBeGreaterThan(nine);
-    const end = skill.indexOf('\n---', start);
+    const end = skill.indexOf('\n## ', start);
     const entry = skill.slice(start, end).trimEnd().split('\n');
     expect(entry.length).toBeLessThanOrEqual(6);
     expect(entry.join('\n')).toContain('references/blender-lab.md');

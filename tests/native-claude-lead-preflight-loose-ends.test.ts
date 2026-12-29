@@ -16,7 +16,7 @@ const AFTER_FLOOR = LEAD.split('<!-- agents-universe:floor:end -->')[1] ?? '';
 const PREFLIGHT = AFTER_FLOOR.slice(AFTER_FLOOR.indexOf('## Preflight: the integrations the plan needs'), AFTER_FLOOR.indexOf('## Run the team'));
 const step = (opening: RegExp): string => PREFLIGHT.split('\n').find(line => opening.test(line)) ?? '';
 
-const CREDENTIAL = step(/^\d+\. \*\*Needs a credential\.\*\*/);
+const CREDENTIAL = step(/^\d+\. \*\*Needs a sign-in or a key\.\*\*/);
 const RESTART = step(/^\d+\. \*\*When you are back after the restart/);
 
 describe('the Preflight, the credentialed branch', () => {
@@ -35,6 +35,11 @@ describe('the Preflight, the credentialed branch', () => {
     expect(CREDENTIAL).toContain('`--scope local`');
     expect(CREDENTIAL).toMatch(/never `--scope project`/);
     expect(CREDENTIAL).toMatch(/`\.mcp\.json` that the team shares/);
+  });
+
+  it('puts a browser sign-in before a key, and prints a command only for a route that takes one (ADR 0138)', () => {
+    expect(CREDENTIAL).toContain('A plugin or a hosted address with a browser sign-in comes first');
+    expect(CREDENTIAL).toContain('Only for a route that takes a key, print the command');
   });
 
   it('still asks for no key and writes none', () => {

@@ -4,7 +4,7 @@ description: Market intelligence and competitive strategy analyst. Use to size a
 model: sonnet
 effort: medium
 permissionMode: acceptEdits
-tools: Artifact, Bash, Edit, Glob, Grep, ListAgents, ListMcpResourcesTool, NotebookEdit, PowerShell, Read, ReadMcpResourceTool, SendMessage, Skill, SubagentHandback, TaskCreate, TaskGet, TaskList, TaskUpdate, TodoWrite, ToolSearch, Write, mcp__firecrawl, mcp__claude_ai_Firecrawl, mcp__markitdown, mcp__claude_ai_Claude_Docs
+tools: Artifact, Bash, Edit, Glob, Grep, ListAgents, ListMcpResourcesTool, NotebookEdit, PowerShell, Read, ReadMcpResourceTool, SendMessage, Skill, SubagentHandback, TaskCreate, TaskGet, TaskList, TaskUpdate, TodoWrite, ToolSearch, Write, mcp__firecrawl, mcp__plugin_firecrawl_firecrawl, mcp__claude_ai_Firecrawl, mcp__markitdown, mcp__claude_ai_Claude_Docs
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]}]

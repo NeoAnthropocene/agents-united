@@ -17,4 +17,4 @@ An npm or PyPI entry may replace `minAgeDays` with `track: "latest"` only with a
 
 The maintainer accepts the risk of taking a regression before a release has had 14 days of public use. Check the licence and run a pilot with the pinned CLI before each move. Record the results before accepting the change. The upstream-only review can prepare a change but cannot perform that pilot.
 
-Keep all seven tools denied as listed on the [local Comfy MCP card](../../registry/skills/mcp-setup/references/comfy-local.md#the-seven-denied-tools). In particular, `workflow_models` can suggest arguments for `download_model`, which stays denied. A new tool may require a newer CLI and remain unavailable until the CLI clears its own age check.
+Keep all seven tools denied as listed on the [local Comfy MCP card](../../registry/skills/mcp-setup/references/comfy-local.md#the-eight-denied-tools) (eight since 2026-12-29, ADR 0138). In particular, `workflow_models` can suggest arguments for `download_model`, which stays denied. A new tool may require a newer CLI and remain unavailable until the CLI clears its own age check.

@@ -21,10 +21,11 @@ export function toolsLineLead(registry: string, role: string): string {
   const own = fs.existsSync(canonical) ? canonicalServerTools(fs.readFileSync(canonical, 'utf8')) : [];
   const delegates = facts.tools.some(tool => tool.startsWith('Agent('));
   const roster = delegates ? rosterServerEntries(registry, delegateNamesOf(facts.tools)) : [];
-  const all = [...new Set([...own, ...roster])];
+  // Every server under all its names (ADR 0138), before the next step, so that a route's per-tool entry is compared with the same route's whole server.
+  const all = withRoutes([...own, ...roster]);
   // A server is held whole or per tool, never both.
   const servers = all.filter(entry => !all.some(whole => entry.startsWith(`${whole}__`)));
-  const line = `tools: ${[...facts.tools, ...withRoutes(servers)].join(', ')}`;
+  const line = `tools: ${[...facts.tools, ...servers].join(', ')}`;
   const hooks = renderHooks(expectedWorkerHooks(role, facts.guard as Exclude<typeof facts.guard, 'none'>));
   return source
     .replace(/^disallowedTools: .*$/m, () => line)
