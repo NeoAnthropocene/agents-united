@@ -8,6 +8,8 @@ Everything else is a full job.
 ## 1. Start
 Read `docs/session-start.md` when the checkout has it. Run `git fetch origin`, then look at `dev`, at the open pull requests (a read-only `gh api` GET call) and at every job file whose state is not `done`. Say in a few lines what is unfinished. When something cannot be read, say so and go on.
 
+**Who is it?** `gh api repos/<owner>/<repo> --jq .permissions.push`, with the repository that `package.json` names. `true`: a maintainer. `false`, or no answer: treat the person as a contributor, see "A contributor" below.
+
 ## 2. Goal
 Say the goal back in one or two sentences, with what "done" can be checked by. Ask only what the records cannot answer.
 
@@ -45,11 +47,14 @@ Never delete a worktree or a branch that holds uncommitted or unmerged work, and
 Save `git diff <base>...<type>/<job>` to a file under `scratch/` of the main checkout, `<base>` being the branch the job was cut from. Start `code-reviewer` with: the goal and what "done" means; the branch, the commit and the worktree; the path of the diff; the rules to read (`CLAUDE.md`, `registry/rules/`, `CONTRIBUTING.md`, and the ADR of the job); and that it did not write the change and returns findings with file and line, the worst first.
 Check each finding in the code yourself. A true one goes to the worker who owns the file, with a test; then run the checks again. When a repair changes more than a few lines, the reviewer reads that difference too. Tell the person which findings you rejected and why.
 
+## 7a. Proof in a real session
+A changed role, Skill, rule or Bundle is tried with the installed Skill `live-try` (`.claude/skills/live-try/SKILL.md`), after the review and before the pull request. The plan names the number of sessions, usually one or two, and says that they run on the person's own account; its yes covers that number and no more. The requests are what a user would type, and the expectations are written down before the first session. A worker that did not build the change judges the record; look at the lines it names yourself. A try that failed is reported too: repair the text, not the request, and make a new try. What no model can judge, such as the look of a picture, goes to the person.
+
 ## 8. Pull request
 A draft pull request that the plan names follows [pull request](pull-request.md): prepare it, show it, open it, and look after it until a person merges it. A plan that names none ends with the branch.
 
 ## 9. Close
-Say what is done, what was not checked and what is open. A role, Skill, rule or Bundle that was changed and not tried in a real session is reported as not tried. Such a try needs its own yes with the number of sessions; the Skill for it, `live-try`, is not built yet (ADR 0135, slice 4). Set the job file to `done`, or to what it waits for.
+Say what is done, what was not checked and what is open. A role, Skill, rule or Bundle that was changed and not tried in a real session is reported as not tried. Such a try afterwards needs its own yes with the number of sessions. Set the job file to `done`, or to what it waits for.
 
 **After the merge.** Once the pull request is merged and `read` says that it reached `dev` with its commits, take the job away, from the main checkout:
 1. `git fetch origin`
@@ -59,6 +64,14 @@ Say what is done, what was not checked and what is open. A role, Skill, rule or 
 5. `git branch --set-upstream-to=origin/dev <type>/<job>`
 6. `git branch -d <type>/<job>`. `-d` compares with the upstream; the main checkout stands on another branch.
 When a step fails, leave what is there and report it.
+
+## A contributor
+The same nine steps, with these differences:
+- **Branch.** `origin` is their fork, whose `dev` can be old. Cut the job from the target: `git fetch https://github.com/<owner>/<repo>.git dev`, then the command of step 5 with `FETCH_HEAD` in place of `origin/dev`. The same fetch and `git merge FETCH_HEAD` bring the newest `dev` in later.
+- **Pull request.** It goes from the fork's branch to `dev` of the target; the script does that by itself when `origin` is a fork.
+- **Decisions.** An ADR stays "Proposed": the maintainer accepts it. Say in the body what they have to decide.
+- **A refusal.** Name the rule behind it in one sentence and point to its place in `CONTRIBUTING.md`. Never propose a way around it.
+- **Not theirs:** labels, answers in the name of the project, closing issues of others, the pin check, the host sync and a release. Say so and leave it to the maintainer.
 
 ## The job file
 The job file is `scratch/factory-jobs/<job>.md` in the main checkout, the first folder that `git worktree list` shows. Git ignores `scratch/`; it is never committed. At most about 60 lines:
