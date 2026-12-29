@@ -245,6 +245,52 @@ describe('PrerequisiteChecker & Organization Bundles', () => {
   });
 });
 
+describe('the firecrawl definition: the tested pin and the library-skills switch', () => {
+  const version = (JSON.parse(fs.readFileSync(path.resolve('registry/tested-pins.json'), 'utf8')) as { entries: { id: string; pin: { version: string } }[] })
+    .entries.find(entry => entry.id === 'firecrawl-mcp')!.pin.version;
+  const args = ['-y', `firecrawl-mcp@${version}`];
+  const SWITCH = { FIRECRAWL_MCP_LIBRARY_SKILLS: 'false' };
+  let savedKey: string | undefined;
+
+  beforeEach(() => {
+    savedKey = process.env.FIRECRAWL_API_KEY;
+    delete process.env.FIRECRAWL_API_KEY;
+  });
+  afterEach(() => {
+    if (savedKey === undefined) delete process.env.FIRECRAWL_API_KEY;
+    else process.env.FIRECRAWL_API_KEY = savedKey;
+  });
+
+  it('holds the switch next to the key', () => {
+    expect(PrerequisiteChecker.getMcpDefinition('firecrawl', 'operational', { FIRECRAWL_API_KEY: 'k' }))
+      .toEqual({ command: 'npx', args, env: { ...SWITCH, FIRECRAWL_API_KEY: 'k' } });
+    process.env.FIRECRAWL_API_KEY = 'from-process';
+    expect(PrerequisiteChecker.getMcpDefinition('firecrawl', 'operational', {})?.env).toEqual({ ...SWITCH, FIRECRAWL_API_KEY: 'from-process' });
+  });
+
+  it('holds the switch next to the URL in limited-operational mode', () => {
+    expect(PrerequisiteChecker.getMcpDefinition('firecrawl', 'limited-operational', { FIRECRAWL_API_URL: 'http://localhost:3002' }))
+      .toEqual({ command: 'npx', args, env: { ...SWITCH, FIRECRAWL_API_URL: 'http://localhost:3002' } });
+  });
+
+  it('holds the switch with neither a key nor a URL', () => {
+    for (const mode of ['operational', 'limited-operational'] as const) {
+      expect(PrerequisiteChecker.getMcpDefinition('firecrawl', mode, {}), mode).toEqual({ command: 'npx', args, env: SWITCH });
+    }
+  });
+
+  it('writes the pin and the switch into the config file', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'au-firecrawl-pin-'));
+    try {
+      const file = path.join(dir, 'mcp.json');
+      await PrerequisiteChecker.autoConfigureConfigFile(file, ['firecrawl'], 'operational');
+      expect((await fs.readJson(file)).mcpServers.firecrawl).toEqual({ command: 'npx', args, env: SWITCH });
+    } finally {
+      await fs.remove(dir);
+    }
+  });
+});
+
 describe('CLI Organization Bundles, Lifecycle Badges & Gates', () => {
   const cliPath = path.resolve(process.cwd(), 'dist/cli.js');
 

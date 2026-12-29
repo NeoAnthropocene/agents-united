@@ -52,6 +52,11 @@ describe('the shared tested pins', () => {
     ]));
   });
 
+  it.each(['registry/hosts/antigravity/mcp/servers.json', 'src/core/prerequisites.ts'])('records the firecrawl launch in %s, so a pin review moves it too', file => {
+    const entry = list().entries.find(e => e.id === 'firecrawl-mcp') as ListedPin & { pin: { version: string } };
+    expect(entry.usedBy).toContainEqual({ path: file, match: `firecrawl-mcp@${entry.pin.version}` });
+  });
+
   it('records ComfyUI core as an unpinned exception with date, reason and accepted risk', () => {
     const entries = list().entries as unknown as {
       id: string; kind: string; name: string; status: string;

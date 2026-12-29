@@ -92,6 +92,18 @@ describe('MCP wiring does not write credentialed servers (agents add --native)',
     expect(text).not.toContain('context7');
   });
 
+  it('names the fixed switch on the printed line of firecrawl, outside the entry, and not on the line of another server', async () => {
+    const lines = notes(await install(true)).split('\n');
+    const line = (name: string): string => lines.find(l => l.startsWith(`MCP server "${name}" is not written`)) ?? '';
+    expect(line('firecrawl')).toContain('FIRECRAWL_MCP_LIBRARY_SKILLS=false');
+    expect(line('firecrawl')).toContain('environment agy starts from');
+    expect(line('firecrawl')).toContain(JSON.stringify({ firecrawl: catalog.firecrawl!.entry }));
+    expect(catalog.firecrawl!.entry).not.toHaveProperty('env');
+    expect(line('stitch')).not.toBe('');
+    expect(line('stitch')).not.toContain('FIRECRAWL_MCP_LIBRARY_SKILLS');
+    expect(line('github')).not.toContain('FIRECRAWL_MCP_LIBRARY_SKILLS');
+  });
+
   it('never claims or touches a server of the same name the user has', async () => {
     const own = { github: { serverUrl: 'https://api.githubcopilot.com/mcp/' } };
     await fs.outputFile(file, `${JSON.stringify({ mcpServers: own }, null, 2)}\n`);
