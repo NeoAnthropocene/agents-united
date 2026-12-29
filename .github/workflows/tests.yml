@@ -1,0 +1,53 @@
+# The test suite, called by ci.yml (pull requests and dev) and release.yml (main). ADR 0139.
+name: Tests
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Builds first.
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Conformance Suite (ADR 0021 and 0037 — the Semantic Core and the native files)
+        run: npx vitest run tests/semantic-core.test.ts tests/native-conformance.test.ts tests/native-invariant-coverage.test.ts
+
+  suite:
+    runs-on: ubuntu-latest
+    # A test that hangs must fail the job, not hold it for the default six hours.
+    timeout-minutes: 30
+    strategy:
+      # Every part finishes, so one run shows all failures.
+      fail-fast: false
+      matrix:
+        # The number of parts must equal the number after the slash below.
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # `npm test` builds first and holds the time limits.
+      - name: Run one part of the Vitest suite
+        run: npm test -- --shard=${{ matrix.part }}/6

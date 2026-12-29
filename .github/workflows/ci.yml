@@ -1,36 +1,39 @@
 name: CI
 
+# A push to main is not listed: release.yml runs the same tests there before it releases.
 on:
   push:
-    branches: [ main, dev ]
+    branches: [ dev ]
   pull_request:
     branches: [ main, dev ]
 
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run. Runs on dev are never cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  test:
+  all:
     # Skip CI for automated main -> dev sync PRs (release commits already passed CI on main)
     if: github.event_name != 'pull_request' || github.head_ref != 'main' || github.base_ref != 'dev'
+    uses: ./.github/workflows/tests.yml
+
+  # The required check on dev: do not rename it.
+  # GitHub counts a skipped job as passed, so without always() a red or cancelled part would let the pull request merge.
+  test:
+    needs: all
+    if: always() && (github.event_name != 'pull_request' || github.head_ref != 'main' || github.base_ref != 'dev')
     runs-on: ubuntu-latest
-    # A test that hangs must fail the job, not hold it for the default six hours.
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Build Binary
-        run: npm run build
-
-      - name: Conformance Suite (ADR 0021 and 0037 — the Semantic Core and the native files)
-        run: npx vitest run tests/semantic-core.test.ts tests/native-conformance.test.ts tests/native-invariant-coverage.test.ts
-
-      - name: Run Vitest Suite
-        run: npm test
+      - name: Check that every test part passed
+        env:
+          SUITE_RESULT: ${{ needs.all.result }}
+        run: |
+          if [ "$SUITE_RESULT" != "success" ]; then
+            echo "The test parts did not pass: $SUITE_RESULT"
+            exit 1
+          fi

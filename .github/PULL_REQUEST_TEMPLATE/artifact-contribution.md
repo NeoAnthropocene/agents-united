@@ -31,7 +31,7 @@
      For live tests: tested commit, host/account/model/session, quota, prompt and cost ledger
      including teammates, sanitized report. Static checks never establish live behavior. -->
 
-- [ ] Required `npm run typecheck && npm test` passed; relevant narrow checks ran first.
+- [ ] Required `npm run typecheck && npm run test:quick` passed, and the pull request's CI runs the whole suite; relevant narrow checks ran first.
 - [ ] Build passed; applicable host-library, skill-quality and native checks recorded.
 
 ## Review and remaining work

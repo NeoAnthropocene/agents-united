@@ -288,7 +288,7 @@ describe('the runbook states the route plainly', () => {
       'check-skill-return.mjs', 'agents skill-check', '--policy', 'agents-universe-original', 'private-owner', 'adapted-source', 'registry/quality/skill-boilerplate-corpus.txt', 'check-review.mjs',
       'check-contract-return.mjs', 'contract-check', 'registry/core/',
       'check-job.mjs', 'check-handback.mjs', 'factory-check', 'UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts', 'registry/hosts/claude/agents/',
-      'npm run hostlib:verify', 'npm run typecheck && npm test', 'AGENTS_CI_FULL=1 npx vitest run tests/e2e-domain-conformance.test.ts',
+      'npm run hostlib:verify', 'npm run typecheck && npm run test:quick', 'AGENTS_CI_FULL=1 npx vitest run tests/e2e-domain-conformance.test.ts',
       'repos/NeoAnthropocene/agents-universe/pulls?state=all', 'git diff --cached', "command's own exit code",
     ]) expect(text, needle).toContain(needle);
   });
@@ -367,7 +367,7 @@ describe('the runbook states the route plainly', () => {
     expect(mark('Collect: `skill-task.json`')).toMatch(/\[script: check-skill-return\.mjs; [^\]]*prose\]/);
     expect(mark('Collect: `contract-task.json`')).toMatch(/\[script: check-contract-return\.mjs; [^\]]*prose\]/);
     expect(mark('Collect the `factory-check` output')).toMatch(/\[script: agents factory-check, check-review\.mjs\]/);
-    expect(mark('`npm run typecheck && npm test` exits 0')).toMatch(/\[script: npm run typecheck, npm test\]/);
+    expect(mark('`npm run typecheck && npm run test:quick` exits 0')).toMatch(/\[script: npm run typecheck, npm run test:quick\]/);
   });
 
   it('runs every check command of the built CLI with options that command has, and a misspelled command or option fails the check', async () => {
