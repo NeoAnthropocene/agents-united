@@ -19,7 +19,7 @@ describe('mcp-setup: the main text', () => {
     expect(SKILL.length).toBeLessThanOrEqual(7500);
     const front = SKILL.slice(0, SKILL.indexOf('\n---', 4));
     for (const word of [/plugin/i, /connector/i, /hosted/i]) expect(front).toMatch(word);
-    expect(front).toMatch(/version: 3\.0\.0/);
+    expect(front).toMatch(/version: 2\.1\.0/);
   });
 
   it('names no package and no version of a server', () => {

@@ -160,10 +160,19 @@ function rosterRow(role) {
   return `  { role: '${role.role}', stem: '${role.definition}', tier: ${role.tier}, coordinator: ${role.kind === 'coordinator'} },`;
 }
 
+/**
+ * The server tools as the ROLES table writes them: the manual names only. The test adds the plugin and connector names of the same servers itself (ADR 0138), so
+ * a plugin name is left out, and a connector name when its server is there under the manual name.
+ */
+export function manualServerTools(serverTools) {
+  const manual = serverTools.map(tool => tool.toLowerCase());
+  return serverTools.filter(tool => !tool.startsWith('mcp__plugin_') && !(tool.startsWith('mcp__claude_ai_') && manual.includes(`mcp__${tool.slice('mcp__claude_ai_'.length).toLowerCase()}`)));
+}
+
 function rolesRow(role, facts) {
   const parts = [`name: '${role.role}'`, `stem: '${role.definition}'`, `guard: '${facts.guard}'`];
   if (typeof facts.meta.permissionMode === 'string') parts.push(`permissionMode: '${facts.meta.permissionMode}'`);
-  parts.push(`skills: ${list(Array.isArray(facts.meta.skills) ? facts.meta.skills : [])}`, `serverTools: ${list(facts.serverTools)}`, `mutating: ${facts.mutating}`, `mustHold: ${list(facts.mustHold)}`);
+  parts.push(`skills: ${list(Array.isArray(facts.meta.skills) ? facts.meta.skills : [])}`, `serverTools: ${list(manualServerTools(facts.serverTools))}`, `mutating: ${facts.mutating}`, `mustHold: ${list(facts.mustHold)}`);
   if (facts.searchTools) parts.push(`searchTools: ${list(facts.searchTools)}`);
   if (facts.workTools) parts.push(`workTools: ${list(facts.workTools)}`);
   parts.push(`model: '${facts.meta.model}'`, `effort: '${facts.meta.effort}'`);

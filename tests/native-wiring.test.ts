@@ -4,7 +4,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // @ts-expect-error -- a plain ES module of the contributor tooling, without type declarations.
-import { applyWiring, checkManifest, planWiring } from '../scripts/native-wiring.mjs';
+import { applyWiring, checkManifest, manualServerTools, planWiring } from '../scripts/native-wiring.mjs';
+import { withRoutes } from '../src/core/claude-mcp-routes.js';
 // @ts-expect-error -- a plain ES module of the contributor tooling, without type declarations.
 import { conformanceFiles } from '../scripts/run-native-conformance.mjs';
 
@@ -448,6 +449,13 @@ describe('the wiring generator on the live checkout and on interleaved install c
     const plan = planWiring(manifest(), ROOT, {});
     expect(plan.refusals).toEqual([]);
     expect(plan.edits.filter((edit: Json) => edit.action !== 'unchanged')).toEqual([]);
+  });
+
+  it('writes only the manual names into the ROLES row, which the test completes with the other routes (ADR 0138)', () => {
+    const manual = ['mcp__firecrawl', 'mcp__context7__query-docs', 'mcp__firecrawl__firecrawl_map', 'mcp__stitch'];
+    expect(withRoutes(manual).length).toBeGreaterThan(manual.length);
+    expect(manualServerTools(withRoutes(manual))).toEqual(manual);
+    expect(manualServerTools([...manual, 'mcp__claude_ai_Claude_Docs']), 'a connector with no manual form stays').toContain('mcp__claude_ai_Claude_Docs');
   });
 
   it('accepts a role whose two install cases are not next to each other, as parallel merges leave them', async () => {

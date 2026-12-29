@@ -6,7 +6,7 @@ description: Connect a service to an AI client. Use what is already connected, e
   Desktop and OpenCode, with the check after the setup.
 metadata:
   author: agents-universe
-  version: 3.0.0
+  version: 2.1.0
   license: MIT
   icon: 🔌
 ---
