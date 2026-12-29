@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { InstallEngine } from '../src/core/installer.js';
@@ -407,7 +408,8 @@ describe('Projection lifecycle (plan 007 M5)', () => {
           host: 'cline',
           kind: 'team-manifest',
           owners: ['software-engineering'],
-          hash: 'legacyhash',
+          // As a real install records it: this file has no marker, so the hash is what shows it is ours.
+          hash: `sha256:${crypto.createHash('sha256').update('schemaVersion: 1\nbundle: software-engineering').digest('hex')}`,
           installedAt: '2026-08-14T00:00:00.000Z',
           managedMarker: false,
         },

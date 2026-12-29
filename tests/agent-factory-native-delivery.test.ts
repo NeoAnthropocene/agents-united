@@ -168,7 +168,8 @@ describe('native-only factory delivery through the public installer', () => {
     await fs.outputFile(path.join(outside, 'note.md'), 'Keep this evidence.\n');
     await fs.ensureDir(fixture.installed('.claude'));
     await fs.ensureSymlink(outside, fixture.installed('.claude/agents'), process.platform === 'win32' ? 'junction' : 'dir');
-    await expect(new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', fixture.options)).rejects.toThrow(/factory.*linked/i);
+    // A folder link that leads outside stops any install; the factory refuses a linked destination even when the user follows links.
+    await expect(new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', { ...fixture.options, followLinks: true })).rejects.toThrow(/factory.*linked/i);
     expect(await fs.readdir(outside)).toEqual(['note.md']);
     expect(await fs.readFile(path.join(outside, 'note.md'), 'utf8')).toBe('Keep this evidence.\n');
     expect(await fs.pathExists(fixture.state)).toBe(false);

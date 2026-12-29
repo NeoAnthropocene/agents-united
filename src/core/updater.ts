@@ -7,7 +7,10 @@ import { InventoryScanner } from './inventory.js';
 import { InstallEngine } from './installer.js';
 import { HostProjector } from './projector.js';
 import { FORMER_LOCKFILE, FORMER_NAME, carriesManagedMarker } from './former-name.js';
-import { carryOver } from './carry-over.js';
+import { assertStateDirUsable, carryOver } from './carry-over.js';
+import { linksFor, type Links } from './containment.js';
+import { assertStaysInside } from './preflight.js';
+import { canBeRead, removeEmptyProjectionDirs, removeRecorded, whyKept, writeLockfileAt } from './recorded-removal.js';
 import { ClaudeProjector } from './claude-projector.js';
 import type {
   UpdateOptions,
@@ -99,7 +102,7 @@ export class UpdateEngine {
       if (!assetMeta.projectedTo || assetMeta.projectedTo.length === 0) continue;
       for (const projPath of assetMeta.projectedTo) {
         const absProjection = path.join(workspaceRoot, projPath);
-        if (await fs.pathExists(absProjection)) {
+        if (await canBeRead(absProjection)) {
           const managed = await this.isManagedProjection(absProjection, projPath === 'AGENTS.md', lockfile.projections?.[projPath]?.hash);
           if (!managed) {
             return projPath;
@@ -113,21 +116,6 @@ export class UpdateEngine {
   /** Plan 016 Step 4 — the canonical asset whose dialect name changed (ADR 0016 pattern). */
   private static readonly LEGACY_GENERATIVE_UI_CANONICAL = 'skills/generative_ui/SKILL.md';
   private static readonly LEGACY_GENERATIVE_UI_PATH = /(^|\/)generative_ui\/SKILL\.md$/;
-
-  /** Removes empty projection dirs left behind by the migration (never a non-empty one). */
-  private async removeEmptyProjectionDirs(workspaceRoot: string, projPath: string): Promise<void> {
-    let dir = path.dirname(path.join(workspaceRoot, projPath));
-    while (dir !== workspaceRoot && dir.startsWith(workspaceRoot)) {
-      try {
-        const entries = await fs.readdir(dir);
-        if (entries.length > 0) break;
-        await fs.rmdir(dir);
-      } catch {
-        break;
-      }
-      dir = path.dirname(dir);
-    }
-  }
 
   /** Drops one projected path from every canonical file record (host-agnostic). */
   private dropProjectedTo(lockfile: LockfileManifest, projectedRelPath: string): void {
@@ -165,9 +153,10 @@ export class UpdateEngine {
    * the Cline plugin lane alike, and it never touches the canonical registry store.
    */
   private async migrateLegacyGenerativeUiProjections(
-    workspaceRoot: string,
+    links: Links,
     lockfile: LockfileManifest
   ): Promise<string[]> {
+    const workspaceRoot = links.root;
     const projections = lockfile.projections;
     if (!projections) return [];
 
@@ -184,10 +173,11 @@ export class UpdateEngine {
 
       const absProjection = path.join(workspaceRoot, projRelPath);
       if (await fs.pathExists(absProjection)) {
+        if (await whyKept(workspaceRoot, absProjection, projRelPath, [])) continue;
         const managed = await this.isManagedProjection(absProjection, posixPath === 'AGENTS.md');
         if (!managed) continue; // (a) never clobber a foreign or user-modified file
-        await fs.remove(absProjection);
-        await this.removeEmptyProjectionDirs(workspaceRoot, projRelPath);
+        await removeRecorded(links, absProjection, projRelPath, []);
+        await removeEmptyProjectionDirs(workspaceRoot, projRelPath);
       }
 
       delete projections[projRelPath];
@@ -205,7 +195,7 @@ export class UpdateEngine {
    * leaves one skill under the compliant name. A copy the user edited is never deleted (its record stays too), and a store made by
    * symlinks has nothing of the user's to protect.
    */
-  private async migrateLegacyGenerativeUiStore(storeDir: string, lockfile: LockfileManifest): Promise<boolean> {
+  private async migrateLegacyGenerativeUiStore(storeDir: string, lockfile: LockfileManifest, links: Links): Promise<boolean> {
     const key = UpdateEngine.LEGACY_GENERATIVE_UI_CANONICAL;
     const record = lockfile.files?.[key];
     if (!record) return false;
@@ -218,11 +208,13 @@ export class UpdateEngine {
     } else {
       const fileStat = await fs.lstat(file).catch(() => null);
       if (fileStat) {
+        const root = workspaceRootOf(storeDir);
+        if (await whyKept(root, file, key, [record.hash])) return false;
         if (!fileStat.isSymbolicLink()) {
           const current = await this.calculateHash(file).catch(() => null);
           if (current && record.hash && current !== record.hash) return false; // edited by the user: keep it and its record
         }
-        await fs.remove(file);
+        await removeRecorded(links, file, key, [record.hash]);
       }
       if (folderStat && (await fs.readdir(folder).catch(() => ['keep'])).length === 0) await fs.remove(folder);
     }
@@ -301,13 +293,19 @@ export class UpdateEngine {
     const targetList = Array.isArray(targets) ? targets : [targets];
     const wanted = (r: InstalledPackageRecord): boolean => isAll || targetList.includes(r.name) || targetList.includes(r.id);
 
+    // Every lockfile this update would touch is checked before any install is changed, also for a dry run.
+    const replaceGuard = options.sessionGuard !== undefined;
+    const dirs = new Map(inventory.records.filter(wanted).map(record => [record.targetDir, record.scope]));
+    for (const dir of dirs.keys()) await assertStateDirUsable(dir, { replaceGuard });
+    await assertStaysInside(dirs, { followLinks: options.followLinks, replaceGuard });
+
     // An install under the former name moves first (ADR 0132). One that cannot (a file changed by hand) is left whole and reported.
     const held = new Map<string, string>();
     if (!options.dryRun) {
       let moved = false;
-      for (const dir of new Set(inventory.records.filter(wanted).map(record => record.targetDir))) {
+      for (const [dir, scope] of dirs) {
         try {
-          moved = await carryOver(dir, { force: options.force }) || moved;
+          moved = await carryOver(dir, { force: options.force, links: linksFor(dir, scope, options.followLinks), replaceGuard }) || moved;
         } catch (error) {
           held.set(dir, error instanceof Error ? error.message : String(error));
         }
@@ -347,7 +345,7 @@ export class UpdateEngine {
           sessionGuardNotes.push(`Left as it was: ${path.join(dir, 'agents-universe.json')} (${scope} scope): this command addresses the ${addressed} scope; ${reach}.`);
           continue;
         }
-        const outcome = await this.installer.applySessionGuardChoice(dir, scope, options.sessionGuard);
+        const outcome = await this.installer.applySessionGuardChoice(dir, scope, options.sessionGuard, { followLinks: options.followLinks });
         sessionGuardNotes.push(...outcome.notes);
         if (outcome.changed) progress.changed = ++sessionGuardChanged;
       }
@@ -361,7 +359,7 @@ export class UpdateEngine {
         await this.installer.install(record.name, {
           scope: record.scope, method: record.method, hosts: [record.host],
           targetDir: record.targetDir, fanout: options.fanout, dryRun: true,
-          force: options.force,
+          force: options.force, followLinks: options.followLinks,
         });
       }
     }
@@ -379,6 +377,8 @@ export class UpdateEngine {
             fanout: options.fanout,
             dryRun: true,
             force: options.force,
+            followLinks: options.followLinks,
+            sessionGuard: options.sessionGuard === true ? 'project' : options.sessionGuard,
           });
           if (dryResult.projections) {
             dryProjections.push(...dryResult.projections);
@@ -460,12 +460,12 @@ export class UpdateEngine {
       // documented remediation for it) and it leaves fresh installs untouched, since
       // a fresh install can never have recorded the legacy path.
       const migratedGenerativeUi = await this.migrateLegacyGenerativeUiProjections(
-        workspaceRootOf(record.targetDir),
+        linksFor(record.targetDir, record.scope, options.followLinks),
         lockfile
       );
-      const migratedGenerativeUiStore = await this.migrateLegacyGenerativeUiStore(record.targetDir, lockfile);
+      const migratedGenerativeUiStore = await this.migrateLegacyGenerativeUiStore(record.targetDir, lockfile, linksFor(record.targetDir, record.scope, options.followLinks));
       if (migratedGenerativeUi.length > 0 || migratedGenerativeUiStore) {
-        await fs.writeJson(lockfilePath, lockfile, { spaces: 2 });
+        await writeLockfileAt(lockfilePath, lockfile, linksFor(record.targetDir, record.scope, options.followLinks));
       }
 
       // Re-install with upstream version. Fan-out flows from --fanout if given,
@@ -477,6 +477,8 @@ export class UpdateEngine {
         targetDir: record.targetDir,
         fanout: options.fanout,
         force: true, // force overwrite since we passed collision check above
+        keepEdited: !options.force,
+        followLinks: options.followLinks,
       });
 
       if (installResult.projections) {
@@ -488,7 +490,7 @@ export class UpdateEngine {
         const updatedLockfile: LockfileManifest = await fs.readJson(lockfilePath);
         updatedLockfile.bundleVersions = updatedLockfile.bundleVersions || {};
         updatedLockfile.bundleVersions[record.name] = record.upstreamVersion;
-        await fs.writeJson(lockfilePath, updatedLockfile, { spaces: 2 });
+        await writeLockfileAt(lockfilePath, updatedLockfile, linksFor(record.targetDir, record.scope, options.followLinks));
         if (updatedLockfile.fanout) {
           record.fanout = updatedLockfile.fanout;
           record.projections = updatedLockfile.fanout;

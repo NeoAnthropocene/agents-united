@@ -26,6 +26,7 @@ import { assetOwners } from './types.js';
 import { type InspectStatus, inspectSessionGuard, inspectSessionGuardScript, sessionGuardEntriesKind, sessionGuardNamesScript, sessionGuardCommands as sessionGuardCommandsFor, sessionGuardManualRoute, sessionGuardReach, sessionGuardRestoreCommand, sessionGuardScriptPath, sessionGuardSnippet, variantOfRecordedFile } from './session-guard.js';
 import { inspectSessionTeamGuard, installedLeadTeams } from './session-team-guard.js';
 import { isSidecarDir, resolveStateDir, unusedFormerLockfile, workspaceRootOf } from './state-dir.js';
+import { assertLockfileUsable } from './lockfile-check.js';
 import { linkedSkillAdvice, listLinkedSkills } from './skill-links.js';
 import type {
   BundleDefinition,
@@ -429,12 +430,15 @@ export class DoctorEngine {
     if (lockfileExists) {
       try {
         const parsed: LockfileManifest = await fs.readJson(subPaths.lockfile);
-        manifest = parsed;
+        // One that names something it may not is reported and then not followed: none of its paths is read.
+        const unusable = await assertLockfileUsable(parsed, subPaths.lockfile, { stateDir: path.dirname(subPaths.lockfile) }).then(() => undefined, (error: Error) => error.message);
+        if (unusable) issues.push(`${unusable} "agents remove" and "agents update" refuse this lockfile.`);
+        else manifest = parsed;
         agentsCount = parsed.installed?.agents?.length || 0;
         // The native lanes replace the store's agent copies with role projections, so the store can list none while the roles are
         // installed: fall back to what the lockfile records (the asked host's roles, or distinct role names across hosts).
         if (agentsCount === 0) {
-          const roles = Object.entries(parsed.projections ?? {})
+          const roles = Object.entries(manifest?.projections ?? {})
             .filter(([, proj]) => proj.kind === 'role' && (!host || proj.host === host))
             .map(([relPath]) => path.posix.basename(relPath.replace(/\\/g, '/')).replace(/\.(md|yml)$/, ''));
           agentsCount = new Set(roles).size;

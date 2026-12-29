@@ -45,6 +45,17 @@ describe('the version the real built CLI prints', () => {
   });
 });
 
+describe('the size of the built CLI', () => {
+  it('stays within what a review job of the factory may pin as one input', () => {
+    const schema = JSON.parse(fs.readFileSync(path.resolve(checkout, 'registry/skills/evaluate-artifact/assets/job.schema.json'), 'utf8')) as {
+      properties: { inputs: { items: { properties: { bytes: { maximum: number } } } } };
+    };
+    const limit = schema.properties.inputs.items.properties.bytes.maximum;
+    expect(limit).toBeGreaterThan(0);
+    expect(fs.statSync(cli).size).toBeLessThanOrEqual(limit);
+  });
+});
+
 describe('readPackageVersion', () => {
   function packageFile(content: string): string {
     const file = path.join(makeFolder(), 'package.json');

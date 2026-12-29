@@ -563,6 +563,8 @@ export interface UpdateOptions {
   target?: string | string[];
   targetDir?: string;
   force?: boolean;
+  /** `--follow-links`: the user's own folder links that lead out of the workspace are followed. Never read from a file of the project. */
+  followLinks?: boolean;
   dryRun?: boolean;
   yes?: boolean;
   cwd?: string;
@@ -646,6 +648,10 @@ export interface InstallOptions {
   target?: string | string[];
   yes?: boolean;
   force?: boolean;
+  /** `--follow-links`: the user's own folder links that lead out of the workspace are followed. Never read from a file of the project. */
+  followLinks?: boolean;
+  /** Set by an update: `force` is its own and not the user's, so what the user edited stays. */
+  keepEdited?: boolean;
   dryRun?: boolean;
   targetDir?: string;
   /** Host ids to project the canonical `.agents/` store into (validated against
@@ -712,6 +718,8 @@ export interface UninstallOptions {
   target?: string | string[];
   yes?: boolean;
   force?: boolean;
+  /** `--follow-links`: the user's own folder links that lead out of the workspace are followed. Never read from a file of the project. */
+  followLinks?: boolean;
   dryRun?: boolean;
   targetDir?: string;
 }

@@ -165,7 +165,7 @@ export class InventoryScanner {
         // Count associated files
         let fileCount = 0;
         if (lockfile.files) {
-          fileCount = Object.values(lockfile.files).filter(f => f.bundle === bundleName).length;
+          fileCount = Object.values(lockfile.files).filter(f => f?.bundle === bundleName).length;
         }
 
         if (resolvedBundle) {
