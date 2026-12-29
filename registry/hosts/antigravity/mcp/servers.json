@@ -1,5 +1,5 @@
 {
-  "note": "Packaged MCP server entries for the Antigravity native lane (Plan 032 Phase 8, ADR 0032). One entry per server name the registry agents declare in `mcpServers:`; the launch command is the one the existing server definitions use (src/core/prerequisites.ts getMcpDefinition, pinned by test); a hosted server is its `serverUrl` alone (GitHub: ADR 0138). Each `entry` is merged as-is into .agents/mcp_config.json under its name. No entry carries `env`, `headers` or `oauth`: a credential is never written. A server that needs one (`requiresEnv` is not empty) is not written at all: a `disabled: true` entry still started once in a real session (ADR 0032 addendum 2), so the install prints its `entry` and the variable instead, for the user to add once they hold the credential and have set it in the environment agy starts from (agy passes its own environment to a stdio server, observed 2026-10-03). No `${VAR}` placeholder is written for agy to expand: it did not expand one (observed). The one in the Stitch arguments is expanded by mcp-remote itself. A hosted server that needs a token is printed with an `Authorization` header for the user to fill in.",
+  "note": "Packaged MCP server entries for the Antigravity native lane (Plan 032 Phase 8, ADR 0032). One entry per server name the registry agents declare in `mcpServers:`; the launch command is the one the existing server definitions use (src/core/prerequisites.ts getMcpDefinition, pinned by test); a hosted server is its `serverUrl` alone (GitHub: ADR 0138). Each `entry` is merged as-is into .agents/mcp_config.json under its name. No entry carries `env`, `headers` or `oauth`: a credential is never written. A server that needs one (`requiresEnv` is not empty) is not written at all: a `disabled: true` entry still started once in a real session (ADR 0032 addendum 2), so the install prints its `entry` and the variable instead, for the user to add once they hold the credential and have set it in the environment agy starts from (agy passes its own environment to a stdio server, observed 2026-10-03). No `${VAR}` placeholder is written for agy to expand: it did not expand one (observed). The one in the Stitch arguments is expanded by mcp-remote itself. `setEnv` holds non-secret variables with a fixed value that the install tells the user to set along with the credential; it never holds a credential. A hosted server that needs a token is printed with an `Authorization` header for the user to fill in.",
   "servers": {
     "apify": {
       "entry": { "command": "npx", "args": ["-y", "@apify/actors-mcp-server"] },
@@ -22,9 +22,10 @@
       "optionalEnv": []
     },
     "firecrawl": {
-      "entry": { "command": "npx", "args": ["-y", "firecrawl-mcp"] },
+      "entry": { "command": "npx", "args": ["-y", "firecrawl-mcp@3.27.3"] },
       "requiresEnv": ["FIRECRAWL_API_KEY"],
-      "optionalEnv": ["FIRECRAWL_API_URL"]
+      "optionalEnv": ["FIRECRAWL_API_URL"],
+      "setEnv": { "FIRECRAWL_MCP_LIBRARY_SKILLS": "false" }
     },
     "github": {
       "entry": { "serverUrl": "https://api.githubcopilot.com/mcp/" },

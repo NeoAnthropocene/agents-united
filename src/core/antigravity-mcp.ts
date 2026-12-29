@@ -29,6 +29,8 @@ export interface McpCatalogServer {
   /** Variables the server needs a value for; the package never writes them. */
   requiresEnv: string[];
   optionalEnv: string[];
+  /** Non-secret variables with a fixed value the server is to run with, such as a switch; never a credential. */
+  setEnv?: Record<string, string>;
 }
 export type McpCatalog = Record<string, McpCatalogServer>;
 
@@ -50,7 +52,11 @@ export function loadMcpCatalog(registryDir: string): McpCatalog {
       if (!Array.isArray(value) || !value.every(item => typeof item === 'string')) throw new Error(`${file}: server "${name}" needs a string array "${key}".`);
       return value as string[];
     };
-    catalog[name] = { entry: raw.entry, requiresEnv: list('requiresEnv'), optionalEnv: list('optionalEnv') };
+    const { setEnv } = raw;
+    if (setEnv !== undefined && !(isObject(setEnv) && Object.values(setEnv).every(item => typeof item === 'string'))) {
+      throw new Error(`${file}: server "${name}" needs an object of strings "setEnv".`);
+    }
+    catalog[name] = { entry: raw.entry, requiresEnv: list('requiresEnv'), optionalEnv: list('optionalEnv'), ...(setEnv ? { setEnv: setEnv as Record<string, string> } : {}) };
   }
   return catalog;
 }
@@ -267,11 +273,12 @@ export function describeMcpOutcomes(
   for (const name of withheld) {
     const server = catalog[name];
     if (!server) continue;
+    const fixed = Object.entries(server.setEnv ?? {}).map(([key, value]) => `${key}=${value}`).join(', ');
     // A hosted server takes its token in a header (only GitHub's today, ADR 0138). agy expands no `${VAR}`, so the token itself goes into the file: the global one.
     const how = typeof server.entry.serverUrl === 'string'
       ? `Add this under "mcpServers" in ~/.gemini/config/mcp_config.json (a file that is not in version control), with your token in place of <your-token>: ` +
         JSON.stringify({ [name]: { ...server.entry, headers: { Authorization: 'Bearer <your-token>' } } })
-      : `Once you hold it, set it in the environment agy starts from and add this under "mcpServers" in ${file}: ${JSON.stringify({ [name]: server.entry })}`;
+      : `Once you hold it, set it in the environment agy starts from${fixed ? `, set ${fixed} there too,` : ''} and add this under "mcpServers" in ${file}: ${JSON.stringify({ [name]: server.entry })}`;
     lines.push(
       `MCP server "${name}" is not written: it needs ${server.requiresEnv.join(', ')}, and agents-universe never writes a credential or an entry that could start without one. ${how}`,
     );

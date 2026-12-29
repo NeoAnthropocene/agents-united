@@ -431,12 +431,17 @@ export class PrerequisiteChecker {
       case 'firecrawl':
         return {
           command: 'npx',
-          args: ['-y', 'firecrawl-mcp'],
-          ...(mode === 'operational' && (envVars.FIRECRAWL_API_KEY || process.env.FIRECRAWL_API_KEY)
-            ? { env: { FIRECRAWL_API_KEY: envVars.FIRECRAWL_API_KEY || process.env.FIRECRAWL_API_KEY || '' } }
-            : mode === 'limited-operational' && envVars.FIRECRAWL_API_URL
-            ? { env: { FIRECRAWL_API_URL: envVars.FIRECRAWL_API_URL } }
-            : {}),
+          // The version is the tested pin (registry/tested-pins.json), which the pin review moves.
+          args: ['-y', 'firecrawl-mcp@3.27.3'],
+          env: {
+            // Later releases turn on a tool that can overwrite or disable a team's saved instructions; this keeps it off.
+            FIRECRAWL_MCP_LIBRARY_SKILLS: 'false',
+            ...(mode === 'operational' && (envVars.FIRECRAWL_API_KEY || process.env.FIRECRAWL_API_KEY)
+              ? { FIRECRAWL_API_KEY: envVars.FIRECRAWL_API_KEY || process.env.FIRECRAWL_API_KEY || '' }
+              : mode === 'limited-operational' && envVars.FIRECRAWL_API_URL
+              ? { FIRECRAWL_API_URL: envVars.FIRECRAWL_API_URL }
+              : {}),
+          },
         };
       case 'apify':
         return {
