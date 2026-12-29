@@ -272,6 +272,58 @@ describe('text', () => {
     expect(text).not.toContain('- Repo doctor: clean.');
   });
 
+  const shownFor = async (oldBody: string, newBody: string): Promise<string> => {
+    const { textSummary } = await load();
+    const title = 'feat(rules): add one rule';
+    return textSummary({ digest: 'd', state: { number: 7, target: TARGET, old: { title, body: oldBody }, new: { title, body: newBody } } as TextPlan['state'] });
+  };
+  // made-up lines, no real key
+  const keyBlock = (middle: string[], end = true): string[] => [`-----BEGIN OPENSSH ${'PRIVATE'} KEY-----`, ...middle, ...(end ? [`-----END OPENSSH ${'PRIVATE'} KEY-----`] : [])];
+
+  it.each<[string, string[], string[]]>([
+    ['a whole block', ['Kept.', ...keyBlock(['inner-one', 'inner-two']), 'After the block.'], ['Kept.']],
+    ['a block without an END line', ['Kept.', ...keyBlock(['inner-one', 'inner-two'], false)], ['Kept.']],
+    ['a block of which only some lines differ', ['Kept.', ...keyBlock(['inner-one', 'inner-two'])], ['Kept.', ...keyBlock(['inner-one'])]],
+    ['lines of a block that stay without their BEGIN line', ['Kept.', ...keyBlock(['inner-one', 'inner-two'])], ['inner-one', 'Kept.', 'inner-two']],
+  ])('hides %s of a private key', async (_, oldLines, newLines) => {
+    const text = await shownFor(oldLines.join('\n'), newLines.join('\n'));
+    expect(text).toContain('(a line of a private key)');
+    for (const hidden of ['inner-one', 'inner-two', 'KEY-----']) expect(text).not.toContain(hidden);
+  });
+
+  it('shows the lines after the END line of a key', async () => {
+    expect(await shownFor([...keyBlock(['inner-one']), 'After the block.'].join('\n'), 'New.')).toContain('- After the block.');
+  });
+
+  it('shows a moved line as removed and added', async () => {
+    const text = await shownFor('## Tested\n- unit\n## Not tested\n- CI\n- on Windows', '## Tested\n- unit\n- on Windows\n## Not tested\n- CI');
+    expect(text).toContain('  + - on Windows');
+    expect(text).toContain('  - - on Windows');
+  });
+
+  it('shows a long line whole, also when it differs only at its end', async () => {
+    const start = 'x'.repeat(500);
+    const text = await shownFor(`${start} not run`, `${start} passed`);
+    expect(text).toContain(`  - ${start} not run`);
+    expect(text).toContain(`  + ${start} passed`);
+  });
+
+  it('marks a line that it has to cut', async () => {
+    expect(await shownFor('Old.', 'y'.repeat(70_000))).toContain('[cut, 70000 characters in all]');
+  });
+
+  it('counts the empty lines that differ, and says when the lines that are shown end', async () => {
+    expect(await shownFor('a\nb', 'a\n\nb')).toContain('+ 1 empty line');
+    const many = Array.from({ length: 500 }, (_, i) => `line ${i}`).join('\n');
+    expect(await shownFor('Old.', many)).toContain('more changed lines');
+  });
+
+  it('shows everything of two very long texts as removed and added rather than hide a line', async () => {
+    const lines = Array.from({ length: 2100 }, (_, i) => `line ${i}`);
+    const text = await shownFor(['first', ...lines, 'last'].join('\n'), ['other', ...lines, 'end'].join('\n'));
+    for (const part of ['  - first', '  + other', '  - line 0', '  + line 0']) expect(text).toContain(part);
+  });
+
   it('sends one PATCH with title and body only, after it read the same old text again', async () => {
     const { textPrepare, textApply } = await load();
     const { digest } = textPrepare(given(), run);
