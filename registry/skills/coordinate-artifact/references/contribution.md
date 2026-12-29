@@ -1,5 +1,5 @@
 # From a reviewed draft to a prepared pull request
-Upstream intent only prepares the pinned `.github/PULL_REQUEST_TEMPLATE/artifact-contribution.md`, base `dev`, `sent: false`, following the checkout's `docs/artifact-contribution.md`; no commit, push, pull request or publication follows. A human takes the git steps in the checkout; the coordinator prepares the evidence and the filled template body only. Only when the maintainer asks for one does the factory follow [pull request](pull-request.md). Each step ends with a mark: a script mark names the existing script or command that checks it, `[prose]` is an instruction, not a barrier. Commands are written for a POSIX shell (Git Bash on Windows).
+Upstream intent only prepares the pinned `.github/PULL_REQUEST_TEMPLATE/artifact-contribution.md`, base `dev`, `sent: false`, following the checkout's `docs/artifact-contribution.md`; no commit, push, pull request or publication follows. By hand, a human takes the git steps in the checkout; the coordinator prepares the evidence and the filled template body only. Only when the maintainer asks for one does the factory follow [pull request](pull-request.md). Each step ends with a mark: a script mark names what checks it, `[prose]` is an instruction, not a barrier. Commands are written for a POSIX shell (Git Bash on Windows).
 
 ## When it applies
 Only for upstream intent. A local draft stops at the candidate and needs none of this. Without the checkout's guide and template, report the missing prerequisite; invent no equivalent.
@@ -66,7 +66,7 @@ Read each command's own exit code, never the exit code of a pipe.
 2. `npm run hostlib:verify` exits 0. `[script: npm run hostlib:verify]`
 3. `npm run typecheck && npm test` exits 0; `npm test` builds first. `[script: npm run typecheck, npm test]`
 4. When a bundle, shared resolution or ownership changed: `AGENTS_CI_FULL=1 npx vitest run tests/e2e-domain-conformance.test.ts` exits 0 (about 3.5 minutes). `[script: npx vitest run]`
-5. Immediately before every push run `gh api "repos/NeoAnthropocene/agents-universe/pulls?state=all&head=<owner>:<branch>"`; never push to a branch whose pull request has merged. The human opens one scoped pull request to `dev` with the template, inspects CI, and never force-pushes. Merge is the maintainer's decision. `[prose]`
+5. Never push to a branch whose pull request has merged. With the factory's script ([pull request](pull-request.md)), `prepare`, `open` and `push` make that check themselves. By hand, immediately before every push the person runs `gh api "repos/NeoAnthropocene/agents-universe/pulls?state=all&head=<owner>:<branch>"`, opens one scoped pull request to `dev` with the template and inspects CI. This way also holds without a plan: then the factory asks for a yes to exactly that one pull request. Whoever pushes never force-pushes. Merge is the maintainer's decision. `[prose]`
 
 ## What this runbook refuses
 - No merge, force-push or rebase by the factory; no commit, push or pull request outside the [pull request](pull-request.md) route.

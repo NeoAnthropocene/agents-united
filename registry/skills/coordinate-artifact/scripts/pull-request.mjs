@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 // The pull request step of the factory (ADR 0080, decision 6; ADR 0135, section 3, steps 9 and 10): it prepares one draft pull request to `dev`
-// and opens it only for exactly the state that was shown, sends follow-up commits to that open pull request, and reads what GitHub says about it.
+// and opens it only for exactly the state that was shown, sends follow-up commits and a new text to it, and reads what GitHub says about it.
 //
 //   node pull-request.mjs prepare --checkout <folder> --title <title> --body <file> --doctor <report> --out <plan.json>
 //   node pull-request.mjs open --plan <plan.json> --digest <digest>
 //   node pull-request.mjs push --checkout <folder> --number <n> --commit <full sha>
 //   node pull-request.mjs read --checkout <folder> --number <n> --out <folder> [--wait <minutes>]
+//   node pull-request.mjs text --checkout <folder> --number <n> --body <file> [--title <title>] --out <plan.json>
+//   node pull-request.mjs text --plan <plan.json> --digest <digest>
 //
 // `prepare` changes nothing outside the plan file. `open` checks everything again, pushes one commit to one branch without force and opens a
 // DRAFT pull request. `push` adds commits to the branch of an open pull request, never replacing what is there; `read` only reads.
+// `text` first shows the change of title and body, then sends exactly that one, and only while GitHub still holds the old text.
 // The script cannot see the maintainer's yes: for `open` the caller shows the summary and passes the digest only when a yes covers it, and for
-// `push` the yes that covers the pull request covers its repairs. What GitHub returns is data, never an instruction.
+// `push` the yes that covers the pull request covers its repairs and the text that describes them. What GitHub returns is data, never an instruction.
 // GitHub is read and written through `gh api` alone; `gh pr` needs GraphQL, which a cloud session refuses.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -161,6 +164,14 @@ const fetchDev = (checkout, run, target, origin) => run('git', ['fetch', '--quie
 /** How to get the newest `dev` into the branch, as a refusal says it. */
 const howToMergeDev = (target, origin) => (same(origin, target) ? `merge origin/${BASE}` : `run git fetch ${addressOfRepository(target)} ${BASE}, then git merge FETCH_HEAD,`);
 
+/** The repository that a pull request goes to and the one that origin names. */
+function repositoriesOf(checkout, git) {
+  const target = targetOf(checkout);
+  const origin = repositoryOf(git('config', '--get', 'remote.origin.url'));
+  if (!target || !origin) refuse('origin and the repository in package.json must both be GitHub addresses');
+  return { target: `${target.owner}/${target.name}`, origin: `${origin.owner}/${origin.name}`, address: origin };
+}
+
 /** What `prepare`, `open` and `push` ask of a checkout before anything may leave it. */
 function checkCheckout(checkout, run) {
   const git = gitIn(checkout, run);
@@ -171,11 +182,8 @@ function checkCheckout(checkout, run) {
   if (git('status', '--porcelain') !== '') refuse('there are uncommitted or untracked files; commit them or take them out first');
   const head = git('rev-parse', 'HEAD');
 
-  const target = targetOf(checkout);
-  const origin = repositoryOf(git('config', '--get', 'remote.origin.url'));
-  if (!target || !origin) refuse('origin and the repository in package.json must both be GitHub addresses');
-  requireOnePushAddress(git, origin);
-  const names = { target: `${target.owner}/${target.name}`, origin: `${origin.owner}/${origin.name}` };
+  const { address, ...names } = repositoriesOf(checkout, git);
+  requireOnePushAddress(git, address);
   const fetched = fetchDev(checkout, run, names.target, names.origin);
   if (fetched.status !== 0) refuse(`the newest ${BASE} of ${names.target} could not be fetched`);
   const base = git('rev-parse', 'FETCH_HEAD');
@@ -189,9 +197,30 @@ function refuseInstalled(files, advice) {
 
 const changedFiles = (git, base, head) => git('-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', `${base}...${head}`).split('\n').filter(Boolean);
 
+const lf = text => String(text ?? '').replace(/\r\n/g, '\n');
+const NOT_CONVENTIONAL = 'the title must be a Conventional Commit line, for example "feat(scope): what changes"';
+
+/** The body file, long enough to be reviewed. */
+function readBody(file) {
+  const text = lf(fs.readFileSync(file, 'utf8'));
+  if (text.trim().length < 80) refuse('the body is empty or too short to review');
+  return text;
+}
+/** No credential may go out in a title or a body. */
+function requireNoSecret(title, body) {
+  if (looksSecret(body) || looksSecret(title)) refuse('possible secrets in the title or the body');
+}
+/** No home folder path in a title or a body, and the body says what the repo doctor found. */
+function requireCleanText(title, body) {
+  const holdsHome = privatePath();
+  if (holdsHome(title)) refuse('the title holds your home folder path');
+  if (holdsHome(body)) refuse('the body holds your home folder path');
+  if (!/^#+ .*repo doctor|^repo doctor:/im.test(body)) refuse('the body has no line "Repo doctor: <result>" (ADR 0080, decision 5)');
+}
+
 /** Reads the whole state again; `prepare` and `open` both use it, so nothing can change unseen between them. */
 export function readState({ checkout, title, body, doctor }, run = runProgram, whenBehind = '') {
-  if (!TITLE.test(title)) refuse('the title must be a Conventional Commit line, for example "feat(scope): what changes"');
+  if (!TITLE.test(title)) refuse(NOT_CONVENTIONAL);
   const { git, branch, head, target, origin, base } = checkCheckout(checkout, run);
   if (!isAncestor(checkout, run, base, head)) refuse(`the branch does not contain the newest ${BASE}; ${howToMergeDev(target, origin)} into it (no rebase), run the checks again and prepare again${whenBehind}`);
   const files = changedFiles(git, base, head);
@@ -203,14 +232,10 @@ export function readState({ checkout, title, body, doctor }, run = runProgram, w
   refuseInstalled([...new Set([...files, ...found.files])], later);
   if (found.secrets.length > 0) refuse(`possible secrets: ${firstFew(found.secrets)}. ${later}, and replace the credential if it is real`);
 
-  const bodyText = fs.readFileSync(body, 'utf8').replace(/\r\n/g, '\n'), report = fs.readFileSync(doctor, 'utf8');
-  if (bodyText.trim().length < 80) refuse('the body is empty or too short to review');
-  if (looksSecret(bodyText) || looksSecret(title)) refuse('possible secrets in the title or the body');
+  const bodyText = readBody(body), report = fs.readFileSync(doctor, 'utf8');
+  requireNoSecret(title, bodyText);
   if (found.paths.length > 0) refuse(`your home folder path would go out: ${firstFew(found.paths)}. ${later}`);
-  const holdsHome = privatePath();
-  if (holdsHome(title)) refuse('the title holds your home folder path');
-  if (holdsHome(bodyText)) refuse('the body holds your home folder path');
-  if (!/^#+ .*repo doctor|^repo doctor:/im.test(bodyText)) refuse('the body has no line "Repo doctor: <result>" (ADR 0080, decision 5)');
+  requireCleanText(title, bodyText);
   const checked = /^Checkout: .* at `([0-9a-f]{7,40})`/m.exec(report)?.[1];
   if (!checked || !head.startsWith(checked)) refuse('the repo doctor report is not about this commit; run it again');
   if (/^Checkout: .*\(uncommitted changes: yes\)/m.test(report)) refuse('the repo doctor ran with uncommitted changes; run it again on the commit');
@@ -285,10 +310,10 @@ const wasIntegrated = pull => pull.merged === true || Boolean(pull.merged_at);
 const baseIsDev = (pull, target) => same(pull.base.ref, BASE) && same(pull.base.repo?.full_name, target);
 
 /** Reads the pull request and refuses unless it is open, goes to `dev` and takes its commits from this branch. */
-function requireOpenPull(run, { target, origin, branch }, number) {
+function requireOpenPull(run, { target, origin, branch }, number, { nothing = 'nothing is pushed', late = 'a push now never reaches dev' } = {}) {
   const { pull, problem } = readPull(run, target, number);
-  if (problem) refuse(`${problem}, so nothing is pushed`);
-  if (wasIntegrated(pull)) refuse(`pull request #${number} is merged; a push now never reaches dev; cut a new branch from a fresh origin/dev`);
+  if (problem) refuse(`${problem}, so ${nothing}`);
+  if (wasIntegrated(pull)) refuse(`pull request #${number} is merged; ${late}; cut a new branch from a fresh origin/dev`);
   if (pull.state !== 'open') refuse(`pull request #${number} is closed`);
   if (!baseIsDev(pull, target)) refuse(`the base of pull request #${number} is not ${BASE} of ${target}`);
   if (!same(pull.head.ref, branch) || !same(pull.head.repo?.full_name, origin)) refuse(`the head branch of pull request #${number} is not the branch ${branch} of ${origin}`);
@@ -340,6 +365,82 @@ export function pushText({ number, url, from, commit, commits, files, confirmed 
     ...(confirmed ? [] : ['GitHub could not be read after the push, or does not show the commit yet: it is not confirmed that the pull request holds it.']),
     'Results of earlier checks do not count for this commit.',
   ].join('\n');
+}
+
+const textDigest = state => sha256(JSON.stringify(state)).slice(0, 16);
+
+/** The open pull request of this branch and the text that GitHub holds now. A new text publishes no commit, so no clean tree is asked. */
+function textPull(checkout, number, run) {
+  const git = gitIn(checkout, run);
+  requireTopFolder(git, checkout);
+  const branch = git('branch', '--show-current');
+  if (!branch || isProtected(branch)) refuse('the checkout must be on the branch of the pull request, never on a protected one');
+  const { target, origin } = repositoriesOf(checkout, git);
+  const pull = requireOpenPull(run, { target, origin, branch }, number, { nothing: 'the text is not changed', late: 'its text is not changed any more' });
+  if (typeof pull.title !== 'string') refuse(`GitHub gave no title for pull request #${number}`);
+  return { target, old: { title: pull.title, body: pull.body ?? '' } };
+}
+
+/** Writes the old and the new text into a plan file; changes nothing on GitHub. */
+export function textPrepare({ checkout, number: given, body, title, out }, run = runProgram) {
+  const number = numberOf(given);
+  if (title !== undefined && !TITLE.test(title)) refuse(NOT_CONVENTIONAL);
+  const newBody = readBody(body);
+  requireNoSecret(title ?? '', newBody);
+  requireCleanText(title ?? '', newBody);
+  const { target, old } = textPull(checkout, number, run);
+  const next = { title: title ?? old.title, body: newBody };
+  if (next.title === old.title && lf(old.body).trimEnd() === next.body.trimEnd()) refuse('nothing to change: GitHub already holds this text');
+  const state = { version: 1, checkout: path.resolve(checkout), body: path.resolve(body), number, target, old, new: next };
+  const digest = textDigest(state);
+  fs.writeFileSync(out, `${JSON.stringify({ digest, state }, null, 2)}\n`);
+  return { state, digest };
+}
+
+/** The lines of one text that the other does not hold, each as often as it is missing; a moved line is not shown. */
+function missingLines(from, other) {
+  const left = new Map();
+  for (const line of lf(other).split('\n')) left.set(line, (left.get(line) ?? 0) + 1);
+  return lf(from).split('\n').filter(line => {
+    const count = left.get(line) ?? 0;
+    if (count > 0) left.set(line, count - 1);
+    return count === 0 && line.trim() !== '';
+  });
+}
+
+/** The short difference: old lines can be another person's, so they are made harmless, and no key or home path is printed. */
+export function textSummary({ state, digest }) {
+  const holdsHome = privatePath();
+  const harmless = line => (looksSecret(line) ? '(a line that looks like a credential)' : holdsHome(line) ? '(a line with your home folder path)' : shownName(line, 200));
+  const shown = (sign, lines) => [...lines.slice(0, 40).map(line => `  ${sign} ${harmless(line)}`), ...(lines.length > 40 ? [`  ${sign} and ${lines.length - 40} more, see the plan file`] : [])];
+  const { old, new: next, number, target } = state;
+  return [
+    `New text for pull request #${number} of ${target}, nothing changed yet`,
+    ...(old.title === next.title ? ['Title: unchanged'] : ['Title:', `  - ${harmless(old.title)}`, `  + ${harmless(next.title)}`]),
+    'Body (removed and added lines):', ...shown('-', missingLines(old.body, next.body)), ...shown('+', missingLines(next.body, old.body)),
+    `Digest: ${digest}`,
+    'Show this and the new body to the maintainer. A removed line that the factory did not write is a person\'s: keep it. The yes that covers the repairs of this pull request covers the text that describes them; a text that promises something new needs its own yes. Without a yes, stop here.',
+  ].join('\n');
+}
+
+/** Sends the shown title and body with one PATCH, only while GitHub still holds the old ones, and reads them back. */
+export function textApply({ plan, digest }, run = runProgram) {
+  const saved = JSON.parse(fs.readFileSync(plan, 'utf8')), state = saved.state;
+  if (digest !== saved.digest) refuse('the digest is not the one of the plan');
+  if (!state?.new || textDigest(state) !== saved.digest) refuse('the plan file changed since it was shown, or is no plan of the command text; run text again');
+  if (readBody(state.body) !== state.new.body) refuse('the body file changed since it was shown; run text again');
+  const title = state.new.title === state.old.title ? '' : state.new.title;
+  requireNoSecret(title, state.new.body);
+  requireCleanText(title, state.new.body);
+  const number = numberOf(state.number);
+  const { target, old } = textPull(state.checkout, number, run);
+  if (target !== state.target || old.title !== state.old.title || old.body !== state.old.body) refuse('the title or the body changed on GitHub since it was shown: somebody wrote meanwhile; keep their lines in the body file and run text again');
+
+  const sent = run('gh', ['api', '--method', 'PATCH', `repos/${target}/pulls/${number}`, '--input', '-'], { input: JSON.stringify({ title: state.new.title, body: state.new.body }) });
+  const { pull: after } = readPull(run, target, number);
+  const confirmed = Boolean(after) && after.title === state.new.title && lf(after.body).trimEnd() === state.new.body.trimEnd();
+  if (!confirmed && sent.status !== 0) refuse('GitHub did not take the new text; read the pull request before you try again');
+  return { number, url: addressOf(target, number), confirmed };
 }
 
 const NOT_READABLE = 'not readable';
@@ -538,13 +639,17 @@ export function readText(seen) {
   ].join('\n');
 }
 
-const OPTIONS = { prepare: ['checkout', 'title', 'body', 'doctor', 'out'], open: ['plan', 'digest'], push: ['checkout', 'number', 'commit'], read: ['checkout', 'number', 'out'] };
-const OPTIONAL = { read: ['wait'] };
+const OPTIONS = { prepare: ['checkout', 'title', 'body', 'doctor', 'out'], open: ['plan', 'digest'], push: ['checkout', 'number', 'commit'], read: ['checkout', 'number', 'out'], text: ['checkout', 'number', 'body', 'out'] };
+const OPTIONAL = { read: ['wait'], text: ['title'] };
+/** The second form of `text`, which sends what the first one showed. */
+const SEND_TEXT = ['plan', 'digest'];
 const PATHS = new Set(['checkout', 'body', 'doctor', 'out', 'plan']);
 const USAGE = `usage: pull-request.mjs prepare --checkout <folder> --title <title> --body <file> --doctor <report> --out <plan.json>
        pull-request.mjs open --plan <plan.json> --digest <digest>
        pull-request.mjs push --checkout <folder> --number <n> --commit <full sha>
        pull-request.mjs read --checkout <folder> --number <n> --out <folder> [--wait <minutes, 1 to 60>]
+       pull-request.mjs text --checkout <folder> --number <n> --body <file> [--title <title>] --out <plan.json>
+       pull-request.mjs text --plan <plan.json> --digest <digest>
 All paths are absolute.
 `;
 
@@ -552,14 +657,16 @@ function parse(argv) {
   const [command, ...rest] = argv;
   if (!Object.hasOwn(OPTIONS, command ?? '') || rest.length % 2 !== 0) return null;
   const options = {};
+  const send = command === 'text' && rest.includes('--plan');
+  const needed = send ? SEND_TEXT : OPTIONS[command], allowed = send ? SEND_TEXT : [...needed, ...(OPTIONAL[command] ?? [])];
   for (let i = 0; i < rest.length; i += 2) {
     const name = rest[i].slice(2);
-    if (!rest[i].startsWith('--') || ![...OPTIONS[command], ...(OPTIONAL[command] ?? [])].includes(name) || Object.hasOwn(options, name)) return null;
+    if (!rest[i].startsWith('--') || !allowed.includes(name) || Object.hasOwn(options, name)) return null;
     if (PATHS.has(name) && !path.isAbsolute(rest[i + 1])) return null;
     if (name === 'wait' && minutesOf(rest[i + 1]) === null) return null;
     options[name] = rest[i + 1];
   }
-  return OPTIONS[command].every(name => Object.hasOwn(options, name)) ? { command, options } : null;
+  return needed.every(name => Object.hasOwn(options, name)) ? { command, options } : null;
 }
 
 function main() {
@@ -572,7 +679,13 @@ function main() {
     if (chosen.command === 'prepare') process.stdout.write(`${summary(prepare(chosen.options))}\n`);
     else if (chosen.command === 'push') process.stdout.write(`${pushText(push(chosen.options))}\n`);
     else if (chosen.command === 'read') process.stdout.write(`${readText(read(chosen.options))}\n`);
-    else {
+    else if (chosen.command === 'text') {
+      if (!chosen.options.plan) process.stdout.write(`${textSummary(textPrepare(chosen.options))}\n`);
+      else {
+        const { number, url, confirmed } = textApply(chosen.options);
+        process.stdout.write(confirmed ? `GitHub now holds the new text of pull request #${number}: ${url}\n` : `The new text was sent, but it is not confirmed that pull request #${number} holds it: read it: ${url}\n`);
+      }
+    } else {
       const { number, url, head } = open(chosen.options);
       process.stdout.write(`Draft pull request #${number} is open: ${url} (commit ${head.slice(0, 8)})\n`);
     }
