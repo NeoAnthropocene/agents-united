@@ -30,7 +30,7 @@ Checked on 2026-10-07 against the official marketplace and the plugins' own mani
 |---|---|---|---|
 | github | the remote server with a token, which the user runs: `--scope local`, see "Servers that need a credential" | `github@claude-plugins-official`, server `plugin:github:github`; it reads `GITHUB_PERSONAL_ACCESS_TOKEN` from the user's own environment, which the lead never sets or asks for | none |
 | firecrawl | `firecrawl-mcp@3.27.3` with `FIRECRAWL_API_KEY`, which the user runs (`--scope local`) | the plugin has skills and commands and no MCP server, so it is not a route to the tools | `claude.ai/directory/firecrawl`; in the CLI the tools are `mcp__claude_ai_Firecrawl__*` (seen) |
-| context7 | `@upstash/context7-mcp@4.1.1`, no key | `context7@claude-plugins-official`, server `plugin:context7:context7` (seen); a hosted server that needs authentication (`/mcp` says "needs authentication") | `claude.ai/directory/context7` |
+| context7 | `@upstash/context7-mcp@4.9.2`, no key | `context7@claude-plugins-official`, server `plugin:context7:context7` (seen); a hosted server that needs authentication (`/mcp` says "needs authentication") | `claude.ai/directory/context7` |
 | playwright | `@playwright/mcp@0.0.83`, Chrome installed, no key | `playwright@claude-plugins-official`; it runs `@playwright/mcp@latest`, not pinned | none |
 | chrome-devtools-mcp | `chrome-devtools-mcp@1.10.1`, Chrome installed, no key | `chrome-devtools-mcp@claude-plugins-official`, server `plugin:chrome-devtools-mcp:chrome-devtools`; it pins 1.9.0 (read at its commit) | none |
 | figma | `ai-figma-mcp@1.0.8` with `FIGMA_ACCESS_TOKEN`, which the user runs (`--scope local`) | `figma@claude-plugins-official`, a hosted server (`https://mcp.figma.com/mcp`) | `claude.ai/directory/figma` |
@@ -60,11 +60,11 @@ claude mcp add --scope project <name> -- <command> [args...]
 
 The lead may install these after the user's yes, with the command below and no other: a package chosen from memory is not this table. Name the package, its version, its source and what it downloads when you ask.
 
-Versions pinned on 2026-10-06, so that an install is the same tomorrow. Refresh a pin with `npm view <package> version` (for markitdown-mcp, the page of the package on PyPI), after checking that the server still connects, and change this table. Seen working on 2.1.291: context7 4.1.1, `@playwright/mcp` 0.0.83, chrome-devtools-mcp 1.10.1 and markitdown-mcp 0.0.1a7 (H6 and the H9 retest).
+Versions pinned on 2026-10-06, so that an install is the same tomorrow. Refresh a pin with `npm view <package> version` (for markitdown-mcp, the page of the package on PyPI), after checking that the server still connects, and change this table. Seen working on 2.1.291: context7 4.1.1, `@playwright/mcp` 0.0.83, chrome-devtools-mcp 1.10.1 and markitdown-mcp 0.0.1a7 (H6 and the H9 retest). context7 moved to 4.9.2 on 2026-12-29 and was seen working on 2.1.358, without a key. Do not move it to 4.9.9 or newer without the user's yes: from there on it also sends the conversation id of the client to Context7.
 
 | Server | Command | Needs | Downloads |
 |---|---|---|---|
-| context7 | `claude mcp add --scope project context7 -- npx -y @upstash/context7-mcp@4.1.1` | Node | the npm package |
+| context7 | `claude mcp add --scope project context7 -- npx -y @upstash/context7-mcp@4.9.2` | Node | the npm package |
 | playwright | `claude mcp add --scope project playwright -- npx -y @playwright/mcp@0.0.83` | Node and Chrome installed | the npm package; no browser download |
 | chrome-devtools-mcp | `claude mcp add --scope project chrome-devtools-mcp -- npx -y chrome-devtools-mcp@1.10.1` | Node and Chrome installed | the npm package (about 14 MB unpacked) |
 | markitdown | `claude mcp add --scope project markitdown -- uvx markitdown-mcp@0.0.1a7` | `uv` | 81 Python packages, about 118 MB of wheels, on the first run |

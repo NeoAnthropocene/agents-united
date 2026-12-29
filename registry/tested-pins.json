@@ -63,8 +63,8 @@
       "name": "@upstash/context7-mcp",
       "source": "https://www.npmjs.com/package/@upstash/context7-mcp",
       "pin": {
-        "version": "4.1.1",
-        "publishedAt": "2026-09-14"
+        "version": "4.9.2",
+        "publishedAt": "2026-12-01"
       },
       "licence": {
         "spdx": "MIT"
@@ -72,31 +72,28 @@
       "usedBy": [
         {
           "path": "registry/skills/mcp-setup/references/claude-code.md",
-          "match": "@upstash/context7-mcp@4.1.1"
+          "match": "@upstash/context7-mcp@4.9.2"
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "on": "2026-12-29",
+        "by": "Team Orchestrator (Claude Opus 5.6)",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-11-29: 4.1.1 published 2026-09-14T14:52:39.435Z, licence MIT, latest then 4.9.1",
-          "repo record: seen working on Claude Code 2.1.291 (H6 and the H9 retest, 2026-10-06), registry/skills/mcp-setup/references/claude-code.md",
-          "Review 2026-12-25: npm registry read: latest 4.9.19, published 2026-12-22 (https://registry.npmjs.org/@upstash%2Fcontext7-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 4.1.1; https://github.com/upstash/context7/security/advisories lists none; release notes on GitHub searched for security fixes: 38 (read again later that day to the date of the pin; the first read stopped after 100 releases). hold for review: 4.7.1 brings security fixes of its HTTP server parts; our setup talks over stdio and opens no port. 4.9.9 also sends the conversation id of the client to Context7. A person decides on that new data flow.",
-          "Packages it brings, 2026-12-25 (the registry tree of a fresh install, each package looked up at osv.dev; nothing installed): @modelcontextprotocol/server 2.0.0 and node 2.0.0 (high) and @hono/node-server 1.19.20 (moderate), all in the HTTP server parts and all gone in 4.9.9"
+          "npm registry read 2026-12-29: 4.9.2 published 2026-12-01T09:21:25.469Z, licence MIT (same LICENSE text as 4.1.1), same maintainers, no install scripts, registry signature verified; latest then 4.9.20",
+          "Packages it brings, 2026-12-29 (the whole tree of a fresh install, 107 packages, each looked up at osv.dev; npm audit agrees): none has a known advisory. 4.1.1 brought @modelcontextprotocol/server 2.0.0 and node 2.0.0 (high) and @hono/node-server 1.19.20 (moderate); 4.7.1 is the first release without them",
+          "Code read as data, 4.1.1 against 4.9.2: no subprocess, eval or file write; the package grew from 174 to 331 kB, mostly for the hosted HTTP server. Without a key a local server lists the same two tools, asks for no experimental tools and sends the same headers; query-docs has two new optional inputs, language and version",
+          "Why not newer: 4.9.3 to 4.9.7 make the server instructions much more forceful and load both tools up front, 4.9.8 made Antigravity drop the tools (https://github.com/upstash/context7/issues/4189), and 4.9.9 starts to send the conversation id of the client to Context7. None of their notes names a security fix",
+          "Run 2026-12-29 without a key: a plain MCP client (4.1.1 and 4.9.2: same tools, both calls answered) and Claude Code 2.1.358 with the pinned npx command (connected, both tools called)"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2027-01-01",
+      "nextReview": "2027-01-05",
       "status": "current",
-      "putOff": {
-        "since": "2026-12-25",
-        "times": 1,
-        "reason": "4.7.1 brings security fixes of its HTTP server parts; our setup talks over stdio and opens no port. 4.9.9 also sends the conversation id of the client to Context7. A person decides on that new data flow"
-      }
+      "notes": "Stay below 4.9.9 until a person accepts that the conversation id of the client goes to Context7. A security fix that exists only in a newer release needs that decision too."
     },
     {
       "id": "playwright-mcp",

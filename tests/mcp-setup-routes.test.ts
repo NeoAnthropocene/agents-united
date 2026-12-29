@@ -70,7 +70,7 @@ describe('the reference: one row per integration', () => {
   });
 
   it('context7, playwright, chrome-devtools-mcp and figma: the pinned manual command, the plugin with its server name, the connector where there is one', () => {
-    expect(row('context7')).toContain('@upstash/context7-mcp@4.1.1');
+    expect(row('context7')).toContain('@upstash/context7-mcp@4.9.2');
     expect(row('context7')).toContain('context7@claude-plugins-official');
     expect(row('context7')).toMatch(/needs authentication/i);
     expect(row('context7')).toContain('claude.ai/directory/context7');
