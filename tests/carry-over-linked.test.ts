@@ -130,7 +130,7 @@ describe.each(LAYOUTS)('an old %s install with %s linked elsewhere', (kind, rel)
     expect(Object.keys(mapOf(await fs.readFile(path.join(old.base, TEAM_SCRIPT), 'utf8'))!)).toEqual([LEAD]);
     // The command wraps its notes in a frame: read the words only.
     expect(removal.text.replace(/[│├╮╯─]/g, ' ').replace(/\s+/g, ' '))
-      .toContain(`still holds ${LEAD}: agents-universe cannot tell which installs use it (for example, an earlier version wrote it or the owners file was deleted), so it never removes it by itself.`);
+      .toContain(`still holds ${LEAD}: agents-universe cannot tell which installs use it (for example, an earlier version wrote it, the owners file was deleted, or it was installed while the script was edited by hand), so it never removes it by itself.`);
   });
 });
 
