@@ -29,3 +29,9 @@ The first addendum left one choice to the maintainer: keep shipping the credenti
 4. **Doctor.** A recorded credentialed entry still present reads as "an entry from an older release", with `agents update <bundle> --native` to remove it; nothing else about the servers changed. The `disabled` switch of a server we do write stays the user's: it is not drift (decision 5 stands).
 5. **Consequence, plainly:** a bundle whose agents declare only credentialed servers gets no file written and only the printed instructions; the roles that declare `github` or `firecrawl` have no such server until the user adds one.
 6. **Not established:** why `disabled` was ignored (the workspace loader, or headless mode), and whether `agy mcp enable|disable` writes the same field; neither matters now that no switched-off entry is written.
+
+## Addendum 3 (2026-12-29, fixed non-secret variables in the printed entry)
+
+**Status:** proposed with this change; it takes effect when the maintainer merges it. The catalog may name non-secret variables with a fixed value in `setEnv`, beside the entry; the entry itself still has no `env`, and `setEnv` never holds a credential.
+The install prints them in the `env` of the entry the user adds, because probe (d) showed that a literal value reaches the server.
+First use: `FIRECRAWL_MCP_LIBRARY_SKILLS=false`, because without it the Firecrawl server offers a tool (`firecrawl_save_skill`) that can overwrite or disable a team's saved instructions.
