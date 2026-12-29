@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
@@ -38,8 +39,8 @@ describe('native android-architect: the exact tool set, model and effort', () =>
     expect([...toolsOf(text())].sort()).toEqual([
       'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill',
       'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write',
-      'mcp__context7', 'mcp__github',
-    ]);
+      ...withRoutes(['mcp__context7', 'mcp__github']),
+    ].sort());
   });
 
   it('pins model sonnet and effort medium (ADR 0018 decision 7)', () => {
@@ -64,8 +65,8 @@ describe('native android-architect: the exact tool set, model and effort', () =>
 describe('native android-architect: the MCP servers, skills and permission mode of its canonical agent', () => {
   it('holds github and context7, the servers the canonical agent names, and nothing beyond them', () => {
     const servers = toolsOf(text()).filter(tool => tool.startsWith('mcp__')).sort();
-    expect(servers).toEqual(['mcp__context7', 'mcp__github']);
-    expect([...canonical().matchAll(/^  - name: (.+)$/gm)].map(match => `mcp__${match[1]}`).sort()).toEqual(servers);
+    expect(servers).toEqual(withRoutes(['mcp__context7', 'mcp__github']).sort());
+    expect(withRoutes([...canonical().matchAll(/^  - name: (.+)$/gm)].map(match => `mcp__${match[1]}`)).sort()).toEqual(servers);
   });
 
   it('names the same 5 skills as the canonical agent and the contract, in its skill table', () => {

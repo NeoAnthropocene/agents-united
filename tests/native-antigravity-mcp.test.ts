@@ -96,7 +96,7 @@ describe('the packaged catalog', () => {
   });
 
   it('names every variable the existing definitions would pass, and ships no switch (a server that needs one is not written, ADR 0032 addendum 2)', () => {
-    const everything = { GITHUB_PERSONAL_ACCESS_TOKEN: 'x', FIRECRAWL_API_KEY: 'x', STITCH_API_KEY: 'x', FIGMA_ACCESS_TOKEN: 'x', UPSTASH_REDIS_REST_URL: 'x', UPSTASH_REDIS_REST_TOKEN: 'x' };
+    const everything = { FIRECRAWL_API_KEY: 'x', STITCH_API_KEY: 'x', FIGMA_ACCESS_TOKEN: 'x', CONTEXT7_API_KEY: 'x' };
     for (const [name, server] of Object.entries(catalog)) {
       if (server.entry.serverUrl !== undefined) continue;
       const legacyEnv = Object.keys(PrerequisiteChecker.getMcpDefinition(name, 'operational', everything)!.env ?? {});

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
@@ -135,8 +136,8 @@ describe('native devops-engineer: the exact tool set and where search runs', () 
   it('holds exactly this tool set', () => {
     const tools = /^tools: (.*)$/m.exec(text())![1]!.replace(/\r$/, '').split(', ');
     expect([...tools].sort()).toEqual([
-      'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'Monitor', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskStop', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', 'mcp__context7', 'mcp__github',
-    ]);
+      'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'Monitor', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskStop', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', ...withRoutes(['mcp__context7', 'mcp__github']),
+    ].sort());
   });
 
   it('step 1 says where its search runs on macOS, Linux and WSL, as backend-architect does', () => {

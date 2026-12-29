@@ -372,12 +372,12 @@ export function serverPlacementProblems(tools: readonly string[]): string[] {
 
 /**
  * How a role's `mcp__` entries are compared (the repository's own rules, as its tests apply them), without regard to the order of the entries:
- * - a canonical server is held whole or per tool, and each form alone or with the names of its routes table (plugin and connector), nothing partial;
+ * - a canonical server is held whole or per tool, always with the names of its routes table (plugin and connector), nothing partial (ADR 0138);
  * - a per-tool entry is accepted when it is one of the server's pinned read-only tools (`ClaudeProjector.serverGrant(server, true)`), and any non-empty
- *   subset of them is a narrowing; the routes of the narrowing follow the same all-or-none rule;
+ *   subset of them is a narrowing; the routes of the narrowing are held in the same way;
  * - `required` entries are held (the connector tools of the page types, ADR 0078), checked against everything the role holds;
  * - `allowed` entries (what a lead's roster holds) may be held, a server at a time and by the same rules: its entries in the generator's form, some of
- *   them, alone or all with their routes. A read-only role takes from them only the pinned read-only per-tool entries, as `canonicalServerTools` does;
+ *   them, all with their routes. A read-only role takes from them only the pinned read-only per-tool entries, as `canonicalServerTools` does;
  * - anything else is a problem. `canonical` is what the generator yields for the canonical agent (`canonicalServerTools`).
  */
 export function serverEntryProblems(
@@ -390,6 +390,11 @@ export function serverEntryProblems(
   const repeated = [...new Set(all.filter((entry, index) => all.indexOf(entry) !== index))];
   if (repeated.length > 0) problems.push(`server entries are repeated: ${repeated.join(', ')}`);
   const entries = [...new Set(all)];
+  // ADR 0138 point 5: a grant in the manual form comes with the plugin and connector forms of the same grant. Said first: it names what to add.
+  for (const entry of entries.filter(entry => manualForm(entry) === entry)) {
+    const missing = withRoutes([entry]).filter(other => !entries.includes(other));
+    if (missing.length > 0) problems.push(`${entry} is held without its other names: ${missing.join(', ')}`);
+  }
   const required = [...new Set(options.required ?? [])];
   const left = new Set(entries);
   const integrations = [...new Set(canonical.map(integrationOf))];
@@ -406,7 +411,7 @@ export function serverEntryProblems(
     const pinned = generated.length === 1 && server !== undefined ? ClaudeProjector.serverGrant(server, true) : generated;
     const narrowed = members.filter(member => pinned.includes(member));
     if (narrowed.length > 0 && (sameSet(members, narrowed) || sameSet(members, withRoutes(narrowed)))) continue;
-    problems.push(`${integration} is held as ${members.length === 0 ? 'nothing' : members.join(', ')}; expected ${generated.join(', ')}, with or without the names of its routes${pinned.length > 0 && pinned !== generated ? `, or some of its read-only tools (${pinned.join(', ')})` : ''}`);
+    problems.push(`${integration} is held as ${members.length === 0 ? 'nothing' : members.join(', ')}; expected ${generated.join(', ')}, with the names of its routes${pinned.length > 0 && pinned !== generated ? `, or some of its read-only tools (${pinned.join(', ')})` : ''}`);
   }
   for (const entry of required) {
     if (!entries.includes(entry)) problems.push(`${entry} is not held`);

@@ -4,7 +4,7 @@ description: Deep technical researcher. Use to research a technical question acr
 model: sonnet
 effort: medium
 permissionMode: acceptEdits
-tools: Artifact, Edit, Glob, Grep, ListAgents, ListMcpResourcesTool, NotebookEdit, Read, ReadMcpResourceTool, SendMessage, Skill, SubagentHandback, TaskCreate, TaskGet, TaskList, TaskUpdate, TodoWrite, ToolSearch, WebFetch, WebSearch, Write, mcp__firecrawl, mcp__claude_ai_Firecrawl, mcp__context7, mcp__plugin_context7_context7, mcp__claude_ai_Claude_Docs
+tools: Artifact, Edit, Glob, Grep, ListAgents, ListMcpResourcesTool, NotebookEdit, Read, ReadMcpResourceTool, SendMessage, Skill, SubagentHandback, TaskCreate, TaskGet, TaskList, TaskUpdate, TodoWrite, ToolSearch, WebFetch, WebSearch, Write, mcp__firecrawl, mcp__plugin_firecrawl_firecrawl, mcp__claude_ai_Firecrawl, mcp__context7, mcp__plugin_context7_context7, mcp__claude_ai_Claude_Docs
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]}]

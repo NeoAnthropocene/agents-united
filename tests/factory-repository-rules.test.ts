@@ -13,6 +13,7 @@ import {
   canonicalDirectives, canonicalFloorProblems, canonicalGuardrails, canonicalServerTools, coverageFileProblems, invariantCoverageProblems,
   evidencePlaceAt, isLeadRole, nativePosture, nativeToolOrder, nativeToolsWanted, isReadOnlyRole, postureProblems, serverEntryProblems, serverPlacementProblems, sessionTrackingProblems, type EvidencePlace,
 } from '../src/core/native-repository-rules.js';
+import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { evidenceFor } from './helpers/native-invariant-evidence.js';
 import { loadNativeDeltas, NATIVE_ROLES } from './helpers/native-roles.js';
 import { toolsLineLead } from './helpers/tools-line-lead.js';
@@ -126,7 +127,7 @@ describe('the rules, one implementation', () => {
     // The committed roles that have a canonical agent hold exactly these, in this order, after their class tools.
     for (const [role, stem] of [['backend-architect', 'subagent-backend-architect'], ['frontend-architect', 'subagent-frontend-architect'], ['code-reviewer', 'subagent-code-reviewer']]) {
       const tools = /^tools: (.*)$/m.exec(nativeOf(role))![1]!.split(', ');
-      expect(tools.filter(tool => tool.startsWith('mcp__')), role).toEqual(canonicalServerTools(canonicalOf(stem)));
+      expect(tools.filter(tool => tool.startsWith('mcp__')), role).toEqual(withRoutes(canonicalServerTools(canonicalOf(stem))));
     }
   });
 
@@ -354,13 +355,13 @@ describe('the factory\'s checks use the same rules', () => {
     const committed = toolsLineLead(path.join(ROOT, 'registry'), 'orchestrator-universal');
     expect(committed).toContain('mcp__plugin_github_github');
     expect(await differs(committed)).toBeUndefined();
-    // The servers alone are the other form the committed roles hold.
-    expect(await differs(committed.replace(/^(tools: .*)$/m, line => line.replace(/, mcp__(?:plugin|claude_ai)_[^,]*/g, '')))).toBeUndefined();
+    // ADR 0138: the manual grants alone, without the names of their routes, are refused.
+    expect(await differs(committed.replace(/^(tools: .*)$/m, line => line.replace(/, mcp__(?:plugin|claude_ai)_[^,]*/g, '')))).toContain('mcp__plugin_github_github');
     // An integration the canonical agent does not declare, with or without a route of its own, is refused; so is the Claude Docs connector (a grant of a page type, not of a canonical server).
     expect(await differs(committed.replace(/^(tools: .*)$/m, '$1, mcp__stitch'))).toContain('Native tools differ from the generator\'s form');
     expect(await differs(committed.replace(/^(tools: .*)$/m, '$1, mcp__claude_ai_Claude_Docs'))).toContain('Native tools differ from the generator\'s form');
-    // Routes are held per server, all or none: a server without its routes is accepted, its routes without the server are refused. The order of the entries does not matter (option A).
-    expect(await differs(committed.replace(', mcp__plugin_github_github', ''))).toBeUndefined();
+    // Routes are held per server, all of them: a server without a route is refused, and so are its routes without the server. The order of the entries does not matter (option A).
+    expect(await differs(committed.replace(', mcp__plugin_github_github', ''))).toContain('mcp__plugin_github_github');
     expect(await differs(committed.replace('mcp__github, ', ''))).toContain("Native tools differ from the generator's form");
     expect(await differs(committed.replace('mcp__github, mcp__plugin_github_github', 'mcp__plugin_github_github, mcp__github'))).toBeUndefined();
     // The Agent stand-in depends on the delegate class alone: a lead without it is refused when its tools line holds an Agent(...) entry.
@@ -469,6 +470,26 @@ describe('factory-check compares server entries as the repository does (option A
     }
   }, 120000);
 
+  it('refuses a manual grant without its plugin form, for a specialist, a read-only role that holds single tools, and a lead (ADR 0138)', async () => {
+    const registry = await stageFull();
+    const without = (text: string, grant: string): string => {
+      const next = text.replace(new RegExp(`, ${grant}(?=,|$)`, 'm'), '');
+      expect(next, grant).not.toBe(text);
+      return next;
+    };
+    const fileText = (role: string): string => fs.readFileSync(path.join(registry, `hosts/claude/agents/${role}.md`), 'utf8').replace(/\r\n/g, '\n');
+    for (const [role, text, grant] of [
+      ['backend-architect', fileText('backend-architect'), 'mcp__plugin_context7_context7'],
+      ['code-reviewer', fileText('code-reviewer'), 'mcp__plugin_github_github__search_code'],
+      ['orchestrator-engineering', toolsLineLead(registry, 'orchestrator-engineering'), 'mcp__plugin_playwright_playwright'],
+    ] as const) {
+      const entry = NATIVE_ROLES.find(candidate => candidate.role === role)!;
+      const { finding, reached } = await toolsFinding(registry, entry, without(text, grant));
+      expect(reached, `${role}: the check reached the tools line`).toBe(true);
+      expect(finding, role).toContain(grant);
+    }
+  }, 120000);
+
   it('refuses, for a lead, a server that nobody in its roster holds, and for a specialist any server beyond its canonical ones', async () => {
     const registry = await stageFull();
     const lead = NATIVE_ROLES.find(entry => entry.role === 'orchestrator-engineering')!;
@@ -484,26 +505,28 @@ describe('factory-check compares server entries as the repository does (option A
     const canonical = ['mcp__stitch', 'mcp__figma'];
     it('ignores the order of the entries', () => {
       expect(serverEntryProblems(['mcp__figma', 'mcp__plugin_figma_figma', 'mcp__stitch'], canonical)).toEqual([]);
-      expect(serverEntryProblems(['mcp__stitch', 'mcp__figma'], canonical)).toEqual([]);
+      // ADR 0138 point 5: the manual grant without the plugin grant is not enough.
+      expect(serverEntryProblems(['mcp__stitch', 'mcp__figma'], canonical).join('\n')).toContain('mcp__plugin_figma_figma');
     });
     it('refuses a canonical server that is missing and a route held without its partner', () => {
       expect(serverEntryProblems(['mcp__stitch'], canonical).join('\n')).toContain('figma');
       expect(serverEntryProblems(['mcp__stitch', 'mcp__figma', 'mcp__plugin_figma_figma', 'mcp__plugin_figma_figma'], canonical)).not.toEqual([]);
       expect(serverEntryProblems(['mcp__stitch', 'mcp__plugin_figma_figma'], canonical)).not.toEqual([]);
     });
-    it('accepts a read-only per-tool narrowing of a canonical server, alone or with its routes, and refuses another tool', () => {
+    it('accepts a read-only per-tool narrowing of a canonical server with its routes, and refuses another tool or a missing route', () => {
       const github = ['mcp__github', 'mcp__context7'];
-      expect(serverEntryProblems(['mcp__context7', 'mcp__github__search_code', 'mcp__github__get_file_contents'], github)).toEqual([]);
-      expect(serverEntryProblems(['mcp__context7', 'mcp__github__search_code', 'mcp__plugin_github_github__search_code'], github)).toEqual([]);
+      expect(serverEntryProblems(['mcp__context7', 'mcp__github__search_code', 'mcp__github__get_file_contents'], github)).not.toEqual([]);
+      expect(serverEntryProblems(['mcp__context7', 'mcp__plugin_context7_context7', 'mcp__github__search_code', 'mcp__plugin_github_github__search_code'], github)).toEqual([]);
       expect(serverEntryProblems(['mcp__context7', 'mcp__github__create_issue'], github)).not.toEqual([]);
       // Routed for one tool and not for the other is neither form.
       expect(serverEntryProblems(['mcp__context7', 'mcp__github__search_code', 'mcp__github__get_file_contents', 'mcp__plugin_github_github__search_code'], github)).not.toEqual([]);
     });
     it('refuses an unrelated server, and accepts it only when the caller lists it as allowed or required', () => {
-      expect(serverEntryProblems(['mcp__stitch', 'mcp__figma', 'mcp__playwright'], canonical).join('\n')).toContain('mcp__playwright');
-      expect(serverEntryProblems(['mcp__stitch', 'mcp__figma', 'mcp__playwright'], canonical, { allowed: ['mcp__playwright'] })).toEqual([]);
-      expect(serverEntryProblems(['mcp__stitch', 'mcp__figma'], canonical, { required: ['mcp__claude_ai_Claude_Docs'] }).join('\n')).toContain('mcp__claude_ai_Claude_Docs');
-      expect(serverEntryProblems(['mcp__stitch', 'mcp__figma', 'mcp__claude_ai_Claude_Docs'], canonical, { required: ['mcp__claude_ai_Claude_Docs'] })).toEqual([]);
+      const held = withRoutes(canonical);
+      expect(serverEntryProblems([...held, ...withRoutes(['mcp__playwright'])], canonical).join('\n')).toContain('mcp__playwright');
+      expect(serverEntryProblems([...held, ...withRoutes(['mcp__playwright'])], canonical, { allowed: ['mcp__playwright'] })).toEqual([]);
+      expect(serverEntryProblems(held, canonical, { required: ['mcp__claude_ai_Claude_Docs'] }).join('\n')).toContain('mcp__claude_ai_Claude_Docs');
+      expect(serverEntryProblems([...held, 'mcp__claude_ai_Claude_Docs'], canonical, { required: ['mcp__claude_ai_Claude_Docs'] })).toEqual([]);
     });
   });
 });
@@ -515,8 +538,8 @@ describe('serverEntryProblems: the rules the review of option A asked to pin', (
 
   it('checks a required entry against what the role holds, also when it overlaps a canonical server or is listed twice', () => {
     // The connector name of a canonical server is a route of it: held, it is held.
-    expect(serverEntryProblems(['mcp__firecrawl', 'mcp__claude_ai_Firecrawl'], ['mcp__firecrawl'], { required: ['mcp__claude_ai_Firecrawl'] })).toEqual([]);
-    expect(serverEntryProblems(['mcp__figma'], ['mcp__figma'], { required: ['mcp__figma'] })).toEqual([]);
+    expect(serverEntryProblems(withRoutes(['mcp__firecrawl']), ['mcp__firecrawl'], { required: ['mcp__claude_ai_Firecrawl'] })).toEqual([]);
+    expect(serverEntryProblems(withRoutes(['mcp__figma']), ['mcp__figma'], { required: ['mcp__figma'] })).toEqual([]);
     expect(serverEntryProblems(['mcp__stitch', 'mcp__claude_ai_Claude_Docs'], ['mcp__stitch'], { required: ['mcp__claude_ai_Claude_Docs', 'mcp__claude_ai_Claude_Docs'] })).toEqual([]);
     expect(serverEntryProblems(['mcp__firecrawl'], ['mcp__firecrawl'], { required: ['mcp__claude_ai_Firecrawl'] }).join('\n')).toContain('mcp__claude_ai_Firecrawl is not held');
   });
@@ -533,33 +556,36 @@ describe('serverEntryProblems: the rules the review of option A asked to pin', (
   });
 
   it('for a read-only canonical agent (per-tool entries), accepts some of its tools and refuses the whole server', () => {
-    expect(serverEntryProblems(['mcp__github__search_code', 'mcp__context7__query-docs'], readOnlyCanonical)).toEqual([]);
-    expect(serverEntryProblems(['mcp__github', 'mcp__context7__query-docs'], readOnlyCanonical)).not.toEqual([]);
+    expect(serverEntryProblems(withRoutes(['mcp__github__search_code', 'mcp__context7__query-docs']), readOnlyCanonical)).toEqual([]);
+    expect(serverEntryProblems(withRoutes(['mcp__github', 'mcp__context7__query-docs']), readOnlyCanonical)).not.toEqual([]);
+    expect(serverEntryProblems(['mcp__github__search_code', ...withRoutes(['mcp__context7__query-docs'])], readOnlyCanonical).join('\n')).toContain('mcp__plugin_github_github__search_code');
   });
 
   it('applies the whole-or-per-tool and route rules to the entries a lead takes from its roster', () => {
     const roster = ['mcp__playwright', 'mcp__plugin_playwright_playwright', 'mcp__image-gen__generate_image'];
-    const lead = ['mcp__stitch', 'mcp__figma'];
-    expect(serverEntryProblems([...lead, 'mcp__playwright', 'mcp__plugin_playwright_playwright'], lead, { allowed: roster })).toEqual([]);
-    expect(serverEntryProblems([...lead, 'mcp__playwright'], lead, { allowed: roster })).toEqual([]);
-    expect(serverEntryProblems([...lead, 'mcp__image-gen__generate_image'], lead, { allowed: roster })).toEqual([]);
+    const own = ['mcp__stitch', 'mcp__figma'];
+    const lead = withRoutes(own);
+    expect(serverEntryProblems([...lead, 'mcp__playwright', 'mcp__plugin_playwright_playwright'], own, { allowed: roster })).toEqual([]);
+    expect(serverEntryProblems([...lead, 'mcp__playwright'], own, { allowed: roster }).join('\n')).toContain('mcp__plugin_playwright_playwright');
+    expect(serverEntryProblems([...lead, 'mcp__image-gen__generate_image'], own, { allowed: roster })).toEqual([]);
     // A route without its server is neither form.
-    expect(serverEntryProblems([...lead, 'mcp__plugin_playwright_playwright'], lead, { allowed: roster }).join('\n')).toContain('playwright');
+    expect(serverEntryProblems([...lead, 'mcp__plugin_playwright_playwright'], own, { allowed: roster }).join('\n')).toContain('playwright');
     // A server nobody in the roster holds, and another tool of a server held per tool, are refused.
-    expect(serverEntryProblems([...lead, 'mcp__no-such-server'], lead, { allowed: roster })).not.toEqual([]);
-    expect(serverEntryProblems([...lead, 'mcp__image-gen__other_tool'], lead, { allowed: roster })).not.toEqual([]);
+    expect(serverEntryProblems([...lead, 'mcp__no-such-server'], own, { allowed: roster })).not.toEqual([]);
+    expect(serverEntryProblems([...lead, 'mcp__image-gen__other_tool'], own, { allowed: roster })).not.toEqual([]);
   });
 
   it('lets a read-only lead take from its roster only the read-only per-tool entries', () => {
-    const lead = ['mcp__context7__query-docs'];
+    const own = ['mcp__context7__query-docs'];
+    const lead = withRoutes(own);
     const roster = ['mcp__playwright', 'mcp__github', 'mcp__github__search_code', 'mcp__image-gen__generate_image'];
     const readOnly = { allowed: roster, readOnly: true };
-    expect(serverEntryProblems([...lead, 'mcp__github__search_code'], lead, readOnly)).toEqual([]);
-    expect(serverEntryProblems([...lead, 'mcp__playwright'], lead, readOnly)).not.toEqual([]);
-    expect(serverEntryProblems([...lead, 'mcp__github'], lead, readOnly)).not.toEqual([]);
-    expect(serverEntryProblems([...lead, 'mcp__image-gen__generate_image'], lead, readOnly)).not.toEqual([]);
+    expect(serverEntryProblems([...lead, ...withRoutes(['mcp__github__search_code'])], own, readOnly)).toEqual([]);
+    expect(serverEntryProblems([...lead, ...withRoutes(['mcp__playwright'])], own, readOnly)).not.toEqual([]);
+    expect(serverEntryProblems([...lead, ...withRoutes(['mcp__github'])], own, readOnly)).not.toEqual([]);
+    expect(serverEntryProblems([...lead, 'mcp__image-gen__generate_image'], own, readOnly)).not.toEqual([]);
     // The same line is fine for a lead that is not read-only.
-    expect(serverEntryProblems([...lead, 'mcp__playwright'], lead, { allowed: roster })).toEqual([]);
+    expect(serverEntryProblems([...lead, ...withRoutes(['mcp__playwright'])], own, { allowed: roster })).toEqual([]);
   });
 
   it('wants the class tools first and the server entries after them', () => {
@@ -594,13 +620,13 @@ describe('factory-check and the entries of a lead\'s roster', () => {
     expect(result).toContain('mcp__playwright is held beyond');
   }, 120000);
 
-  it('refuses a route of a roster server held without the server, and accepts the server with it', async () => {
+  it('refuses a route of a roster server held without the server, and the server held without the route', async () => {
     const registry = await stageFull();
     const route = (text: string): string => text.replace(/, mcp__playwright(?=,|$)/m, '');
     const bare = (text: string): string => text.replace(/, mcp__plugin_playwright_playwright(?=,|$)/m, '');
     const lead = (): string => toolsLineLead(registry, 'orchestrator-engineering');
     expect(lead()).toContain(', mcp__playwright, mcp__plugin_playwright_playwright');
-    expect(toolsFindings(await findings(registry, 'orchestrator-engineering', 'main', () => bare(lead())))).toBe('');
+    expect(toolsFindings(await findings(registry, 'orchestrator-engineering', 'main', () => bare(lead())))).toContain('mcp__plugin_playwright_playwright');
     expect(toolsFindings(await findings(registry, 'orchestrator-engineering', 'main', () => lead()))).toBe('');
     expect(toolsFindings(await findings(registry, 'orchestrator-engineering', 'main', () => route(lead())))).toContain('playwright');
   }, 120000);
@@ -644,9 +670,10 @@ describe('the re-review of option A', () => {
   it('lets a lead hold the whole-server form or the per-tool form of a roster server, not a mix of them', () => {
     const lead = ['mcp__stitch'];
     const roster = ['mcp__github', 'mcp__github__search_code'];
-    expect(serverEntryProblems([...lead, 'mcp__github'], lead, { allowed: roster })).toEqual([]);
-    expect(serverEntryProblems([...lead, 'mcp__github__search_code'], lead, { allowed: roster })).toEqual([]);
-    expect(serverEntryProblems([...lead, 'mcp__github', 'mcp__github__search_code'], lead, { allowed: roster })).not.toEqual([]);
+    expect(serverEntryProblems([...lead, ...withRoutes(['mcp__github'])], lead, { allowed: roster })).toEqual([]);
+    expect(serverEntryProblems([...lead, ...withRoutes(['mcp__github__search_code'])], lead, { allowed: roster })).toEqual([]);
+    expect(serverEntryProblems([...lead, ...withRoutes(['mcp__github', 'mcp__github__search_code'])], lead, { allowed: roster })).not.toEqual([]);
+    expect(serverEntryProblems([...lead, 'mcp__github'], lead, { allowed: roster }).join('\n')).toContain('mcp__plugin_github_github');
   });
 
   describe('through factory-check', () => {

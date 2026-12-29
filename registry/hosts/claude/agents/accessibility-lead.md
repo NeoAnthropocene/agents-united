@@ -4,7 +4,7 @@ description: Accessibility lead. Use to audit user interfaces against WCAG 2.1 A
 model: sonnet
 effort: medium
 permissionMode: acceptEdits
-tools: Edit, Glob, Grep, ListAgents, ListMcpResourcesTool, NotebookEdit, Read, ReadMcpResourceTool, SendMessage, Skill, SubagentHandback, TaskCreate, TaskGet, TaskList, TaskUpdate, TodoWrite, ToolSearch, Write, mcp__chrome-devtools-mcp, mcp__context7
+tools: Edit, Glob, Grep, ListAgents, ListMcpResourcesTool, NotebookEdit, Read, ReadMcpResourceTool, SendMessage, Skill, SubagentHandback, TaskCreate, TaskGet, TaskList, TaskUpdate, TodoWrite, ToolSearch, Write, mcp__chrome-devtools-mcp, mcp__plugin_chrome-devtools-mcp_chrome-devtools, mcp__context7, mcp__plugin_context7_context7
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]}]

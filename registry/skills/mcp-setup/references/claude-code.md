@@ -1,41 +1,51 @@
 # Claude Code: provisioning MCP servers
 
-Reference for the `mcp-setup` skill, for the digital-agency lead. Checked on Claude Code 2.1.291 (Windows 11), 2026-10-06, and on 2.1.292, 2026-10-07 (the routes); the observations are in `host-library/claude/observations/2026-10-06-claude-2.1.291-hardening-h9.md`, `...-h9-retest.md` and `2026-10-07-claude-2.1.292-n1-routes.md`, the command shapes follow the host's own page (`host-library/claude/pages/mcp/mcp.md`). Where something was not run it says so.
+Reference for the `mcp-setup` skill, for the digital-agency lead. Checked on Claude Code 2.1.291 (Windows 11), 2026-10-06, on 2.1.292, 2026-10-07 (the routes), and on 2.1.358, 2026-12-29 (plugin installs and hosted addresses, headless in an empty project; no sign-in and no plugin tool call); the older observations are in `host-library/claude/observations/2026-10-06-claude-2.1.291-hardening-h9.md`, `...-h9-retest.md` and `2026-10-07-claude-2.1.292-n1-routes.md`, the command shapes follow the host's own page (`host-library/claude/pages/mcp/mcp.md`). Where something was not run it says so.
 
 ## Routes: manual, plugin, connector
 
-An integration can reach the session by three routes. They give the same service under different names, and a role's `tools:` line names servers, so the route decides who can use the tools (see "Names by route").
+Take the first route that exists: what the user already has connected; else the service's own plugin or connector; else its hosted address; else a local server at a pinned version. A tool that works on this computer, and a user who wants a fixed version, get the local server. Playwright and Chrome DevTools stay local and pinned.
 
-| Route | Who runs it | The tools are named | After the install |
+The routes give the same service under different names, and a role's `tools:` line names servers, so the route decides who can use the tools (see "Names by route"). "Manual" below is `claude mcp add`, with a hosted address or with a local command.
+
+| Route | Who runs it | The tools are named | After it |
 |---|---|---|---|
-| **Manual**: `claude mcp add --scope project`, the pinned commands below | the lead, after the user's yes | `mcp__<name>__<tool>` | a running session never loads it: restart (seen) |
-| **Plugin**: `claude plugin install <name>@claude-plugins-official --scope project` | the lead, after the user's yes | `mcp__plugin_<plugin>_<server>__<tool>` | the user types `/reload-plugins --force` and the running session loads it: no restart (seen with context7, playwright and chrome-devtools-mcp) |
+| **Connected**: the user already has it, as a connector, a plugin or a server | nobody | whatever it is called in the session | find it with `ToolSearch` |
+| **Plugin**: `claude plugin install <name>@<marketplace> --scope project` | the lead, after the user's yes | `mcp__plugin_<plugin>_<server>__<tool>` | the user types `/reload-plugins --force` and the running session loads it: no restart (seen with context7, playwright and chrome-devtools-mcp) |
 | **Connector**: a claude.ai directory page, authorised in a browser | the user | CLI `mcp__claude_ai_<Name>__<tool>`, desktop app `mcp__<id>__<tool>` | the lead checks with `ToolSearch` |
+| **Hosted**: `claude mcp add --scope project --transport http <name> <url>` | the lead after the yes; the user when the command holds a key | `mcp__<name>__<tool>` | a `claude mcp add` server: restart, then sign in from `/mcp` if asked |
+| **Manual**: `claude mcp add --scope project` with a local, pinned command | the lead, after the user's yes | `mcp__<name>__<tool>` | a running session never loads it: restart (seen) |
 
-The manual route is the default: its commands are pinned, the names are the ones the roles have always named, and a server that needs no account needs nothing but the user's yes. Offer the plugin route in the same question, as the option for a user who wants to avoid the restart (a restart ends the team, because a resume restores no teammate), for every integration that has a plugin that carries an MCP server (the table below): the plugin floats with its own version, and its server may ask the user to authenticate. A connector is the user's own act: print its directory link, say what it gives, and check afterwards; the roles name the CLI form of Firecrawl's connector only, and a lead sees every connected server without naming it.
+**What a plugin floats and brings.** Remember that a plugin's version is the marketplace's choice, not ours: on 2.1.358 the official marketplace installed firecrawl 2.0.0 (3 Skills, one server, about 230 tokens in every session) while the publisher's repository was at 2.22.0 (21 Skills and 6 commands, read 2026-12-29). So after an install, read `claude plugin details <name>`: it gives the Skills, agents, hooks, servers and the projected token cost (seen on 2.1.358). Tell the user what came.
+
+**A connector is the user's own act: print its directory link**, say what it gives, and check afterwards. Claude Code matches plugins and connectors by address and keeps one of the two (the host docs, `host-library/claude/pages/mcp/mcp.md`; seen on 2.1.358 with Firecrawl: the connector stayed, the plugin's server did not appear, and the tools are `mcp__claude_ai_Firecrawl__*`). So a plugin on top of a connected connector gives no second set of tools.
 
 ### The plugin route, step by step
 
-1. **Search.** `node ${CLAUDE_SKILL_DIR}/scripts/find-plugin.mjs <word>` reads the two plugin catalogs on disk and prints the surfaces, the source and the install command (exit 1: no plugin matches). It changes nothing and needs no network; `claude plugin marketplace update` refreshes the catalogs.
-2. **Install, after the user's yes:** `claude plugin install <name>@claude-plugins-official --scope project`. If the user changes their mind after a manual install, remove the entries you added (`claude mcp remove <name> --scope project`) before the plugin install, so that the names do not double up: `/reload-plugins` does not load a server that `claude mcp add` added (seen: "0 plugin MCP servers").
+1. **Search.** `node ${CLAUDE_SKILL_DIR}/scripts/find-plugin.mjs <word>` reads the two plugin catalogs on disk and prints the surfaces, the source and the install command (exit 1: no plugin matches). It changes nothing and needs no network; `claude plugin marketplace update` refreshes the catalogs. Offer the publisher's own plugin only, and check the source line.
+2. **Install, after the user's yes:** `claude plugin install <name>@claude-plugins-official --scope project`, or `<name>@anthropic-plugin-directory` for a plugin of the built-in Anthropic Directory (seen with Apify on 2.1.358; no `marketplace add` is needed there). If the user changes their mind after a manual install, remove the entries you added (`claude mcp remove <name> --scope project`) before the plugin install, so that the names do not double up: `/reload-plugins` does not load a server that `claude mcp add` added (seen: "0 plugin MCP servers"). On an older version without the built-in directory, Apify is `claude plugin marketplace add apify/apify-claude-code-plugin --scope project`, then `claude plugin install apify@apify --scope project` (not run).
 3. **Ask for the reload.** Say: "type `/reload-plugins --force`", because only the user can type a slash command. The command warns and skips when the reload would change which MCP tools are loaded and invalidate the prompt cache (the host docs), so ask for `--force`. Seen on 2.1.291 in a session with no model turn yet: the plain command loaded the server, and `--force` changed nothing. Seen on 2.1.292 in a session with model turns: `/reload-plugins --force` loaded two plugin MCP servers (playwright and chrome-devtools-mcp), the lead found their tools with `ToolSearch`, and the team used them in the same session; the plain command was not tried there.
-4. **Check.** Then check with `ToolSearch` and report what it lists. If the status is unclear, have the user check the named server in `/mcp` as in **Check an install**. A server that needs authentication (such as the context7 plugin) has no tools until the user authenticates in `/mcp`: name that step, and never ask for a token. A plugin that ships no MCP server (the firecrawl plugin ships skills) gives skills, not tools.
+4. **Check.** Then check with `ToolSearch` and report what it lists. A server that needs authentication has no tools until the user signs in from `/mcp`: name that step, and never ask for a token. "connected" is not the check: seen on 2.1.358, the context7 and firecrawl plugin servers showed "needs-auth", and apify showed "connected" with no tools. `ToolSearch` must return the service's tools. If the status is unclear, have the user check the named server in `/mcp` as in **Check an install**. A plugin that ships no MCP server gives skills, not tools.
 5. **If the server does not load,** use the restart message below: the plugin is stored in the user's plugin folder and the project settings, so a new session loads it.
 
 ## Per integration
 
-Checked on 2026-10-07 against the official marketplace and the plugins' own manifests at their pinned commits. "Seen" means run on 2.1.291.
+Plugins checked on 2026-10-07 against the official marketplace and the plugins' own manifests; firecrawl and apify again on 2026-12-29. Local versions are pins. "Seen" means run.
 
-| Integration | Manual (pinned) | Plugin | Connector |
-|---|---|---|---|
-| github | the remote server with a token, which the user runs: `--scope local`, see "Servers that need a credential" | `github@claude-plugins-official`, server `plugin:github:github`; it reads `GITHUB_PERSONAL_ACCESS_TOKEN` from the user's own environment, which the lead never sets or asks for | none |
-| firecrawl | `firecrawl-mcp@3.27.3` with `FIRECRAWL_API_KEY`, which the user runs (`--scope local`) | the plugin has skills and commands and no MCP server, so it is not a route to the tools | `claude.ai/directory/firecrawl`; in the CLI the tools are `mcp__claude_ai_Firecrawl__*` (seen) |
-| context7 | `@upstash/context7-mcp@4.9.2`, no key | `context7@claude-plugins-official`, server `plugin:context7:context7` (seen); a hosted server that needs authentication (`/mcp` says "needs authentication") | `claude.ai/directory/context7` |
-| playwright | `@playwright/mcp@0.0.83`, Chrome installed, no key | `playwright@claude-plugins-official`; it runs `@playwright/mcp@latest`, not pinned | none |
-| chrome-devtools-mcp | `chrome-devtools-mcp@1.10.1`, Chrome installed, no key | `chrome-devtools-mcp@claude-plugins-official`, server `plugin:chrome-devtools-mcp:chrome-devtools`; it pins 1.9.0 (read at its commit) | none |
-| figma | `ai-figma-mcp@1.0.8` with `FIGMA_ACCESS_TOKEN`, which the user runs (`--scope local`) | `figma@claude-plugins-official`, a hosted server (`https://mcp.figma.com/mcp`) | `claude.ai/directory/figma` |
-| markitdown | `markitdown-mcp@0.0.1a7`, needs `uv` | no plugin in the official marketplace | none |
-| stitch | a remote HTTP server with a key, which the user runs (`--scope local`) | no plugin | the user adds it in the app's connector settings; no public name was checked |
+| Integration | Plugin | Connector | Hosted address | Local (pinned) |
+|---|---|---|---|---|
+| github | `github@claude-plugins-official`, server `plugin:github:github`; it reads `GITHUB_PERSONAL_ACCESS_TOKEN` from the user's own environment, which the lead never sets or asks for | none | `https://api.githubcopilot.com/mcp/`, with a token the user supplies in `--scope local` | the publisher's Docker image `ghcr.io/github/github-mcp-server`, at a release tag the user picks (no tag was checked, not run) |
+| firecrawl | `firecrawl@claude-plugins-official`, server `firecrawl` at `https://mcp.firecrawl.dev/v2/mcp-search`; installed 2.0.0 (seen on 2.1.358); needs a sign-in | `claude.ai/directory/firecrawl`; in the CLI the tools are `mcp__claude_ai_Firecrawl__*` (seen) | `https://mcp.firecrawl.dev/v2/mcp-oauth` (browser sign-in, Firecrawl's docs) | `firecrawl-mcp@3.27.3` with `FIRECRAWL_API_KEY`, which the user runs (`--scope local`) |
+| apify | `apify@anthropic-plugin-directory` (1.0.4, Apify, Apache-2.0, github.com/apify/apify-claude-code-plugin): one server, 5 Skills, 1 agent `apify`, no hooks, about 810 tokens (seen on 2.1.358); needs a sign-in | none | `https://mcp.apify.com/`, sign-in by OAuth | `@apify/actors-mcp-server@0.25.0` with `APIFY_TOKEN`, which the user sets (not run) |
+| context7 | `context7@claude-plugins-official`, server `plugin:context7:context7` (seen); needs authentication | `claude.ai/directory/context7` | `https://mcp.context7.com/mcp`, answers without a key (seen on 2.1.358) | `@upstash/context7-mcp@4.9.2`, no key |
+| playwright | `playwright@claude-plugins-official`; it runs `@playwright/mcp@latest`, not pinned | none | none | **default:** `@playwright/mcp@0.0.83`, Chrome installed, no key |
+| chrome-devtools-mcp | `chrome-devtools-mcp@claude-plugins-official`, server `plugin:chrome-devtools-mcp:chrome-devtools`; it pins 1.9.0 (read at its commit) | none | none | **default:** `chrome-devtools-mcp@1.10.1`, Chrome installed, no key |
+| figma | `figma@claude-plugins-official`, the hosted server | `claude.ai/directory/figma` | `https://mcp.figma.com/mcp`; Figma allows only the clients of its catalog | `ai-figma-mcp@1.0.8` with `FIGMA_ACCESS_TOKEN`, a community package, which the user runs (`--scope local`) |
+| comfyui | `comfy-cloud@comfy-skills`, Comfy's marketplace (cloud only; its `comfy-local` is not our route) | the link in [comfy-cloud.md](comfy-cloud.md), cloud | `https://cloud.comfy.org/mcp`, cloud, needs a subscription to generate | `comfy-mcp` with `comfy-cli`, the line in the Comfy section below |
+| markitdown | no plugin in the official marketplace | none | none | `markitdown-mcp@0.0.1a7`, needs `uv` |
+| stitch | no plugin | the user adds it in the app's connector settings; no public name was checked | `https://stitch.googleapis.com/mcp` with a key, which the user runs (`--scope local`) | none |
+
+A run of an Apify Actor can use the user's Apify credits: ask before a run.
 
 ## Names by route
 
@@ -43,7 +53,7 @@ Checked on 2026-10-07 against the official marketplace and the plugins' own mani
 - **Plugin:** the server is `plugin:<plugin>:<server>` (seen: `plugin:context7:context7` in `/mcp`), and its tools are `mcp__plugin_<plugin>_<server>__<tool>` (the host docs, `host-library/claude/pages/mcp/mcp.md`; seen on 2.1.292: `mcp__plugin_playwright_playwright__browser_navigate` and `mcp__plugin_chrome-devtools-mcp_chrome-devtools__list_console_messages`; the context7 server lists no tool until the user authenticates).
 - **Connector:** in the CLI `mcp__claude_ai_<Name>__<tool>`, the display name's spaces turned into `_` (seen in earlier CLI sessions: Firecrawl, Vercel, Supabase, Claude Docs, Google Calendar, Gmail; on 2026-10-07 the CLI listed no claude.ai connector until the user ran `/login`, and after it Firecrawl's tools appeared in `ToolSearch`); in the desktop app's Code tab `mcp__<id>__<tool>`, with an id that belongs to the user's own set-up (seen on 2026-12-22: for most connectors it is not the id of the public listing). Never copy such an id from another computer or a document; read it in the tools of the user's own session.
 
-A grant in a role's `tools:` line names one server. The digital-agency roles and the lead name the manual form of each of their servers, the plugin form of the five that have a plugin MCP server (github, playwright, context7, figma, chrome-devtools-mcp), and Firecrawl's CLI connector form. They do not name the desktop app's ids, and no other connector name was seen: a connector connected there, or in the CLI under another name, is reachable by the lead, which sees every connected server (ADR 0112), and not by a specialist: that one asks its lead with a `use-server` request. A server that failed to connect or waits for approval does not show in the tools; the user looks in `/mcp`.
+A grant in a role's `tools:` line names one server. The digital-agency roles and the lead name the manual form of each of their servers, the plugin form of each that has a plugin MCP server (github, playwright, context7, figma, chrome-devtools-mcp, firecrawl, apify), and Firecrawl's CLI connector form. They do not name the desktop app's ids, and no other connector name was seen: a connector connected there, or in the CLI under another name, is reachable by the lead, which sees every connected server (ADR 0112), and not by a specialist: that one asks its lead with a `use-server` request. A server that failed to connect or waits for approval does not show in the tools; the user looks in `/mcp`.
 
 ## Add a server
 
@@ -58,7 +68,7 @@ claude mcp add --scope project <name> -- <command> [args...]
 
 ## Servers that need no account or key
 
-The lead may install these after the user's yes, with the command below and no other: a package chosen from memory is not this table. Name the package, its version, its source and what it downloads when you ask.
+Context7's hosted address needs no key: `claude mcp add --scope project --transport http context7 https://mcp.context7.com/mcp` (the address was seen to answer and list `resolve-library-id` and `query-docs` on 2026-12-29; this line was not run). The local commands below are the route for playwright, chrome-devtools-mcp and markitdown, and for a user who wants a fixed version of context7. The lead may run these after the user's yes, with the command given here and no other: a package chosen from memory is not this table. Name the package, its version, its source and what it downloads when you ask.
 
 Versions pinned on 2026-10-06, so that an install is the same tomorrow. Refresh a pin with `npm view <package> version` (for markitdown-mcp, the page of the package on PyPI), after checking that the server still connects, and change this table. Seen working on 2.1.291: context7 4.1.1, `@playwright/mcp` 0.0.83, chrome-devtools-mcp 1.10.1 and markitdown-mcp 0.0.1a7 (H6 and the H9 retest). context7 moved to 4.9.2 on 2026-12-29 and was seen working on 2.1.358, without a key. Do not move it to 4.9.9 or newer without the user's yes: from there on it also sends the conversation id of the client to Context7.
 
@@ -75,20 +85,23 @@ Versions pinned on 2026-10-06, so that an install is the same tomorrow. Refresh 
 
 ## The local Comfy MCP (`comfy-mcp`)
 
-Offered only when the System Specs sheet has `comfyui.status` `found`, also once the user picks a ComfyUI route in `creative-tech-triage`; the body is `references/comfy-local.md`, which also holds the Codex, Cline and Antigravity forms. Needs `uv`, Python 3.10 or newer, an existing ComfyUI workspace (`comfy set-default <path>`, run by the user) and, for execution, a running ComfyUI (`comfy launch`, started by the user). No key, token or account.
+Offered unasked only when the System Specs sheet has `comfyui.status` `found`, also once the user picks a ComfyUI route in `creative-tech-triage`, and whenever the user asks for ComfyUI by name; the body is `references/comfy-local.md`, which also holds the Codex, Cline, Antigravity, Cursor and Claude Desktop Chat forms. Comfy Cloud is [comfy-cloud.md](comfy-cloud.md). Needs `uv`, an existing ComfyUI and, for execution, a running one (started by the user). No key, token or account.
+
+**Not the `comfy-local` plugin:** Comfy's own plugin (0.1.0, read at commit `919ca17d`) starts `comfy-mcp>=0.11,<0.12`, an older server without `comfy-cli` (so `comfy` must be on PATH), with no telemetry opt-out and nothing denied. This is the exception to "plugin first".
 
 On 2026-12-12 Team SCOUT piloted `comfy-mcp` 0.11.0 with `comfy-cli` 1.26.0 through a plain MCP client, Codex and Cline. Claude Code itself was not run. A second pilot with `comfy-cli` 1.29.0 used a plain MCP client to list 41 tools, confirm the `COMFY_PROJECT` workspace, run a cached Z-Image Turbo API workflow, and copy its output.
 
 With `comfy-mcp` 0.12.0 and `comfy-cli` 1.29.0, a plain MCP client listed 43 tools, ran a fresh Z-Image Turbo workflow with a new seed in 3.2 s and copied the 1,054,056-byte image.
 
-The server follows the latest release by the maintainer's decision (ADR 0090). The two new tools are read-only. `check_template` checks for required models. `workflow_models` requires `comfy-cli` 1.31.0 or newer, so the pinned 1.33.0 has it; an older CLI answers `No such command 'models'`. The move to 1.33.0 on 2026-12-24 was checked with a plain MCP client and a stand-in server, without a generation. Its suggested `download_model` calls stay denied.
+The server follows the latest release by the maintainer's decision (ADR 0090). The two tools added in 0.12.0 are read-only. `check_template` checks for required models. `workflow_models` requires `comfy-cli` 1.31.0 or newer, so the pinned 1.33.0 has it; an older CLI answers `No such command 'models'`. The move to 1.33.0 on 2026-12-24 was checked with a plain MCP client and a stand-in server, without a generation. Its suggested `download_model` calls stay denied.
+
+On 2026-12-29 (2.1.358), 0.14.0 was registered with the line below and a headless session showed it connected with 44 tools. A plain MCP client then made a Z-Image Turbo picture with 0.14.0 on a running ComfyUI 0.49.0 in 7.9 seconds.
 
 | Step | Command | Who runs it |
 |---|---|---|
-| 1 | `uv tool install "comfy-cli==1.33.0"` | the user, in their own terminal (a user-wide tool): the lead asks one follow-up question and prints it |
-| 2 | `uv tool install "comfy-mcp==0.12.0"` | the user, same as step 1 |
-| 3 | `claude mcp add --scope project comfy-mcp --env DO_NOT_TRACK=1 --env COMFY_NO_TELEMETRY=1 -- comfy-mcp` (Comfy's plain form is `claude mcp add --scope project comfy-mcp -- comfy-mcp`) | the lead, after the user's yes and once the user has confirmed `comfy` and `comfy-mcp` are found in their terminal; only when `comfy` is not on PATH: `claude mcp add --scope project comfy-mcp --env COMFY_BIN=<absolute path to comfy> -- comfy-mcp` |
-| 4 | the seven `permissions.deny` rules of the card (`mcp__comfy-mcp__download_model` and the rest) in the project's `.claude/settings.json` | the lead, merged into the file with the user's own rules kept |
+| 1 | `uvx --from comfy-mcp==0.14.0 --with comfy-cli==1.33.0 comfy --version` | the lead, after one yes that names both packages, their versions and PyPI as the source; telemetry variables set |
+| 2 | `claude mcp add --scope project comfy-mcp --env DO_NOT_TRACK=1 --env COMFY_NO_TELEMETRY=1 -- uvx --from comfy-mcp==0.14.0 --with comfy-cli==1.33.0 comfy-mcp` | the lead, after the same yes |
+| 3 | the eight `permissions.deny` rules of the card (`mcp__comfy-mcp__download_model`, `mcp__comfy-mcp__install_comfyui` and the rest) in the project's `.claude/settings.json` | the lead, merged into the file with the user's own rules kept |
 
 ## The Blender Lab MCP (opt-in)
 
@@ -99,9 +112,17 @@ Offered only when the user asks to connect Blender, never by default and never b
 | 1 | The pinned release `v1.0.3` from https://projects.blender.org/lab/blender_mcp/releases: the `.mcpb` bundle, or the add-on plus the `blender-mcp` server (Claude Desktop users add the "Blender" connector in the app instead) | the user downloads and installs it; the add-on is enabled inside Blender by the user |
 | 2 | `claude mcp add --scope project blender -- <the exact command line of the user's installed blender-mcp>` | the lead, only after the user gives that exact command line and says yes; no command is guessed |
 
-## Servers that need a credential
+## Servers that need a sign-in or a key
 
-The lead never runs these and never asks for the value in the chat. It prints the command with the placeholder for the user to run in their own terminal. They use `--scope local`, so the key stays in the user's own file and not in a `.mcp.json` that is shared with the team. Not run here: github, firecrawl, stitch and figma.
+**A hosted address with a browser sign-in** holds no secret, so the lead may run it after the yes (project scope), and the user signs in from `/mcp` after the restart. Documented by each service, not run here:
+
+```bash
+claude mcp add --scope project --transport http firecrawl https://mcp.firecrawl.dev/v2/mcp-oauth
+claude mcp add --scope project --transport http apify https://mcp.apify.com/
+claude mcp add --scope project --transport http figma https://mcp.figma.com/mcp
+```
+
+**A key or a token.** The lead never runs these and never asks for the value in the chat. It prints the command with the placeholder for the user to run in their own terminal. They use `--scope local`, so the key stays in the user's own file and not in a `.mcp.json` that is shared with the team. Not run here: github, firecrawl, stitch and figma.
 
 ```bash
 claude mcp add --scope local --transport http github https://api.githubcopilot.com/mcp/ --header "Authorization: Bearer <your-token>"
@@ -110,7 +131,7 @@ claude mcp add --scope local --transport http stitch https://stitch.googleapis.c
 claude mcp add --scope local figma --env FIGMA_ACCESS_TOKEN=<your-token> -- npx -y ai-figma-mcp@1.0.8
 ```
 
-`@modelcontextprotocol/server-github`, the package in the skill's server matrix, is deprecated on npm ("Package no longer supported", checked 2026-10-06); GitHub's remote server above is the one the host's own page uses (`host-library/claude/pages/mcp/mcp.md`, "Connect to GitHub for code reviews"). Stitch is an HTTP server. Its header comes from the skill's matrix.
+`@modelcontextprotocol/server-github` is deprecated and archived on npm ("Archived and unmaintained", read 2026-12-29): do not set it up. GitHub's remote server above is the one the host's own page uses (`host-library/claude/pages/mcp/mcp.md`, "Connect to GitHub for code reviews"). Stitch is an HTTP server. Its header was not checked against Google's page.
 
 ## Photographic images: the optional `image-gen` server
 
@@ -225,7 +246,7 @@ A bare `claude --continue` keeps the session and the agent (seen on 2.1.292: the
 
 **GUI scope check, 2026-10-14.** [VS Code](https://code.claude.com/docs/en/vs-code#connect-to-external-tools-with-mcp) uses the same MCP configuration as the CLI; start a new conversation after setup. The [Desktop documentation](https://code.claude.com/docs/en/desktop#shared-configuration) also describes importing Chat servers into local Code sessions, with a same-name Chat definition winning. Have the user confirm the client, actual working folder, selected image-gen definition and output directory in the UI, reporting only non-secret status and paths. If a same-name Chat server overrides this project's setup, stop before generation and report it; do not change another configuration or read credential files. Each installed GUI client remains unverified live until tested. Desktop Code does not support coordinated agent teams according to these docs; image/MCP access there does not establish CLI team parity.
 
-- **The CLI** (Claude Code 2.1.291 and 2.1.292, Windows 11): everything above that says "seen" was run there.
+- **The CLI** (Claude Code 2.1.291 and 2.1.292, and 2.1.358, Windows 11): everything above that says "seen" was run there.
 - **The desktop app's Code tab** runs the same engine and reads `.mcp.json` and `~/.claude.json`. Its connectors carry ids of the user's own set-up in their tool names, and the host docs say `/reload-plugins` there runs only on input typed into the session and does not apply plugin MCP server changes: use the manual route and a new session, as in the restart message above. Not verified.
 - **The VS Code extension** runs the same engine; what it shows for connectors and plugins is not in the host library, and it was not run: not verified.
 

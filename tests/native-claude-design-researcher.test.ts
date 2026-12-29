@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
@@ -23,7 +24,7 @@ const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]
 
 describe('native design-researcher: editors, no shell, no question tool', () => {
   it('holds exactly this tools set, so a stray tool fails', () => {
-    expect([...tools()].sort()).toEqual(['Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', 'mcp__claude_ai_Claude_Docs', 'mcp__claude_ai_Firecrawl', 'mcp__firecrawl'].sort());
+    expect([...tools()].sort()).toEqual(['Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', 'mcp__claude_ai_Claude_Docs', ...withRoutes(['mcp__firecrawl'])].sort());
   });
 
   it('holds the posture of a native specialist: sonnet model, medium effort', () => {
@@ -88,9 +89,10 @@ describe('native design-researcher: the guard and acceptEdits claims', () => {
 });
 
 describe('native design-researcher: the MCP servers of its canonical agent', () => {
-  it('declares the same server as the canonical registry agent, and holds it with its connector route', () => {
-    expect([...canonical().matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]).sort()).toEqual(['firecrawl']);
-    expect(tools().filter(tool => tool.startsWith('mcp__')).sort()).toEqual(['mcp__claude_ai_Claude_Docs', 'mcp__claude_ai_Firecrawl', 'mcp__firecrawl']);
+  it('declares the same server as the canonical registry agent, and holds it by every route the generator knows', () => {
+    const servers = [...canonical().matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]).sort();
+    expect(servers).toEqual(['firecrawl']);
+    expect(tools().filter(tool => tool.startsWith('mcp__')).sort()).toEqual(['mcp__claude_ai_Claude_Docs', ...withRoutes(servers.map(server => `mcp__${server}`))].sort());
   });
 
   it('says the server is used when it is connected in the session', () => {

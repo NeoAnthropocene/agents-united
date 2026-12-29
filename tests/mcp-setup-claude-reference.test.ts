@@ -24,7 +24,7 @@ describe('mcp-setup: the Claude Code row and the pointer to the reference', () =
   });
 
   it('sends the Claude Code runbook to the reference, with the restart that a running session needs', () => {
-    const runbook = SKILL().slice(SKILL().indexOf('### Phase 3'));
+    const runbook = SKILL().slice(SKILL().indexOf('## After the yes'));
     expect(runbook).toContain('references/claude-code.md');
     expect(runbook).toMatch(/restart/i);
   });
@@ -80,10 +80,10 @@ describe('mcp-setup: references/claude-code.md', () => {
     expect(line).toHaveLength(1);
     expect(line[0]).toMatch(/retired[^\n]*do not set it up[^\n]*known high advisories[^\n]*recommend[^\n]*the user decides/);
     expect(line[0]).not.toMatch(/npx|1\.0\.12/);
-    for (const file of ['registry/skills/mcp-setup/SKILL.md', 'registry/hosts/antigravity/mcp/servers.json', 'src/core/prerequisites.ts']) {
+    for (const file of ['registry/skills/mcp-setup/references/claude-code.md', 'registry/hosts/antigravity/mcp/servers.json', 'src/core/prerequisites.ts']) {
       const text = fs.readFileSync(path.resolve(file), 'utf8');
-      expect(text, file).not.toContain('@executeautomation/');
-      expect(text, file).toMatch(/['"]@playwright\/mcp['"]/);
+      if (!file.endsWith('claude-code.md')) expect(text, file).not.toContain('@executeautomation/');
+      expect(text, file).toMatch(/@playwright\/mcp/);
     }
   });
 

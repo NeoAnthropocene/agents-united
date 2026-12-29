@@ -161,8 +161,8 @@ describe('the add command is printed from one table', () => {
   });
 
   it('keeps the generic form for every other server, and names no verified command for the image server on Antigravity', () => {
-    expect(mcpAddCommand('claude', 'github', '/work/project')).toBe('Add it with: claude mcp add github -- <command> [args...]');
-    expect(mcpAddCommand('antigravity', 'github', '/work/project')).toBe('Add it with: agy mcp add github -- <command> [args...]');
+    expect(mcpAddCommand('claude', 'context7', '/work/project')).toBe('Add it with: claude mcp add context7 -- <command> [args...]');
+    expect(mcpAddCommand('antigravity', 'context7', '/work/project')).toBe('Add it with: agy mcp add context7 -- <command> [args...]');
     const text = mcpAddCommand('antigravity', 'image-gen', '/work/project');
     expect(text).toContain('No verified add command');
     expect(text).toContain('image-generator');
@@ -182,23 +182,22 @@ describe('the stdio fallback is never reached for the five', () => {
 
   it('returns no definition for the five and keeps the fallback only for an unknown name', () => {
     for (const name of FIVE) expect(PrerequisiteChecker.getMcpDefinition(name), name).toBeUndefined();
-    expect(PrerequisiteChecker.getMcpDefinition('github')).toMatchObject({ command: 'npx' });
     expect(PrerequisiteChecker.getMcpDefinition('some-other-mcp')).toEqual({ command: 'npx', args: ['-y', 'some-other-mcp'] });
   });
 
   it('writes no entry for them into a generated client configuration', () => {
-    const config = PrerequisiteChecker.generateClientConfig('claude', ['github', ...FIVE]);
-    expect(Object.keys(config.mcpServers)).toEqual(['github']);
+    const config = PrerequisiteChecker.generateClientConfig('claude', ['context7', ...FIVE]);
+    expect(Object.keys(config.mcpServers)).toEqual(['context7']);
   });
 
   it('adds none of them to a host configuration file, and says which it left out', async () => {
     const file = path.join(dir, 'mcp.json');
-    const result = await PrerequisiteChecker.autoConfigureConfigFile(file, ['github', ...FIVE]);
-    expect(result.addedServers).toEqual(['github']);
+    const result = await PrerequisiteChecker.autoConfigureConfigFile(file, ['context7', ...FIVE]);
+    expect(result.addedServers).toEqual(['context7']);
     expect(result.skippedServers).toEqual(FIVE);
     const text = await fs.readFile(file, 'utf8');
     for (const name of FIVE) expect(text, name).not.toContain(name);
-    expect(Object.keys((JSON.parse(text) as { mcpServers: Record<string, unknown> }).mcpServers)).toEqual(['github']);
+    expect(Object.keys((JSON.parse(text) as { mcpServers: Record<string, unknown> }).mcpServers)).toEqual(['context7']);
   });
 });
 

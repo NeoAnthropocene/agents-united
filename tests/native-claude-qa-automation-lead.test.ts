@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
@@ -30,12 +31,12 @@ describe('native qa-automation-lead: the exact tool set, model and effort', () =
     expect([...toolsOf(text())].sort()).toEqual([
       'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'Monitor', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill',
       'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskStop', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write',
-      'mcp__chrome-devtools-mcp', 'mcp__context7', 'mcp__playwright',
-    ]);
+      ...withRoutes(['mcp__chrome-devtools-mcp', 'mcp__context7', 'mcp__playwright']),
+    ].sort());
   });
 
-  it('is the agency copy of the same core, less the plugin-prefixed server spellings', () => {
-    const agency = toolsOf(nativeText('agency-qa-automation-lead')).filter(tool => !tool.startsWith('mcp__plugin_'));
+  it('holds the same tools as the agency copy of the same core', () => {
+    const agency = toolsOf(nativeText('agency-qa-automation-lead'));
     expect([...toolsOf(text())].sort()).toEqual([...agency].sort());
   });
 
@@ -56,8 +57,8 @@ describe('native qa-automation-lead: the exact tool set, model and effort', () =
 describe('native qa-automation-lead: the MCP servers, skills and permission mode of its canonical agent', () => {
   it('holds playwright, chrome-devtools-mcp and context7, and nothing beyond them', () => {
     const servers = toolsOf(text()).filter(tool => tool.startsWith('mcp__')).sort();
-    expect(servers).toEqual(['mcp__chrome-devtools-mcp', 'mcp__context7', 'mcp__playwright']);
-    expect([...canonical().matchAll(/^  - name: (.+)$/gm)].map(match => `mcp__${match[1]}`).sort()).toEqual(servers);
+    expect(servers).toEqual(withRoutes(['mcp__chrome-devtools-mcp', 'mcp__context7', 'mcp__playwright']).sort());
+    expect(withRoutes([...canonical().matchAll(/^  - name: (.+)$/gm)].map(match => `mcp__${match[1]}`)).sort()).toEqual(servers);
   });
 
   it('names the same seven skills as the canonical agent in its skill table', () => {

@@ -2,7 +2,7 @@ import path from 'node:path';
 import os from 'node:os';
 import fs from 'fs-extra';
 import { McpLocationRegistry, type DiscoveredMcpConfig } from './mcp-locations.js';
-import { claudeAddCommand, hasNoStdioDefinition } from './mcp-add-commands.js';
+import { claudeAddCommand, hasNoStdioDefinition, mcpAddCommand } from './mcp-add-commands.js';
 import type {
   BundleDefinition,
   PrerequisiteEvaluation,
@@ -345,7 +345,12 @@ export class PrerequisiteChecker {
           details = `Detected in ${otherLabels.join(', ')}; Missing in target (${Array.from(targetHostKeys).map(h => hostCleanNames[h] || h).join(', ')})`;
         }
         // ADR 0079: a server of the media set (hosted HTTP or the image server) has one command that the mcp-setup references give, and the panel prints it for Claude Code.
-        if (!satisfied && missingHostKeys.includes('claude')) {
+        // ADR 0138: GitHub's hosted server has a form of its own on every host, so each missing host is told what to do.
+        if (!satisfied && mcp.name.toLowerCase() === 'github') {
+          for (const key of missingHostKeys) {
+            details += `; ${hostCleanNames[key] || key}: ${mcpAddCommand(key === 'gemini' ? 'antigravity' : key, mcp.name, cwd)}`;
+          }
+        } else if (!satisfied && missingHostKeys.includes('claude')) {
           const addCommand = claudeAddCommand(mcp.name);
           if (addCommand !== undefined) details += `; add it with: ${addCommand}`;
         }
@@ -412,7 +417,7 @@ export class PrerequisiteChecker {
   }
 
   /**
-   * Returns canonical command and environment definitions for known MCP servers, or undefined for a server that has none to write (ADR 0079): the four hosted media servers need a
+   * Returns canonical command and environment definitions for known MCP servers, or undefined for a server that has none to write (ADR 0079, ADR 0138): GitHub's hosted server takes the user's token, the four hosted media servers need a
    * sign-in and the image server needs the user's own key, so none of them may fall through to `npx -y <name>`; their add command is printed instead (`mcp-add-commands.ts`).
    */
   public static getMcpDefinition(
@@ -423,14 +428,6 @@ export class PrerequisiteChecker {
     const norm = mcpName.trim().toLowerCase();
     if (hasNoStdioDefinition(norm)) return undefined;
     switch (norm) {
-      case 'github':
-        return {
-          command: 'npx',
-          args: ['-y', '@modelcontextprotocol/server-github'],
-          ...(mode === 'operational' && (envVars.GITHUB_PERSONAL_ACCESS_TOKEN || process.env.GITHUB_PERSONAL_ACCESS_TOKEN)
-            ? { env: { GITHUB_PERSONAL_ACCESS_TOKEN: envVars.GITHUB_PERSONAL_ACCESS_TOKEN || process.env.GITHUB_PERSONAL_ACCESS_TOKEN || '' } }
-            : {}),
-        };
       case 'firecrawl':
         return {
           command: 'npx',
@@ -453,9 +450,7 @@ export class PrerequisiteChecker {
         return {
           command: 'npx',
           args: ['-y', '@upstash/context7-mcp'],
-          ...(mode === 'operational' && envVars.UPSTASH_REDIS_REST_URL && envVars.UPSTASH_REDIS_REST_TOKEN
-            ? { env: { UPSTASH_REDIS_REST_URL: envVars.UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN: envVars.UPSTASH_REDIS_REST_TOKEN } }
-            : {}),
+          ...(mode === 'operational' && envVars.CONTEXT7_API_KEY ? { env: { CONTEXT7_API_KEY: envVars.CONTEXT7_API_KEY } } : {}),
         };
       case 'playwright':
         return {
@@ -476,7 +471,8 @@ export class PrerequisiteChecker {
       case 'stitch':
         return {
           command: 'npx',
-          args: ['-y', 'mcp-remote', 'https://stitch.googleapis.com/mcp'],
+          // mcp-remote sends no key on its own: the header names the variable, which mcp-remote fills from its environment.
+          args: ['-y', 'mcp-remote', 'https://stitch.googleapis.com/mcp', '--header', 'X-Goog-Api-Key:${STITCH_API_KEY}'],
           ...(mode === 'operational' && (envVars.STITCH_API_KEY || process.env.STITCH_API_KEY)
             ? { env: { STITCH_API_KEY: envVars.STITCH_API_KEY || process.env.STITCH_API_KEY || '' } }
             : {}),

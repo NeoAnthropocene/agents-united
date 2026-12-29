@@ -15,18 +15,21 @@ import { seesEveryServer } from './helpers/held-tools.js';
  */
 
 describe('the route table', () => {
-  it('gives the five integrations that have a plugin MCP server their plugin grant, with the server key of each plugin', () => {
+  it('gives every integration with a plugin MCP server its plugin grant, with the server key of each plugin', () => {
     expect(pluginServerGrant('context7')).toBe('mcp__plugin_context7_context7');
     expect(pluginServerGrant('github')).toBe('mcp__plugin_github_github');
     expect(pluginServerGrant('playwright')).toBe('mcp__plugin_playwright_playwright');
     expect(pluginServerGrant('figma')).toBe('mcp__plugin_figma_figma');
+    // ADR 0138: the Firecrawl plugin (2.22.0) and the Apify plugin (1.0.4) declare hosted servers, read on 2026-12-29.
+    expect(pluginServerGrant('firecrawl')).toBe('mcp__plugin_firecrawl_firecrawl');
+    expect(pluginServerGrant('apify')).toBe('mcp__plugin_apify_apify');
     // The chrome-devtools-mcp plugin declares its server as `chrome-devtools`, not `chrome-devtools-mcp` (its plugin.json, read at the pinned commit).
     expect(pluginServerGrant('chrome-devtools-mcp')).toBe('mcp__plugin_chrome-devtools-mcp_chrome-devtools');
   });
 
-  it('gives no plugin grant to the integrations whose plugin has no MCP server or that have no plugin', () => {
-    // The firecrawl plugin carries skills and commands only (no .mcp.json, no mcpServers); markitdown and stitch have no plugin in the official marketplace.
-    for (const integration of ['firecrawl', 'markitdown', 'stitch', 'unknown']) expect(pluginServerGrant(integration), integration).toBeUndefined();
+  it('gives no plugin grant to the integrations that have no plugin', () => {
+    // markitdown and stitch have no plugin in the official marketplace.
+    for (const integration of ['markitdown', 'stitch', 'unknown']) expect(pluginServerGrant(integration), integration).toBeUndefined();
   });
 
   it('gives Firecrawl its connector grant and no other integration one, because no other connector name was seen', () => {
@@ -37,14 +40,14 @@ describe('the route table', () => {
   });
 
   it('keeps the table to integrations of the agency', () => {
-    expect(Object.keys(CLAUDE_MCP_ROUTES).sort()).toEqual(['chrome-devtools-mcp', 'context7', 'figma', 'firecrawl', 'github', 'playwright']);
+    expect(Object.keys(CLAUDE_MCP_ROUTES).sort()).toEqual(['apify', 'chrome-devtools-mcp', 'context7', 'figma', 'firecrawl', 'github', 'playwright']);
   });
 });
 
 describe('withRoutes', () => {
   it('follows a server-level grant with the plugin grant and, where there is one, the connector grant', () => {
     expect(withRoutes(['mcp__playwright'])).toEqual(['mcp__playwright', 'mcp__plugin_playwright_playwright']);
-    expect(withRoutes(['mcp__firecrawl'])).toEqual(['mcp__firecrawl', 'mcp__claude_ai_Firecrawl']);
+    expect(withRoutes(['mcp__firecrawl'])).toEqual(['mcp__firecrawl', 'mcp__plugin_firecrawl_firecrawl', 'mcp__claude_ai_Firecrawl']);
   });
 
   it('keeps the tool of a pinned read-only grant under the plugin name', () => {
@@ -75,6 +78,23 @@ describe('integrationOf', () => {
     expect(integrationOf('mcp__claude_ai_Firecrawl')).toBe('firecrawl');
     expect(integrationOf('mcp__claude_ai_Firecrawl__firecrawl_scrape')).toBe('firecrawl');
     expect(integrationOf('mcp__markitdown')).toBe('markitdown');
+  });
+});
+
+describe('every committed Claude role names each server under all its names (ADR 0138 point 5)', () => {
+  const dir = path.resolve('registry/hosts/claude/agents');
+  const grantsOf = (file: string): string[] =>
+    (/^tools: (.*)$/m.exec(fs.readFileSync(path.join(dir, file), 'utf8').replace(/\r\n/g, '\n'))?.[1] ?? '').split(', ').filter(tool => tool.startsWith('mcp__'));
+
+  it.each(fs.readdirSync(dir).filter(file => file.endsWith('.md')))('%s holds no grant without its plugin and connector form', file => {
+    const grants = grantsOf(file);
+    expect(withRoutes(grants).filter(grant => !grants.includes(grant))).toEqual([]);
+  });
+
+  it('gives a read-only role no whole server under any name', () => {
+    for (const file of ['code-reviewer.md', 'repo-index.md', 'socratic-mentor.md']) {
+      for (const grant of grantsOf(file)) expect(grant.slice('mcp__'.length), `${file} ${grant}`).toContain('__');
+    }
   });
 });
 

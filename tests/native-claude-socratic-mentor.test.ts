@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { ClaudeProjector } from '../src/core/claude-projector.js';
 import { READ_ONLY_MCP_TOOL_GRANTS } from '../src/core/read-only-mcp-tools.js';
 import { loadToolPolicy, resolveGrant } from '../src/core/host-profile.js';
@@ -22,8 +23,8 @@ const toolsLine = (): string => /^tools: (.*)$/m.exec(text())![1]!;
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
 
 const CONTEXT7 = [...READ_ONLY_MCP_TOOL_GRANTS.context7!];
-/** The single read-only tools of its three servers, Context7 also under its plugin name. Never a whole server. */
-const SERVER_TOOLS = [...CONTEXT7, ...CONTEXT7.map(tool => tool.replace('mcp__context7__', 'mcp__plugin_context7_context7__')), ...READ_ONLY_MCP_TOOL_GRANTS.firecrawl!, ...READ_ONLY_MCP_TOOL_GRANTS.apify!];
+/** The single read-only tools of its three servers, each by every route the generator knows. Never a whole server. */
+const SERVER_TOOLS = withRoutes([...CONTEXT7, ...READ_ONLY_MCP_TOOL_GRANTS.firecrawl!, ...READ_ONLY_MCP_TOOL_GRANTS.apify!]);
 
 /** The whole tools line: the read, search, messaging, hand-back, skill, task and discovery classes of the core, then the single server tools. */
 const EXPECTED_TOOLS = [

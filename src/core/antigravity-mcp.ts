@@ -267,9 +267,13 @@ export function describeMcpOutcomes(
   for (const name of withheld) {
     const server = catalog[name];
     if (!server) continue;
+    // A hosted server takes its token in a header (only GitHub's today, ADR 0138). agy expands no `${VAR}`, so the token itself goes into the file: the global one.
+    const how = typeof server.entry.serverUrl === 'string'
+      ? `Add this under "mcpServers" in ~/.gemini/config/mcp_config.json (a file that is not in version control), with your token in place of <your-token>: ` +
+        JSON.stringify({ [name]: { ...server.entry, headers: { Authorization: 'Bearer <your-token>' } } })
+      : `Once you hold it, set it in the environment agy starts from and add this under "mcpServers" in ${file}: ${JSON.stringify({ [name]: server.entry })}`;
     lines.push(
-      `MCP server "${name}" is not written: it needs ${server.requiresEnv.join(', ')}, and agents-universe never writes a credential or an entry that could start without one. ` +
-      `Once you hold it, set it in the environment agy starts from and add this under "mcpServers" in ${file}: ${JSON.stringify({ [name]: server.entry })}`,
+      `MCP server "${name}" is not written: it needs ${server.requiresEnv.join(', ')}, and agents-universe never writes a credential or an entry that could start without one. ${how}`,
     );
   }
   if (!result || result.status === 'skipped-invalid') return lines;

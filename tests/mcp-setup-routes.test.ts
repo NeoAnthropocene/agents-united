@@ -5,9 +5,9 @@ import { inPreflightFile } from './helpers/agency-lead-moved.js';
 
 /**
  * The three routes to an integration on Claude Code (Plan 035 N1 slice 2, 2026-10-07): manual (`claude mcp add`), plugin (`claude plugin install`) and
- * connector (a claude.ai directory page). What was seen on 2.1.291: a running session never loads a server added with `claude mcp add` (a restart is needed);
+ * connector (a claude.ai directory page). ADR 0138 (2026-12-29) put them in one order: connected, plugin or connector, hosted address, local pinned. What was seen on 2.1.291: a running session never loads a server added with `claude mcp add` (a restart is needed);
  * after `claude plugin install context7@claude-plugins-official --scope project` the session loaded `plugin:context7:context7` once the user typed
- * `/reload-plugins`, with no restart; and the firecrawl plugin ships skills and no MCP server. The reference holds the table and the choice; the lead's
+ * `/reload-plugins`, with no restart; and the firecrawl plugin of that day shipped skills and no MCP server. The reference holds the table and the choice; the lead's
  * Preflight applies it.
  */
 
@@ -16,6 +16,8 @@ const REF = read('registry/skills/mcp-setup/references/claude-code.md');
 const SKILL = read('registry/skills/mcp-setup/SKILL.md');
 const LEAD = read('registry/hosts/claude/agents/orchestrator-digital-agency.md');
 const PREFLIGHT = LEAD.slice(LEAD.indexOf('## Preflight: the integrations the plan needs'), LEAD.indexOf('## Run the team'));
+
+const ONE_RULE = "Take the first route that exists: what the user already has connected; else the service's own plugin or connector; else its hosted address; else a local server at a pinned version. A tool that works on this computer, and a user who wants a fixed version, get the local server. Playwright and Chrome DevTools stay local and pinned.";
 
 const between = (text: string, from: string, to?: string): string => {
   const start = text.indexOf(from);
@@ -27,19 +29,29 @@ const ROUTES = between(REF, '## Routes: manual, plugin, connector', '\n## ');
 const row = (integration: string): string => REF.split('\n').find(line => line.startsWith(`| ${integration} |`)) ?? '';
 
 describe('the reference: the three routes', () => {
+  it('states the one order of ADR 0138 in the same words in the reference, the preflight file and the lead', () => {
+    expect(ROUTES).toContain(ONE_RULE);
+    expect(read('registry/skills/mcp-setup/references/lead-preflight.md')).toContain(ONE_RULE);
+    expect(PREFLIGHT).toContain(ONE_RULE);
+    expect(SKILL).toContain(ONE_RULE);
+  });
+
   it('has a Routes section with the three routes, who runs each and what follows the install', () => {
     expect(ROUTES).not.toBe('');
     expect(ROUTES).toContain('| **Manual**');
+    expect(ROUTES).toContain('| **Connected**');
     expect(ROUTES).toContain('| **Plugin**');
     expect(ROUTES).toContain('| **Connector**');
     expect(ROUTES).toContain('a running session never loads it');
     expect(ROUTES).toContain('no restart');
   });
 
-  it('makes the manual route the default and says when to offer the plugin and what a connector is', () => {
-    expect(ROUTES).toContain('The manual route is the default');
-    expect(ROUTES).toMatch(/Offer the plugin route in the same question, as the option for a user who wants to avoid the restart/);
+  it('offers a plugin before a local server, names what a plugin floats and brings, and what a connector is', () => {
+    expect(ROUTES).not.toContain('The manual route is the default');
+    expect(ROUTES).toMatch(/a plugin's version is the marketplace's choice, not ours/);
+    expect(ROUTES).toContain('`claude plugin details <name>`');
     expect(ROUTES).toMatch(/A connector is the user's own act: print its directory link/);
+    expect(ROUTES).toMatch(/a plugin on top of a connected connector gives no second set of tools/);
   });
 
   it('gives the plugin route as steps: search, the install after the yes, the reload only the user can type, the check, and the fallback', () => {
@@ -63,8 +75,10 @@ describe('the reference: one row per integration', () => {
     expect(row('github')).toContain('--scope local');
   });
 
-  it('firecrawl: its plugin has no MCP server, so the connector is the other route to the tools', () => {
-    expect(row('firecrawl')).toContain('no MCP server');
+  it('firecrawl: its plugin declares a hosted server, and the connector is the other route to the tools', () => {
+    expect(row('firecrawl')).toContain('firecrawl@claude-plugins-official');
+    expect(row('firecrawl')).toContain('https://mcp.firecrawl.dev/v2/mcp-search');
+    expect(row('firecrawl')).not.toContain('no MCP server');
     expect(row('firecrawl')).toContain('claude.ai/directory/firecrawl');
     expect(row('firecrawl')).toContain('mcp__claude_ai_Firecrawl');
   });
@@ -82,6 +96,19 @@ describe('the reference: one row per integration', () => {
     expect(row('chrome-devtools-mcp')).toContain('plugin:chrome-devtools-mcp:chrome-devtools');
     expect(row('figma')).toContain('figma@claude-plugins-official');
     expect(row('figma')).toContain('claude.ai/directory/figma');
+  });
+
+  it('apify: the plugin of the built-in Anthropic directory, the hosted address, and the pinned local package', () => {
+    expect(row('apify')).toContain('apify@anthropic-plugin-directory');
+    expect(row('apify')).toContain('https://mcp.apify.com/');
+    expect(row('apify')).toContain('@apify/actors-mcp-server@0.25.0');
+    expect(REF).toContain('claude plugin marketplace add apify/apify-claude-code-plugin --scope project');
+    expect(REF).toMatch(/Apify credits[^\n]*ask before a run|ask before a run[^\n]*Apify credits/i);
+  });
+
+  it('says that a connected server is not the check: the tools are', () => {
+    expect(REF).toMatch(/seen on 2\.1\.358/i);
+    expect(REF).toMatch(/"connected" is not the check/);
   });
 
   it('markitdown and stitch: no plugin, and Stitch has a connector', () => {
@@ -117,9 +144,9 @@ describe('the reference: names and environments', () => {
 describe('the skill points at the routes and the script', () => {
   it('names the routes in the Claude Code row and runs the script through CLAUDE_SKILL_DIR in the runbook', () => {
     const claudeRow = SKILL.split('\n').find(line => line.startsWith('| **Claude Code (CLI)**')) ?? '';
-    expect(claudeRow).toMatch(/three routes/);
+    expect(claudeRow).toMatch(/the order above/);
     expect(claudeRow).toContain('references/claude-code.md');
-    const runbook = SKILL.slice(SKILL.indexOf('### Phase 3'));
+    const runbook = SKILL.slice(SKILL.indexOf('## After the yes'));
     expect(runbook).toContain('${CLAUDE_SKILL_DIR}/scripts/find-plugin.mjs');
     expect(runbook).toMatch(/connector/);
   });
@@ -133,8 +160,8 @@ describe('the lead: the route choice in the Preflight', () => {
     expect(routes).not.toBe('');
   });
 
-  it('uses the manual route unless the user asks to avoid the restart, and searches the plugin catalogs with the script', () => {
-    expect(routes).toContain('The manual route is the recommended one');
+  it('follows the order, asks in one question, and searches the plugin catalogs with the script', () => {
+    expect(routes).not.toContain('The manual route is the recommended one');
     // Found by the live runs of 2026-10-07: a lead that asked only "install both?" gave the user no way to say they did not want a restart.
     expect(inPreflightFile(routes)).toContain('Put the route in the same `AskUserQuestion` that asks which servers to install');
     expect(inPreflightFile(routes)).toMatch(/a user who has already said they do not want to restart gets the plugin route without being asked/);
@@ -147,7 +174,8 @@ describe('the lead: the route choice in the Preflight', () => {
     expect(inPreflightFile(routes)).toContain('type `/reload-plugins --force`');
     expect(inPreflightFile(routes)).toMatch(/only the user can type a slash command/);
     expect(inPreflightFile(routes)).toMatch(/then check with `ToolSearch`/);
-    expect(inPreflightFile(routes)).toMatch(/a plugin that ships no MCP server \(the firecrawl plugin ships skills\) gives skills, not tools/);
+    expect(inPreflightFile(routes)).toMatch(/a plugin that ships no MCP server gives skills, not tools/);
+    expect(inPreflightFile(routes)).toContain('`claude plugin details <name>`');
     expect(inPreflightFile(routes)).toMatch(/spawn nobody until the check has passed/);
   });
 
@@ -204,7 +232,8 @@ describe('the documents of N1 name the routes (Plan 035 N1)', () => {
     expect(term).not.toBe('');
     expect(term).toMatch(/manual \(`claude mcp add --scope project`/);
     expect(term).toMatch(/plugin \(`claude plugin install <name>@claude-plugins-official --scope project`/);
-    expect(term).toMatch(/or connector \(a claude\.ai directory page/);
+    expect(term).toMatch(/connector \(a claude\.ai directory page/);
+    expect(term).toContain('ADR 0138');
     expect(term).toMatch(/different tool names/);
     expect(term).toMatch(/_Avoid_/);
     const protocol = read('docs/live-test-protocol.md');

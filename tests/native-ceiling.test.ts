@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import fse from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { listNativeRoles, nativeRoleSource } from '../src/core/native-package.js';
@@ -31,7 +32,7 @@ describe('native agents against the Semantic Core', () => {
     expect(rows['backend-architect'].guard).toBe('destructive');
     expect(rows['frontend-architect'].guard).toBe('destructive');
     expect(rows['code-reviewer'].serverTools).toContain('mcp__github__search_code');
-    expect(rows['backend-architect'].serverTools).toEqual(['mcp__context7', 'mcp__github']);
+    expect(rows['backend-architect'].serverTools).toEqual(withRoutes(['mcp__context7', 'mcp__github']).sort());
     expect(rows['orchestrator-agent-factory']).toMatchObject({ floor: 'ok', toolGains: [], toolExtras: [], guard: 'destructive', model: 'opus', effort: 'medium', issues: [] });
     expect(rows['factory-realizer']).toMatchObject({ floor: 'ok', toolGains: [], toolExtras: [], guard: 'destructive', model: 'inherit', effort: 'medium', issues: [] });
   });

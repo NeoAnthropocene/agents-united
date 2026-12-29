@@ -457,7 +457,8 @@ const ROLES: RoleSpec[] = BASE_ROLES.map(role => {
   // Only a holder of the class `artifacts` has page types: a lead that spawns publishers without holding Artifact (the universal lead holds no `Agent` list) has none.
   // A lead names no server: it sees the connector with all the others (ADR 0112).
   const types = !role.mainThread && HOLDER_STEMS.includes(role.stem) ? pageTypesOf(role.stem, false, []) : [];
-  return connectorToolsOf(types).length === 0 ? role : { ...role, serverTools: [...role.serverTools, ...connectorToolsOf(types)] };
+  // ADR 0138 point 5: every server a role names is named under its plugin and connector forms as well.
+  return { ...role, serverTools: withRoutes([...role.serverTools, ...connectorToolsOf(types)]) };
 });
 
 const WRITERS = ['Bash', 'PowerShell', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit'];

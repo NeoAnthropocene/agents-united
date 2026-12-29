@@ -24,7 +24,7 @@ const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]
 const EXPECTED_TOOLS = [
   'Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback',
   'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'WebFetch', 'WebSearch', 'Write',
-  'mcp__firecrawl', 'mcp__claude_ai_Firecrawl', 'mcp__context7', 'mcp__plugin_context7_context7', 'mcp__claude_ai_Claude_Docs',
+  ...withRoutes(['mcp__firecrawl', 'mcp__context7']), 'mcp__claude_ai_Claude_Docs',
 ];
 
 describe('native deep-research: its exact tool set and posture', () => {

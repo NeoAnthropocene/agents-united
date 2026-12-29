@@ -9,8 +9,9 @@
  * static allowlist does not carry). A grant names one server, so a role that names only the first form cannot use the others: the table below adds the other
  * forms for the integrations that have them.
  *
- * The firecrawl plugin ships skills and commands and no MCP server (no `.mcp.json`, no `mcpServers` in its manifest at the pinned commit), and markitdown and
- * stitch have no plugin in the official marketplace, so they have no plugin entry. The chrome-devtools-mcp plugin declares its server as `chrome-devtools`.
+ * Read on 2026-12-29 (ADR 0138): the Firecrawl plugin 2.22.0 declares a hosted server, https://mcp.firecrawl.dev/v2/mcp-search, and Apify's plugin 1.0.4 declares
+ * https://mcp.apify.com/. Both ask for a sign-in, so their tool names were not seen under the plugin name. Markitdown and stitch have no plugin in the official
+ * marketplace, so they have no plugin entry. The chrome-devtools-mcp plugin declares its server as `chrome-devtools`.
  */
 
 export interface McpRoute {
@@ -21,10 +22,11 @@ export interface McpRoute {
 }
 
 export const CLAUDE_MCP_ROUTES: Readonly<Record<string, McpRoute>> = {
+  apify: { plugin: { name: 'apify', server: 'apify' } },
   'chrome-devtools-mcp': { plugin: { name: 'chrome-devtools-mcp', server: 'chrome-devtools' } },
   context7: { plugin: { name: 'context7', server: 'context7' } },
   figma: { plugin: { name: 'figma', server: 'figma' } },
-  firecrawl: { connector: 'Firecrawl' },
+  firecrawl: { plugin: { name: 'firecrawl', server: 'firecrawl' }, connector: 'Firecrawl' },
   github: { plugin: { name: 'github', server: 'github' } },
   playwright: { plugin: { name: 'playwright', server: 'playwright' } },
 };

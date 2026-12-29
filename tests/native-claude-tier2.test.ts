@@ -299,10 +299,10 @@ describe('the lead: the preflight of the integrations the plan needs', () => {
     expect(preflight()).toMatch(/Never delegate a slice whose integration is not callable/);
   });
 
-  it('classes the missing servers: four need no account or key, four need a credential', () => {
+  it('classes the missing servers: four need no account or key, four need a sign-in or a key', () => {
     const text = preflight();
     expect(text).toMatch(/No account or key:[^\n]*context7[^\n]*playwright[^\n]*chrome-devtools-mcp[^\n]*markitdown/);
-    expect(text).toMatch(/Needs a credential:[^\n]*github[^\n]*firecrawl[^\n]*stitch[^\n]*figma/);
+    expect(text).toMatch(/Needs a sign-in or a key:[^\n]*github[^\n]*firecrawl[^\n]*stitch[^\n]*figma/);
   });
 
   it('loads mcp-setup when a needed server is missing, not only when the user asks', () => {
