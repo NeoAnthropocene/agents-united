@@ -7,8 +7,8 @@
       "name": "mcp-image",
       "source": "https://www.npmjs.com/package/mcp-image",
       "pin": {
-        "version": "0.18.0",
-        "publishedAt": "2026-10-08"
+        "version": "0.20.1",
+        "publishedAt": "2026-12-09"
       },
       "licence": {
         "spdx": "MIT"
@@ -16,46 +16,40 @@
       "usedBy": [
         {
           "path": "registry/skills/mcp-setup/references/claude-code.md",
-          "match": "mcp-image@0.18.0"
+          "match": "mcp-image@0.20.1"
         },
         {
           "path": "registry/skills/mcp-setup/assets/claude-desktop-image-gen.mcp.template.json",
-          "match": "mcp-image@0.18.0"
+          "match": "mcp-image@0.20.1"
         },
         {
           "path": "registry/skills/image-generation/references/parameters.md",
-          "match": "mcp-image@0.18.0"
+          "match": "mcp-image@0.20.1"
         },
         {
           "path": "registry/skills/image-generation/references/providers.md",
-          "match": "mcp-image@0.18.0"
+          "match": "mcp-image@0.20.1"
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "on": "2026-12-29",
+        "by": "workflow-follow-pins and its lead; the move was decided by the maintainer on 2026-12-29",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-11-29: 0.18.0 published 2026-10-08T05:15:00.597Z, licence MIT, latest then 0.19.0",
-          "repo record: the 'Why this version' review in registry/skills/mcp-setup/references/claude-code.md (pinned 2026-10-09, latest tag that day; started and called 2026-10-13)",
-          "Review 2026-12-25: npm registry read: latest 0.21.0, published 2026-12-24 (https://registry.npmjs.org/mcp-image, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 0.18.0; https://github.com/shinpr/mcp-image/security/advisories lists none; release notes on GitHub searched for security fixes: 9. hold for review: 0.20.1 updates ws and cross-spawn after security advisories, but 0.19.0 and 0.20.0 also change which image models every quality preset calls. A person decides, after one test image with a key; the pages name the old models."
+          "npm registry read 2026-12-29: 0.20.1 published 2026-12-09, MIT, same publisher and maintainer, no install script, no provenance attestation, the same three dependencies (https://registry.npmjs.org/mcp-image/0.20.1)",
+          "Published archive read as data 2026-12-29: its sha512 equals the registry record; the code difference to 0.18.0 was read: new model ids, transparentBackground and category options, a new prompt-enhancement text; no subprocess, no eval, no new address",
+          "The 139 packages of a fresh install of 0.20.1 were looked up at osv.dev on 2026-12-29: no advisory. Release notes: 0.18.2 and 0.20.1 (ws, cross-spawn) update packages after security advisories",
+          "Run 2026-12-29 on Node 24.24.0, Linux, installed with --ignore-scripts: one image with IMAGE_PROVIDER=gemini, SKIP_PROMPT_ENHANCEMENT=true, quality fast, 1K, 1:1. The answer names gemini-nano-banana-3; 1024x1024, 5.3 seconds; asked for .png, saved as .jpg. OpenAI and Seedream not called",
+          "package.json asks for Node ^22.23.4, ^24.22.1 or >=26.12.1"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2027-01-01",
+      "nextReview": "2027-01-05",
       "status": "current",
-      "notes": "Adopted the day after release by the maintainer's choice (the 'Why this version' paragraph); it is past the 14-day age now.",
-      "putOff": {
-        "since": "2026-12-25",
-        "times": 1,
-        "reason": "0.20.1 updates ws and cross-spawn after security advisories, but 0.19.0 and 0.20.0 also change which image models every quality preset calls. A person decides, after one test image with a key; the pages name the old models",
-        "securityFix": {
-          "version": "0.20.1"
-        }
-      }
+      "notes": "0.20.1 was taken 20 days after its release, by the maintainer's decision of 2026-12-29 (the 'Why this version' paragraph). 0.18.0 before it was adopted the day after its release."
     },
     {
       "id": "context7-mcp",
@@ -207,8 +201,8 @@
       "name": "firecrawl-mcp",
       "source": "https://www.npmjs.com/package/firecrawl-mcp",
       "pin": {
-        "version": "3.27.3",
-        "publishedAt": "2026-10-02"
+        "version": "3.43.1",
+        "publishedAt": "2026-12-10"
       },
       "licence": {
         "spdx": "MIT"
@@ -216,34 +210,27 @@
       "usedBy": [
         {
           "path": "registry/skills/mcp-setup/references/claude-code.md",
-          "match": "firecrawl-mcp@3.27.3"
+          "match": "firecrawl-mcp@3.43.1"
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team PIN lead (Claude Opus 5.5)",
+        "on": "2026-12-29",
+        "by": "workflow-follow-pins and its lead; the move was decided by the maintainer on 2026-12-29",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-11-29: 3.27.3 published 2026-10-02T18:46:20.082Z, licence MIT, latest then 3.42.0",
-          "repo record: pinned 2026-10-06 in registry/skills/mcp-setup/references/claude-code.md; not run (needs the user's key)",
-          "Review 2026-12-25: npm registry read: latest 3.47.0, published 2026-12-22 (https://registry.npmjs.org/firecrawl-mcp, 2026-12-25T10:07:09Z); osv.dev lists no advisory for 3.27.3; https://github.com/firecrawl/firecrawl-mcp-server/security/advisories lists none; release notes on GitHub searched for security fixes: 1, and there are none for 3.43.1. hold for review: 3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first.",
-          "Packages it brings, 2026-12-25 (the registry tree of a fresh install, each package looked up at osv.dev; nothing installed): axios 1.18.0 with 14 advisories (8 high) and zod 3.25.76 with GHSA-mrhx-c7xc-m3w5 (high). In 3.43.1 the zod one and 2 of the axios ones remain"
+          "npm registry read 2026-12-29: 3.43.1 published 2026-12-10, MIT, provenance attestation present, one maintainer added, no install script, 342627 to 997697 bytes (https://registry.npmjs.org/firecrawl-mcp/3.43.1)",
+          "Published archive read as data 2026-12-29: its sha512 equals the registry record; dist/index.js searched: no subprocess, no eval, addresses only of firecrawl.dev, localhost and examples; the file was not read line by line",
+          "New tools: firecrawl_save_skill writes the saved instructions of a team (marked destructive; not registered with FIRECRAWL_MCP_LIBRARY_SKILLS=false, read in dist/index.js and README), people_company_search, people_company_enrich and jobs_search spend credits and are marked read-only; enrich has no cap when max_credits is left out",
+          "The 40 packages of a fresh install of 3.43.1 were looked up at osv.dev on 2026-12-29: still open are GHSA-mrhx-c7xc-m3w5 (high) in zod 3.25.76 and 4.2.1, and GHSA-26pv-57r2-4g6r and GHSA-6746-99mh-37fc in axios 1.20.0",
+          "Not read: release notes of 3.28.0 to 3.34.x (the changelog starts at 3.35.0). Not run (needs a key)"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2027-01-01",
-      "status": "current",
-      "putOff": {
-        "since": "2026-12-25",
-        "times": 1,
-        "reason": "3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first. The answer matters: 3.43.1 also ends 12 of the 14 known advisories of the axios 1.18.0 that the pin brings",
-        "securityFix": {
-          "version": "3.43.1"
-        }
-      }
+      "nextReview": "2027-01-05",
+      "status": "current"
     },
     {
       "id": "ai-figma-mcp",
@@ -529,21 +516,31 @@
           "Dependency changes: ws 8.21.0 to 8.23.0, mediabunny 1.64.0 to 1.66.0, minimist gone from the command line. osv.dev 2026-12-18: no advisory for remotion, renderer, cli and bundler 4.0.550, ws 8.23.0 or mediabunny 1.66.0",
           "npm audit 2026-12-18: 5 moderate findings from one cause, semver 7.5.3 (GHSA-rfgr-cjwv-66j6, slow range parsing). Only the Studio server loads it, to compare single versions; it parses no range. 4.0.541 has the same plus the ws finding GHSA-37g9-w4hg-h9qr (high)",
           "Files read: a usage event goes out only when a licenseKey is passed, with \"free-license\" too; our helper passes none. Studio looks for updates and can start code editors; new are a whisper command (model download) and maker tools for elements. None of these runs in our render",
-          "Render test 2026-12-18 on Windows with Playwright Chromium 1248: scenes with matter-js, roughjs and MorphSVG, 120 frames each, equal in 4.0.541 and 4.0.550, with 1 and 4 browser tabs and in fresh single pictures"
+          "Render test 2026-12-18 on Windows with Playwright Chromium 1248: scenes with matter-js, roughjs and MorphSVG, 120 frames each, equal in 4.0.541 and 4.0.550, with 1 and 4 browser tabs and in fresh single pictures",
+          "Review 2026-12-29: npm registry read: latest 4.0.552, published 2026-12-28 (https://registry.npmjs.org/remotion, 2026-12-29T12:52:31Z); osv.dev lists no advisory for 4.0.550; https://github.com/remotion-dev/remotion/security/advisories lists none; 275 packages that a fresh install of 4.0.550 brings were looked up at osv.dev; release notes on GitHub searched for security fixes: 2. hold: 4.0.552 ends GHSA-rfgr-cjwv-66j6 (semver 7.5.3, Studio only), is one day old and is a new entry because this row is a pinned line; look again from 2027-01-11."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-28",
+      "nextReview": "2027-01-05",
       "status": "candidate",
       "packages": [
         "@remotion/bundler",
         "@remotion/renderer",
         "@remotion/cli"
       ],
-      "notes": "Supported for existing projects only; new setups use remotion-npm. It was the default from 2026-12-18 to 2026-12-25 under ADR 0101. Without the latest track a current row must be 14 days old, so this one is a candidate until 2026-12-28. Its semver 7.5.3 has the advisory GHSA-rfgr-cjwv-66j6 (moderate, Studio only): offer the upgrade."
+      "notes": "Supported for existing projects only; new setups use remotion-npm. It was the default from 2026-12-18 to 2026-12-25 under ADR 0101. Without the latest track a current row must be 14 days old, so this one is a candidate until 2026-12-28. Its semver 7.5.3 has the advisory GHSA-rfgr-cjwv-66j6 (moderate, Studio only): offer the upgrade.",
+      "putOff": {
+        "since": "2026-12-29",
+        "times": 1,
+        "reason": "4.0.552 ends GHSA-rfgr-cjwv-66j6 (semver 7.5.3, Studio only), is one day old and is a new entry because this row is a pinned line; look again from 2027-01-11",
+        "securityFix": {
+          "version": "4.0.552",
+          "from": "2027-01-11"
+        }
+      }
     },
     {
       "id": "remotion-skills",
@@ -1069,14 +1066,15 @@
         "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-12) and equals the default-branch HEAD; root licence CC-BY-SA-4.0 (LICENSE); all 4 catalog entry paths and their fetch and readBeforeRun items present at the commit"
+          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-12) and equals the default-branch HEAD; root licence CC-BY-SA-4.0 (LICENSE); all 4 catalog entry paths and their fetch and readBeforeRun items present at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5 (https://github.com/trailofbits/skills, 2026-12-29T12:52:29Z). keep: nothing changed in the folders that the catalog names; read by git at both commits."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
     },
@@ -1086,8 +1084,8 @@
       "name": "stripe/ai",
       "source": "https://github.com/stripe/ai",
       "pin": {
-        "commit": "d4b19a989bf12bdbd4d42de1f9bfd3aec56fd9da",
-        "publishedAt": "2026-11-25"
+        "commit": "335fe82ee80360ef58431ed621446dcc5ecad105",
+        "publishedAt": "2026-12-24"
       },
       "licence": {
         "spdx": "MIT"
@@ -1095,22 +1093,23 @@
       "usedBy": [
         {
           "path": "registry/skills/external-skill-catalog/sources.json",
-          "match": "d4b19a989bf12bdbd4d42de1f9bfd3aec56fd9da"
+          "match": "335fe82ee80360ef58431ed621446dcc5ecad105"
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "on": "2026-12-29",
+        "by": "workflow-follow-pins and its lead; the move was decided by the maintainer on 2026-12-29",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-25) and equals the default-branch HEAD; root licence MIT (LICENSE); the 1 catalog entry path and its fetch and readBeforeRun items present at the commit"
+          "git read 2026-12-29 of both commits of https://github.com/stripe/ai: LICENSE unchanged (MIT); in skills/stripe-best-practices SKILL.md, references/security.md and references/tax.md changed and references/atlas.md is new; the difference was read; text only, no script",
+          "It names API version 2026-12-16.endive and newer SDK versions, and advises secret keys that hold only the permissions needed. Not tried in a session"
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
     },
@@ -1120,8 +1119,8 @@
       "name": "mattpocock/skills",
       "source": "https://github.com/mattpocock/skills",
       "pin": {
-        "commit": "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777",
-        "publishedAt": "2026-11-29"
+        "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+        "publishedAt": "2026-12-28"
       },
       "licence": {
         "spdx": "MIT"
@@ -1129,22 +1128,23 @@
       "usedBy": [
         {
           "path": "registry/skills/external-skill-catalog/sources.json",
-          "match": "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777"
+          "match": "558baad362af1352fb24c7998d758ba15ed8d581"
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "on": "2026-12-29",
+        "by": "workflow-follow-pins and its lead; the move was decided by the maintainer on 2026-12-29",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-29) and equals the default-branch HEAD; root licence MIT (LICENSE); all 4 catalog entry paths and their fetch and readBeforeRun items present at the commit"
+          "git read 2026-12-29 of both commits of https://github.com/mattpocock/skills: LICENSE unchanged (MIT); of the four indexed folders only improve-codebase-architecture changed (SKILL.md and HTML-REPORT.md); the difference was read",
+          "HTML-REPORT.md no longer sets mermaid securityLevel \"loose\"; the rest is wording. Not tried in a session"
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
     },
@@ -1172,14 +1172,15 @@
         "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-16) and equals the default-branch HEAD; root licence none at root; per Skill (skills/mcp-builder/LICENSE.txt is Apache-2.0); the 1 catalog entry path and its fetch and readBeforeRun items present at the commit"
+          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-16) and equals the default-branch HEAD; root licence none at root; per Skill (skills/mcp-builder/LICENSE.txt is Apache-2.0); the 1 catalog entry path and its fetch and readBeforeRun items present at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at 719bc4d770751e89b8937629f83a2f87bcdef070 (https://github.com/anthropics/skills, 2026-12-29T12:52:29Z); not read: changed files not listed (403 from api.github.com). keep: nothing changed in the folders that the catalog names; read by git at both commits."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
     },
@@ -1206,14 +1207,15 @@
         "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-26) and equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); the 1 catalog entry path and its fetch and readBeforeRun items present at the commit"
+          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-26) and equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); the 1 catalog entry path and its fetch and readBeforeRun items present at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at 166915af63c9d3eb7e966c810845cb14e599eb3b (https://github.com/awslabs/agent-plugins, 2026-12-29T12:52:29Z); not read: changed files not listed (403 from api.github.com). keep: nothing changed in the folders that the catalog names; read by git at both commits."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
     },
@@ -1223,8 +1225,8 @@
       "name": "cloudflare/skills",
       "source": "https://github.com/cloudflare/skills",
       "pin": {
-        "commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
-        "publishedAt": "2026-11-24"
+        "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+        "publishedAt": "2026-12-17"
       },
       "licence": {
         "spdx": "Apache-2.0"
@@ -1232,22 +1234,22 @@
       "usedBy": [
         {
           "path": "registry/skills/external-skill-catalog/sources.json",
-          "match": "ff191de7d903788eceaf516a514ae7d3b56b924a"
+          "match": "632f781b4a1f889050af7dbf70e83375135ba1ad"
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
+        "on": "2026-12-29",
+        "by": "workflow-follow-pins and its lead; the move was decided by the maintainer on 2026-12-29",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-24) and equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); all 2 catalog entry paths and their fetch and readBeforeRun items present at the commit"
+          "git read 2026-12-29 of both commits of https://github.com/cloudflare/skills: LICENSE unchanged; of the two indexed folders one line of skills/workers-best-practices/SKILL.md changed: cf 1.0 as the default command-line tool. Not tried in a session"
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
     },
@@ -1274,14 +1276,15 @@
         "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-04) and equals the default-branch HEAD; root licence MPL-2.0 (LICENSE); all 2 catalog entry paths and their fetch and readBeforeRun items present at the commit"
+          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-04) and equals the default-branch HEAD; root licence MPL-2.0 (LICENSE); all 2 catalog entry paths and their fetch and readBeforeRun items present at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at 5e30fa5c867ba6777c37e4206babfd08049c396f (https://github.com/hashicorp/agent-skills, 2026-12-29T12:52:29Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
     },
@@ -1308,14 +1311,15 @@
         "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-26) and equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); all 2 catalog entry paths and their fetch and readBeforeRun items present at the commit"
+          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-26) and equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); all 2 catalog entry paths and their fetch and readBeforeRun items present at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at a36995947892afcd42e27f168c9d9962f54ff273 (https://github.com/huggingface/skills, 2026-12-29T12:52:30Z); not read: changed files not listed (403 from api.github.com). keep: nothing changed in the folders that the catalog names; read by git at both commits."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
     },
@@ -1342,14 +1346,15 @@
         "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-27) and equals the default-branch HEAD; root licence MIT (LICENSE); all 2 catalog entry paths and their fetch and readBeforeRun items present at the commit"
+          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-27) and equals the default-branch HEAD; root licence MIT (LICENSE); all 2 catalog entry paths and their fetch and readBeforeRun items present at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at 759923e0f388dbdab41d014a47fbf87a74bf6621 (https://github.com/expo/skills, 2026-12-29T12:52:30Z); not read: changed files not listed (403 from api.github.com). keep: nothing changed in the folders that the catalog names; read by git at both commits."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
     },
@@ -1377,14 +1382,15 @@
         "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-20) and equals the default-branch HEAD; root licence none; MIT claimed in frontmatter; all 3 catalog entry paths and their fetch and readBeforeRun items present at the commit"
+          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-20) and equals the default-branch HEAD; root licence none; MIT claimed in frontmatter; all 3 catalog entry paths and their fetch and readBeforeRun items present at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at 18e8440f8e9eebe072fe1617bf19af957e942a97 (https://github.com/vercel-labs/agent-skills, 2026-12-29T12:52:30Z); not read: changed files not listed (403 from api.github.com). keep: only AGENTS.md became REFERENCE.md in two indexed folders; read by git at both commits; no gain for the catalog."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
     },
@@ -1411,14 +1417,15 @@
         "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-10-27) and equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); all 2 catalog entry paths and their fetch and readBeforeRun items present at the commit"
+          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-10-27) and equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); all 2 catalog entry paths and their fetch and readBeforeRun items present at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at dabe5c7b560e7db1067efd0e9a62be3204cd18e8 (https://github.com/grafana/skills, 2026-12-29T12:52:30Z). keep: nothing changed in the folders that the catalog names; read by git at both commits."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
     },
@@ -1445,14 +1452,15 @@
         "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-26) and equals the default-branch HEAD; root licence MIT (LICENSE); all 2 catalog entry paths and their fetch and readBeforeRun items present at the commit"
+          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-26) and equals the default-branch HEAD; root licence MIT (LICENSE); all 2 catalog entry paths and their fetch and readBeforeRun items present at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at 47035bbd89c1b472dc54c011189d234d68e9c234 (https://github.com/coreyhaines31/marketingskills, 2026-12-29T12:52:30Z); not read: changed files not listed (403 from api.github.com). keep: one link to a file that the catalog does not fetch; read by git at both commits; no gain for the catalog."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
     },
@@ -1479,14 +1487,15 @@
         "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-23) and equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); all 3 catalog entry paths and their fetch and readBeforeRun items present at the commit"
+          "GitHub API read 2026-11-29T20:16Z, commit exists (committed 2026-11-23) and equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); all 3 catalog entry paths and their fetch and readBeforeRun items present at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at cda82fc853026cda5cfac488ea6d931cf5c89859 (https://github.com/anthropics/knowledge-work-plugins, 2026-12-29T12:52:31Z). keep: nothing changed in the folders that the catalog names; read by git at both commits."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 CAT-1); fetched on demand at this commit, never copied."
     },
@@ -1981,14 +1990,15 @@
         "method": "upstream-evidence",
         "evidence": [
           "GitHub API read 2026-11-29 between 23:30 and 23:59 UTC: the commit exists (committed 2026-11-29T09:56:19Z) and equals the default-branch HEAD (main); root licence MIT (LICENSE, 1,064 bytes); each of the 14 catalog entry folders under agent-skills/illustration/ holds SKILL.md, style.json, references/craft.md, scripts/lint.mjs, scripts/render.mjs and its style kit files at the commit; the lead read all 46 scripts: the kits and lint.mjs import only node:fs, node:path, node:url and sibling kits, render.mjs calls only npm root -g",
-          "GitHub API read 2026-11-29 (Plan 053 VID-4): the 10 video catalog entry folders under agent-skills/codex/ (browser-video-recording, video-to-superprompt), agent-skills/media/ (create-ai-avatar, digital-twin, html-explainer-video, html-reel) and agent-skills/video-editing/ (landing-page-to-tutorial, long-video-to-short, making-of-film, room-short-9x16) and their listed fetch, skip and readBeforeRun files exist at the commit"
+          "GitHub API read 2026-11-29 (Plan 053 VID-4): the 10 video catalog entry folders under agent-skills/codex/ (browser-video-recording, video-to-superprompt), agent-skills/media/ (create-ai-avatar, digital-twin, html-explainer-video, html-reel) and agent-skills/video-editing/ (landing-page-to-tutorial, long-video-to-short, making-of-film, room-short-9x16) and their listed fetch, skip and readBeforeRun files exist at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at e822e1e038c94172ed35ecf986c81249795bb7a8 (https://github.com/MengTo/Skills, 2026-12-29T12:52:30Z); not read: changed files not listed (403 from api.github.com). keep: one description line changed; read by git at both commits; no gain for the catalog."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 IMG-4 and VID-4); fetched on demand at this commit, never copied. The upstream repository changes often, so a bump waits for a person who diffs the 24 indexed folders (14 illustration folders under agent-skills/illustration/ and 10 video folders under agent-skills/codex/, agent-skills/media/ and agent-skills/video-editing/)."
     },
@@ -2015,14 +2025,15 @@
         "by": "Plan 053 Team CAT lead (Claude Opus 5.5)",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29 between 23:30 and 23:59 UTC: the commit exists (committed 2026-08-26T22:07:27Z) and equals the default-branch HEAD (master); root licence MIT (LICENSE, Copyright (c) 2026 Black Forest Labs Inc.); both catalog entry paths, skills/bfl-api and skills/flux-image-best-practices, and their fetch and readBeforeRun items are present at the commit"
+          "GitHub API read 2026-11-29 between 23:30 and 23:59 UTC: the commit exists (committed 2026-08-26T22:07:27Z) and equals the default-branch HEAD (master); root licence MIT (LICENSE, Copyright (c) 2026 Black Forest Labs Inc.); both catalog entry paths, skills/bfl-api and skills/flux-image-best-practices, and their fetch and readBeforeRun items are present at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at 8907d515b0ac270a988ec7a239add81ee13d6cba (https://github.com/black-forest-labs/skills, 2026-12-29T12:52:30Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 IMG-4); fetched on demand at this commit, never copied. Both entries describe the paid BFL API and stay hidden (D9, D46); the eight flux-3 video Skills are indexed as hidden video entries (Plan 053 VID-4)."
     },
@@ -2214,14 +2225,15 @@
         "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-07-30) equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); the entry path skills/reelforge holds SKILL.md and references/ at the commit"
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-07-30) equals the default-branch HEAD; root licence Apache-2.0 (LICENSE); the entry path skills/reelforge holds SKILL.md and references/ at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at 740bf70dc1f068734e054e922c0a602e50f69ebd (https://github.com/gongnyang/reelforge, 2026-12-29T12:52:30Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
     },
@@ -2248,14 +2260,15 @@
         "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-06-12) equals the default-branch HEAD; root licence Apache-2.0 (LICENSE, plus NOTICE); the Skill sits at the repository root, whose docs/ and examples/ folders are skipped"
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-06-12) equals the default-branch HEAD; root licence Apache-2.0 (LICENSE, plus NOTICE); the Skill sits at the repository root, whose docs/ and examples/ folders are skipped",
+          "Review 2026-12-29: git ls-remote read: default branch at 3de812d90c94baa4f9761684f36c3c322f1fb38c (https://github.com/omkamal/animated-diagrams-skill, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
     },
@@ -2282,14 +2295,15 @@
         "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-28) equals the default-branch HEAD; root licence MIT (LICENSE); the Skill sits at the repository root, whose renders/ and redskill-submission/ folders are skipped"
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-28) equals the default-branch HEAD; root licence MIT (LICENSE); the Skill sits at the repository root, whose renders/ and redskill-submission/ folders are skipped",
+          "Review 2026-12-29: git ls-remote read: default branch at 98c40ca18f23d7dc021a5d84308ab10599482cff (https://github.com/nutllwhy/hyperframes-motion-library, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
     },
@@ -2299,8 +2313,8 @@
       "name": "tugrawork-creator/saas-motion-kit",
       "source": "https://github.com/tugrawork-creator/saas-motion-kit",
       "pin": {
-        "commit": "bc7a414d6b66ceb09dfaa511e6237f382571bc84",
-        "publishedAt": "2026-10-04"
+        "commit": "5b7a382d2742087b39c923c5a362341fdce0a8ae",
+        "publishedAt": "2026-12-13"
       },
       "licence": {
         "spdx": "MIT"
@@ -2308,22 +2322,23 @@
       "usedBy": [
         {
           "path": "registry/skills/external-skill-catalog/sources.json",
-          "match": "bc7a414d6b66ceb09dfaa511e6237f382571bc84"
+          "match": "5b7a382d2742087b39c923c5a362341fdce0a8ae"
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "on": "2026-12-29",
+        "by": "workflow-follow-pins and its lead; the move was decided by the maintainer on 2026-12-29",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-04) equals the default-branch HEAD; the LICENSE file was read and is MIT (GitHub's detector says NOASSERTION); the Skill folder .claude/skills/saas-motion-video holds only SKILL.md, and the Python tools sit in tools/ at the repository root"
+          "git read 2026-12-29 of both commits of https://github.com/tugrawork-creator/saas-motion-kit: LICENSE unchanged (MIT); .claude/skills/saas-motion-video/SKILL.md is now a pointer and the Skill is skills/saas-motion-video/SKILL.md, whose text was read; 110 themes",
+          "New tools/preflight.py and tools/reference_board.py searched: no network call, no shell command; they stay outside the entry. New fonts of the examples carry OFL notices. Not run"
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
     },
@@ -2350,22 +2365,23 @@
         "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-21) equals the default-branch HEAD; root licence MIT (LICENSE, plus NOTICE); version 2 sits at the repository root, and legacy/ and examples/ (24 MB) are skipped"
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-21) equals the default-branch HEAD; root licence MIT (LICENSE, plus NOTICE); version 2 sits at the repository root, and legacy/ and examples/ (24 MB) are skipped",
+          "Review 2026-12-29: git ls-remote read: default branch at edbfb105382f21507bad895d8b5f6e0faa67487c (https://github.com/AbubakrChan/product-launch-motion, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
     },
     {
       "id": "hyperframes-student-kit",
       "kind": "git-commit",
-      "name": "nateherkai/hyperframes-student-kit",
-      "source": "https://github.com/nateherkai/hyperframes-student-kit",
+      "name": "nateherkai/herk-edit-kit",
+      "source": "https://github.com/nateherkai/herk-edit-kit",
       "pin": {
         "commit": "10511e5af86fc47756ea89803b397422e2d89284",
         "publishedAt": "2026-10-14"
@@ -2384,14 +2400,15 @@
         "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-14) equals the default-branch HEAD; the LICENSE file was read and is MIT (GitHub's detector says NOASSERTION); THIRD_PARTY_NOTICES.md at the repository root; the eight indexed Skills sit under .agents/skills/"
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-10-14) equals the default-branch HEAD; the LICENSE file was read and is MIT (GitHub's detector says NOASSERTION); THIRD_PARTY_NOTICES.md at the repository root; the eight indexed Skills sit under .agents/skills/",
+          "Review 2026-12-29: git ls-remote read: default branch at 10511e5af86fc47756ea89803b397422e2d89284 (https://github.com/nateherkai/hyperframes-student-kit, 2026-12-29T12:52:31Z). keep: the same commit; the repository of the same owner is now called nateherkai/herk-edit-kit, and the address was updated by the maintainer's decision of 2026-12-29."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
     },
@@ -2418,16 +2435,22 @@
         "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-23) equals the default-branch HEAD; root licence MIT (LICENSE); the Skill sits at the repository root; scripts/cloud/ is paid and skipped; the bundled SFX and BGM state no licence"
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-23) equals the default-branch HEAD; root licence MIT (LICENSE); the Skill sits at the repository root; scripts/cloud/ is paid and skipped; the bundled SFX and BGM state no licence",
+          "Review 2026-12-29: git ls-remote read: default branch at 186aea4961e30b8104580717fddaa034828336b8 (https://github.com/alchaincyf/huashu-design, 2026-12-29T12:52:32Z). hold: 4.1.1 approves its own scripts in allowed-tools, reads saved preferences from .huashu-design/ of the project folder, where somebody else can plant them, and two of its routes need assets/, which the catalog skips. The maintainer decided on 2026-12-29 to stay on 3.5.0."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
-      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
+      "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied.",
+      "putOff": {
+        "since": "2026-12-29",
+        "times": 1,
+        "reason": "4.1.1 approves its own scripts in allowed-tools, reads saved preferences from .huashu-design/ of the project folder, where somebody else can plant them, and two of its routes need assets/, which the catalog skips. The maintainer decided on 2026-12-29 to stay on 3.5.0"
+      }
     },
     {
       "id": "design-engineering",
@@ -2452,14 +2475,15 @@
         "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-13) equals the default-branch HEAD; root licence MIT (LICENSE); the entry path skills/design-engineering and its listed files exist at the commit"
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-13) equals the default-branch HEAD; root licence MIT (LICENSE); the entry path skills/design-engineering and its listed files exist at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at a79af5c5161dfa36a5cf2ab6423528936bc76df3 (https://github.com/AgentsORG/design-engineering, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied."
     },
@@ -2486,14 +2510,15 @@
         "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-07) equals the default-branch HEAD; root licence MIT (LICENSE); the entry path skills/cinematic-previs holds SKILL.md and references/ at the commit"
+          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-07) equals the default-branch HEAD; root licence MIT (LICENSE); the entry path skills/cinematic-previs holds SKILL.md and references/ at the commit",
+          "Review 2026-12-29: git ls-remote read: default branch at 602aa2348b0ae67589ce533fff571adced724811 (https://github.com/sirioberati/ai-filmmaking-camera-control-seedance-2-5, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 VID-4); fetched on demand at this commit, never copied. Remotion is inside the engine, so the licence review of remotion-production applies."
     },
@@ -2571,8 +2596,8 @@
       "name": "shrimbly/blockout",
       "source": "https://github.com/shrimbly/blockout",
       "pin": {
-        "commit": "e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0",
-        "publishedAt": "2026-11-28"
+        "commit": "b46d06f5a0568f1776321aaeb0af67aae8f5cd94",
+        "publishedAt": "2026-12-14"
       },
       "licence": {
         "spdx": "MIT"
@@ -2580,22 +2605,24 @@
       "usedBy": [
         {
           "path": "registry/skills/external-skill-catalog/sources.json",
-          "match": "e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0"
+          "match": "b46d06f5a0568f1776321aaeb0af67aae8f5cd94"
         }
       ],
       "checked": {
-        "on": "2026-11-29",
-        "by": "Plan 053 Team VID (VID-4); upstream read by the team lead",
+        "on": "2026-12-29",
+        "by": "workflow-follow-pins and its lead; the move was decided by the maintainer on 2026-12-29",
         "method": "upstream-evidence",
         "evidence": [
-          "GitHub API read 2026-11-29 between 23:00 and 23:30 UTC: the commit (committed 2026-11-28) is two commits behind the default-branch HEAD (43db8cdf), which changed only app/viewport.js and test/e2e.mjs; root licence MIT (LICENSE); the entry path skills/blockout holds SKILL.md and references/ at the commit"
+          "git read 2026-12-29 of both commits of https://github.com/shrimbly/blockout: LICENSE, package.json and package-lock.json unchanged, no file removed or renamed; server, command line and Skill text read, app/ searched by pattern: no new web address",
+          "server/index.mjs now checks Host, Origin and Sec-Fetch-Site and refuses requests that do not come from its own page; no access token, so any program on the machine can still call it",
+          "New PreToolUse hook in hooks/ and .claude/settings.json: it catches AskUserQuestion and answers it from the browser tab. Both folders stay skipped. Image mode, /render and /upscale are paid and need the hidden recipe. Not run"
         ]
       },
       "policy": {
         "cadence": "monthly",
         "humanReview": true
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "current",
       "notes": "Source of external-skill-catalog (Plan 053 VID-4); used as a pinned copy inside the project, never as a plugin. A bump also diffs its hooks, .claude/settings.json and package-lock.json."
     },
@@ -2899,15 +2926,21 @@
           "GitHub releases API read 2026-11-29T22:40Z: v0.9.6 latest, published 2026-11-21T18:12:38Z, not a draft or prerelease, 36 assets; sizes and sha256 are the API digest fields (nothing downloaded)",
           "GitHub git/ref/tags/v0.9.6 -> annotated tag object cfcdc7af62b5db6168b5bac417ef28d74164fa9c (tagger date 2026-11-21T15:56:01Z, unsigned) -> commit 04a37f2e80ff2dbcdd84cc67848a970bd02a73e0",
           "raw.githubusercontent.com v0.9.6 LICENSE (Apache 2.0 header), README.md, docs/gguf.md, docs/model_manager.md, docs/model_licenses.md, docs/build/windows.md, model_specs/{stable_audio,ace_step,kokoro_tts,voice_isolator}.json read 2026-11-29",
-          "not run, not downloaded: no binary of this release was started on any machine"
+          "not run, not downloaded: no binary of this release was started on any machine",
+          "Review 2026-12-29: releases read: latest v0.9.10-preview, published 2026-12-29 (https://api.github.com/repos/0xShug0/audio.cpp/releases/latest, 2026-12-29T12:52:28Z). hold: v0.9.10-preview is a preview, published on the day of this review."
         ]
       },
       "policy": {
         "cadence": "monthly"
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "candidate",
-      "notes": "Candidate until a pilot runs it. The pinned assets are the builds named in the sound stack, plus the two Windows CUDA runtime archives."
+      "notes": "Candidate until a pilot runs it. The pinned assets are the builds named in the sound stack, plus the two Windows CUDA runtime archives.",
+      "putOff": {
+        "since": "2026-12-29",
+        "times": 1,
+        "reason": "v0.9.10-preview is a preview, published on the day of this review"
+      }
     },
     {
       "id": "hf-sound-minimax-music-3-dit-fp16",
@@ -3343,13 +3376,14 @@
         "evidence": [
           "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-Music-GGUF?recursive=true -> Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf: 2358473088 bytes, lfs.oid 560ea1505deadf6c37689b672bda13be6cfbc6e996eaf574cac7f546347e3754",
           "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
-          "package stable_audio_3_small_music_f16 of entry sound.a.stable-audio-3-small-music"
+          "package stable_audio_3_small_music_f16 of entry sound.a.stable-audio-3-small-music",
+          "Review 2026-12-29: Hugging Face read: head b0cc520b36ebcf0434a97184224a670677379895, the file there is the same as the pinned one (https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly"
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "candidate"
     },
     {
@@ -3384,13 +3418,14 @@
         "evidence": [
           "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-Music-GGUF?recursive=true -> Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf: 1683576608 bytes, lfs.oid a6d9176e11b857409b28cf5a69f4fefd8f3e61907b3b10d867f1f4c0a7eb9418",
           "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
-          "package stable_audio_3_small_music_q8_0 of entry sound.a.stable-audio-3-small-music"
+          "package stable_audio_3_small_music_q8_0 of entry sound.a.stable-audio-3-small-music",
+          "Review 2026-12-29: Hugging Face read: head b0cc520b36ebcf0434a97184224a670677379895, the file there is the same as the pinned one (https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly"
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "candidate"
     },
     {
@@ -3425,13 +3460,14 @@
         "evidence": [
           "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-SFX-GGUF?recursive=true -> Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf: 2358472992 bytes, lfs.oid 0ecda5dbf3b4107eb63678535b387e6e53289b622db2164f17ff13f9d0eb19a9",
           "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
-          "package stable_audio_3_small_sfx_f16 of entry sound.a.stable-audio-3-small-sfx"
+          "package stable_audio_3_small_sfx_f16 of entry sound.a.stable-audio-3-small-sfx",
+          "Review 2026-12-29: Hugging Face read: head b0cc520b36ebcf0434a97184224a670677379895, the file there is the same as the pinned one (https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly"
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "candidate"
     },
     {
@@ -3466,13 +3502,14 @@
         "evidence": [
           "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Stable-Audio-3-Small-SFX-GGUF?recursive=true -> Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf: 1683576512 bytes, lfs.oid bfe435d2c5841868a7025433929ee250e51e491be369a279f341221539c71841",
           "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
-          "package stable_audio_3_small_sfx_q8_0 of entry sound.a.stable-audio-3-small-sfx"
+          "package stable_audio_3_small_sfx_q8_0 of entry sound.a.stable-audio-3-small-sfx",
+          "Review 2026-12-29: Hugging Face read: head b0cc520b36ebcf0434a97184224a670677379895, the file there is the same as the pinned one (https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly"
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "candidate"
     },
     {
@@ -3506,13 +3543,14 @@
         "evidence": [
           "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/ACE-Step1.5-GGUF?recursive=true -> ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf: 6185468096 bytes, lfs.oid 1f0015f81c10a1182531e6207c7aeaa060b8cad3470a2f88daa3cb74ed636e63",
           "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
-          "package ace_step_turbo_q8_0 of entry sound.a.ace-step-1-5-turbo"
+          "package ace_step_turbo_q8_0 of entry sound.a.ace-step-1-5-turbo",
+          "Review 2026-12-29: Hugging Face read: head b0cc520b36ebcf0434a97184224a670677379895, the file there is the same as the pinned one (https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly"
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "candidate"
     },
     {
@@ -3546,13 +3584,14 @@
         "evidence": [
           "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Kokoro-82M-GGUF?recursive=true -> Kokoro-82M-GGUF/kokoro-82m-bf16.gguf: 211956384 bytes, lfs.oid 0d2c2afac39b0ff01fb20b5633a6a5543735e612942b3af571424502b9c2dfaa",
           "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
-          "package kokoro_82m_bf16 of entry sound.a.kokoro-82m"
+          "package kokoro_82m_bf16 of entry sound.a.kokoro-82m",
+          "Review 2026-12-29: Hugging Face read: head b0cc520b36ebcf0434a97184224a670677379895, the file there is the same as the pinned one (https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly"
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "candidate"
     },
     {
@@ -3586,13 +3625,14 @@
         "evidence": [
           "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf/tree/260c7cdefe0c7508190235869deae079782dd5e4/Kokoro-82M-GGUF?recursive=true -> Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf: 189550976 bytes, lfs.oid 9a4ca6176460cdc8c7845b804c0bbe85a4791ee3ffff568a3fdadbb708c63f47",
           "https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf read 2026-11-29: sha 260c7cdefe0c7508190235869deae079782dd5e4, gated false (never downloaded)",
-          "package kokoro_82m_q8_0 of entry sound.a.kokoro-82m"
+          "package kokoro_82m_q8_0 of entry sound.a.kokoro-82m",
+          "Review 2026-12-29: Hugging Face read: head b0cc520b36ebcf0434a97184224a670677379895, the file there is the same as the pinned one (https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly"
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "candidate"
     },
     {
@@ -3946,13 +3986,14 @@
         "evidence": [
           "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/inworld/voice-isolator/tree/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970?recursive=true -> denoiser.safetensors: 256260128 bytes, lfs.oid 647335a6aeb4dc706b895532c209d51e0e84a4849d17b339f00d4392a050ae53",
           "https://huggingface.co/api/models/inworld/voice-isolator read 2026-11-29: sha 9b0285b3fe8403aa8e2f1dbb2165a80a4294c970, gated false (never downloaded)",
-          "package voice_isolator_safetensors of entry sound.a.voice-isolator"
+          "package voice_isolator_safetensors of entry sound.a.voice-isolator",
+          "Review 2026-12-29: Hugging Face read: head 5a5f90a36a08f3bc50d437ad599fceb82c1e7243, the file there is the same as the pinned one (https://huggingface.co/api/models/inworld/voice-isolator, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly"
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "candidate"
     },
     {
@@ -3986,13 +4027,14 @@
         "evidence": [
           "Hub API tree read 2026-11-29T22:45Z: https://huggingface.co/api/models/inworld/voice-isolator/tree/9b0285b3fe8403aa8e2f1dbb2165a80a4294c970?recursive=true -> denoiser_realtime.safetensors: 232780800 bytes, lfs.oid 76598f05523c0669e76562a8b2f31c9d395fca316e80c907ee11775e7497ae0f",
           "https://huggingface.co/api/models/inworld/voice-isolator read 2026-11-29: sha 9b0285b3fe8403aa8e2f1dbb2165a80a4294c970, gated false (never downloaded)",
-          "package voice_isolator_safetensors of entry sound.a.voice-isolator"
+          "package voice_isolator_safetensors of entry sound.a.voice-isolator",
+          "Review 2026-12-29: Hugging Face read: head 5a5f90a36a08f3bc50d437ad599fceb82c1e7243, the file there is the same as the pinned one (https://huggingface.co/api/models/inworld/voice-isolator, 2026-12-29T12:52:31Z). Nothing newer."
         ]
       },
       "policy": {
         "cadence": "monthly"
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-28",
       "status": "candidate"
     },
     {
@@ -16376,8 +16418,8 @@
       "name": "tw-animate-css",
       "source": "https://www.npmjs.com/package/tw-animate-css",
       "pin": {
-        "version": "1.4.0",
-        "publishedAt": "2025-09-24"
+        "version": "1.5.0",
+        "publishedAt": "2026-12-15"
       },
       "licence": {
         "spdx": "MIT"
@@ -16385,35 +16427,31 @@
       "usedBy": [
         {
           "path": "registry/skills/ui-library-triage/references/libraries.json",
-          "match": "tw-animate-css@1.4.0"
+          "match": "tw-animate-css@1.5.0"
         },
         {
           "path": "registry/skills/ui-library-triage/references/pages/fundamentals.md",
-          "match": "tw-animate-css@1.4.0"
+          "match": "tw-animate-css@1.5.0"
         }
       ],
       "checked": {
-        "on": "2026-12-18",
-        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "on": "2026-12-29",
+        "by": "workflow-follow-pins and its lead; clean audit, no decision needed",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-12-18: 1.4.0 published 2025-09-24, licence file in the package read, provenance attestation present, repository https://github.com/Wombosvideo/tw-animate-css",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
-          "Review 2026-12-25: npm registry read: latest 1.5.0, published 2026-12-15 (https://registry.npmjs.org/tw-animate-css, 2026-12-25T10:07:12Z); osv.dev lists no advisory for 1.4.0; https://github.com/Wombosvideo/tw-animate-css/security/advisories lists none; release notes on GitHub searched for security fixes: 1. hold: 1.4.0 is marked as no longer maintained; 1.5.0 is 10 days old and moves after its audit once it is 14 days old."
+          "npm registry read 2026-12-29: 1.5.0 published 2026-12-15 (14 days old), MIT, provenance attestation present, no install script, no dependencies; versions before 1.5.0 are marked as no longer maintained (https://registry.npmjs.org/tw-animate-css)",
+          "Published archive read as data 2026-12-29: its sha512 equals the registry record; both CSS files hold no url(), no @import and no web address; 14880 to 30609 bytes, new utilities per the notes",
+          "osv.dev lists no advisory for 1.4.0 or 1.5.0; https://github.com/Wombosvideo/tw-animate-css/security/advisories lists none",
+          "Looks can change (release notes): no default blur(0) in enter and exit, the sign of negative zoom and spin is corrected, start and end slides follow the nearest direction. Not run"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-29",
+      "nextReview": "2027-01-05",
       "status": "current",
-      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055.",
-      "putOff": {
-        "since": "2026-12-25",
-        "times": 1,
-        "reason": "1.4.0 is marked as no longer maintained; 1.5.0 is 10 days old and moves after its audit once it is 14 days old"
-      }
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
     {
       "id": "ui-lib-cn",
@@ -17364,8 +17402,8 @@
       "name": "streamdown",
       "source": "https://www.npmjs.com/package/streamdown",
       "pin": {
-        "version": "2.8.1",
-        "publishedAt": "2026-11-24"
+        "version": "2.8.3",
+        "publishedAt": "2026-12-14"
       },
       "licence": {
         "spdx": "Apache-2.0"
@@ -17373,39 +17411,31 @@
       "usedBy": [
         {
           "path": "registry/skills/ui-library-triage/references/libraries.json",
-          "match": "streamdown@2.8.1"
+          "match": "streamdown@2.8.3"
         },
         {
           "path": "registry/skills/ui-library-triage/references/pages/rich.md",
-          "match": "streamdown@2.8.1"
+          "match": "streamdown@2.8.3"
         }
       ],
       "checked": {
-        "on": "2026-12-18",
-        "by": "Plan 055 lead (Claude Opus 5.5)",
+        "on": "2026-12-29",
+        "by": "workflow-follow-pins and its lead; clean audit, no decision needed",
         "method": "upstream-evidence",
         "evidence": [
-          "npm registry read 2026-12-18: 2.8.1 published 2026-11-24, licence file in the package read, provenance attestation present, repository https://github.com/vercel/streamdown",
-          "No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Dependency tree read from a lockfile without an install.",
-          "Review 2026-12-25: npm registry read: latest 2.8.4, published 2026-12-22 (https://registry.npmjs.org/streamdown, 2026-12-25T10:07:14Z); osv.dev lists no advisory for 2.8.1; https://github.com/vercel/streamdown/security/advisories lists none; release notes on GitHub searched for security fixes: 3. hold: 2.8.3 replaces a slow regular expression that a long text can exploit (found by CodeQL, no advisory) and is 11 days old; it moves after its audit once it is 14 days old."
+          "npm registry read 2026-12-29: 2.8.3 published 2026-12-14 (15 days old), Apache-2.0, provenance attestation present, same publisher, no install script, same dependency names (https://registry.npmjs.org/streamdown/2.8.3)",
+          "osv.dev lists no advisory for 2.8.1 or 2.8.3, nor for the 121 packages of a fresh install of 2.8.3; https://github.com/vercel/streamdown/security/advisories lists none",
+          "Release notes 2.8.2 and 2.8.3 read: 2.8.3 replaces the backreference regex in detectTextDirection with a linear scan (CodeQL js/polynomial-redos), output unchanged; 2.8.2 renders code blocks inside one more wrapper div, which can break a selector that expects a direct child",
+          "Not read: the published files line by line. Not installed, not run"
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-28",
+      "nextReview": "2027-01-05",
       "status": "current",
-      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055.",
-      "putOff": {
-        "since": "2026-12-25",
-        "times": 1,
-        "reason": "2.8.3 replaces a slow regular expression that a long text can exploit (found by CodeQL, no advisory) and is 11 days old; it moves after its audit once it is 14 days old",
-        "securityFix": {
-          "version": "2.8.3",
-          "from": "2026-12-28"
-        }
-      }
+      "notes": "After a bump run node scripts/ui-library-pages.mjs: the pages are generated from libraries.json. Plan 055."
     },
     {
       "id": "ui-lib-shiki",
@@ -18462,14 +18492,15 @@
         "evidence": [
           "https://pypi.org/pypi/fonttools/4.69.1/json read 2026-12-21: first file uploaded 2026-11-25",
           "the pin came with imprint-glsl at 6e0b883 (requirements.txt, unchanged); imprint-panels needs the same packages",
-          "repo record: films F, G and H of product-label-wrap, passed by the maintainer on 2026-12-21, were made in a Python 3.12 venv with exactly these six pins on Windows 11"
+          "repo record: films F, G and H of product-label-wrap, passed by the maintainer on 2026-12-21, were made in a Python 3.12 venv with exactly these six pins on Windows 11",
+          "Review 2026-12-29: PyPI read: latest 4.69.1, published 2026-11-25 (https://pypi.org/pypi/fonttools/json, 2026-12-29T12:52:28Z); osv.dev lists no advisory for 4.69.1; 2 published advisories on https://github.com/fonttools/fonttools/security/advisories compared; not read: the advisories of the packages that it brings. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-28",
+      "nextReview": "2027-01-05",
       "status": "current"
     },
     {
@@ -18497,14 +18528,15 @@
         "evidence": [
           "https://pypi.org/pypi/moderngl/5.13.0/json read 2026-12-21: first file uploaded 2026-10-07",
           "the pin came with imprint-glsl at 6e0b883 (requirements.txt, unchanged); imprint-panels needs the same packages",
-          "repo record: films F, G and H of product-label-wrap, passed by the maintainer on 2026-12-21, were made in a Python 3.12 venv with exactly these six pins on Windows 11"
+          "repo record: films F, G and H of product-label-wrap, passed by the maintainer on 2026-12-21, were made in a Python 3.12 venv with exactly these six pins on Windows 11",
+          "Review 2026-12-29: PyPI read: latest 5.13.0, published 2026-10-07 (https://pypi.org/pypi/moderngl/json, 2026-12-29T12:52:28Z); osv.dev lists no advisory for 5.13.0; https://github.com/moderngl/moderngl/security/advisories lists none; not read: the advisories of the packages that it brings. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-28",
+      "nextReview": "2027-01-05",
       "status": "current"
     },
     {
@@ -18533,15 +18565,21 @@
         "evidence": [
           "https://pypi.org/pypi/numpy/2.5.5/json read 2026-12-21: first file uploaded 2026-11-15",
           "the pin came with imprint-glsl at 6e0b883 (requirements.txt, unchanged); imprint-panels needs the same packages",
-          "repo record: films F, G and H of product-label-wrap, passed by the maintainer on 2026-12-21, were made in a Python 3.12 venv with exactly these six pins on Windows 11"
+          "repo record: films F, G and H of product-label-wrap, passed by the maintainer on 2026-12-21, were made in a Python 3.12 venv with exactly these six pins on Windows 11",
+          "Review 2026-12-29: PyPI read: latest 2.6.0, published 2026-12-28 (https://pypi.org/pypi/numpy/json, 2026-12-29T12:52:30Z); osv.dev lists no advisory for 2.5.5; https://github.com/numpy/numpy/security/advisories lists none; release notes on GitHub searched for security fixes: 2; not read: the advisories of the packages that it brings. hold: 2.6.0 of 2026-12-28 waits for its minimum age of 14 days, until 2027-01-11; its licence text and WebAssembly files changed and need a look then."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-28",
-      "status": "current"
+      "nextReview": "2027-01-05",
+      "status": "current",
+      "putOff": {
+        "since": "2026-12-29",
+        "times": 1,
+        "reason": "2.6.0 of 2026-12-28 waits for its minimum age of 14 days, until 2027-01-11; its licence text and WebAssembly files changed and need a look then"
+      }
     },
     {
       "id": "pypi-product-label-wrap-opencv-python-headless",
@@ -18568,14 +18606,15 @@
         "evidence": [
           "https://pypi.org/pypi/opencv-python-headless/5.1.0.95/json read 2026-12-21: first file uploaded 2026-11-17",
           "the pin came with imprint-glsl at 6e0b883 (requirements.txt, unchanged); imprint-panels needs the same packages",
-          "repo record: films F, G and H of product-label-wrap, passed by the maintainer on 2026-12-21, were made in a Python 3.12 venv with exactly these six pins on Windows 11"
+          "repo record: films F, G and H of product-label-wrap, passed by the maintainer on 2026-12-21, were made in a Python 3.12 venv with exactly these six pins on Windows 11",
+          "Review 2026-12-29: PyPI read: latest 5.1.0.95, published 2026-11-17 (https://pypi.org/pypi/opencv-python-headless/json, 2026-12-29T12:52:28Z); osv.dev lists no advisory for 5.1.0.95; https://github.com/opencv/opencv-python/security/advisories lists none; not read: the advisories of the packages that it brings. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-28",
+      "nextReview": "2027-01-05",
       "status": "current"
     },
     {
@@ -18604,14 +18643,15 @@
         "evidence": [
           "https://pypi.org/pypi/scipy/1.18.1/json read 2026-12-21: first file uploaded 2026-08-21",
           "the pin came with imprint-glsl at 6e0b883 (requirements.txt, unchanged); imprint-panels needs the same packages",
-          "repo record: films F, G and H of product-label-wrap, passed by the maintainer on 2026-12-21, were made in a Python 3.12 venv with exactly these six pins on Windows 11"
+          "repo record: films F, G and H of product-label-wrap, passed by the maintainer on 2026-12-21, were made in a Python 3.12 venv with exactly these six pins on Windows 11",
+          "Review 2026-12-29: PyPI read: latest 1.18.1, published 2026-08-21 (https://pypi.org/pypi/scipy/json, 2026-12-29T12:52:28Z); osv.dev lists no advisory for 1.18.1; https://github.com/scipy/scipy/security/advisories lists none; not read: the advisories of the packages that it brings. Nothing newer."
         ]
       },
       "policy": {
         "cadence": "weekly",
         "minAgeDays": 14
       },
-      "nextReview": "2026-12-28",
+      "nextReview": "2027-01-05",
       "status": "current"
     },
     {

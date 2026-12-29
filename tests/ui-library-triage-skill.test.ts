@@ -36,7 +36,7 @@ interface Library {
   maintenance: { released: string; state: string }; builtAt: { version: string; on: string } | null;
   checked: { on: string; by: string; not: string[] };
 }
-interface Pack { spec: string; released: string; licence: string; repository: string; provenance: boolean; security: string; ageLifted?: string }
+interface Pack { spec: string; released: string; licence: string; repository: string; provenance: boolean; security: string; ageLifted?: string; checkedOn?: string }
 interface Refused { name: string; packages: string[]; words: string[]; kind: string; reason: string; instead: string }
 interface Copied {
   id: string; repository: string; commit: string; licence: string; licenceFile: string;
@@ -193,7 +193,7 @@ describe('the data', () => {
 
   it('pins each package once, exactly, at least 14 days old when checked or lifted by name, and under tested-pins', () => {
     const pins = JSON.parse(read(path.join(ROOT, 'registry', 'tested-pins.json'))) as {
-      entries: { kind: string; name: string; status: string; policy?: { ageLifted?: { version: string; on: string } }; pin: { version?: string; commit?: string; publishedAt?: string }; licence: { spdx: string }; usedBy: { path: string }[] }[];
+      entries: { kind: string; name: string; status: string; policy?: { ageLifted?: { version: string; on: string } }; checked: { on: string }; pin: { version?: string; commit?: string; publishedAt?: string }; licence: { spdx: string }; usedBy: { path: string }[] }[];
     };
     const names = data.packages.map(item => item.spec.slice(0, item.spec.lastIndexOf('@')));
     expect(new Set(names).size).toBe(names.length);
@@ -207,7 +207,9 @@ describe('the data', () => {
       expect(row?.pin, `${name} in tested-pins`).toEqual({ version, publishedAt: item.released });
       expect(row?.licence.spdx, name).toBe(item.licence);
       if (item.ageLifted) expect(row?.policy?.ageLifted, `${name} age lifted`).toMatchObject({ version, on: item.ageLifted });
-      else expect(Date.parse(data.checkedOn) - Date.parse(item.released), `${name} age`).toBeGreaterThanOrEqual(14 * DAY);
+      // A later pin review checks one package again: its age is counted on that day, which the pins list must show too.
+      else expect(Date.parse(item.checkedOn ?? data.checkedOn) - Date.parse(item.released), `${name} age`).toBeGreaterThanOrEqual(14 * DAY);
+      if (item.checkedOn) expect(row?.checked.on, `${name} checked on`).toBe(item.checkedOn);
     }
     for (const source of data.copied) {
       expect(source.commit, source.id).toMatch(/^[0-9a-f]{40}$/);
