@@ -1072,7 +1072,8 @@ describe('the team guard of the user settings file, shared by two installs', { t
       return write(...args);
     }) as never);
     const notes = await removalNotes(A, 'security-operations');
-    expect(notes).toContain('blocked by the test');
+    expect(notes).toMatch(/was not taken out completely \(EPERM: blocked by the test\)/);
+    expect(await leads()).toEqual([ENGINEERING]);
     expect(await fs.readFile(USER, 'utf8')).not.toContain('agents-universe-session-guard.js');
     expect(refused(ENGINEERING)).toBe(2);
   });

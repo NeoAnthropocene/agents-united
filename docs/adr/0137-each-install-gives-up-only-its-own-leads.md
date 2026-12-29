@@ -20,7 +20,7 @@ This holds for the user settings file. A project or local settings file belongs 
    - the script or the entry was edited by hand;
    - `settings.json` is not valid JSON or cannot be read;
    - the script is missing and another install is recorded, a lead is unknown or the owners file cannot be read.
-3. **A lead of unknown owner is kept.** A lead is `unknown` when nothing says who else uses it: an earlier version wrote it, the owners file was deleted, or it was installed while the script was edited by hand. It stays `unknown`, also when an install of today uses the same lead, until the limit is removed by hand; a name that the script does not hold can also be taken out of the owners file by hand. agents-universe never removes such a lead by itself. A note says how to remove it by hand when a command gives the lead up or takes the guard out.
+3. **A lead of unknown owner is kept.** A lead is `unknown` when nothing says who else uses it: an earlier version wrote it, the owners file was deleted, or it was installed while the script was edited by hand. It stays `unknown`, also when an install of today uses the same lead, until the limit is removed by hand; a name that the script does not hold can also be taken out of the owners file by hand. agents-universe never removes such a lead by itself; the one exception is a missing script without an owners file (see Limits). A note says how to remove it by hand when a command gives the lead up or takes the guard out.
 4. **An owners file that cannot be read keeps every lead.** So does one in another form. It is left as it is.
 5. **The script text and the hook entry do not change**, so no install becomes outdated.
 6. **An install is recorded even when the limit could not be written**, so that another install that leaves does not take a shared lead. An owners file that cannot be read is the exception.
@@ -47,8 +47,9 @@ The plain session guard does not change. The rule of ADR 0068 still holds for it
 - An install folder that is deleted or moved by hand keeps its leads. Removing them is the manual step above.
 - Two lockfiles in one folder (the store and the sidecar) count as one install.
 - When the script is missing and there is no owners file either, nothing says that another install uses the guard. The install that leaves then takes the entry out. Another install has its limit again after `agents update --all --session-guard user`.
-- A lead whose role file is missing or no longer readable as a lead, for example on another branch, counts as given up at the next command. It comes back with the next update that finds the file.
+- A lead whose role file is missing or no longer readable as a lead, for example on another branch, counts as given up at the next command. It comes back with the next update that finds the file. When it was the last lead, the entry went too, and it takes `agents update --all --session-guard user`.
 - When the store and the sidecar of one folder hold different leads, the record follows the one that the last command used.
+- When a file of the limit cannot be written during a removal, the session guard still goes and a note says so. The record can then name an install that has left, and it is corrected by hand.
 - There is no lock against two commands that run at once.
 - Not tried in a live Claude Code session. Tried on Windows only; the tests run the script as the host would.
 
