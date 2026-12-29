@@ -81,6 +81,8 @@ check_checkout() {
     if refusal="$(git merge --quiet --ff-only --no-overwrite-ignore --no-autostash refs/remotes/origin/dev 2>&1)"; then
       echo "The checkout was old: dev was brought up to date, from $old to $(git rev-parse --short=7 HEAD)."
       # The new script and .nvmrc must count. The marker stops a second round.
+      # A dev without the script: this run goes on with the installation itself.
+      [ -f "$self" ] || return 0
       AGENTS_DEV_CHECKED=1 exec bash "$self" </dev/null
     fi
     refusal="${refusal//[$'\n\t']/ }"
