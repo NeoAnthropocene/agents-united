@@ -183,8 +183,11 @@ describe('entries/video.json', () => {
     expect(saas?.path).toBe('skills/saas-motion-video');
     expect(saas?.useWhen).toContain('110 themes');
     expect(saas?.fetch).toEqual(['SKILL.md']);
-    expect(saas?.notFor).toMatch(/two folders above its SKILL\.md[^.]*outside this entry/);
-    expect(saas?.notFor).toMatch(/fetched at the pin only when the user wants them run, read first and run through uv/);
+    expect(saas?.notFor).toMatch(/SKILL\.md alone is only the outline/);
+    for (const part of ['playbook/', 'creative/', 'components/', 'templates/', 'docs/themes/', 'tools/']) expect(saas?.notFor, part).toContain(part);
+    expect(saas?.notFor).toMatch(/lies outside this entry/);
+    expect(saas?.notFor).toMatch(/no KIT two folders above it[^.]*never the user's project/);
+    expect(saas?.notFor).toMatch(/copy of the repository at this pin[^.]*KIT is the root of that copy[^.]*read first and run through uv/);
     const blockout = byId.get('blockout/blockout')?.notFor ?? '';
     expect(blockout).toMatch(/PreToolUse hook[^.]*AskUserQuestion[^.]*browser tab/);
     expect(blockout).toMatch(/image mode, \/render and \/upscale[^.]*paid[^.]*hidden recipe/i);

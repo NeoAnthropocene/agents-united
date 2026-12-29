@@ -664,7 +664,7 @@
       "visible": true,
       "option": "C",
       "useWhen": "A 7-stage process for software promo films, with 110 themes, a 24-transition atlas and a variety audit that catches repeated effects before building. Its human layer (generated people through HeyGen, Seedance or Kling) is option B and never offered.",
-      "notFor": "Generated people. The Skill calls its files through KIT, two folders above its SKILL.md: its Python tools in tools/ stay outside this entry, and are fetched at the pin only when the user wants them run, read first and run through uv.",
+      "notFor": "Generated people. SKILL.md alone is only the outline: all it calls through KIT (playbook/, creative/, components/, templates/, docs/themes/ and tools/) lies outside this entry. A fetched copy has no KIT two folders above it, and KIT is never the user's project. When the user wants the process followed, fetch a copy of the repository at this pin: KIT is the root of that copy, and its tools are read first and run through uv.",
       "bundles": [
         "digital-agency"
       ],
