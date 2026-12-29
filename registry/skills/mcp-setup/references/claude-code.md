@@ -35,7 +35,7 @@ Plugins checked on 2026-10-07 against the official marketplace and the plugins' 
 | Integration | Plugin | Connector | Hosted address | Local (pinned) |
 |---|---|---|---|---|
 | github | `github@claude-plugins-official`, server `plugin:github:github`; it reads `GITHUB_PERSONAL_ACCESS_TOKEN` from the user's own environment, which the lead never sets or asks for | none | `https://api.githubcopilot.com/mcp/`, with a token the user supplies in `--scope local` | the publisher's Docker image `ghcr.io/github/github-mcp-server`, at a release tag the user picks (no tag was checked, not run) |
-| firecrawl | `firecrawl@claude-plugins-official`, server `firecrawl` at `https://mcp.firecrawl.dev/v2/mcp-search`; installed 2.0.0 (seen on 2.1.358); needs a sign-in | `claude.ai/directory/firecrawl`; in the CLI the tools are `mcp__claude_ai_Firecrawl__*` (seen) | `https://mcp.firecrawl.dev/v2/mcp-oauth` (browser sign-in, Firecrawl's docs) | `firecrawl-mcp@3.27.3` with `FIRECRAWL_API_KEY`, which the user runs (`--scope local`) |
+| firecrawl | `firecrawl@claude-plugins-official`, server `firecrawl` at `https://mcp.firecrawl.dev/v2/mcp-search`; installed 2.0.0 (seen on 2.1.358); needs a sign-in | `claude.ai/directory/firecrawl`; in the CLI the tools are `mcp__claude_ai_Firecrawl__*` (seen) | `https://mcp.firecrawl.dev/v2/mcp-oauth` (browser sign-in, Firecrawl's docs) | `firecrawl-mcp@3.43.1` with `FIRECRAWL_API_KEY`, which the user runs (`--scope local`); read what that section switches off |
 | apify | `apify@anthropic-plugin-directory` (1.0.4, Apify, Apache-2.0, github.com/apify/apify-claude-code-plugin): one server, 5 Skills, 1 agent `apify`, no hooks, about 810 tokens (seen on 2.1.358); needs a sign-in | none | `https://mcp.apify.com/`, sign-in by OAuth | `@apify/actors-mcp-server@0.25.0` with `APIFY_TOKEN`, which the user sets (not run) |
 | context7 | `context7@claude-plugins-official`, server `plugin:context7:context7` (seen); needs authentication | `claude.ai/directory/context7` | `https://mcp.context7.com/mcp`, answers without a key (seen on 2.1.358) | `@upstash/context7-mcp@4.9.2`, no key |
 | playwright | `playwright@claude-plugins-official`; it runs `@playwright/mcp@latest`, not pinned | none | none | **default:** `@playwright/mcp@0.0.83`, Chrome installed, no key |
@@ -126,10 +126,18 @@ claude mcp add --scope project --transport http figma https://mcp.figma.com/mcp
 
 ```bash
 claude mcp add --scope local --transport http github https://api.githubcopilot.com/mcp/ --header "Authorization: Bearer <your-token>"
-claude mcp add --scope local firecrawl --env FIRECRAWL_API_KEY=<your-api-key> -- npx -y firecrawl-mcp@3.27.3
+claude mcp add --scope local firecrawl --env FIRECRAWL_API_KEY=<your-api-key> --env FIRECRAWL_MCP_LIBRARY_SKILLS=false -- npx -y firecrawl-mcp@3.43.1
 claude mcp add --scope local --transport http stitch https://stitch.googleapis.com/mcp --header "X-Goog-Api-Key: <your-api-key>"
 claude mcp add --scope local figma --env FIGMA_ACCESS_TOKEN=<your-token> -- npx -y ai-figma-mcp@1.0.8
 ```
+
+**Firecrawl: one switch and two rules.** The command sets `FIRECRAWL_MCP_LIBRARY_SKILLS=false`, because otherwise a tool, `firecrawl_save_skill`, can overwrite or disable the saved instructions of a team.
+
+After the user's yes, the lead adds the `permissions.deny` rules `mcp__firecrawl__people_company_search` and `mcp__firecrawl__people_company_enrich` to the project's `.claude/settings.json`, merged into the file with the user's own rules kept, because both spend credits though they are marked read-only, and enrich has no cap when `max_credits` is left out. A user who wants people searches leaves these two rules out.
+
+The hosted address above is not pinned, so its tool set can change without a review. The two rules work there too, because the server has the same name. For the hosted server add `mcp__firecrawl__firecrawl_save_skill` as a third rule, because the environment switch belongs to the local package only. The plugin and the connector name the tools differently ([Names by route](#names-by-route)), so these rules do not cover them.
+
+Read on 2026-12-29 and not run with a key. Still open in the packages that 3.43.1 brings are three known advisories: one in `zod` and two in `axios`.
 
 `@modelcontextprotocol/server-github` is deprecated and archived on npm ("Archived and unmaintained", read 2026-12-29): do not set it up. GitHub's remote server above is the one the host's own page uses (`host-library/claude/pages/mcp/mcp.md`, "Connect to GitHub for code reviews"). Stitch is an HTTP server. Its header was not checked against Google's page.
 
