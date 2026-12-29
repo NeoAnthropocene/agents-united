@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'fs-extra';
 import os from 'node:os';
 import path from 'node:path';
@@ -258,6 +258,220 @@ describe.skipIf(!BASH)('the session start script, with stand-ins for nvm, npm an
     const result = await start({ FAIL: 'run build' });
     expect(result.status).not.toBe(0);
     expect(result.calls.at(-1)).toBe('npm run build');
+  });
+});
+
+describe.skipIf(!BASH)('the session start script and an old checkout', () => {
+  const posix = (file: string) => file.split(path.sep).join('/');
+  const SCRIPT_FILE = 'scripts/cloud-session-start.sh';
+  const STARTUP = JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup' });
+  const SAID = /checkout is old|could not be checked|brought up to date/;
+  let origin: string, work: string, clone: string, bin: string, log: string, env: NodeJS.ProcessEnv, script: string;
+
+  const git = (folder: string, ...args: string[]) => execFileSync('git', ['-C', folder, ...args], { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const tip = () => git(clone, 'rev-parse', 'HEAD');
+  const known = () => git(clone, 'rev-parse', 'refs/remotes/origin/dev');
+
+  /** A new bare origin and a seed repository that sends its commits there. */
+  function seed(bare: string, folder: string) {
+    execFileSync('git', ['init', '-q', '--bare', '--initial-branch=dev', bare], { env });
+    execFileSync('git', ['init', '-q', '--initial-branch=dev', folder], { env });
+    git(folder, 'remote', 'add', 'origin', posix(bare));
+  }
+
+  /** A commit on dev of the seed repository; `publish` also sends it to origin. */
+  async function commit(files: Record<string, string>, publish = true): Promise<string> {
+    for (const [name, text] of Object.entries(files)) {
+      await fs.outputFile(path.join(work, name), text);
+      git(work, 'add', '-f', '--', name);
+    }
+    git(work, 'commit', '-qm', Object.keys(files).join(' '));
+    if (publish) git(work, 'push', '-q', 'origin', 'dev');
+    return git(work, 'rev-parse', 'HEAD');
+  }
+
+  beforeEach(async () => {
+    [origin, work, clone, bin, log] = ['origin.git', 'work', 'clone', 'bin', 'calls.log'].map(name => path.join(root, name)) as [string, string, string, string, string];
+    const config = path.join(root, 'gitconfig');
+    await fs.outputFile(config, '[user]\n\tname = t\n\temail = t@example.invalid\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n');
+    env = {
+      ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(GIT_|AGENTS_|CLAUDE_)/.test(name))),
+      HOME: posix(home), XDG_CONFIG_HOME: posix(home), GIT_CONFIG_GLOBAL: posix(config), GIT_CONFIG_NOSYSTEM: '1',
+    };
+    script = (await fs.readFile(SCRIPT_FILE, 'utf8')).replace(/\r\n/g, '\n');
+    for (const name of ['npm', 'node']) await fs.outputFile(path.join(bin, name), `#!/bin/sh\necho "${name} $*" >> "${posix(log)}"\n`, { mode: 0o755 });
+    await fs.outputFile(path.join(root, 'nvm/nvm.sh'), `nvm() { echo "nvm $*" >> "${posix(log)}"; [ "$1" != which ] || echo /opt/stand-in/bin/node; }\n`);
+    seed(origin, work);
+    await commit({ [SCRIPT_FILE]: script, '.nvmrc': '24\n' }, false);
+    await commit({ '.gitignore': 'ignored.txt\n', 'file.txt': 'one\n' });
+    // shallow, as the clone of a cloud session is
+    execFileSync('git', ['clone', '-q', '--depth', '1', '--branch', 'dev', pathToFileURL(origin).href, clone], { env });
+  });
+
+  /** Starts the script that the clone holds. `input: null` leaves stdin open for as long as the script runs. */
+  async function start(input: string | null = STARTUP, extra: Record<string, string> = {}, project = clone) {
+    await fs.remove(log);
+    const envFile = path.join(root, 'env-file');
+    const child = spawn(BASH!, ['-c', 'PATH="$(cd "$1" && pwd):$PATH" exec bash "$2"', 'x', posix(bin), posix(path.join(clone, SCRIPT_FILE))], {
+      env: { ...env, CLAUDE_PROJECT_DIR: posix(project), CLAUDE_ENV_FILE: posix(envFile), AGENTS_NVM_DIR: posix(path.join(root, 'nvm')), CLAUDE_CODE_REMOTE: 'true', ...extra },
+    });
+    let output = '';
+    child.stdout.on('data', data => { output += data; });
+    child.stderr.on('data', data => { output += data; });
+    child.stdin.on('error', () => {});
+    if (input !== null) child.stdin.end(input);
+    // 'close' also waits for every process that still holds the output open
+    const status = await new Promise<number | null>(done => child.on('close', done));
+    child.stdin.destroy();
+    const calls = (await fs.pathExists(log)) ? (await fs.readFile(log, 'utf8')).trim().split('\n') : [];
+    return { status, output, calls, envFile: (await fs.pathExists(envFile)) ? await fs.readFile(envFile, 'utf8') : '' };
+  }
+  const wentOn = (result: { status: number | null; calls: string[]; output: string }) => {
+    expect(result.status, result.output).toBe(0);
+    expect(result.calls.filter(line => line === 'npm ci' || line === 'npm run build')).toEqual(['npm ci', 'npm run build']);
+  };
+
+  it('brings dev up to date before anything is installed, and goes on with the new script', async () => {
+    const before = tip();
+    const next = await commit({ '.nvmrc': '25\n', [SCRIPT_FILE]: `${script}echo "the new script ran"\n` });
+    const result = await start();
+    wentOn(result);
+    expect(tip()).toBe(next);
+    expect(git(clone, 'status', '--porcelain')).toBe('');
+    expect(result.calls[0]).toBe('nvm install 25');
+    expect(result.output.match(/the new script ran/g)).toHaveLength(1);
+    expect(result.output).toContain(`brought up to date, from ${before.slice(0, 7)} to ${next.slice(0, 7)}`);
+    expect(result.envFile).not.toContain('AGENTS_');
+  });
+
+  it('starts itself again only once, also when dev has moved on again meanwhile', async () => {
+    const next = await commit({ [SCRIPT_FILE]: `${script}echo "the new script ran"\n` });
+    await commit({ 'later.txt': 'later\n' }, false);
+    git(work, 'update-ref', 'refs/heads/later', 'HEAD');
+    // origin moves on right after the update, before the script starts again
+    await fs.outputFile(path.join(clone, '.git/hooks/post-merge'), `#!/bin/sh\nunset GIT_DIR GIT_WORK_TREE\ngit -C "${posix(work)}" push -q origin later:dev\n`, { mode: 0o755 });
+    const result = await start();
+    wentOn(result);
+    expect(git(origin, 'rev-parse', 'dev')).not.toBe(next);
+    expect(tip()).toBe(next);
+    expect(result.output.match(/brought up to date/g)).toHaveLength(1);
+    expect(result.output.match(/the new script ran/g)).toHaveLength(1);
+  });
+
+  it.each([
+    ['a new file that is not committed', /not committed/, async () => {
+      git(clone, 'config', 'status.showUntrackedFiles', 'no');
+      await fs.outputFile(path.join(clone, 'mine.txt'), 'mine\n');
+    }],
+    ['a changed file', /not committed/, async () => { await fs.outputFile(path.join(clone, 'file.txt'), 'mine\n'); }],
+    ['a staged file', /not committed/, async () => {
+      await fs.outputFile(path.join(clone, 'mine.txt'), 'mine\n');
+      git(clone, 'add', 'mine.txt');
+    }],
+    ['a commit of its own', /commits of its own/, async () => { git(clone, 'commit', '-q', '--allow-empty', '-m', 'mine'); }],
+    ['another branch', /branch mine is checked out/, async () => { git(clone, 'switch', '-qc', 'mine'); }],
+    ['no branch', /no branch is checked out/, async () => { git(clone, 'switch', '-q', '--detach'); }],
+    ['an ignored file that the update would overwrite', /Git refused.*ignored\.txt/, async () => {
+      await fs.outputFile(path.join(clone, 'ignored.txt'), 'mine\n');
+    }],
+  ])('leaves a checkout with %s as it is and says that it is old', async (_, reason, prepare) => {
+    await commit({ 'file.txt': 'two\n', 'ignored.txt': 'theirs\n' });
+    await prepare();
+    const state = async () => [tip(), git(clone, 'status', '--porcelain', '--untracked-files=all', '--ignored'), git(clone, 'diff', 'HEAD'),
+      ...await Promise.all(['file.txt', 'mine.txt', 'ignored.txt'].map(async name => (await fs.pathExists(path.join(clone, name))) ? fs.readFile(path.join(clone, name), 'utf8') : null))];
+    const before = await state();
+    const result = await start();
+    wentOn(result);
+    expect(await state()).toEqual(before);
+    const line = result.output.split('\n').filter(text => SAID.test(text));
+    expect(line, result.output).toHaveLength(1);
+    expect(line[0]).toContain('The checkout is old: it lacks 1 commit of origin/dev.');
+    expect(line[0]).toMatch(reason);
+  });
+
+  it.each([
+    ['up to date', () => {}],
+    ['only ahead', () => { git(clone, 'commit', '-q', '--allow-empty', '-m', 'mine'); }],
+  ])('says nothing when the checkout is %s', async (_, prepare) => {
+    prepare();
+    const before = tip();
+    const result = await start();
+    wentOn(result);
+    expect(tip()).toBe(before);
+    expect(result.output).not.toMatch(SAID);
+  });
+
+  it.each([
+    ...['resume', 'clear', 'compact', 'fork'].map(source => [source, JSON.stringify({ source })]),
+    ['no source', JSON.stringify({ hook_event_name: 'SessionStart' })],
+    ['a source in an inner object only', JSON.stringify({ extra: { source: 'startup' } })],
+    ['the word startup in a title', JSON.stringify({ session_title: 'x "source":"startup"', source: 'resume' })],
+    ['the word startup in a title and no source', JSON.stringify({ session_title: '{"source":"startup"}' })],
+    ['broken JSON', '{"source":"startup"'],
+    ['no JSON', 'source startup'],
+    ['empty input', ''],
+  ])('changes nothing in the checkout or its refs for %s', async (_, input) => {
+    await commit({ 'file.txt': 'two\n' });
+    const before = [tip(), known()];
+    const result = await start(input);
+    wentOn(result);
+    expect([tip(), known()]).toEqual(before);
+    expect(result.output).not.toMatch(SAID);
+  });
+
+  it('says from the last fetch that the checkout is old when a session is resumed', async () => {
+    await commit({ 'file.txt': 'two\n' });
+    git(clone, 'fetch', '-q', 'origin');
+    const before = tip();
+    const result = await start(JSON.stringify({ source: 'resume' }));
+    wentOn(result);
+    expect(tip()).toBe(before);
+    expect(result.output).toContain('The checkout is old: it lacks 1 commit of origin/dev, as of the last fetch.');
+  });
+
+  it('goes on and says so when origin cannot be reached', async () => {
+    git(clone, 'remote', 'set-url', 'origin', posix(path.join(root, 'gone.git')));
+    const before = tip();
+    const result = await start();
+    wentOn(result);
+    expect(tip()).toBe(before);
+    expect(result.output).toContain('It could not be checked whether the checkout is old');
+  });
+
+  it.skipIf(process.platform === 'win32')('ends a fetch that never answers, with its children, and goes on', async () => {
+    const pid = path.join(root, 'pid');
+    git(clone, 'config', 'remote.origin.uploadpack', `echo $$ > "${pid}"; exec sleep 600 #`);
+    const result = await start(STARTUP, { AGENTS_FETCH_SECONDS: '1' });
+    wentOn(result);
+    expect(result.output).toContain('It could not be checked whether the checkout is old');
+    const server = Number(await fs.readFile(pid, 'utf8'));
+    await expect.poll(() => { try { process.kill(server, 0); return 'running'; } catch { return 'gone'; } }).toBe('gone');
+  }, 60_000);
+
+  it('goes on when stdin is never closed', async () => {
+    wentOn(await start(null));
+  }, 60_000);
+
+  it('goes on and says so when the folder is no Git checkout', async () => {
+    const plain = path.join(root, 'plain');
+    await fs.outputFile(path.join(plain, '.nvmrc'), '24\n');
+    const result = await start(STARTUP, {}, plain);
+    wentOn(result);
+    expect(result.output).toContain('It could not be checked whether the checkout is old');
+  });
+
+  it('goes on and says so when there is no common history with origin', async () => {
+    // a second origin with a history of its own
+    const other = path.join(root, 'other.git');
+    work = path.join(root, 'other-work');
+    seed(other, work);
+    await commit({ 'other.txt': 'another history\n' });
+    git(clone, 'remote', 'set-url', 'origin', pathToFileURL(other).href);
+    const before = tip();
+    const result = await start();
+    wentOn(result);
+    expect(tip()).toBe(before);
+    expect(result.output).toContain('It could not be checked whether the checkout is old');
   });
 });
 
