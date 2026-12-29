@@ -2,7 +2,7 @@
 
 A page of the `mcp-setup` skill. The order of routes is in `SKILL.md`.
 
-**Checked** 2026-12-29: nothing here was run for this page. It comes from the documentation snapshot `host-library/antigravity/pages/` (`mcp/mcp.md`, `plugin/plugins.md`, `plugin/marketplace.md`, `agent/subagents.md`), and the lines marked "seen" come from `host-library/antigravity/observations/` (agy 1.2.16).
+**Checked** 2026-12-29. The host's behaviour comes from the documentation snapshot `host-library/antigravity/pages/` (`mcp/mcp.md`, `plugin/plugins.md`, `plugin/marketplace.md`, `agent/subagents.md`); the hosted addresses of Context7, Apify, Figma, Firecrawl and Stitch come from the vendors' own repositories, read that day. None was connected from `agy`. Only the lines marked "seen" were run (`host-library/antigravity/observations/`, agy 1.2.16 and 1.6.4).
 
 ## See what is connected
 
@@ -20,6 +20,27 @@ A plugin can carry Skills, MCP servers, agents, rules and hooks. Install from th
 { "mcpServers": { "context7": { "serverUrl": "https://mcp.context7.com/mcp" } } }
 ```
 
+The native install (`--native`) writes some of these into the workspace file and prints the others; it leaves out a name that the user already has in the global file and that it has not written before.
+
+| Server | `serverUrl` | Native install | The user |
+|---|---|---|---|
+| context7 | `https://mcp.context7.com/mcp` | writes it | needs no account |
+| apify | `https://mcp.apify.com` | writes it | signs in through `/mcp` |
+| figma | `https://mcp.figma.com/mcp` | writes it | signs in through `/mcp`; not confirmed for Antigravity |
+| firecrawl | `https://mcp.firecrawl.dev/v2/mcp-oauth` | writes it, with `"disabledTools": ["firecrawl_save_skill"]` | signs in through `/mcp` |
+| stitch | `https://stitch.googleapis.com/mcp` | prints it | adds it to the global file with a key |
+| github | `https://api.githubcopilot.com/mcp/` | prints it | adds it to the global file with a token |
+
+`firecrawl_save_skill` can overwrite or disable a team's saved instructions. Whether `agy` honours `disabledTools` was not tried.
+
+Firecrawl's `people_company_search`, `people_company_enrich` and `jobs_search` spend the account's credits (facts, from the local package, in [claude-code.md](claude-code.md)); a user who does not want that adds them to `disabledTools`, which the install does not do, and these names were not checked on the hosted server.
+
+Stitch, in the global file only, the user typing the key:
+
+```json
+{ "mcpServers": { "stitch": { "serverUrl": "https://stitch.googleapis.com/mcp", "headers": { "X-Goog-Api-Key": "<your-api-key>" } } } }
+```
+
 OAuth sign-in is automatic for servers that support it; the user clicks **Authenticate**. A key goes in `headers`, typed by the user in the global file only: the workspace file is meant to be committed, and agy did not expand `${VAR}` in `env` (seen).
 
 ## Local, pinned
@@ -33,6 +54,14 @@ OAuth sign-in is automatic for servers that support it; the user clicks **Authen
   }
 }
 ```
+
+**Firecrawl, local,** for a user who wants a fixed version or their own Firecrawl address:
+
+```json
+{ "mcpServers": { "firecrawl": { "command": "npx", "args": ["-y", "firecrawl-mcp@3.43.1"], "env": { "FIRECRAWL_MCP_LIBRARY_SKILLS": "false" } } } }
+```
+
+The user sets `FIRECRAWL_API_KEY` in the environment `agy` starts from (a stdio server receives it, seen), or types it in `env` of an entry in the global file. Never put it in the workspace file, which is committed. Their own address goes in `FIRECRAWL_API_URL` (from the package's settings, not run). Replace a `firecrawl` entry that is already there rather than adding a second one: which file wins for the same name is not known. Seen on 1.6.4 with a made-up key: `agy` started this package from a workspace file and the switch removed `firecrawl_save_skill`; no tool was called.
 
 A server marked `disabled: true` in the workspace file still started (seen once): do not ship a switched-off server. `disabledTools` and `enabledTools` limit a server's tools.
 
