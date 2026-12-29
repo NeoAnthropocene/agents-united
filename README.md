@@ -116,7 +116,7 @@ The project was called agents-united before. To bring an install made under that
 2. Install the new package: `npm install -g agents-universe`.
 3. Run `agents update --all` in each project that has an install, and `agents update --all --global` for one in your home folder.
 
-`agents doctor` says when an install still uses the old name. Reading commands leave it as it is; `add`, `update` and `remove` move it to the new names. A file of ours that you edited is not moved without your word: the command names it and changes nothing until you put it back or add `--force`. `--force` then does what it always does with an edited file (`add` and `update` can replace it, `remove` deletes it), so copy what you want to keep first. The command `agents-united` keeps working for now.
+`agents doctor` says when an install still uses the old name. Reading commands leave it as it is; `add`, `update` and `remove` move it to the new names. If the move would have to change an installed file that you edited, the command stops, names the file and changes nothing at all until you restore the file as it was installed or run the command again with `--force`. `--force` then does what it always does with an edited file (`add` and `update` can replace it, `remove` deletes it), so copy what you want to keep first. The command `agents-united` keeps working for now.
 
 ---
 
