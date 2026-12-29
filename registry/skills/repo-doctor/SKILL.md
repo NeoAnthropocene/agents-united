@@ -13,7 +13,7 @@ metadata:
 Answer one question for the maintainer: is this agents-universe checkout consistent? Run the fast mechanical checks, run the quick gates, read the latest slow results and judge what needs judgement. Return findings, each with evidence and a proposed fix. The doctor writes only its report; every fix goes through the normal factory route (tests first, independent review, the maintainer's word), never through this Skill.
 
 ## Execution Triggers
-Run on "repo doctor", "is the repo healthy" or "check the repository before the PR"; run it by hand until the factory's automatic gate before a pull request (ADR 0080 decision 5, Plan 052 step 4) is wired. Do not run on an installed workspace: `agents doctor` checks that. Do not run to check one Skill, contract, agent or Bundle draft: the four `*-check` commands do that.
+Run on "repo doctor", "is the repo healthy" or "check the repository before the PR", and on the commit of every pull request that the factory prepares: its pull request script refuses without a report about that commit (ADR 0080 decision 5). The script checks the report; it does not run the doctor. Do not run on an installed workspace: `agents doctor` checks that. Do not run to check one Skill, contract, agent or Bundle draft: the four `*-check` commands do that.
 
 ## Input/Output Requirements
 Input: the absolute path of an agents-universe checkout or worktree, its branch and HEAD, and whether the network may be used (`gh` for open pull requests and CI). Ask once if the path is missing; never pick a checkout yourself.
