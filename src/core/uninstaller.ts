@@ -332,6 +332,8 @@ export class UninstallEngine {
         if (lockfile.installed.bundles.includes(bundleName) || ownsSomething) {
           if (!options.dryRun) {
             const workspaceRoot = workspaceRootOf(targetDir);
+            // The leads before anything is removed: the shared user team guard says which of them stay.
+            const leadsBefore = Object.keys(await installedLeadTeams(workspaceRoot, lockfile));
 
             // Transactional validation BEFORE any write: if this bundle owns zero file
             // records and zero projections, reject without mutating the lockfile.
@@ -564,13 +566,14 @@ export class UninstallEngine {
             const guard = lockfile.sessionGuard;
             if (lockfile.installed.bundles.length === 0 && guard && !('off' in guard)) {
               const guardFile = path.isAbsolute(guard.file) ? guard.file : path.join(workspaceRoot, guard.file);
-              const outcome = await removeSessionGuards(guardFile, { createdFile: guard.createdFile, recordedHash: guard.handlerHash, recordedScriptHash: guard.scriptHash });
+              const outcome = await removeSessionGuards(guardFile, workspaceRoot, { createdFile: guard.createdFile, recordedHash: guard.handlerHash, recordedScriptHash: guard.scriptHash });
               const removed = outcome.status === 'removed' || outcome.status === 'deleted-file';
               if (removed) removedFiles.push(guard.file);
               const display = (abs: string): string => displaySessionGuardPath(abs, workspaceRoot);
               if (outcome.script === 'removed') removedFiles.push(display(sessionGuardScriptPath(guardFile)));
               const scriptNote = sessionGuardScriptLeftNote(guardFile, outcome, display);
               if (scriptNote) totalNotes.push(scriptNote);
+              if (outcome.teamNote) totalNotes.push(outcome.teamNote);
               if (outcome.status === 'skipped-invalid') {
                 totalNotes.push(`Session guard not removed: ${guard.file} is not valid JSON (comments or trailing commas?), so agents-universe left it untouched. Remove the agents-universe guard entries from it by hand.`);
               } else if (outcome.left > 0) {
@@ -585,7 +588,7 @@ export class UninstallEngine {
             // ADR 0112: while bundles remain, the team limit follows the leads that are still installed.
             if (lockfile.installed.bundles.length > 0 && guard && !('off' in guard)) {
               const guardFile = path.isAbsolute(guard.file) ? guard.file : path.join(workspaceRoot, guard.file);
-              const teamWarning = await syncSessionTeamGuard(guardFile, await installedLeadTeams(workspaceRoot, lockfile));
+              const teamWarning = await syncSessionTeamGuard(guardFile, await installedLeadTeams(workspaceRoot, lockfile), workspaceRoot, leadsBefore);
               if (teamWarning) totalNotes.push(teamWarning);
             }
 
