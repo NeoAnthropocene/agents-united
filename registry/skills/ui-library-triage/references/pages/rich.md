@@ -30,7 +30,7 @@ People say: chatbot, assistant, streaming answers, copilot.
 - **Accessibility:** The message list is a live log; no axe finding. Keyboard test passed: the message list can be reached.
 - **Reduced motion:** Nothing moved in our test.
 - **Maintenance:** Active, new in 2026; our version is from 2026-08-31. Built and opened in a browser on 2026-12-18 with 0.3.1.
-- **Not checked:** a screen reader, other browsers than Chromium, a real model connection, the parts outside the six.
+- **Not checked:** a screen reader, other browsers than Chromium, a real model connection, the parts outside the six, the look and size with streamdown 2.8.3: built with 2.8.1, and 2.8.2 puts one more wrapper around code blocks.
 - **Source:** https://ui.shadcn.com/docs/ai-elements
 
 ### assistant-ui

@@ -262,6 +262,15 @@ describe('the data', () => {
   });
 });
 
+describe('the pin review of 2026-12-29', () => {
+  it('says on the card that uses streamdown that its look and size were not checked with 2.8.3', () => {
+    const data = JSON.parse(fs.readFileSync(path.join(ROOT, REL, 'references', 'libraries.json'), 'utf8')) as { libraries: { packages: string[]; checked: { not: string[] } }[] };
+    for (const library of data.libraries.filter(item => item.packages.includes('streamdown'))) {
+      expect(library.checked.not).toContain('the look and size with streamdown 2.8.3: built with 2.8.1, and 2.8.2 puts one more wrapper around code blocks');
+    }
+  });
+});
+
 describe('detect', () => {
   it('reads framework, versions, package manager, shadcn base and installed libraries, and writes nothing', () => {
     const dir = project({

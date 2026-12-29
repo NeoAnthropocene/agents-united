@@ -40,7 +40,8 @@
           "Published archive read as data 2026-12-29: its sha512 equals the registry record; the code difference to 0.18.0 was read: new model ids, transparentBackground and category options, a new prompt-enhancement text; no subprocess, no eval, no new address",
           "The 139 packages of a fresh install of 0.20.1 were looked up at osv.dev on 2026-12-29: no advisory. Release notes: 0.18.2 and 0.20.1 (ws, cross-spawn) update packages after security advisories",
           "Run 2026-12-29 on Node 24.24.0, Linux, installed with --ignore-scripts: one image with IMAGE_PROVIDER=gemini, SKIP_PROMPT_ENHANCEMENT=true, quality fast, 1K, 1:1. The answer names gemini-nano-banana-3; 1024x1024, 5.3 seconds; asked for .png, saved as .jpg. OpenAI and Seedream not called",
-          "package.json asks for Node ^22.23.4, ^24.22.1 or >=26.12.1"
+          "package.json asks for Node ^22.23.4, ^24.22.1 or >=26.12.1",
+          "Newest release that day: 0.21.0 of 2026-12-24, not taken: under 14 days old"
         ]
       },
       "policy": {
@@ -222,7 +223,8 @@
           "Published archive read as data 2026-12-29: its sha512 equals the registry record; dist/index.js searched: no subprocess, no eval, addresses only of firecrawl.dev, localhost and examples; the file was not read line by line",
           "New tools: firecrawl_save_skill writes the saved instructions of a team (marked destructive; not registered with FIRECRAWL_MCP_LIBRARY_SKILLS=false, read in dist/index.js and README), people_company_search, people_company_enrich and jobs_search spend credits and are marked read-only; enrich has no cap when max_credits is left out",
           "The 40 packages of a fresh install of 3.43.1 were looked up at osv.dev on 2026-12-29: still open are GHSA-mrhx-c7xc-m3w5 (high) in zod 3.25.76 and 4.2.1, and GHSA-26pv-57r2-4g6r and GHSA-6746-99mh-37fc in axios 1.20.0",
-          "Not read: release notes of 3.28.0 to 3.34.x (the changelog starts at 3.35.0). Not run (needs a key)"
+          "Not read: release notes of 3.28.0 to 3.34.x (the changelog starts at 3.35.0). Not run (needs a key)",
+          "Newest release that day: 3.47.0 of 2026-12-22, not taken: under 14 days old"
         ]
       },
       "policy": {
@@ -1101,7 +1103,7 @@
         "by": "workflow-follow-pins and its lead; the move was decided by the maintainer on 2026-12-29",
         "method": "upstream-evidence",
         "evidence": [
-          "git read 2026-12-29 of both commits of https://github.com/stripe/ai: LICENSE unchanged (MIT); in skills/stripe-best-practices SKILL.md, references/security.md and references/tax.md changed and references/atlas.md is new; the difference was read; text only, no script",
+          "git read 2026-12-29 of both commits of https://github.com/stripe/ai: root LICENSE unchanged (MIT); three licence files under benchmarks/ were deleted, outside the indexed folder; in skills/stripe-best-practices SKILL.md, references/security.md and references/tax.md changed and references/atlas.md is new; the difference was read; text only, no script",
           "It names API version 2026-12-16.endive and newer SDK versions, and advises secret keys that hold only the permissions needed. Not tried in a session"
         ]
       },
@@ -17426,7 +17428,8 @@
           "npm registry read 2026-12-29: 2.8.3 published 2026-12-14 (15 days old), Apache-2.0, provenance attestation present, same publisher, no install script, same dependency names (https://registry.npmjs.org/streamdown/2.8.3)",
           "osv.dev lists no advisory for 2.8.1 or 2.8.3, nor for the 121 packages of a fresh install of 2.8.3; https://github.com/vercel/streamdown/security/advisories lists none",
           "Release notes 2.8.2 and 2.8.3 read: 2.8.3 replaces the backreference regex in detectTextDirection with a linear scan (CodeQL js/polynomial-redos), output unchanged; 2.8.2 renders code blocks inside one more wrapper div, which can break a selector that expects a direct child",
-          "Not read: the published files line by line. Not installed, not run"
+          "Not read: the published files line by line. Not installed, not run",
+          "Newest release that day: 2.8.4 of 2026-12-22, not taken: under 14 days old"
         ]
       },
       "policy": {
