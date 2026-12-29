@@ -3,6 +3,7 @@
 - **Status**: Proposed
 - **Date**: 2026-12-22
 - **Decided by**: the maintainer, on 2026-12-22: "Let the Leads (Orchestrator agents) can see every MCP, Connector, Plugin installed on the user machine." The way to do it, and the limits below, are the team's.
+- **Amended**: 2026-12-29, [ADR 0137](0137-each-install-gives-up-only-its-own-leads.md): in the shared user settings file, each install gives up only its own leads.
 - **Related**: ADR 0041 (integration routes), ADR 0015 (what a lead does before the first worker), ADR 0076 (requests go through the lead), ADR 0110 (nothing goes out without the user's yes)
 
 ## Context

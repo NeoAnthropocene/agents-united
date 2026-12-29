@@ -1,0 +1,44 @@
+# ADR 0137: Each install gives up only its own leads in the shared team guard
+
+- **Status**: Proposed, 2026-12-29.
+- **Changes**: [ADR 0112](0112-the-leads-see-every-connected-server.md) (the team limit in a settings file) and, for this guard only, the shared-file rule of [ADR 0068](0068-guard-failure-mode-and-claude-floor.md).
+
+## Context
+
+With `--session-guard`, the leads' team limit is also written into a settings file: one hook entry and one script. In `~/.claude/settings.json` every install shares them.
+
+An install that had no lead left deleted both whole. That happened when its last bundle was removed, when its last lead was removed while a bundle without a lead stayed, when a bundle without a lead was installed, with `--no-session-guard`, and on a move to another settings file. The leads of another install then had no limit in a headless run: they could start any worker. This was reproduced with the CLI on 2026-12-29, in invented folders.
+
+The script holds a map of lead to worker types. It cannot say whose a lead is. So the same lead in two places was lost too.
+
+## Decision
+
+This holds for the user settings file. A project or local settings file belongs to one project and works as before.
+
+1. **An owners file** beside the script, `~/.claude/hooks/agents-universe-session-team-guard.owners.json`, records who uses which lead. It holds `version`, `installs` and `unknown`. An install is named by the real path of its workspace folder.
+2. **An install gives up only its own leads.** A lead leaves the map when no install uses it. The entry, the script and the owners file go with the last lead.
+3. **A lead of unknown owner is kept.** An earlier version wrote no record, so its leads are `unknown`, also when an install of today uses the same lead. agents-universe never removes such a lead by itself. A note says how to remove it by hand.
+4. **An owners file that cannot be read keeps every lead.** So does one in another form. It is left as it is.
+5. **The script text and the hook entry do not change**, so no install becomes outdated.
+
+The plain session guard does not change. The rule of ADR 0068 still holds for it: the last bundle of an install takes it out of the shared file.
+
+## Consequences
+
+- **Every existing user of the shared guard keeps a leftover**, also with one install. After its leads are removed, the team limit stays until the user deletes it by hand.
+- To remove it: delete the hook entry that runs `agents-universe-session-team-guard.js` from `~/.claude/settings.json`, then the script and the owners file in `~/.claude/hooks/`. This takes out the limit of every lead. An install that still needs it writes it again with `agents update --all --session-guard user` (with `--global` for the global install).
+- When the install that created `settings.json` leaves first and the team limit stays, a later removal can leave `{}` in the file.
+
+## Limits
+
+- An older version of the package on the same computer can still delete the whole guard. A lead that it adds, and that a newer install already records, goes when that newer install gives it up.
+- An install folder that is deleted or moved by hand keeps its leads. Removing them is the manual step above.
+- Two lockfiles in one folder (the store and the sidecar) count as one install.
+- There is no lock against two commands that run at once.
+- Not tried in a live Claude Code session. Tried on Windows only; the tests run the script as the host would.
+
+## Alternatives
+
+- **Subtract only the own leads, without a record.** A lead that two places use is lost.
+- **Remove leads of unknown owner.** An install that is not updated can lose its limit.
+- **Keep the owners inside the script.** Its text changes, and every install becomes outdated.
