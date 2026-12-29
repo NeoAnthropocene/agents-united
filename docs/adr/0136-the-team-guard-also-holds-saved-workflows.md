@@ -44,7 +44,7 @@ What those files start: `workflow-implement` and `workflow-review` start only ty
 - As in ADR 0112, the hook of a role file runs only in a trusted folder and not in `claude -p`; there only the settings-level guard holds (`--session-guard`).
 - An older version of the package does not know the new script. If it works on a settings file that a newer version wrote, it reads the guard as edited by hand and leaves it.
 - A workflow that a user saves, and a built-in one of the host, is refused for a lead. The user can run it in a session without a role.
-- **Still open:** a Skill with `context: fork` starts a worker of the type in its `agent` line, and neither an `Agent` nor a `Workflow` hook runs for it (tried on 2.1.358). The five `author-*` Skills of the factory name `general-purpose` there. This decision does not close that.
+- **Partly closed later:** a Skill with `context: fork` starts a worker of the type in its `agent` line, and neither an `Agent` nor a `Workflow` hook runs for it (tried on 2.1.358). The five `author-*` Skills of the factory name `general-purpose` there. Since 2026-12-29 only a person can start them ([ADR 0135](0135-the-agent-factory-is-the-development-environment.md)). A forked Skill of another Bundle or of the user's own stays open.
 
 ## Tried with this guard
 
