@@ -5,12 +5,15 @@ import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
 import { UpdateEngine } from '../src/core/updater.js';
+import { isolateHome } from './helpers/isolated-home.js';
 
 /**
  * Plan 032 Phase 8 — decision 2 of the 2026-10-03 probes. A frontmatter-less `GEMINI.md` is read by agy 1.2.16 (probe a), so with the native
  * lane on the same policy reaches the agent twice: once from the legacy `GEMINI.md` (all of it, always on) and once from the native rules
  * (two always_on, the rest on demand). The lane therefore omits the legacy `.agents/rules/GEMINI.md` for as long as it holds a native rule.
  */
+
+isolateHome();
 
 const REGISTRY = path.resolve('registry');
 const BUNDLE = 'software-engineering';

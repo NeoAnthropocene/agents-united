@@ -17,21 +17,23 @@ import { PrerequisiteChecker } from '../src/core/prerequisites.js';
 import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
+import { UpdateEngine } from '../src/core/updater.js';
 import type { AntigravityMcpRecord } from '../src/core/types.js';
+import { isolateHome } from './helpers/isolated-home.js';
 
 /**
  * Plan 032 Phase 8 / ADR 0032 — MCP wiring in the Antigravity native lane. The packaged entries are a reviewed catalog
  * (`registry/hosts/antigravity/mcp/servers.json`) of the servers the registry agents already declare by name. The workspace file
  * `.agents/mcp_config.json` is the user's own: only our keys are merged in, and a key is ours only when the lockfile says so. No secret
- * is ever written: a server that needs a credential ships switched off and names the variable it needs.
+ * is ever written: a server that needs a credential is not written and names the variable it needs.
  */
+
+isolateHome();
 
 const REGISTRY = path.resolve('registry');
 const BUNDLE = 'software-engineering';
 const read = (file: string): string => fs.readFileSync(file, 'utf8');
 const catalog = loadMcpCatalog(REGISTRY);
-/** The firecrawl version of the tested pins, so that a pin move does not have to edit this file. */
-const FIRECRAWL_VERSION = (JSON.parse(read('registry/tested-pins.json')) as { entries: { id: string; pin: { version: string } }[] }).entries.find(e => e.id === 'firecrawl-mcp')!.pin.version;
 
 const A: McpEntry = { command: 'npx', args: ['-y', 'a-mcp'] };
 const B: McpEntry = { command: 'uvx', args: ['b-mcp'] };
@@ -93,45 +95,22 @@ describe('the packaged catalog', () => {
         expect(PrerequisiteChecker.getMcpDefinition(name), name).toBeUndefined();
         continue;
       }
-      const legacy = PrerequisiteChecker.getMcpDefinition(name, 'limited-operational', {})!;
-      expect({ command: server.entry.command, args: server.entry.args }, name).toEqual({ command: legacy.command, args: legacy.args });
+      expect({ command: server.entry.command, args: server.entry.args }, name).toEqual(PrerequisiteChecker.getMcpDefinition(name));
     }
   });
 
-  it('names every variable the existing definitions would pass, and ships no switch (a server that needs one is not written, ADR 0032 addendum 2)', () => {
-    const everything = { FIRECRAWL_API_KEY: 'x', STITCH_API_KEY: 'x', FIGMA_ACCESS_TOKEN: 'x', CONTEXT7_API_KEY: 'x' };
+  it('asks for a variable only for a hosted server that takes a token, and ships no switch (such a server is not written, ADR 0032 addendum 2)', () => {
     for (const [name, server] of Object.entries(catalog)) {
-      if (server.entry.serverUrl !== undefined) continue;
-      const legacyEnv = Object.keys(PrerequisiteChecker.getMcpDefinition(name, 'operational', everything)!.env ?? {});
-      expect([...server.requiresEnv, ...server.optionalEnv, ...Object.keys(server.setEnv ?? {})].sort(), name).toEqual(expect.arrayContaining(legacyEnv));
+      expect(server.optionalEnv, name).toEqual([]);
+      if (server.requiresEnv.length > 0) expect(server.entry, name).toHaveProperty('serverUrl');
       expect(server.entry, name).not.toHaveProperty('disabled');
     }
     expect(catalog.github.requiresEnv).toEqual(['GITHUB_PERSONAL_ACCESS_TOKEN']);
+    expect(catalog.stitch.requiresEnv).toEqual(['STITCH_API_KEY']);
     expect(catalog.context7.requiresEnv).toEqual([]);
   });
 
-  it('starts firecrawl at the tested pin, with the switch as a fixed value that is no credential, and no other server has one', () => {
-    expect(catalog.firecrawl!.entry.args).toEqual(['-y', `firecrawl-mcp@${FIRECRAWL_VERSION}`]);
-    expect(catalog.firecrawl!.setEnv).toEqual({ FIRECRAWL_MCP_LIBRARY_SKILLS: 'false' });
-    expect(Object.keys(catalog).filter(name => catalog[name]!.setEnv !== undefined)).toEqual(['firecrawl']);
-    for (const [name, server] of Object.entries(catalog)) {
-      const definitionEnv = PrerequisiteChecker.getMcpDefinition(name, 'limited-operational', {})?.env ?? {};
-      for (const [key, value] of Object.entries(server.setEnv ?? {})) {
-        expect(server.requiresEnv, `${name}.${key}`).not.toContain(key);
-        expect(definitionEnv[key], `${name}.${key}`).toBe(value);
-      }
-    }
-  });
-
-  it('has setEnv only on a stdio server that is not written, since a written one would lose it', () => {
-    for (const [name, server] of Object.entries(catalog)) {
-      if (server.setEnv === undefined) continue;
-      expect(server.requiresEnv, name).not.toEqual([]);
-      expect(server.entry, name).not.toHaveProperty('serverUrl');
-    }
-  });
-
-  describe('the loader and setEnv', () => {
+  describe('the loader and keyHeader', () => {
     const load = (extra: Record<string, unknown>) => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'au-mcp-catalog-'));
       try {
@@ -142,13 +121,13 @@ describe('the packaged catalog', () => {
       }
     };
 
-    it('reads an object of strings and leaves it out when there is none', () => {
-      expect(load({ setEnv: { X: 'false' } }).setEnv).toEqual({ X: 'false' });
-      expect(load({})).not.toHaveProperty('setEnv');
+    it('reads a header name and leaves it out when there is none', () => {
+      expect(load({ keyHeader: 'X-Key' }).keyHeader).toBe('X-Key');
+      expect(load({})).not.toHaveProperty('keyHeader');
     });
 
-    it.each([['a string', 'X=false'], ['an array', ['X']], ['null', null], ['a boolean value', { X: false }], ['a nested value', { X: { y: 'z' } }]])('refuses %s', (_label, setEnv) => {
-      expect(() => load({ setEnv })).toThrow(/server "s".*"setEnv"/);
+    it.each([['an empty string', ''], ['an array', ['X']], ['null', null], ['a number', 1], ['an object', { X: 'y' }]])('refuses %s', (_label, keyHeader) => {
+      expect(() => load({ keyHeader })).toThrow(/server "s".*"keyHeader"/);
     });
   });
 
@@ -393,8 +372,8 @@ describe('MCP wiring in the native install lane (agents add --native)', () => {
     new InstallEngine().install(bundle, { targetDir: agentsDir, method: 'copy', nativeLane, ...extra });
   const wired = (): Record<string, Record<string, unknown>> => (JSON.parse(read(at(ANTIGRAVITY_MCP_FILE))) as { mcpServers: Record<string, Record<string, unknown>> }).mcpServers;
   const SE = ['apify', 'chrome-devtools-mcp', 'context7', 'firecrawl', 'github', 'stitch'];
-  /** What the lane writes of them: the credentialed ones are not written (ADR 0032 addendum 2). */
-  const SE_WIRED = ['chrome-devtools-mcp', 'context7'];
+  /** What the lane writes of them: the ones that need a token are not written (ADR 0032 addendum 2). */
+  const SE_WIRED = ['apify', 'chrome-devtools-mcp', 'context7', 'firecrawl'];
   const SECRET = 'ghp_SECRET_VALUE_THAT_MUST_NEVER_BE_WRITTEN';
   const saved: Record<string, string | undefined> = {};
 
@@ -424,7 +403,7 @@ describe('MCP wiring in the native install lane (agents add --native)', () => {
     const servers = wired();
     for (const name of ['higgsfield', 'klingai', 'elevenlabs', 'fish-audio']) expect(servers[name], name).toEqual({ serverUrl: HOSTED_MEDIA_SERVERS[name] });
     expect(Object.keys(servers)).not.toContain('image-gen');
-    expect(read(at(ANTIGRAVITY_MCP_FILE))).not.toMatch(/oauth|headers|env/i);
+    expect(read(at(ANTIGRAVITY_MCP_FILE))).not.toMatch(/"(oauth|headers|env)"/i);
   });
 
   it('is off with the lane: nothing is written, nothing recorded', async () => {
@@ -455,7 +434,7 @@ describe('MCP wiring in the native install lane (agents add --native)', () => {
     const info = result.projections.find(p => p.path === ANTIGRAVITY_MCP_FILE);
     const text = info?.warnings.join('\n') ?? '';
     expect(text).toContain('GITHUB_PERSONAL_ACCESS_TOKEN');
-    expect(text).toContain('FIRECRAWL_API_KEY');
+    expect(text).toContain('STITCH_API_KEY');
     expect(text).toContain('not written');
     expect(text).not.toContain('context7');
     expect(text).not.toContain(SECRET);
@@ -518,7 +497,7 @@ describe('MCP wiring in the native install lane (agents add --native)', () => {
     const lock = await fs.readJson(lockPath);
     expect(lock.antigravityMcp.servers.context7.owners).toEqual(expect.arrayContaining([BUNDLE, 'system-architecture']));
     await new UninstallEngine().uninstall(BUNDLE, { targetDir: agentsDir });
-    expect(Object.keys(wired())).toEqual(['context7']); // what system-architecture declares and needs no credential; the rest left with the first bundle
+    expect(Object.keys(wired())).toEqual(['context7', 'firecrawl']); // what system-architecture declares and needs no token; the rest left with the first bundle
     await new UninstallEngine().uninstall('system-architecture', { targetDir: agentsDir });
     expect(await fs.pathExists(at(ANTIGRAVITY_MCP_FILE))).toBe(false);
   });
@@ -539,6 +518,265 @@ describe('MCP wiring in the native install lane (agents add --native)', () => {
     const dry = await install(true, { dryRun: true });
     expect(dry.projections.map(p => p.path)).toContain(ANTIGRAVITY_MCP_FILE);
     expect(await fs.pathExists(at('.agents'))).toBe(false);
+  });
+
+  describe('an entry an older release wrote', () => {
+    /** The stdio entries of the last release, for the services that are now named by their hosted address. */
+    const OLDER: Record<string, McpEntry> = {
+      context7: { command: 'npx', args: ['-y', '@upstash/context7-mcp'] },
+      apify: { command: 'npx', args: ['-y', '@apify/actors-mcp-server'] },
+      firecrawl: { command: 'npx', args: ['-y', 'firecrawl-mcp'] },
+    };
+    const plantOlder = async (entries: Record<string, McpEntry>, onDisk: Record<string, McpEntry> = entries): Promise<void> => {
+      await install(true);
+      await fs.outputFile(at(ANTIGRAVITY_MCP_FILE), JSON.stringify({ mcpServers: { ...wired(), ...onDisk } }, null, 2));
+      const lock = await fs.readJson(lockPath);
+      for (const [name, entry] of Object.entries(entries)) lock.antigravityMcp.servers[name] = { entryHash: mcpEntryHash(entry), owners: [BUNDLE] };
+      await fs.writeJson(lockPath, lock, { spaces: 2 });
+    };
+
+    it('is replaced by the hosted form on update when the user did not edit it', async () => {
+      await plantOlder(OLDER);
+      expect((await DoctorEngine.runDoctor(agentsDir)).warnings.join('\n')).toMatch(/context7[^\n]*older version/);
+      await install(undefined, { force: true }); // what `agents update` does
+      for (const name of Object.keys(OLDER)) expect(wired()[name], name).toEqual(catalog[name]!.entry);
+      expect((await fs.readJson(lockPath)).antigravityMcp.servers.context7.entryHash).toBe(mcpEntryHash(catalog.context7!.entry));
+    });
+
+    it('is left as it is when the user edited it', async () => {
+      const mine = { command: 'npx', args: ['-y', '@upstash/context7-mcp'], env: { CONTEXT7_API_KEY: 'mine' } };
+      await plantOlder({ context7: OLDER.context7! }, { context7: mine });
+      await install(undefined, { force: true });
+      expect(wired().context7).toEqual(mine);
+    });
+  });
+
+  // ADR 0138 point 1(a): use what the user has. Which of the global and the workspace entry of one name agy takes is not documented.
+  describe("a server of the same name in the user's global file", () => {
+    const globalFile = (): string => McpLocationRegistry.getPrimaryWritePath('gemini', workspace);
+    const GLOBAL = { mcpServers: { firecrawl: { serverUrl: 'https://own.example/mcp', headers: { Authorization: `Bearer ${SECRET}` } }, Context7: { command: 'x' } } };
+    const output = (result: Awaited<ReturnType<typeof install>>): string => result.projections.find(p => p.path === ANTIGRAVITY_MCP_FILE)?.warnings.join('\n') ?? '';
+    const about = (text: string, name: string): string[] => text.split('\n').filter(line => line.includes(`"${name}"`));
+    beforeEach(async () => {
+      await fs.outputFile(globalFile(), JSON.stringify(GLOBAL));
+    });
+    afterEach(async () => {
+      await fs.remove(globalFile());
+    });
+
+    it('is not written, and one line names it and the file, never a value', async () => {
+      const result = await install(true);
+      expect(Object.keys(wired()).sort()).toEqual(SE_WIRED.filter(name => name !== 'firecrawl'));
+      expect((await fs.readJson(lockPath)).antigravityMcp.servers.firecrawl).toBeUndefined();
+      const lines = about(output(result), 'firecrawl');
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain(globalFile());
+      expect(lines[0]).toMatch(/not written/);
+      expect(lines[0]).toMatch(/may be switched off there/);
+      const everything = `${output(result)}${read(at(ANTIGRAVITY_MCP_FILE))}${read(lockPath)}`;
+      expect(everything).not.toContain(SECRET);
+      expect(everything).not.toContain('own.example');
+      expect(read(globalFile())).toBe(JSON.stringify(GLOBAL));
+    });
+
+    it('is said also when nothing is left to write', async () => {
+      await fs.outputFile(globalFile(), JSON.stringify({ mcpServers: { context7: {}, firecrawl: {} } })); // all that system-architecture would get
+      const result = await install(true, {}, 'system-architecture');
+      expect(await fs.pathExists(at(ANTIGRAVITY_MCP_FILE))).toBe(false);
+      for (const name of ['context7', 'firecrawl']) expect(about(output(result), name), name).toHaveLength(1);
+    });
+
+    it('leaves an entry the lockfile already records as it was', async () => {
+      await fs.remove(globalFile());
+      await install(true);
+      await fs.outputFile(globalFile(), JSON.stringify(GLOBAL));
+      const result = await install(undefined, { force: true });
+      expect(wired().firecrawl).toEqual(catalog.firecrawl!.entry);
+      expect((await fs.readJson(lockPath)).antigravityMcp.servers.firecrawl).toBeDefined();
+      expect(about(output(result), 'firecrawl')).toEqual([]);
+    });
+
+    it.each([
+      ['is missing', async (): Promise<void> => fs.remove(globalFile())],
+      ['is empty', async (): Promise<void> => fs.outputFile(globalFile(), '')],
+      ['holds only white space', async (): Promise<void> => fs.outputFile(globalFile(), '\uFEFF \r\n\t\n')],
+      ['has no server map', async (): Promise<void> => fs.outputFile(globalFile(), '{ "other": 1 }')],
+    ])('counts no name when the file %s', async (_label, damage) => {
+      await damage();
+      const result = await install(true);
+      expect(Object.keys(wired()).sort()).toEqual(SE_WIRED);
+      expect(output(result)).not.toContain(globalFile());
+    });
+
+    const UNREADABLE: [string, () => Promise<void>][] = [
+      ['has a comment', async () => fs.outputFile(globalFile(), `// mine\n{ "mcpServers": { "firecrawl": { "env": { "K": "${SECRET}" } } } }`)],
+      ['has a trailing comma', async () => fs.outputFile(globalFile(), '{ "mcpServers": { "firecrawl": {}, } }')],
+      ['is in another encoding', async () => fs.outputFile(globalFile(), Buffer.from(`\uFEFF${JSON.stringify(GLOBAL)}`, 'utf16le'))],
+      ['holds a list instead of a server map', async () => fs.outputFile(globalFile(), '{ "mcpServers": ["firecrawl"] }')],
+      ['cannot be opened', async () => {
+        await fs.remove(globalFile());
+        await fs.ensureDir(globalFile());
+      }],
+    ];
+
+    it.each(UNREADABLE)('writes no new server when the file %s, and says so in one line that quotes nothing of it', async (_label, damage) => {
+      await damage();
+      const result = await install(true);
+      expect(await fs.pathExists(at(ANTIGRAVITY_MCP_FILE))).toBe(false);
+      expect((await fs.readJson(lockPath)).antigravityMcp).toBeUndefined();
+      const lines = output(result).split('\n').filter(line => line.includes(globalFile()));
+      expect(lines).toHaveLength(1);
+      for (const name of SE_WIRED) expect(lines[0], name).toContain(`"${name}"`);
+      expect(lines[0]).toMatch(/could not be read as strict JSON/);
+      expect(lines[0]).toMatch(/names could not be checked/);
+      expect(lines[0]).toMatch(/[Rr]epair[^\n]*agents update/);
+      expect(output(result)).not.toContain(SECRET);
+      expect(output(result)).not.toMatch(/Unexpected|position \d|EISDIR|SyntaxError|\/\/ mine/);
+    });
+
+    // Every bundle's lead declares github, which is printed; this agent alone declares only context7, so no other line carries the report.
+    it('says so also when nothing is recorded and no server is printed', async () => {
+      await fs.outputFile(globalFile(), '{ nope');
+      const result = await install(true, {}, 'subagent-ai-model-architect');
+      expect(await fs.pathExists(at(ANTIGRAVITY_MCP_FILE))).toBe(false);
+      const lines = result.projections.find(p => p.path === ANTIGRAVITY_MCP_FILE)?.warnings ?? [];
+      expect(lines).toEqual([expect.stringMatching(/"context7" not written[^\n]*could not be read as strict JSON/)]);
+    });
+
+    it('keeps the recorded servers as they are while the file is unreadable, and names only the new ones', async () => {
+      await fs.remove(globalFile());
+      await install(true, {}, 'system-architecture');
+      const before = Object.keys(wired());
+      await fs.outputFile(globalFile(), '{ nope');
+      const result = await install(true);
+      expect(Object.keys(wired())).toEqual(before);
+      const line = output(result).split('\n').find(l => l.includes(globalFile()))!;
+      for (const name of SE_WIRED) expect(line.includes(`"${name}"`), name).toBe(!before.includes(name));
+    });
+  });
+
+  // A server the user deleted from the workspace file, and has globally, is theirs: the release hands it back instead of writing it again.
+  describe('a recorded server that the user moved to their global file', () => {
+    const OTHER = 'system-architecture';
+    const globalFile = (): string => McpLocationRegistry.getPrimaryWritePath('gemini', workspace);
+    const output = (result: Awaited<ReturnType<typeof install>>): string => result.projections.find(p => p.path === ANTIGRAVITY_MCP_FILE)?.warnings.join('\n') ?? '';
+    const record = async (): Promise<Record<string, { owners: string[] }>> => (await fs.readJson(lockPath)).antigravityMcp?.servers ?? {};
+    const mcpWarnings = async (): Promise<string> => (await DoctorEngine.runDoctor(agentsDir)).warnings.filter(w => /MCP/.test(w)).join('\n');
+    const move = async (): Promise<void> => {
+      const servers = wired();
+      delete servers.firecrawl;
+      await fs.outputFile(at(ANTIGRAVITY_MCP_FILE), JSON.stringify({ mcpServers: servers }, null, 2));
+      await fs.outputFile(globalFile(), JSON.stringify({ mcpServers: { firecrawl: {} } }));
+    };
+    afterEach(async () => {
+      await fs.remove(globalFile());
+    });
+
+    it('is released by its one bundle, with the same line, and the doctor stops reporting it', async () => {
+      await install(true);
+      await move();
+      expect(await mcpWarnings()).toMatch(/firecrawl/);
+      const result = await install(undefined, { force: true });
+      expect(wired()).not.toHaveProperty('firecrawl');
+      expect(await record()).not.toHaveProperty('firecrawl');
+      expect(output(result).split('\n').filter(l => l.includes('"firecrawl"'))).toEqual([expect.stringMatching(/not written[^\n]*already has a server of that name/)]);
+      expect(await mcpWarnings()).toBe('');
+    });
+
+    it('loses its whole record at the first hand-back when two bundles own it, and the other says the usual line', async () => {
+      await install(true);
+      await install(undefined, {}, OTHER);
+      expect((await record()).firecrawl!.owners).toEqual([BUNDLE, OTHER]);
+      await move();
+      const first = await install(undefined, { force: true });
+      expect(wired()).not.toHaveProperty('firecrawl');
+      expect(await record()).not.toHaveProperty('firecrawl');
+      expect(output(first)).toMatch(/"firecrawl" is not written/);
+      expect(await mcpWarnings()).toBe('');
+      const second = await install(undefined, { force: true }, OTHER);
+      expect(wired()).not.toHaveProperty('firecrawl');
+      expect(await record()).not.toHaveProperty('firecrawl');
+      expect(output(second)).toMatch(/"firecrawl" is not written[^\n]*already has a server of that name/);
+    });
+
+    describe('while the global file is unreadable', () => {
+      const moveAndBreak = async (): Promise<Awaited<ReturnType<typeof install>>> => {
+        await install(true);
+        await move();
+        await fs.outputFile(globalFile(), '{ nope');
+        return install(undefined, { force: true });
+      };
+
+      it('is not written again, keeps its record and is named in the line about the file', async () => {
+        const result = await moveAndBreak();
+        expect(wired()).not.toHaveProperty('firecrawl');
+        expect((await record()).firecrawl!.owners).toEqual([BUNDLE]);
+        const lines = output(result).split('\n').filter(line => line.includes(globalFile()));
+        expect(lines).toHaveLength(1);
+        expect(lines[0]).toContain('"firecrawl"');
+        // What is still in the workspace file is handled as before, and not named.
+        expect(lines[0]).not.toContain('"context7"');
+        expect(wired().context7).toEqual(catalog.context7!.entry);
+      });
+
+      it('is named together with the servers that were never written', async () => {
+        await install(true, {}, OTHER);
+        const servers = wired();
+        delete servers.firecrawl;
+        await fs.outputFile(at(ANTIGRAVITY_MCP_FILE), JSON.stringify({ mcpServers: servers }, null, 2));
+        await fs.outputFile(globalFile(), '{ nope');
+        const result = await install(true);
+        const lines = output(result).split('\n').filter(line => line.includes(globalFile()));
+        expect(lines).toHaveLength(1);
+        for (const name of ['apify', 'chrome-devtools-mcp', 'firecrawl']) expect(lines[0], name).toContain(`"${name}"`);
+      });
+
+      it('is handed back by the update after the repair, when the name is there', async () => {
+        await moveAndBreak();
+        await fs.outputFile(globalFile(), JSON.stringify({ mcpServers: { firecrawl: {} } }));
+        await install(undefined, { force: true });
+        expect(wired()).not.toHaveProperty('firecrawl');
+        expect(await record()).not.toHaveProperty('firecrawl');
+      });
+
+      it('is written by the update after the repair, when the name is not there', async () => {
+        await moveAndBreak();
+        await fs.outputFile(globalFile(), JSON.stringify({ mcpServers: {} }));
+        await install(undefined, { force: true });
+        expect(wired().firecrawl).toEqual(catalog.firecrawl!.entry);
+        expect((await record()).firecrawl!.owners).toEqual([BUNDLE]);
+      });
+    });
+
+    it('is written again as before when the global file does not have the name', async () => {
+      await install(true);
+      await move();
+      await fs.remove(globalFile());
+      await install(undefined, { force: true });
+      expect(wired().firecrawl).toEqual(catalog.firecrawl!.entry);
+    });
+
+    it('keeps its record while the workspace file is not valid JSON', async () => {
+      await install(true);
+      await move();
+      await fs.outputFile(at(ANTIGRAVITY_MCP_FILE), '{ nope');
+      await install(undefined, { force: true });
+      expect((await record()).firecrawl!.owners).toEqual([BUNDLE]);
+    });
+  });
+
+  // `agents update` joins the lines of all bundles for one file; a later bundle's lines must not be lost with its entry.
+  describe('update of several bundles', () => {
+    it('prints the lines of a later bundle too, each once', async () => {
+      await install(true, {}, 'system-architecture'); // only servers that are written: no line
+      await install(true); // github and stitch are printed
+      const result = await new UpdateEngine().update('__all__', { targetDir: agentsDir, scope: 'project', hosts: ['agents'], cwd: workspace, force: true });
+      expect(result.updated.map(r => r.name)).toEqual(['system-architecture', BUNDLE]);
+      const about = result.projections!.filter(p => p.path === ANTIGRAVITY_MCP_FILE);
+      expect(about).toHaveLength(1);
+      for (const name of ['github', 'stitch']) expect(about[0]!.warnings.filter(w => w.startsWith(`MCP server "${name}" is not written`)), name).toHaveLength(1);
+      expect(new Set(about[0]!.warnings).size).toBe(about[0]!.warnings.length);
+    });
   });
 
   describe('doctor', () => {

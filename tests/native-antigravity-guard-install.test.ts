@@ -18,6 +18,7 @@ import { ANTIGRAVITY_WRITER_TOOLS, inspectAntigravityNativeAgent } from '../src/
 import { nativeHookSource, renderNativeHook } from '../src/core/native-package.js';
 import { loadToolPolicy } from '../src/core/host-profile.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
+import { isolateHome } from './helpers/isolated-home.js';
 
 /**
  * Plan 032 Phase 8 / ADR 0031 addendum — the Antigravity guard in the `--native` lane. The script is a tracked projection (hash, owners,
@@ -25,6 +26,8 @@ import { UninstallEngine } from '../src/core/uninstaller.js';
  * added beside whatever hooks the user has, formatting is kept, and removing the guard removes that key and nothing else. Whether the hook
  * is in effect is judged by that key alone, so a hook the user adds never reads as drift.
  */
+
+isolateHome();
 
 const REGISTRY = path.resolve('registry');
 const BUNDLE = 'software-engineering';

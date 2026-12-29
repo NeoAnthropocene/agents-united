@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { InstallEngine } from '../src/core/installer.js';
 import { lintSkillPortability } from '../src/core/skill-portability-lint.js';
 import { renderSkillFallback } from '../src/core/skill-fallback.js';
+import { isolateHome } from './helpers/isolated-home.js';
 
 /**
  * Plan 032 Phase 8 / ADR 0031 addendum — Antigravity skills. A skill is a folder with a `SKILL.md` whose frontmatter documents only `description`
@@ -13,6 +14,8 @@ import { renderSkillFallback } from '../src/core/skill-fallback.js';
  * (a copy would only drift); the lane serves them from `.agents/skills/`, and this suite keeps them loadable: portability lint, the documented keys,
  * and no name that shadows a built-in slash command. The built-in names are READ from the docs snapshots, so a refresh that adds one fails here.
  */
+
+isolateHome();
 
 const registry = path.resolve('registry');
 const lib = path.resolve('host-library/antigravity');

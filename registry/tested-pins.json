@@ -130,6 +130,10 @@
         {
           "path": "registry/skills/mcp-setup/references/other-hosts.md",
           "match": "@playwright/mcp@0.0.83"
+        },
+        {
+          "path": "registry/hosts/antigravity/mcp/servers.json",
+          "match": "@playwright/mcp@0.0.83"
         }
       ],
       "checked": {
@@ -177,6 +181,10 @@
         {
           "path": "registry/skills/mcp-setup/references/cursor.md",
           "match": "chrome-devtools-mcp@1.10.1"
+        },
+        {
+          "path": "registry/hosts/antigravity/mcp/servers.json",
+          "match": "chrome-devtools-mcp@1.10.1"
         }
       ],
       "checked": {
@@ -214,11 +222,7 @@
           "match": "firecrawl-mcp@3.43.1"
         },
         {
-          "path": "registry/hosts/antigravity/mcp/servers.json",
-          "match": "firecrawl-mcp@3.43.1"
-        },
-        {
-          "path": "src/core/prerequisites.ts",
+          "path": "registry/skills/mcp-setup/references/antigravity.md",
           "match": "firecrawl-mcp@3.43.1"
         }
       ],
@@ -402,6 +406,10 @@
         },
         {
           "path": "registry/skills/mcp-setup/references/cursor.md",
+          "match": "markitdown-mcp@0.0.1a7"
+        },
+        {
+          "path": "registry/hosts/antigravity/mcp/servers.json",
           "match": "markitdown-mcp@0.0.1a7"
         }
       ],

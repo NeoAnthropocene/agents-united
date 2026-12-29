@@ -3,6 +3,8 @@ import os from 'node:os';
 import fs from 'fs-extra';
 import { McpLocationRegistry, type DiscoveredMcpConfig } from './mcp-locations.js';
 import { claudeAddCommand, hasNoStdioDefinition, mcpAddCommand } from './mcp-add-commands.js';
+import { loadMcpCatalog } from './antigravity-mcp.js';
+import { RegistryResolver } from './registry.js';
 import type {
   BundleDefinition,
   PrerequisiteEvaluation,
@@ -417,79 +419,22 @@ export class PrerequisiteChecker {
   }
 
   /**
-   * Returns canonical command and environment definitions for known MCP servers, or undefined for a server that has none to write (ADR 0079, ADR 0138): GitHub's hosted server takes the user's token, the four hosted media servers need a
-   * sign-in and the image server needs the user's own key, so none of them may fall through to `npx -y <name>`; their add command is printed instead (`mcp-add-commands.ts`).
+   * The command of a known local MCP server, or undefined for a server that has none to write (ADR 0079, ADR 0138): a hosted server is added by its address, and the image server
+   * needs the user's own key, so none of them may fall through to `npx -y <name>`; their add command is printed instead (`mcp-add-commands.ts`). The local tools are started as the
+   * packaged catalog in `registry/` starts them, so their version stands there only.
    */
-  public static getMcpDefinition(
-    mcpName: string,
-    mode: 'operational' | 'limited-operational' = 'operational',
-    envVars: Record<string, string | undefined> = {}
-  ): { command: string; args: string[]; env?: Record<string, string> } | undefined {
+  public static getMcpDefinition(mcpName: string): { command: string; args: string[] } | undefined {
     const norm = mcpName.trim().toLowerCase();
     if (hasNoStdioDefinition(norm)) return undefined;
     switch (norm) {
-      case 'firecrawl':
-        return {
-          command: 'npx',
-          // The version is the tested pin: move it together with its row in registry/tested-pins.json.
-          args: ['-y', 'firecrawl-mcp@3.43.1'],
-          env: {
-            // Without the switch the server offers a tool (firecrawl_save_skill) that can overwrite or disable a team's saved instructions.
-            FIRECRAWL_MCP_LIBRARY_SKILLS: 'false',
-            ...(mode === 'operational' && (envVars.FIRECRAWL_API_KEY || process.env.FIRECRAWL_API_KEY)
-              ? { FIRECRAWL_API_KEY: envVars.FIRECRAWL_API_KEY || process.env.FIRECRAWL_API_KEY || '' }
-              : mode === 'limited-operational' && envVars.FIRECRAWL_API_URL
-              ? { FIRECRAWL_API_URL: envVars.FIRECRAWL_API_URL }
-              : {}),
-          },
-        };
-      case 'apify':
-        return {
-          command: 'npx',
-          args: ['-y', '@apify/actors-mcp-server'],
-          ...(mode === 'operational' && (envVars.APIFY_TOKEN || process.env.APIFY_TOKEN)
-            ? { env: { APIFY_TOKEN: envVars.APIFY_TOKEN || process.env.APIFY_TOKEN || '' } }
-            : {}),
-        };
-      case 'context7':
-        return {
-          command: 'npx',
-          args: ['-y', '@upstash/context7-mcp'],
-          ...(mode === 'operational' && envVars.CONTEXT7_API_KEY ? { env: { CONTEXT7_API_KEY: envVars.CONTEXT7_API_KEY } } : {}),
-        };
       case 'playwright':
-        return {
-          command: 'npx',
-          args: ['-y', '@playwright/mcp'],
-        };
       case 'markitdown':
-        return {
-          command: 'uvx',
-          args: ['markitdown-mcp'],
-        };
       case 'chrome-devtools-mcp':
-      case 'chrome-devtools':
-        return {
-          command: 'npx',
-          args: ['-y', 'chrome-devtools-mcp'],
-        };
-      case 'stitch':
-        return {
-          command: 'npx',
-          // mcp-remote sends no key on its own: the header names the variable, which mcp-remote fills from its environment.
-          args: ['-y', 'mcp-remote', 'https://stitch.googleapis.com/mcp', '--header', 'X-Goog-Api-Key:${STITCH_API_KEY}'],
-          ...(mode === 'operational' && (envVars.STITCH_API_KEY || process.env.STITCH_API_KEY)
-            ? { env: { STITCH_API_KEY: envVars.STITCH_API_KEY || process.env.STITCH_API_KEY || '' } }
-            : {}),
-        };
-      case 'figma':
-        return {
-          command: 'npx',
-          args: ['-y', 'ai-figma-mcp'],
-          ...(mode === 'operational' && (envVars.FIGMA_ACCESS_TOKEN || process.env.FIGMA_ACCESS_TOKEN)
-            ? { env: { FIGMA_ACCESS_TOKEN: envVars.FIGMA_ACCESS_TOKEN || process.env.FIGMA_ACCESS_TOKEN || '' } }
-            : {}),
-        };
+      case 'chrome-devtools': {
+        const catalog = loadMcpCatalog(new RegistryResolver().getRegistryDir());
+        const { entry } = catalog[norm === 'chrome-devtools' ? 'chrome-devtools-mcp' : norm]!;
+        return { command: entry.command as string, args: [...(entry.args as string[])] };
+      }
       default:
         return {
           command: 'npx',
@@ -503,14 +448,12 @@ export class PrerequisiteChecker {
    */
   public static generateClientConfig(
     client: 'cursor' | 'cline' | 'claude' | 'antigravity',
-    mcpNames: string[],
-    mode: 'operational' | 'limited-operational' = 'operational',
-    envVars: Record<string, string | undefined> = {}
+    mcpNames: string[]
   ): Record<string, any> {
     const servers: Record<string, any> = {};
 
     for (const name of mcpNames) {
-      const def = PrerequisiteChecker.getMcpDefinition(name, mode, envVars);
+      const def = PrerequisiteChecker.getMcpDefinition(name);
       if (def === undefined) continue;
       if (client === 'cline') {
         servers[name] = {
@@ -553,9 +496,7 @@ export class PrerequisiteChecker {
    */
   public static async autoConfigureConfigFile(
     targetFilePath: string,
-    mcpNames: string[],
-    mode: 'operational' | 'limited-operational' = 'operational',
-    envVars: Record<string, string | undefined> = {}
+    mcpNames: string[]
   ): Promise<{ success: boolean; targetFile: string; addedServers: string[]; enabledServers: string[]; skippedServers: string[] }> {
     await fs.ensureDir(path.dirname(targetFilePath));
     let existingConfig: any = {};
@@ -587,7 +528,7 @@ export class PrerequisiteChecker {
       }
 
       if (!foundKey) {
-        const def = PrerequisiteChecker.getMcpDefinition(mcp, mode, envVars);
+        const def = PrerequisiteChecker.getMcpDefinition(mcp);
         if (def === undefined) {
           skippedServers.push(mcp);
           continue;
@@ -619,12 +560,10 @@ export class PrerequisiteChecker {
   public static async autoConfigureHost(
     host: string,
     mcpNames: string[],
-    cwd: string = process.cwd(),
-    mode: 'operational' | 'limited-operational' = 'operational',
-    envVars: Record<string, string | undefined> = {}
+    cwd: string = process.cwd()
   ): Promise<{ configured: boolean; targetFile: string; addedServers: string[]; skippedServers: string[] }> {
     const targetFile = McpLocationRegistry.getPrimaryWritePath(host as AgentHost, cwd);
-    const res = await PrerequisiteChecker.autoConfigureConfigFile(targetFile, mcpNames, mode, envVars);
+    const res = await PrerequisiteChecker.autoConfigureConfigFile(targetFile, mcpNames);
     return {
       configured: res.success,
       targetFile: res.targetFile,

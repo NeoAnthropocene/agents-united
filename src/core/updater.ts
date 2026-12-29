@@ -53,16 +53,14 @@ export class UpdateEngine {
   }
 
   private deduplicateProjections(projections: ProjectionInfo[]): ProjectionInfo[] {
-    const seen = new Set<string>();
-    const deduplicated: ProjectionInfo[] = [];
+    // One entry per file, with the lines of every bundle that wrote to it: a later bundle may be the only one with something to say.
+    const byFile = new Map<string, ProjectionInfo>();
     for (const p of projections) {
       const key = `${p.host}:${p.path}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        deduplicated.push(p);
-      }
+      const first = byFile.get(key);
+      byFile.set(key, { ...(first ?? p), warnings: Array.from(new Set([...(first?.warnings ?? []), ...p.warnings])) });
     }
-    return deduplicated;
+    return Array.from(byFile.values());
   }
 
   private async calculateHash(filePath: string): Promise<string> {

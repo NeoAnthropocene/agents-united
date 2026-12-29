@@ -36,11 +36,11 @@ Plugins checked on 2026-10-07 against the official marketplace and the plugins' 
 |---|---|---|---|---|
 | github | `github@claude-plugins-official`, server `plugin:github:github`; it reads `GITHUB_PERSONAL_ACCESS_TOKEN` from the user's own environment, which the lead never sets or asks for | none | `https://api.githubcopilot.com/mcp/`, with a token the user supplies in `--scope local` | the publisher's Docker image `ghcr.io/github/github-mcp-server`, at a release tag the user picks (no tag was checked, not run) |
 | firecrawl | `firecrawl@claude-plugins-official`, server `firecrawl` at `https://mcp.firecrawl.dev/v2/mcp-search`; installed 2.0.0 (seen on 2.1.358); needs a sign-in | `claude.ai/directory/firecrawl`; in the CLI the tools are `mcp__claude_ai_Firecrawl__*` (seen) | `https://mcp.firecrawl.dev/v2/mcp-oauth` (browser sign-in, Firecrawl's docs) | `firecrawl-mcp@3.43.1` with `FIRECRAWL_API_KEY`, which the user runs (`--scope local`); read what that section switches off |
-| apify | `apify@anthropic-plugin-directory` (1.0.4, Apify, Apache-2.0, github.com/apify/apify-claude-code-plugin): one server, 5 Skills, 1 agent `apify`, no hooks, about 810 tokens (seen on 2.1.358); needs a sign-in | none | `https://mcp.apify.com/`, sign-in by OAuth | `@apify/actors-mcp-server@0.25.0` with `APIFY_TOKEN`, which the user sets (not run) |
+| apify | `apify@anthropic-plugin-directory` (1.0.4, Apify, Apache-2.0, github.com/apify/apify-claude-code-plugin): one server, 5 Skills, 1 agent `apify`, no hooks, about 810 tokens (seen on 2.1.358); needs a sign-in | none | `https://mcp.apify.com`, sign-in by OAuth | `@apify/actors-mcp-server@0.25.0` with `APIFY_TOKEN`, which the user sets (not run) |
 | context7 | `context7@claude-plugins-official`, server `plugin:context7:context7` (seen); needs authentication | `claude.ai/directory/context7` | `https://mcp.context7.com/mcp`, answers without a key (seen on 2.1.358) | `@upstash/context7-mcp@4.9.2`, no key |
 | playwright | `playwright@claude-plugins-official`; it runs `@playwright/mcp@latest`, not pinned | none | none | **default:** `@playwright/mcp@0.0.83`, Chrome installed, no key |
 | chrome-devtools-mcp | `chrome-devtools-mcp@claude-plugins-official`, server `plugin:chrome-devtools-mcp:chrome-devtools`; it pins 1.9.0 (read at its commit) | none | none | **default:** `chrome-devtools-mcp@1.10.1`, Chrome installed, no key |
-| figma | `figma@claude-plugins-official`, the hosted server | `claude.ai/directory/figma` | `https://mcp.figma.com/mcp`; Figma allows only the clients of its catalog | `ai-figma-mcp@1.0.8` with `FIGMA_ACCESS_TOKEN`, a community package, which the user runs (`--scope local`) |
+| figma | `figma@claude-plugins-official`, the hosted server | `claude.ai/directory/figma` | `https://mcp.figma.com/mcp`; whether Figma admits clients outside its catalog is not confirmed (its guide, `figma/mcp-server-guide`, read 2026-12-29, says other tools with Streamable HTTP can connect) | `ai-figma-mcp@1.0.8` with `FIGMA_ACCESS_TOKEN`, a community package, which the user runs (`--scope local`) |
 | comfyui | `comfy-cloud@comfy-skills`, Comfy's marketplace (cloud only; its `comfy-local` is not our route) | the link in [comfy-cloud.md](comfy-cloud.md), cloud | `https://cloud.comfy.org/mcp`, cloud, needs a subscription to generate | `comfy-mcp` with `comfy-cli`, the line in the Comfy section below |
 | markitdown | no plugin in the official marketplace | none | none | `markitdown-mcp@0.0.1a7`, needs `uv` |
 | stitch | no plugin | the user adds it in the app's connector settings; no public name was checked | `https://stitch.googleapis.com/mcp` with a key, which the user runs (`--scope local`) | none |
@@ -118,7 +118,7 @@ Offered only when the user asks to connect Blender, never by default and never b
 
 ```bash
 claude mcp add --scope project --transport http firecrawl https://mcp.firecrawl.dev/v2/mcp-oauth
-claude mcp add --scope project --transport http apify https://mcp.apify.com/
+claude mcp add --scope project --transport http apify https://mcp.apify.com
 claude mcp add --scope project --transport http figma https://mcp.figma.com/mcp
 ```
 
@@ -127,7 +127,7 @@ claude mcp add --scope project --transport http figma https://mcp.figma.com/mcp
 ```bash
 claude mcp add --scope local --transport http github https://api.githubcopilot.com/mcp/ --header "Authorization: Bearer <your-token>"
 claude mcp add --scope local firecrawl --env FIRECRAWL_API_KEY=<your-api-key> --env FIRECRAWL_MCP_LIBRARY_SKILLS=false -- npx -y firecrawl-mcp@3.43.1
-claude mcp add --scope local --transport http stitch https://stitch.googleapis.com/mcp --header "X-Goog-Api-Key: <your-api-key>"
+claude mcp add --scope local --transport http stitch https://stitch.googleapis.com/mcp --header "X-Goog-Api-Key: <your-key>"
 claude mcp add --scope local figma --env FIGMA_ACCESS_TOKEN=<your-token> -- npx -y ai-figma-mcp@1.0.8
 ```
 
@@ -139,7 +139,7 @@ The hosted address above is not pinned, so its tool set can change without a rev
 
 Read on 2026-12-29 and not run with a key. Still open in the packages that 3.43.1 brings are three known advisories: one in `zod` and two in `axios`.
 
-`@modelcontextprotocol/server-github` is deprecated and archived on npm ("Archived and unmaintained", read 2026-12-29): do not set it up. GitHub's remote server above is the one the host's own page uses (`host-library/claude/pages/mcp/mcp.md`, "Connect to GitHub for code reviews"). Stitch is an HTTP server. Its header was not checked against Google's page.
+`@modelcontextprotocol/server-github` is deprecated and archived on npm ("Archived and unmaintained", read 2026-12-29): do not set it up. GitHub's remote server above is the one the host's own page uses (`host-library/claude/pages/mcp/mcp.md`, "Connect to GitHub for code reviews"). Stitch is an HTTP server. Its header `X-Goog-Api-Key` is the one in the README of `google-labs-code/stitch-skills` (read 2026-12-29 through Context7); it was not run.
 
 ## Photographic images: the optional `image-gen` server
 

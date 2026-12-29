@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { RegistryResolver } from '../src/core/registry.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
+import { isolateHome } from './helpers/isolated-home.js';
+
+isolateHome();
 
 const skills = ['3d-design-direction', 'threejs-scene-production', '3d-asset-review', 'workflow-agency-3d-production', 'audiovisual-review', 'handoff'];
 let root = '';

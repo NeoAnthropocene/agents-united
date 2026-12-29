@@ -123,18 +123,16 @@ describe('PrerequisiteChecker & Organization Bundles', () => {
   it('should auto-configure host MCP settings file in workspace via autoConfigureHost', async () => {
     const res = await PrerequisiteChecker.autoConfigureHost(
       'cursor',
-      ['github', 'firecrawl', 'context7'],
-      testWorkspace,
-      'operational'
+      ['github', 'firecrawl', 'context7', 'playwright'],
+      testWorkspace
     );
     expect(res.configured).toBe(true);
-    // ADR 0138: GitHub's hosted server takes the user's token, so no entry is written for it and it is reported as skipped.
-    expect([res.addedServers, res.skippedServers]).toEqual([['firecrawl', 'context7'], ['github']]);
+    // ADR 0138: a hosted server is added by the user with its printed command, so no entry is written for it and it is reported as skipped.
+    expect([res.addedServers, res.skippedServers]).toEqual([['playwright'], ['github', 'firecrawl', 'context7']]);
 
     const targetJson = await fs.readJson(path.join(testWorkspace, '.cursor', 'mcp.json'));
     expect(targetJson.mcpServers.github).toBeUndefined();
-    expect(targetJson.mcpServers.firecrawl).toBeDefined();
-    expect(targetJson.mcpServers.context7).toBeDefined();
+    expect(Object.keys(targetJson.mcpServers)).toEqual(['playwright']);
   });
 
   it('should match MCP servers using multi-signal hybrid matching (aliases, docker, URLs)', async () => {
@@ -177,15 +175,15 @@ describe('PrerequisiteChecker & Organization Bundles', () => {
       },
     });
 
-    const res = await PrerequisiteChecker.autoConfigureConfigFile(configPath, ['stitch', 'figma'], 'operational');
+    const res = await PrerequisiteChecker.autoConfigureConfigFile(configPath, ['stitch', 'playwright']);
     expect(res.success).toBe(true);
     expect(res.enabledServers).toContain('StitchMCP');
-    expect(res.addedServers).toContain('figma');
+    expect(res.addedServers).toContain('playwright');
 
     const updated = await fs.readJson(configPath);
     expect(updated.mcpServers.StitchMCP.disabled).toBe(false);
     expect(updated.mcpServers.StitchMCP.args).toContain('X-Goog-Api-Key: secret123');
-    expect(updated.mcpServers.figma).toBeDefined();
+    expect(updated.mcpServers.playwright).toBeDefined();
   });
 
   it('should discover host config files across workspace and system candidates', async () => {
@@ -242,52 +240,6 @@ describe('PrerequisiteChecker & Organization Bundles', () => {
     expect(mcpCheck?.satisfied).toBe(false);
     expect(mcpCheck?.details).toContain('Google Antigravity');
     expect(mcpCheck?.details).toContain('Cursor');
-  });
-});
-
-describe('the firecrawl definition: the tested pin and the library-skills switch', () => {
-  const version = (JSON.parse(fs.readFileSync(path.resolve('registry/tested-pins.json'), 'utf8')) as { entries: { id: string; pin: { version: string } }[] })
-    .entries.find(entry => entry.id === 'firecrawl-mcp')!.pin.version;
-  const args = ['-y', `firecrawl-mcp@${version}`];
-  const SWITCH = { FIRECRAWL_MCP_LIBRARY_SKILLS: 'false' };
-  let savedKey: string | undefined;
-
-  beforeEach(() => {
-    savedKey = process.env.FIRECRAWL_API_KEY;
-    delete process.env.FIRECRAWL_API_KEY;
-  });
-  afterEach(() => {
-    if (savedKey === undefined) delete process.env.FIRECRAWL_API_KEY;
-    else process.env.FIRECRAWL_API_KEY = savedKey;
-  });
-
-  it('holds the switch next to the key', () => {
-    expect(PrerequisiteChecker.getMcpDefinition('firecrawl', 'operational', { FIRECRAWL_API_KEY: 'k' }))
-      .toEqual({ command: 'npx', args, env: { ...SWITCH, FIRECRAWL_API_KEY: 'k' } });
-    process.env.FIRECRAWL_API_KEY = 'from-process';
-    expect(PrerequisiteChecker.getMcpDefinition('firecrawl', 'operational', {})?.env).toEqual({ ...SWITCH, FIRECRAWL_API_KEY: 'from-process' });
-  });
-
-  it('holds the switch next to the URL in limited-operational mode', () => {
-    expect(PrerequisiteChecker.getMcpDefinition('firecrawl', 'limited-operational', { FIRECRAWL_API_URL: 'http://localhost:3002' }))
-      .toEqual({ command: 'npx', args, env: { ...SWITCH, FIRECRAWL_API_URL: 'http://localhost:3002' } });
-  });
-
-  it('holds the switch with neither a key nor a URL', () => {
-    for (const mode of ['operational', 'limited-operational'] as const) {
-      expect(PrerequisiteChecker.getMcpDefinition('firecrawl', mode, {}), mode).toEqual({ command: 'npx', args, env: SWITCH });
-    }
-  });
-
-  it('writes the pin and the switch into the config file', async () => {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'au-firecrawl-pin-'));
-    try {
-      const file = path.join(dir, 'mcp.json');
-      await PrerequisiteChecker.autoConfigureConfigFile(file, ['firecrawl'], 'operational');
-      expect((await fs.readJson(file)).mcpServers.firecrawl).toEqual({ command: 'npx', args, env: SWITCH });
-    } finally {
-      await fs.remove(dir);
-    }
   });
 });
 

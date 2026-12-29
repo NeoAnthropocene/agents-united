@@ -32,6 +32,33 @@ The first addendum left one choice to the maintainer: keep shipping the credenti
 
 ## Addendum 3 (2026-12-29, fixed non-secret variables in the printed entry)
 
-**Status:** proposed with this change; it takes effect when the maintainer merges it. The catalog may name non-secret variables with a fixed value in `setEnv`, beside the entry; the entry itself still has no `env`, and `setEnv` never holds a credential.
+**Status:** proposed with this change; it takes effect when the maintainer merges it. **Replaced by Addendum 4** (no server uses `setEnv` any more).
+
+The catalog may name non-secret variables with a fixed value in `setEnv`, beside the entry; the entry itself still has no `env`, and `setEnv` never holds a credential.
 The install prints them in the `env` of the entry the user adds, because probe (d) showed that a literal value reaches the server.
 First use: `FIRECRAWL_MCP_LIBRARY_SKILLS=false`, because without it the Firecrawl server offers a tool (`firecrawl_save_skill`) that can overwrite or disable a team's saved instructions.
+
+## Addendum 4 (2026-12-29, the services' hosted servers, and a pin for every local one; replaces Addendum 3 and the list in point 1 of Addendum 2)
+
+**Status:** proposed with this change; it takes effect when the maintainer merges it.
+
+**Decision.** The catalog and the add commands follow ADR 0138; the Cline add command names the hosted address too.
+
+1. **Hosted, written** as a `serverUrl` entry, like the hosted media servers: `context7` (no account needed), `apify`, `figma`, `firecrawl`. For the last three the user signs in through `/mcp`. The `firecrawl` entry also has `"disabledTools": ["firecrawl_save_skill"]`, because the environment switch exists only in the local package.
+2. **Printed, not written:** `stitch` (`serverUrl`, header `X-Goog-Api-Key`, for the global file; `mcp-remote` is no longer used). `github` stays printed. This is the rule of Addendum 2: what needs a credential in the file is not written.
+3. **Local, at the tested pin:** `playwright`, `chrome-devtools-mcp`, `markitdown`. `src/core/prerequisites.ts` takes these three definitions from the catalog, so a version stands in `registry/` only and the pin review can move every row by itself.
+4. **The user's global name wins.** A server not yet recorded in the lockfile whose exact name the user already has in `~/.gemini/config/mcp_config.json` is not written, and the install says so (ADR 0138 1(a)). Only key names are read. The lane still never writes that file. A recorded server whose workspace entry the user deleted is handed back when the global file has the name: its whole record goes. When the global file exists but cannot be read as strict JSON, no server is written that is not yet recorded or whose workspace entry is absent; the record stays, and the install names them in one line without quoting the file.
+5. **`setEnv` (Addendum 3) is removed;** it has no user left.
+
+**Why.** ADR 0138 puts the service's hosted address before a local package: nothing to run or pin, and a browser sign-in instead of a key in a file. A local server without a pin takes whatever was published last. The addresses come from the vendors' own repositories (`upstash/context7`, `apify/apify-docs`, `firecrawl/firecrawl-docs`, `google-labs-code/stitch-skills`, `figma/mcp-server-guide`), read on 2026-12-29 through Context7.
+
+**Consequences.**
+
+- Gain: `apify`, `figma` and `firecrawl` are written without any key; every local server that is written has a tested version.
+- A hosted server's tool set can change without a review, and the user must sign in.
+- Figma on Antigravity is not confirmed: its guide says that other editors and tools with Streamable HTTP can connect, and does not name Antigravity.
+- Whether agy honours `disabledTools` is not established (`disabled` was once ignored in a workspace file).
+- Which entry wins when the global and the workspace file hold the same name is unknown; point 4 avoids writing the second one. It does not see the same service under another name, or act on a recorded entry that is still in the workspace file.
+- Point 3 of Addendum 2 no longer covers `figma` and `firecrawl`, which are written again. A `figma` or `firecrawl` entry of the first form (`disabled: true`, on `dev` for one day, 2026-10-03, in no release tag) is replaced by the hosted form and stays switched off until the user switches it on. There is no migration code for that.
+
+**Not tried:** no hosted address was connected from agy, no sign-in was done, no tool was called, and no entry that the installer wrote or printed was run. The one live test ran two local Firecrawl entries typed by hand (`host-library/antigravity/observations/2026-12-29-agy-1.6.4-firecrawl-switch.md`).
