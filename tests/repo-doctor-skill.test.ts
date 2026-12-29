@@ -366,6 +366,9 @@ describe('the repo-doctor Skill in the repository', () => {
     expect(skill).not.toContain("until the factory's automatic gate");
     expect(guide).not.toContain('is Plan 052 step 4');
     for (const text of [skill, guide]) expect(text).toContain('refuses without a report about that commit');
+    for (const text of [skill, guide]) expect(text).toContain('it does not run the doctor');
+    expect(guide).toContain('not what the doctor found');
+    expect(guide).toContain('Later pushes');
   });
 
   it('keeps its report out of git', () => {
