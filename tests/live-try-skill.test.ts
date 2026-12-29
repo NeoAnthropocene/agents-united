@@ -100,6 +100,18 @@ describe('the live-try script', () => {
     expect(calls()).toEqual([]);
   });
 
+  it('a checkout with Windows line ends is not called changed, and a changed one is', () => {
+    git('config', 'core.autocrlf', 'true');
+    fs.outputFileSync(at('checkout/note.md'), 'one\r\ntwo\r\n');
+    git('add', '-A'); git('commit', '-qm', 'two');
+    // A new time makes git read the file again, as after an edit or a build.
+    fs.utimesSync(at('checkout/note.md'), new Date(), new Date(Date.now() - 60_000));
+    expect(prepare().out).not.toContain('UNCOMMITTED');
+    fs.removeSync(at('try'));
+    fs.outputFileSync(at('checkout/note.md'), 'one\r\nthree\r\n');
+    expect(prepare().out).toContain('UNCOMMITTED');
+  });
+
   it('prepare refuses a folder inside a checkout, a folder that is not empty, and bypassPermissions', () => {
     const inside = run(['prepare', '--spec', spec([want('x')]), '--out', at('checkout', 'try'), '--checkout', checkout]);
     expect(inside.status).toBe(1);

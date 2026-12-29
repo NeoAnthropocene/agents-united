@@ -97,10 +97,11 @@ function checkSpec(spec) {
 
 // --- prepare
 
-function git(args, cwd) {
+// `settings`: the try's own folders take the bytes as they are; a checkout keeps its own line-end setting, or a clean one looks changed on Windows.
+function git(args, cwd, settings = ['-c', 'core.autocrlf=false']) {
   const env = { ...process.env };
   for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_COMMON_DIR']) delete env[name];
-  const run = spawnSync('git', ['-c', 'core.autocrlf=false', '-c', 'core.quotepath=false', ...args], { cwd, env, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const run = spawnSync('git', [...settings, '-c', 'core.quotepath=false', ...args], { cwd, env, encoding: 'utf8', maxBuffer: 1 << 28 });
   if (run.status !== 0) stop(`git ${args.find((arg) => !arg.startsWith('-') && !arg.includes('='))} failed in ${cwd}`);
   return run.stdout;
 }
@@ -168,7 +169,7 @@ function prepare(args) {
   const plan = {
     version: 1,
     commit: git(['rev-parse', 'HEAD'], checkout).trim(),
-    clean: git(['status', '--porcelain'], checkout).trim() === '',
+    clean: git(['status', '--porcelain'], checkout, []).trim() === '',
     checkout,
     specFile,
     ...spec,
