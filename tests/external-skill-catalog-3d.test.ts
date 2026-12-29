@@ -109,7 +109,7 @@ describe('3D route C', () => {
     const video = JSON.parse(read(path.join(catalog, 'entries/video.json'))).entries as Entry[];
     expect(video.find(entry => entry.id === 'blockout/blockout')?.source).toBe('blockout');
     expect(camera.source).toBe('blockout');
-    expect(sources[camera.source].commit).toBe('e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0');
+    expect(sources[camera.source].commit).toBe('b46d06f5a0568f1776321aaeb0af67aae8f5cd94');
     expect(pins.filter(pin => pin.name === 'shrimbly/blockout')).toHaveLength(1);
     expect(camera.useWhen).toMatch(/camera moves.*video hand-off/i);
     expect(camera.notFor).toMatch(/sparse checkout.*pinned archive/i);
@@ -117,6 +117,10 @@ describe('3D route C', () => {
     expect(camera.needs.join(' ')).toMatch(/CANVAS_DATA.*inside the project/);
     expect([...camera.fetch].sort()).toEqual(['skills/blockout/SKILL.md', 'skills/blockout/references/', 'package.json', 'package-lock.json', 'bin/canvas.mjs', 'app/', 'core/', 'server/'].sort());
     expect([...camera.skip].sort()).toEqual(['.agents/', '.claude/', '.claude-plugin/', 'hooks/', 'CLAUDE.md', 'AGENTS.md', 'docs/', 'test/'].sort());
+    // At b46d06f5 (read 2026-12-29) the checkout brings a PreToolUse hook and paid modes: the entry names both.
+    expect(camera.notFor).toMatch(/PreToolUse hook[^.]*AskUserQuestion[^.]*browser tab/);
+    expect(camera.notFor).toMatch(/image mode, \/render and \/upscale[^.]*paid[^.]*hidden recipe/i);
+    expect(camera.notFor).toMatch(/no other paid tool/i);
     expect(camera.scripts.readBeforeRun).toEqual(expect.arrayContaining(['bin/canvas.mjs', 'server/index.mjs']));
   });
 

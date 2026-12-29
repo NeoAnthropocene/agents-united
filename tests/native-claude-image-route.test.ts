@@ -289,7 +289,7 @@ describe('the record', () => {
     const a = adr();
     expect(a).toMatch(/^# ADR 0049: /);
     expect(a).toMatch(/\*\*Status\*\*: Accepted, 2026-10-08; amended 2026-10-09/);
-    for (const part of ['mcp-image', '0.18.0', TOOL, 'SKIP_PROMPT_ENHANCEMENT=true', 'requiredMcps', 'Not established', 'inputImagePaths']) expect(a, part).toContain(part);
+    for (const part of ['mcp-image', '0.18.0', '0.20.1', TOOL, 'SKIP_PROMPT_ENHANCEMENT=true', 'requiredMcps', 'Not established', 'inputImagePaths']) expect(a, part).toContain(part);
   });
 
   it('records the maintainer\'s three answers of 2026-10-09 as decisions: the latest tag, the other providers, and a skill in place of the floor bullet and the hook', () => {

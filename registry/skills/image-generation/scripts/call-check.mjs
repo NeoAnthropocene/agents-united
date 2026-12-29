@@ -19,23 +19,24 @@ export const RATIOS = ['1:1', '1:4', '1:8', '2:3', '3:2', '3:4', '4:1', '4:3', '
 export const PROVIDERS = ['gemini', 'openai', 'seedream'];
 export const QUALITIES = ['fast', 'balanced', 'quality'];
 export const SIZES = ['1K', '2K', '4K'];
-/** The most reference images one call may carry, per provider (mcp-image 0.18.0). */
+/** The most reference images one call may carry, per provider (mcp-image 0.20.1). */
 export const MAX_INPUT_IMAGES = { gemini: 14, openai: 16, seedream: 10 };
 export const MAX_INPUT_BYTES = 10 * 1024 * 1024;
 export const INPUT_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'];
-/** Ratios that OpenAI (beyond 3:1) and the Gemini Pro model (Google's size table) do not offer. */
+/** Ratios that OpenAI (beyond 3:1) does not offer. The server passes every ratio on to Gemini, at every quality. */
 const EXTREME_RATIOS = ['1:4', '1:8', '4:1', '8:1'];
-const TOOL_FIELDS = ['prompt', 'fileName', 'inputImagePaths', 'blendImages', 'maintainCharacterConsistency', 'useWorldKnowledge', 'useGoogleSearch', 'aspectRatio', 'imageSize', 'purpose', 'quality', 'provider'];
+const TOOL_FIELDS = ['prompt', 'fileName', 'inputImagePaths', 'blendImages', 'maintainCharacterConsistency', 'useWorldKnowledge', 'useGoogleSearch', 'aspectRatio', 'imageSize', 'purpose', 'quality', 'provider', 'transparentBackground', 'category'];
+const CATEGORIES = ['photo', 'illustration', 'asset', 'ui-screen', 'graphic-design', 'diagram', 'pattern-texture'];
 const RETIRED_FIELDS = ['inputImagePath', 'inputImage', 'inputImageMimeType'];
-const BOOLEAN_FIELDS = ['blendImages', 'maintainCharacterConsistency', 'useWorldKnowledge', 'useGoogleSearch'];
+const BOOLEAN_FIELDS = ['blendImages', 'maintainCharacterConsistency', 'useWorldKnowledge', 'useGoogleSearch', 'transparentBackground'];
 const CALLS_PER_ASSET = 3;
 
-const GEMINI_DEFAULT = { model: 'gemini-nano-banana-2.1', '1K': 0.0336, '2K': 0.0504, '4K': 0.113 };
-/** Prices read on 2026-11-29 (Gemini and OpenAI) and on 2026-10-09 (Seedream, not re-read on 2026-11-29) from each provider's own page (see references/providers.md). USD per output image, paid tier, standard. */
+const GEMINI_IMAGE = { model: 'gemini-nano-banana-3', '1K': 0.0336, '2K': 0.0504, '4K': 0.113 };
+/** Prices read on 2026-12-29 (Gemini and OpenAI) and on 2026-10-09 (Seedream, not re-read on 2026-12-29) from each provider's own page (see references/providers.md). USD per output image, paid tier, standard. */
 export const PRICES = {
-  gemini: { fast: GEMINI_DEFAULT, balanced: GEMINI_DEFAULT, quality: { model: 'gemini-3-pro-image', '1K': 0.134, '2K': 0.134, '4K': 0.24 } },
+  gemini: { fast: GEMINI_IMAGE, balanced: GEMINI_IMAGE, quality: GEMINI_IMAGE },
   seedream: { model: 'dola-seedream-5-0-pro-260628', '1K': 0.045, '2K': 0.09, extraReference: 0.003 },
-  openai: { fast: 'gpt-image-2.5-flare', balanced: 'gpt-image-2.5-flare', quality: 'gpt-image-2.5-sunburst', perImage: null },
+  openai: { fast: 'gpt-image-2.6-flare', balanced: 'gpt-image-2.6-flare', quality: 'gpt-image-2.6-sunburst', perImage: null },
 };
 
 const SENSITIVE_NAME = /passport|licen[cs]e|id[-_ ]?card|national[-_ ]?id|\bssn\b|selfie|screen[-_ ]?shot|statement|invoice|receipt|\bbank|credit[-_ ]?card|medical|\bscan\b/i;
@@ -70,7 +71,7 @@ function isTyped(allowed, entry, real) {
 function priceFor(provider, quality, size, referenceCount) {
   if (provider === 'gemini') {
     const row = PRICES.gemini[quality];
-    return { model: row.model, perImageUsd: row[size], basis: 'published', note: 'Input images add a small token charge; useGoogleSearch adds $14 per 1,000 searches beyond the 5,000 free each month.' };
+    return { model: row.model, perImageUsd: row[size], basis: 'published', note: 'Input images and thinking add a token charge; useGoogleSearch adds $14 per 1,000 searches beyond the 5,000 free each month.' };
   }
   if (provider === 'seedream') {
     const base = PRICES.seedream[size];
@@ -136,7 +137,6 @@ export function checkCall(call, options = {}) {
   if (ratio === undefined) add('warn', 'aspect-ratio-missing', 'aspectRatio', 'No aspectRatio: the server makes a square. Set the ratio of the placement.');
   else if (!RATIOS.includes(ratio)) add('error', 'aspect-ratio', 'aspectRatio', `aspectRatio must be one of ${RATIOS.join(', ')}.`);
   else if (EXTREME_RATIOS.includes(ratio) && provider === 'openai') add('error', 'aspect-ratio', 'aspectRatio', `OpenAI has no ${ratio}: it stops at 3:1. Use another ratio or another provider.`);
-  else if (EXTREME_RATIOS.includes(ratio) && provider === 'gemini' && quality === 'quality') add('error', 'aspect-ratio', 'aspectRatio', `gemini-3-pro-image (quality "quality") has no ${ratio}. Use fast or balanced, or another ratio.`);
 
   let size = '1K';
   if (args.imageSize === undefined) add('warn', 'image-size-missing', 'imageSize', 'No imageSize: the estimate assumes 1K, and the placement may need 2K.');
@@ -145,6 +145,17 @@ export function checkCall(call, options = {}) {
   else size = args.imageSize;
 
   if (args.useGoogleSearch === true && provider !== 'gemini') add('error', 'google-search', 'useGoogleSearch', `Google Search grounding is Gemini only; ${provider} refuses it.`);
+
+  if (args.category !== undefined) {
+    if (!CATEGORIES.includes(args.category)) add('error', 'category', 'category', `category must be one of ${CATEGORIES.join(', ')}.`);
+    else add('warn', 'category-unused', 'category', 'category only acts on prompt enhancement, which the install turns off. Leave it out.');
+  }
+  if (args.transparentBackground === true) {
+    if (provider === 'seedream') add('error', 'transparent-background', 'transparentBackground', 'Seedream refuses a transparent background. Use Gemini or OpenAI, or leave it out.');
+    else if (provider === 'openai' && typeof args.fileName === 'string' && /\.jpe?g$/i.test(args.fileName)) {
+      add('error', 'transparent-background', 'transparentBackground', 'OpenAI refuses a transparent background for a .jpg name. Use .png or no extension.');
+    }
+  }
 
   // file name
   const name = args.fileName;

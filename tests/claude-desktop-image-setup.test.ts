@@ -13,7 +13,7 @@ describe('accepted Desktop image setup: credential-free project definition', () 
     };
     expect(Object.keys(template.mcpServers)).toEqual(['image-gen']);
     const server = template.mcpServers['image-gen']!;
-    expect(server).toMatchObject({ type: 'stdio', command: 'npx', args: ['-y', 'mcp-image@0.18.0'] });
+    expect(server).toMatchObject({ type: 'stdio', command: 'npx', args: ['-y', 'mcp-image@0.20.1'] });
     expect(server.env).toEqual({
       GEMINI_API_KEY: '${AGENTS_UNIVERSE_GEMINI_API_KEY}',
       OPENAI_API_KEY: '${AGENTS_UNIVERSE_OPENAI_API_KEY}',

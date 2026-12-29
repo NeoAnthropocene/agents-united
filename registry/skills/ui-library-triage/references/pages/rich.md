@@ -30,7 +30,7 @@ People say: chatbot, assistant, streaming answers, copilot.
 - **Accessibility:** The message list is a live log; no axe finding. Keyboard test passed: the message list can be reached.
 - **Reduced motion:** Nothing moved in our test.
 - **Maintenance:** Active, new in 2026; our version is from 2026-08-31. Built and opened in a browser on 2026-12-18 with 0.3.1.
-- **Not checked:** a screen reader, other browsers than Chromium, a real model connection, the parts outside the six.
+- **Not checked:** a screen reader, other browsers than Chromium, a real model connection, the parts outside the six, the look and size with streamdown 2.8.3: built with 2.8.1, and 2.8.2 puts one more wrapper around code blocks.
 - **Source:** https://ui.shadcn.com/docs/ai-elements
 
 ### assistant-ui
@@ -258,7 +258,7 @@ Install these and no other version. If the project has a package already, its ve
 | --- | --- | --- | --- | --- |
 | `shadcn@4.24.0` | 2026-12-03 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Its own dependencies are ranges; a normal install on that day resolved to fixed versions. |
 | `@shadcn/react@0.3.1` | 2026-08-31 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |
-| `streamdown@2.8.1` | 2026-11-24 | Apache-2.0 | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |
+| `streamdown@2.8.3` | 2026-12-14 | Apache-2.0 | Yes | No install script. No advisory for this version in OSV or the repository on 2026-12-29. |
 | `shiki@4.6.0` | 2026-11-02 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |
 | `@assistant-ui/react@0.15.38` | 2026-11-22 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |
 | `@tiptap/react@3.35.1` | 2026-11-27 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |

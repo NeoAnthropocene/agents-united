@@ -29,7 +29,7 @@ The recipes for sixteen cases (a copy zone, a banner, a story, food, an interior
 
 ## One placement, one ratio, one size
 
-Pick the ratio from the placement. Pick the smallest `imageSize` whose pixel width is at least the placement's width; use 1K to explore and 2K to ship. The pixel sizes are Gemini's, read on 2026-10-09 from Google's size table; OpenAI and Seedream return their own sizes, so measure (the lead's `image-check` finds a ratio that came back wrong).
+Pick the ratio from the placement. Pick the smallest `imageSize` whose pixel width is at least the placement's width; use 1K to explore and 2K to ship. The pixel sizes are Gemini's, read on 2026-10-09 from Google's size table for an earlier model; the table of `gemini-nano-banana-3` was not read (one 1K 1:1 image came back 1024 x 1024 on 2026-12-29). OpenAI and Seedream return their own sizes, so measure (the lead's `image-check` finds a ratio that came back wrong).
 
 | Placement | aspectRatio | imageSize | Pixels at that size |
 |---|---|---|---|

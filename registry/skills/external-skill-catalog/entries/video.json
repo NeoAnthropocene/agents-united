@@ -660,11 +660,11 @@
     {
       "id": "saas-motion-kit/saas-motion-video",
       "source": "saas-motion-kit",
-      "path": ".claude/skills/saas-motion-video",
+      "path": "skills/saas-motion-video",
       "visible": true,
       "option": "C",
-      "useWhen": "A 7-stage process for software promo films, with 101 themes, a 24-transition atlas and a variety audit that catches repeated effects before building. Its human layer (generated people through HeyGen, Seedance or Kling) is option B and never offered.",
-      "notFor": "Generated people. The Skill folder holds only SKILL.md: its Python tools sit in tools/ at the repository root, outside this entry, and are fetched at the pin only when the user wants them run, read first and run through uv.",
+      "useWhen": "A 7-stage process for software promo films, with 110 themes, a 24-transition atlas and a variety audit that catches repeated effects before building. Its human layer (generated people through HeyGen, Seedance or Kling) is option B and never offered.",
+      "notFor": "Generated people. SKILL.md alone is only the outline: all it calls through KIT (playbook/, creative/, components/, templates/, docs/themes/ and tools/) lies outside this entry. A fetched copy has no KIT two folders above it, and KIT is never the user's project. When the user wants the process followed, fetch a copy of the repository at this pin: KIT is the root of that copy, and its tools are read first and run through uv.",
       "bundles": [
         "digital-agency"
       ],
@@ -1533,7 +1533,7 @@
       "visible": true,
       "option": "C",
       "useWhen": "Video uses: a free previs animatic before a long download or a paid run; first and last frames for Wan 2.2 image-to-video or LTX-2.5's first-and-last-frame workflow. A full guide-video mode waits for a Wan VACE-Fun stack.",
-      "notFor": "A plugin install: the plugin route adds global Stop and UserPromptSubmit hooks. Use a sparse checkout (or the pinned archive) at this pin without docs/, then npm ci from its lockfile, and read its start script first. Never start a Claude session inside its folder, so its own hooks and settings never load, and leave canvas listening off. Its Seedance recipe is option B and hidden. API keys go only in Blockout's own key box, never in chat.",
+      "notFor": "A plugin install: it adds global Stop and UserPromptSubmit hooks, and a PreToolUse hook that catches AskUserQuestion and answers it from the browser tab. Use a sparse checkout (or the pinned archive) at this pin without docs/, then npm ci from its lockfile, and read its start script first. Never start a Claude session inside its folder, so its own hooks and settings never load, and leave canvas listening off. Image mode, /render and /upscale are paid and need the hidden recipe: use no other paid tool in their place. Its Seedance recipe is option B and hidden. API keys go only in Blockout's own key box, never in chat.",
       "bundles": [
         "digital-agency"
       ],
