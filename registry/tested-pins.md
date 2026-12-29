@@ -7,7 +7,6 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | Id | Since | Times | Reason |
 | --- | --- | --- | --- |
 | comfy-mcp | 2026-12-25 | 1 | 0.14.0 passed the reading, but the generation part of the pilot that ADR 0090 asks for was not run, because ComfyUI was not running. Its new tool install_comfyui must also join the denied tools |
-| context7-mcp | 2026-12-25 | 1 | 4.7.1 brings security fixes of its HTTP server parts; our setup talks over stdio and opens no port. 4.9.9 also sends the conversation id of the client to Context7. A person decides on that new data flow |
 | firecrawl-mcp | 2026-12-25 | 1 | 3.43.1 turns on by default a tool that can overwrite or disable the saved instructions of a team (off with FIRECRAWL_MCP_LIBRARY_SKILLS=false), and adds paid people searches that are marked as read-only. A person decides if those tools must be denied first. The answer matters: 3.43.1 also ends 12 of the 14 known advisories of the axios 1.18.0 that the pin brings |
 | mcp-image | 2026-12-25 | 1 | 0.20.1 updates ws and cross-spawn after security advisories, but 0.19.0 and 0.20.0 also change which image models every quality preset calls. A person decides, after one test image with a key; the pages name the old models |
 | react-19-0-0 | 2026-12-25 | 1 | The repository of React moved from facebook/react to react/react. The publisher on npm must be looked at by a person before any later move; the pinned version is unchanged and clean |
@@ -30,7 +29,7 @@ Generated from `registry/tested-pins.json` by `node scripts/tested-pins.mjs`. Do
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | ai-figma-mcp | ai-figma-mcp | 1.0.8 | current | MIT | 2025-06-01 | 2026-11-29 | 2027-01-01 | registry/skills/mcp-setup/references/claude-code.md |
 | chrome-devtools-mcp | chrome-devtools-mcp | 1.10.1 | current | Apache-2.0 | 2026-09-23 | 2026-11-29 | 2027-01-01 | registry/skills/mcp-setup/references/claude-code.md |
-| context7-mcp | @upstash/context7-mcp | 4.1.1 | current | MIT | 2026-09-14 | 2026-11-29 | 2027-01-01 | registry/skills/mcp-setup/references/claude-code.md |
+| context7-mcp | @upstash/context7-mcp | 4.9.2 | current | MIT | 2026-12-01 | 2026-12-29 | 2027-01-05 | registry/skills/mcp-setup/references/claude-code.md |
 | executeautomation-playwright-mcp-server | @executeautomation/playwright-mcp-server | 1.0.12 | retired | MIT | 2025-12-12 | 2026-11-29 | 2027-01-01 |  |
 | firecrawl-mcp | firecrawl-mcp | 3.27.3 | current | MIT | 2026-10-02 | 2026-11-29 | 2027-01-01 | registry/skills/mcp-setup/references/claude-code.md |
 | gltf-validator | gltf-validator | 2.0.0-dev.3.10 | current | Apache-2.0 | 2024-10-22 | 2026-11-29 | 2027-01-01 | registry/skills/threejs-scene-production/scripts/shared-3d-runtime.mjs<br>registry/skills/3d-asset-review/scripts/inspect-glb.mjs<br>registry/skills/3d-design-direction/assets/3d.example.json |

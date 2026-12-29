@@ -48,7 +48,7 @@ describe('mcp-setup: references/claude-code.md', () => {
   it('holds the exact commands of the four servers that need no account or key', () => {
     const text = REF();
     for (const command of [
-      'claude mcp add --scope project context7 -- npx -y @upstash/context7-mcp@4.1.1',
+      'claude mcp add --scope project context7 -- npx -y @upstash/context7-mcp@4.9.2',
       'claude mcp add --scope project playwright -- npx -y @playwright/mcp@0.0.83',
       'claude mcp add --scope project chrome-devtools-mcp -- npx -y chrome-devtools-mcp@1.10.1',
       'claude mcp add --scope project markitdown -- uvx markitdown-mcp@0.0.1a7',
