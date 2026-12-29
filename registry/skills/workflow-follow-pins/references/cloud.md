@@ -21,6 +21,10 @@ The maintainer adds these: `api.osv.dev`, `osv.dev`, `huggingface.co`, `*.huggin
 5. `node <scripts>/detect-pins.mjs --out <out> --answers <out>`. If it lists new pages, repeat steps 2 to 5 for them: a row stops at its first unread page, so a second or third round is normal.
 6. Then run `compare-packages.mjs` and go on as usual.
 
+### With the workflow
+
+`/workflow-follow-pins` runs the two scripts itself. Without answers it reads into a new folder, and the refused rows stay "not read". To use the answers, do steps 1 to 5 first, then start it with `{ "answers": "<out>" }`, the same folder as an absolute path. It reads and writes there, so steps 4 and 6 need no copy. When it still lists unread pages, fetch them into the same folder (`take-answer.mjs --out <out>`) and start it again.
+
 ### A list or a release (`fetch.provider` is `github-com`)
 
 1. Call the Firecrawl tool `alexandria_library_read` with `fetch.provider`, `fetch.capability` and `fetch.options`. Note the `requestId` of the reply. Ignore the preview.

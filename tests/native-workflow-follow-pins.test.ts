@@ -789,6 +789,43 @@ describe('workflow-follow-pins: detect and compare in code', () => {
     expect((await run({ ...dry, routine: true }, answering(happy()))).calls[0].prompt).toMatch(/also the rows whose need is "routine"/);
   });
 
+  const counted = (counts: Record<string, number> | undefined, notRead: string[] = []) => ({ ...detectOf(), counts, notRead, records: [] });
+
+  it.each([
+    ['rows counted as not read that are not listed', counted({ checked: 5, unchanged: 0, routine: 0, notRead: 5 }), /list of rows not read and their count differ: 0 listed, 5 counted/],
+    ['more rows listed as not read than counted', counted({ checked: 2, unchanged: 2, routine: 0, notRead: 0 }, ['svc: needs a reader']), /differ: 1 listed, 0 counted/],
+    ['one row listed twice for two counted', counted({ checked: 2, unchanged: 0, routine: 0, notRead: 2 }, ['svc: a', 'svc: b']), /differ: 1 listed, 2 counted/],
+    ['more rows counted than checked', counted({ checked: 2, unchanged: 2, routine: 1, notRead: 0 }), /counts add up to 3 rows, but 2 were checked/],
+    ['no counts', counted(undefined), /no usable counts/],
+  ])('holds the verdict on %s', async (_case, detect, note) => {
+    const { result } = await run({ today: '2026-11-29' }, answering(happy({ detect })));
+    expect(result.verdict).toBe('Held');
+    expect(result.unverified.join(' ')).toMatch(note);
+  });
+
+  it('does not call a list of more than 200 rows not read different from its count', async () => {
+    const lines = Array.from({ length: 250 }, (_, index) => `row-${index}: 403`);
+    const { result } = await run({ today: '2026-11-29' }, answering(happy({ detect: counted({ checked: 250, unchanged: 0, routine: 0, notRead: 250 }, lines) })));
+    expect(result.verdict).toBe('Held');
+    expect(result.unverified.join(' ')).not.toMatch(/differ/);
+  });
+
+  it.each(['/tmp/pins-review', 'C:\\Users\\someone\\pins review', 'C:/pins'])('reads stored answers from and into the folder of args.answers: %s', async answers => {
+    const plain = (await run({ dryRun: true }, answering(happy()))).calls[0].prompt;
+    expect(plain).not.toContain('--answers');
+    const { calls } = await run({ dryRun: true, answers }, answering(happy()));
+    expect(calls[0].prompt).toContain(`detect-pins.mjs --out "${answers}" --answers "${answers}"`);
+    expect(calls[0].prompt).toContain(`compare-packages.mjs --out "${answers}"`);
+    expect(calls[0].prompt).not.toContain('a new folder under the system temp directory');
+  });
+
+  it.each(['', 'pins', './pins', '/tmp/a/../b', '/tmp/a"; rm -rf x', '/tmp/$(x)', 'C:\\pins\\', `/${'a'.repeat(200)}`, 5, null])('refuses args.answers %j before any agent', async answers => {
+    const { result, calls } = await run({ answers }, answering(happy()));
+    expect(calls).toEqual([]);
+    expect(result.verdict).toBe('Refused');
+    expect(result.reason).toMatch(/args\.answers/);
+  });
+
   it('a row the Detect agent left out is noted, and a row that was not read is listed and holds the verdict', async () => {
     const lost = detectOf();
     lost.counts = { checked: 3, unchanged: 1, routine: 1, notRead: 0 };
