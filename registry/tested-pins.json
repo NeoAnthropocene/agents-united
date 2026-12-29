@@ -1648,8 +1648,8 @@
         "method": "upstream-evidence",
         "evidence": [
           "Gitea API of projects.blender.org read 2026-12-29: v1.0.3 of 2026-09-11 is still the newest release of lab/blender_mcp; its tag commit 2cea8d566dde07fbac28a61d698909d69724e853 is unchanged; the assets have the same names and sizes; still no published SHA-256",
-          "git read 2026-12-29 at main dbbf836: two commits after the tag (2026-09-29 licence file, 2026-09-11 manual and API data); GPL-3.0; the add-on manifest has blender_version_min 5.1.0; weak_sandbox.py says it is not really a sandbox and blocks only sys.exit and four operators; TCP on localhost, no token found; no usage data and no outside address found in its own Python code (mcp/blmcp, addon)",
-          "40 open issues read 2026-12-29, among them failed installs of the Claude Desktop extension on Windows and macOS (#24, #57, #78, #83) and *_for_cli tools that hang on Windows (#42, #58, #60, #82; open pull request #48)",
+          "git read 2026-12-29 at main dbbf836: two commits after the tag (2026-09-29 licence file, 2026-09-11 manual and API data); GPL-3.0; the add-on manifest has blender_version_min 5.1.0; weak_sandbox.py says it is not really a sandbox and blocks only sys.exit and four operators; TCP on localhost, no token found; no usage data and no outside address found in its own Python code (mcp/blmcp, addon); compared 2026-12-29: the add-on and tool code is the same at the pinned v1.0.3 except for version numbers",
+          "40 open issues read 2026-12-29: open issues report failed installs of the Claude Desktop extension on Windows and macOS (#24, #57, #78, #83), and *_for_cli tools that hang on Windows (#42, #58, #60, #82; open pull request #48)",
           "Not run, assets not downloaded. Blender's warning on www.blender.org not re-read; recorded 2026-11-03 / 2026-11-29"
         ]
       },

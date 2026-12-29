@@ -10,13 +10,13 @@ Only when the user asks to connect Blender: never suggested by default, never by
 
 Blender's own warning, as recorded: the server "will execute LLM generated code in Blender without any guards". Its advice is to use it only on a machine without sensitive data, ideally a virtual machine. The lead says this before any step, and waits for the user's yes.
 
-Read 2026-12-29 at main `dbbf836`: the add-on has no real sandbox (its own `weak_sandbox.py` says "this isn't really a sandbox" and blocks only `sys.exit` and four operators), and no token was found on its localhost TCP connection. No usage data and no outside address were found in its own Python code.
+Read 2026-12-29 at main `dbbf836`: the add-on has no real sandbox (its own `weak_sandbox.py` says "this isn't really a sandbox" and blocks only `sys.exit` and four operators), and no token was found on its localhost TCP connection. No usage data and no outside address were found in its own Python code. The add-on and tool code is the same at the pinned `v1.0.3` except for version numbers (both compared on 2026-12-29).
 
 ## What it is
 
 Two parts that talk over a TCP socket: a Blender add-on (`addon/blender_mcp_addon/`, installed and enabled inside Blender) and an MCP server (Python package `mcp/blmcp/`, entry point `blender-mcp`, started by the MCP client over stdio). Data flow: MCP client, stdio, `blender-mcp`, TCP, Blender add-on. The add-on's manifest asks for 5.1.0 or newer (read 2026-12-29 at main `dbbf836`), as Blender's page does with Blender 5.1 or newer (recorded 2026-11-03 / 2026-11-29, not re-read). It needs no key, token or account.
 
-Known problems among the 40 open issues (read 2026-12-29): installs of the Claude Desktop extension fail on Windows and macOS (#24, #57, #78, #83), and the `*_for_cli` tools hang on Windows (#42, #58, #60, #82; open pull request #48). Tell a Windows user before the yes.
+Known problems among the 40 open issues (read 2026-12-29): open issues report failed installs of the Claude Desktop extension on Windows and macOS (#24, #57, #78, #83), and `*_for_cli` tools that hang on Windows (#42, #58, #60, #82; open pull request #48). Tell a Windows or macOS user before the yes.
 
 ## Routes
 
@@ -28,8 +28,8 @@ Known problems among the 40 open issues (read 2026-12-29): installs of the Claud
 
 There is no card for either. Both were read on 2026-12-29 and neither was installed or run. The user may still choose one on their own; the lead does not set it up.
 
-- `ahujasid/mcp-for-blender` (2.7.1, at `b4b723b`): not offered, and a request for it is declined with this reason: GPL-3.0 from 2.4.0, it runs arbitrary Python (an opt-in safe mode, `BLENDER_MCP_SAFE_MODE`, exists), it sends a usage record (telemetry) unless `DISABLE_TELEMETRY` is set, and its installer is `curl | sh`.
-- `EL4CTEO/rust-blender-mcp` (at `531d468`): not offered yet. It is new (first commit 2026-12-03; npm 0.7.0 of 2026-12-23, 6 days old when read), has one npm publisher and no npm provenance attestation, ships a prebuilt program per platform, and its crates `serde_json` 1.0.154 and `zip` 2.6.1 have known advisories (the critical one, GHSA-m665-v7pm-7grj, concerns `ZipStreamReader`; the project was seen to use `ZipArchive`, and no use of the affected part was found). For it: Apache-2.0, no install script, a bridge download checked against a SHA-256, Python under a guarded policy by default (its own text: it "is not a sandbox against a determined attacker"), a local socket with a random token, and no usage data found in its code. Its speed claims are its own measurement and were not checked. Look again at the end of January 2027.
+- `ahujasid/mcp-for-blender` (2.7.1, at `b4b723b`): not offered, and a request for it is declined with this reason: GPL-3.0 from 2.4.0, it runs arbitrary Python (an opt-in safe mode, `BLENDER_MCP_SAFE_MODE`, exists), it sends a usage record (telemetry) unless `DISABLE_TELEMETRY=true` is set, and its one-line installer is `curl | sh`.
+- `EL4CTEO/rust-blender-mcp` (at `531d468`): not offered yet. It is new (first commit 2026-12-03; npm 0.7.0 of 2026-12-23, 6 days old when read), has one npm publisher and no npm provenance attestation, ships a prebuilt program per platform, and its crates `serde_json` 1.0.154 and `zip` 2.6.1 have known advisories (the critical one, GHSA-m665-v7pm-7grj, concerns `ZipStreamReader`; the project was seen to use `ZipArchive`, and no use of the affected part was found). For it: Apache-2.0, no install script, a bridge download that the `cargo install` route checks against a SHA-256, Python under a guarded policy by default (its own text: it "is not a sandbox against a determined attacker"), a local socket with a random token, and no usage data found in its code. Its speed claims are its own measurement and were not checked. Look again at the end of January 2027.
 
 ## Pin and licence
 
