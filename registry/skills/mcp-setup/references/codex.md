@@ -23,7 +23,7 @@ A plugin's server can be limited in `config.toml` under `plugins.<plugin>.mcp_se
 url = "https://mcp.context7.com/mcp"
 ```
 
-A token comes from an environment variable the user sets (`bearer_token_env_var = "NAME"`), never from a value in the file. Addresses: GitHub `https://api.githubcopilot.com/mcp/`, Firecrawl `https://mcp.firecrawl.dev/v2/mcp-oauth`, Apify `https://mcp.apify.com/`, Figma `https://mcp.figma.com/mcp`.
+A token comes from an environment variable the user sets (`bearer_token_env_var = "NAME"`), never from a value in the file. Addresses: GitHub `https://api.githubcopilot.com/mcp/`, Firecrawl `https://mcp.firecrawl.dev/v2/mcp-oauth`, Apify `https://mcp.apify.com`, Figma `https://mcp.figma.com/mcp`.
 
 ## Local, pinned
 

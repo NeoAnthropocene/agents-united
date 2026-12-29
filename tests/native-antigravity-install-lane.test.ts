@@ -8,6 +8,7 @@ import { InstallEngine } from '../src/core/installer.js';
 import { listNativeRoles, listNativeRules, nativeRoleSource, nativeRuleSource, renderNativeRole, renderNativeRule } from '../src/core/native-package.js';
 import { HostProjector } from '../src/core/projector.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
+import { isolateHome } from './helpers/isolated-home.js';
 
 /**
  * Plan 032 Phase 8 / ADR 0031 — the native install lane for Antigravity (agents and rules; the hooks file is a later slice). Antigravity's
@@ -15,6 +16,8 @@ import { UninstallEngine } from '../src/core/uninstaller.js';
  * `git-guardrails.md`). With `--native` the store therefore skips the assets that have a native file, and the native files are installed as tracked
  * projections instead; turning the lane off prunes them and the store copies come back. Recorded per host (`nativeLanes.antigravity`), sticky.
  */
+
+isolateHome();
 
 const REGISTRY = path.resolve('registry');
 const BUNDLE = 'software-engineering';

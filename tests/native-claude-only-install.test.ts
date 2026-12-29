@@ -2,6 +2,7 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { InstallEngine } from '../src/core/installer.js';
+import { isolateHome } from './helpers/isolated-home.js';
 
 /**
  * Plan 032 close-out, defect found in the first real Claude session: `agents add <bundle> -t claude --native` is a Claude-only install,
@@ -10,6 +11,8 @@ import { InstallEngine } from '../src/core/installer.js';
  * `.agents/mcp_config.json`, files only Antigravity reads, and the lockfile recorded `nativeLanes.antigravity`. The legacy install of the
  * same project writes no `.agents/` at all. The lane belongs to the `.agents/` main library, so it must run only when that library is the state dir.
  */
+
+isolateHome();
 
 const BUNDLE = 'software-engineering';
 const WS = path.resolve(process.cwd(), 'scratch/test-native-claude-only');

@@ -100,7 +100,7 @@ describe('the reference: one row per integration', () => {
 
   it('apify: the plugin of the built-in Anthropic directory, the hosted address, and the pinned local package', () => {
     expect(row('apify')).toContain('apify@anthropic-plugin-directory');
-    expect(row('apify')).toContain('https://mcp.apify.com/');
+    expect(row('apify')).toMatch(/https:\/\/mcp\.apify\.com(?![\w./-])/); // the address has no trailing slash
     expect(row('apify')).toContain('@apify/actors-mcp-server@0.25.0');
     expect(REF).toContain('claude plugin marketplace add apify/apify-claude-code-plugin --scope project');
     expect(REF).toMatch(/Apify credits[^\n]*ask before a run|ask before a run[^\n]*Apify credits/i);

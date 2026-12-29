@@ -5,20 +5,27 @@ import { ANTIGRAVITY_MCP_FILE, inspectAntigravityMcp, loadMcpCatalog, mcpEntryHa
 import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
+import { isolateHome } from './helpers/isolated-home.js';
 
 /**
  * Plan 032 Phase 8 — decision 3 of the 2026-10-03 probes. A server marked `disabled: true` in the workspace file still started in a real
- * session, so the lane no longer depends on the switch: a server that needs a credential (`github`, `firecrawl`, `stitch`, `figma`) is not
- * written at all. The install prints the entry and the variable for the user to add once they hold the credential. Entries of ours that an
+ * session, so the lane no longer depends on the switch: a server that needs a credential (`github`, `stitch`) is not written at all. The install prints the entry and the variable for the user to add once they hold the credential. Entries of ours that an
  * older release wrote are removed on the next install or `agents update`, unless the user switched one on or edited it.
  */
+
+isolateHome();
 
 const REGISTRY = path.resolve('registry');
 const BUNDLE = 'software-engineering';
 const catalog = loadMcpCatalog(REGISTRY);
 const read = (file: string): string => fs.readFileSync(file, 'utf8');
-const CREDENTIALED = ['apify', 'figma', 'firecrawl', 'github', 'stitch'];
-const FREE = ['chrome-devtools-mcp', 'context7'];
+const CREDENTIALED = ['github', 'stitch'];
+const FREE = ['apify', 'chrome-devtools-mcp', 'context7', 'firecrawl'];
+/** What an older release wrote for them: stdio entries the catalog no longer holds (ADR 0138), so the migration is tested on what is really out there. */
+const OLDER: Record<string, McpEntry> = {
+  github: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'] },
+  stitch: { command: 'npx', args: ['-y', 'mcp-remote', 'https://stitch.googleapis.com/mcp', '--header', 'X-Goog-Api-Key:${STITCH_API_KEY}'] },
+};
 
 describe('the catalog marks what needs a credential and never ships a switch', () => {
   it('lists the credentialed servers by their requiresEnv, and their entries carry no disabled switch', () => {
@@ -40,8 +47,7 @@ describe('MCP wiring does not write credentialed servers (agents add --native)',
   const saved: Record<string, string | undefined> = {};
   /** What an older release left: the credentialed entry written switched off, recorded in the lockfile. */
   const plantLegacy = async (name: string, state: 'off' | 'on' | 'edited'): Promise<void> => {
-    // For github an older release wrote the npm package that the catalog no longer holds (ADR 0138): the migration is tested on what is really out there.
-    const shipped: McpEntry = name === 'github' ? { command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'] } : catalog[name].entry;
+    const shipped = OLDER[name]!;
     const entry: McpEntry = { ...shipped, ...(state === 'on' ? {} : { disabled: true }), ...(state === 'edited' ? { args: ['-y', 'my-own-fork'] } : {}) };
     const servers = { ...wired(), [name]: entry };
     await fs.outputFile(file, JSON.stringify({ mcpServers: servers }, null, 2));
@@ -69,39 +75,31 @@ describe('MCP wiring does not write credentialed servers (agents add --native)',
   it('writes only the servers that need nothing, with no disabled switch anywhere, and records only those', async () => {
     await install(true);
     expect(Object.keys(wired()).sort()).toEqual(FREE);
-    expect(read(file)).not.toContain('disabled');
+    expect(read(file)).not.toMatch(/"disabled"\s*:/); // the Firecrawl entry's `disabledTools` is not the switch
     expect(read(file)).not.toContain(SECRET);
     expect(Object.keys((await fs.readJson(lockPath)).antigravityMcp.servers).sort()).toEqual(FREE);
   });
 
   it('prints, for each credentialed server the bundle declares, the variable it needs and the entry to add, never a value', async () => {
     const text = notes(await install(true));
-    for (const name of ['firecrawl', 'github', 'stitch']) expect(text, name).toContain(`"${name}"`);
+    for (const name of CREDENTIALED) expect(text, name).toContain(`"${name}"`);
     expect(text).toContain('GITHUB_PERSONAL_ACCESS_TOKEN');
-    expect(text).toContain('FIRECRAWL_API_KEY');
     expect(text).toContain('STITCH_API_KEY');
     // ADR 0138: GitHub's hosted server, with the token as a header the user fills in; the archived package is never named.
     expect(text).toContain('"github":{"serverUrl":"https://api.githubcopilot.com/mcp/","headers":{"Authorization":"Bearer <your-token>"}}');
     expect(text).toContain('~/.gemini/config/mcp_config.json');
     expect(text).not.toContain('server-github');
-    expect(text).toMatch(/environment agy starts from/);
-    expect(text).toMatch(/not written/i);
     expect(text).not.toMatch(/agy mcp enable/);
     expect(text).not.toContain(SECRET);
-    expect(text).not.toContain('figma'); // the bundle does not declare it
-    expect(text).not.toContain('context7');
+    for (const name of [...FREE, 'figma']) expect(text, name).not.toContain(name);
   });
 
-  it('prints the fixed switch in the env of the firecrawl entry, never the key, and leaves the line of another server as it was', async () => {
-    const lines = notes(await install(true)).split('\n');
-    const line = (name: string): string => lines.find(l => l.startsWith(`MCP server "${name}" is not written`)) ?? '';
-    const add = `Once you hold it, set it in the environment agy starts from and add this under "mcpServers" in ${ANTIGRAVITY_MCP_FILE}: `;
-    const printed = { ...catalog.firecrawl!.entry, env: { FIRECRAWL_MCP_LIBRARY_SKILLS: 'false' } };
-    expect(line('firecrawl').endsWith(add + JSON.stringify({ firecrawl: printed })), line('firecrawl')).toBe(true);
-    expect(catalog.firecrawl!.entry).not.toHaveProperty('env');
-    expect(line('stitch')).toBe(
+  it("prints Stitch with its own header and a placeholder for the key, for the global file", async () => {
+    const line = notes(await install(true)).split('\n').find(l => l.startsWith('MCP server "stitch" is not written'));
+    expect(line).toBe(
       'MCP server "stitch" is not written: it needs STITCH_API_KEY, and agents-universe never writes a credential or an entry that could start without one. ' +
-        add + JSON.stringify({ stitch: catalog.stitch!.entry }),
+        'Add this under "mcpServers" in ~/.gemini/config/mcp_config.json (a file that is not in version control), with your key in place of <your-key>: ' +
+        '{"stitch":{"serverUrl":"https://stitch.googleapis.com/mcp","headers":{"X-Goog-Api-Key":"<your-key>"}}}',
     );
   });
 
@@ -140,6 +138,7 @@ describe('MCP wiring does not write credentialed servers (agents add --native)',
     it('removes an untouched switched-off entry of ours on the next install, and its record', async () => {
       await install(true);
       for (const name of CREDENTIALED) await plantLegacy(name, 'off');
+      expect(Object.keys(wired()).sort()).toEqual([...FREE, ...CREDENTIALED].sort());
       const result = await install(undefined, { force: true }); // what `agents update` does
       expect(Object.keys(wired()).sort()).toEqual(FREE);
       expect(Object.keys((await fs.readJson(lockPath)).antigravityMcp.servers).sort()).toEqual(FREE);

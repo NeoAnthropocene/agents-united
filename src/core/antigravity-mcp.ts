@@ -29,12 +29,12 @@ export interface McpCatalogServer {
   /** Variables the server needs a value for; the package never writes them. */
   requiresEnv: string[];
   optionalEnv: string[];
-  /** Non-secret variables with a fixed value, such as a switch, printed in the `env` of the entry the user adds; never a credential. */
-  setEnv?: Record<string, string>;
+  /** The header a hosted server takes the user's key in, when it is not `Authorization: Bearer <token>`. */
+  keyHeader?: string;
 }
 export type McpCatalog = Record<string, McpCatalogServer>;
 
-export type McpSyncOutcome = 'added' | 'replaced' | 'unchanged' | 'modified' | 'user-owned' | 'removed' | 'left-edited' | 'left-enabled' | 'released' | 'absent';
+export type McpSyncOutcome = 'added' | 'replaced' | 'unchanged' | 'modified' | 'user-owned' | 'removed' | 'left-edited' | 'left-enabled' | 'released' | 'absent' | 'handed-back' | 'unchecked';
 export type McpInspectStatus = 'wired' | 'missing' | 'disabled' | 'modified' | 'stale' | 'withdrawn';
 
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -52,11 +52,9 @@ export function loadMcpCatalog(registryDir: string): McpCatalog {
       if (!Array.isArray(value) || !value.every(item => typeof item === 'string')) throw new Error(`${file}: server "${name}" needs a string array "${key}".`);
       return value as string[];
     };
-    const { setEnv } = raw;
-    if (setEnv !== undefined && !(isObject(setEnv) && Object.values(setEnv).every(item => typeof item === 'string'))) {
-      throw new Error(`${file}: server "${name}" needs an object of strings "setEnv".`);
-    }
-    catalog[name] = { entry: raw.entry, requiresEnv: list('requiresEnv'), optionalEnv: list('optionalEnv'), ...(setEnv ? { setEnv: setEnv as Record<string, string> } : {}) };
+    const { keyHeader } = raw;
+    if (keyHeader !== undefined && !(typeof keyHeader === 'string' && keyHeader.length > 0)) throw new Error(`${file}: server "${name}" needs a header name in "keyHeader".`);
+    catalog[name] = { entry: raw.entry, requiresEnv: list('requiresEnv'), optionalEnv: list('optionalEnv'), ...(keyHeader === undefined ? {} : { keyHeader }) };
   }
   return catalog;
 }
@@ -68,6 +66,22 @@ const canonical = (value: unknown): unknown => {
   }
   return value;
 };
+
+/**
+ * The server names of a user's own config file, which the install leaves to them (ADR 0138, point 1a). Only the names leave this function: the file
+ * can hold keys. A missing or blank file names none. A file that is there but cannot be read as strict JSON is `unreadable`: it may name any server.
+ */
+export async function readMcpServerNames(file: string): Promise<Set<string> | 'unreadable'> {
+  try {
+    if ((await fs.readFile(file, 'utf8')).trim() === '') return new Set();
+    const parsed = await parse(file);
+    if (parsed === 'invalid') return 'unreadable';
+    return new Set(parsed === 'absent' ? [] : Object.keys(parsed.servers ?? {}));
+  } catch (error) {
+    const { code } = error as NodeJS.ErrnoException;
+    return code === 'ENOENT' || code === 'ENOTDIR' ? new Set() : 'unreadable';
+  }
+}
 
 /** Stable hash of a server entry, independent of key order, white space and the `disabled` switch; recorded in the lockfile as ownership proof. */
 export function mcpEntryHash(entry: unknown): string {
@@ -123,11 +137,13 @@ export interface McpSyncResult {
  * dropped from the owners of every recorded server it no longer declares, and a server nobody owns any more is removed (unless the
  * user edited it). `dropAll` is the lane being off: every recorded server goes, whoever owns it. `withheld` names the servers a release
  * no longer writes (they need a credential): an entry of ours that an older release wrote is removed like any other, unless the user
- * switched it on, which makes it theirs (left in place, no longer tracked).
+ * switched it on, which makes it theirs (left in place, no longer tracked). `userHas` names the servers of the user's own global file, or is
+ * `unreadable`. A recorded server that the user deleted from this file is not written again when the global file has its name (it is theirs
+ * now: the record goes, whoever owns it) or cannot be read (the record stays until the names can be checked).
  */
 export async function syncAntigravityMcp(
   file: string,
-  args: { desired: Record<string, McpEntry>; bundle: string; record?: AntigravityMcpRecord; dropAll?: boolean; withheld?: readonly string[] },
+  args: { desired: Record<string, McpEntry>; bundle: string; record?: AntigravityMcpRecord; dropAll?: boolean; withheld?: readonly string[]; userHas?: ReadonlySet<string> | 'unreadable' },
 ): Promise<McpSyncResult> {
   const { desired, bundle, record, dropAll } = args;
   const withheld = new Set(args.withheld ?? []);
@@ -144,9 +160,20 @@ export async function syncAntigravityMcp(
   let changed = false;
 
   for (const [name, rec] of Object.entries(record?.servers ?? {})) {
+    const present = name in map ? map[name] : undefined;
     const wanted = !dropAll && name in desired;
     const owners = dropAll ? [] : wanted ? Array.from(new Set([...rec.owners, bundle])) : rec.owners.filter(owner => owner !== bundle);
-    const present = name in map ? map[name] : undefined;
+    if (wanted && present === undefined && args.userHas !== undefined) {
+      if (args.userHas === 'unreadable') {
+        kept[name] = { entryHash: rec.entryHash, owners };
+        outcomes[name] = 'unchecked';
+        continue;
+      }
+      if (args.userHas.has(name)) {
+        outcomes[name] = 'handed-back';
+        continue;
+      }
+    }
 
     if (owners.length === 0) {
       if (present === undefined) outcomes[name] = 'absent';
@@ -273,11 +300,14 @@ export function describeMcpOutcomes(
   for (const name of withheld) {
     const server = catalog[name];
     if (!server) continue;
-    // A hosted server takes its token in a header (only GitHub's today, ADR 0138). agy expands no `${VAR}`, so the token itself goes into the file: the global one.
+    // A hosted server takes its token or key in a header (ADR 0138). agy expands no `${VAR}`, so the value itself goes into the file: the global one.
+    const [word, headers] = server.keyHeader === undefined
+      ? ['token', { Authorization: 'Bearer <your-token>' }] as const
+      : ['key', { [server.keyHeader]: '<your-key>' }] as const;
     const how = typeof server.entry.serverUrl === 'string'
-      ? `Add this under "mcpServers" in ~/.gemini/config/mcp_config.json (a file that is not in version control), with your token in place of <your-token>: ` +
-        JSON.stringify({ [name]: { ...server.entry, headers: { Authorization: 'Bearer <your-token>' } } })
-      : `Once you hold it, set it in the environment agy starts from and add this under "mcpServers" in ${file}: ${JSON.stringify({ [name]: server.setEnv ? { ...server.entry, env: server.setEnv } : server.entry })}`;
+      ? `Add this under "mcpServers" in ~/.gemini/config/mcp_config.json (a file that is not in version control), with your ${word} in place of <your-${word}>: ` +
+        JSON.stringify({ [name]: { ...server.entry, headers } })
+      : `Once you hold it, set it in the environment agy starts from and add this under "mcpServers" in ${file}: ${JSON.stringify({ [name]: server.entry })}`;
     lines.push(
       `MCP server "${name}" is not written: it needs ${server.requiresEnv.join(', ')}, and agents-universe never writes a credential or an entry that could start without one. ${how}`,
     );

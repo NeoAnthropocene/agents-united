@@ -6,6 +6,9 @@ import { DoctorEngine } from '../src/core/doctor.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import { ClaudeProjector } from '../src/core/claude-projector.js';
 import type { LockfileManifest } from '../src/core/types.js';
+import { isolateHome } from './helpers/isolated-home.js';
+
+isolateHome();
 
 describe('DoctorEngine', () => {
   const tempDir = path.resolve(process.cwd(), 'scratch/test-workspace-doctor');
