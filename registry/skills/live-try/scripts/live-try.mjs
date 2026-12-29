@@ -63,9 +63,10 @@ function hideHome(text) {
     if (drive) forms.add(`/${drive[1]}/${drive[2]}`).add(`/mnt/${drive[1].toLowerCase()}/${drive[2]}`);
     forms.add(home.replace(/[^A-Za-z0-9]/g, '-')); // the folder name Claude Code makes from a path
   }
-  const flags = process.platform === 'win32' ? 'gi' : 'g';
+  const flags = process.platform === 'win32' ? 'giu' : 'gu';
+  // Not inside a longer name: /home/al is no part of /home/alex.
   return [...forms].sort((a, b) => b.length - a.length)
-    .reduce((out, form) => out.replace(new RegExp(form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags), '~'), String(text));
+    .reduce((out, form) => out.replace(new RegExp(`${form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, flags), '~'), String(text));
 }
 
 const say = (text) => console.log(hideHome(text));
@@ -128,6 +129,7 @@ function install(checkout, bundle, status, project, home) {
     ...(status === 'under-construction' ? ['--allow-under-construction'] : [])];
   // The installer gets a home of its own, and nothing that points it back at the person's folders.
   const env = { ...process.env, HOME: home, USERPROFILE: home };
+  for (const [name, folder] of [['APPDATA', 'Roaming'], ['LOCALAPPDATA', 'Local']]) if (env[name]) env[name] = path.join(home, 'AppData', folder);
   delete env.CLAUDE_CONFIG_DIR;
   delete env.XDG_CONFIG_HOME;
   const run = spawnSync(process.execPath, args, { cwd: project, env, encoding: 'utf8', maxBuffer: 1 << 26, timeout: 600_000 });
@@ -190,8 +192,9 @@ function prepare(args) {
 
 // --- run
 
-// Reads a plan and refuses it when the requests or expectations are not the ones of `prepare`.
-function readPlan(planFile) {
+// Reads a plan and refuses it when the requests or expectations are not the ones of `prepare`. A spec file that was changed later, for the
+// next try, stops a run but not the report of this one.
+function readPlan(planFile, forRun) {
   if (!planFile) stop(USAGE);
   const file = path.resolve(planFile);
   const plan = readJson(file, 'plan');
@@ -200,7 +203,10 @@ function readPlan(planFile) {
   if (digest(plan.requests) !== plan.sha256) changed();
   if (fs.existsSync(plan.specFile)) {
     const spec = readJson(plan.specFile, 'spec');
-    if (!Array.isArray(spec?.requests) || digest(spec.requests) !== plan.sha256) changed();
+    if (!Array.isArray(spec?.requests) || digest(spec.requests) !== plan.sha256) {
+      if (forRun) changed();
+      say('the spec file has changed since prepare; this report shows the plan as it was');
+    }
   }
   const { change, bundle, lead, requests, model, permissionMode, timeoutMinutes, maxTurns } = plan;
   checkSpec({ change, bundle, lead, requests, model, permissionMode, timeoutMinutes, maxTurns });
@@ -213,6 +219,8 @@ const isFile = (file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile() 
 function claudeCommand(given) {
   if (given) {
     const file = path.resolve(given);
+    if (!isFile(file)) stop('--claude: there is no such file');
+    if (/\.(cmd|bat)$/i.test(file)) stop('--claude: a .cmd or .bat file needs a shell; name claude.exe or the .js file of the package');
     return /\.[cm]?js$/i.test(file) ? [process.execPath, file] : [file];
   }
   const windows = process.platform === 'win32';
@@ -302,7 +310,14 @@ function fault(ended, lines) {
 async function session(plan, folder, index, program) {
   const dir = path.join(folder, 'runs', twoDigits(index + 1));
   const cwd = path.join(dir, 'project');
-  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(path.dirname(dir), { recursive: true });
+  // Not recursive: the folder is the claim on this session, and the record of another run is never touched.
+  try {
+    fs.mkdirSync(dir);
+  } catch (error) {
+    if (error.code === 'EEXIST') return null;
+    throw error;
+  }
   const turns = [plan.requests[index].request].flat();
   const state = { turns: [], ended: null };
   const save = () => fs.writeFileSync(path.join(dir, 'session.json'), json(state));
@@ -334,7 +349,7 @@ async function session(plan, folder, index, program) {
 
 async function run(args) {
   const given = options(args, ['plan', 'claude'], ['yes']);
-  const { plan, folder } = readPlan(given.plan);
+  const { plan, folder } = readPlan(given.plan, true);
   say(`This try has ${count(plan.requests.length)} on your own Claude account. The turns of one session count as one session.`);
   if (!given.yes) stop('nothing was started; after a yes to this number, run again with --yes');
   const open = plan.requests.map((_, i) => i).filter((i) => !fs.existsSync(path.join(folder, 'runs', twoDigits(i + 1))));
@@ -345,6 +360,10 @@ async function run(args) {
   for (const index of open) {
     say(`session ${index + 1} started`);
     const ended = await session(plan, folder, index, program);
+    if (ended === null) {
+      say(`session ${index + 1}: another run has it; its record stays as it is`);
+      continue;
+    }
     say(`session ${index + 1}: ${ended === 'normally' ? 'ended normally' : `did NOT end normally (${ended})`}`);
     if (ended !== 'normally') process.exitCode = 1;
   }
@@ -355,7 +374,8 @@ async function run(args) {
 
 const known = (value) => (value === undefined || value === null || value === '' ? 'unknown' : String(value));
 const short = (value, max = 600) => {
-  const text = (typeof value === 'string' ? value : JSON.stringify(value) ?? '').replace(/\s+/g, ' ').trim();
+  // The home folder goes first: a cut in the middle of it would leave a part of the name.
+  const text = hideHome(typeof value === 'string' ? value : JSON.stringify(value) ?? '').replace(/\s+/g, ' ').trim();
   return text.length > max ? `${text.slice(0, max)} [cut, ${text.length} characters]` : text;
 };
 const fence = (text) => {
@@ -426,15 +446,11 @@ function facts(records, cwd) {
   return out;
 }
 
-// The files of the session's project against the prepared commit.
-function projectFiles(cwd) {
-  if (!fs.existsSync(path.join(cwd, '.git'))) return ['unknown: there is no project copy'];
-  const kinds = { '??': 'added', '!!': 'added (ignored by Git)', ' D': 'removed', 'D ': 'removed', 'A ': 'added' };
-  const changes = git(['status', '--porcelain', '-z', '--no-renames', '--untracked-files=all', '--ignored'], cwd).split('\0').filter(Boolean)
-    .map((entry) => ({ kind: kinds[entry.slice(0, 2)] ?? 'changed', file: entry.slice(3) }));
+// Every file below a folder without its .git, as a path with slashes.
+function filesOf(root) {
   const all = [];
   const walk = (rel) => {
-    for (const entry of fs.readdirSync(path.join(cwd, rel), { withFileTypes: true })) {
+    for (const entry of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {
       const name = rel ? `${rel}/${entry.name}` : entry.name;
       if (name === '.git') continue;
       if (entry.isDirectory()) walk(name);
@@ -442,14 +458,41 @@ function projectFiles(cwd) {
     }
   };
   walk('');
-  const changed = new Set(changes.map((change) => change.file));
-  const installed = new Set(all.filter((name) => name.startsWith('.claude/') && !changed.has(name)));
+  return all;
+}
+
+const content = (file) => (fs.lstatSync(file).isSymbolicLink() ? Buffer.from(fs.readlinkSync(file)) : fs.readFileSync(file));
+
+// What the session committed, on any branch. Git may be gone or broken after a session.
+function commitsOf(cwd, prepared) {
+  try {
+    const base = git(['rev-parse', 'HEAD'], prepared).trim();
+    const lines = git(['log', '--all', 'HEAD', '--format=%h %s', `^${base}`], cwd).split('\n').filter(Boolean);
+    return [`Commits of the session: ${lines.length}`, ...lines.slice(0, 20).map((line) => `- ${line}`), ...(lines.length > 20 ? [`- and ${lines.length - 20} more`] : [])];
+  } catch {
+    return ['Commits of the session: unknown'];
+  }
+}
+
+// The session's project against the prepared one, file by file. Git's own status would miss what the session committed or ignores.
+function projectFiles(cwd, prepared) {
+  if (!fs.existsSync(cwd) || !fs.existsSync(prepared)) return ['unknown: there is no project copy'];
+  const [before, after] = [filesOf(prepared), filesOf(cwd)].map((names) => new Set(names));
+  const changes = [
+    ...[...after].filter((name) => !before.has(name)).map((name) => ({ kind: 'added', name })),
+    ...[...after].filter((name) => before.has(name) && !content(path.join(cwd, name)).equals(content(path.join(prepared, name)))).map((name) => ({ kind: 'changed', name })),
+    ...[...before].filter((name) => !after.has(name)).map((name) => ({ kind: 'removed', name })),
+  ];
+  const changed = new Set(changes.map(({ name }) => name));
+  const installed = new Set([...after].filter((name) => name.startsWith('.claude/') && !changed.has(name)));
   return [
-    'Against the prepared commit:',
-    ...(changes.length ? changes.map(({ kind, file }) => `- ${kind}: ${file}`) : ['- no change']),
+    'Against the prepared project:',
+    ...(changes.length ? changes.map(({ kind, name }) => `- ${kind}: ${name}`) : ['- no change']),
+    '',
+    ...commitsOf(cwd, prepared),
     '',
     `Final file list (${installed.size} unchanged files under .claude/ are not listed):`,
-    ...all.filter((name) => !installed.has(name)).sort().map((name) => `- ${name}`),
+    ...[...after].filter((name) => !installed.has(name)).sort().map((name) => `- ${name}`),
   ];
 }
 
@@ -493,7 +536,7 @@ function sessionReport(plan, folder, index) {
     '',
     '## Files of the project at the end',
     '',
-    ...projectFiles(cwd),
+    ...projectFiles(cwd, path.join(folder, 'project')),
     ...section('Commands run', found.commands),
     ...section('Refusals and tool errors', [...found.errors, ...found.hooks]),
     ...section('Questions asked with the question tool', found.questions),
@@ -509,12 +552,12 @@ function sessionReport(plan, folder, index) {
 
 function report(args) {
   const given = options(args, ['plan']);
-  const { plan, folder } = readPlan(given.plan);
+  const { plan, folder } = readPlan(given.plan, false);
   const reports = path.join(folder, 'reports');
   fs.mkdirSync(reports, { recursive: true });
   const write = (name, text) => {
     fs.writeFileSync(path.join(reports, name), hideHome(text));
-    console.log(path.join(reports, name));
+    say(path.join(reports, name));
   };
   write('expectations.md', [
     '# Expectations',

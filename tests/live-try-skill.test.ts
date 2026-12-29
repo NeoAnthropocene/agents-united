@@ -14,7 +14,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 fs.writeFileSync(path.join(__dirname, '..', 'seen.json'), JSON.stringify(
-  { argv: process.argv.slice(2), HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, home: os.homedir(), cwd: process.cwd() }));
+  { argv: process.argv.slice(2), HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, home: os.homedir(), cwd: process.cwd(),
+    APPDATA: process.env.APPDATA, LOCALAPPDATA: process.env.LOCALAPPDATA }));
 if (fs.existsSync(path.join(__dirname, '..', 'fail'))) { console.log('installer says no'); console.error('because of this'); process.exit(2); }
 fs.writeFileSync(path.join(os.homedir(), 'installer-wrote.txt'), 'x');
 fs.mkdirSync(path.join('.claude', 'agents'), { recursive: true });
@@ -23,6 +24,7 @@ fs.writeFileSync(path.join('.claude', 'agents', '${LEAD}.md'), 'lead');
 
 // The stand-in `claude`: prints a canned record. The request text picks how it misbehaves.
 const CLAUDE = `
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -41,6 +43,12 @@ use('a1', 's1', 'Skill', { skill: 'worker-skill' });
 use('a1', 'r1', 'Read', { file_path: path.join(process.cwd(), '.claude/skills/x/references/notes.md') });
 use(null, 'w1', 'Write', { file_path: path.join(process.cwd(), 'made.txt'), content: 'x' });
 fs.writeFileSync('made.txt', 'x');
+if (prompt.includes('COMMIT')) {
+  fs.rmSync('brief.txt');
+  for (const args of [['add', '-A'], ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'the work of the lead']]) spawnSync('git', args);
+}
+if (prompt.includes('LONG')) use(null, 'l1', 'Bash', { command: 'x'.repeat(590 - os.homedir().length) + os.homedir().replaceAll('\\\\', '/') + '/secret-place' });
+if (prompt.includes('NEIGHBOUR')) use(null, 'n1', 'Bash', { command: 'ls ' + os.homedir().replaceAll('\\\\', '/') + 'ex/notes' });
 use(null, 'b1', 'Bash', { command: 'cat ' + os.homedir().replaceAll('\\\\', '/') + '/secret-place' });
 back(null, 'b1', true, 'hook refused this: ' + path.join(os.homedir(), 'x'));
 use(null, 'q1', 'AskUserQuestion', { questions: [{ question: 'Which colour?' }] });
@@ -223,6 +231,74 @@ describe('the live-try script', () => {
     for (const form of [home, home.replaceAll('\\', '/'), JSON.stringify(home).slice(1, -1)]) expect(text.toLowerCase()).not.toContain(form.toLowerCase());
     expect(text).toContain('~/secret-place');
     expect(fs.readFileSync(at('try/reports/expectations.md'), 'utf8')).toContain('the lead writes the file');
+  });
+
+  it('the report shows files that the session committed, and its commits', () => {
+    fs.outputFileSync(at('start/brief.txt'), 'start file');
+    prepare([want('COMMIT')], {}, ['--start', at('start')]);
+    go();
+    report();
+    expect(page()).toContain('added: made.txt');
+    expect(page()).toContain('removed: brief.txt');
+    expect(page()).toMatch(/Commits of the session: 1\n- [0-9a-f]+ the work of the lead/);
+  });
+
+  it('the report does not call a file added that was there before the session, also when Git ignores it', () => {
+    fs.outputFileSync(at('start/.gitignore'), 'kept.local\n');
+    fs.outputFileSync(at('start/kept.local'), 'there from the start');
+    prepare([want('one')], {}, ['--start', at('start')]);
+    go();
+    report();
+    expect(page()).not.toMatch(/(added|changed)[^\n]*kept\.local/);
+    expect(page()).toContain('added: made.txt');
+  });
+
+  it('a session folder that another run made in the meantime is left as it is', () => {
+    prepare([want('one'), want('two')]);
+    // The stand-in of session 1 plays the other run: it makes the folder of session 2.
+    fs.outputFileSync(at('other.mjs'), CLAUDE.replace("const prompt =", "const two = path.resolve('..', '..', '02'); fs.mkdirSync(two); fs.writeFileSync(path.join(two, 'session.json'), 'of the other run');\nconst prompt ="));
+    const done = run(['run', '--plan', at('try', 'plan.json'), '--claude', at('other.mjs'), '--yes']);
+    expect(done.out).toContain('session 2: another run has it');
+    expect(calls().map((call) => call.prompt)).toEqual(['one']);
+    expect(fs.readdirSync(at('try/runs/02'))).toEqual(['session.json']);
+    expect(fs.readFileSync(at('try/runs/02/session.json'), 'utf8')).toBe('of the other run');
+  });
+
+  it('an old try can still be reported after the spec was changed for the next one', () => {
+    prepare([want('one')]);
+    go();
+    spec([{ request: 'one', seen: ['something else'], notSeen: ['nothing'] }]);
+    const done = report();
+    expect(done.status, done.out).toBe(0);
+    expect(done.out).toContain('the spec file has changed since');
+    expect(fs.readFileSync(at('try/reports/expectations.md'), 'utf8')).toContain('a worker is started');
+  });
+
+  it('a wrong --claude uses up no session', () => {
+    prepare([want('one')]);
+    fs.outputFileSync(at('claude.cmd'), 'x');
+    for (const file of ['not-there', 'claude.cmd']) {
+      const done = run(['run', '--plan', at('try', 'plan.json'), '--claude', at(file), '--yes']);
+      expect(done.status).toBe(1);
+      expect(done.out).toContain('--claude');
+      expect(fs.existsSync(at('try/runs/01'))).toBe(false);
+    }
+  });
+
+  it('hides the home path before it cuts a long command, and takes no neighbour folder for it', () => {
+    prepare([want('LONG NEIGHBOUR')]);
+    go();
+    report();
+    const cut = page().split('\n').find((line) => line.includes('xxxxx'))!;
+    expect(cut).toContain('~/secret');
+    expect(page()).not.toContain('~ex/notes');
+  });
+
+  it('the installer gets the application folders of the try, not of the person', () => {
+    const done = run(['prepare', '--spec', spec([want('one')]), '--out', at('try'), '--checkout', checkout], { APPDATA: at('person'), LOCALAPPDATA: at('person') });
+    expect(done.status, done.out).toBe(0);
+    const seen = fs.readJsonSync(at('checkout/seen.json'));
+    for (const name of ['APPDATA', 'LOCALAPPDATA']) expect(seen[name].startsWith(at('try', 'home')), name).toBe(true);
   });
 
   it('the report says unknown for what the record does not hold', () => {
