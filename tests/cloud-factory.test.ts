@@ -330,6 +330,9 @@ describe('the session start script and the guide', () => {
     expect(steps.length).toBeGreaterThan(4);
     expect(steps.length).toBeLessThanOrEqual(10);
     expect(guide.indexOf('## What the maintainer does')).toBe(guide.indexOf('\n## ') + 1);
-    for (const text of ['branch `dev`', 'saved workflow', 'the file ends with the session', 'does not read outside sites', 'not confirmed']) expect(guide).toContain(text);
+    for (const text of ['branch `dev`', 'saved workflow', 'the file ends with the session', 'does not read outside sites', 'not confirmed', 'seen on a local computer (Claude Code 2.1.358), not in the cloud']) expect(guide).toContain(text);
+    expect(guide).not.toContain('takes no answers');
+    const cloud = await fs.readFile('registry/skills/workflow-follow-pins/references/cloud.md', 'utf8');
+    for (const text of ['{ "answers": "<out>" }', 'take-answer.mjs --out <out>']) expect(cloud).toContain(text);
   });
 });

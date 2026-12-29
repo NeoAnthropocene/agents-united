@@ -85,14 +85,14 @@ The steps are in the Skill's [cloud reference](../registry/skills/workflow-follo
 - `detect-pins.mjs --due` reads the list only and works.
 - A row whose repository is refused ends as "not read", never as "nothing newer". That covers commit and release rows, and npm and PyPI rows that name a GitHub repository. Model files need `huggingface.co` only.
 - Pages of `api.github.com` can be fetched by a connected server and handed in with `--answers`. Where `git ls-remote` is refused, a release row stays "not read". Do not add `--gh`.
-- `/workflow-follow-pins` reads into a new folder and takes no answers: the rows that need them stay "not read" there.
+- `/workflow-follow-pins` uses those answers only when it is started with `{ "answers": "<the folder>" }`.
 
 ## To check in the first cloud session
 
 The snapshots in `host-library/claude/` do not settle these, so all are not confirmed:
 
 - that a cloud session reads the settings which the setup script wrote into the home folder of the cloud computer (`pages/settings/settings.md` says only that yours stay on your machine);
-- that a hook of the main session gets the lead's name when the `agent` setting chose it (`pages/hook/hooks.md` names `--agent` there);
+- that a hook of the main session gets the lead's name when the `agent` setting chose it (seen on a local computer (Claude Code 2.1.358), not in the cloud; `pages/hook/hooks.md` names `--agent` there);
 - the default domain list, the two-day copy, `/opt/node24`, and what `git` and `gh` may do.
 
 - [ ] The lead really is the main agent: it names itself and offers its workers: `factory-builder`, `factory-author`, `factory-triager`, `code-reviewer`, `deep-research`, `factory-realizer`, `factory-evaluator` and `factory-sync`.
