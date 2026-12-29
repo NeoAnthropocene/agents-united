@@ -521,7 +521,7 @@ describe('install, update and removal', () => {
     const settings = await fs.readJson(SETTINGS);
     settings.hooks.PreToolUse.find((group: { matcher: string }) => group.matcher === FORMER_TEAM_GUARD_MATCHER).hooks.push(mine);
     await fs.writeJson(SETTINGS, settings, { spaces: 2 });
-    expect(await syncSessionTeamGuard(SETTINGS, await installedLeadTeams(PROJECT, await recorded()))).toBeUndefined();
+    expect(await syncSessionTeamGuard(SETTINGS, await installedLeadTeams(PROJECT, await recorded()), PROJECT)).toBeUndefined();
     const groups = (await fs.readJson(SETTINGS)).hooks.PreToolUse as Array<{ matcher: string; hooks: Array<{ args: string[] }> }>;
     expect(groups.find(group => group.matcher === FORMER_TEAM_GUARD_MATCHER)!.hooks).toEqual([mine]);
     expect((await teamGroups()).map(group => [group.matcher, group.hooks.length])).toEqual([[TEAM_GUARD_MATCHER, 1]]);
@@ -537,7 +537,7 @@ describe('install, update and removal', () => {
     const teams = await installedLeadTeams(PROJECT, await recorded());
     expect(await inspectSessionTeamGuard(SETTINGS, teams)).toBe('modified');
     const settings = await fs.readJson(SETTINGS);
-    expect(await syncSessionTeamGuard(SETTINGS, teams)).toContain('edited by hand');
+    expect(await syncSessionTeamGuard(SETTINGS, teams, PROJECT)).toContain('edited by hand');
     expect(await fs.readJson(SETTINGS)).toEqual(settings);
   });
 
@@ -547,9 +547,14 @@ describe('install, update and removal', () => {
     const A = { [ENGINEERING]: ['backend-architect', ...LEAD_WORKFLOWS[ENGINEERING]!] };
     const OLD_B = { [SECURITY]: ['security-engineer'] };
     const NEW_B = { [SECURITY]: ['security-engineer', ...LEAD_WORKFLOWS[SECURITY]!] };
+    const USER_OWNERS = path.join(HOME, '.claude', 'hooks', 'agents-universe-session-team-guard.owners.json');
+    /** Another install's folder; the shared file tells installs apart by it. */
+    const OTHER = path.join(ROOT, 'other');
     const carried = async () => mapOf(await fs.readFile(USER_SCRIPT, 'utf8'));
+    /** As the former release left it: no record of who uses which lead. */
     const formerOfB = async (): Promise<void> => {
-      await syncSessionTeamGuard(USER, OLD_B);
+      await syncSessionTeamGuard(USER, OLD_B, OTHER);
+      await fs.remove(USER_OWNERS);
       await fs.writeFile(USER_SCRIPT, OLD_SCRIPT(OLD_B));
       const settings = await fs.readJson(USER);
       settings.hooks.PreToolUse[0].matcher = FORMER_TEAM_GUARD_MATCHER;
@@ -559,27 +564,28 @@ describe('install, update and removal', () => {
     it("a new install keeps the former install's lead, with that lead's workflows", async () => {
       await formerOfB();
       expect(await inspectSessionTeamGuard(USER, A)).toBe('outdated');
-      expect(await syncSessionTeamGuard(USER, A)).toBeUndefined();
+      expect(await syncSessionTeamGuard(USER, A, PROJECT)).toBeUndefined();
       expect(await carried()).toEqual({ ...A, ...NEW_B });
       expect((await fs.readJson(USER)).hooks.PreToolUse.map((group: { matcher: string }) => group.matcher)).toEqual([TEAM_GUARD_MATCHER]);
       expect(await fs.readFile(USER_SCRIPT, 'utf8')).toBe(NEW_SCRIPT({ ...A, ...NEW_B }));
     });
 
     it('an install whose role is still former writes its lead with the workflows beside a new one', async () => {
-      await syncSessionTeamGuard(USER, A);
+      await syncSessionTeamGuard(USER, A, OTHER);
       await install('security-operations');
       const rel = `.claude/agents/${SECURITY}.md`;
       await age(rel, formerRole);
       const teams = await installedLeadTeams(PROJECT, await recorded());
       expect(teams[SECURITY]).toEqual(expect.arrayContaining([...LEAD_WORKFLOWS[SECURITY]!]));
-      await syncSessionTeamGuard(USER, teams);
+      await syncSessionTeamGuard(USER, teams, PROJECT);
       expect(Object.keys((await carried())!).sort()).toEqual([ENGINEERING, SECURITY]);
     });
 
-    it('removal takes the former entry and script out', async () => {
+    it('a removal keeps the former lead of unknown owner and upgrades its entry and script', async () => {
       await formerOfB();
-      await syncSessionTeamGuard(USER, {});
-      expect([await fs.pathExists(USER_SCRIPT), (await fs.readJson(USER)).hooks]).toEqual([false, undefined]);
+      await syncSessionTeamGuard(USER, {}, PROJECT);
+      expect(await fs.readFile(USER_SCRIPT, 'utf8')).toBe(NEW_SCRIPT(NEW_B));
+      expect((await fs.readJson(USER)).hooks.PreToolUse.map((group: { matcher: string }) => group.matcher)).toEqual([TEAM_GUARD_MATCHER]);
     });
   });
 
@@ -694,6 +700,16 @@ describe('the team guard of the user settings file, shared by two installs', { t
     expect(Object.values(owners.installs).sort()).toEqual([[ENGINEERING], [SECURITY]]);
   });
 
+  it('stays one install when its state moves from the sidecar into the store', async () => {
+    const sidecar = path.join(A, '.claude', '.agents-universe');
+    await install(A, 'software-engineering', { targetDir: sidecar });
+    await install(A, 'security-operations', { storeShape: 'store' });
+    expect(await fs.pathExists(sidecar)).toBe(false);
+    await uninstall(A, 'security-operations');
+    await uninstall(A, 'software-engineering');
+    await nothingLeft();
+  });
+
   it.runIf(process.platform === 'win32')('takes another letter case of the folder for the same install', async () => {
     await install(A, 'software-engineering');
     await uninstall(A.toUpperCase(), 'software-engineering');
@@ -770,5 +786,43 @@ describe('the team guard of the user settings file, shared by two installs', { t
     expect(await teamMatchers()).toEqual([TEAM_GUARD_MATCHER]);
     expect(await fs.readFile(SCRIPT, 'utf8')).toBe(edited);
     expect(notes.join('\n')).toContain(`${SCRIPT} was edited by hand and other installs may use it`);
+  });
+
+  it.each([
+    ['the script cannot be written', SCRIPT],
+    ['the owners file cannot be written', OWNERS],
+  ])('a removal recovers on the next run when %s', async (_case, blocked) => {
+    await install(B, 'software-engineering');
+    await install(A, 'software-engineering');
+    await install(A, 'security-operations');
+    const write = fs.writeFile.bind(fs) as (...args: unknown[]) => Promise<void>;
+    const spy = vi.spyOn(fs, 'writeFile').mockImplementation((async (...args: unknown[]) => {
+      if (args[0] === blocked) throw new Error('EACCES: blocked by the test');
+      return write(...args);
+    }) as never);
+    await expect(uninstall(A, 'security-operations')).rejects.toThrow('blocked by the test');
+    spy.mockRestore();
+    // Whichever write failed, the other install's lead is still held.
+    expect(refused(ENGINEERING)).toBe(2);
+    expect(await teamMatchers()).toEqual([TEAM_GUARD_MATCHER]);
+    await install(A, 'software-engineering');
+    await guards([ENGINEERING]);
+    expect((await fs.readJson(OWNERS) as { unknown: string[] }).unknown).toEqual([]);
+  });
+
+  it('an install whose entry is refused as edited by hand is recorded, and nobody loses a lead', async () => {
+    await install(B, 'software-engineering');
+    const clean = await fs.readJson(USER);
+    const edited = structuredClone(clean);
+    edited.hooks.PreToolUse.find((group: { matcher: string }) => group.matcher === TEAM_GUARD_MATCHER).hooks[0].timeout = 5;
+    await fs.writeJson(USER, edited);
+    await install(A, 'security-operations');
+    expect(await leads()).toEqual([ENGINEERING, SECURITY]);
+    expect(Object.values((await fs.readJson(OWNERS) as { installs: Record<string, string[]> }).installs).sort()).toEqual([[ENGINEERING], [SECURITY]]);
+    const settings = await fs.readJson(USER);
+    settings.hooks.PreToolUse.find((group: { matcher: string }) => group.matcher === TEAM_GUARD_MATCHER).hooks[0] = clean.hooks.PreToolUse.find((group: { matcher: string }) => group.matcher === TEAM_GUARD_MATCHER).hooks[0];
+    await fs.writeJson(USER, settings);
+    await uninstall(A, 'security-operations');
+    await guards([ENGINEERING]);
   });
 });

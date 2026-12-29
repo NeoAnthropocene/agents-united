@@ -4,23 +4,40 @@
  * lead by the hook input field `agent_type`; every other call passes. The script is a file beside the settings file, like the session
  * guard's, and the same ownership rule holds: ours is exactly the text this module renders for the map it carries; a file or entry that
  * was edited by hand is left and reported. The former script and matcher (ADR 0136) are ours too: a sync replaces them.
+ *
+ * The user settings file and its script are shared by every install, so a JSON file beside the script records which install uses which
+ * lead. An install gives up only its own leads, and a lead leaves the map when no install uses it. A lead that nobody is recorded for
+ * (an earlier version wrote it) has an unknown owner and is never removed by itself.
  */
+import { realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
 import type { FailClosedHandler } from './guard.js';
 import { inspectNativeAgent } from './native-guard.js';
-import { readSettingsFile, removeOwnedSessionGuard, variantOfFile, writeSettingsFile } from './session-guard.js';
+import { readSettingsFile, removeOwnedSessionGuard, sessionGuardRestoreCommand, variantOfFile, writeSettingsFile } from './session-guard.js';
 import { formerSessionTeamGuardScript, FORMER_TEAM_GUARD_MATCHER, leadWorkflows, sessionTeamGuardScript, TEAM_GUARD_MATCHER, type LeadTeams } from './team-guard.js';
 import type { LockfileManifest } from './types.js';
 
 export const SESSION_TEAM_GUARD_NAME = 'agents-universe-session-team-guard.js';
+const OWNERS_NAME = 'agents-universe-session-team-guard.owners.json';
 
 export type SessionTeamGuardState = 'wired' | 'missing' | 'outdated' | 'modified' | 'skipped-invalid';
 
 export function sessionTeamGuardPath(settingsFile: string): string {
   return path.join(path.dirname(settingsFile), 'hooks', SESSION_TEAM_GUARD_NAME);
 }
+
+/** Who uses which lead of the shared user script: each install by its workspace folder, and the leads of unknown owner. */
+interface TeamGuardOwners {
+  version: 1;
+  installs: Record<string, string[]>;
+  unknown: string[];
+}
+/** What the owners file says; `unreadable` also stands for a form this version does not write, and such a file is left as it is. */
+type OwnersRecord = TeamGuardOwners | 'absent' | 'unreadable';
+
+const ownersPath = (settingsFile: string): string => path.join(path.dirname(settingsFile), 'hooks', OWNERS_NAME);
 
 /** The handler of a settings file: the project placeholder, or the absolute path in the user file (which has no placeholder for the home folder). */
 export function sessionTeamGuardHandler(settingsFile: string): FailClosedHandler {
@@ -92,8 +109,147 @@ export async function inspectSessionTeamGuard(settingsFile: string, teams: LeadT
   return holds && (variantOfFile(settingsFile) === 'user' || Object.keys(carried).length === Object.keys(teams).length) ? 'wired' : 'outdated';
 }
 
+const isLeadList = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
+
+async function readOwners(file: string): Promise<OwnersRecord> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await fs.readFile(file, 'utf8'));
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'absent' : 'unreadable';
+  }
+  if (!isRecord(parsed) || parsed.version !== 1 || !isRecord(parsed.installs) || !Object.values(parsed.installs).every(isLeadList) || !isLeadList(parsed.unknown)) return 'unreadable';
+  return parsed as unknown as TeamGuardOwners;
+}
+
+async function writeOwners(file: string, owners: TeamGuardOwners): Promise<void> {
+  const text = `${JSON.stringify(owners, null, 2)}\n`;
+  if ((await fs.readFile(file, 'utf8').catch(() => undefined)) === text) return;
+  await fs.ensureDir(path.dirname(file));
+  await fs.writeFile(file, text, 'utf8');
+}
+
+/** One name for one install: the real path of its workspace folder, without regard to letter case on Windows. */
+async function installKey(workspaceRoot: string): Promise<string> {
+  const resolved = await realpath(workspaceRoot).catch(() => path.resolve(workspaceRoot));
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
+/** Record that `install` now uses `mine`: the new record, the leads of `carried` somebody still uses, and what the install had before. */
+function account(carried: LeadTeams, owners: TeamGuardOwners | 'absent', install: string, mine: readonly string[]): { next: TeamGuardOwners; kept: LeadTeams; previous: string[] } {
+  const before: TeamGuardOwners = owners === 'absent' ? { version: 1, installs: {}, unknown: [] } : owners;
+  const owned = new Set(Object.values(before.installs).flat());
+  const unknown = [...new Set([...before.unknown, ...Object.keys(carried).filter(lead => !owned.has(lead))])].filter(lead => Object.hasOwn(carried, lead)).sort();
+  const installs = { ...before.installs };
+  const previous = installs[install] ?? [];
+  if (mine.length > 0) installs[install] = [...mine].sort();
+  else delete installs[install];
+  const used = new Set([...unknown, ...Object.values(installs).flat()]);
+  return { next: { version: 1, installs, unknown }, kept: Object.fromEntries(Object.entries(carried).filter(([lead]) => used.has(lead))), previous };
+}
+
+/** A former map holds no tokens: each lead gets its list, so that its saved workflows keep working until its install is updated. */
+const currentTeams = (script: { teams: LeadTeams; former: boolean }): LeadTeams =>
+  script.former ? Object.fromEntries(Object.entries(script.teams).map(([lead, types]) => [lead, [...types, ...leadWorkflows(lead)]])) : script.teams;
+
+const byHand = (settingsFile: string, files: string): string =>
+  `To remove the limit by hand, when no install needs it: delete the hook entry that runs ${SESSION_TEAM_GUARD_NAME} from ${settingsFile}, then delete ${files}. This takes out the limit of every lead; an install that still needs it writes it again with '${sessionGuardRestoreCommand('project')}' (with --global for the global install).`;
+const bothFiles = (settingsFile: string): string => `${sessionTeamGuardPath(settingsFile)} and ${ownersPath(settingsFile)}`;
+
+const unreadableNote = (settingsFile: string): string =>
+  `The leads' team limit in ${settingsFile} keeps every lead: ${ownersPath(settingsFile)} cannot be read or is not in the form agents-universe writes, so it cannot tell which install uses which lead. ${byHand(settingsFile, bothFiles(settingsFile))}`;
+
+/** Say which leads stay in the shared file after an install gave them up, and why. */
+function keptNote(settingsFile: string, others: string[], unknown: string[]): string | undefined {
+  const notes: string[] = [];
+  if (others.length > 0) notes.push(`The leads' team limit stays in ${settingsFile} for ${others.join(', ')}: other installs use ${others.length === 1 ? 'it' : 'them'}.`);
+  if (unknown.length > 0) {
+    const them = unknown.length === 1 ? 'it' : 'them';
+    notes.push(`The leads' team limit in ${settingsFile} still holds ${unknown.join(', ')}: agents-universe cannot tell which install uses ${them} (written by an earlier version), so it never removes ${them} by itself. ${byHand(settingsFile, bothFiles(settingsFile))}`);
+  }
+  return notes.length > 0 ? notes.join(' ') : undefined;
+}
+
+/** A former entry of ours gets today's matcher. A hook of the user in the same group keeps the matcher it was given; only ours moves. */
+function upgradeMatchers(pre: unknown[], ours: Array<{ group: unknown; handler: unknown; form: ReturnType<typeof formOf> }>): boolean {
+  let changed = false;
+  for (const { group, handler, form } of ours) {
+    if (form !== 'former') continue;
+    const own = group as { matcher: string; hooks: unknown[] };
+    if (own.hooks.every(namesScript)) own.matcher = TEAM_GUARD_MATCHER;
+    else {
+      own.hooks = own.hooks.filter(other => other !== handler);
+      pre.push({ matcher: TEAM_GUARD_MATCHER, hooks: [handler] });
+    }
+    changed = true;
+  }
+  return changed;
+}
+
+const ourEntries = (pre: unknown[], settingsFile: string) => pre.flatMap(group => hooksOf(group).filter(namesScript).map(handler => ({ group, handler, form: formOf(group, handler, settingsFile) })));
+
+/**
+ * `install` uses no lead of the user file any more: take its record out, and from the script the leads nobody else uses. The entry, the
+ * script and the owners file go when no lead is left. `leaving` is an install that takes the guard out altogether, and hears what stays;
+ * otherwise only the leads it gave up (`released`, or recorded before) are worth a note, and only when their owner is unknown.
+ */
+async function releaseSharedTeamGuard(settingsFile: string, install: string, leaving: boolean, released: readonly string[]): Promise<{ left: boolean; note?: string }> {
+  const target = sessionTeamGuardPath(settingsFile);
+  const ownersFile = ownersPath(settingsFile);
+  const text = await fs.readFile(target, 'utf8').catch(() => undefined);
+  const script = text === undefined ? undefined : scriptOf(text);
+  const owners = await readOwners(ownersFile);
+  const key = await installKey(install);
+
+  const strip = async (): Promise<{ left: boolean }> => {
+    const result = await stripSessionTeamGuard(settingsFile);
+    if (!result.left && owners !== 'unreadable') {
+      await fs.remove(ownersFile);
+      await fs.rmdir(path.dirname(ownersFile)).catch(() => undefined);
+    }
+    return result;
+  };
+
+  if (script === undefined) {
+    // Without a script of ours the map is not known: the entry stays when another install may depend on what is there.
+    const others = typeof owners === 'object' && Object.entries(owners.installs).some(([other, leads]) => other !== key && leads.length > 0);
+    if (!others && (text === undefined || typeof owners === 'object')) return strip();
+    if (typeof owners === 'object') {
+      const installs = { ...owners.installs };
+      delete installs[key];
+      await writeOwners(ownersFile, { ...owners, installs });
+    }
+    if (text === undefined) return { left: false };
+    return { left: true, note: `The leads' team limit stays in ${settingsFile}: ${target} was edited by hand and other installs may use it. ${byHand(settingsFile, target)}` };
+  }
+
+  const carried = currentTeams(script);
+  const record = owners === 'unreadable' ? undefined : account(carried, owners, key, []);
+  const kept = record ? record.kept : carried;
+  if (Object.keys(kept).length === 0) return strip();
+
+  const parsed = await readSettingsFile(settingsFile);
+  if (parsed === 'invalid') return { left: true };
+  const wanted = content(kept);
+  if (normalize(text!) !== wanted) await fs.writeFile(target, wanted, 'utf8');
+  // Script first: should either write fail, the record still names this install's leads and the next run takes them out.
+  if (record) await writeOwners(ownersFile, record.next);
+  if (parsed !== 'absent') {
+    const pre: unknown[] = parsed.settings.hooks?.PreToolUse ?? [];
+    const ours = ourEntries(pre, settingsFile);
+    if (!ours.some(entry => entry.form === 'edited') && upgradeMatchers(pre, ours)) await writeSettingsFile(settingsFile, parsed, parsed.settings);
+  }
+
+  if (!record) return { left: false, ...(leaving || released.length > 0 ? { note: unreadableNote(settingsFile) } : {}) };
+  const names = Object.keys(kept).sort();
+  const given = [...released, ...record.previous];
+  const unknown = names.filter(lead => record.next.unknown.includes(lead) && (leaving || given.includes(lead)));
+  const others = leaving ? names.filter(lead => !record.next.unknown.includes(lead)) : [];
+  return { left: false, note: keptNote(settingsFile, others, unknown) };
+}
+
 /** Take our entry and our script out again. An entry or script edited by hand stays, and so does a script the other settings file runs. */
-export async function removeSessionTeamGuard(settingsFile: string): Promise<{ left: boolean }> {
+async function stripSessionTeamGuard(settingsFile: string): Promise<{ left: boolean }> {
   const parsed = await readSettingsFile(settingsFile);
   let left = false;
   if (parsed === 'invalid') return { left: true };
@@ -141,13 +297,22 @@ export async function removeSessionTeamGuard(settingsFile: string): Promise<{ le
   return { left };
 }
 
+/** The install at `install` (its workspace folder) takes the team limit out of a settings file; in the shared user file only its part. */
+export async function removeSessionTeamGuard(settingsFile: string, install: string): Promise<{ left: boolean; note?: string }> {
+  return variantOfFile(settingsFile) === 'user' ? releaseSharedTeamGuard(settingsFile, install, true, []) : stripSessionTeamGuard(settingsFile);
+}
+
 /**
- * Write the team limit for `teams` into a settings file, or take it out when no lead is installed. Returns a warning when something was
- * edited by hand or cannot be read, so the limit could not be written.
+ * Write the team limit for the `teams` of the install at `install` into a settings file, or take it out when it has no lead. `released`
+ * names leads the running command took away. Returns a warning when something was edited by hand or cannot be read, so the limit could
+ * not be written, or a note when a lead the install gave up stays in the shared user file.
  */
-export async function syncSessionTeamGuard(settingsFile: string, teams: LeadTeams): Promise<string | undefined> {
+export async function syncSessionTeamGuard(settingsFile: string, teams: LeadTeams, install: string, released: readonly string[] = []): Promise<string | undefined> {
+  const user = variantOfFile(settingsFile) === 'user';
+  const gone = released.filter(lead => !Object.hasOwn(teams, lead));
   if (Object.keys(teams).length === 0) {
-    await removeSessionTeamGuard(settingsFile);
+    if (user) return (await releaseSharedTeamGuard(settingsFile, install, false, gone)).note;
+    await stripSessionTeamGuard(settingsFile);
     return undefined;
   }
   const target = sessionTeamGuardPath(settingsFile);
@@ -155,43 +320,52 @@ export async function syncSessionTeamGuard(settingsFile: string, teams: LeadTeam
   const script = text === undefined ? { teams: {}, former: false } : scriptOf(text);
   const refused = (what: string): string => `The leads' team limit was not written to ${settingsFile}: ${what}. Without it a headless run has no team limit.`;
   if (script === undefined) return refused(`${target} was edited by hand`);
-  // A former map holds no tokens: each lead another install wrote gets its list, so that its saved workflows keep working until that install is updated.
-  const carried: LeadTeams = script.former ? Object.fromEntries(Object.entries(script.teams).map(([lead, types]) => [lead, [...types, ...leadWorkflows(lead)]])) : script.teams;
+  const carried = currentTeams(script);
   const parsed = await readSettingsFile(settingsFile);
   if (parsed === 'invalid') return refused('it is not valid JSON or cannot be read');
-  // The user settings file is shared by every install: the leads another install wrote there stay.
-  const wanted = content(variantOfFile(settingsFile) === 'user' ? { ...carried, ...teams } : teams);
+  // The user settings file is shared by every install: the leads another install uses there stay.
+  let map = teams;
+  let note: string | undefined;
+  let settleOwners: (() => Promise<void>) | undefined;
+  if (user) {
+    const ownersFile = ownersPath(settingsFile);
+    const owners = await readOwners(ownersFile);
+    if (owners === 'unreadable') {
+      map = { ...carried, ...teams };
+      if (gone.length > 0) note = unreadableNote(settingsFile);
+    } else {
+      const key = await installKey(install);
+      const record = account(carried, owners, key, Object.keys(teams));
+      // Until the script is written the record names the old leads beside the new, so a failed write leaves none without an owner.
+      const held = [...new Set([...record.previous, ...Object.keys(teams)])].sort();
+      await writeOwners(ownersFile, { ...record.next, installs: { ...record.next.installs, [key]: held } });
+      settleOwners = () => writeOwners(ownersFile, record.next);
+      map = { ...record.kept, ...teams };
+      note = keptNote(settingsFile, [], record.next.unknown.filter(lead => !Object.hasOwn(teams, lead) && (gone.includes(lead) || record.previous.includes(lead))));
+    }
+  }
+  const wanted = content(map);
   if (text === undefined || normalize(text) !== wanted) {
     await fs.ensureDir(path.dirname(target));
     await fs.writeFile(target, wanted, 'utf8');
   }
+  await settleOwners?.();
   const base = parsed === 'absent' ? { indent: 2, eol: '\n', trailingNewline: true, bom: false } : parsed;
   const settings = parsed === 'absent' ? {} as Extract<typeof parsed, object>['settings'] : parsed.settings;
   const pre: unknown[] = ((settings.hooks ??= {}).PreToolUse ??= []);
-  const ours = pre.flatMap(group => hooksOf(group).filter(namesScript).map(handler => ({ group, handler, form: formOf(group, handler, settingsFile) })));
+  const ours = ourEntries(pre, settingsFile);
   if (ours.some(entry => entry.form === 'edited')) return refused('its entry for the team guard was edited by hand');
-  let changed = false;
-  for (const { group, handler, form } of ours) {
-    if (form !== 'former') continue;
-    const own = group as { matcher: string; hooks: unknown[] };
-    // A hook of the user in the same group keeps the matcher it was given; only ours moves.
-    if (own.hooks.every(namesScript)) own.matcher = TEAM_GUARD_MATCHER;
-    else {
-      own.hooks = own.hooks.filter(other => other !== handler);
-      pre.push({ matcher: TEAM_GUARD_MATCHER, hooks: [handler] });
-    }
-    changed = true;
-  }
+  let changed = upgradeMatchers(pre, ours);
   if (ours.length === 0) {
     pre.push({ matcher: TEAM_GUARD_MATCHER, hooks: [sessionTeamGuardHandler(settingsFile)] });
     changed = true;
   }
   if (changed) await writeSettingsFile(settingsFile, base, settings);
-  return undefined;
+  return note;
 }
 
 /** The way out: the team limit and then the session guard itself, so that a settings file agents-universe created can still be deleted. */
-export async function removeSessionGuards(file: string, options: Parameters<typeof removeOwnedSessionGuard>[1]): ReturnType<typeof removeOwnedSessionGuard> {
-  await removeSessionTeamGuard(file);
-  return removeOwnedSessionGuard(file, options);
+export async function removeSessionGuards(file: string, install: string, options: Parameters<typeof removeOwnedSessionGuard>[1]): Promise<Awaited<ReturnType<typeof removeOwnedSessionGuard>> & { teamNote?: string }> {
+  const { note } = await removeSessionTeamGuard(file, install);
+  return { ...await removeOwnedSessionGuard(file, options), teamNote: note };
 }
