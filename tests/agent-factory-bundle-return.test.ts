@@ -410,7 +410,8 @@ describe('preflight refusals: the installed author-bundle closure, loader and ru
     ['no fork context', text => text.replace(/^context: fork\r?\n/m, '')],
     ['a wrong built-in agent', text => text.replace('agent: general-purpose', 'agent: Explore')],
     ['background: true', text => text.replace('background: false', 'background: true')],
-    ['a disable-model-invocation flag', text => text.replace(/^background: false\r?\n/m, 'background: false\ndisable-model-invocation: true\n')],
+    ['no disable-model-invocation flag (an entry from the earlier release)', text => text.replace(/^disable-model-invocation: true\r?\n/m, '')],
+    ['disable-model-invocation: false', text => text.replace('disable-model-invocation: true', 'disable-model-invocation: false')],
     ['a different skill name', text => text.replace('name: author-bundle', 'name: other-skill')],
   ];
   it.each(loader)('refuses %s in the installed entry with LOADER_MECHANISM', async (_label, edit) => {

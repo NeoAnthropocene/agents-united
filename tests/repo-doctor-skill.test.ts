@@ -360,6 +360,17 @@ describe('the repo-doctor Skill in the repository', () => {
     expect(guide).not.toMatch(/The factory runs it before it prepares a pull request/);
   });
 
+  it('states the present pull request gate in the Skill and in CONTRIBUTING.md', () => {
+    const skill = fs.readFileSync(path.join(SKILL, 'SKILL.md'), 'utf8');
+    const guide = fs.readFileSync(path.join(ROOT, 'CONTRIBUTING.md'), 'utf8');
+    expect(skill).not.toContain("until the factory's automatic gate");
+    expect(guide).not.toContain('is Plan 052 step 4');
+    for (const text of [skill, guide]) expect(text).toContain('refuses without a report about that commit');
+    for (const text of [skill, guide]) expect(text).toContain('it does not run the doctor');
+    expect(guide).toContain('not what the doctor found');
+    expect(guide).toContain('Later pushes');
+  });
+
   it('keeps its report out of git', () => {
     const ignored = spawnSync('git', ['check-ignore', '-q', '.repo-doctor-report.md'], { cwd: ROOT });
     expect(ignored.status).toBe(0);

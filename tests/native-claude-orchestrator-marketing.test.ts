@@ -118,7 +118,7 @@ describe('native orchestrator-marketing: the Tier 1 form, not the digital agency
 
   it('carries the guard of a writer and the team guard of a lead and nothing else: a PreToolUse group for the shells, one for the editors, one for Agent', () => {
     const groups = preToolUseGroups(text());
-    expect(groups.map(group => group.matcher)).toEqual(['Bash|PowerShell', 'Write|Edit|MultiEdit|NotebookEdit', 'Agent|Task']);
+    expect(groups.map(group => group.matcher)).toEqual(['Bash|PowerShell', 'Write|Edit|MultiEdit|NotebookEdit', 'Agent|Task|Workflow']);
   });
 
   it('states where it runs and what it does as a subagent, and Step 0 reads the install record and gives the reload command', () => {

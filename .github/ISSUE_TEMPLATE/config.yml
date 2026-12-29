@@ -9,6 +9,6 @@ contact_links:
   - name: 🏛️ Architectural Decision Records (ADRs)
     url: https://github.com/NeoAnthropocene/agents-universe/tree/dev/docs/adr
     about: Review established architectural decisions, interface contracts, and host target specifications.
-  - name: 💬 GitHub Discussions & Community Q&A
-    url: https://github.com/NeoAnthropocene/agents-universe/discussions
-    about: Ask questions, share ideas, and discuss agent architectures with the community.
+  - name: 🔒 Report a Security Vulnerability (private)
+    url: https://github.com/NeoAnthropocene/agents-universe/security/advisories/new
+    about: Report a security hole privately. Please do not open a public issue for it.

@@ -4,6 +4,7 @@ description: "Use when asked to create or repair one native Claude workflow for 
 context: fork
 agent: general-purpose
 background: false
+disable-model-invocation: true
 metadata:
   author: agents-universe
   version: "1.0.0"
@@ -19,7 +20,7 @@ Produce one native Claude workflow script, `registry/hosts/claude/workflows/<nam
 Create a new workflow for a Skill that already exists, or repair a named one within the supplied scope; a repair keeps unrelated lines, so capture the file's bytes first. A workflow is a script the host runs on demand, installed only in place of the Skill of the same name. A missing Skill belongs to `author-skill` and a Bundle change to the Skill's own route; say so and stop.
 
 ## Input/Output Requirements
-The invocation text is the brief for one workflow, or the absolute path of a file holding it; write only the workflow script of the checkout it names, and save the helper job, stdout, stderr and exit code beside your report. With no brief, or a path that does not exist, stop with a blocked note naming it. A fork receives no prior history; carry every required input in the task. Require the workflow's purpose (the multi-agent job the script runs, concrete enough to verify), its name (kebab-case, no `.js`, the folder name of an existing Skill), local or upstream intent, the absolute source checkout (the contributor's feature branch, never `main` or `dev`), the agent roles it may request, sources and constraints. The host binding must supply the attribution rule; a missing binding blocks the task.
+The invocation text is the brief for one workflow, or the absolute path of a file holding it; write only the workflow script of the checkout it names, and save the helper job, stdout, stderr and exit code beside your report. With no brief, or a path that does not exist, stop with a blocked note naming it. A fork gets no prior history. Require the workflow's purpose (the multi-agent job the script runs, concrete enough to verify), its name (kebab-case, no `.js`, the folder name of an existing Skill), local or upstream intent, the absolute source checkout (the contributor's feature branch, never `main` or `dev`), the agent roles it may request, sources and constraints. The host binding must supply the attribution rule; a missing binding blocks the task.
 Return the workflow path and hash, the raw `workflow-check` JSON with its actual exit, every unresolved agent type, provenance, unverified items and next action using [the report](assets/report.md).
 
 ## Step-by-Step Runbook

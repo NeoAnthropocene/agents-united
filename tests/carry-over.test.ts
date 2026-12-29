@@ -7,6 +7,8 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mapOf } from '../src/core/session-team-guard.js';
+import { TEAM_GUARD_MATCHER } from '../src/core/team-guard.js';
 import { UpdateEngine } from '../src/core/updater.js';
 import { add, ADD_ARGS, BUNDLE, cli, emptyInstall, FORMER, formerInstall, formerLeft, paths, tree, type Install, type Kind } from './helpers/former-name.js';
 
@@ -29,6 +31,22 @@ async function freshInstall(name: string, kind: Kind): Promise<Install> {
 
 const ROLE = '.claude/agents/orchestrator-universal.md';
 const SESSION_SCRIPT = '.claude/hooks/agents-united-session-guard.js';
+
+const LEAD = 'orchestrator-universal';
+const TEAM_SCRIPT = '.claude/hooks/agents-universe-session-team-guard.js';
+/** What the removal of an old global install keeps: an earlier version recorded no owner, so another install may use the lead. */
+const KEPT_GLOBAL = [TEAM_SCRIPT, '.claude/hooks/agents-universe-session-team-guard.owners.json', '.claude/settings.json'].map((file) => `home/${file}`);
+
+/** The kept files hold the team guard of that one lead and nothing else, and the command says why it is still there. */
+async function expectKeptTeamGuard(home: string, output: string): Promise<void> {
+  expect(await fs.readJson(path.join(home, '.claude/settings.json'))).toEqual({
+    hooks: { PreToolUse: [{ matcher: TEAM_GUARD_MATCHER, hooks: [{ type: 'command', command: 'node', args: [path.join(home, TEAM_SCRIPT)], onFailure: 'block' }] }] },
+  });
+  expect(Object.keys(mapOf(await fs.readFile(path.join(home, TEAM_SCRIPT), 'utf8'))!)).toEqual([LEAD]);
+  // The command wraps its notes in a frame: read the words only.
+  expect(output.replace(/[│├╮╯─]/g, ' ').replace(/\s+/g, ' '))
+    .toContain(`still holds ${LEAD}: agents-universe cannot tell which installs use it (for example, an earlier version wrote it, the owners file was deleted, or it was installed while the script was edited by hand), so it never removes it by itself.`);
+}
 
 describe.each(KINDS)('an old %s install', (kind) => {
   it('is read, reported in one line and left byte for byte as it was', async () => {
@@ -67,6 +85,16 @@ describe.each(KINDS)('an old %s install', (kind) => {
     expect(await fs.pathExists(path.join(install.base, '.claude/.agents-united'))).toBe(false);
     expect(await paths(install.root)).toEqual(await paths(fresh.root));
     expect(cli(install, ['doctor'], install.base).status).toBe(0);
+    // ADR 0136: the old team guard held no `Workflow` call. It is ours, so it ends in the present form and is never listed as edited.
+    if (kind === 'claude' || kind === 'global') {
+      expect(update.text).not.toMatch(/by hand/);
+      for (const rel of ['.claude/hooks/agents-universe-session-team-guard.js', '.claude/hooks/agents-universe-team-guard.js']) {
+        expect(await fs.readFile(path.join(install.base, rel), 'utf8').catch(() => 'absent'), rel)
+          .toBe(await fs.readFile(path.join(fresh.base, rel), 'utf8').catch(() => 'absent'));
+      }
+      expect(await fs.readFile(path.join(install.base, '.claude/settings.json'), 'utf8')).toContain('"Agent|Task|Workflow"');
+      expect(await fs.readFile(path.join(install.base, '.claude/settings.json'), 'utf8')).not.toContain('"Agent|Task"');
+    }
 
     const after = await paths(install.root);
     const again = cli(install, ['update', '--all', ...install.scope]);
@@ -84,7 +112,9 @@ describe.each(KINDS)('an old %s install', (kind) => {
     expect(removal.text).not.toMatch(/Error:/);
     expect(removal.status).toBe(0);
     expect(await formerLeft(install.root)).toEqual([]);
-    expect(await paths(install.root)).toEqual(await paths(fresh.root));
+    const kept = kind === 'global' ? KEPT_GLOBAL : [];
+    expect(await paths(install.root)).toEqual([...await paths(fresh.root), ...kept].sort());
+    if (kind === 'global') await expectKeptTeamGuard(install.home, removal.text);
   });
 });
 

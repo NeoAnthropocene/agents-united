@@ -6,6 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        A security hole does not belong in a public issue. Report it privately: https://github.com/NeoAnthropocene/agents-universe/security/advisories/new
+
         Thank you for taking the time to report an issue!
         
         Before submitting:

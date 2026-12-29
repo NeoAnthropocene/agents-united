@@ -4,6 +4,7 @@ description: "Use when asked to create or repair one skill draft; trigger phrase
 context: fork
 agent: general-purpose
 background: false
+disable-model-invocation: true
 metadata:
   author: agents-universe
   version: "1.0.0"

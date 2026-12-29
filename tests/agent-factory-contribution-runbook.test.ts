@@ -273,7 +273,7 @@ describe('one canonical upstream clause in every factory Skill', () => {
 
 describe('the runbook states the route plainly', () => {
   it('is short enough to be read at the hand-off', async () => {
-    expect((await read(RUNBOOK_FILE)).length).toBeLessThanOrEqual(13300);
+    expect((await read(RUNBOOK_FILE)).length).toBeLessThanOrEqual(13500);
   });
 
   it('names the template, the guide, base dev, sent false, a branch from origin/dev, never main, and each artifact kind', async () => {

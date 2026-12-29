@@ -51,7 +51,7 @@ function bindingSchema(skill: string) {
 }
 
 function loaderSchema(skill: string) {
-  return z.object({ name: z.literal(skill), context: z.literal('fork'), agent: z.literal('general-purpose'), background: z.literal(false) }).passthrough();
+  return z.object({ name: z.literal(skill), context: z.literal('fork'), agent: z.literal('general-purpose'), background: z.literal(false), 'disable-model-invocation': z.literal(true) }).passthrough();
 }
 
 /** Pure per-entry validation of a parsed binding record; `label` names the file in the refusal. */
@@ -104,7 +104,7 @@ function assertBoundSkill(
   let frontmatter: unknown;
   try { frontmatter = match ? YAML.parse(match[1]) as unknown : undefined; }
   catch { throw new Error(`Claude ${BUNDLE} binding: malformed native loader frontmatter.`); }
-  if (!loaderSchema(skill).safeParse(frontmatter).success) throw new Error(`Claude ${BUNDLE} binding: native loader name/loading role must select ${skill}, context: fork, agent: general-purpose, background: false.`);
+  if (!loaderSchema(skill).safeParse(frontmatter).success) throw new Error(`Claude ${BUNDLE} binding: native loader name/loading role must select ${skill}, context: fork, agent: general-purpose, background: false, disable-model-invocation: true (only a person starts it).`);
   if (!/\]\(references\/skill-attribution\.md\)/.test(nativeText)) throw new Error(`Claude ${BUNDLE} binding: native loader is missing its attribution consultation link.`);
   const referencedSupport = new Set(nativeText.match(/\b(?:references|examples|assets|scripts)\/[A-Za-z0-9_.\/-]+/g) ?? []);
   referencedSupport.delete(`references/${RULE_FILE}`);

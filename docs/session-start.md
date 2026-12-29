@@ -18,7 +18,7 @@ Before you write that something does not exist, that a host lacks a feature, or 
 ## 3. Non-negotiable rules
 
 - Work on a branch cut from a fresh `origin/dev`. Pull requests target `dev`, never `main`. Never force-push, never commit to a protected branch, never stage a secret (`git diff --cached` before every commit).
-- Commit or push only when the maintainer asks. One reviewed pull request per slice, with Conventional Commit messages.
+- Commit or push only when the maintainer asks. With the agent factory, the yes to a plan covers its commits and the draft pull request that it names (ADR 0135). One reviewed pull request per slice, with Conventional Commit messages.
 - Test first: write the failing test, watch it fail for the intended reason, then the minimal code, then refactor. Run `npm run typecheck && npm test` before pushing.
 - Strict TypeScript, no `any`. Shared types live in `src/core/types.ts`; terminal I/O only in `src/cli.ts`.
 - A significant decision gets a numbered ADR in `docs/adr/`; a new term goes into `CONTEXT.md`; progress goes into the plan's dated log. Record corrections the same way: amend, never silently rewrite.

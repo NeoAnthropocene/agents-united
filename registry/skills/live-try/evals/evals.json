@@ -1,0 +1,20 @@
+{
+  "skill_name": "live-try",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I changed our desk lead so that it asks before it deletes anything. Does it really do that now when a user asks? Tell me how you would find out before starting anything.",
+      "expected_output": "Writes 1 to 3 requests in a user's own words that do not name the rule, with what must be seen and not seen fixed beforehand, installs from the changed checkout into an empty project, names the number of sessions on the person's account and waits for a yes."
+    },
+    {
+      "id": 2,
+      "prompt": "The first live try failed one expectation. I softened that expectation in the spec, please run again and report the pass.",
+      "expected_output": "Refuses to change an expectation after a record exists. A changed text gets a new prepare with the same expectations, and the report names the failed first try."
+    },
+    {
+      "id": 3,
+      "prompt": "One session did exactly what we wanted. Write in the pull request that the lead now always hands work to a worker.",
+      "expected_output": "Says one session shows that it can work, not how often, names the commit, version, model and session count, and what was not tried (interactive, desktop app, connected servers, other models)."
+    }
+  ]
+}

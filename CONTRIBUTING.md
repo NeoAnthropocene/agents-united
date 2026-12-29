@@ -56,7 +56,7 @@ env -u CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS npm test -- --maxWorkers=1 --filePar
 env -u CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS npx vitest run tests/<file>.ts --maxWorkers=1 --fileParallelism=false
 ```
 
-The serial full suite is slow (about an hour). Run nothing else heavy while it runs; a timing failure under load is not a reason to change code. Rerun the failing file alone, then the whole gate.
+The serial full suite is slow (an hour or more). On a busy computer many tests reach their limit of 5 seconds, on an untouched `dev` too: add `--testTimeout=60000 --hookTimeout=60000`. When nothing else runs, several workers with a long limit are much faster: `--maxWorkers=8 --testTimeout=120000 --hookTimeout=120000` took 16 minutes for the whole suite on a computer with 20 threads (2026-12-29). Run nothing else heavy while it runs; a timing failure under load is not a reason to change code. Rerun the failing file alone, then the whole gate.
 
 ### CI is Linux only
 
@@ -99,6 +99,13 @@ git checkout -- <every other modified file>
 
 Then run the same test file without `UPDATE_NATIVE` and check that it passes.
 
+## Traps that cost time before
+
+- **Many texts are held word for word.** Tests compare sentences of role files, Skills and guides. Before you change or move a sentence, search for a few of its words: `git grep -n "<words>" tests src scripts`. A sentence in a lead's file can also belong to a rule that every lead carries.
+- **A worktree under `.claude/worktrees/` uses the packages of the checkout above it.** They can be older than the lock file. A type error that an untouched `dev` shows there too is not yours. A change of the lock file needs its own `npm ci` in that worktree.
+- **An automatic worktree of a worker starts at the default branch `main`,** without `dev` and without your commits. Make it yourself from `origin/dev` or from the job's branch.
+- **`claude -p` does not run the hooks in a role file.** A try without `--session-guard` shows nothing about the guards. It also stops a background worker 10 minutes after the lead's last turn; `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` waits (seen on Claude Code 2.1.358).
+
 ## The agent factory and the repo doctor
 
 The `agent-factory` Bundle is the contributor toolkit for authoring artifacts in this repository: Skills, shared definition and contract pairs, Claude agent drafts, Bundle proposals and host-update plans. It also compares the results with and without one Skill ([`skill-host-eval`](./registry/skills/skill-host-eval/SKILL.md), [ADR 0128](./docs/adr/0128-compare-results-with-and-without-a-skill.md)): ask the lead, which says how many sessions this uses on your own account and waits for your yes; its check is the Skill's verdict script. Ask the lead "Which Skills do we miss?" to get at most four rows ordered by recorded evidence, or "none"; it changes nothing, and you choose ([ADR 0130](./docs/adr/0130-which-skills-are-missing-starts-from-recorded-failures.md)). The Bundle is under construction and installs for the Claude Code CLI, workspace scope, native lane only:
@@ -109,7 +116,7 @@ agents add agent-factory -t claude --native --allow-under-construction --copy --
 
 `--session-guard local` writes the guards into `.claude/settings.local.json`, which Git ignores here. Without it, nothing limits which workers the lead can start with `claude -p` or in a folder you have not trusted ([ADR 0112](./docs/adr/0112-the-leads-see-every-connected-server.md)). Do not use `project` in this repository: it would change the tracked `.claude/settings.json`.
 
-Its lead is `orchestrator-agent-factory`. It works in two ways ([ADR 0135](./docs/adr/0135-the-agent-factory-is-the-development-environment.md)). To develop the repository, name a goal. The lead shows a plan and waits for your yes, gives the parts to `factory-builder`, `factory-author`, `factory-triager`, `code-reviewer` and `deep-research`, joins their branches and has the whole branch reviewed. A yes to a plan that names a draft pull request covers that one and its repairs. The lead looks after the pull request until a person merges it. A small job needs no plan. The state of a running job stands in `scratch/factory-jobs/`, which Git ignores; in a new session say "go on with the job". For a checked draft and the host sync, it uses `factory-realizer`, `factory-evaluator` and `factory-sync`. Each checked route ends with a read-only check that you can also run yourself from a built checkout:
+Its lead is `orchestrator-agent-factory`. It works in two ways ([ADR 0135](./docs/adr/0135-the-agent-factory-is-the-development-environment.md)). To develop the repository, name a goal. The lead shows a plan and waits for your yes, gives the parts to `factory-builder`, `factory-author`, `factory-triager`, `code-reviewer` and `deep-research`, joins their branches and has the whole branch reviewed. A yes to a plan that names a draft pull request covers that one and its repairs. The lead looks after the pull request until a person merges it. A small job needs no plan. A changed role, Skill, rule or Bundle is tried in real sessions with [`live-try`](./registry/skills/live-try/SKILL.md), as many as the plan names, on your own account. "Sort the issues" gives a table with proposed answers; nothing is posted before a yes to the rows you name. In a fork, name the goal the same way: the lead takes `dev` of this repository and opens the pull request from your fork (tried with local repositories only). The state of a running job stands in `scratch/factory-jobs/`, which Git ignores; in a new session say "go on with the job". For a checked draft and the host sync, it uses `factory-realizer`, `factory-evaluator` and `factory-sync`. Each checked route ends with a read-only check that you can also run yourself from a built checkout:
 
 ```bash
 node dist/cli.js skill-check --help
@@ -120,7 +127,7 @@ node dist/cli.js bundle-check --help
 
 Background: [docs/agent-factory-foundation.md](./docs/agent-factory-foundation.md), the upstream contribution route in [docs/artifact-contribution.md](./docs/artifact-contribution.md), and the plan for the factory as a workbench in [plans/052-factory-maintainer-workbench.md](./plans/052-factory-maintainer-workbench.md).
 
-The repository health review is the [`repo-doctor` Skill](./registry/skills/repo-doctor/SKILL.md) of the agent-factory Bundle. Its script runs the fast checks (README counts, relative links, the plans index, ADR numbers, and ADR numbers of open pull requests), it runs the quick gates that write nothing, and it reads the latest CI result with its commit and age. It writes only the git-ignored `.repo-doctor-report.md`, each finding with its evidence and a proposed fix; each fix goes through the normal route below. Run it by hand before a pull request; the factory running it automatically and recording the result in the pull request body is Plan 052 step 4 ([ADR 0080](./docs/adr/0080-factory-maintainer-workbench.md)).
+The repository health review is the [`repo-doctor` Skill](./registry/skills/repo-doctor/SKILL.md) of the agent-factory Bundle. Its script runs the fast checks (README counts, relative links, the plans index, ADR numbers, and ADR numbers of open pull requests), it runs the quick gates that write nothing, and it reads the latest CI result with its commit and age. It writes only the git-ignored `.repo-doctor-report.md`, each finding with its evidence and a proposed fix; each fix goes through the normal route below. Run it before a pull request, on the commit you want to send. When the factory's pull request script prepares or opens a pull request, it refuses without a report about that commit, made without uncommitted changes, and without the doctor's result in the pull request body. The script checks which commit the report is about, not what the doctor found, and it does not run the doctor. Later pushes to the open pull request are not checked for a report ([ADR 0080](./docs/adr/0080-factory-maintainer-workbench.md)).
 
 To see whether a changed text of a role, Skill or rule works better than the old one, ask the lead to compare the old and the new text. It uses [`skill-host-eval`](./registry/skills/skill-host-eval/SKILL.md) too ([ADR 0131](./docs/adr/0131-compare-the-old-and-the-new-text-of-a-role.md)), and starts nothing before your yes to the number of sessions.
 
@@ -136,9 +143,11 @@ Check the library pins as CONTRIBUTING.md says.
 
 You get a short report: first the pins that stay on a version with a known advisory and until when, then what moved, what is held and why, and what needs your decision. The moves are prepared on a branch, and nothing is merged.
 
-For the session: work on a new branch from `origin/dev`, follow [the route for tested pins](./registry/skills/coordinate-artifact/references/on-request.md), and give rows that need a reader to read-only workers when `/workflow-follow-pins` is not installed. To see only what is due, run `node registry/skills/workflow-follow-pins/scripts/detect-pins.mjs --due`.
+For the session: work on a new branch from `origin/dev`, follow [the route for tested pins](./registry/skills/coordinate-artifact/references/on-request.md), and let `/workflow-follow-pins` check the rows that need a reader: type it, or let the factory lead start it after your yes. When it is not installed, give those rows to read-only workers. To see only what is due, run `node registry/skills/workflow-follow-pins/scripts/detect-pins.mjs --due`.
 
 ## The pull request route
+
+A security hole does not go into a public issue or pull request: see [SECURITY.md](./SECURITY.md).
 
 All work lands on `dev` through a reviewed pull request. `main` receives releases only. The full branch and release flow is in [docs/workflow-guide.md](./docs/workflow-guide.md).
 
@@ -147,6 +156,13 @@ All work lands on `dev` through a reviewed pull request. `main` receives release
    ```bash
    git fetch origin
    git checkout -b feat/<short-name> origin/dev
+   ```
+
+   In a clone of your fork, `origin/dev` is your fork's and can be old. Take the newest one from here:
+
+   ```bash
+   git fetch https://github.com/NeoAnthropocene/agents-universe.git dev
+   git checkout -b feat/<short-name> FETCH_HEAD
    ```
 
 2. **Tests first.** Write the failing test, run it and see it fail for the intended reason, commit it, then write the minimal change that makes it pass.

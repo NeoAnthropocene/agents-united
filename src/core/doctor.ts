@@ -113,7 +113,7 @@ const MISSING_SCRIPT_EFFECT: Record<NativeGuardKind, string> = {
   destructive: `The guard blocks when its hook cannot run (onFailure "block", Claude Code ${GUARD_ON_FAILURE_MIN_VERSION} or later), so the shell and file-write tools it guards are blocked until the file is restored; below ${GUARD_ON_FAILURE_MIN_VERSION} the behaviour with this field is unverified (without it, a hook that cannot start lets the call through).`,
   'read-only': `The guard blocks when its hook cannot run (onFailure "block", Claude Code ${GUARD_ON_FAILURE_MIN_VERSION} or later), so every tool call its matcher covers (shells, file writers, the delegation tools Agent, Workflow, CronCreate, EnterWorktree, Artifact and SendUserFile, and every connected-server mcp__ tool) is blocked until the file is restored; below ${GUARD_ON_FAILURE_MIN_VERSION} the behaviour with this field is unverified (without it, a hook that cannot start lets the call through).`,
   'mode-line': "The gate does not run, so the lead's first-message check is not enforced; nothing is blocked.",
-  team: `The team guard blocks when its hook cannot run (onFailure "block", Claude Code ${GUARD_ON_FAILURE_MIN_VERSION} or later), so the lead cannot start any agent until the file is restored; below ${GUARD_ON_FAILURE_MIN_VERSION} the behaviour with this field is unverified (without it, the team limit would not hold).`,
+  team: `The team guard blocks when its hook cannot run (onFailure "block", Claude Code ${GUARD_ON_FAILURE_MIN_VERSION} or later), so the lead cannot start any agent or workflow until the file is restored; below ${GUARD_ON_FAILURE_MIN_VERSION} the behaviour with this field is unverified (without it, the team limit would not hold).`,
 };
 
 const DECLARED_DELTA_HOSTS = new Set(['claude', 'antigravity', 'cline']);
@@ -805,7 +805,7 @@ export class DoctorEngine {
         const teams = await installedLeadTeams(workspaceRootOf(root), manifest!);
         const teamState = Object.keys(teams).length > 0 ? await inspectSessionTeamGuard(guardFile, teams) : 'wired';
         if (teamState !== 'wired') {
-          warnings.push(`The leads' team limit in ${guardRecord.file} is ${teamState === 'skipped-invalid' ? 'not readable' : teamState}: a headless run does not hold the leads to their teams. ${teamState === 'modified' ? 'agents-universe leaves a hand-edited entry or script as-is.' : `Run '${sessionGuardCommandsFor(reach).repair}' to write it again.`}`);
+          warnings.push(`The leads' team limit in ${guardRecord.file} is ${teamState === 'skipped-invalid' ? 'not readable' : teamState}: ${teamState === 'outdated' ? 'a headless run may not hold every lead to its limit (an earlier form holds Agent calls but not Workflow calls)' : 'a headless run does not hold the leads to their teams'}. ${teamState === 'modified' ? 'agents-universe leaves a hand-edited entry or script as-is.' : `Run '${sessionGuardCommandsFor(reach).repair}' to write it again.`}`);
         }
         // The script's own warnings come in addition to the entries' state: they are independent.
         if (scriptState === 'missing' && namesScript) {

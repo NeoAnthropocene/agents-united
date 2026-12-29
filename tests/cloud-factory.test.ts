@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'fs-extra';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 // scripts/cloud-factory.mjs puts the agent-factory Bundle into a cloud session (ADR 0124). Every run here uses throwaway folders as home and
@@ -79,7 +80,7 @@ describe('cloud-factory setup', () => {
   it('holds the factory lead to its team from the user settings, with the script in the home folder', async () => {
     setup();
     const { hooks } = await settings();
-    const guards = hooks.PreToolUse.filter((item: { matcher: string }) => item.matcher === 'Agent|Task').flatMap((item: { hooks: Array<{ args: string[] }> }) => item.hooks);
+    const guards = hooks.PreToolUse.filter((item: { matcher: string }) => item.matcher === 'Agent|Task|Workflow').flatMap((item: { hooks: Array<{ args: string[] }> }) => item.hooks);
     expect(guards).toHaveLength(1);
     const [script] = guards[0].args;
     expect(script).toContain(home.split(path.sep).join('/'));
@@ -152,6 +153,161 @@ describe('cloud-factory session', () => {
   });
 });
 
+describe('a cloud session from the setup to the first call', () => {
+  const tree = async (folder: string): Promise<Record<string, string>> => {
+    const found: Record<string, string> = {};
+    for (const item of await fs.readdir(folder, { recursive: true, withFileTypes: true })) {
+      const file = path.join(item.parentPath, item.name);
+      if (item.isFile()) found[path.relative(folder, file)] = await fs.readFile(file, 'utf8');
+    }
+    return found;
+  };
+
+  it('holds the lead to its team and its workflows with the installed guards, after setup and session', async () => {
+    const own = { matcher: 'Read', hooks: [{ type: 'command', command: 'true' }] };
+    await fs.outputJson(path.join(home, '.claude/settings.json'), { hooks: { PreToolUse: [own] } });
+    expect(setup().status).toBe(0);
+    expect(session().status).toBe(0);
+    const written = await settings();
+    expect(written.agent).toBe(LEAD);
+    expect(written.hooks.PreToolUse).toContainEqual(own);
+    const guard = (tool: string) => {
+      const items = written.hooks.PreToolUse.filter((item: { matcher: string }) => item.matcher.split('|').includes(tool));
+      expect(items, tool).toHaveLength(1);
+      expect(items[0].hooks[0].onFailure).toBe('block');
+      return items[0].hooks[0].args as string[];
+    };
+    const call = (tool_name: string, tool_input: object) => spawnSync(process.execPath, guard(tool_name), {
+      encoding: 'utf8', cwd: checkout, input: JSON.stringify({ hook_event_name: 'PreToolUse', agent_type: LEAD, tool_name, tool_input, cwd: checkout }),
+    }).status;
+
+    expect(call('Bash', { command: 'git push --force origin dev' })).toBe(2);
+    expect(call('Write', { file_path: path.join(checkout, '.env'), content: 'A=1' })).toBe(2);
+    expect(call('Write', { file_path: path.join(checkout, 'notes.md'), content: 'x' })).toBe(0);
+
+    // the map in the installed team guard script
+    const map = JSON.parse(/const LEADS=(\{.*?\});/.exec(await fs.readFile(guard('Agent')[0]!, 'utf8'))![1]!);
+    for (const entry of [...TEAM.filter(name => name !== LEAD), 'workflow:workflow-follow-pins']) expect(map[LEAD]).toContain(entry);
+
+    expect(call('Agent', { subagent_type: 'general-purpose' })).toBe(2);
+    expect(call('Agent', { subagent_type: 'factory-builder' })).toBe(0);
+    expect(call('Workflow', { script: 'await agent("x")' })).toBe(2);
+    expect(call('Workflow', { name: 'workflow-follow-pins', script: 'await agent("x")' })).toBe(2);
+    expect(call('Workflow', { name: 'workflow-follow-pins' })).toBe(0);
+    expect(await fs.pathExists(path.join(home, '.claude/workflows/workflow-follow-pins.js'))).toBe(true);
+  });
+
+  it('changes nothing in the home folder on a second setup', async () => {
+    setup();
+    const first = await tree(home);
+    expect(setup().status).toBe(0);
+    expect(await tree(home)).toEqual(first);
+  });
+
+  it('leaves a checkout with the ignore rules of this repository clean', async () => {
+    await fs.copy('.gitignore', path.join(checkout, '.gitignore'));
+    const git = (...args: string[]) => execFileSync('git', ['-C', checkout, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { encoding: 'utf8' });
+    git('add', '-A');
+    git('commit', '-qm', 'start');
+    setup();
+    expect(session().status).toBe(0);
+    expect(git('status', '--porcelain')).toBe('');
+  });
+});
+
+// Git Bash on Windows (the `bash` on the path there can be the one of WSL), `bash` elsewhere
+const BASH = ((): string | undefined => {
+  if (process.platform !== 'win32') return spawnSync('bash', ['--version']).status === 0 ? 'bash' : undefined;
+  const found = spawnSync('git', ['--exec-path'], { encoding: 'utf8' }).stdout?.trim();
+  const file = found && path.resolve(found, '../../../bin/bash.exe');
+  return file && fs.existsSync(file) ? file : undefined;
+})();
+
+describe.skipIf(!BASH)('the session start script, with stand-ins for nvm, npm and node', () => {
+  const posix = (file: string) => file.split(path.sep).join('/');
+  /** Runs the script in an empty project; every program it calls writes its name and arguments to a log. */
+  async function start(env: Record<string, string>): Promise<{ status: number | null; calls: string[]; envFile: string; output: string }> {
+    const bin = path.join(root, 'bin'), log = path.join(root, 'calls.log'), envFile = path.join(root, 'env-file'), script = path.join(root, 'start.sh');
+    await fs.outputFile(script, (await fs.readFile('scripts/cloud-session-start.sh', 'utf8')).replace(/\r\n/g, '\n'));
+    for (const name of ['npm', 'node']) await fs.outputFile(path.join(bin, name), `#!/bin/sh\necho "${name} $*" >> "${posix(log)}"\n[ "$*" != "\${FAIL:-}" ]\n`, { mode: 0o755 });
+    await fs.outputFile(path.join(root, 'nvm/nvm.sh'), `nvm() { echo "nvm $*" >> "${posix(log)}"; [ "$1" != which ] || echo /opt/stand-in/bin/node; }\n`);
+    await fs.outputFile(path.join(checkout, '.nvmrc'), '24\n');
+    const result = spawnSync(BASH!, ['-c', 'PATH="$(cd "$1" && pwd):$PATH" exec bash "$2"', 'x', posix(bin), posix(script)], {
+      encoding: 'utf8', env: { ...process.env, HOME: posix(home), CLAUDE_PROJECT_DIR: posix(checkout), CLAUDE_ENV_FILE: posix(envFile), AGENTS_NVM_DIR: posix(path.join(root, 'nvm')), CLAUDE_CODE_REMOTE: 'true', ...env },
+    });
+    const calls = (await fs.pathExists(log)) ? (await fs.readFile(log, 'utf8')).trim().split('\n') : [];
+    return { status: result.status, calls, envFile: (await fs.pathExists(envFile)) ? await fs.readFile(envFile, 'utf8') : '', output: result.stdout + result.stderr };
+  }
+
+  it('does nothing outside the cloud', async () => {
+    const result = await start({ CLAUDE_CODE_REMOTE: '' });
+    expect([result.status, result.calls, result.envFile]).toEqual([0, [], '']);
+  });
+
+  it('takes Node 24, installs, builds and then installs the Bundle, and keeps Node on the path', async () => {
+    const result = await start({});
+    expect(result.status, result.output).toBe(0);
+    expect(result.calls.filter(line => !line.startsWith('nvm which'))).toEqual([
+      'nvm install 24', 'nvm use 24', 'npm ci', 'npm run build', expect.stringMatching(/^node scripts\/cloud-factory\.mjs session --home .+ --checkout .+/),
+    ]);
+    expect(result.envFile).toContain('export PATH="/opt/stand-in/bin:$PATH"');
+  });
+
+  it('stops at a failed build', async () => {
+    const result = await start({ FAIL: 'run build' });
+    expect(result.status).not.toBe(0);
+    expect(result.calls.at(-1)).toBe('npm run build');
+  });
+});
+
+describe('the pin check as a cloud session would run it', () => {
+  const DETECT = path.resolve('registry/skills/workflow-follow-pins/scripts/detect-pins.mjs');
+  const base = (id: string, kind: string, name: string, source: string, pin: object) =>
+    ({ id, kind, name, source, pin, status: 'current', policy: {}, usedBy: [], nextReview: '2026-01-01' });
+  const list = { entries: [
+    base('npm-same', 'npm', 'demo', 'https://github.com/other/demo', { version: '1.0.0', publishedAt: '2026-01-01' }),
+    base('commit', 'git-commit', 'other/skills', 'https://github.com/other/skills', { commit: 'a'.repeat(40), publishedAt: '2026-01-01' }),
+    base('release', 'github-release', 'other/tool', 'https://github.com/other/tool', { tag: 'v1', commit: 'b'.repeat(40), publishedAt: '2026-01-01' }),
+  ] };
+  // The worst case: the registries answer, and nothing about another repository does (api.github.com, github.com, gh, git).
+  const STAND_IN = `import childProcess from 'node:child_process';
+import { syncBuiltinESMExports } from 'node:module';
+childProcess.execFile = (file, args, options, done) => done(new Error('refused'), '', 'gh: HTTP 403');
+syncBuiltinESMExports();
+globalThis.fetch = async url => {
+  const host = new URL(url).host;
+  if (host === 'registry.npmjs.org') return Response.json({ 'dist-tags': { latest: '1.0.0' }, repository: 'https://github.com/other/demo', versions: { '1.0.0': {} }, time: { '1.0.0': '2026-01-01' } });
+  if (host === 'api.osv.dev') return Response.json(String(url).endsWith('querybatch') ? { results: [] } : {});
+  return new Response('', { status: 403 });
+};
+`;
+
+  async function detectPins(...args: string[]) {
+    await fs.outputJson(path.join(checkout, 'registry/tested-pins.json'), list);
+    const standIn = path.join(root, 'stand-in.mjs');
+    await fs.outputFile(standIn, STAND_IN);
+    return spawnSync(process.execPath, ['--import', pathToFileURL(standIn).href, DETECT, '--root', checkout, '--today', '2026-12-29', ...args], { encoding: 'utf8', windowsHide: true });
+  }
+
+  it('says what is due from the list alone', async () => {
+    const result = await detectPins('--due');
+    expect([result.status, result.stderr]).toEqual([0, '']);
+    expect(result.stdout).toContain('3 tested pins are due');
+  });
+
+  it.each([[[]], [['--gh']]])('counts no row as "nothing newer" when its repository is refused %j', async extra => {
+    const out = path.join(root, 'out');
+    const result = await detectPins('--out', out, ...extra);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain('Checked 3 rows on 2026-12-29: 0 with nothing newer, 0 with something newer, 3 not read.');
+    const { records } = await fs.readJson(path.join(out, 'detect.json'));
+    expect(records.map((record: { ok: boolean; need: unknown }) => [record.ok, record.need])).toEqual([[false, null], [false, null], [false, null]]);
+    // only pages of api.github.com can be handed in by a connected server
+    const { pages } = await fs.readJson(path.join(out, 'unread-pages.json'));
+    for (const page of pages) expect(page.url).toMatch(/^https:\/\/api\.github\.com\/repos\/other\//);
+  });
+});
+
 describe('the session start script and the guide', () => {
   it('installs only in the cloud, after the build', async () => {
     const text = (await fs.readFile('scripts/cloud-session-start.sh', 'utf8')).replace(/\r\n/g, '\n');
@@ -166,5 +322,17 @@ describe('the session start script and the guide', () => {
   it('names the setup text, the sites and the two kinds of session', async () => {
     const guide = (await fs.readFile('docs/agent-factory-in-the-cloud.md', 'utf8')).replace(/\r\n/g, '\n');
     for (const text of ['node scripts/cloud-factory.mjs setup --home "$HOME"', 'api.osv.dev\nosv.dev\nhuggingface.co\n*.huggingface.co', 'never gets access to the maintainer\'s computer', 'Let cloud sessions use this computer', 'Not tried in the cloud yet']) expect(guide).toContain(text);
+  });
+
+  it('starts with at most ten steps for the maintainer and says what was not confirmed', async () => {
+    const guide = (await fs.readFile('docs/agent-factory-in-the-cloud.md', 'utf8')).replace(/\r\n/g, '\n');
+    const steps = guide.split('\n## What the maintainer does\n')[1]!.split('\n## ')[0]!.split('\n').filter(line => /^\d+\. /.test(line));
+    expect(steps.length).toBeGreaterThan(4);
+    expect(steps.length).toBeLessThanOrEqual(10);
+    expect(guide.indexOf('## What the maintainer does')).toBe(guide.indexOf('\n## ') + 1);
+    for (const text of ['branch `dev`', 'saved workflow', 'the file ends with the session', 'does not read outside sites', 'not confirmed', 'seen on a local computer (Claude Code 2.1.358), not in the cloud']) expect(guide).toContain(text);
+    expect(guide).not.toContain('takes no answers');
+    const cloud = await fs.readFile('registry/skills/workflow-follow-pins/references/cloud.md', 'utf8');
+    for (const text of ['{ "answers": "<out>" }', 'take-answer.mjs --out <out>']) expect(cloud).toContain(text);
   });
 });

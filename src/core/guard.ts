@@ -147,7 +147,7 @@ export const NATIVE_GUARD_FILES: Record<NativeGuardKind, { name: string; rel: st
     rel: '.claude/hooks/agents-universe-mode-line-gate.js',
     reference: '${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-mode-line-gate.js',
   },
-  // ADR 0112: the agent types a lead may start (`team-guard.ts`); its handler passes the types after the file.
+  // ADR 0112: the agent types and saved workflows (ADR 0136) a lead may start (`team-guard.ts`); its handler passes them after the file.
   team: {
     name: 'agents-universe-team-guard',
     rel: '.claude/hooks/agents-universe-team-guard.js',
