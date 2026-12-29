@@ -267,7 +267,7 @@ describe.skipIf(!BASH)('the session start script and an old checkout', () => {
   // the fields of the documented input, over several lines, with a title that could mislead a simple search
   const STARTUP = `${JSON.stringify({
     session_id: 'abc123', transcript_path: '/home/u/.claude/projects/p/abc123.jsonl', cwd: '/home/u/p', hook_event_name: 'SessionStart',
-    source: 'startup', model: 'claude-opus-5', session_title: 'a {title} with "source":"resume" and } in "quotes"',
+    source: 'startup', model: 'some-model', session_title: 'a {title} with "source":"resume" and } in "quotes"',
   }, null, 2)}\n`;
   const SAID = /checkout is old|could not be checked|brought up to date/;
   let origin: string, work: string, clone: string, bin: string, log: string, env: NodeJS.ProcessEnv, script: string;

@@ -68,7 +68,7 @@ huggingface.co
 2. The session start script of the repository first checks whether the checkout is old. Then it builds the checkout and installs the Bundle of that branch into it.
    - At the start of a new session (`"source": "startup"`) it brings `dev` up to date, but only when `dev` is checked out, clean (no change or new file that is not committed) and only behind `origin/dev`.
    - Otherwise it leaves the checkout as it is. When the checkout is old, the session says so and why.
-   - It fetches `dev` for this. The fetch ends after 30 seconds. When it fails, the session says that the check was not possible.
+   - It fetches `dev` for this. The fetch ends after 30 seconds. When it fails, nothing is changed: the session says that the check was not possible, or that the checkout was already old at the last fetch.
    - After an update the script starts itself again, at most once.
    - After resume, clear, compact or fork it does not update the checkout.
 
