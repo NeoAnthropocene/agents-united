@@ -38,7 +38,7 @@ Firecrawl's `people_company_search`, `people_company_enrich` and `jobs_search` s
 Stitch, in the global file only, the user typing the key:
 
 ```json
-{ "mcpServers": { "stitch": { "serverUrl": "https://stitch.googleapis.com/mcp", "headers": { "X-Goog-Api-Key": "<your-api-key>" } } } }
+{ "mcpServers": { "stitch": { "serverUrl": "https://stitch.googleapis.com/mcp", "headers": { "X-Goog-Api-Key": "<your-key>" } } } }
 ```
 
 OAuth sign-in is automatic for servers that support it; the user clicks **Authenticate**. A key goes in `headers`, typed by the user in the global file only: the workspace file is meant to be committed, and agy did not expand `${VAR}` in `env` (seen).
