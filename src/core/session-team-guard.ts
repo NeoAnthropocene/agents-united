@@ -14,6 +14,8 @@ import { realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
+import { CHECKED_BY_CALLER } from './containment.js';
+import { writeOwnFile } from './recorded-removal.js';
 import type { FailClosedHandler } from './guard.js';
 import { inspectNativeAgent } from './native-guard.js';
 import { readSettingsFile, removeOwnedSessionGuard, sessionGuardRestoreCommand, variantOfFile, writeSettingsFile } from './session-guard.js';
@@ -132,8 +134,7 @@ async function readOwners(file: string): Promise<OwnersRecord> {
 async function writeOwners(file: string, owners: TeamGuardOwners): Promise<void> {
   const text = `${JSON.stringify(owners, null, 2)}\n`;
   if ((await fs.readFile(file, 'utf8').catch(() => undefined)) === text) return;
-  await fs.ensureDir(path.dirname(file));
-  await fs.writeFile(file, text, 'utf8');
+  await writeOwnFile(path.dirname(file), path.basename(file), text, CHECKED_BY_CALLER);
 }
 
 /** One name for one install: the real path of its workspace folder, without regard to letter case on Windows. */
@@ -272,7 +273,7 @@ async function releaseSharedTeamGuard(settingsFile: string, install: string, lea
   // An install that had no lead here had nothing to take out.
   if (parsed === 'invalid') return { left: true, ...(leaving || released.length > 0 || (record?.previous.length ?? 0) > 0 ? { note: invalidSettingsNote(settingsFile) } : {}) };
   const wanted = content(kept);
-  if (normalize(text!) !== wanted) await fs.writeFile(target, wanted, 'utf8');
+  if (normalize(text!) !== wanted) await writeOwnFile(path.dirname(target), path.basename(target), wanted, CHECKED_BY_CALLER);
   // Script first: should either write fail, the record still names this install's leads and the next run takes them out.
   if (record) await writeOwners(ownersFile, record.next);
   if (parsed !== 'absent') {
@@ -415,8 +416,7 @@ export async function syncSessionTeamGuard(settingsFile: string, teams: LeadTeam
   }
   const wanted = content(map);
   if (text === undefined || normalize(text) !== wanted) {
-    await fs.ensureDir(path.dirname(target));
-    await fs.writeFile(target, wanted, 'utf8');
+    await writeOwnFile(path.dirname(target), path.basename(target), wanted, CHECKED_BY_CALLER);
   }
   await settleOwners?.();
   const base = parsed === 'absent' ? { indent: 2, eol: '\n', trailingNewline: true, bom: false } : parsed;

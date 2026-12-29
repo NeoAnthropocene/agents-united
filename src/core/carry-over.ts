@@ -11,7 +11,7 @@
  *
  * A lockfile is a file of the project, so anyone who can write the project can write one: what it names is checked before it is used.
  * A link above an item is the user's own arrangement (a host folder, or a folder in it, kept elsewhere) and is followed, as the
- * installer follows it. A link at an item (a file, or a Skill's folder) is what the installer makes itself: it is never read through.
+ * installer follows it; one that leads out of the workspace only with `--follow-links` (`containment.ts`). A link at an item (a file, or a Skill's folder) is what the installer makes itself: it is never read through.
  */
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -19,10 +19,11 @@ import fs from 'fs-extra';
 import { FORMER_ANTIGRAVITY_HOOK_NAME, FORMER_LOCKFILE, FORMER_NAME, FORMER_SESSION_GUARD_SCRIPT_NAME, FORMER_SESSION_TEAM_GUARD_NAME, FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
 import { ANTIGRAVITY_HOOK_NAME, hookEntryHash, readHooksFile, writeHooksFile } from './antigravity-hooks.js';
 import {
-  SESSION_GUARD_FILES, SESSION_GUARD_SCRIPT_NAME, hashHandler, hashSessionGuardScript, isKnownSessionScript, readSettingsFile,
-  resolveSessionGuardFile, sameSessionGuardFile, sessionGuardHandler, sessionGuardScriptContent, variantOfFile, writeSettingsFile,
+  SESSION_GUARD_SCRIPT_NAME, hashHandler, hashSessionGuardScript, isKnownSessionScript, readSettingsFile, sessionGuardHandler, isForeignGuardFile, sessionGuardScriptContent, variantOfFile, writeSettingsFile,
 } from './session-guard.js';
+import { assertInside, type Links } from './containment.js';
 import { SESSION_TEAM_GUARD_NAME, mapOf, sessionTeamGuardHandler } from './session-team-guard.js';
+import { assertLockfileUsable, currentPath } from './lockfile-check.js';
 import { LOCKFILE, SIDECAR_DIR, workspaceRootOf } from './state-dir.js';
 import type { CarryOverMove, LockfileManifest } from './types.js';
 
@@ -36,10 +37,6 @@ export function currentStateDir(stateDir: string): string {
 
 const formerStateDir = (stateDir: string): string =>
   path.basename(stateDir) === path.basename(SIDECAR_DIR) ? path.join(path.dirname(stateDir), path.basename(FORMER_SIDECAR_DIR)) : stateDir;
-
-/** The current spelling of a recorded path: only the parts of it that carry our name. */
-const currentPath = (relPath: string): string =>
-  relPath.split('/').map(part => (/^\.?agents-united([-.]|$)/.test(part) ? currentSpelling(part) : part)).join('/');
 
 const sha = (bytes: Buffer): string => `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}`;
 
@@ -98,62 +95,6 @@ async function linkOn(root: string, relPath: string): Promise<string | undefined
   return undefined;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
-
-/**
- * A relative path with no step that leaves the folder it is read from. Backslashes separate too: Windows reads them so, and earlier
- * releases recorded a few keys with them there.
- */
-const isInside = (value: unknown): value is string =>
-  typeof value === 'string' && !/\0|^[A-Za-z]:/.test(value) && value.split(/[\\/]/).every(part => part !== '' && !/^\.{1,2}[ .]*$/.test(part));
-
-/** Is `to` the path `from` itself, with our name in it spelled anew at most? */
-const spelledAnew = (from: string, to: string): boolean => {
-  const before = from.split('/');
-  const after = to.split('/');
-  return before.length === after.length && after.every((part, index) => part === before[index] || part === currentPath(before[index]!));
-};
-
-/** Every entry of a lockfile that the move follows, checked for its shape and for where it leads. Throws, naming the entry. */
-async function checkEntries(lock: unknown, name: string): Promise<void> {
-  const refuse = (entry: string): never => {
-    throw new Error(`${name} has an entry that cannot be used: ${entry}. Nothing was changed. Correct or remove that entry and run the command again.`);
-  };
-  const object = (value: unknown, entry: string): Record<string, unknown> => (isRecord(value) ? value : refuse(entry));
-  const inside = (value: unknown, entry: string): string => (isInside(value) ? value : refuse(`${entry} "${String(value)}"`));
-  const top = object(lock, 'the whole file');
-  for (const field of ['files', 'projections']) {
-    for (const [key, value] of Object.entries(top[field] === undefined ? {} : object(top[field], field))) {
-      inside(key, field);
-      const record = object(value, `${field} "${key}"`);
-      if (record.canonical !== undefined) inside(record.canonical, 'canonical');
-      if (record.projectedTo === undefined) continue;
-      if (!Array.isArray(record.projectedTo)) refuse(`projectedTo of "${key}"`);
-      for (const entry of record.projectedTo as unknown[]) inside(entry, 'projectedTo');
-    }
-  }
-  if (top.sessionGuard !== undefined) {
-    const guard = object(top.sessionGuard, 'sessionGuard');
-    if (!guard.off) {
-      // The two files of a workspace, or the user's own settings file by its absolute path; nothing else is ever recorded.
-      const file = typeof guard.file === 'string' ? guard.file : refuse('sessionGuard.file');
-      const ofWorkspace = file === SESSION_GUARD_FILES.project || file === SESSION_GUARD_FILES.local;
-      if (!ofWorkspace && !(path.isAbsolute(file) && await sameSessionGuardFile(file, resolveSessionGuardFile('user', '')))) refuse(`sessionGuard.file "${file}"`);
-    }
-  }
-  if (top.antigravityHooks !== undefined) inside(object(top.antigravityHooks, 'antigravityHooks').file, 'antigravityHooks.file');
-  if (top.carryOver === undefined) return;
-  const moves = object(top.carryOver, 'carryOver').moves;
-  if (!Array.isArray(moves)) refuse('carryOver.moves');
-  for (const move of moves as unknown[]) {
-    const { from, to, was, is, link } = object(move, 'carryOver.moves');
-    const source = inside(from, 'carryOver.moves from');
-    const target = inside(to, 'carryOver.moves to');
-    if (typeof was !== 'string' || typeof is !== 'string' || (link !== undefined && link !== true)) refuse(`carryOver.moves of "${source}"`);
-    if (!spelledAnew(source, target)) refuse(`carryOver.moves from "${source}" to "${target}"`);
-  }
-}
-
 /**
  * Where a new path parts from the old one it goes into a folder under our name. The installer makes no folder link there, so one
  * that is there is not the user's arrangement and nothing is written through it.
@@ -171,6 +112,8 @@ async function checkDestinations(root: string, moves: ReadonlyArray<{ from: stri
     }
   }
 }
+
+const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 const namesScript = (handler: unknown, name: string): handler is Record<string, unknown> & { args: string[] } =>
   isRecord(handler) && Array.isArray(handler.args) && typeof handler.args[0] === 'string' && handler.args[0].replace(/\\/g, '/').endsWith(`/.claude/hooks/${name}`);
@@ -423,11 +366,34 @@ async function apply(root: string, lock: LockfileManifest): Promise<void> {
   }
 }
 
+/** The lockfile a command would read for `stateDir`, checked; `undefined` when there is none or it is not JSON. */
+export async function readStateLockfile(stateDir: string, options: { replaceGuard?: boolean } = {}): Promise<LockfileManifest | undefined> {
+  const dir = currentStateDir(stateDir);
+  let file = path.join(dir, LOCKFILE);
+  if (!(await fs.pathExists(file))) file = path.join(formerStateDir(dir), FORMER_LOCKFILE);
+  let lock: unknown;
+  try {
+    lock = await fs.readJson(file);
+  } catch {
+    return undefined;
+  }
+  await assertLockfileUsable(lock, path.relative(workspaceRootOf(dir), file).split(path.sep).join('/'), { ...options, stateDir: dir });
+  return lock as LockfileManifest;
+}
+
+/**
+ * Check the lockfile a command would read for `stateDir` (the former one when no current one is there) before the command changes
+ * anything. One that is absent or is not JSON is left to the command, as before.
+ */
+export async function assertStateDirUsable(stateDir: string, options: { replaceGuard?: boolean } = {}): Promise<void> {
+  await readStateLockfile(stateDir, options);
+}
+
 /**
  * Move the install of `stateDir` to the current name, or finish a move that stopped. False when there is nothing to move: no install
  * under the former name, or one under the current name beside it, which counts while the old one is left as it is.
  */
-export async function carryOver(stateDir: string, options: { force?: boolean } = {}): Promise<boolean> {
+export async function carryOver(stateDir: string, options: { force?: boolean; links?: Links; replaceGuard?: boolean } = {}): Promise<boolean> {
   const dir = currentStateDir(stateDir);
   const formerDir = formerStateDir(dir);
   const lockFile = path.join(dir, LOCKFILE);
@@ -439,9 +405,15 @@ export async function carryOver(stateDir: string, options: { force?: boolean } =
   const source = stopped ? lockFile : formerLockFile;
   let lock: LockfileManifest = await fs.readJson(source);
   if (stopped && !lock?.carryOver) return false;
-  await checkEntries(lock, shown(source));
+  await assertLockfileUsable(lock, shown(source), { replaceGuard: options.replaceGuard });
+  // The guard is not moved for a record that is about to be replaced: the file it names is not touched.
+  if (options.replaceGuard && lock.sessionGuard && !('off' in lock.sessionGuard) && await isForeignGuardFile(lock.sessionGuard.file) && !stopped) delete lock.sessionGuard;
   if (!stopped) lock = await plan(formerDir, dir, lock, options.force === true);
-  await checkDestinations(root, [{ from: shown(formerLockFile), to: shown(lockFile) }, ...lock.carryOver!.moves]);
+  const moves = [{ from: shown(formerLockFile), to: shown(lockFile) }, ...lock.carryOver!.moves];
+  if (options.links) {
+    for (const { from, to } of moves) for (const rel of [from, to]) await assertInside(options.links, path.join(root, path.dirname(rel)));
+  }
+  await checkDestinations(root, moves);
   if (!stopped) await writeLockfile(lockFile, lock);
   await apply(root, lock);
   const moved = lock.carryOver!.moves.filter(move => move.to !== move.from).map(move => move.from);

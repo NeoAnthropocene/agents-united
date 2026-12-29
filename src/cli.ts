@@ -538,6 +538,7 @@ cli
   .option('--allow-under-construction', 'Allow installation of bundles marked as under construction')
   .option('-y, --yes', 'Skip confirmation prompts')
   .option('-f, --force', 'Force overwrite user modified files')
+  .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .option('--start', 'Start the installed team in Cline immediately after setup')
   .option('--dry-run', 'Simulate installation without writing files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
@@ -1074,6 +1075,7 @@ cli
         allowMissingPrereqs: options.allowMissingPrereqs,
         yes: options.yes,
         force: options.force,
+        followLinks: options.followLinks,
         dryRun: options.dryRun,
       });
 
@@ -1273,6 +1275,7 @@ cli
   .option('-t, --target <hosts>', 'Target agent host runtimes', { default: 'agents' })
   .option('-y, --yes', 'Skip confirmation prompts')
   .option('-f, --force', 'Force removal of modified files')
+  .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .option('--dry-run', 'Simulate removal without unlinking files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
     intro(pc.cyan('Agents Universe — Remove Package'));
@@ -1341,6 +1344,7 @@ cli
         targetDir: selectedRecord?.targetDir,
         yes: options.yes,
         force: options.force,
+        followLinks: options.followLinks,
         dryRun: options.dryRun,
       });
 
@@ -1395,6 +1399,7 @@ cli
   .option('-a, --all', 'Update all installed packages without prompting')
   .option('-y, --yes', 'Skip confirmation prompts')
   .option('-f, --force', 'Force overwrite user modified files')
+  .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .option('--start', 'Start the updated team in Cline immediately after update')
   .option('--session-guard [where]', 'Claude lane only: turn the settings-level session guard on again (where = project | local | user; default: where it was, else project). --no-session-guard removes our entries from the settings file (nothing else in it is touched) and the script file of the guard, and records the guard as off. Both reach only the install of the scope the command addresses (the current project; --global for the global install).')
   .option('--dry-run', 'Simulate update without writing files')
@@ -1582,6 +1587,7 @@ cli
         dryRun: options.dryRun,
         fanout: updateFanout,
         sessionGuard: updateSessionGuard,
+        followLinks: options.followLinks,
       });
 
       updateSpinner.stop('Update completed');
@@ -2525,6 +2531,7 @@ cli
   .option('-s, --symlink', 'Use symlinks (default / recommended)')
   .option('--copy', 'Use standalone copies')
   .option('-t, --target <hosts>', 'Target agent hosts', { default: 'agents' })
+  .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .action(async (options: any) => {
     intro(pc.cyan('Agents Universe - Initialize Workspace'));
     const s = spinner();
@@ -2540,6 +2547,7 @@ cli
         copy: options.copy,
         hosts: initPlan.hosts,
         fanout: initPlan.fanout,
+        followLinks: options.followLinks,
       });
       s.stop(`Initialized ${result.targetDirs.join(', ')}`);
       outro(pc.green(`✔ Initialized workspace with "${options.bundle}" bundle!`));

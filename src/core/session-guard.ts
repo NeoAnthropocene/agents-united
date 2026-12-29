@@ -40,6 +40,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { realpath } from 'node:fs/promises';
 import fs from 'fs-extra';
+import { CHECKED_BY_CALLER } from './containment.js';
+import { writeOwnFile } from './recorded-removal.js';
 import { EARLIER_GUARD_SCRIPTS, GUARD_OWNERSHIP_MARKER, GUARD_SCRIPT, nativeGuardHooks, type FailClosedHandler } from './guard.js';
 import type { InstallScope } from './types.js';
 import { FORMER_GUARD_OWNERSHIP_MARKER, FORMER_SESSION_GUARD_SCRIPT_NAME } from './former-name.js';
@@ -264,6 +266,13 @@ export function sessionGuardScriptContent(value: SessionGuardVariant | SessionGu
 /** Line endings and one trailing newline do not count as a change (a project file can be checked out with CRLF). */
 const normalizeScript = (text: string): string => text.replace(/\r\n/g, '\n').replace(/\n$/, '');
 
+/**
+ * A recorded settings file by its absolute path that is not this account's: the home folder moved, or the lockfile is shared between
+ * people or between Windows and WSL.
+ */
+export const isForeignGuardFile = async (file: string): Promise<boolean> =>
+  path.isAbsolute(file) && !(await sameSessionGuardFile(file, resolveSessionGuardFile('user', '')));
+
 /** Content hash of a script file as recorded in the lockfile: sha256 of the text with LF endings and one trailing newline. */
 export function hashSessionGuardScript(text: string): string {
   return `sha256:${crypto.createHash('sha256').update(`${normalizeScript(text)}\n`).digest('hex')}`;
@@ -314,8 +323,7 @@ async function ensureSessionGuardScript(settingsFile: string, recordedScriptHash
   const state = classifyScript(await readScript(target), kind, recordedScriptHash);
   if (state === 'present') return { status: 'unchanged', hash };
   if (state === 'modified') return { status: 'modified', hash };
-  await fs.ensureDir(path.dirname(target));
-  await fs.writeFile(target, content, 'utf8');
+  await writeOwnFile(path.dirname(target), path.basename(target), content, CHECKED_BY_CALLER);
   return { status: state === 'missing' ? 'created' : 'renewed', hash };
 }
 

@@ -56,6 +56,9 @@ async function seen(install: Install): Promise<Record<string, unknown>> {
 
 const files = (tree: Record<string, unknown>): string[] => Object.keys(tree).filter(key => !key.endsWith('/')).sort();
 
+/** The linked folder lies outside the workspace and is the user's own, so the commands are told to follow it. */
+const FOLLOW = ['--follow-links'];
+
 const LAYOUTS: Array<[Kind, string]> = [
   ['claude', '.claude'],
   ['claude', '.claude/skills'],
@@ -86,14 +89,14 @@ describe.each(LAYOUTS)('an old %s install with %s linked elsewhere', (kind, rel)
     await linked(old, rel);
     const fresh = await emptyInstall(at('fresh'), kind);
     await linked(fresh, rel);
-    expect(add(fresh, kind).status).toBe(0);
+    expect(add(fresh, kind, BUNDLE, FOLLOW).status).toBe(0);
     return { old, fresh };
   }
 
   it('is updated into what a fresh install writes there', async () => {
     const { old, fresh } = await both();
 
-    const update = cli(old, ['update', '--all', ...old.scope]);
+    const update = cli(old, ['update', '--all', ...FOLLOW, ...old.scope]);
 
     expect(update.text).not.toMatch(/Error:/);
     expect(update.status).toBe(0);
@@ -113,9 +116,9 @@ describe.each(LAYOUTS)('an old %s install with %s linked elsewhere', (kind, rel)
 
   it('is removed as completely as a fresh install there', async () => {
     const { old, fresh } = await both();
-    expect(cli(fresh, ['remove', BUNDLE, '-y', ...fresh.scope]).status).toBe(0);
+    expect(cli(fresh, ['remove', BUNDLE, '-y', ...FOLLOW, ...fresh.scope]).status).toBe(0);
 
-    const removal = cli(old, ['remove', BUNDLE, '-y', ...old.scope]);
+    const removal = cli(old, ['remove', BUNDLE, '-y', ...FOLLOW, ...old.scope]);
 
     expect(removal.text).not.toMatch(/Error:/);
     expect(removal.status).toBe(0);

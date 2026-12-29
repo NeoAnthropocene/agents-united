@@ -381,6 +381,7 @@ agents add software-engineering -t agents --fanout claude,cline -y --copy --dry-
 | `--allow-under-construction` | Bypass the gate on bundles still under construction |
 | `-y, --yes` | Skip confirmation prompts |
 | `-f, --force` | Overwrite files you have modified |
+| `--follow-links` | Follow folder links of yours that lead outside the project, for example a linked `.claude`. Without it, `add`, `update` and `remove` stop and name the link. Not needed with `--global` |
 | `--dry-run` | Preview without writing |
 
 ### `agents list` and `agents find`

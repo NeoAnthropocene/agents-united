@@ -79,8 +79,8 @@ export function cli(install: Install, args: string[], cwd: string = install.ws):
   return { status: result.status, text: `${result.stdout}\n${result.stderr}`.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '') };
 }
 
-export const add = (install: Install, kind: Kind, bundle: string = BUNDLE) =>
-  cli(install, ['add', bundle, '-y', '--copy', '--allow-missing-prereqs', ...ADD_ARGS[kind]]);
+export const add = (install: Install, kind: Kind, bundle: string = BUNDLE, more: string[] = []) =>
+  cli(install, ['add', bundle, '-y', '--copy', '--allow-missing-prereqs', ...ADD_ARGS[kind], ...more]);
 
 /** Every file below `dir` as `relative path -> bytes`. */
 export async function tree(dir: string): Promise<Map<string, string>> {

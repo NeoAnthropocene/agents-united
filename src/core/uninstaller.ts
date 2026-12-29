@@ -6,13 +6,16 @@ import { AgentHostAdapter } from './adapter.js';
 import { isKnownHost } from './hosts.js';
 import { HostProjector } from './projector.js';
 import { carriesManagedMarker } from './former-name.js';
-import { carryOver, currentStateDir } from './carry-over.js';
+import { assertStateDirUsable, carryOver, currentStateDir } from './carry-over.js';
+import { assertInside, linksFor, type Links } from './containment.js';
+import { assertStaysInside } from './preflight.js';
+import { isPlainFile, linkAtItem, removeEmptyProjectionDirs, removeRecorded, whyKept, writeLockfileAt, writeOwnFile } from './recorded-removal.js';
 import { ClineProjector } from './cline-projector.js';
 import { ANTIGRAVITY_GUARD_SCRIPT, removeAntigravityHook } from './antigravity-hooks.js';
 import { syncAntigravityMcp } from './antigravity-mcp.js';
 import { displaySessionGuardPath, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath } from './session-guard.js';
 import { installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
-import { removePermissionPreset } from './permission-preset.js';
+import { claudeAllowEntries, removePermissionPreset } from './permission-preset.js';
 import { isSidecarDir, resolveStateDir, workspaceRootOf } from './state-dir.js';
 import type { UninstallOptions, LockfileManifest, InstallScope, AgentHost, BundleDefinition } from './types.js';
 import { assetOwners } from './types.js';
@@ -55,28 +58,11 @@ export class UninstallEngine {
   }
 
   /**
-   * Removes empty projection dirs left behind after deleting a projected file
-   * (e.g. `.claude/agents/` and then `.claude/`). Only ever removes empty dirs.
-   */
-  private async removeEmptyProjectionDirs(workspaceRoot: string, projPath: string): Promise<void> {
-    let dir = path.dirname(path.join(workspaceRoot, projPath));
-    while (dir !== workspaceRoot && dir.startsWith(workspaceRoot)) {
-      try {
-        const entries = await fs.readdir(dir);
-        if (entries.length > 0) break;
-        await fs.rmdir(dir);
-      } catch {
-        break;
-      }
-      dir = path.dirname(dir);
-    }
-  }
-
-  /**
    * Removes every recorded projection for a canonical asset, guarding against
    * clobbering user-modified files. Mirrors the hash-conflict error pattern.
    */
   private async removeProjections(
+    links: Links,
     workspaceRoot: string,
     projectedTo: string[],
     force?: boolean,
@@ -88,30 +74,25 @@ export class UninstallEngine {
         continue;
       }
 
+      await this.assertRemovable(workspaceRoot, absProjection, projPath, [projectionHashes?.[projPath]?.hash]);
       const isAgentsMd = projPath === 'AGENTS.md';
       const managed = await this.isManagedProjection(absProjection, isAgentsMd, projectionHashes?.[projPath]?.hash);
-      if (!managed && !force) {
+      // A link at our item is only unlinked, so what it shows is not judged.
+      if (!managed && !force && !(await linkAtItem(workspaceRoot, absProjection))) {
         throw new Error(
           `Projection ${projPath} has user modifications. Use --force to remove.`
         );
       }
 
-      await this.safeRemoveProjection(absProjection);
-      await this.removeEmptyProjectionDirs(workspaceRoot, projPath);
+      await removeRecorded(links, absProjection, projPath, [projectionHashes?.[projPath]?.hash]);
+      await removeEmptyProjectionDirs(workspaceRoot, projPath);
     }
   }
 
-  private async safeRemoveProjection(absPath: string): Promise<void> {
-    try {
-      const lstat = await fs.lstat(absPath);
-      if (lstat.isSymbolicLink()) {
-        await fs.unlink(absPath);
-        return;
-      }
-    } catch {
-      // not a symlink
-    }
-    await fs.remove(absPath);
+  /** Stops at what is never removed, also with --force, before its content is read. */
+  private async assertRemovable(workspaceRoot: string, file: string, label: string, hashes: Array<string | undefined>): Promise<void> {
+    const reason = await whyKept(workspaceRoot, file, label, hashes);
+    if (reason) throw new Error(reason);
   }
 
   /**
@@ -127,7 +108,8 @@ export class UninstallEngine {
     bundleName: string,
     workspaceRoot: string,
     lockfile: LockfileManifest,
-    scope: InstallScope
+    scope: InstallScope,
+    links: Links
   ): Promise<void> {
     const bundleDef: BundleDefinition | null = await this.registry.getBundle(bundleName);
     if (!bundleDef?.parentBundle) return;
@@ -150,7 +132,7 @@ export class UninstallEngine {
       if (artifact.content === undefined) continue;
       const dest = path.join(workspaceRoot, artifact.relPath);
       if (!await fs.pathExists(dest)) continue; // parent not installed as its own bundle
-      await fs.writeFile(dest, artifact.content, 'utf8');
+      await writeOwnFile(workspaceRoot, artifact.relPath, artifact.content, links);
       const hash = await this.calculateHash(dest);
       if (lockfile.projections?.[artifact.relPath]) {
         lockfile.projections[artifact.relPath].hash = hash;
@@ -174,37 +156,28 @@ export class UninstallEngine {
     return options.scope || 'project';
   }
 
-  private async safeRemove(targetDir: string, relPath: string): Promise<void> {
-    const fullPath = path.join(targetDir, relPath);
+  /** The linked skill folder that `relPath` is in, when it is one (a symlink or junction install). It is unlinked and never read through. */
+  private async skillLinkOf(targetDir: string, relPath: string): Promise<string | undefined> {
+    const parts = relPath.split(/[/\\]/);
+    if (parts[0] !== 'skills' || parts.length < 2) return undefined;
+    const folder = path.join(targetDir, parts[0], parts[1]!);
+    return (await fs.lstat(folder).catch(() => null))?.isSymbolicLink() ? folder : undefined;
+  }
 
-    // If relPath is inside skills, check if skill directory itself is a symlink/junction
-    if (relPath.startsWith('skills' + path.sep) || relPath.startsWith('skills/')) {
-      const parts = relPath.split(/[/\\]/);
-      if (parts.length >= 2) {
-        const skillDir = path.join(targetDir, parts[0], parts[1]);
-        try {
-          const lstat = await fs.lstat(skillDir);
-          if (lstat.isSymbolicLink()) {
-            await fs.unlink(skillDir);
-            return;
-          }
-        } catch {
-          // not a symlink directory
-        }
-      }
+  /** As `assertRemovable`, for a file of the state dir: what a linked skill folder shows is not removed, only the link is. */
+  private async assertStoreRemovable(targetDir: string, relPath: string, recordedHash?: string): Promise<void> {
+    if (await this.skillLinkOf(targetDir, relPath)) return;
+    await this.assertRemovable(workspaceRootOf(targetDir), path.join(targetDir, relPath), relPath, [recordedHash]);
+  }
+
+  private async safeRemove(links: Links, targetDir: string, relPath: string, recordedHash?: string): Promise<void> {
+    const link = await this.skillLinkOf(targetDir, relPath);
+    if (link) {
+      await assertInside(links, path.dirname(link));
+      await fs.unlink(link);
+      return;
     }
-
-    try {
-      const lstat = await fs.lstat(fullPath);
-      if (lstat.isSymbolicLink()) {
-        await fs.unlink(fullPath);
-        return;
-      }
-    } catch {
-      // not a symlink
-    }
-
-    await fs.remove(fullPath);
+    await removeRecorded(links, path.join(targetDir, relPath), relPath, [recordedHash]);
   }
 
   public async uninstall(identifier: string, options: UninstallOptions = {}): Promise<{ removed: string[]; kept: string[]; staleRecords: string[]; retainedOwners: string[]; targetDirs: string[]; dryRun: boolean; notes: string[] }> {
@@ -216,9 +189,12 @@ export class UninstallEngine {
     let targetDirs: string[] = hosts.map(h => h === 'agents'
       ? resolveStateDir(scope, options.targetDir)
       : AgentHostAdapter.resolveHostDir(scope, h, options.targetDir));
+    // Every lockfile is checked before the first install is touched, also for a dry run.
+    for (const dir of targetDirs) await assertStateDirUsable(dir);
+    await assertStaysInside(targetDirs.map(dir => [dir, scope] as const), { followLinks: options.followLinks });
     // An install under the former name moves first (ADR 0132), so what is removed below is all there is of it.
     if (!options.dryRun) {
-      for (const dir of targetDirs) await carryOver(dir, { force: options.force });
+      for (const dir of targetDirs) await carryOver(dir, { force: options.force, links: linksFor(dir, scope, options.followLinks) });
       targetDirs = targetDirs.map(currentStateDir);
     }
     const resolved = await this.registry.resolve(identifier).catch(() => null);
@@ -238,6 +214,7 @@ export class UninstallEngine {
       }
 
       const lockfile: LockfileManifest = await fs.readJson(subPaths.lockfile);
+      const links = linksFor(targetDir, scope, options.followLinks);
       const removedFiles: string[] = [];
       const keptFiles: string[] = [];
       const staleRecords: string[] = [];
@@ -352,13 +329,15 @@ export class UninstallEngine {
               for (const [relPath, meta] of ownedFiles) {
                 if (assetOwners(meta).some(owner => owner !== bundleName)) continue;
                 const file = path.join(targetDir, relPath);
-                if (meta.method !== 'symlink' && await fs.pathExists(file) && await this.calculateHash(file) !== meta.hash) {
+                await this.assertStoreRemovable(targetDir, relPath, meta.hash);
+                if (!(await linkAtItem(workspaceRoot, file)) && (meta.method !== 'symlink' || await isPlainFile(targetDir, relPath)) && await fs.pathExists(file) && await this.calculateHash(file) !== meta.hash) {
                   throw new Error(`File ${relPath} has user modifications. Use --force to remove.`);
                 }
                 for (const projection of meta.projectedTo ?? []) {
                   const projectedFile = path.join(workspaceRoot, projection);
                   const hash = lockfile.projections?.[projection]?.hash;
-                  if (await fs.pathExists(projectedFile)) {
+                  await this.assertRemovable(workspaceRoot, projectedFile, projection, [hash]);
+                  if (await fs.pathExists(projectedFile) && !(await linkAtItem(workspaceRoot, projectedFile))) {
                     const unchanged = hash ? await this.calculateHash(projectedFile) === hash : true;
                     const managed = await this.isManagedProjection(projectedFile, projection === 'AGENTS.md', hash);
                     if (!unchanged || !managed) throw new Error(`Projection ${projection} has user modifications. Use --force to remove.`);
@@ -369,7 +348,8 @@ export class UninstallEngine {
                 const owners = projectionOwners(relPath, proj);
                 if (!owners.includes(bundleName) || owners.some(owner => owner !== bundleName)) continue;
                 const file = path.join(workspaceRoot, relPath);
-                if (!await fs.pathExists(file)) continue;
+                if (!await fs.pathExists(file) || await linkAtItem(workspaceRoot, file)) continue;
+                await this.assertRemovable(workspaceRoot, file, relPath, [proj.hash]);
                 const managed = proj.managedMarker
                   ? await this.isManagedProjection(file, relPath === 'AGENTS.md')
                   : await this.calculateHash(file) === proj.hash;
@@ -378,6 +358,21 @@ export class UninstallEngine {
               }
             }
             if (bundleName === 'agent-factory') assertClaudeFactoryRemoval(workspaceRoot, targetDir, lockfile, options.force === true);
+
+            // Every removal that has to be refused is found before the first one is made, so a refusal changes nothing.
+            const refuseIfKept = async (relPath: string): Promise<void> => {
+              const file = path.join(workspaceRoot, relPath);
+              if (await fs.pathExists(file)) await this.assertRemovable(workspaceRoot, file, relPath, [lockfile.projections?.[relPath]?.hash]);
+            };
+            for (const [relPath, proj] of Object.entries(lockfile.projections ?? {})) {
+              const owners = projectionOwners(relPath, proj);
+              if (owners.length > 0 && owners.every(owner => owner === bundleName)) await refuseIfKept(relPath);
+            }
+            for (const [relPath, meta] of ownedFiles) {
+              if (assetOwners(meta).some(owner => owner !== bundleName)) continue;
+              for (const projection of meta.projectedTo ?? []) await refuseIfKept(projection);
+              if (await fs.pathExists(path.join(targetDir, relPath))) await this.assertStoreRemovable(targetDir, relPath, meta.hash);
+            }
 
             // Clean up compound projections using owner refcounting
             if (lockfile.projections) {
@@ -412,7 +407,11 @@ export class UninstallEngine {
                     // Capture existence BEFORE deleting: the accounting below must distinguish a
                     // file that really left the disk from a ghost record that never had one.
                     const existedOnDisk = await fs.pathExists(absProjection);
-                    if (existedOnDisk) {
+                    if (existedOnDisk && await linkAtItem(workspaceRoot, absProjection)) {
+                      await removeRecorded(links, absProjection, projRelPath, [proj.hash]);
+                      await removeEmptyProjectionDirs(workspaceRoot, projRelPath);
+                    } else if (existedOnDisk) {
+                      await this.assertRemovable(workspaceRoot, absProjection, projRelPath, [proj.hash]);
                       if (proj.managedMarker) {
                         const managed = await this.isManagedProjection(absProjection, projRelPath === 'AGENTS.md');
                         if (!managed && !options.force) {
@@ -424,8 +423,8 @@ export class UninstallEngine {
                           throw new Error(`Projection ${projRelPath} has user modifications. Use --force to remove.`);
                         }
                       }
-                      await this.safeRemoveProjection(absProjection);
-                      await this.removeEmptyProjectionDirs(workspaceRoot, projRelPath);
+                      await removeRecorded(links, absProjection, projRelPath, [proj.hash]);
+                      await removeEmptyProjectionDirs(workspaceRoot, projRelPath);
                     }
                     delete lockfile.projections[projRelPath];
                     // Honest accounting: only a path whose FILE existed counts as "deleted". A
@@ -466,19 +465,20 @@ export class UninstallEngine {
               if (newOwners.length === 0) {
                 // Last owner removed: drop the recorded projections, then the canonical file.
                 if (assetMeta.projectedTo && assetMeta.projectedTo.length > 0) {
-                  await this.removeProjections(workspaceRoot, assetMeta.projectedTo, options.force, lockfile.projections);
+                  await this.removeProjections(links, workspaceRoot, assetMeta.projectedTo, options.force, lockfile.projections);
                 }
 
                 const fullPath = path.join(targetDir, relPath);
                 if (await fs.pathExists(fullPath) || await fs.pathExists(fullPath).catch(() => false)) {
-                  if (!options.force && assetMeta.method !== 'symlink') {
+                  await this.assertStoreRemovable(targetDir, relPath, assetMeta.hash);
+                  if (!options.force && !(await linkAtItem(workspaceRootOf(targetDir), fullPath)) && (assetMeta.method !== 'symlink' || await isPlainFile(targetDir, relPath))) {
                     const currentHash = await this.calculateHash(fullPath).catch(() => null);
                     if (currentHash && currentHash !== assetMeta.hash) {
                       throw new Error(`File ${relPath} has user modifications. Use --force to remove.`);
                     }
                   }
 
-                  await this.safeRemove(targetDir, relPath);
+                  await this.safeRemove(links, targetDir, relPath, assetMeta.hash);
                   removedFiles.push(relPath);
                 }
 
@@ -534,13 +534,14 @@ export class UninstallEngine {
 
             // Installed-addon freshness (plan 003): a removed child bundle restores
             // its addon into the parent's recommendedAddons via a re-render here.
-            await this.refreshParentCoordination(bundleName, workspaceRoot, lockfile, scope);
+            await this.refreshParentCoordination(bundleName, workspaceRoot, lockfile, scope, links);
 
             // ADR 0031 addendum — the Antigravity guard's key in the user-owned `.agents/hooks.json` goes with the guard script (which is
             // refcounted above): only our key is removed, and the file is deleted only when agents-universe created it and nothing remains.
             const antigravityHooks = lockfile.antigravityHooks;
             if (antigravityHooks && lockfile.projections?.[ANTIGRAVITY_GUARD_SCRIPT] === undefined) {
               const hooksFile = path.join(workspaceRoot, antigravityHooks.file);
+              await assertInside(links, hooksFile);
               const outcome = await removeAntigravityHook(hooksFile, { createdFile: antigravityHooks.createdFile });
               if (outcome === 'removed' || outcome === 'deleted-file') removedFiles.push(antigravityHooks.file);
               delete lockfile.antigravityHooks;
@@ -551,6 +552,7 @@ export class UninstallEngine {
             // when agents-universe created it and nothing remains).
             const antigravityMcp = lockfile.antigravityMcp;
             if (antigravityMcp) {
+              await assertInside(links, path.join(workspaceRoot, antigravityMcp.file));
               const outcome = await syncAntigravityMcp(path.join(workspaceRoot, antigravityMcp.file), { desired: {}, bundle: bundleName, record: antigravityMcp });
               if (outcome.record) lockfile.antigravityMcp = outcome.record;
               else delete lockfile.antigravityMcp;
@@ -566,6 +568,8 @@ export class UninstallEngine {
             const guard = lockfile.sessionGuard;
             if (lockfile.installed.bundles.length === 0 && guard && !('off' in guard)) {
               const guardFile = path.isAbsolute(guard.file) ? guard.file : path.join(workspaceRoot, guard.file);
+              await assertInside(links, guardFile);
+              await assertInside(links, path.dirname(sessionGuardScriptPath(guardFile)));
               const outcome = await removeSessionGuards(guardFile, workspaceRoot, { createdFile: guard.createdFile, recordedHash: guard.handlerHash, recordedScriptHash: guard.scriptHash });
               const removed = outcome.status === 'removed' || outcome.status === 'deleted-file';
               if (removed) removedFiles.push(guard.file);
@@ -588,6 +592,8 @@ export class UninstallEngine {
             // ADR 0112: while bundles remain, the team limit follows the leads that are still installed.
             if (lockfile.installed.bundles.length > 0 && guard && !('off' in guard)) {
               const guardFile = path.isAbsolute(guard.file) ? guard.file : path.join(workspaceRoot, guard.file);
+              await assertInside(links, guardFile);
+              await assertInside(links, path.dirname(sessionGuardScriptPath(guardFile)));
               const teamWarning = await syncSessionTeamGuard(guardFile, await installedLeadTeams(workspaceRoot, lockfile), workspaceRoot, leadsBefore);
               if (teamWarning) totalNotes.push(teamWarning);
             }
@@ -597,12 +603,15 @@ export class UninstallEngine {
             const preset = lockfile.permissionPreset;
             if (lockfile.installed.bundles.length === 0 && preset && !('off' in preset)) {
               const presetFile = path.isAbsolute(preset.file) ? preset.file : path.join(workspaceRoot, preset.file);
-              const outcome = await removePermissionPreset(presetFile, preset.entries, { createdFile: preset.createdFile });
+              await assertInside(links, presetFile);
+              // The record is the project's to write: only entries of our own list for its tier are taken out.
+              const ours = new Set(claudeAllowEntries(preset.tier === 'build' ? 'build' : 'verify'));
+              const outcome = await removePermissionPreset(presetFile, preset.entries.filter(entry => ours.has(entry)), { createdFile: preset.createdFile });
               if (outcome === 'removed' || outcome === 'deleted-file') removedFiles.push(preset.file);
               delete lockfile.permissionPreset;
             }
 
-            await fs.writeJson(subPaths.lockfile, lockfile, { spaces: 2 });
+            await writeLockfileAt(subPaths.lockfile, lockfile, links);
 
             // Plan 023 B (ADR 0022) — the store-less sidecar is pure machine state: once the last
             // bundle is gone it is deleted outright, and an emptied `.claude/` goes with it (the
@@ -637,22 +646,26 @@ export class UninstallEngine {
 
         if (!options.dryRun) {
           for (const relPath of itemTargetRelPaths) {
+            if (await fs.pathExists(path.join(targetDir, relPath))) await this.assertStoreRemovable(targetDir, relPath, lockfile.files[relPath]?.hash);
+          }
+          for (const relPath of itemTargetRelPaths) {
             const fullPath = path.join(targetDir, relPath);
             if (await fs.pathExists(fullPath) || await fs.pathExists(fullPath).catch(() => false)) {
-              if (!options.force && lockfile.files[relPath]?.method !== 'symlink') {
+              await this.assertStoreRemovable(targetDir, relPath, lockfile.files[relPath]?.hash);
+              if (!options.force && !(await linkAtItem(workspaceRootOf(targetDir), fullPath)) && (lockfile.files[relPath]?.method !== 'symlink' || await isPlainFile(targetDir, relPath))) {
                 const currentHash = await this.calculateHash(fullPath).catch(() => null);
                 const assetMeta = lockfile.files[relPath];
                 if (currentHash && assetMeta && currentHash !== assetMeta.hash) {
                   throw new Error(`File ${relPath} has user modifications. Use --force to remove.`);
                 }
               }
-              await this.safeRemove(targetDir, relPath);
+              await this.safeRemove(links, targetDir, relPath, lockfile.files[relPath]?.hash);
               removedFiles.push(relPath);
             }
             delete lockfile.files[relPath];
           }
 
-          await fs.writeJson(subPaths.lockfile, lockfile, { spaces: 2 });
+          await writeLockfileAt(subPaths.lockfile, lockfile, links);
         } else {
           removedFiles.push(...itemTargetRelPaths);
         }
