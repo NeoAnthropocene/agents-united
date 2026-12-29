@@ -2,7 +2,7 @@
 
 A Claude Code cloud session is a fresh Linux computer with a clone of this repository. This guide gives it the `agent-factory` Bundle, with the factory lead as the main agent. The decision is [ADR 0124](./adr/0124-factory-in-the-cloud.md).
 
-**State: Tried twice in the cloud, on 2026-12-29.** Claude Code 2.1.358. In the first session (`dev` at b9b76631) the setup script worked, but the session start script ended at once with exit code 3 and no text. PR 502 repaired it. In a new session after the merge (`dev` at 2fcc3ac8) the repaired script ran by itself, and the factory lead was the main agent. The update of an old `dev` at the start is newer than both sessions: it is tested only with throwaway repositories. What is confirmed and what is open is listed at the end. The scripts are also tested with stand-ins on a normal computer and in CI.
+**State: Tried in the cloud on 2026-12-29.** Claude Code 2.1.358. In the first session (`dev` at b9b76631) the setup script worked, but the session start script ended at once with exit code 3 and no text. PR 502 repaired it. In a new session after the merge (`dev` at 2fcc3ac8) the repaired script ran by itself, and the factory lead was the main agent. The update of an old `dev` at the start is newer than these two sessions: it is tested only with throwaway repositories. In a later session (`dev` at 577befb1) `dev` was already current, so there was nothing to update. What is confirmed and what is open is listed at the end. The scripts are also tested with stand-ins on a normal computer and in CI.
 
 ## What the maintainer does
 
@@ -108,7 +108,7 @@ Not confirmed: that the cloud keeps a copy of the setup result for about two day
 
 - [x] The lead really is the main agent: it names itself and offers its workers: `factory-builder`, `factory-author`, `factory-triager`, `code-reviewer`, `deep-research`, `factory-realizer`, `factory-evaluator` and `factory-sync`. Yes, on 2026-12-29.
 - [x] `/author-skill` and `/author-rule` are in the list of typed commands. Yes, on 2026-12-29 in the second session: the maintainer typed `/author` and saw both. Nobody ran them.
-- [ ] `/workflow-follow-pins` can be typed. Open: on 2026-12-29 it was offered to the lead.
+- [x] `/workflow-follow-pins` can be typed. Yes, on 2026-12-29: the maintainer typed `/workflow` and saw it in the list.
 - [x] A worker starts and hands back. Yes, on 2026-12-29: `factory-triager`, later `factory-builder`.
 - [x] The lead cannot start a worker outside its team, such as `general-purpose`, and cannot run `Workflow` with a script of its own. Both were refused on 2026-12-29.
 - [x] The guard blocks `git push --force --dry-run`. Yes, on 2026-12-29 in the second session: it was refused before Git ran.
@@ -117,4 +117,4 @@ Not confirmed: that the cloud keeps a copy of the setup result for about two day
 - [x] `gh api repos/NeoAnthropocene/agents-universe --jq .full_name` answers. Without it `pull-request.mjs` cannot open a pull request. Yes, on 2026-12-29.
 - [x] In a job that asks for a pull request, the push of the job's own branch is accepted. Yes, on 2026-12-29: branch `fix/cloud-session-start`, PR 502, merged.
 - [x] A new cloud session starts right by itself with the repaired script: Node 24, packages, build and the Bundle in the checkout. Yes, on 2026-12-29 in the second session: exit 0 after 11.8 seconds, Node 24.24.0 through nvm, packages, build, Bundle installed, "The lead is current.", `git status` clean.
-- [ ] A session from a kept copy with an old `dev` brings itself up to date. Open: tested only with throwaway repositories.
+- [ ] A session from a kept copy with an old `dev` brings itself up to date. Open: tested only with throwaway repositories. In a session on 2026-12-29 the start said "The lead is current." and nothing about an old checkout; `dev` was at 577befb1, the same as `origin/dev`, and the reflog showed no update.

@@ -1,4 +1,5 @@
 import fs from 'fs-extra';
+import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -29,6 +30,8 @@ const REGISTRY = path.resolve('registry');
 const BUNDLE = 'software-engineering';
 const read = (file: string): string => fs.readFileSync(file, 'utf8');
 const catalog = loadMcpCatalog(REGISTRY);
+/** The firecrawl version of the tested pins, so that a pin move does not have to edit this file. */
+const FIRECRAWL_VERSION = (JSON.parse(read('registry/tested-pins.json')) as { entries: { id: string; pin: { version: string } }[] }).entries.find(e => e.id === 'firecrawl-mcp')!.pin.version;
 
 const A: McpEntry = { command: 'npx', args: ['-y', 'a-mcp'] };
 const B: McpEntry = { command: 'uvx', args: ['b-mcp'] };
@@ -100,11 +103,53 @@ describe('the packaged catalog', () => {
     for (const [name, server] of Object.entries(catalog)) {
       if (server.entry.serverUrl !== undefined) continue;
       const legacyEnv = Object.keys(PrerequisiteChecker.getMcpDefinition(name, 'operational', everything)!.env ?? {});
-      expect([...server.requiresEnv, ...server.optionalEnv].sort(), name).toEqual(expect.arrayContaining(legacyEnv));
+      expect([...server.requiresEnv, ...server.optionalEnv, ...Object.keys(server.setEnv ?? {})].sort(), name).toEqual(expect.arrayContaining(legacyEnv));
       expect(server.entry, name).not.toHaveProperty('disabled');
     }
     expect(catalog.github.requiresEnv).toEqual(['GITHUB_PERSONAL_ACCESS_TOKEN']);
     expect(catalog.context7.requiresEnv).toEqual([]);
+  });
+
+  it('starts firecrawl at the tested pin, with the switch as a fixed value that is no credential, and no other server has one', () => {
+    expect(catalog.firecrawl!.entry.args).toEqual(['-y', `firecrawl-mcp@${FIRECRAWL_VERSION}`]);
+    expect(catalog.firecrawl!.setEnv).toEqual({ FIRECRAWL_MCP_LIBRARY_SKILLS: 'false' });
+    expect(Object.keys(catalog).filter(name => catalog[name]!.setEnv !== undefined)).toEqual(['firecrawl']);
+    for (const [name, server] of Object.entries(catalog)) {
+      const definitionEnv = PrerequisiteChecker.getMcpDefinition(name, 'limited-operational', {})?.env ?? {};
+      for (const [key, value] of Object.entries(server.setEnv ?? {})) {
+        expect(server.requiresEnv, `${name}.${key}`).not.toContain(key);
+        expect(definitionEnv[key], `${name}.${key}`).toBe(value);
+      }
+    }
+  });
+
+  it('has setEnv only on a stdio server that is not written, since a written one would lose it', () => {
+    for (const [name, server] of Object.entries(catalog)) {
+      if (server.setEnv === undefined) continue;
+      expect(server.requiresEnv, name).not.toEqual([]);
+      expect(server.entry, name).not.toHaveProperty('serverUrl');
+    }
+  });
+
+  describe('the loader and setEnv', () => {
+    const load = (extra: Record<string, unknown>) => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'au-mcp-catalog-'));
+      try {
+        fs.outputJsonSync(path.join(root, 'hosts', 'antigravity', 'mcp', 'servers.json'), { servers: { s: { entry: A, requiresEnv: [], optionalEnv: [], ...extra } } });
+        return loadMcpCatalog(root).s!;
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    };
+
+    it('reads an object of strings and leaves it out when there is none', () => {
+      expect(load({ setEnv: { X: 'false' } }).setEnv).toEqual({ X: 'false' });
+      expect(load({})).not.toHaveProperty('setEnv');
+    });
+
+    it.each([['a string', 'X=false'], ['an array', ['X']], ['null', null], ['a boolean value', { X: false }], ['a nested value', { X: { y: 'z' } }]])('refuses %s', (_label, setEnv) => {
+      expect(() => load({ setEnv })).toThrow(/server "s".*"setEnv"/);
+    });
   });
 
   it('hashes an entry without its disabled switch and without regard to key order', () => {
