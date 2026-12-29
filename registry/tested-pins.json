@@ -212,6 +212,14 @@
         {
           "path": "registry/skills/mcp-setup/references/claude-code.md",
           "match": "firecrawl-mcp@3.43.1"
+        },
+        {
+          "path": "registry/hosts/antigravity/mcp/servers.json",
+          "match": "firecrawl-mcp@3.43.1"
+        },
+        {
+          "path": "src/core/prerequisites.ts",
+          "match": "firecrawl-mcp@3.43.1"
         }
       ],
       "checked": {
