@@ -397,27 +397,67 @@ export function textPrepare({ checkout, number: given, body, title, out }, run =
   return { state, digest };
 }
 
-/** The lines of one text that the other does not hold, each as often as it is missing; a moved line is not shown. */
-function missingLines(from, other) {
-  const left = new Map();
-  for (const line of lf(other).split('\n')) left.set(line, (left.get(line) ?? 0) + 1);
-  return lf(from).split('\n').filter(line => {
-    const count = left.get(line) ?? 0;
-    if (count > 0) left.set(line, count - 1);
-    return count === 0 && line.trim() !== '';
-  });
+const KEY_BEGIN = /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----/, KEY_END = /-----END (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----/;
+// GitHub takes no longer body, so no line of a body that it holds is cut
+const SHOWN_LENGTH = 65_536, SHOWN_LINES = 200, COMPARED = 4_000_000;
+
+/** The lines of every private key block of the texts, each marked in its whole text; without an END line a block goes to the end. */
+function keyLines(...texts) {
+  const found = new Set();
+  for (const text of texts) {
+    let inside = false;
+    for (const line of lf(text).split('\n')) {
+      const begins = KEY_BEGIN.test(line);
+      if ((inside || begins) && line.trim() !== '') found.add(line.trim());
+      inside = (inside || begins) && !KEY_END.test(line);
+    }
+  }
+  return found;
 }
 
-/** The short difference: old lines can be another person's, so they are made harmless, and no key or home path is printed. */
+/** A line difference by the longest common subsequence, in the order of the texts, so that a moved line shows as removed and added. */
+function lineChanges(from, to) {
+  const a = lf(from).split('\n'), b = lf(to).split('\n');
+  let start = 0, endA = a.length, endB = b.length;
+  while (start < endA && start < endB && a[start] === b[start]) start++;
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) { endA--; endB--; }
+  const old = a.slice(start, endA), next = b.slice(start, endB);
+  // too large to compare: every line in between counts as changed, which shows more and hides nothing
+  if (old.length * next.length > COMPARED) return [...old.map(line => ['-', line]), ...next.map(line => ['+', line])];
+  const common = Array.from({ length: old.length + 1 }, () => new Uint32Array(next.length + 1));
+  for (let i = old.length - 1; i >= 0; i--) for (let j = next.length - 1; j >= 0; j--) common[i][j] = old[i] === next[j] ? common[i + 1][j + 1] + 1 : Math.max(common[i + 1][j], common[i][j + 1]);
+  const changes = [];
+  for (let i = 0, j = 0; i < old.length || j < next.length;) {
+    if (i < old.length && j < next.length && old[i] === next[j]) { i++; j++; }
+    else if (j === next.length || (i < old.length && common[i + 1][j] >= common[i][j + 1])) changes.push(['-', old[i++]]);
+    else changes.push(['+', next[j++]]);
+  }
+  return changes;
+}
+
+/** The difference: old lines can be another person's, so they are made harmless, and no key or home path is printed. */
 export function textSummary({ state, digest }) {
-  const holdsHome = privatePath();
-  const harmless = line => (looksSecret(line) ? '(a line that looks like a credential)' : holdsHome(line) ? '(a line with your home folder path)' : shownName(line, 200));
-  const shown = (sign, lines) => [...lines.slice(0, 40).map(line => `  ${sign} ${harmless(line)}`), ...(lines.length > 40 ? [`  ${sign} and ${lines.length - 40} more, see the plan file`] : [])];
   const { old, new: next, number, target } = state;
+  const holdsHome = privatePath(), keys = keyLines(old.body, next.body, old.title);
+  const harmless = line => {
+    if (keys.has(line.trim()) || KEY_BEGIN.test(line)) return '(a line of a private key)';
+    if (looksSecret(line)) return '(a line that looks like a credential)';
+    if (holdsHome(line)) return '(a line with your home folder path)';
+    return `${shownName(line, SHOWN_LENGTH)}${line.length > SHOWN_LENGTH ? ` [cut, ${line.length} characters in all]` : ''}`;
+  };
+  const seen = { '-': 0, '+': 0 }, empty = { '-': 0, '+': 0 }, body = [];
+  for (const [sign, line] of lineChanges(old.body, next.body)) {
+    if (line.trim() === '') empty[sign]++;
+    else if (++seen[sign] <= SHOWN_LINES) body.push(`  ${sign} ${harmless(line)}`);
+  }
+  for (const sign of ['-', '+']) {
+    if (seen[sign] > SHOWN_LINES) body.push(`  ${sign} and ${seen[sign] - SHOWN_LINES} more changed lines, see the plan file`);
+    if (empty[sign] > 0) body.push(`  ${sign} ${empty[sign]} empty line${empty[sign] > 1 ? 's' : ''}`);
+  }
   return [
     `New text for pull request #${number} of ${target}, nothing changed yet`,
     ...(old.title === next.title ? ['Title: unchanged'] : ['Title:', `  - ${harmless(old.title)}`, `  + ${harmless(next.title)}`]),
-    'Body (removed and added lines):', ...shown('-', missingLines(old.body, next.body)), ...shown('+', missingLines(next.body, old.body)),
+    'Body (removed and added lines):', ...body,
     `Digest: ${digest}`,
     'Show this and the new body to the maintainer. A removed line that the factory did not write is a person\'s: keep it. The yes that covers the repairs of this pull request covers the text that describes them; a text that promises something new needs its own yes. Without a yes, stop here.',
   ].join('\n');
