@@ -344,6 +344,19 @@ describe.skipIf(!BASH)('the session start script and an old checkout', () => {
     expect(result.envFile).not.toContain('AGENTS_');
   });
 
+  it('goes on with the installation itself when the updated dev no longer holds the script', async () => {
+    git(work, 'rm', '-q', SCRIPT_FILE);
+    git(work, 'commit', '-qm', 'remove the script');
+    git(work, 'push', '-q', 'origin', 'dev');
+    const next = git(work, 'rev-parse', 'HEAD');
+    const result = await start();
+    wentOn(result);
+    expect(tip()).toBe(next);
+    expect(await fs.pathExists(path.join(clone, SCRIPT_FILE))).toBe(false);
+    expect(result.output).toContain('brought up to date');
+    expect(result.output).not.toMatch(/It was not updated|could not be checked/);
+  });
+
   it('starts itself again only once, also when dev has moved on again meanwhile', async () => {
     const next = await commit({ [SCRIPT_FILE]: `${script}echo "the new script ran"\n` });
     await commit({ 'later.txt': 'later\n' }, false);
