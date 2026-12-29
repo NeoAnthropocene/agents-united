@@ -553,7 +553,7 @@ describe('the session start script and the guide', () => {
 
   it('names the setup text, the sites and the two kinds of session', async () => {
     const guide = (await fs.readFile('docs/agent-factory-in-the-cloud.md', 'utf8')).replace(/\r\n/g, '\n');
-    for (const text of ['node scripts/cloud-factory.mjs setup --home "$HOME"', 'api.osv.dev\nosv.dev\nhuggingface.co\n*.huggingface.co', 'never gets access to the maintainer\'s computer', 'Let cloud sessions use this computer', '**State: Tried once in the cloud, on 2026-12-29.**']) expect(guide).toContain(text);
+    for (const text of ['node scripts/cloud-factory.mjs setup --home "$HOME"', 'api.osv.dev\nosv.dev\nhuggingface.co\n*.huggingface.co', 'never gets access to the maintainer\'s computer', 'Let cloud sessions use this computer', '**State: Tried twice in the cloud, on 2026-12-29.**']) expect(guide).toContain(text);
   });
 
   it('starts with at most ten steps for the maintainer and says what was not confirmed', async () => {

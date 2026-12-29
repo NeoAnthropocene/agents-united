@@ -11,6 +11,8 @@
 - **Decision**:
   1. **An environment of its own chooses the factory.** Its setup script runs `scripts/cloud-factory.mjs setup`, which writes the main agent, the workers and the guards into the home folder of the cloud computer. The committed settings stay as they are.
   2. **The branch supplies the rest.** At each session start, `scripts/cloud-session-start.sh` installs the Bundle of the checkout, but only when the setup left its marker. It says when the kept lead is older than the branch.
+     - Added on 2026-12-29: the start script first brings an old, clean `dev` up to date by a fast-forward, only at the start of a new session. Why: a session can start from a kept copy with an old `dev`, and the script would then build and install old files.
+     - Rejected for this: a reset or a stash, because local work must never be lost; and an update after resume or compact, because the checkout must not change under a running conversation.
   3. **Guards are added, trust is not.** The destructive-operation guard goes into the user settings of the cloud computer, so it covers the lead and its workers. The script writes no allow rule, no trust entry and no server.
   4. **Two kinds of cloud session, never mixed.** The library check reads many outside sites and never gets access to the maintainer's computer. Creative work connects to that computer only when a job needs ComfyUI, in another environment, and only the maintainer turns that on.
   5. **No schedule.** The maintainer starts each session.
@@ -21,4 +23,4 @@
 - **Consequences**:
   - Positive: one pasted script sets up the cloud, and no other session changes.
   - Limits: the kept lead can be up to about two days older than the branch. A failed setup stops the session from starting, which is better than a session that only looks like the factory.
-  - Unverified: everything that only a cloud session can show. The [guide](../agent-factory-in-the-cloud.md) lists the checks for the first one.
+  - Unverified: what no cloud session has shown yet. The [guide](../agent-factory-in-the-cloud.md) lists what is confirmed and what is open.
