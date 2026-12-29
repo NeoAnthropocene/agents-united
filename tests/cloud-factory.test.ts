@@ -230,7 +230,8 @@ describe.skipIf(!BASH)('the session start script, with stand-ins for nvm, npm an
     const bin = path.join(root, 'bin'), log = path.join(root, 'calls.log'), envFile = path.join(root, 'env-file'), script = path.join(root, 'start.sh');
     await fs.outputFile(script, (await fs.readFile('scripts/cloud-session-start.sh', 'utf8')).replace(/\r\n/g, '\n'));
     for (const name of ['npm', 'node']) await fs.outputFile(path.join(bin, name), `#!/bin/sh\necho "${name} $*" >> "${posix(log)}"\n[ "$*" != "\${FAIL:-}" ]\n`, { mode: 0o755 });
-    await fs.outputFile(path.join(root, 'nvm/nvm.sh'), `nvm() { echo "nvm $*" >> "${posix(log)}"; [ "$1" != which ] || echo /opt/stand-in/bin/node; }\n`);
+    // As the real nvm.sh in a fresh session: sourced without --no-use it switches to the .nvmrc version, not installed yet, and returns 3.
+    await fs.outputFile(path.join(root, 'nvm/nvm.sh'), `nvm() { echo "nvm $*" >> "${posix(log)}"; [ "$1" != which ] || echo /opt/stand-in/bin/node; }\n[ "\${1:-}" = --no-use ] || return 3\n`);
     await fs.outputFile(path.join(checkout, '.nvmrc'), '24\n');
     const result = spawnSync(BASH!, ['-c', 'PATH="$(cd "$1" && pwd):$PATH" exec bash "$2"', 'x', posix(bin), posix(script)], {
       encoding: 'utf8', env: { ...process.env, HOME: posix(home), CLAUDE_PROJECT_DIR: posix(checkout), CLAUDE_ENV_FILE: posix(envFile), AGENTS_NVM_DIR: posix(path.join(root, 'nvm')), CLAUDE_CODE_REMOTE: 'true', ...env },
@@ -244,7 +245,7 @@ describe.skipIf(!BASH)('the session start script, with stand-ins for nvm, npm an
     expect([result.status, result.calls, result.envFile]).toEqual([0, [], '']);
   });
 
-  it('takes Node 24, installs, builds and then installs the Bundle, and keeps Node on the path', async () => {
+  it('loads nvm while Node 24 is missing, installs it, installs packages, builds, installs the Bundle and keeps Node on the path', async () => {
     const result = await start({});
     expect(result.status, result.output).toBe(0);
     expect(result.calls.filter(line => !line.startsWith('nvm which'))).toEqual([
@@ -321,7 +322,7 @@ describe('the session start script and the guide', () => {
 
   it('names the setup text, the sites and the two kinds of session', async () => {
     const guide = (await fs.readFile('docs/agent-factory-in-the-cloud.md', 'utf8')).replace(/\r\n/g, '\n');
-    for (const text of ['node scripts/cloud-factory.mjs setup --home "$HOME"', 'api.osv.dev\nosv.dev\nhuggingface.co\n*.huggingface.co', 'never gets access to the maintainer\'s computer', 'Let cloud sessions use this computer', 'Not tried in the cloud yet']) expect(guide).toContain(text);
+    for (const text of ['node scripts/cloud-factory.mjs setup --home "$HOME"', 'api.osv.dev\nosv.dev\nhuggingface.co\n*.huggingface.co', 'never gets access to the maintainer\'s computer', 'Let cloud sessions use this computer', '**State: Tried once in the cloud, on 2026-12-29.**']) expect(guide).toContain(text);
   });
 
   it('starts with at most ten steps for the maintainer and says what was not confirmed', async () => {
@@ -330,7 +331,7 @@ describe('the session start script and the guide', () => {
     expect(steps.length).toBeGreaterThan(4);
     expect(steps.length).toBeLessThanOrEqual(10);
     expect(guide.indexOf('## What the maintainer does')).toBe(guide.indexOf('\n## ') + 1);
-    for (const text of ['branch `dev`', 'saved workflow', 'the file ends with the session', 'does not read outside sites', 'not confirmed', 'seen on a local computer (Claude Code 2.1.358), not in the cloud']) expect(guide).toContain(text);
+    for (const text of ['branch `dev`', 'saved workflow', 'the file ends with the session', 'does not read outside sites', 'not confirmed', 'a hook of the main session gets the lead\'s name in the cloud when the `agent` setting chose it']) expect(guide).toContain(text);
     expect(guide).not.toContain('takes no answers');
     const cloud = await fs.readFile('registry/skills/workflow-follow-pins/references/cloud.md', 'utf8');
     for (const text of ['{ "answers": "<out>" }', 'take-answer.mjs --out <out>']) expect(cloud).toContain(text);
