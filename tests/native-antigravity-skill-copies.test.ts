@@ -8,6 +8,7 @@ import { isMaintainerOnlySkillPath } from '../src/core/skill-folder.js';
 import { linkedSkillAdvice, listLinkedSkills } from '../src/core/skill-links.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
 import { UpdateEngine } from '../src/core/updater.js';
+import { isolateHome } from './helpers/isolated-home.js';
 
 /**
  * Plan 032 Phase 8 — decision 1 of the 2026-10-03 probes (observations: agy 1.2.16 lists a real skill folder and does not list one that is a
@@ -15,6 +16,8 @@ import { UpdateEngine } from '../src/core/updater.js';
  * skills in `.agents/skills/` are therefore installed as real copies, hashed per file in the lockfile; without the lane nothing changes, but the
  * doctor and the install say that agy will not list links.
  */
+
+isolateHome();
 
 const REGISTRY = path.resolve('registry');
 const BUNDLE = 'software-engineering';

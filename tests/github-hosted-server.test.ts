@@ -22,11 +22,11 @@ describe("GitHub's hosted server", () => {
   });
 
   it('has no definition to write, also under the name Antigravity uses', async () => {
-    for (const name of ['github', 'github-mcp-server']) expect(PrerequisiteChecker.getMcpDefinition(name, 'operational', { GITHUB_PERSONAL_ACCESS_TOKEN: 'secret' }), name).toBeUndefined();
+    for (const name of ['github', 'github-mcp-server']) expect(PrerequisiteChecker.getMcpDefinition(name), name).toBeUndefined();
     const file = path.join(dir, 'mcp.json');
-    const result = await PrerequisiteChecker.autoConfigureConfigFile(file, ['github'], 'operational', { GITHUB_PERSONAL_ACCESS_TOKEN: 'secret' });
+    const result = await PrerequisiteChecker.autoConfigureConfigFile(file, ['github']);
     expect([result.addedServers, result.skippedServers]).toEqual([[], ['github']]);
-    expect(fs.readFileSync(file, 'utf8')).not.toContain('secret');
+    expect(JSON.parse(fs.readFileSync(file, 'utf8')).mcpServers).toEqual({});
   });
 
   it('keeps an entry an existing install already has', async () => {
@@ -72,19 +72,5 @@ describe("GitHub's hosted server", () => {
   it('is started by no file of src or of the packaged Antigravity entries', () => {
     const files = [...fs.readdirSync(path.resolve('src/core')).map(file => path.join('src/core', file)), 'registry/hosts/antigravity/mcp/servers.json'];
     for (const file of files) expect(fs.readFileSync(path.resolve(file), 'utf8'), file).not.toContain('server-github');
-  });
-});
-
-describe('the settings of Context7 and Stitch', () => {
-  it('passes Context7 its documented key, never the Upstash database settings', () => {
-    expect(PrerequisiteChecker.getMcpDefinition('context7', 'operational', { CONTEXT7_API_KEY: 'x' })!.env).toEqual({ CONTEXT7_API_KEY: 'x' });
-    expect(PrerequisiteChecker.getMcpDefinition('context7', 'operational', { UPSTASH_REDIS_REST_URL: 'x', UPSTASH_REDIS_REST_TOKEN: 'x' })!.env).toBeUndefined();
-    expect(loadMcpCatalog(path.resolve('registry')).context7!.optionalEnv).toEqual(['CONTEXT7_API_KEY']);
-  });
-
-  it('hands Stitch its key as a header that names the variable, so the entry holds no credential', () => {
-    const args = ['-y', 'mcp-remote', 'https://stitch.googleapis.com/mcp', '--header', 'X-Goog-Api-Key:${STITCH_API_KEY}'];
-    expect(PrerequisiteChecker.getMcpDefinition('stitch', 'limited-operational')!.args).toEqual(args);
-    expect(loadMcpCatalog(path.resolve('registry')).stitch!.entry).toEqual({ command: 'npx', args });
   });
 });

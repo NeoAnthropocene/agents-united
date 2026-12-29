@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PrerequisiteChecker } from '../src/core/prerequisites.js';
 
 /**
  * The `mcp-setup` skill carries a Claude Code reference that the digital-agency lead loads when an integration its plan needs is missing
@@ -80,7 +81,10 @@ describe('mcp-setup: references/claude-code.md', () => {
     expect(line).toHaveLength(1);
     expect(line[0]).toMatch(/retired[^\n]*do not set it up[^\n]*known high advisories[^\n]*recommend[^\n]*the user decides/);
     expect(line[0]).not.toMatch(/npx|1\.0\.12/);
-    for (const file of ['registry/skills/mcp-setup/references/claude-code.md', 'registry/hosts/antigravity/mcp/servers.json', 'src/core/prerequisites.ts']) {
+    // src/core/prerequisites.ts takes its command from the catalog, so what it would start is read from the definition.
+    expect(PrerequisiteChecker.getMcpDefinition('playwright')!.args.join(' ')).toMatch(/@playwright\/mcp@/);
+    expect(fs.readFileSync(path.resolve('src/core/prerequisites.ts'), 'utf8')).not.toContain('@executeautomation/');
+    for (const file of ['registry/skills/mcp-setup/references/claude-code.md', 'registry/hosts/antigravity/mcp/servers.json']) {
       const text = fs.readFileSync(path.resolve(file), 'utf8');
       if (!file.endsWith('claude-code.md')) expect(text, file).not.toContain('@executeautomation/');
       expect(text, file).toMatch(/@playwright\/mcp/);

@@ -52,10 +52,23 @@ describe('the shared tested pins', () => {
     ]));
   });
 
-  it.each(['registry/hosts/antigravity/mcp/servers.json', 'src/core/prerequisites.ts'])('records the firecrawl launch in %s, so the pin cannot move without it', file => {
-    const entry = list().entries.find(e => e.id === 'firecrawl-mcp') as ListedPin & { pin: { version: string } };
-    expect(entry.usedBy).toContainEqual({ path: file, match: `firecrawl-mcp@${entry.pin.version}` });
+  const SERVERS = 'registry/hosts/antigravity/mcp/servers.json';
+  const pinned = (id: string): ListedPin & { pin: { version: string } } => list().entries.find(e => e.id === id) as ListedPin & { pin: { version: string } };
+
+  it.each([['playwright-mcp', '@playwright/mcp@'], ['chrome-devtools-mcp', 'chrome-devtools-mcp@'], ['markitdown-mcp', 'markitdown-mcp@']])(
+    'records the %s launch of the Antigravity entries, so the pin cannot move without it', (id, prefix) => {
+      expect(pinned(id).usedBy).toContainEqual({ path: SERVERS, match: `${prefix}${pinned(id).pin.version}` });
+    });
+
+  it('records the Firecrawl version the Antigravity setup page names', () => {
+    expect(pinned('firecrawl-mcp').usedBy).toContainEqual({ path: 'registry/skills/mcp-setup/references/antigravity.md', match: `firecrawl-mcp@${pinned('firecrawl-mcp').pin.version}` });
   });
+
+  // The pin review refuses a usedBy path outside registry/ and then holds the whole row for a person (workflow-follow-pins, record-review.mjs).
+  it.each(['context7-mcp', 'playwright-mcp', 'chrome-devtools-mcp', 'firecrawl-mcp', 'ai-figma-mcp', 'apify-actors-mcp-server', 'markitdown-mcp'])(
+    'names no file outside registry/ for %s', id => {
+      expect(pinned(id).usedBy.map(use => use.path).filter(file => !file.startsWith('registry/'))).toEqual([]);
+    });
 
   it('records ComfyUI core as an unpinned exception with date, reason and accepted risk', () => {
     const entries = list().entries as unknown as {
