@@ -970,6 +970,16 @@ describe('the team guard of the user settings file, shared by two installs', { t
   });
 
   describe('a removal that leaves the guard', () => {
+    it.each([
+      ['there is no team guard', false],
+      ['the guard is the other install\'s only', true],
+    ])('an install that had no lead says nothing of invalid settings when %s', async (_case, guarded) => {
+      if (guarded) await install(B, 'software-engineering');
+      else await fs.outputJson(USER, {});
+      await breakSettings();
+      expect(await installNotes(A, 'universal-skills')).not.toContain('was not taken out');
+    });
+
     it('because its entry was edited: drops the record and says so', async () => {
       await install(A, 'software-engineering');
       await editEntry();
