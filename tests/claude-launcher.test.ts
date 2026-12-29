@@ -282,9 +282,11 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
       });
 
       expect(await fs.pathExists(resolved.manifestPath)).toBe(true);
-      // The manifest is host-neutral and lives outside the Claude namespace.
-      expect(resolved.manifestPath).toContain(`.agents${path.sep}plugins`);
-      expect(resolved.manifestPath).not.toContain(`.claude${path.sep}`);
+      // The manifest is host-neutral and lives outside the Claude namespace. The exact path holds
+      // wherever the checkout sits, also under `.claude/worktrees/`.
+      expect(resolved.manifestPath).toBe(
+        path.join(testWorkspace, '.agents/plugins/software-engineering/agents-universe/teams/software-engineering.yaml')
+      );
     });
   });
 });

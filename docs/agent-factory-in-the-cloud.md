@@ -2,7 +2,7 @@
 
 A Claude Code cloud session is a fresh Linux computer with a clone of this repository. This guide gives it the `agent-factory` Bundle, with the factory lead as the main agent. The decision is [ADR 0124](./adr/0124-factory-in-the-cloud.md).
 
-**State: Tried twice in the cloud, on 2026-12-29.** Claude Code 2.1.358. In the first session (`dev` at b9b76631) the setup script worked, but the session start script ended at once with exit code 3 and no text. PR 502 repaired it. In a new session after the merge (`dev` at 2fcc3ac8) the repaired script ran by itself, and the factory lead was the main agent. The update of an old `dev` at the start is newer than both sessions: it is tested only with throwaway repositories. What is confirmed and what is open is listed at the end. The scripts are also tested with stand-ins on a normal computer and in CI.
+**State: Tried in the cloud on 2026-12-29.** Claude Code 2.1.358. In the first session (`dev` at b9b76631) the setup script worked, but the session start script ended at once with exit code 3 and no text. PR 502 repaired it. In a new session after the merge (`dev` at 2fcc3ac8) the repaired script ran by itself, and the factory lead was the main agent. The update of an old `dev` at the start is newer than these two sessions: it is tested only with throwaway repositories. In a later session (`dev` at 577befb1) `dev` was already current, so there was nothing to update. What is confirmed and what is open is listed at the end. The scripts are also tested with stand-ins on a normal computer and in CI.
 
 ## What the maintainer does
 
