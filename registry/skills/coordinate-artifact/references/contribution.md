@@ -64,7 +64,7 @@ The coordinator's route ([bundle authoring](bundle-authoring.md)) ends in `bundl
 Read each command's own exit code, never the exit code of a pipe.
 1. Inspect `git diff` and `git diff --cached` before every commit: no secrets, raw private sessions or managed install outputs. Behaviour changes get a red and then a green commit. `[prose]`
 2. `npm run hostlib:verify` exits 0. `[script: npm run hostlib:verify]`
-3. `npm run typecheck && npm test` exits 0; `npm test` builds first. `[script: npm run typecheck, npm test]`
+3. `npm run typecheck && npm run test:quick` exits 0; CI then runs the whole suite. `[script: npm run typecheck, npm run test:quick]`
 4. When a bundle, shared resolution or ownership changed: `AGENTS_CI_FULL=1 npx vitest run tests/e2e-domain-conformance.test.ts` exits 0 (about 3.5 minutes). `[script: npx vitest run]`
 5. Never push to a branch whose pull request has merged. With the factory's script ([pull request](pull-request.md)), `prepare`, `open` and `push` make that check themselves. By hand, immediately before every push the person runs `gh api "repos/NeoAnthropocene/agents-universe/pulls?state=all&head=<owner>:<branch>"`, opens one scoped pull request to `dev` with the template and inspects CI. This way also holds without a plan: then the factory asks for a yes to exactly that one pull request. Whoever pushes never force-pushes. Merge is the maintainer's decision. `[prose]`
 

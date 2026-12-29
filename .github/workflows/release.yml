@@ -12,7 +12,12 @@ permissions:
   contents: read
 
 jobs:
+  # The whole suite, in parts (ADR 0139). Nothing is staged before all of them pass.
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   release:
+    needs: tests
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -37,9 +42,6 @@ jobs:
 
       - name: Build Binary
         run: npm run build
-
-      - name: Run Tests
-        run: npm test
 
       - name: Semantic Release to NPM & GitHub
         env:
