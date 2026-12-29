@@ -123,6 +123,14 @@ describe('the packaged catalog', () => {
     }
   });
 
+  it('has setEnv only on a stdio server that is not written, since a written one would lose it', () => {
+    for (const [name, server] of Object.entries(catalog)) {
+      if (server.setEnv === undefined) continue;
+      expect(server.requiresEnv, name).not.toEqual([]);
+      expect(server.entry, name).not.toHaveProperty('serverUrl');
+    }
+  });
+
   describe('the loader and setEnv', () => {
     const load = (extra: Record<string, unknown>) => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'au-mcp-catalog-'));
