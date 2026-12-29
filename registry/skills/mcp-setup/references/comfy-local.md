@@ -221,13 +221,14 @@ On 2026-12-24 the CLI pin moved to 1.33.0. In a scratch virtual environment with
 
 ## Check of 2026-12-29
 
-One Windows 11 machine, `uv` 0.12.23, Claude Code 2.1.358, with the one-line form above. The first fetch took about 11 seconds (76 packages), a start about 7 seconds. On 2026-12-29 a plain MCP client listed 44 tools; `server_info` answered with `comfy-cli` 1.33.0; `search_templates` with "ideogram" gave 14 templates; `check_template` said the server is unreachable, because no ComfyUI was running. So no picture was made with 0.14.0. In Claude Code the registration above was accepted, and a headless session given that `.mcp.json` showed the server connected with 44 tools named `mcp__comfy-mcp__*`.
+One Windows 11 machine, `uv` 0.12.23, Claude Code 2.1.358, with the one-line form above. The first fetch took about 11 seconds (76 packages), a start about 7 seconds. On 2026-12-29 a plain MCP client listed 44 tools; `server_info` answered with `comfy-cli` 1.33.0; `search_templates` with "ideogram" gave 14 templates; `check_template` said the server is unreachable, because no ComfyUI was running yet. In Claude Code the registration above was accepted, and a headless session given that `.mcp.json` showed the server connected with 44 tools named `mcp__comfy-mcp__*`.
+
+Later that day, against a running ComfyUI 0.49.0 with a 16 GB NVIDIA card: `check_template` named the one file missing for the template `image_z_image_turbo_int8`; `fetch_template` said which installed text encoder comes closest; `set_workflow_slot` put it in; `validate_workflow` passed and said no credits are spent; `run_workflow` made a 768 x 768 picture in 7.9 seconds; `fetch_outputs` copied the 768,784-byte file. The picture matched its prompt.
 
 The diff from 0.12.0 to 0.14.0 was read by pattern (process starts, network addresses, `eval`, environment use), not line by line. New: an optional HTTP transport (off by default, loopback only unless `COMFY_MCP_ALLOW_REMOTE_BIND` is set, no authentication), the client's name passed to comfy-cli as `COMFY_MCP_CLIENT`, and `install_comfyui` (0.13.0). OSV listed nothing for `comfy-mcp` 0.14.0 or `comfy-sdk` 0.9.0.
 
 ## Not verified
 
-- A generation, or any call against a running ComfyUI, with `comfy-mcp` 0.14.0.
 - Claude Code: no tool was called, and the deny rules come from the Claude Code docs.
 - Codex, Cline and Antigravity with the one-line form; Cursor and Claude Desktop Chat at all (their blocks come from Comfy's page). Antigravity was not run in any pilot (the host's weekly allowance was nearly used up); `disabledTools` comes from its docs, and an earlier probe saw `disabled` not honoured in a workspace file, so whether `disabledTools` is honoured there is open.
 - `comfy set-default`, `COMFY_PROJECT` with the one-line form, the Cline IDE extensions, `cline mcp add`, a project `.codex/config.toml`, a Mac or Linux machine, and the ComfyUI desktop app or portable package.

@@ -95,7 +95,7 @@ With `comfy-mcp` 0.12.0 and `comfy-cli` 1.29.0, a plain MCP client listed 43 too
 
 The server follows the latest release by the maintainer's decision (ADR 0090). The two tools added in 0.12.0 are read-only. `check_template` checks for required models. `workflow_models` requires `comfy-cli` 1.31.0 or newer, so the pinned 1.33.0 has it; an older CLI answers `No such command 'models'`. The move to 1.33.0 on 2026-12-24 was checked with a plain MCP client and a stand-in server, without a generation. Its suggested `download_model` calls stay denied.
 
-On 2026-12-29 (2.1.358), 0.14.0 was registered with the line below and a headless session showed it connected with 44 tools; no ComfyUI was running, so no picture was made with 0.14.0.
+On 2026-12-29 (2.1.358), 0.14.0 was registered with the line below and a headless session showed it connected with 44 tools. A plain MCP client then made a Z-Image Turbo picture with 0.14.0 on a running ComfyUI 0.49.0 in 7.9 seconds.
 
 | Step | Command | Who runs it |
 |---|---|---|

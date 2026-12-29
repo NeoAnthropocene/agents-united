@@ -102,7 +102,7 @@ describe('mcp-setup: the local Comfy MCP card', () => {
     expect(text).toMatch(/## Pilot \(2026-12-12\)/);
     expect(text).toMatch(/## Not verified/);
     expect(text).toMatch(/2026-12-29[^\n]*44 tools/);
-    expect(text).toMatch(/no picture was made with 0\.14\.0/i);
+    expect(text).toMatch(/ComfyUI 0\.49\.0[^\n]*`run_workflow` made a 768 x 768 picture/);
   });
 
   it('distinguishes the two new read-only tools from the denied download and records both pilots', () => {
@@ -199,7 +199,7 @@ describe('mcp-setup: the local Comfy MCP card', () => {
     });
     expect(mcp?.nextReview).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(mcp?.status).toBe('current');
-    expect(mcp?.checked.evidence.join(' ')).toMatch(/2026-12-29[^|]*no picture was made/i);
+    expect(mcp?.checked.evidence.join(' ')).toMatch(/Generation 2026-12-29[^|]*ComfyUI 0\.49\.0[^|]*made a 768 x 768 picture/);
     expect(mcp?.licence.spdx).toBe('AGPL-3.0-or-later');
     expect(cli?.usedBy.map(u => u.match)).toEqual(['comfy-cli==1.33.0', 'comfy-cli==1.33.0']);
     expect(mcp?.usedBy.map(u => u.match)).toEqual(['comfy-mcp==0.14.0', 'comfy-mcp==0.14.0']);
