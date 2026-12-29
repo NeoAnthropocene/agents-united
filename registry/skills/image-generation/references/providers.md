@@ -12,7 +12,7 @@ Read on 2026-12-29 from Google's price page and OpenAI's model page and image gu
 | Model for `fast` and `balanced` | `gemini-nano-banana-3` | `gpt-image-2.6-flare` | `dola-seedream-5-0-pro-260628` |
 | Model for `quality` | the same model | `gpt-image-2.6-sunburst` | the same model |
 | What the quality changes | the thinking level: `minimal`, `medium`, `high` | the OpenAI settings `low`, `high` and `max` | the provider's prompt optimisation: `fast` quick, the others standard |
-| Sizes | 1K, 2K, 4K | 1K, 2K, 4K (above 2560 x 1440 OpenAI calls it experimental) | 1K, 2K; no 4K |
+| Sizes | 1K, 2K, 4K | 1K, 2K, 4K | 1K, 2K; no 4K |
 | Ratios | all 14 are sent on, at every quality | ten: nothing beyond 3:1, so no 1:4, 1:8, 4:1, 8:1 | all 14 |
 | Reference images per call | up to 14: PNG, JPEG, WebP | up to 16: PNG, JPEG, WebP | up to 10 input images: PNG and JPEG only |
 | Output | the model's choice (an asked-for `.png` came back as `.jpg`) | PNG; JPEG when `fileName` ends in `.jpg` or `.jpeg` | PNG; JPEG likewise |

@@ -26,6 +26,16 @@ describe('image-generation hosted versions (read 2026-12-29)', () => {
     expect(glance).not.toMatch(/nano-banana-2\.1|gemini-3-pro-image|gpt-image-2\.5|Pro model/);
   });
 
+  it('gives the sizes of OpenAI without the experimental note, which the guide gives for GPT-Image-2.5 only', () => {
+    expect(p.split(/\r?\n/).find(line => line.startsWith('| Sizes |'))).toBe('| Sizes | 1K, 2K, 4K | 1K, 2K, 4K | 1K, 2K; no 4K |');
+  });
+
+  it('promises PNG for a transparent background only where the server sets the format', () => {
+    const row = read('references/parameters.md').split(/\r?\n/).find(line => line.startsWith('| `transparentBackground` |')) ?? '';
+    expect(row).not.toContain('as PNG');
+    expect(row).toMatch(/the server sets that format for OpenAI and none for Gemini/);
+  });
+
   it('keeps each re-read price row, and says that no quality has its own Gemini price', () => {
     expect(p).toMatch(/Gemini `gemini-nano-banana-3`[^\n]*\$0\.0336[^\n]*\$0\.0504[^\n]*\$0\.113/);
     expect(p).toMatch(/\$1\.50 per 1M input tokens[^\n]*\$7\.50 per 1M/);

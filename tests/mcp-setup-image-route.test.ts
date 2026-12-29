@@ -115,6 +115,8 @@ describe('mcp-setup: the optional image server', () => {
     expect(s).toMatch(/2026-12-29/);
     expect(s).toMatch(/published 2026-12-09/);
     expect(s).toMatch(/security updates of its packages/);
+    expect(s).toMatch(/0\.18\.2 updates the Gemini, MCP and OpenAI SDKs and their packages for known vulnerabilities/);
+    expect(s).toMatch(/0\.20\.1 updates `ws` and `cross-spawn`/);
     expect(s).toMatch(/20 days after/);
     expect(s).toMatch(/pinned to the number|pinned to that number/i);
     expect(s).toMatch(/floating tag|unread release|runs? with (the user's )?keys?/i);

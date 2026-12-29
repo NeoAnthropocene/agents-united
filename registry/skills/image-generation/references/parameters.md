@@ -14,7 +14,7 @@
 | `quality` | only when the go names one | `fast` (the server default), `balanced` or `quality`. What each means differs by provider ([providers](providers.md)) |
 | `inputImagePaths` | only under rule 5 | An array of 1 to 14 (Gemini), 16 (OpenAI) or 10 (Seedream) absolute paths, in prompt order, even for one image. PNG, JPEG or WebP, at most 10 MiB each (Seedream: PNG and JPEG). Each file goes to the provider. [The rule](input-images-and-paths.md) decides which files |
 | `useGoogleSearch` | only on Gemini, only when facts matter | Search grounding. Free for the first 5,000 searches a month, then $14 per 1,000 |
-| `transparentBackground` | only when the design needs a cut-out | `true` asks for a transparent background, as PNG. Gemini and OpenAI only: Seedream refuses it, and OpenAI refuses it when `fileName` ends in `.jpg` or `.jpeg`. Not tried: open the saved file and check |
+| `transparentBackground` | only when the design needs a cut-out | `true` asks for a transparent background. Gemini and OpenAI only: Seedream refuses it, and OpenAI refuses it when `fileName` ends in `.jpg` or `.jpeg`. The tool's own text says the output is PNG; the server sets that format for OpenAI and none for Gemini. Not tried: open the saved file and check |
 | `category` | leave it out | It only tells the server's prompt rewriting what kind of picture this is, and the install turns that rewriting off |
 | `purpose`, `blendImages`, `maintainCharacterConsistency`, `useWorldKnowledge` | leave them out | They steer the server's own prompt rewriting, which the install turns off, so they change nothing. Put what they would add into the prompt |
 

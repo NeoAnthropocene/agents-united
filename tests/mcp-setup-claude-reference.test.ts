@@ -115,6 +115,9 @@ describe('mcp-setup: references/claude-code.md', () => {
     expect(text).toMatch(/A user who wants people searches leaves [^\n]*rules out/);
     expect(text).toMatch(/hosted address[^\n]*not pinned[^\n]*without a review/);
     expect(text).toMatch(/hosted[^\n]*`mcp__firecrawl__firecrawl_save_skill`[^\n]*local package only/);
+    expect(text).toMatch(/`jobs_search` also spends credits[^\n]*marked read-only[^\n]*not denied[^\n]*200 credits a call when `max_credits` is left out/);
+    expect(text).toMatch(/same name, so the rules apply if its tools have the same names; that was not checked on the hosted address/);
+    expect(text).not.toContain('work there too');
     expect(text).toMatch(/three known advisories[^\n]*zod[^\n]*axios/);
   });
 
