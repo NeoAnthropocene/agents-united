@@ -153,7 +153,7 @@
       "visible": true,
       "option": "C",
       "useWhen": "Offer a Blockout pass when the brief has camera moves or a video hand-off. Place the project's GLBs, key the camera and hand the exported animatic to video.",
-      "notFor": "Plugin installs add global Stop and UserPromptSubmit hooks. Use a sparse checkout or pinned archive at the full commit and keep only the listed paths. After reviewing the start script, use npm ci from that checkout's lockfile. Keep the host session outside the checkout and canvas listening off. The paid Seedance recipe belongs to hidden option B.",
+      "notFor": "Plugin installs add global Stop and UserPromptSubmit hooks, and a PreToolUse hook that catches AskUserQuestion and answers it from the browser tab. Use a sparse checkout or pinned archive at the full commit and keep only the listed paths. After reviewing the start script, use npm ci from that checkout's lockfile. Keep the host session outside the checkout and canvas listening off. Image mode, /render and /upscale are paid and need the hidden recipe: use no other paid tool in their place. The paid Seedance recipe belongs to hidden option B.",
       "licenceNote": "The app includes Allo and Geist Mono fonts under OFL-1.1. Keep app/ui/fonts/OFL-Allo.txt and app/ui/fonts/OFL-Geist.txt with the fonts.",
       "bundles": [
         "agency-3d-production"

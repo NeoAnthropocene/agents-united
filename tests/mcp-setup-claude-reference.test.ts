@@ -91,7 +91,7 @@ describe('mcp-setup: references/claude-code.md', () => {
     const text = REF();
     for (const needle of [
       'claude mcp add --scope local --transport http github https://api.githubcopilot.com/mcp/ --header "Authorization: Bearer <your-token>"',
-      'claude mcp add --scope local firecrawl --env FIRECRAWL_API_KEY=<your-api-key> -- npx -y firecrawl-mcp@3.27.3',
+      'claude mcp add --scope local firecrawl --env FIRECRAWL_API_KEY=<your-api-key> --env FIRECRAWL_MCP_LIBRARY_SKILLS=false -- npx -y firecrawl-mcp@3.43.1',
       'claude mcp add --scope local --transport http stitch https://stitch.googleapis.com/mcp --header "X-Goog-Api-Key: <your-api-key>"',
       'claude mcp add --scope local figma --env FIGMA_ACCESS_TOKEN=<your-token> -- npx -y ai-figma-mcp@1.0.8',
     ]) expect(text, needle).toContain(needle);
@@ -100,6 +100,25 @@ describe('mcp-setup: references/claude-code.md', () => {
     expect(text).not.toMatch(/claude mcp add[^\n]*@modelcontextprotocol\/server-github/);
     expect(text).toMatch(/never runs these/i);
     expect(text).toMatch(/shared with the team/);
+  });
+
+  // The move to 3.43.1 (2026-12-29): that release can write a team's saved instructions, and two tools that spend credits are marked read-only.
+  it('turns the library skills of firecrawl off in the command and says why, and denies the two paid people tools, with what that does not cover', () => {
+    const text = REF();
+    expect(text).not.toContain('firecrawl-mcp@3.27.3');
+    expect(text).toMatch(/`FIRECRAWL_MCP_LIBRARY_SKILLS=false`[^\n]*`firecrawl_save_skill`[^\n]*overwrite or disable the saved instructions of a team/);
+    const rules = text.split('\n').find(line => line.includes('mcp__firecrawl__people_company_search'));
+    expect(rules, 'the deny rules').toBeDefined();
+    for (const part of ['`permissions.deny`', '`mcp__firecrawl__people_company_enrich`', '.claude/settings.json', "the user's own rules kept"]) expect(rules, part).toContain(part);
+    expect(text).toMatch(/both spend credits though they are marked read-only/);
+    expect(text).toMatch(/enrich has no cap when `max_credits` is left out/);
+    expect(text).toMatch(/A user who wants people searches leaves [^\n]*rules out/);
+    expect(text).toMatch(/hosted address[^\n]*not pinned[^\n]*without a review/);
+    expect(text).toMatch(/hosted[^\n]*`mcp__firecrawl__firecrawl_save_skill`[^\n]*local package only/);
+    expect(text).toMatch(/`jobs_search` also spends credits[^\n]*marked read-only[^\n]*not denied[^\n]*200 credits a call when `max_credits` is left out/);
+    expect(text).toMatch(/same name, so the rules apply if its tools have the same names; that was not checked on the hosted address/);
+    expect(text).not.toContain('work there too');
+    expect(text).toMatch(/three known advisories[^\n]*zod[^\n]*axios/);
   });
 
   it('checks an install with scoped get and ToolSearch and leaves the full list to the user', () => {

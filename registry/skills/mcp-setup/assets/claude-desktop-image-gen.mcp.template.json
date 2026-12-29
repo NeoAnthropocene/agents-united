@@ -3,7 +3,7 @@
     "image-gen": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "mcp-image@0.18.0"],
+      "args": ["-y", "mcp-image@0.20.1"],
       "env": {
         "GEMINI_API_KEY": "${AGENTS_UNIVERSE_GEMINI_API_KEY}",
         "OPENAI_API_KEY": "${AGENTS_UNIVERSE_OPENAI_API_KEY}",
