@@ -46,6 +46,18 @@ describe('mcp-setup: the Blender Lab MCP card', () => {
     expect(text).toMatch(/Blender 5\.1 or newer/);
   });
 
+  // The check of 2026-12-29: the pin stays, and the card says what was found.
+  it('confirms the minimum version from the manifest, names the missing sandbox and the two groups of known problems', () => {
+    const text = CARD();
+    expect(text).toMatch(/manifest[^\n]*5\.1\.0[^\n]*2026-12-29/);
+    expect(text).toMatch(/this isn't really a sandbox/);
+    const known = text.split('\n').find(line => /Known problems/.test(line)) ?? '';
+    expect(known).toMatch(/open issues report failed installs of the Claude Desktop extension on Windows and macOS/);
+    expect(known).toMatch(/`\*_for_cli` tools that hang on Windows/);
+    expect(known).toContain('Tell a Windows or macOS user before the yes.');
+    expect(text).toMatch(/same at the pinned `v1\.0\.3` except for version numbers[^\n]*2026-12-29/);
+  });
+
   it('names both routes and leaves download and install to the user', () => {
     for (const text of [CARD(), claudeSection()]) {
       expect(text).toContain(PIN_TEXT);
@@ -61,12 +73,22 @@ describe('mcp-setup: the Blender Lab MCP card', () => {
     for (const line of text.split('\n').filter(l => l.includes('claude mcp add'))) expect(line, line).toContain('--scope project');
   });
 
-  it('offers no card for the community Blender server and declines a request for it with the reason', () => {
+  it('offers no card for either community Blender server, declines the first with its reasons and says when to look at the second again', () => {
     const text = CARD();
-    expect(text).toContain('ahujasid/mcp-for-blender');
-    expect(text).toMatch(/not offered/i);
-    expect(text).toMatch(/declined/i);
-    for (const reason of ['GPL-3.0', 'arbitrary Python', 'telemetry', 'curl | sh']) expect(text).toContain(reason);
+    const start = text.indexOf('## The community Blender servers are not offered');
+    expect(start).toBeGreaterThan(-1);
+    const section = text.slice(start, text.indexOf('\n## ', start + 5));
+    const item = (name: string): string => section.split('\n').find(line => line.startsWith(`- \`${name}\``)) ?? '';
+    const first = item('ahujasid/mcp-for-blender');
+    expect(first).toMatch(/not offered/i);
+    expect(first).toMatch(/declined/i);
+    for (const reason of ['GPL-3.0', 'arbitrary Python', 'telemetry', 'its one-line installer is `curl | sh`', 'BLENDER_MCP_SAFE_MODE', 'DISABLE_TELEMETRY=true']) expect(first, reason).toContain(reason);
+    const second = item('EL4CTEO/rust-blender-mcp');
+    expect(second).toMatch(/not offered yet/i);
+    for (const part of ['`cargo install`', 'Apache-2.0', '2026-12-23', 'no npm provenance', 'GHSA-m665-v7pm-7grj', 'guarded', 'is not a sandbox against a determined attacker']) expect(second, part).toContain(part);
+    expect(second).toMatch(/Look again at the end of January 2027/);
+    expect(section).toMatch(/2026-12-29/);
+    expect(section).toMatch(/neither was installed or run/i);
   });
 
   it('holds no credential, vendors nothing and states what is unverified', () => {
@@ -75,7 +97,7 @@ describe('mcp-setup: the Blender Lab MCP card', () => {
     expect(text).toMatch(/no key, token or account/i);
     expect(text).toContain('GPL-3.0');
     expect(text).toMatch(/not vendored|never vendored/i);
-    expect(text).toMatch(/read 2026-11-29/);
+    expect(text).toMatch(/read 2026-12-29/);
     expect(text).toMatch(/Unverified[^\n]*no install or run/i);
     expect(text).toMatch(/lead never (installs|runs)/i);
   });
@@ -102,6 +124,9 @@ describe('mcp-setup: the Blender Lab MCP card', () => {
     expect(row?.licence.spdx).toBe('GPL-3.0');
     expect(row?.status).toBe('current');
     expect(row?.usedBy.map((u: any) => u.match)).toContain(PIN_TEXT);
+    // The dates move with every review: hold only how it was checked, and that the next look comes after it.
+    expect(row?.checked.method).toBe('upstream-evidence');
+    expect(Date.parse(row?.nextReview)).toBeGreaterThan(Date.parse(row?.checked.on));
   });
 });
 

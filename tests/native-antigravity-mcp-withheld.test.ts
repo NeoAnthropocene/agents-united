@@ -92,6 +92,19 @@ describe('MCP wiring does not write credentialed servers (agents add --native)',
     expect(text).not.toContain('context7');
   });
 
+  it('prints the fixed switch in the env of the firecrawl entry, never the key, and leaves the line of another server as it was', async () => {
+    const lines = notes(await install(true)).split('\n');
+    const line = (name: string): string => lines.find(l => l.startsWith(`MCP server "${name}" is not written`)) ?? '';
+    const add = `Once you hold it, set it in the environment agy starts from and add this under "mcpServers" in ${ANTIGRAVITY_MCP_FILE}: `;
+    const printed = { ...catalog.firecrawl!.entry, env: { FIRECRAWL_MCP_LIBRARY_SKILLS: 'false' } };
+    expect(line('firecrawl').endsWith(add + JSON.stringify({ firecrawl: printed })), line('firecrawl')).toBe(true);
+    expect(catalog.firecrawl!.entry).not.toHaveProperty('env');
+    expect(line('stitch')).toBe(
+      'MCP server "stitch" is not written: it needs STITCH_API_KEY, and agents-universe never writes a credential or an entry that could start without one. ' +
+        add + JSON.stringify({ stitch: catalog.stitch!.entry }),
+    );
+  });
+
   it('never claims or touches a server of the same name the user has', async () => {
     const own = { github: { serverUrl: 'https://api.githubcopilot.com/mcp/' } };
     await fs.outputFile(file, `${JSON.stringify({ mcpServers: own }, null, 2)}\n`);

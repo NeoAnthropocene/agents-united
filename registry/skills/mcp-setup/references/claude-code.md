@@ -105,7 +105,7 @@ On 2026-12-29 (2.1.358), 0.14.0 was registered with the line below and a headles
 
 ## The Blender Lab MCP (opt-in)
 
-Offered only when the user asks to connect Blender, never by default and never by the 3D designer; the body is `references/blender-lab.md`. The lead first says Blender's own warning (it "will execute LLM generated code in Blender without any guards": a machine without sensitive data, ideally a virtual machine). No key, token or account. Not run here: read 2026-11-29 from projects.blender.org.
+Offered only when the user asks to connect Blender, never by default and never by the 3D designer; the body is `references/blender-lab.md`. The lead first says Blender's own warning (it "will execute LLM generated code in Blender without any guards": a machine without sensitive data, ideally a virtual machine). No key, token or account. Not run here: read 2026-12-29 from projects.blender.org.
 
 | Step | What | Who does it |
 |---|---|---|
