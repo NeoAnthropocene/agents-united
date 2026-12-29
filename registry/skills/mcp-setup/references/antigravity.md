@@ -33,7 +33,7 @@ The native install (`--native`) writes some of these into the workspace file and
 
 `firecrawl_save_skill` can overwrite or disable a team's saved instructions. A workspace `serverUrl` entry's `disabledTools` was honoured (seen with Context7 on 1.6.5); not tried with the Firecrawl name on the hosted server.
 
-In a headless session without a sign-in, the Apify, Figma and Firecrawl entries showed no tools and no message (seen). A missing server there can mean a missing sign-in: check `/mcp`.
+In a headless session without a sign-in, the Apify, Figma and Firecrawl entries showed no tools and no message (seen). A missing server there can mean a missing sign-in: check `/mcp` in an interactive session.
 
 Firecrawl's `people_company_search`, `people_company_enrich` and `jobs_search` spend the account's credits (facts, from the local package, in [claude-code.md](claude-code.md)); a user who does not want that adds them to `disabledTools`, which the install does not do, and these names were not checked on the hosted server. An entry changed this way counts as edited by hand: doctor says so on every run, and updates and removal leave it alone. The other way is an own `firecrawl` entry in the global file before the install, which the install then leaves alone; keep `firecrawl_save_skill` in its `disabledTools`.
 
