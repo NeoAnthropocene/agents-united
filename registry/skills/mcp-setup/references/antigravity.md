@@ -33,6 +33,8 @@ The native install (`--native`) writes some of these into the workspace file and
 
 `firecrawl_save_skill` can overwrite or disable a team's saved instructions. Whether `agy` honours `disabledTools` was not tried.
 
+Firecrawl's `people_company_search`, `people_company_enrich` and `jobs_search` spend the account's credits (facts, from the local package, in [claude-code.md](claude-code.md)); a user who does not want that adds them to `disabledTools`, which the install does not do, and these names were not checked on the hosted server.
+
 Stitch, in the global file only, the user typing the key:
 
 ```json
