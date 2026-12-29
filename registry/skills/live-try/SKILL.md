@@ -35,7 +35,7 @@ Output: the report of step 7. The records in the try folder are its evidence.
    node "${CLAUDE_SKILL_DIR}/scripts/live-try.mjs" run --plan <new-folder>/plan.json --yes
    ```
 
-   Run it in the background: each session can take up to its time limit. Each request is one session in a fresh copy of the project. A request written as a list of turns is still one session.
+   Run it in the background: each session can take up to its time limit. In the cloud and without a person at it, give the call a `timeout` above the number of sessions times `timeoutMinutes`. Each request is one session in a fresh copy of the project. A request written as a list of turns is still one session.
 5. Write the reports:
 
    ```
@@ -55,7 +55,7 @@ The [example](references/example.md) holds a spec file, the commands and a judge
 ## Edge Cases & Error Recovery
 - A session that crashed, was cut off or hit the time limit is not a pass. Report it as it ended.
 - A second try is a new `prepare` in a new folder. The first stays, and a failed try is never dropped.
-- `run` refuses changed requests or expectations, and a session that already has a record.
+- `run` refuses changed requests or expectations, and never repeats a session that already has a record.
 - "unknown" in a report means the record did not hold it. Answer cannot tell; do not guess.
 - The installer stops: show its output. Do not install by hand.
 

@@ -116,7 +116,7 @@ agents add agent-factory -t claude --native --allow-under-construction --copy --
 
 `--session-guard local` writes the guards into `.claude/settings.local.json`, which Git ignores here. Without it, nothing limits which workers the lead can start with `claude -p` or in a folder you have not trusted ([ADR 0112](./docs/adr/0112-the-leads-see-every-connected-server.md)). Do not use `project` in this repository: it would change the tracked `.claude/settings.json`.
 
-Its lead is `orchestrator-agent-factory`. It works in two ways ([ADR 0135](./docs/adr/0135-the-agent-factory-is-the-development-environment.md)). To develop the repository, name a goal. The lead shows a plan and waits for your yes, gives the parts to `factory-builder`, `factory-author`, `factory-triager`, `code-reviewer` and `deep-research`, joins their branches and has the whole branch reviewed. A yes to a plan that names a draft pull request covers that one and its repairs. The lead looks after the pull request until a person merges it. A small job needs no plan. A changed role, Skill, rule or Bundle is tried in real sessions with [`live-try`](./registry/skills/live-try/SKILL.md), as many as the plan names, on your own account. "Sort the issues" gives a table with proposed answers; nothing is posted before a yes to the rows you name. In a fork, name the goal the same way: the lead takes `dev` of this repository and opens the pull request from your fork. The state of a running job stands in `scratch/factory-jobs/`, which Git ignores; in a new session say "go on with the job". For a checked draft and the host sync, it uses `factory-realizer`, `factory-evaluator` and `factory-sync`. Each checked route ends with a read-only check that you can also run yourself from a built checkout:
+Its lead is `orchestrator-agent-factory`. It works in two ways ([ADR 0135](./docs/adr/0135-the-agent-factory-is-the-development-environment.md)). To develop the repository, name a goal. The lead shows a plan and waits for your yes, gives the parts to `factory-builder`, `factory-author`, `factory-triager`, `code-reviewer` and `deep-research`, joins their branches and has the whole branch reviewed. A yes to a plan that names a draft pull request covers that one and its repairs. The lead looks after the pull request until a person merges it. A small job needs no plan. A changed role, Skill, rule or Bundle is tried in real sessions with [`live-try`](./registry/skills/live-try/SKILL.md), as many as the plan names, on your own account. "Sort the issues" gives a table with proposed answers; nothing is posted before a yes to the rows you name. In a fork, name the goal the same way: the lead takes `dev` of this repository and opens the pull request from your fork (tried with local repositories only). The state of a running job stands in `scratch/factory-jobs/`, which Git ignores; in a new session say "go on with the job". For a checked draft and the host sync, it uses `factory-realizer`, `factory-evaluator` and `factory-sync`. Each checked route ends with a read-only check that you can also run yourself from a built checkout:
 
 ```bash
 node dist/cli.js skill-check --help
@@ -143,7 +143,7 @@ Check the library pins as CONTRIBUTING.md says.
 
 You get a short report: first the pins that stay on a version with a known advisory and until when, then what moved, what is held and why, and what needs your decision. The moves are prepared on a branch, and nothing is merged.
 
-For the session: work on a new branch from `origin/dev`, follow [the route for tested pins](./registry/skills/coordinate-artifact/references/on-request.md), and give rows that need a reader to read-only workers when `/workflow-follow-pins` is not installed. To see only what is due, run `node registry/skills/workflow-follow-pins/scripts/detect-pins.mjs --due`.
+For the session: work on a new branch from `origin/dev`, follow [the route for tested pins](./registry/skills/coordinate-artifact/references/on-request.md), and let `/workflow-follow-pins` check the rows that need a reader: type it, or let the factory lead start it after your yes. When it is not installed, give those rows to read-only workers. To see only what is due, run `node registry/skills/workflow-follow-pins/scripts/detect-pins.mjs --due`.
 
 ## The pull request route
 
@@ -156,6 +156,13 @@ All work lands on `dev` through a reviewed pull request. `main` receives release
    ```bash
    git fetch origin
    git checkout -b feat/<short-name> origin/dev
+   ```
+
+   In a clone of your fork, `origin/dev` is your fork's and can be old. Take the newest one from here:
+
+   ```bash
+   git fetch https://github.com/NeoAnthropocene/agents-universe.git dev
+   git checkout -b feat/<short-name> FETCH_HEAD
    ```
 
 2. **Tests first.** Write the failing test, run it and see it fail for the intended reason, commit it, then write the minimal change that makes it pass.

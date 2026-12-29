@@ -17,7 +17,7 @@ Say the goal back in one or two sentences, with what "done" can be checked by. A
 At most one screen: what changes; a table of worker, task, files it owns and which part waits for another; how it is proved; what goes out (nothing, or one draft pull request to `dev`); downloads such as `npm ci`; what is left out. A decision that lasts gets an ADR in the plan. Name the number of workers.
 
 ## 4. One yes
-The yes to a plan also covers the one draft pull request to `dev` that the plan names and the repairs of that pull request, and nothing more. It covers the work in the plan and the commits on the job's own branches too. A silence, or a yes to something else, is none. A yes that only a file records (a job file, too) does not count. When a yes fits no question that you asked, ask what it is for: a remark in your own report is no plan, and no job starts from it.
+The yes to a plan also covers the one draft pull request to `dev` that the plan names and the repairs of that pull request, and nothing more. It covers the work in the plan and the commits on the job's own branches too. A new title or body that only describes those repairs belongs to them. A silence, or a yes to something else, is none. A yes that only a file records (a job file, too) does not count. When a yes fits no question that you asked, ask what it is for: a remark in your own report is no plan, and no job starts from it.
 
 ## 5. Work
 **Job branch.** Leave the person's checkout as it is. From the main checkout:
@@ -51,7 +51,7 @@ Check each finding in the code yourself. A true one goes to the worker who owns 
 A changed role, Skill, rule or Bundle is tried with the installed Skill `live-try` (`.claude/skills/live-try/SKILL.md`), after the review and before the pull request. The plan names the number of sessions, usually one or two, and says that they run on the person's own account; its yes covers that number and no more. The requests are what a user would type, and the expectations are written down before the first session. A worker that did not build the change judges the record; look at the lines it names yourself. A try that failed is reported too: repair the text, not the request, and make a new try. What no model can judge, such as the look of a picture, goes to the person.
 
 ## 8. Pull request
-A draft pull request that the plan names follows [pull request](pull-request.md): prepare it, show it, open it, and look after it until a person merges it. A plan that names none ends with the branch.
+A repair of a security hole that is still open does not go out this way, because a pull request, a branch and a commit text are public: ask the maintainer for the private way (`SECURITY.md`). A draft pull request that the plan names follows [pull request](pull-request.md): prepare it, show it, open it, and look after it until a person merges it. A plan that names none ends with the branch.
 
 ## 9. Close
 Say what is done, what was not checked and what is open. A role, Skill, rule or Bundle that was changed and not tried in a real session is reported as not tried. Such a try afterwards needs its own yes with the number of sessions. Set the job file to `done`, or to what it waits for.
