@@ -376,7 +376,7 @@ describe('text', () => {
     ['a credential in the body', async () => { await fs.appendFile(options.body!, `ghp_${'a1B2'.repeat(9)}\n`); return {}; }, /possible secrets/],
     ['a PGP private key in the body', async () => { await fs.appendFile(options.body!, `-----BEGIN PGP ${'PRIVATE'} KEY BLOCK-----\n`); return {}; }, /possible secrets/],
     ['a credential in the title', () => ({ title: `feat: ghp_${'a1B2'.repeat(9)}` }), /possible secrets/],
-    ['the home folder in the body', async () => { await fs.appendFile(options.body!, `see ${path.join(os.homedir(), 'x')}\n`); return {}; }, /body holds your home folder path/],
+    ['the home folder in the body', async () => { fakeHome(); await fs.appendFile(options.body!, AT_HOME); return {}; }, /body holds your home folder path/],
     ['the text that GitHub already holds', () => { live.body = NEW_BODY.replace(/\n/g, '\r\n'); return {}; }, /nothing to change/],
   ])('refuses %s, and writes no plan', async (_, change, message) => {
     const { textPrepare } = await load();
