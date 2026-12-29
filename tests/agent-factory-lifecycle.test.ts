@@ -12,7 +12,7 @@ import { UninstallEngine } from '../src/core/uninstaller.js';
 import type { InstallOptions, LockfileManifest } from '../src/core/types.js';
 
 // Exact reviewed factory declaration, including the P7 coordinator and dormant router companions.
-const factorySkills = ['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'code-refactoring', 'coordinate-artifact', 'design-artifact-publishing', 'domain-modeling', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'realize-artifact', 'receiving-code-review', 'repo-doctor', 'requesting-code-review', 'security-audit', 'skill-host-eval', 'sync-host', 'technical-documentation', 'workflow-follow-pins'];
+const factorySkills = ['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'code-refactoring', 'coordinate-artifact', 'design-artifact-publishing', 'domain-modeling', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'live-try', 'realize-artifact', 'receiving-code-review', 'repo-doctor', 'requesting-code-review', 'security-audit', 'skill-host-eval', 'sync-host', 'technical-documentation', 'workflow-follow-pins'];
 
 describe('shipped factory native lifecycle in fresh workspaces', () => {
   let root: string;
@@ -120,6 +120,11 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
       expect(await fs.pathExists(path.join(root, '.claude/skills/skill-host-eval', rel)), rel).toBe(true);
     }
     expect(await fs.pathExists(path.join(root, '.claude/skills/skill-host-eval/evals'))).toBe(false);
+    // ADR 0135: the live try arrives with its script and example; its evals stay in the source.
+    for (const rel of ['scripts/live-try.mjs', 'references/example.md']) {
+      expect(await fs.pathExists(path.join(root, '.claude/skills/live-try', rel)), rel).toBe(true);
+    }
+    expect(await fs.pathExists(path.join(root, '.claude/skills/live-try/evals'))).toBe(false);
     await new UninstallEngine().uninstall('agent-factory', { targetDir: state });
     for (const name of factorySkills) {
       expect(await fs.pathExists(path.join(root, '.claude/skills', name, 'SKILL.md')), name).toBe(false);
