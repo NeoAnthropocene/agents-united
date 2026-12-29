@@ -431,7 +431,7 @@ export class PrerequisiteChecker {
       case 'firecrawl':
         return {
           command: 'npx',
-          // The version is the tested pin (registry/tested-pins.json), which the pin review moves.
+          // The version is the tested pin: move it together with its row in registry/tested-pins.json.
           args: ['-y', 'firecrawl-mcp@3.27.3'],
           env: {
             // Later releases turn on a tool that can overwrite or disable a team's saved instructions; this keeps it off.
