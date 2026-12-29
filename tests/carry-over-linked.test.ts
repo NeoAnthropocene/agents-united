@@ -3,10 +3,13 @@
  * The installer writes through such a link, so the carry-over follows it too. The result matches a fresh install into the same layout.
  * A link at an item (a file, or a Skill's folder) is what the installer itself makes: it is never read through.
  */
+import { realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { mapOf } from '../src/core/session-team-guard.js';
+import { TEAM_GUARD_MATCHER } from '../src/core/team-guard.js';
 import { add, BUNDLE, cli, emptyInstall, FORMER, formerInstall, type Install, type Kind } from './helpers/former-name.js';
 
 const ROOT = path.join(os.tmpdir(), `agents-universe-carry-over-linked-${process.pid}`);
@@ -64,6 +67,19 @@ const LAYOUTS: Array<[Kind, string]> = [
   ['global', '.claude'],
 ];
 
+const LEAD = 'orchestrator-universal';
+const TEAM_SCRIPT = '.claude/hooks/agents-universe-session-team-guard.js';
+const OWNERS = '.claude/hooks/agents-universe-session-team-guard.owners.json';
+/** What the removal of an old global install keeps: an earlier version recorded no owner, so another install may use the lead. */
+const KEPT_GLOBAL = [TEAM_SCRIPT, OWNERS, '.claude/settings.json'];
+
+/** The whole owners file of an install; it names the install by the real path of its folder. */
+async function expectOwners(install: Install, unknown: string[]): Promise<void> {
+  const real = await realpath(install.base);
+  const folder = process.platform === 'win32' ? real.toLowerCase() : real;
+  expect(await fs.readJson(path.join(install.base, OWNERS))).toEqual({ version: 1, installs: { [folder]: [LEAD] }, unknown });
+}
+
 describe.each(LAYOUTS)('an old %s install with %s linked elsewhere', (kind, rel) => {
   async function both(): Promise<{ old: Install; fresh: Install }> {
     const old = await formerInstall(at('old'), kind);
@@ -85,7 +101,13 @@ describe.each(LAYOUTS)('an old %s install with %s linked elsewhere', (kind, rel)
     expect(files(after)).toEqual(files(made));
     // Skills that read what an earlier version wrote name the former places in their own text, on both sides alike.
     expect(files(after).filter(key => FORMER.test(key))).toEqual([]);
-    for (const key of files(after)) expect(after[key], key).toEqual(made[key]);
+    const own = kind === 'global' ? [OWNERS] : [];
+    for (const key of files(after).filter(file => !own.includes(file))) expect(after[key], key).toEqual(made[key]);
+    if (kind === 'global') {
+      // An earlier version recorded no owner, so another install may use the lead: the moved install holds it as unknown too.
+      await expectOwners(old, [LEAD]);
+      await expectOwners(fresh, []);
+    }
     expect((await fs.lstat(path.join(old.base, ...rel.split('/')))).isSymbolicLink()).toBe(true);
   });
 
@@ -97,7 +119,18 @@ describe.each(LAYOUTS)('an old %s install with %s linked elsewhere', (kind, rel)
 
     expect(removal.text).not.toMatch(/Error:/);
     expect(removal.status).toBe(0);
-    expect(files(await seen(old))).toEqual(files(await seen(fresh)));
+    const [after, made] = [await seen(old), await seen(fresh)];
+    const kept = kind === 'global' ? KEPT_GLOBAL : [];
+    expect(files(after)).toEqual([...files(made), ...kept].sort());
+    if (kind !== 'global') return;
+    expect(files(after).filter(key => FORMER.test(key) || FORMER.test(JSON.stringify(after[key])))).toEqual([]);
+    expect(await fs.readJson(path.join(old.base, '.claude/settings.json'))).toEqual({
+      hooks: { PreToolUse: [{ matcher: TEAM_GUARD_MATCHER, hooks: [{ type: 'command', command: 'node', args: [path.join(old.base, TEAM_SCRIPT)], onFailure: 'block' }] }] },
+    });
+    expect(Object.keys(mapOf(await fs.readFile(path.join(old.base, TEAM_SCRIPT), 'utf8'))!)).toEqual([LEAD]);
+    // The command wraps its notes in a frame: read the words only.
+    expect(removal.text.replace(/[│├╮╯─]/g, ' ').replace(/\s+/g, ' '))
+      .toContain(`still holds ${LEAD}: agents-universe cannot tell which install uses it (written by an earlier version), so it never removes it by itself.`);
   });
 });
 
