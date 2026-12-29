@@ -284,7 +284,8 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
       expect(await fs.pathExists(resolved.manifestPath)).toBe(true);
       // The manifest is host-neutral and lives outside the Claude namespace.
       expect(resolved.manifestPath).toContain(`.agents${path.sep}plugins`);
-      expect(resolved.manifestPath).not.toContain(`.claude${path.sep}`);
+      // Relative to the workspace: the checkout itself may sit under `.claude/worktrees/`.
+      expect(path.relative(testWorkspace, resolved.manifestPath)).not.toContain(`.claude${path.sep}`);
     });
   });
 });
