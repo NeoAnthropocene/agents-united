@@ -756,7 +756,7 @@ export class InstallEngine {
       projections.push({ host: 'antigravity', path: ANTIGRAVITY_MCP_FILE, warnings });
     };
     if (!recorded && Object.keys(desired).length === 0) {
-      if (withheld.length > 0 || notes.length > 0) report(undefined);
+      if (withheld.length > 0 || notes.length > 0 || unchecked.length > 0) report(undefined);
       return;
     }
 
