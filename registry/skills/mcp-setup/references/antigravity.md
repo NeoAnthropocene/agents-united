@@ -20,7 +20,7 @@ A plugin can carry Skills, MCP servers, agents, rules and hooks. Install from th
 { "mcpServers": { "context7": { "serverUrl": "https://mcp.context7.com/mcp" } } }
 ```
 
-The native install (`--native`) writes some of these into the workspace file and prints the others; it leaves out a name that the user already has in the global file and that it has not written before. If the global file cannot be read as strict JSON, no new server is written.
+The native install (`--native`) writes some of these into the workspace file and prints the others; it leaves out a name that the user already has in the global file and that it has not written before, or that it wrote and the user has since deleted from the workspace file. If the global file cannot be read as strict JSON, no new or deleted server is written.
 
 | Server | `serverUrl` | Native install | The user |
 |---|---|---|---|
@@ -33,7 +33,7 @@ The native install (`--native`) writes some of these into the workspace file and
 
 `firecrawl_save_skill` can overwrite or disable a team's saved instructions. Whether `agy` honours `disabledTools` was not tried.
 
-Firecrawl's `people_company_search`, `people_company_enrich` and `jobs_search` spend the account's credits (facts, from the local package, in [claude-code.md](claude-code.md)); a user who does not want that adds them to `disabledTools`, which the install does not do, and these names were not checked on the hosted server. An entry changed this way counts as edited by hand: doctor says so on every run, and updates and removal leave it alone. The other way is an own `firecrawl` entry in the global file before the install, which the install then leaves alone.
+Firecrawl's `people_company_search`, `people_company_enrich` and `jobs_search` spend the account's credits (facts, from the local package, in [claude-code.md](claude-code.md)); a user who does not want that adds them to `disabledTools`, which the install does not do, and these names were not checked on the hosted server. An entry changed this way counts as edited by hand: doctor says so on every run, and updates and removal leave it alone. The other way is an own `firecrawl` entry in the global file before the install, which the install then leaves alone; keep `firecrawl_save_skill` in its `disabledTools`.
 
 Stitch, in the global file only, the user typing the key:
 
