@@ -2,7 +2,7 @@
 
 A Claude Code cloud session is a fresh Linux computer with a clone of this repository. This guide gives it the `agent-factory` Bundle, with the factory lead as the main agent. The decision is [ADR 0124](./adr/0124-factory-in-the-cloud.md).
 
-**State: Tried once in the cloud, on 2026-12-29.** Claude Code 2.1.358, `dev` at b9b76631. The setup script worked: the lead, its workers, the saved workflow and the guards were there. The session start script had a fault: it ended at once with exit code 3 and no text, so the checkout had no Node 24 on the path, no packages, no build and no Bundle. The script is repaired and ran right when started by hand in that session. A new session has not shown this yet. What is confirmed and what is open is listed at the end. The scripts are also tested with stand-ins on a normal computer and in CI.
+**State: Tried twice in the cloud, on 2026-12-29.** Claude Code 2.1.358. In the first session (`dev` at b9b76631) the setup script worked, but the session start script ended at once with exit code 3 and no text. PR 502 repaired it. In a new session after the merge (`dev` at 2fcc3ac8) the repaired script ran by itself, and the factory lead was the main agent. The update of an old `dev` at the start is newer than both sessions: it is tested only with throwaway repositories. What is confirmed and what is open is listed at the end. The scripts are also tested with stand-ins on a normal computer and in CI.
 
 ## What the maintainer does
 
@@ -65,7 +65,14 @@ huggingface.co
 ## What happens at the start
 
 1. The setup script installs the lead, its workers, the saved workflow `workflow-follow-pins` and the guards into the home folder of the cloud computer, before Claude starts. It writes no allow rule and trusts no folder. The cloud keeps a copy of the result for about two days (not confirmed).
-2. The session start script of the repository builds the checkout and installs the Bundle of that branch into it. It also says when the lead in the kept copy is older than the branch. Then change the setup script (a comment is enough) and start a new session.
+2. The session start script of the repository first checks whether the checkout is old. Then it builds the checkout and installs the Bundle of that branch into it.
+   - At the start of a new session (`"source": "startup"`) it brings `dev` up to date, but only when `dev` is checked out, clean (no change or new file that is not committed) and only behind `origin/dev`.
+   - Otherwise it leaves the checkout as it is. When the checkout is old, the session says so and why.
+   - It fetches `dev` for this. The fetch ends after 30 seconds. When it fails, nothing is changed: the session says that the check was not possible, or that the checkout was already old at the last fetch.
+   - After an update the script starts itself again, at most once.
+   - After resume, clear, compact or fork it does not update the checkout.
+
+   The script also says when the lead in the kept copy is older than the branch. Then change the setup script (a comment is enough) and start a new session. A copy kept from before the update step holds the old script and cannot update itself: after the merge of that step, change the setup script once in the same way.
 3. A session in another environment finds no marker and stays as it is. So do all sessions on a local computer.
 
 ## Differences from a local session
@@ -97,15 +104,17 @@ The snapshots in `host-library/claude/` do not settle these. Confirmed in the fi
 - `api.osv.dev`, `osv.dev`, `huggingface.co`, `raw.githubusercontent.com`, `registry.npmjs.org` and `pypi.org` answered, and the proxy refused a site outside the list with 403;
 - `git fetch origin` and `git ls-remote` on another public GitHub repository work; `gh api` answers on this repository and is refused (403) on another; `gh pr list` is refused, because GraphQL is not available.
 
-Not confirmed: that the cloud keeps a copy of the setup result for about two days, and that a subdomain under `*.huggingface.co` answers (none was tried).
+Not confirmed: that the cloud keeps a copy of the setup result for about two days, and that a subdomain under `*.huggingface.co` answers (none was tried). Also not confirmed, but possible: Claude may have read `CLAUDE.md` and the settings of the old checkout before the script runs.
 
 - [x] The lead really is the main agent: it names itself and offers its workers: `factory-builder`, `factory-author`, `factory-triager`, `code-reviewer`, `deep-research`, `factory-realizer`, `factory-evaluator` and `factory-sync`. Yes, on 2026-12-29.
-- [ ] `/author-skill`, `/author-rule` and `/workflow-follow-pins` can be typed. Open: on 2026-12-29 `workflow-follow-pins` was offered, but `author-skill` and `author-rule` were not installed, because of the fault. After the repaired script ran by hand their folders were in the checkout; typing them was not tried.
+- [x] `/author-skill` and `/author-rule` are in the list of typed commands. Yes, on 2026-12-29 in the second session: the maintainer typed `/author` and saw both. Nobody ran them.
+- [ ] `/workflow-follow-pins` can be typed. Open: on 2026-12-29 it was offered to the lead.
 - [x] A worker starts and hands back. Yes, on 2026-12-29: `factory-triager`, later `factory-builder`.
 - [x] The lead cannot start a worker outside its team, such as `general-purpose`, and cannot run `Workflow` with a script of its own. Both were refused on 2026-12-29.
-- [ ] The guard blocks `git push --force --dry-run`.
-- [x] `git status` is clean after the start. Yes, on 2026-12-29, though the Bundle was not installed then; it was also clean after the repaired script ran by hand.
+- [x] The guard blocks `git push --force --dry-run`. Yes, on 2026-12-29 in the second session: it was refused before Git ran.
+- [x] `git status` is clean after the start. Yes, on 2026-12-29, in the second session also with the Bundle installed.
 - [x] `git fetch origin` works, and the lead can make the job's worktree from `origin/dev`. Yes, on 2026-12-29.
 - [x] `gh api repos/NeoAnthropocene/agents-universe --jq .full_name` answers. Without it `pull-request.mjs` cannot open a pull request. Yes, on 2026-12-29.
-- [ ] Later, in a job that asks for a pull request: the push of the job's own branch is accepted. Not checked yet.
-- [ ] A new cloud session starts right by itself with the repaired script: Node 24, packages, build and the Bundle in the checkout. Only a new session after the merge shows it. By hand, on 2026-12-29 in the first session: exit 0, Node 24 through nvm, packages, build, Bundle installed, "The lead is current.", `git status` clean.
+- [x] In a job that asks for a pull request, the push of the job's own branch is accepted. Yes, on 2026-12-29: branch `fix/cloud-session-start`, PR 502, merged.
+- [x] A new cloud session starts right by itself with the repaired script: Node 24, packages, build and the Bundle in the checkout. Yes, on 2026-12-29 in the second session: exit 0 after 11.8 seconds, Node 24.24.0 through nvm, packages, build, Bundle installed, "The lead is current.", `git status` clean.
+- [ ] A session from a kept copy with an old `dev` brings itself up to date. Open: tested only with throwaway repositories.
