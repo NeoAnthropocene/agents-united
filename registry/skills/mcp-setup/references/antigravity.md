@@ -2,7 +2,7 @@
 
 A page of the `mcp-setup` skill. The order of routes is in `SKILL.md`.
 
-**Checked** 2026-12-29. The host's behaviour comes from the documentation snapshot `host-library/antigravity/pages/` (`mcp/mcp.md`, `plugin/plugins.md`, `plugin/marketplace.md`, `agent/subagents.md`); the hosted addresses of Context7, Apify, Figma, Firecrawl and Stitch come from the vendors' own repositories, read that day. None was connected from `agy`. Only the lines marked "seen" were run (`host-library/antigravity/observations/`, agy 1.2.16 and 1.6.4).
+**Checked** 2026-12-29. The host's behaviour comes from the documentation snapshot `host-library/antigravity/pages/` (`mcp/mcp.md`, `plugin/plugins.md`, `plugin/marketplace.md`, `agent/subagents.md`); the hosted addresses of Context7, Apify, Figma, Firecrawl and Stitch come from the vendors' own repositories, read that day. From `agy` only Context7's was connected; Apify, Figma and Firecrawl are not tested, sign-in needed. Only the lines marked "seen" were run (`host-library/antigravity/observations/`, agy 1.2.16, 1.6.4 and 1.6.5).
 
 ## See what is connected
 
@@ -31,7 +31,9 @@ The native install (`--native`) writes some of these into the workspace file and
 | stitch | `https://stitch.googleapis.com/mcp` | prints it | adds it to the global file with a key |
 | github | `https://api.githubcopilot.com/mcp/` | prints it | adds it to the global file with a token |
 
-`firecrawl_save_skill` can overwrite or disable a team's saved instructions. Whether `agy` honours `disabledTools` was not tried.
+`firecrawl_save_skill` can overwrite or disable a team's saved instructions. A workspace `serverUrl` entry's `disabledTools` was honoured (seen with Context7 on 1.6.5); not tried with the Firecrawl name on the hosted server.
+
+In a headless session without a sign-in, the Apify, Figma and Firecrawl entries showed no tools and no message (seen). A missing server there can mean a missing sign-in: check `/mcp`.
 
 Firecrawl's `people_company_search`, `people_company_enrich` and `jobs_search` spend the account's credits (facts, from the local package, in [claude-code.md](claude-code.md)); a user who does not want that adds them to `disabledTools`, which the install does not do, and these names were not checked on the hosted server. An entry changed this way counts as edited by hand: doctor says so on every run, and updates and removal leave it alone. The other way is an own `firecrawl` entry in the global file before the install, which the install then leaves alone; keep `firecrawl_save_skill` in its `disabledTools`.
 
