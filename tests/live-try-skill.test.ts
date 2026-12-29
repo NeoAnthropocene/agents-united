@@ -47,8 +47,8 @@ if (prompt.includes('COMMIT')) {
   fs.rmSync('brief.txt');
   for (const args of [['add', '-A'], ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'the work of the lead']]) spawnSync('git', args);
 }
-if (prompt.includes('LONG')) use(null, 'l1', 'Bash', { command: 'x'.repeat(590 - os.homedir().length) + os.homedir().replaceAll('\\\\', '/') + '/secret-place' });
-if (prompt.includes('NEIGHBOUR')) use(null, 'n1', 'Bash', { command: 'ls ' + os.homedir().replaceAll('\\\\', '/') + 'ex/notes' });
+if (prompt.includes('LONG')) use(null, 'l1', 'Bash', { command: 'x'.repeat(600 - Math.ceil(os.homedir().length / 2)) + os.homedir().replaceAll('\\\\', '/') + '/s' });
+if (prompt.includes('NEIGHBOUR')) use(null, 'n1', 'Bash', { command: 'ls ' + os.homedir().replaceAll('\\\\', '/') + 'ex/notes ' + os.homedir().replaceAll('\\\\', '/') + '-backup/notes ' + os.homedir().replaceAll('\\\\', '/') + '.txt' });
 use(null, 'b1', 'Bash', { command: 'cat ' + os.homedir().replaceAll('\\\\', '/') + '/secret-place' });
 back(null, 'b1', true, 'hook refused this: ' + path.join(os.homedir(), 'x'));
 use(null, 'q1', 'AskUserQuestion', { questions: [{ question: 'Which colour?' }] });
@@ -271,13 +271,15 @@ describe('the live-try script', () => {
     const done = report();
     expect(done.status, done.out).toBe(0);
     expect(done.out).toContain('the spec file has changed since');
+    fs.writeFileSync(at('spec.json'), '{ half written');
+    expect(report().status).toBe(0);
     expect(fs.readFileSync(at('try/reports/expectations.md'), 'utf8')).toContain('a worker is started');
   });
 
   it('a wrong --claude uses up no session', () => {
     prepare([want('one')]);
-    fs.outputFileSync(at('claude.cmd'), 'x');
-    for (const file of ['not-there', 'claude.cmd']) {
+    for (const file of ['claude.cmd', 'claude.ps1', 'claude']) fs.outputFileSync(at(file), 'x', { mode: 0o644 });
+    for (const file of ['not-there', 'claude.cmd', 'claude.ps1', 'claude']) {
       const done = run(['run', '--plan', at('try', 'plan.json'), '--claude', at(file), '--yes']);
       expect(done.status).toBe(1);
       expect(done.out).toContain('--claude');
@@ -290,8 +292,9 @@ describe('the live-try script', () => {
     go();
     report();
     const cut = page().split('\n').find((line) => line.includes('xxxxx'))!;
-    expect(cut).toContain('~/secret');
-    expect(page()).not.toContain('~ex/notes');
+    // The cut falls inside the home path of the raw text, so no part of the path may be left.
+    expect(cut).toMatch(/x~\/s$/);
+    for (const wrong of ['~ex/notes', '~-backup', '~.txt']) expect(page()).not.toContain(wrong);
   });
 
   it('the installer gets the application folders of the try, not of the person', () => {

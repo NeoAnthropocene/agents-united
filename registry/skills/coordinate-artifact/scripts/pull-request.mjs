@@ -52,7 +52,7 @@ const SECRET_FILE = /(?:^|\/)(?:\.env(?:\.(?!example$|sample$|template$)[^/]*)?|
 // install output of a Host; the tracked files under .claude are the exceptions that .gitignore names
 const INSTALLED = /^(?:\.agents|\.cline|\.cursor|\.codex|\.opencode|\.gemini)\/|^\.claude\/(?!settings\.json$|skills\/(?:host-update-sync|realize-for-host)\/)/;
 const SECRET_TEXT = [
-  /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/, /\bgh[pousr]_[A-Za-z0-9]{36,}\b/, /\bgithub_pat_\w{40,}\b/, /\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}\b/,
+  /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----/, /\bgh[pousr]_[A-Za-z0-9]{36,}\b/, /\bgithub_pat_\w{40,}\b/, /\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}\b/,
   /\bAKIA[0-9A-Z]{16}\b/, /\bAIza[0-9A-Za-z_-]{35}\b/, /\bxox[abprs]-[A-Za-z0-9-]{20,}\b/, /\bhf_[A-Za-z0-9]{30,}\b/, /\bnpm_[A-Za-z0-9]{36}\b/,
 ];
 
@@ -245,7 +245,7 @@ export function readState({ checkout, title, body, doctor }, run = runProgram, w
   let list;
   try { list = JSON.parse(pulls.stdout); } catch { list = null; }
   if (!Array.isArray(list)) refuse('GitHub gave no usable list of pull requests');
-  if (list.length > 0) refuse(`the branch already has pull request #${list[0].number} (${list[0].merged_at ? 'merged' : list[0].state}); ${list[0].state === 'open' && !list[0].merged_at ? 'send more commits with the command push' : 'cut a new branch from a fresh origin/dev'}`);
+  if (list.length > 0) refuse(`the branch already has pull request #${list[0].number} (${list[0].merged_at ? 'merged' : list[0].state}); ${list[0].state === 'open' && !list[0].merged_at ? 'send more commits with the command push' : 'cut a new branch from the newest dev of the target'}`);
 
   const commits = git('log', '--no-show-signature', '--format=%h %s', `${base}..${head}`).split('\n').filter(Boolean);
   const state = { version: 1, checkout: path.resolve(checkout), body: path.resolve(body), doctor: path.resolve(doctor), target, origin, branch, base: BASE, baseCommit: base, head, title, bodySha256: sha256(bodyText), diffSha256: sha256(diff), files, commits };
@@ -313,7 +313,7 @@ const baseIsDev = (pull, target) => same(pull.base.ref, BASE) && same(pull.base.
 function requireOpenPull(run, { target, origin, branch }, number, { nothing = 'nothing is pushed', late = 'a push now never reaches dev' } = {}) {
   const { pull, problem } = readPull(run, target, number);
   if (problem) refuse(`${problem}, so ${nothing}`);
-  if (wasIntegrated(pull)) refuse(`pull request #${number} is merged; ${late}; cut a new branch from a fresh origin/dev`);
+  if (wasIntegrated(pull)) refuse(`pull request #${number} is merged; ${late}; cut a new branch from the newest dev of the target`);
   if (pull.state !== 'open') refuse(`pull request #${number} is closed`);
   if (!baseIsDev(pull, target)) refuse(`the base of pull request #${number} is not ${BASE} of ${target}`);
   if (!same(pull.head.ref, branch) || !same(pull.head.repo?.full_name, origin)) refuse(`the head branch of pull request #${number} is not the branch ${branch} of ${origin}`);

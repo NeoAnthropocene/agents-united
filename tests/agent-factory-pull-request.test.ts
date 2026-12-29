@@ -374,6 +374,7 @@ describe('text', () => {
     ['a title that is no Conventional Commit', () => ({ title: 'My change' }), /Conventional Commit/],
     ['a body without the doctor line', async () => { await fs.writeFile(options.body!, 'x'.repeat(200)); return {}; }, /Repo doctor/],
     ['a credential in the body', async () => { await fs.appendFile(options.body!, `ghp_${'a1B2'.repeat(9)}\n`); return {}; }, /possible secrets/],
+    ['a PGP private key in the body', async () => { await fs.appendFile(options.body!, `-----BEGIN PGP ${'PRIVATE'} KEY BLOCK-----\n`); return {}; }, /possible secrets/],
     ['a credential in the title', () => ({ title: `feat: ghp_${'a1B2'.repeat(9)}` }), /possible secrets/],
     ['the home folder in the body', async () => { await fs.appendFile(options.body!, `see ${path.join(os.homedir(), 'x')}\n`); return {}; }, /body holds your home folder path/],
     ['the text that GitHub already holds', () => { live.body = NEW_BODY.replace(/\n/g, '\r\n'); return {}; }, /nothing to change/],

@@ -64,9 +64,10 @@ function hideHome(text) {
     forms.add(home.replace(/[^A-Za-z0-9]/g, '-')); // the folder name Claude Code makes from a path
   }
   const flags = process.platform === 'win32' ? 'giu' : 'gu';
-  // Not inside a longer name: /home/al is no part of /home/alex.
+  // Not inside a longer name: /home/al is no part of /home/alex, /home/al-old or /home/al.txt. In the folder name Claude Code makes, a dash goes on.
+  const end = (form) => (/[\\/]/.test(form) ? '(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}])' : '(?![\\p{L}\\p{N}])');
   return [...forms].sort((a, b) => b.length - a.length)
-    .reduce((out, form) => out.replace(new RegExp(`${form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, flags), '~'), String(text));
+    .reduce((out, form) => out.replace(new RegExp(`${form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${end(form)}`, flags), '~'), String(text));
 }
 
 const say = (text) => console.log(hideHome(text));
@@ -202,7 +203,8 @@ function readPlan(planFile, forRun) {
   const changed = () => stop('the requests or expectations changed since prepare; make a new prepare, the old one stays');
   if (digest(plan.requests) !== plan.sha256) changed();
   if (fs.existsSync(plan.specFile)) {
-    const spec = readJson(plan.specFile, 'spec');
+    let spec = null;
+    try { spec = readJson(plan.specFile, 'spec'); } catch (error) { if (forRun) throw error; }
     if (!Array.isArray(spec?.requests) || digest(spec.requests) !== plan.sha256) {
       if (forRun) changed();
       say('the spec file has changed since prepare; this report shows the plan as it was');
@@ -215,12 +217,23 @@ function readPlan(planFile, forRun) {
 
 const isFile = (file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile() === true;
 
+// On Windows only an .exe starts without a shell; elsewhere the file needs the right to run.
+function startable(file) {
+  if (process.platform === 'win32') return /\.exe$/i.test(file);
+  try {
+    fs.accessSync(file, fs.constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // The program and the arguments before ours. Never a shell: it would read the arguments as commands.
 function claudeCommand(given) {
   if (given) {
     const file = path.resolve(given);
     if (!isFile(file)) stop('--claude: there is no such file');
-    if (/\.(cmd|bat)$/i.test(file)) stop('--claude: a .cmd or .bat file needs a shell; name claude.exe or the .js file of the package');
+    if (!/\.[cm]?js$/i.test(file) && !startable(file)) stop('--claude: this file cannot be started without a shell; name the program itself (claude.exe on Windows) or the .js file of the package');
     return /\.[cm]?js$/i.test(file) ? [process.execPath, file] : [file];
   }
   const windows = process.platform === 'win32';

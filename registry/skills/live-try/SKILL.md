@@ -35,7 +35,7 @@ Output: the report of step 7. The records in the try folder are its evidence.
    node "${CLAUDE_SKILL_DIR}/scripts/live-try.mjs" run --plan <new-folder>/plan.json --yes
    ```
 
-   Run it in the background: each session can take up to its time limit. In the cloud and without a person at it, give the call a `timeout` above the number of sessions times `timeoutMinutes`. Each request is one session in a fresh copy of the project. A request written as a list of turns is still one session.
+   Run it in the background: each session can take up to its time limit. Where the host limits a command in the background, as in the cloud, give the call a `timeout` above the number of sessions times `timeoutMinutes`. Each request is one session in a fresh copy of the project. A request written as a list of turns is still one session.
 5. Write the reports:
 
    ```
