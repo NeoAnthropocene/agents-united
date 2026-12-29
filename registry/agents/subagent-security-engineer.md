@@ -46,6 +46,7 @@ skills:
   - codeql-scanning
   - sarif-triage
   - supply-chain-risk-audit
+  - variant-analysis
   - security-diff-review
 mcpServers:
   - name: github
@@ -95,6 +96,7 @@ improvising from memory.
 | Inter-procedural taint / data-flow scan | `codeql-scanning` | The task names CodeQL, or Semgrep lacks cross-file depth | every security bundle that ships this role |
 | Triaging, deduplicating or diffing scanner output | `sarif-triage` | Any SARIF file is in hand | every security bundle that ships this role |
 | Dependency and third-party package risk | `supply-chain-risk-audit` | The audit scope includes the dependency tree | every security bundle that ships this role |
+| Finding the siblings of a confirmed vulnerability | `variant-analysis` | Right after a finding is confirmed | every security bundle that ships this role |
 | Security review of one PR, commit or diff | `security-diff-review` | The task is a change, not a whole codebase | every security bundle that ships this role |
 
 ---
