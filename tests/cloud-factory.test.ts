@@ -322,7 +322,7 @@ describe('the session start script and the guide', () => {
 
   it('names the setup text, the sites and the two kinds of session', async () => {
     const guide = (await fs.readFile('docs/agent-factory-in-the-cloud.md', 'utf8')).replace(/\r\n/g, '\n');
-    for (const text of ['node scripts/cloud-factory.mjs setup --home "$HOME"', 'api.osv.dev\nosv.dev\nhuggingface.co\n*.huggingface.co', 'never gets access to the maintainer\'s computer', 'Let cloud sessions use this computer', 'Not tried in the cloud yet']) expect(guide).toContain(text);
+    for (const text of ['node scripts/cloud-factory.mjs setup --home "$HOME"', 'api.osv.dev\nosv.dev\nhuggingface.co\n*.huggingface.co', 'never gets access to the maintainer\'s computer', 'Let cloud sessions use this computer', '**State: Tried once in the cloud, on 2026-12-29.**']) expect(guide).toContain(text);
   });
 
   it('starts with at most ten steps for the maintainer and says what was not confirmed', async () => {
@@ -331,7 +331,7 @@ describe('the session start script and the guide', () => {
     expect(steps.length).toBeGreaterThan(4);
     expect(steps.length).toBeLessThanOrEqual(10);
     expect(guide.indexOf('## What the maintainer does')).toBe(guide.indexOf('\n## ') + 1);
-    for (const text of ['branch `dev`', 'saved workflow', 'the file ends with the session', 'does not read outside sites', 'not confirmed', 'seen on a local computer (Claude Code 2.1.358), not in the cloud']) expect(guide).toContain(text);
+    for (const text of ['branch `dev`', 'saved workflow', 'the file ends with the session', 'does not read outside sites', 'not confirmed', 'a hook of the main session gets the lead\'s name in the cloud when the `agent` setting chose it']) expect(guide).toContain(text);
     expect(guide).not.toContain('takes no answers');
     const cloud = await fs.readFile('registry/skills/workflow-follow-pins/references/cloud.md', 'utf8');
     for (const text of ['{ "answers": "<out>" }', 'take-answer.mjs --out <out>']) expect(cloud).toContain(text);
