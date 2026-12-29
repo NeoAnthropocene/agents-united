@@ -734,24 +734,24 @@ export class InstallEngine {
     const notes: string[] = [];
     // ADR 0138, point 1a: a server the user set up globally is used as it is. Which of two entries of one name agy takes is not documented, so none is added beside it.
     const globalFile = McpLocationRegistry.getPrimaryWritePath('gemini', root);
-    const globalNames = enabled ? await readMcpServerNames(globalFile) : new Set<string>();
+    const globalNames = enabled ? await readMcpServerNames(globalFile) : undefined;
     // The entry of that name may carry the switch; it is not read, so the line only says that it may be off.
     const theirs = (name: string): string => `MCP server "${name}" is not written: ${globalFile} already has a server of that name (it may be switched off there), so yours is used.`;
+    const unchecked: string[] = [];
     if (enabled) {
-      const unchecked: string[] = [];
       for (const name of await declaredServerNames(path.join(registryDir, 'agents'), declaredAgentFiles)) {
         if (!catalog[name]) continue;
         if (needsCredential(name)) withheld.push(name);
         else if (!recorded?.servers[name] && globalNames === 'unreadable') unchecked.push(`"${name}"`);
-        else if (!recorded?.servers[name] && globalNames !== 'unreadable' && globalNames.has(name)) notes.push(theirs(name));
+        else if (!recorded?.servers[name] && globalNames !== 'unreadable' && globalNames?.has(name)) notes.push(theirs(name));
         else desired[name] = catalog[name].entry;
       }
+    }
+    const report = (result: Parameters<typeof describeMcpOutcomes>[0]): void => {
       if (unchecked.length > 0) {
         notes.push(`MCP server(s) ${unchecked.join(', ')} not written: ${globalFile} could not be read as strict JSON, so its server names could not be checked. ` +
           'Repair it (no comments or trailing commas, saved as UTF-8), then run agents update.');
       }
-    }
-    const report = (result: Parameters<typeof describeMcpOutcomes>[0]): void => {
       const warnings = [...describeMcpOutcomes(result, catalog, desired, ANTIGRAVITY_MCP_FILE, withheld), ...notes];
       projections.push({ host: 'antigravity', path: ANTIGRAVITY_MCP_FILE, warnings });
     };
@@ -761,8 +761,11 @@ export class InstallEngine {
     }
 
     const file = path.join(root, ANTIGRAVITY_MCP_FILE);
-    const result = await syncAntigravityMcp(file, { desired, bundle: bundleName, record: recorded, dropAll: !enabled, withheld: Object.keys(catalog).filter(needsCredential), userHas: globalNames === 'unreadable' ? undefined : globalNames });
-    for (const [name, outcome] of Object.entries(result.servers)) if (outcome === 'handed-back') notes.push(theirs(name));
+    const result = await syncAntigravityMcp(file, { desired, bundle: bundleName, record: recorded, dropAll: !enabled, withheld: Object.keys(catalog).filter(needsCredential), userHas: globalNames });
+    for (const [name, outcome] of Object.entries(result.servers)) {
+      if (outcome === 'handed-back') notes.push(theirs(name));
+      else if (outcome === 'unchecked') unchecked.push(`"${name}"`);
+    }
     if (result.record) lockfile.antigravityMcp = result.record;
     else delete lockfile.antigravityMcp;
     if (enabled) report(result);
