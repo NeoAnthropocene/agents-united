@@ -28,7 +28,7 @@
 
 - [ ] **TDD Followed**: Failing tests written first (Red), minimal code implemented (Green), followed by refactoring
 - [ ] `npm run typecheck` passes with zero TypeScript errors
-- [ ] `npm test` passes 100% across all test suites
+- [ ] `npm run test:quick` passes, and CI on this pull request runs the whole suite
 - [ ] `npm run build` succeeds cleanly
 - [ ] `git diff --cached` checked to prevent committing secrets, `.env`, or scratch files
 
