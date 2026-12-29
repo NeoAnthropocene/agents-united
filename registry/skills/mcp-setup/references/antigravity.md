@@ -20,7 +20,7 @@ A plugin can carry Skills, MCP servers, agents, rules and hooks. Install from th
 { "mcpServers": { "context7": { "serverUrl": "https://mcp.context7.com/mcp" } } }
 ```
 
-The native install (`--native`) writes some of these into the workspace file and prints the others; it leaves out a name that the user already has in the global file and that it has not written before.
+The native install (`--native`) writes some of these into the workspace file and prints the others; it leaves out a name that the user already has in the global file and that it has not written before. If the global file cannot be read as strict JSON, no new server is written.
 
 | Server | `serverUrl` | Native install | The user |
 |---|---|---|---|

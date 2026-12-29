@@ -70,6 +70,22 @@ const jsonEntry = (name: string, entry: Record<string, unknown>): string => {
   return `"${name}": ${value(entry)}`;
 };
 
+/** Stitch or a hosted server on Cline: the command its pages document, or for a key in a header the settings entry, as for GitHub. */
+function clineAddCommand(server: string, workspaceRoot: string): string | undefined {
+  const name = server.trim().toLowerCase();
+  if (name === 'stitch') {
+    const entry = { url: STITCH_SERVER_URL, type: 'streamableHttp', headers: STITCH_HEADERS, disabled: false };
+    return `Add it to ${McpLocationRegistry.getPrimaryWritePath('cline', workspaceRoot)} under "mcpServers": ${jsonEntry(server, entry)}, with your Stitch key in place of <your-key> (${NEVER_WRITTEN})`;
+  }
+  const url = hostedUrl(name);
+  if (url === undefined) return undefined;
+  const signIn = name === 'context7' ? 'it works without an account, and `cline mcp` shows the server' : 'then sign in through `cline mcp`';
+  const warning = name === 'firecrawl'
+    ? `. Its tool ${FIRECRAWL_SAVE_SKILL} can overwrite a team's saved instructions, and Cline's pages document no way to switch off a single tool of a server`
+    : '';
+  return `Add it with: cline mcp add ${name} ${url} --transport http, ${signIn} (${NEVER_WRITTEN})${warning}`;
+}
+
 /** What to do about the GitHub server on one host: the entry or the command, never a written file. */
 function githubAddCommand(host: string, server: string, workspaceRoot: string): string {
   const into = (file: string, entry: Record<string, unknown>): string =>
@@ -114,7 +130,7 @@ export function claudeAddCommand(server: string): string | undefined {
 
 /**
  * The host's own command for registering a server, PRINTED for the user to run. `agents doctor` never executes it, never installs a server and never writes an MCP config file.
- * The GitHub server gets its own form on each host. A hosted server and the image server get the command of the table on Claude Code. On Antigravity a hosted server gets the `serverUrl`
+ * The GitHub server gets its own form on each host. On Cline a hosted server gets `cline mcp add` with its address and Stitch its settings entry. A hosted server and the image server get the command of the table on Claude Code. On Antigravity a hosted server gets the `serverUrl`
  * entry for `.agents/mcp_config.json` (the media servers were seen to connect, with the sign-in through `/mcp`, on 2026-11-24), Stitch the entry with its key for the global file, and the
  * image server a statement that no command is verified (Antigravity generates images itself); every other server keeps the generic form.
  */
@@ -139,6 +155,8 @@ export function mcpAddCommand(host: string, server: string, workspaceRoot: strin
     return `Add it with: agy mcp add ${server} -- <command> [args...]`;
   }
   if (host === 'cline') {
+    const hosted = clineAddCommand(server, workspaceRoot);
+    if (hosted !== undefined) return hosted;
     const settingsPath = McpLocationRegistry.getPrimaryWritePath('cline', workspaceRoot);
     return `Add it with the interactive wizard: cline mcp install|add <name> (or cline config mcp for the current list); settings live in ${settingsPath}.`;
   }

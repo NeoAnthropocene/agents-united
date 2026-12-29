@@ -34,7 +34,7 @@ export interface McpCatalogServer {
 }
 export type McpCatalog = Record<string, McpCatalogServer>;
 
-export type McpSyncOutcome = 'added' | 'replaced' | 'unchanged' | 'modified' | 'user-owned' | 'removed' | 'left-edited' | 'left-enabled' | 'released' | 'absent';
+export type McpSyncOutcome = 'added' | 'replaced' | 'unchanged' | 'modified' | 'user-owned' | 'removed' | 'left-edited' | 'left-enabled' | 'released' | 'absent' | 'handed-back';
 export type McpInspectStatus = 'wired' | 'missing' | 'disabled' | 'modified' | 'stale' | 'withdrawn';
 
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -69,14 +69,17 @@ const canonical = (value: unknown): unknown => {
 
 /**
  * The server names of a user's own config file, which the install leaves to them (ADR 0138, point 1a). Only the names leave this function: the file
- * can hold keys. A file that is missing, unreadable or not strict JSON names none.
+ * can hold keys. A missing or blank file names none. A file that is there but cannot be read as strict JSON is `unreadable`: it may name any server.
  */
-export async function readMcpServerNames(file: string): Promise<Set<string>> {
+export async function readMcpServerNames(file: string): Promise<Set<string> | 'unreadable'> {
   try {
+    if ((await fs.readFile(file, 'utf8')).trim() === '') return new Set();
     const parsed = await parse(file);
-    return new Set(typeof parsed === 'string' ? [] : Object.keys(parsed.servers ?? {}));
-  } catch {
-    return new Set();
+    if (parsed === 'invalid') return 'unreadable';
+    return new Set(parsed === 'absent' ? [] : Object.keys(parsed.servers ?? {}));
+  } catch (error) {
+    const { code } = error as NodeJS.ErrnoException;
+    return code === 'ENOENT' || code === 'ENOTDIR' ? new Set() : 'unreadable';
   }
 }
 
@@ -134,11 +137,12 @@ export interface McpSyncResult {
  * dropped from the owners of every recorded server it no longer declares, and a server nobody owns any more is removed (unless the
  * user edited it). `dropAll` is the lane being off: every recorded server goes, whoever owns it. `withheld` names the servers a release
  * no longer writes (they need a credential): an entry of ours that an older release wrote is removed like any other, unless the user
- * switched it on, which makes it theirs (left in place, no longer tracked).
+ * switched it on, which makes it theirs (left in place, no longer tracked). `userHas` names the servers of the user's own global file: a recorded
+ * one that the user deleted from this file is not written again, and the bundle is dropped from its owners.
  */
 export async function syncAntigravityMcp(
   file: string,
-  args: { desired: Record<string, McpEntry>; bundle: string; record?: AntigravityMcpRecord; dropAll?: boolean; withheld?: readonly string[] },
+  args: { desired: Record<string, McpEntry>; bundle: string; record?: AntigravityMcpRecord; dropAll?: boolean; withheld?: readonly string[]; userHas?: ReadonlySet<string> },
 ): Promise<McpSyncResult> {
   const { desired, bundle, record, dropAll } = args;
   const withheld = new Set(args.withheld ?? []);
@@ -155,9 +159,15 @@ export async function syncAntigravityMcp(
   let changed = false;
 
   for (const [name, rec] of Object.entries(record?.servers ?? {})) {
-    const wanted = !dropAll && name in desired;
-    const owners = dropAll ? [] : wanted ? Array.from(new Set([...rec.owners, bundle])) : rec.owners.filter(owner => owner !== bundle);
     const present = name in map ? map[name] : undefined;
+    const wanted = !dropAll && name in desired;
+    const handedBack = wanted && present === undefined && args.userHas?.has(name) === true;
+    const owners = dropAll ? [] : wanted && !handedBack ? Array.from(new Set([...rec.owners, bundle])) : rec.owners.filter(owner => owner !== bundle);
+    if (handedBack) {
+      if (owners.length > 0) kept[name] = { entryHash: rec.entryHash, owners };
+      outcomes[name] = 'handed-back';
+      continue;
+    }
 
     if (owners.length === 0) {
       if (present === undefined) outcomes[name] = 'absent';
