@@ -22,7 +22,11 @@ interface Module {
   verdictOf(runs: unknown[], statuses: unknown[], workflows?: unknown[]): string;
   read(options: { checkout: string; number: number | string; out: string; wait?: number | string }, run: Run, sleep?: (ms: number) => void): Seen;
   readText(result: Seen): string;
+  textPrepare(options: Record<string, string | number>, run: Run): TextPlan;
+  textSummary(found: TextPlan): string;
+  textApply(options: { plan: string; digest: string }, run: Run): { number: number; url: string; confirmed: boolean };
 }
+interface TextPlan { digest: string; state: { old: { title: string; body: string }; new: { title: string; body: string } } }
 interface Pushed { number: number; url: string; from: string; commit: string; commits: string[]; files: string[]; confirmed: boolean }
 interface Seen { status: string; verdict: string; head: { sha: string }; written: string[]; timedOut: boolean; reachedDev?: boolean | string; headInDev?: boolean; local: string; comments: Record<string, unknown[] | string> }
 const load = async (): Promise<Module> => await import(path.resolve('registry/skills/coordinate-artifact/scripts/pull-request.mjs')) as Module;
@@ -222,10 +226,111 @@ describe('the texts of the route', () => {
     expect(route.indexOf('7. Ask:')).toBeLessThan(route.indexOf('8. Open, only after that yes'));
   });
 
+  it('says how the text of an open pull request is brought up to date, and which yes covers it', () => {
+    const route = read(ROUTE);
+    for (const needle of ['when a push makes the title or the body untrue', 'pull-request.mjs text --checkout', 'text --plan', 'sends title and body only', 'The yes that covers the repairs covers the text that describes them', 'a text that promises something new needs its own yes', 'never marks the pull request ready for review', 'say in the report when the body is out of date', 'A cloud session has a time limit for background commands too']) expect(route, needle).toContain(needle);
+    expect(route).not.toContain('does not change the body text');
+    const runbook = read('registry/skills/coordinate-artifact/references/contribution.md');
+    for (const needle of ["With the factory's script ([pull request](pull-request.md)), `prepare`, `open` and `push` make that check themselves", 'By hand, immediately before every push', 'This way also holds without a plan', 'a yes to exactly that one pull request', 'never force-pushes', "Merge is the maintainer's decision"]) expect(runbook, needle).toContain(needle);
+  });
+
   it('both entries link the route, and the commands that must work in a cloud session use no gh pr', () => {
     for (const file of ['registry/skills/coordinate-artifact/SKILL.md', 'registry/hosts/claude/skills/coordinate-artifact/SKILL.md']) expect(read(file), file).toContain('](references/pull-request.md)');
     expect(read('registry/skills/repo-doctor/scripts/doctor.mjs')).not.toMatch(/'gh', \['pr'/);
     expect(read('registry/skills/coordinate-artifact/references/contribution.md')).not.toContain('gh pr ');
+  });
+});
+
+describe('text', () => {
+  const OLD_BODY = 'What the pull request said at first.\r\nA line that a person added.\r\nRepo doctor: clean.';
+  const NEW_BODY = '## Artifact and purpose\n\nTwo rules for the tests of this route, after one repair, long enough to be read.\n\nRepo doctor: clean.\n';
+  let live: { title: string; body: string }, take: boolean;
+  const patches = (): Array<{ program: string; args: string[]; input?: string }> => calls.filter(call => call.args.includes('PATCH'));
+  beforeEach(async () => {
+    git('push', '-q', remote, 'feature/one');
+    live = { title: 'feat(rules): add one rule', body: OLD_BODY }; take = true;
+    await fs.writeFile(options.body!, NEW_BODY);
+    github = args => {
+      if (!args.includes('PATCH')) return answer(pull({ ...live }));
+      if (!take) return failure;
+      live = JSON.parse(calls.at(-1)!.input!) as typeof live;
+      return answer(pull({ ...live }));
+    };
+    calls = [];
+  });
+  const given = (change: Record<string, string> = {}): Record<string, string | number> => ({ checkout, number: 7, body: options.body!, out: options.out!, ...change });
+
+  it('shows the difference and changes nothing', async () => {
+    const { textPrepare, textSummary } = await load();
+    const found = textPrepare(given({ title: 'feat(rules): add two rules' }), run);
+    expect(found.state.old).toEqual({ title: 'feat(rules): add one rule', body: OLD_BODY });
+    expect(found.state.new).toEqual({ title: 'feat(rules): add two rules', body: NEW_BODY });
+    expect((await fs.readJson(options.out!)).digest).toBe(found.digest);
+    expect(patches()).toEqual([]);
+    const text = textSummary(found);
+    for (const part of ['nothing changed', '- feat(rules): add one rule', '+ feat(rules): add two rules', '- A line that a person added.', '+ Two rules for the tests', found.digest, 'promises something new needs its own yes']) expect(text).toContain(part);
+    expect(text).not.toContain('- Repo doctor: clean.');
+  });
+
+  it('sends one PATCH with title and body only, after it read the same old text again', async () => {
+    const { textPrepare, textApply } = await load();
+    const { digest } = textPrepare(given(), run);
+    calls = [];
+    expect(textApply({ plan: options.out!, digest }, run)).toEqual({ number: 7, url: `https://github.com/${TARGET}/pull/7`, confirmed: true });
+    expect(patches()).toHaveLength(1);
+    expect(patches()[0]!.args).toEqual(['api', '--method', 'PATCH', `repos/${TARGET}/pulls/7`, '--input', '-']);
+    expect(JSON.parse(patches()[0]!.input!)).toEqual({ title: 'feat(rules): add one rule', body: NEW_BODY });
+    expect(calls.some(call => call.args[0] === 'push' || call.args.includes('POST'))).toBe(false);
+  });
+
+  it('says when GitHub does not show the new text, and refuses when it did not take it', async () => {
+    const { textPrepare, textApply } = await load();
+    const { digest } = textPrepare(given(), run);
+    github = () => answer(pull({ ...live }));
+    expect(textApply({ plan: options.out!, digest }, run).confirmed).toBe(false);
+    github = args => (args.includes('PATCH') ? failure : answer(pull({ ...live })));
+    expect(() => textApply({ plan: options.out!, digest }, run)).toThrow(/did not take the new text/);
+  });
+
+  it.each<[string, () => Promise<void> | void, RegExp]>([
+    ['another body on GitHub', () => { live.body = `${OLD_BODY}\nOne more.`; }, /changed on GitHub/],
+    ['another title on GitHub', () => { live.title = 'feat(rules): a person renamed it'; }, /changed on GitHub/],
+    ['a changed body file', () => fs.appendFile(options.body!, 'one more line\n'), /body file changed/],
+    ['an edited plan', async () => { const plan = await fs.readJson(options.out!); plan.state.new.body += 'x'; await fs.writeJson(options.out!, plan); }, /plan file changed/],
+    ['a merged pull request', () => { github = () => answer(pull({ ...live, state: 'closed', merged: true })); }, /merged/],
+  ])('refuses to send after %s', async (_, change, message) => {
+    const { textPrepare, textApply } = await load();
+    const { digest } = textPrepare(given(), run);
+    await change();
+    expect(() => textApply({ plan: options.out!, digest }, run)).toThrow(message);
+    expect(patches()).toEqual([]);
+  });
+
+  it('refuses a wrong digest', async () => {
+    const { textPrepare, textApply } = await load();
+    textPrepare(given(), run);
+    expect(() => textApply({ plan: options.out!, digest: 'other' }, run)).toThrow(/digest/);
+    expect(patches()).toEqual([]);
+  });
+
+  it.each<[string, () => Promise<Record<string, string>> | Record<string, string>, RegExp]>([
+    ['a merged one', () => { github = () => answer(pull({ state: 'closed', merged: true })); return {}; }, /merged/],
+    ['a closed one', () => { github = () => answer(pull({ state: 'closed' })); return {}; }, /closed/],
+    ['a base that is not dev', () => { github = () => answer(pull({ base: { ref: 'main', repo: { full_name: TARGET } } })); return {}; }, /base/],
+    ['another head branch', () => { git('checkout', '-q', '-b', 'feature/two'); return {}; }, /head branch/],
+    ['another repository', () => { github = () => answer(pull({ head: { ref: 'feature/one', sha: remoteHead(), repo: { full_name: 'other/place' } } })); return {}; }, /head branch/],
+    ['a title that is no Conventional Commit', () => ({ title: 'My change' }), /Conventional Commit/],
+    ['a body without the doctor line', async () => { await fs.writeFile(options.body!, 'x'.repeat(200)); return {}; }, /Repo doctor/],
+    ['a credential in the body', async () => { await fs.appendFile(options.body!, `ghp_${'a1B2'.repeat(9)}\n`); return {}; }, /possible secrets/],
+    ['a credential in the title', () => ({ title: `feat: ghp_${'a1B2'.repeat(9)}` }), /possible secrets/],
+    ['the home folder in the body', async () => { await fs.appendFile(options.body!, `see ${path.join(os.homedir(), 'x')}\n`); return {}; }, /body holds your home folder path/],
+    ['the text that GitHub already holds', () => { live.body = NEW_BODY.replace(/\n/g, '\r\n'); return {}; }, /nothing to change/],
+  ])('refuses %s, and writes no plan', async (_, change, message) => {
+    const { textPrepare } = await load();
+    const extra = await change();
+    expect(() => textPrepare(given(extra), run)).toThrow(message);
+    expect(await fs.pathExists(options.out!)).toBe(false);
+    expect(patches()).toEqual([]);
   });
 });
 
@@ -1019,10 +1124,10 @@ describe('the command line', () => {
   };
   const abs = (): string => path.join(root, 'x');
 
-  it('names all four commands in the usage', () => {
+  it('names all five commands in the usage', () => {
     const { status, stderr } = cli();
     expect(status).toBe(2);
-    for (const command of ['prepare', 'open', 'push', 'read']) expect(stderr).toContain(`pull-request.mjs ${command} `);
+    for (const command of ['prepare', 'open', 'push', 'read', 'text']) expect(stderr).toContain(`pull-request.mjs ${command} `);
   });
 
   it.each<[string, () => string[]]>([
@@ -1035,6 +1140,10 @@ describe('the command line', () => {
     ['a wait of 0', () => ['read', '--checkout', abs(), '--number', '7', '--out', abs(), '--wait', '0']],
     ['a wait of 61', () => ['read', '--checkout', abs(), '--number', '7', '--out', abs(), '--wait', '61']],
     ['a wait that is no integer', () => ['read', '--checkout', abs(), '--number', '7', '--out', abs(), '--wait', '2.5']],
+    ['text with both forms', () => ['text', '--checkout', abs(), '--number', '7', '--body', abs(), '--out', abs(), '--plan', abs(), '--digest', 'a']],
+    ['text to send with a title', () => ['text', '--plan', abs(), '--digest', 'a', '--title', 'feat: something']],
+    ['text without a body', () => ['text', '--checkout', abs(), '--number', '7', '--out', abs()]],
+    ['a relative body for text', () => ['text', '--checkout', abs(), '--number', '7', '--body', 'x', '--out', abs()]],
     ['wait for another command', () => ['push', '--checkout', abs(), '--number', '7', '--commit', 'a'.repeat(40), '--wait', '2']],
   ])('refuses %s as usage', (_, args) => {
     expect(cli(...args()).status).toBe(2);
