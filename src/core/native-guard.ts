@@ -7,7 +7,7 @@ import yaml from 'yaml';
 import { EARLIER_GUARD_SCRIPTS, GUARD_SCRIPT, NATIVE_GUARD_FILES, type NativeGuardKind } from './guard.js';
 import { READ_ONLY_GUARD_SCRIPT } from './readonly-guard.js';
 import { KNOWN_BUILTIN_TOOLS } from './known-tools.js';
-import { TEAM_GUARD_MATCHER, TEAM_GUARD_SCRIPT, WEB_FETCH_TYPE } from './team-guard.js';
+import { FORMER_TEAM_GUARD_MATCHER, FORMER_TEAM_GUARD_SCRIPT, isWorkflowToken, TEAM_GUARD_MATCHER, TEAM_GUARD_SCRIPT, WEB_FETCH_TYPE } from './team-guard.js';
 
 export type NativeGuard = 'read-only' | 'destructive' | 'none';
 
@@ -28,6 +28,9 @@ export interface NativeAgentFacts {
   seesAllServers: boolean;
   /** The types the team guard lets the role start, `web-fetch` included; absent without a team guard. */
   teamTypes?: string[];
+  /** ADR 0136: the workflow tokens of the team guard, and whether the guard is the former one, which holds no `Workflow` call. Absent without a team guard. */
+  teamWorkflows?: string[];
+  teamGuardFormer?: boolean;
   /** No `tools` line and no lead form: the host gives the role every tool. */
   unbounded: boolean;
 }
@@ -112,16 +115,18 @@ function guardOf(hooks: unknown): { guard: NativeGuard; files: NativeGuardKind[]
   return { guard: 'none', files };
 }
 
-/** The types the team guard of a role allows, in either form, or undefined when no group of ours holds every `Agent` call to a list. */
-function teamTypesOf(hooks: unknown): string[] | undefined {
+/** What the team guard of a role allows, in either form, or undefined when no group of ours, present or former, holds every `Agent` call to a list. */
+function teamGuardOf(hooks: unknown): { types: string[]; workflows: string[]; former: boolean } | undefined {
   const groups = (hooks as HookGroups)?.PreToolUse;
   for (const group of Array.isArray(groups) ? groups : []) {
-    if (group.matcher !== TEAM_GUARD_MATCHER) continue;
+    const former = group.matcher === FORMER_TEAM_GUARD_MATCHER;
+    if (!former && group.matcher !== TEAM_GUARD_MATCHER) continue;
     for (const hook of group.hooks ?? []) {
       if (hook.command !== 'node' || hook.onFailure !== 'block' || !Array.isArray(hook.args)) continue;
       const rest = hook.args[0] === NATIVE_GUARD_FILES.team.reference ? hook.args.slice(1)
-        : hook.args[0] === '-e' && hook.args[1] === TEAM_GUARD_SCRIPT ? hook.args.slice(2) : undefined;
-      if (rest?.every((type): type is string => typeof type === 'string')) return rest;
+        : hook.args[0] === '-e' && hook.args[1] === (former ? FORMER_TEAM_GUARD_SCRIPT : TEAM_GUARD_SCRIPT) ? hook.args.slice(2) : undefined;
+      if (!rest?.every((entry): entry is string => typeof entry === 'string')) continue;
+      return { types: rest.filter(entry => !isWorkflowToken(entry)), workflows: rest.filter(isWorkflowToken), former };
     }
   }
   return undefined;
@@ -149,7 +154,8 @@ export function inspectNativeAgent(text: string): NativeAgentFacts {
     meta = {};
   }
   const { guard, files } = guardOf(meta.hooks);
-  const teamTypes = teamTypesOf(meta.hooks);
+  const team = teamGuardOf(meta.hooks);
+  const teamTypes = team?.types;
   const lead = !('tools' in meta) && meta.disallowedTools !== undefined && teamTypes !== undefined;
   const denied = lead ? deniedEntries(meta.disallowedTools) : [];
   const tools = lead ? leadTools(new Set(denied.map(entry => entry.split('(')[0]!)), teamTypes) : splitTools(meta.tools);
@@ -161,7 +167,7 @@ export function inspectNativeAgent(text: string): NativeAgentFacts {
     guardFiles: files,
     holdsWriter: unbounded || tools.some(tool => WRITER_TOOLS.includes(tool)),
     seesAllServers: lead && !denied.some(entry => entry.startsWith('mcp__')),
-    ...(teamTypes !== undefined ? { teamTypes } : {}),
+    ...(team !== undefined ? { teamTypes: team.types, teamWorkflows: team.workflows, teamGuardFormer: team.former } : {}),
     unbounded,
   };
 }

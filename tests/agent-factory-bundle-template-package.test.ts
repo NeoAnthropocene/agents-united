@@ -49,8 +49,8 @@ describe('production bundle templates from an offline npm package', () => {
     expect(native.split('\n').length).toBeLessThanOrEqual(90);
     for (const heading of REQUIRED_HEADINGS) expect(native).toContain(heading);
     const meta = YAML.parse(/^---\n([\s\S]*?)\n---/.exec(native)![1]!) as Record<string, unknown>;
-    expect(Object.keys(meta).sort()).toEqual(['agent', 'background', 'context', 'description', 'metadata', 'name']);
-    expect(meta).toMatchObject({ name: 'author-bundle', context: 'fork', agent: 'general-purpose', background: false });
+    expect(Object.keys(meta).sort()).toEqual(['agent', 'background', 'context', 'description', 'disable-model-invocation', 'metadata', 'name']);
+    expect(meta).toMatchObject({ name: 'author-bundle', context: 'fork', agent: 'general-purpose', background: false, 'disable-model-invocation': true });
     for (const rel of ['assets/domain-bundle.template.json', 'assets/organization-bundle.template.json', 'assets/report.json']) expect(JSON.parse(await fs.readFile(path.join(skill, rel), 'utf8'))).toBeTypeOf('object');
 
     // Resolver output is proposal data. Check real assets independently before any delivery claim.

@@ -48,7 +48,7 @@ Change only the files that the brief gives you. When another file must change, s
 
 When a permission is refused, stop that step and report it. Do not try the same step with another tool.
 
-Before a commit, check the branch with `git branch --show-current` and read the staged diff for secrets. Never force, rebase or delete work that you did not make.
+Before a commit, check the branch with `git branch --show-current` and read the staged diff for secrets. Never print the command lines of running processes: they can hold keys. Never force, rebase or delete work that you did not make.
 
 ## Method
 

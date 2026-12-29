@@ -3,6 +3,7 @@
 - **Status**: Proposed
 - **Date**: 2026-12-22
 - **Decided by**: the maintainer, on 2026-12-22: "Let the Leads (Orchestrator agents) can see every MCP, Connector, Plugin installed on the user machine." The way to do it, and the limits below, are the team's.
+- **Amended**: 2026-12-29, [ADR 0137](0137-each-install-gives-up-only-its-own-leads.md): in the shared user settings file, each install gives up only its own leads.
 - **Related**: ADR 0041 (integration routes), ADR 0015 (what a lead does before the first worker), ADR 0076 (requests go through the lead), ADR 0110 (nothing goes out without the user's yes)
 
 ## Context
@@ -36,7 +37,7 @@ The maintainer was told the first two before the decision and accepted them.
 
 ## Tried live, and what was not
 
-The guard of a role file was tried once in an interactive session in a trusted folder on 2026-12-22: it refused a general worker, and a specialist reached the one server its file names and not the other. The maintainer then ran the engineering lead once in the desktop app (2.1.354) on the same day: it saw 34 servers, named a real speech connector with its needs and the ways without it, named two plugin servers and one that still waited for authorization, and the guard refused a general worker. Not tested: whether a worker that a saved workflow starts passes the team guard: such a start is not an `Agent` call.
+The guard of a role file was tried once in an interactive session in a trusted folder on 2026-12-22: it refused a general worker, and a specialist reached the one server its file names and not the other. The maintainer then ran the engineering lead once in the desktop app (2.1.354) on the same day: it saw 34 servers, named a real speech connector with its needs and the ways without it, named two plugin servers and one that still waited for authorization, and the guard refused a general worker. Not tested: whether a worker that a saved workflow starts passes the team guard: such a start is not an `Agent` call. Settled by [ADR 0136](0136-the-team-guard-also-holds-saved-workflows.md): it does not, so the guard holds the `Workflow` call itself.
 
 ## Alternatives
 

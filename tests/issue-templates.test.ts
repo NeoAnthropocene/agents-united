@@ -23,6 +23,25 @@ describe('GitHub Issue Templates & PR Configuration', () => {
     }
   });
 
+  const SECURITY_LINK = 'https://github.com/NeoAnthropocene/agents-universe/security/advisories/new';
+
+  it('names no Discussions page, which does not exist, in any form or config.yml', () => {
+    for (const file of fs.readdirSync(templateDir)) {
+      const content = fs.readFileSync(path.join(templateDir, file), 'utf-8');
+      expect(content, file).not.toContain('/discussions');
+      expect(content, file).not.toContain('issues and discussions');
+    }
+  });
+
+  it('sends a security hole the private way, in config.yml and at the top of the bug form', () => {
+    const config = YAML.parse(fs.readFileSync(path.join(templateDir, 'config.yml'), 'utf-8'));
+    expect(config.contact_links.map((link: any) => link.url)).toContain(SECURITY_LINK);
+    const bug = YAML.parse(fs.readFileSync(path.join(templateDir, '1_bug_report.yml'), 'utf-8'));
+    const first = bug.body[0].attributes.value.split('\n')[0];
+    expect(first).toMatch(/security hole/i);
+    expect(first).toContain(SECURITY_LINK);
+  });
+
   const expectedTemplates = [
     '1_bug_report.yml',
     '2_feature_request.yml',

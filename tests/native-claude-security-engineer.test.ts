@@ -173,12 +173,12 @@ describe('native security-engineer: permission mode', () => {
 });
 
 describe('native security-engineer: the shared pair', () => {
-  it('lists the nine skills of the canonical agent in its contract, and the body names each one', () => {
+  it('lists the ten skills of the canonical agent in its contract, and the body names each one', () => {
     const contract = JSON.parse(fs.readFileSync(path.resolve('registry/core/subagent-security-engineer.contract.json'), 'utf8')) as { skills: string[] };
     const frontmatter = /^skills:\n((?:  - .+\n)+)/m.exec(canonical())![1]!;
     const listed = [...frontmatter.matchAll(/^  - (.+)$/gm)].map(match => match[1]);
     expect(contract.skills).toEqual(listed);
-    expect(listed).toHaveLength(9);
+    expect(listed).toHaveLength(10);
     for (const skill of listed) expect(text(), skill).toContain(`\`${skill}\``);
   });
 

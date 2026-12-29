@@ -26,7 +26,7 @@ import { isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, workspaceRo
 import { carryOver, currentStateDir } from './carry-over.js';
 import { FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
 import { displaySessionGuardPath, sessionGuardScriptUsedBy, inspectSessionGuard, inspectSessionGuardScript, mergeSessionGuard, sameSessionGuardFile, undoSessionGuardScript, sameSessionGuardPath, sessionGuardEntriesKind, resolveSessionGuardFile, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath, variantOfRecordedFile, sessionGuardSnippet } from './session-guard.js';
-import { installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
+import { hasSessionTeamGuardEntry, installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
 import { mergePermissionPreset, SUPPORTED_PERMISSION_PRESET_HOSTS } from './permission-preset.js';
 import YAML from 'yaml';
 import type { BundleDefinition, InstallOptions, LockfileManifest, ResolvedAssets, InstallScope, InstallMethod, AgentHost, PlannedProjectionArtifact, ProjectionInfo, SessionGuardChoiceResult, SessionGuardStep } from './types.js';
@@ -837,7 +837,7 @@ export class InstallEngine {
       let file: string | undefined;
       if (recorded && !('off' in recorded)) {
         file = path.isAbsolute(recorded.file) ? recorded.file : path.join(workspaceRoot, recorded.file);
-        const outcome = await removeSessionGuards(file, { createdFile: recorded.createdFile, recordedHash: recorded.handlerHash, recordedScriptHash: recorded.scriptHash });
+        const outcome = await removeSessionGuards(file, workspaceRoot, { createdFile: recorded.createdFile, recordedHash: recorded.handlerHash, recordedScriptHash: recorded.scriptHash });
         removed = outcome.status === 'removed' || outcome.status === 'deleted-file';
         if (outcome.status === 'skipped-invalid') {
           warnings.push(`Session guard not removed: ${recorded.file} is not valid JSON (comments or trailing commas?), so agents-universe left it untouched. Remove the agents-universe guard entries from it by hand.`);
@@ -846,6 +846,7 @@ export class InstallEngine {
         }
         const scriptNote = sessionGuardScriptLeftNote(file, outcome, abs => displaySessionGuardPath(abs, workspaceRoot));
         if (scriptNote) warnings.push(scriptNote);
+        if (outcome.teamNote) warnings.push(outcome.teamNote);
         if (removed || warnings.length > 0) projections.push({ host: 'claude', path: recorded.file, warnings });
       }
       lockfile.sessionGuard = { off: true };
@@ -870,6 +871,11 @@ export class InstallEngine {
       const state = await inspectSessionGuard(file, sameFileRecord.handlerHash);
       if (state === 'missing' || state === 'absent') {
         const warnings = [`Session guard not restored in ${file}: it is absent from the user settings file, which every install shares, and a plain update does not re-create it there (a way out may have removed it on purpose). To restore it, run: ${sessionGuardRestoreCommand(scope)}`];
+        // Another install's team guard may still be there (ADR 0137). It is kept current: what this install uses is recorded in it.
+        if (await hasSessionTeamGuardEntry(file)) {
+          const teamWarning = await syncSessionTeamGuard(file, await installedLeadTeams(workspaceRoot, lockfile), workspaceRoot);
+          if (teamWarning) warnings.push(teamWarning);
+        }
         projections.push({ host: 'claude', path: recordedFile, warnings });
         return { warnings };
       }
@@ -973,7 +979,7 @@ export class InstallEngine {
       }
       let moved: Awaited<ReturnType<typeof removeSessionGuards>> | undefined;
       try {
-        moved = await removeSessionGuards(earlierFile, { createdFile: earlierRecord.createdFile, recordedHash: earlierRecord.handlerHash, recordedScriptHash: earlierRecord.scriptHash });
+        moved = await removeSessionGuards(earlierFile, workspaceRoot, { createdFile: earlierRecord.createdFile, recordedHash: earlierRecord.handlerHash, recordedScriptHash: earlierRecord.scriptHash });
       } catch (error) {
         // The target already holds the guard, so the record goes to the target; the earlier file still holds entries of ours.
         warnings.push(`Session guard moved to ${file}, but our entries in ${earlierFile} could not be removed (${error instanceof Error ? error.message : String(error)}). Make that file writable and remove by hand the hook entries in it that run agents-universe-session-guard.js; until then it holds a second copy of the guard.`);
@@ -983,6 +989,7 @@ export class InstallEngine {
         const targetHoldsIt = moved.script === 'kept-shared' && moved.scriptSharedWith !== undefined && sameSessionGuardPath(moved.scriptSharedWith, file);
         const scriptNote = targetHoldsIt ? undefined : sessionGuardScriptLeftNote(earlierFile, moved, abs => displaySessionGuardPath(abs, workspaceRoot));
         if (scriptNote) warnings.push(scriptNote);
+        if (moved.teamNote) warnings.push(moved.teamNote);
         if (moved.status === 'removed' || moved.status === 'deleted-file') {
           warnings.push(`Session guard moved from ${earlierFile} to ${file}: our entries were removed from ${earlierFile}.`);
         } else if (moved.status === 'skipped-invalid') {
@@ -1020,7 +1027,7 @@ export class InstallEngine {
       warnings.push(`Session guard not written or renewed in ${recordedFile}: the script file ${this.sessionGuardScriptLabel(recordedFile, workspaceRoot)} was edited by hand or cannot be read as a file, and the entries would run it, so ${recordedFile} was left as it is${what ? ` (${what})` : ''}. Delete or restore that file, then run ${rerun}.`);
     }
     // ADR 0112: with the session guard goes the leads' team limit, which holds in a headless run too.
-    const teamWarning = await syncSessionTeamGuard(file, await installedLeadTeams(workspaceRoot, lockfile));
+    const teamWarning = await syncSessionTeamGuard(file, await installedLeadTeams(workspaceRoot, lockfile), workspaceRoot);
     if (teamWarning) warnings.push(teamWarning);
     projections.push({ host: 'claude', path: recordedFile, warnings });
     return { choice: 'on', file, userFile: variant === 'user', merge: result.status, script: result.script.status, warnings };

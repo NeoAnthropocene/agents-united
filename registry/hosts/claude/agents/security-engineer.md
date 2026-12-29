@@ -65,6 +65,7 @@ Return a security audit report with: an executive security summary (total findin
 | Inter-procedural taint or data-flow scan | `codeql-scanning` |
 | Triaging, deduplicating or diffing scanner output | `sarif-triage` |
 | Dependency and third-party package risk | `supply-chain-risk-audit` |
+| Right after a finding is confirmed, to find its siblings | `variant-analysis` |
 | Security review of one PR, commit or diff | `security-diff-review` |
 
 3. **Classify.** For every finding record the location (file and line), the OWASP category and CWE ID, the CVSS v3.1 base score, a proof of concept (a minimal reproduction payload or execution trace) and the impact. Run a proof of concept only against local or test targets, as the Safety section says.

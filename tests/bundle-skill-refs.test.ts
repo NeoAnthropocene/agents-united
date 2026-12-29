@@ -48,6 +48,20 @@ describe('Bundle skill-reference conformance (Gate 7 follow-up)', () => {
     expect(violations, violations.join('\n')).toEqual([]);
   });
 
+  it('every bundle that ships a scan skill also ships variant-analysis', () => {
+    // Each of these sends the reader on to variant-analysis after a confirmed finding.
+    const scanSkills = ['semgrep-scanning', 'codeql-scanning', 'sarif-triage', 'security-diff-review'];
+    const violations: string[] = [];
+    for (const [bundleName, def] of Object.entries(manifest.bundles)) {
+      const shipped = new Set((def.skills ?? []).map(s => String(s).trim()));
+      const scans = scanSkills.filter(s => shipped.has(s));
+      if (scans.length > 0 && !shipped.has('variant-analysis')) {
+        violations.push(`${bundleName} ships "${scans.join('", "')}" but not "variant-analysis"`);
+      }
+    }
+    expect(violations, violations.join('\n')).toEqual([]);
+  });
+
   it('every agent-declared skill exists in registry/skills/ (no phantom declarations)', () => {
     const violations: string[] = [];
     for (const agentFile of fs.readdirSync(path.join(REGISTRY, 'agents')).filter(f => f.endsWith('.md'))) {

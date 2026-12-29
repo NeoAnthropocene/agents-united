@@ -1,6 +1,6 @@
 # Plan 052: The agent factory as the maintainer's and contributors' workbench
 
-Status: **In progress.** Written 2026-11-26 from a `/grill-with-docs` session with the maintainer. Step 1 is built: the `repo-doctor` Skill (`registry/skills/repo-doctor/`). The maintainer chose on 2026-11-26: fast checks run by the Skill, slow results only read, and an untracked, git-ignored `.repo-doctor-report.md` at the checkout root.
+Status: **In progress.** Written 2026-11-26 from a `/grill-with-docs` session with the maintainer. Built since: steps 1 to 5. `repo-doctor`, `CONTRIBUTING.md`, the first real journeys, the pull request route, and routes for rules (`author-rule`) and workflows (`author-workflow`); a hook is code with tests and goes to `factory-builder` ([ADR 0135](../docs/adr/0135-the-agent-factory-is-the-development-environment.md)). Step 6 is a proposed design only ([ADR 0083](../docs/adr/0083-workspace-source-registry-design-for-review.md)). Step 7 stands as a reference of the lead (`coordinate-artifact/references/contribution.md`), not as a Skill of its own. How the factory works now is decided in ADR 0135. For step 1 the maintainer chose on 2026-11-26: fast checks run by the Skill, slow results only read, and an untracked, git-ignored `.repo-doctor-report.md` at the checkout root.
 Decisions: [ADR 0080](../docs/adr/0080-factory-maintainer-workbench.md) (Proposed).
 Base: origin/dev `24dcc77c` (#287).
 

@@ -10,6 +10,7 @@
     "codeql-scanning",
     "sarif-triage",
     "supply-chain-risk-audit",
+    "variant-analysis",
     "security-diff-review"
   ],
   "hooks": []

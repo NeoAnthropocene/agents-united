@@ -108,6 +108,29 @@ const happy = (extra: Answers = {}): Answers => ({
 const byId = (result: any, id: string): any => result.decisions.find((item: any) => item.id === id);
 
 describe('workflow-follow-pins (mock runtime, recorded upstream responses)', () => {
+  it.each([
+    ['says that it did nothing', { filesChanged: [], testsUpdated: [], pageRegenerated: false, problem: 'My brief names no branch, so I return and ask.' }],
+    ['reports a failed step', { filesChanged: ['registry/tested-pins.json'], testsUpdated: [], pageRegenerated: true, problem: 'tested-pins.mjs --check failed.' }],
+    ['did not confirm the page', { filesChanged: ['registry/tested-pins.json'], testsUpdated: [], pageRegenerated: false, problem: '' }],
+  ])('never calls the bumps prepared when the prepare worker %s', async (_case, prepare) => {
+    const { result } = await run({ today: '2026-11-29' }, answering(happy({ prepare })));
+    expect(result.verdict).toBe('Bumps decided (prepare incomplete)');
+  });
+
+  it('holds when the detect worker read no row at all', async () => {
+    const none = { ...(detectOf() as object), records: [], problem: '', counts: { checked: 0, unchanged: 0, routine: 0, notRead: 0 } };
+    const { result } = await run({ today: '2026-11-29' }, answering(happy({ detect: none })));
+    expect(result.verdict).toBe('Held');
+  });
+
+  it('tells the shell worker that its brief is complete and which reads belong to it', async () => {
+    const { calls } = await run({ today: '2026-11-29' }, answering(happy()));
+    const promptOf = (kind: string): string => calls.find(call => stage(call) === kind)!.prompt;
+    expect(promptOf('detect')).toContain('no worktree, branch or commit is needed, so do not return to ask for one');
+    expect(promptOf('detect')).toContain('what they read or download from package registries is part of this brief');
+    expect(promptOf('prepare')).toContain('no other worktree, branch or new test is needed, so do not return to ask for one');
+  });
+
   it('dry run on the two seeded entries: mcp-image is bumped to 0.19.0 with four prepared edits, ai-figma-mcp is kept', async () => {
     const { result, calls, phases } = await run({ today: '2026-11-29', dryRun: true }, answering(happy()));
     expect(phases).toEqual(['Detect', 'Evidence', 'Security', 'Decide']);
@@ -708,6 +731,48 @@ describe('workflow-follow-pins: detect and compare in code', () => {
   });
   const promptOf = (calls: Call[], name: string): string => calls.find(call => stage(call) === name)!.prompt;
 
+  // ADR 0112: a start without a type is the host's general worker, which sees every connected server.
+  const startsOf = (calls: Call[]) => calls.map(call => [label(call), call.opts.agentType]);
+  const nine = (): any[] => Array.from({ length: 9 }, (_, index) => pkg(index + 1));
+
+  it('names a type in every start: a shell worker for the scripts, a web reader without a shell for Evidence and Security', async () => {
+    const small = await run({ today: '2026-11-29', size: 'small' }, answering(allOf(nine())));
+    expect(startsOf(small.calls)).toEqual([['detect', 'factory-builder'], ['evidence', 'deep-research'], ['security', 'deep-research'], ['prepare', 'factory-builder']]);
+    const medium = await run({ today: '2026-11-29', size: 'medium' }, answering(allOf(nine())));
+    expect(startsOf(medium.calls)).toEqual([
+      ['detect', 'factory-builder'],
+      ['evidence 1', 'deep-research'], ['evidence 2', 'deep-research'],
+      ['security 1', 'deep-research'], ['security 2', 'deep-research'],
+      ['prepare', 'factory-builder'],
+    ]);
+  });
+
+  // The host throws on a type that is not installed; it does not fall back to a general worker.
+  const without = (type: string, answers: Answers): Handler => (call, index) => {
+    if (call.opts.agentType === type) throw new Error(`agent type '${type}' not found`);
+    return answering(answers)(call, index);
+  };
+
+  it('without the shell worker nothing is read or decided, and the run is Held', async () => {
+    const { result, calls } = await run({ today: '2026-11-29' }, without('factory-builder', happy()));
+    expect(calls.map(stage)).toEqual(['detect']);
+    expect(result).toMatchObject({ verdict: 'Held', decisions: [], prepared: [], filesChanged: [] });
+    expect(result.unverified.join(' ')).toContain('The Detect agent did not complete');
+  });
+
+  it('without the web reader the newer entry is held as evidence incomplete, never passed', async () => {
+    const { result } = await run(dry, without('deep-research', happy()));
+    expect(byId(result, 'mcp-image')).toMatchObject({ decision: 'hold', reason: 'evidence incomplete: Evidence result missing' });
+    expect(result).toMatchObject({ verdict: 'Held', prepared: [] });
+  });
+
+  it('a prepare worker that cannot start ends the run as incomplete instead of throwing', async () => {
+    const answers = happy({ prepare: () => { throw new Error('agent type not found'); } });
+    const { result } = await run({ today: '2026-11-29' }, answering(answers));
+    expect(result).toMatchObject({ verdict: 'Bumps decided (prepare incomplete)', filesChanged: [] });
+    expect(result.unverified.join(' ')).toContain('The prepare agent did not complete');
+  });
+
   it('Detect runs exactly the two repository scripts, with the options of the request', async () => {
     const plain = (await run(dry, answering(happy()))).calls[0];
     expect(plain.prompt).toContain('node registry/skills/workflow-follow-pins/scripts/detect-pins.mjs --out');
@@ -722,6 +787,43 @@ describe('workflow-follow-pins: detect and compare in code', () => {
     expect((await run({ ...dry, all: true }, answering(happy()))).calls[0].prompt).toContain('--all');
     expect((await run({ ...dry, ids: ['mcp-image', 'ai-figma-mcp'] }, answering(happy()))).calls[0].prompt).toContain('--ids mcp-image,ai-figma-mcp');
     expect((await run({ ...dry, routine: true }, answering(happy()))).calls[0].prompt).toMatch(/also the rows whose need is "routine"/);
+  });
+
+  const counted = (counts: Record<string, number> | undefined, notRead: string[] = []) => ({ ...detectOf(), counts, notRead, records: [] });
+
+  it.each([
+    ['rows counted as not read that are not listed', counted({ checked: 5, unchanged: 0, routine: 0, notRead: 5 }), /list of rows not read and their count differ: 0 listed, 5 counted/],
+    ['more rows listed as not read than counted', counted({ checked: 2, unchanged: 2, routine: 0, notRead: 0 }, ['svc: needs a reader']), /differ: 1 listed, 0 counted/],
+    ['one row listed twice for two counted', counted({ checked: 2, unchanged: 0, routine: 0, notRead: 2 }, ['svc: a', 'svc: b']), /differ: 1 listed, 2 counted/],
+    ['more rows counted than checked', counted({ checked: 2, unchanged: 2, routine: 1, notRead: 0 }), /counts add up to 3 rows, but 2 were checked/],
+    ['no counts', counted(undefined), /no usable counts/],
+  ])('holds the verdict on %s', async (_case, detect, note) => {
+    const { result } = await run({ today: '2026-11-29' }, answering(happy({ detect })));
+    expect(result.verdict).toBe('Held');
+    expect(result.unverified.join(' ')).toMatch(note);
+  });
+
+  it('does not call a list of more than 200 rows not read different from its count', async () => {
+    const lines = Array.from({ length: 250 }, (_, index) => `row-${index}: 403`);
+    const { result } = await run({ today: '2026-11-29' }, answering(happy({ detect: counted({ checked: 250, unchanged: 0, routine: 0, notRead: 250 }, lines) })));
+    expect(result.verdict).toBe('Held');
+    expect(result.unverified.join(' ')).not.toMatch(/differ/);
+  });
+
+  it.each(['/tmp/pins-review', 'C:\\Users\\someone\\pins review', 'C:/pins'])('reads stored answers from and into the folder of args.answers: %s', async answers => {
+    const plain = (await run({ dryRun: true }, answering(happy()))).calls[0].prompt;
+    expect(plain).not.toContain('--answers');
+    const { calls } = await run({ dryRun: true, answers }, answering(happy()));
+    expect(calls[0].prompt).toContain(`detect-pins.mjs --out "${answers}" --answers "${answers}"`);
+    expect(calls[0].prompt).toContain(`compare-packages.mjs --out "${answers}"`);
+    expect(calls[0].prompt).not.toContain('a new folder under the system temp directory');
+  });
+
+  it.each(['', 'pins', './pins', '/tmp/a/../b', '/tmp/a"; rm -rf x', '/tmp/$(x)', 'C:\\pins\\', `/${'a'.repeat(200)}`, 5, null])('refuses args.answers %j before any agent', async answers => {
+    const { result, calls } = await run({ answers }, answering(happy()));
+    expect(calls).toEqual([]);
+    expect(result.verdict).toBe('Refused');
+    expect(result.reason).toMatch(/args\.answers/);
   });
 
   it('a row the Detect agent left out is noted, and a row that was not read is listed and holds the verdict', async () => {

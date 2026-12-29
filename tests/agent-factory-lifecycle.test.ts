@@ -12,7 +12,7 @@ import { UninstallEngine } from '../src/core/uninstaller.js';
 import type { InstallOptions, LockfileManifest } from '../src/core/types.js';
 
 // Exact reviewed factory declaration, including the P7 coordinator and dormant router companions.
-const factorySkills = ['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'code-refactoring', 'coordinate-artifact', 'design-artifact-publishing', 'domain-modeling', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'realize-artifact', 'receiving-code-review', 'repo-doctor', 'requesting-code-review', 'security-audit', 'skill-host-eval', 'sync-host', 'technical-documentation', 'workflow-follow-pins'];
+const factorySkills = ['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'code-refactoring', 'coordinate-artifact', 'design-artifact-publishing', 'domain-modeling', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'live-try', 'realize-artifact', 'receiving-code-review', 'repo-doctor', 'requesting-code-review', 'security-audit', 'skill-host-eval', 'sync-host', 'technical-documentation', 'workflow-follow-pins'];
 
 describe('shipped factory native lifecycle in fresh workspaces', () => {
   let root: string;
@@ -48,6 +48,22 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
     const report = await DoctorEngine.runDoctor(state);
     expect(report.issues).toEqual([]);
     expect(report.warnings.filter(w => /projection|drift|Outdated|author-skill|skill-attribution/i.test(w))).toEqual([]);
+  });
+  it('update renews an author Skill entry of the earlier release, which a model could start, without calling it edited by hand', async () => {
+    await new InstallEngine().install('agent-factory', options());
+    const rel = '.claude/skills/author-skill/SKILL.md';
+    const file = path.join(root, rel);
+    const current = await fs.readFile(file, 'utf8');
+    const former = current.replace(/^disable-model-invocation: true\r?\n/m, '');
+    expect(former).not.toBe(current);
+    await fs.writeFile(file, former);
+    const lockFile = path.join(state, 'agents-universe.json');
+    const lock = await fs.readJson(lockFile) as LockfileManifest;
+    lock.projections![rel]!.hash = `sha256:${crypto.createHash('sha256').update(former).digest('hex')}`;
+    await fs.writeJson(lockFile, lock);
+    const result = await new UpdateEngine().update('agent-factory', { targetDir: state });
+    expect(await fs.readFile(file, 'utf8')).toBe(current);
+    expect(JSON.stringify(result)).not.toMatch(/edited by hand|user-modified|preserv[^"]*author-skill/i);
   });
   it('excludes maintainer evals even when an implicit store requests symlinks', async () => {
     const store = path.join(root, '.agents');
@@ -120,6 +136,11 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
       expect(await fs.pathExists(path.join(root, '.claude/skills/skill-host-eval', rel)), rel).toBe(true);
     }
     expect(await fs.pathExists(path.join(root, '.claude/skills/skill-host-eval/evals'))).toBe(false);
+    // ADR 0135: the live try arrives with its script and example; its evals stay in the source.
+    for (const rel of ['scripts/live-try.mjs', 'references/example.md']) {
+      expect(await fs.pathExists(path.join(root, '.claude/skills/live-try', rel)), rel).toBe(true);
+    }
+    expect(await fs.pathExists(path.join(root, '.claude/skills/live-try/evals'))).toBe(false);
     await new UninstallEngine().uninstall('agent-factory', { targetDir: state });
     for (const name of factorySkills) {
       expect(await fs.pathExists(path.join(root, '.claude/skills', name, 'SKILL.md')), name).toBe(false);

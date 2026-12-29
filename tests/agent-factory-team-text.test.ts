@@ -29,6 +29,7 @@ const WORDING: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['Two or more workers at the same time get one each, made from the job\'s branch', [DEVELOPMENT]],
   ['the absolute path of the worktree and the branch; the files it owns and the files it must leave', [DEVELOPMENT]],
   ['`code-reviewer` holds no shell: save the diff of the branch to a file and name it in the brief.', [LEAD]],
+  ['Never print the command lines of running processes: they can hold keys.', [BUILDER, AUTHOR]],
   ['When a permission is refused, stop that step and report it. Do not try the same step with another tool.', [BUILDER, AUTHOR]],
 ];
 

@@ -10,7 +10,8 @@ fi
 cd "${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}"
 
 # The cloud image ships Node 22; package.json engines and CI need 24 (see .nvmrc).
-export NVM_DIR=/opt/nvm
+# AGENTS_NVM_DIR is for the tests; the cloud image has nvm in /opt/nvm.
+export NVM_DIR="${AGENTS_NVM_DIR:-/opt/nvm}"
 . "$NVM_DIR/nvm.sh"
 nvm install "$(cat .nvmrc)" >/dev/null
 nvm use "$(cat .nvmrc)" >/dev/null

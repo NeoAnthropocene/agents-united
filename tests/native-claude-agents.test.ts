@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { READ_ONLY_MCP_TOOL_GRANTS } from '../src/core/read-only-mcp-tools.js';
 import { GUARD_SCRIPT, NATIVE_GUARD_FILES } from '../src/core/guard.js';
 import { deniedToolsFor } from '../src/core/known-tools.js';
-import { TEAM_GUARD_SCRIPT, startableTypes } from '../src/core/team-guard.js';
+import { TEAM_GUARD_SCRIPT, leadWorkflows, startableTypes } from '../src/core/team-guard.js';
 import { HANDBACK_CHECK_REFERENCE, HANDBACK_CHECK_ROLE, expectedWorkerHooks } from '../src/core/handback-check.js';
 import { checkFloor, checkHooks, syncFloor, syncHooks } from '../src/core/native-floor.js';
 import { loadToolPolicy, resolveGrant } from '../src/core/host-profile.js';
@@ -569,9 +569,9 @@ describe.each(ROLES)('native Claude $name', role => {
     // Every entry is `node <one script>`: a guard script under .claude/hooks, or (the factory evaluator only) the hand-back script of its Skill.
     for (const group of groups) for (const hook of group.hooks) {
       const handback = role.name === HANDBACK_CHECK_ROLE && hook.args[0] === HANDBACK_CHECK_REFERENCE;
-      // Only the team guard of a lead takes arguments after its script: the types it allows.
+      // Only the team guard of a lead takes arguments after its script: the types it allows and its workflow tokens.
       const team = hook.args[0] === NATIVE_GUARD_FILES.team.reference;
-      expect([hook.command, team ? hook.args.slice(1) : hook.args.length - 1, handback || hook.args[0].startsWith('${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-')]).toEqual(['node', team ? teamTypesOf(role) : 0, true]);
+      expect([hook.command, team ? hook.args.slice(1) : hook.args.length - 1, handback || hook.args[0].startsWith('${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-')]).toEqual(['node', team ? [...teamTypesOf(role)!, ...leadWorkflows(role.name)] : 0, true]);
     }
     const covered = (tool: string): boolean => groups.some(group => new RegExp(`^(?:${group.matcher})$`).test(tool));
     if (role.guard === 'read-only') {

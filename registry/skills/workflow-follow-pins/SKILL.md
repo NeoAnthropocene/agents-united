@@ -16,7 +16,7 @@ Follow `registry/tested-pins.json` by upstream evidence only: scripts read, an a
 Run weekly (`npm`, `pypi`) or monthly (other kinds), or before a release. Skip as the description says. Edit only the pins list, bumped `usedBy` texts and matching tests. Whole lock files: [lock sets](references/lock-sets.md).
 
 ## Input/Output Requirements
-Inputs: `ids` (default every `current`/`candidate` entry with `nextReview` <= `today`), `all`, `today` (`YYYY-MM-DD`; else Detect supplies it), `dryRun` (decide and report only), `size` (`small` default <=4 agents, `medium` <=16). Any truthy `merge`, `push`, `openPr` (or `createPr`, `pr`), `tag`, `commit`, `install`, `run` or `publish`, or malformed `args` or `ids`, refuses before any phase: `{ verdict: 'Refused', reason }`. A requested id without a record is a `hold` (`no upstream record`).
+Inputs: `ids` (default every `current`/`candidate` entry with `nextReview` <= `today`), `all`, `today` (`YYYY-MM-DD`; else Detect supplies it), `dryRun` (decide and report only), `answers` (cloud), `size` (`small` default <=4 agents, `medium` <=16). Any truthy `merge`, `push`, `openPr` (or `createPr`, `pr`), `tag`, `commit`, `install`, `run` or `publish`, or malformed `args` or `ids`, refuses before any phase: `{ verdict: 'Refused', reason }`. A requested id without a record is a `hold` (`no upstream record`).
 Outputs: `{ verdict, today, checked, decisions, prepared, filesChanged, unverified }` and a Markdown `# Follow-pins report <today>`, a row per entry. Verdicts: `Nothing to bump`, `Bumps prepared`, `Bumps decided (dry run)` or `(prepare incomplete)`, `Held`, `Refused`.
 
 ## Step-by-Step Runbook

@@ -36,7 +36,7 @@ const bindingSchema = (task: TaskEntry): z.ZodType<ClaudeContractTaskBinding> =>
 }).strict();
 const loaderSchema = (task: TaskEntry) => z.object({
   name: z.literal(task.skill), description: z.string().min(1), context: z.literal('fork'), agent: z.literal('general-purpose'), background: z.literal(false),
-  metadata: z.object({ author: z.literal('agents-universe'), version: z.string().min(1), license: z.literal('MIT') }).strict(),
+  'disable-model-invocation': z.literal(true), metadata: z.object({ author: z.literal('agents-universe'), version: z.string().min(1), license: z.literal('MIT') }).strict(),
 }).strict();
 function fail(skill: ClaudeContractTaskBinding['skill'], message: string): never { throw new Error(`Claude ${skill} binding: ${message}.`); }
 function requiredFile(registryDir: string, rel: string, skill: ClaudeContractTaskBinding['skill']): string {
@@ -75,7 +75,7 @@ function readTaskBinding(task: TaskEntry, bundle: BundleDefinition, registryDir:
   const front = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
   let meta: unknown;
   try { meta = front ? YAML.parse(front[1]!) as unknown : undefined; } catch { return fail(skill, 'malformed native loader YAML'); }
-  if (!loaderSchema(task).safeParse(meta).success) return fail(skill, 'native loader must keep the reviewed name, foreground built-in fork and no grant/hook overrides');
+  if (!loaderSchema(task).safeParse(meta).success) return fail(skill, 'native loader must keep the reviewed name, foreground built-in fork, disable-model-invocation: true (only a person starts it) and no grant/hook overrides');
   if (skill === 'author-bundle' && (/(?:^|\s)!`/.test(text) || /^\s*```!/m.test(text))) return fail(skill, 'native entry dynamic shell injection is unavailable for this authoring task');
   const boundRefs = binding.references.map(ref => ref.installed.slice(ROOT.length + 1));
   const allowed = new Set([...binding.requiredSupport, ...boundRefs, 'assets/claude-binding.json']);

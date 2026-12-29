@@ -6,8 +6,8 @@ import { nativeText, NATIVE_ROLES } from './helpers/native-roles.js';
 
 /**
  * ADR 0112: a worker that a saved workflow starts does not pass the lead's team guard, so a start without a type would give a general worker
- * that sees every connected server. Each start in a workflow that a lead can run therefore names a type, and each type a workflow can name
- * is in the team of a lead whose Bundle ships it. The runs in `native-workflow-*.test.ts` check the types that come out.
+ * that sees every connected server. Each start in a workflow therefore names a type. That each type is in the team of every lead whose guard
+ * lists the workflow (ADR 0136) is held by `lead-team-guard.test.ts`, which runs the files.
  */
 const DIR = 'registry/hosts/claude/workflows';
 const bundles = Object.values((JSON.parse(fs.readFileSync('registry/bundles.json', 'utf8')) as { bundles: Record<string, unknown> }).bundles).map(bundle => JSON.stringify(bundle));
@@ -27,11 +27,11 @@ describe('every worker that a workflow of a lead starts has a type', () => {
   it('covers the three workflows of the engineering lead and the one of the security lead', () => {
     expect(workflows.filter(name => leadsOf(name).includes('orchestrator-engineering')).sort()).toEqual(['workflow-implement', 'workflow-review', 'workflow-test']);
     expect(leadsOf('workflow-test')).toContain('orchestrator-security');
-    // The maintainer starts this one from a plain session; its lead holds no Workflow tool.
+    // The factory lead comes with its Skill, not through a Bundle's lead file; `lead-team-guard.test.ts` covers it.
     expect(leadsOf('workflow-follow-pins')).toEqual([]);
   });
 
-  it.each(workflows.filter(name => leadsOf(name).length > 0))('%s names a type in each start', name => {
+  it.each(workflows)('%s names a type in each start', name => {
     const starts = startsIn(fs.readFileSync(path.join(DIR, `${name}.js`), 'utf8'));
     expect(starts.length).toBeGreaterThan(1);
     expect(starts.filter(call => !/\bagentType\b/.test(call)).map(call => call.slice(0, 80))).toEqual([]);

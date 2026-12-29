@@ -41,7 +41,7 @@ const ADAPTED: Adapted[] = [
   { dir: 'codeql-scanning', license: 'CC-BY-SA-4.0', upstream: 'trailofbits/skills', bundles: ['secops-application-security'], specialists: ['security-engineer'] },
   { dir: 'sarif-triage', license: 'CC-BY-SA-4.0', upstream: 'trailofbits/skills', bundles: ['secops-application-security'], specialists: ['security-engineer', 'appsec-penetration-tester'] },
   { dir: 'supply-chain-risk-audit', license: 'CC-BY-SA-4.0', upstream: 'trailofbits/skills', bundles: ['secops-application-security'], specialists: ['security-engineer'] },
-  { dir: 'variant-analysis', license: 'CC-BY-SA-4.0', upstream: 'trailofbits/skills', bundles: ['secops-application-security'], specialists: ['appsec-penetration-tester'] },
+  { dir: 'variant-analysis', license: 'CC-BY-SA-4.0', upstream: 'trailofbits/skills', bundles: ['security-operations', 'secops-cloud-security', 'secops-compliance-grc', 'secops-application-security'], specialists: ['appsec-penetration-tester', 'security-engineer'] },
   { dir: 'security-diff-review', license: 'CC-BY-SA-4.0', upstream: 'trailofbits/skills', bundles: ['secops-application-security'], specialists: ['security-engineer'] },
   { dir: 'property-based-testing', license: 'CC-BY-SA-4.0', upstream: 'trailofbits/skills', bundles: ['qa-automation'], specialists: ['qa-automation-lead'] },
   { dir: 'mutation-testing', license: 'CC-BY-SA-4.0', upstream: 'trailofbits/skills', bundles: ['qa-automation'], specialists: ['qa-automation-lead'] },
