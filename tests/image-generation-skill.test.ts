@@ -180,11 +180,11 @@ describe('the references', () => {
   it('providers.md: three providers with their models, keys, limits, prices (dated), privacy and marks', () => {
     const p = read('references/providers.md');
     for (const provider of ['Gemini', 'OpenAI', 'Seedream']) expect(p, provider).toContain(provider);
-    for (const model of ['gemini-nano-banana-2.1', 'gemini-3-pro-image', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'dola-seedream-5-0-pro-260628']) expect(p, model).toContain(model);
+    for (const model of ['gemini-nano-banana-3', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'dola-seedream-5-0-pro-260628']) expect(p, model).toContain(model);
     for (const key of ['GEMINI_API_KEY', 'OPENAI_API_KEY', 'ARK_API_KEY']) expect(p, key).toContain(key);
     for (const source of ['aistudio.google.com/apikey', 'platform.openai.com/api-keys', 'console.byteplus.com']) expect(p, source).toContain(source);
-    expect(p).toMatch(/Prices read on 2026-11-29 \(Gemini and OpenAI\) and on 2026-10-09 \(Seedream/);
-    for (const price of ['$0.0336', '$0.0504', '$0.113', '$0.134', '$0.24', '$0.045', '$0.09', '$0.003', '$30 per million']) expect(p, price).toContain(price);
+    expect(p).toMatch(/Prices read on 2026-12-29 \(Gemini and OpenAI\) and on 2026-10-09 \(Seedream/);
+    for (const price of ['$0.0336', '$0.0504', '$0.113', '$1.50 per', '$7.50 per', '$0.045', '$0.09', '$0.003', '$30 per million']) expect(p, price).toContain(price);
     expect(p).toMatch(/no free tier/i);
     expect(p).toMatch(/organization verification|verification/i);
     expect(p).toMatch(/up to 30 days/);
@@ -206,7 +206,7 @@ describe('the references', () => {
 
   it('parameters.md: every parameter of the tool, the three retired ones, the reply, and an error table with its remedies', () => {
     const p = read('references/parameters.md');
-    for (const param of ['prompt', 'fileName', 'inputImagePaths', 'blendImages', 'maintainCharacterConsistency', 'useWorldKnowledge', 'useGoogleSearch', 'aspectRatio', 'imageSize', 'purpose', 'quality', 'provider']) expect(p, param).toContain(`\`${param}\``);
+    for (const param of ['prompt', 'fileName', 'inputImagePaths', 'blendImages', 'maintainCharacterConsistency', 'useWorldKnowledge', 'useGoogleSearch', 'aspectRatio', 'imageSize', 'purpose', 'quality', 'provider', 'transparentBackground', 'category']) expect(p, param).toContain(`\`${param}\``);
     for (const retired of ['inputImagePath', 'inputImage', 'inputImageMimeType']) expect(p, retired).toContain(`\`${retired}\``);
     expect(p).toMatch(/retired|rejects?/i);
     expect(p).toMatch(/metadata\.provider/);
@@ -223,7 +223,7 @@ describe('the references', () => {
       'Unsupported OpenAI image aspect ratio',
       'Unsupported Seedream model and resolution combination',
       'useGoogleSearch is not supported',
-      'organization has access to GPT Image 2.5',
+      'organization has access to GPT Image 2.6',
       'quota',
     ]) {
       expect(p, message).toContain(message);
@@ -440,6 +440,9 @@ describe('the path rule after the maintainer\'s decision of 2026-10-09 (a path t
     expect(reply.resource.name).toMatch(/\.jpg$/);
     expect(reply.metadata.model).toBe('gemini-nano-banana-2.1');
     expect(reply.metadata).not.toHaveProperty('provider');
+    // That reply was captured before the move to 0.20.1: it stays dated, and the text says what the pinned server now answers.
+    expect(p).toMatch(/captured on 2026-10-09[^\n]*0\.18\.0/);
+    expect(p).toMatch(/0\.20\.1[^\n]*`gemini-nano-banana-3`[^\n]*`contextMethod`[^\n]*`skipped`/);
     expect(p).toMatch(/`fileName`[^\n]*no extension/);
     expect(p).toMatch(/`metadata\.provider`[^\n]*when the reply has it[^\n]*OpenAI and Seedream/);
     expect(skill()).not.toMatch(/`metadata\.model` and `metadata\.provider` go in the record/);
@@ -479,7 +482,7 @@ describe('the record she writes, after Sitting O: the keys of the template stand
     for (const required of ['file', 'asset', 'attempt', 'createdAt', 'server', 'model', 'prompt', 'parameters', 'approvedBy', 'estimatedCostUsd', 'disclosure']) expect(keys, required).toContain(required);
     const card: Record<string, unknown> = {};
     const sample: Record<string, unknown> = {
-      file: 'hero-a1.jpg', asset: 'hero', attempt: 1, createdAt: '2026-10-12T08:00:00Z', server: 'image-gen (mcp-image 0.18.0)', model: 'gemini-nano-banana-2.1', prompt: 'A warm room.',
+      file: 'hero-a1.jpg', asset: 'hero', attempt: 1, createdAt: '2026-10-12T08:00:00Z', server: 'image-gen (mcp-image 0.20.1)', model: 'gemini-nano-banana-3', prompt: 'A warm room.',
       parameters: { provider: 'gemini', aspectRatio: '4:5', imageSize: '2K', quality: 'fast' }, approvedBy: 'the user: go', estimatedCostUsd: 0.0504, disclosure: 'Generated with Gemini.',
       inputImages: [], usedIn: [], notes: 'Looked at it.',
     };

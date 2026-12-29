@@ -22,7 +22,7 @@
       "optionalEnv": []
     },
     "firecrawl": {
-      "entry": { "command": "npx", "args": ["-y", "firecrawl-mcp@3.27.3"] },
+      "entry": { "command": "npx", "args": ["-y", "firecrawl-mcp@3.43.1"] },
       "requiresEnv": ["FIRECRAWL_API_KEY"],
       "optionalEnv": ["FIRECRAWL_API_URL"],
       "setEnv": { "FIRECRAWL_MCP_LIBRARY_SKILLS": "false" }

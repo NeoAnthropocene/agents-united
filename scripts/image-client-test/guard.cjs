@@ -24,7 +24,7 @@ function desktopDefinition(cfg) {
   if (!selected || !Array.isArray(selected.providers) || !selected.providers.length || !selected.providers.includes(selected.defaultProvider) || selected.providers.some(p => !Object.hasOwn(holders,p)) || new Set(selected.providers).size !== selected.providers.length) return null;
   const env = {IMAGE_PROVIDER:selected.defaultProvider,SKIP_PROMPT_ENHANCEMENT:'true',IMAGE_OUTPUT_DIR:path.join(cfg.workspace,'assets/generated')};
   for (const provider of selected.providers) { const [key,holder] = holders[provider]; env[key] = '${' + holder + '}'; }
-  return {mcpServers:{'image-gen':{type:'stdio',command:'npx',args:['-y','mcp-image@0.18.0'],env}}};
+  return {mcpServers:{'image-gen':{type:'stdio',command:'npx',args:['-y','mcp-image@0.20.1'],env}}};
 }
 function decide(cfg, input) {
   if (!sameFolder(input.cwd, cfg.workspace)) return no('Test project differs from the actual working folder; stop and report the folder.');

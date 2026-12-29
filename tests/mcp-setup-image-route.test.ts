@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 const SKILL_DIR = path.resolve('registry/skills/mcp-setup');
 const read = (rel: string): string => fs.readFileSync(path.join(SKILL_DIR, rel), 'utf8').replace(/\r\n/g, '\n');
-const VERSION = '0.18.0';
+const VERSION = '0.20.1';
 const COMMAND = `claude mcp add --scope local image-gen --env GEMINI_API_KEY=<your-ai-studio-key> --env IMAGE_PROVIDER=gemini --env SKIP_PROMPT_ENHANCEMENT=true --env IMAGE_OUTPUT_DIR=<absolute path of the project>/assets/generated -- npx -y mcp-image@${VERSION}`;
 
 const section = (): string => {
@@ -29,7 +29,7 @@ describe('mcp-setup: the optional image server', () => {
     const s = section();
     expect(s).toContain(COMMAND);
     expect(s).toMatch(/```bash\n[^`]*image-gen[^`]*```/);
-    expect(s).not.toMatch(/npx -y mcp-image(?!@0\.18\.0)/);
+    expect(s).not.toMatch(/npx -y mcp-image(?!@0\.20\.1)/);
     expect(s).not.toMatch(/mcp-image@latest/);
   });
 
@@ -58,7 +58,7 @@ describe('mcp-setup: the optional image server', () => {
       const provider = /--env IMAGE_PROVIDER=(\w+)/.exec(command)![1] as keyof typeof PAIR;
       const keys = Object.values(PAIR).filter(key => command.includes(`--env ${key}=<`));
       expect(keys, command).toEqual([PAIR[provider]]);
-      expect(command, command).toMatch(/^claude mcp add --scope local image-gen --env \w+=<[a-z -]+> --env IMAGE_PROVIDER=\w+ --env SKIP_PROMPT_ENHANCEMENT=true --env IMAGE_OUTPUT_DIR=<absolute path of the project>\/assets\/generated -- npx -y mcp-image@0\.18\.0$/);
+      expect(command, command).toMatch(/^claude mcp add --scope local image-gen --env \w+=<[a-z -]+> --env IMAGE_PROVIDER=\w+ --env SKIP_PROMPT_ENHANCEMENT=true --env IMAGE_OUTPUT_DIR=<absolute path of the project>\/assets\/generated -- npx -y mcp-image@0\.20\.1$/);
     }
     expect(commands[1]).toContain('--env OPENAI_API_KEY=<your-openai-key>');
     expect(commands[2]).toContain('--env ARK_API_KEY=<your-byteplus-ark-key>');
@@ -107,22 +107,28 @@ describe('mcp-setup: the optional image server', () => {
     expect(s).toContain('mcp__image-gen__generate_image');
   });
 
-  it('says why this version: the number the latest tag pointed to, pinned to the number and not to the tag, what was read (the diff against 0.14.0), what was not run, and the pin refresh', () => {
+  it('says why this version: moved for the security updates of its packages, pinned to the number and not to the tag, what was read (the difference to 0.18.0), what was run, what was not, and the pin refresh', () => {
     const s = section();
     expect(s).toContain(`\`mcp-image@${VERSION}\``);
     expect(s).toMatch(/`latest` tag/);
     expect(s).toMatch(/2026-10-09/);
-    expect(s).toMatch(/published 2026-10-08/);
+    expect(s).toMatch(/2026-12-29/);
+    expect(s).toMatch(/published 2026-12-09/);
+    expect(s).toMatch(/security updates of its packages/);
+    expect(s).toMatch(/0\.18\.2 updates the Gemini, MCP and OpenAI SDKs and their packages for known vulnerabilities/);
+    expect(s).toMatch(/0\.20\.1 updates `ws` and `cross-spawn`/);
+    expect(s).toMatch(/20 days after/);
     expect(s).toMatch(/pinned to the number|pinned to that number/i);
     expect(s).toMatch(/floating tag|unread release|runs? with (the user's )?keys?/i);
     expect(s).toMatch(/maintainer asked/i);
     expect(s).toMatch(/MIT/);
     expect(s).toMatch(/no install script/i);
     expect(s).toMatch(/no npm provenance/i);
-    expect(s).toMatch(/Node 22/);
+    expect(s).toContain('22.23.4 or later in 22, 24.22.1 or later in 24, or 26.12.1 and later');
     expect(s).toMatch(/Read, not run/);
-    expect(s).toMatch(/0\.14\.0/);
-    expect(s).toMatch(/Not run here/);
+    expect(s).toMatch(/difference of its `dist` to 0\.18\.0/);
+    expect(s).toMatch(/one Gemini image/);
+    expect(s).toMatch(/Not run here: OpenAI, Seedream, reference images, a transparent background, 2K and 4K/);
     expect(s).toContain('npm view mcp-image');
   });
 
@@ -175,14 +181,14 @@ describe('mcp-setup: the optional image server', () => {
     expect(phase3).toContain('image-gen');
     expect(phase3).toContain('references/claude-code.md');
     expect(phase3).toMatch(/key or keys|keys/);
-    expect(read('references/claude-code.md')).toContain('claude mcp add --scope local firecrawl --env FIRECRAWL_API_KEY=<your-api-key> -- npx -y firecrawl-mcp@3.27.3');
+    expect(read('references/claude-code.md')).toContain('claude mcp add --scope local firecrawl --env FIRECRAWL_API_KEY=<your-api-key> --env FIRECRAWL_MCP_LIBRARY_SKILLS=false -- npx -y firecrawl-mcp@3.43.1');
   });
 
   it('uses the same version everywhere the route is described', () => {
     const adr = fs.readFileSync(path.resolve('docs/adr/0049-the-creative-designer-may-generate-photographs.md'), 'utf8');
     const providers = fs.readFileSync(path.resolve('registry/skills/image-generation/references/providers.md'), 'utf8');
     for (const [name, text] of [['providers.md', providers], ['the section', section()]] as const) expect(text, name).toContain(`mcp-image@${VERSION}`);
-    // not just the string: the ADR must say that this is the number it pins (its old text mentions 0.18.0 as a release it did not pin)
+    // not just the string: the ADR must say that this is the number it pins (an earlier text mentions a number only as a release it did not pin)
     expect(adr, 'ADR 0049 pins the same number').toMatch(new RegExp(`pinned to \\*\\*${VERSION.replace(/\./g, '\\.')}\\*\\*`));
     const pinned = [...section().matchAll(/mcp-image@(\d+\.\d+\.\d+)/g)].map(m => m[1]);
     expect([...new Set(pinned)]).toEqual([VERSION]);

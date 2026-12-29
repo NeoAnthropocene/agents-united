@@ -91,7 +91,9 @@ describe('the provider wiring of mcp-image 0.18.0: the kept output', () => {
     expect(script).not.toMatch(/\.\.\.process\.env/);
     expect(script).toContain('is not empty: use a fresh folder');
     const reference = text(path.resolve('registry/skills/mcp-setup/references/claude-code.md'));
-    expect(reference).toContain('npx -y mcp-image@0.18.0');
+    // The pin moved on 2026-12-29 and the smoke test was not run again: the reference must print the new number and say what the kept output is about.
+    expect(reference).toContain('npx -y mcp-image@0.20.1');
+    expect(reference).toMatch(/2026-10-13 with a made-up key, with version 0\.18\.0 \(not repeated with 0\.20\.1/);
   });
 
   it('holds no key shape and no personal string, in the records or the observation', () => {

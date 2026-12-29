@@ -30,7 +30,7 @@ People say: buttons, modal, dropdown, tabs, accessible components, design system
 - **Accessibility:** Keyboard and focus come from Base UI; no axe finding on button, dialog, menu and select. Keyboard test passed: dialog, menu and select.
 - **Reduced motion:** The dialog and drawer still move under reduced motion; add a guard.
 - **Maintenance:** Active; our version is from 2026-12-03. Built and opened in a browser on 2026-12-18 with 4.24.0.
-- **Not checked:** a screen reader, React below 19, other browsers than Chromium, parts outside the 23 we added.
+- **Not checked:** a screen reader, React below 19, other browsers than Chromium, parts outside the 23 we added, the look with tw-animate-css 1.5.0: the parts were built with 1.4.0, and 1.5.0 changes the look of negative zoom and spin and of start and end slides, and drops the default blur.
 - **Source:** https://ui.shadcn.com/docs
 
 ### Base UI
@@ -304,7 +304,7 @@ Install these and no other version. If the project has a package already, its ve
 | `shadcn@4.24.0` | 2026-12-03 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. Its own dependencies are ranges; a normal install on that day resolved to fixed versions. |
 | `@base-ui/react@1.9.0` | 2026-10-09 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |
 | `class-variance-authority@0.7.1` | 2024-11-26 | Apache-2.0 | No | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |
-| `tw-animate-css@1.4.0` | 2025-09-24 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |
+| `tw-animate-css@1.5.0` | 2026-12-15 | MIT | Yes | No install script. No advisory for this version in OSV or the repository on 2026-12-29. |
 | `cn@0.5.2` | 2026-11-02 | MIT | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |
 | `lucide-react@1.87.0` | 2026-12-03 | ISC | Yes | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |
 | `react-aria-components@1.23.0` | 2026-12-02 | Apache-2.0 | No | No install script. No advisory for this version in npm audit, OSV or the repository on 2026-12-18. |

@@ -223,7 +223,7 @@ describe('tested pins enforcement', () => {
     ['uvx markitdown-mcp@0.0.1a7', 'SKILL.md', '0.0.1a7'],
     ['django==v3.2.0', 'SKILL.md', '3.2.0'],
     ['django==1.0rc1', 'SKILL.md', '1.0rc1'],
-    ['Install mcp-image@0.18.0.', 'SKILL.md', '0.18.0'],
+    ['Install mcp-image@0.20.1.', 'SKILL.md', '0.20.1'],
     ['Install pkg@0.1.0-beta.20.', 'SKILL.md', '0.1.0-beta.20'],
     ['Install django==v3.2.0.', 'SKILL.md', '3.2.0'],
     ['torch==2.4.0+cu121', 'SKILL.md', '2.4.0+cu121'],
@@ -256,9 +256,9 @@ describe('tested pins enforcement', () => {
 
   it.each(['.sh', '.ps1', '.bat', '.cmd', '.jsx', '.tsx'])('scans version pins in %s Skill files', extension => {
     const file = 'registry/skills/ui/install' + extension;
-    withSkillFile(file, 'npx -y mcp-image@0.18.0', root => {
+    withSkillFile(file, 'npx -y mcp-image@0.20.1', root => {
       expect(scanSkillText(root)).toEqual([
-        { path: file, name: 'mcp-image', version: '0.18.0', text: 'mcp-image@0.18.0' },
+        { path: file, name: 'mcp-image', version: '0.20.1', text: 'mcp-image@0.20.1' },
       ]);
     });
   });

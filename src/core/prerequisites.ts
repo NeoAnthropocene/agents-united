@@ -432,9 +432,9 @@ export class PrerequisiteChecker {
         return {
           command: 'npx',
           // The version is the tested pin: move it together with its row in registry/tested-pins.json.
-          args: ['-y', 'firecrawl-mcp@3.27.3'],
+          args: ['-y', 'firecrawl-mcp@3.43.1'],
           env: {
-            // Later releases turn on a tool that can overwrite or disable a team's saved instructions; this keeps it off.
+            // Without the switch the server offers a tool (firecrawl_save_skill) that can overwrite or disable a team's saved instructions.
             FIRECRAWL_MCP_LIBRARY_SKILLS: 'false',
             ...(mode === 'operational' && (envVars.FIRECRAWL_API_KEY || process.env.FIRECRAWL_API_KEY)
               ? { FIRECRAWL_API_KEY: envVars.FIRECRAWL_API_KEY || process.env.FIRECRAWL_API_KEY || '' }

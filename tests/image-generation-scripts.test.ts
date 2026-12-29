@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
  * Plan 036, the skill `image-generation` (the maintainer, 2026-10-09: the floor bullet on generated imagery and the guard on the image path the server
  * reads are carried by a skill, "a detailed skill ... with usage prompt examples for various cases"). A skill is prose, and prose is not enforcement, so
  * the rules that can be checked are also a script: `call-check.mjs` reads a planned call to `mcp__image-gen__generate_image` and says what the server would
- * refuse (it knows mcp-image 0.18.0's limits per provider) and what the server would NOT refuse but this team does: an input image outside the project.
+ * refuse (it knows mcp-image 0.20.1's limits per provider) and what the server would NOT refuse but this team does: an input image outside the project.
  * It is read-only, never runs the tool and never reads a pixel. A lead with a shell runs it; a hook could import it later.
  */
 
@@ -99,7 +99,7 @@ describe('call-check: the module and the command line', () => {
   });
 });
 
-describe('call-check: the fields the server accepts, and the limits of each provider (mcp-image 0.18.0)', () => {
+describe('call-check: the fields the server accepts, and the limits of each provider (mcp-image 0.20.1)', () => {
   it('refuses the three retired input fields by name', async () => {
     const { checkCall } = await api();
     for (const field of ['inputImagePath', 'inputImage', 'inputImageMimeType']) {
@@ -130,12 +130,12 @@ describe('call-check: the fields the server accepts, and the limits of each prov
     expect(checkCall(clean, { defaultProvider: 'openai' }).estimate.provider).toBe('openai');
   });
 
-  it('checks the ratio against the 14 the tool lists and against each provider: OpenAI has none beyond 3:1, the Pro model has no 1:4, 1:8, 4:1 or 8:1', async () => {
+  it('checks the ratio against the 14 the tool lists and against each provider: OpenAI has none beyond 3:1, and Gemini gets all of them at every quality', async () => {
     const { checkCall } = await api();
     expect(codes(checkCall({ ...clean, aspectRatio: '7:3' }), 'error')).toContain('aspect-ratio');
     for (const ratio of ['1:4', '1:8', '4:1', '8:1']) {
       expect(codes(checkCall({ ...clean, provider: 'openai', aspectRatio: ratio }), 'error'), `openai ${ratio}`).toContain('aspect-ratio');
-      expect(codes(checkCall({ ...clean, quality: 'quality', aspectRatio: ratio }), 'error'), `gemini quality ${ratio}`).toContain('aspect-ratio');
+      expect(codes(checkCall({ ...clean, quality: 'quality', aspectRatio: ratio }), 'error'), `gemini quality ${ratio}`).not.toContain('aspect-ratio');
       expect(codes(checkCall({ ...clean, aspectRatio: ratio }), 'error'), `gemini fast ${ratio}`).not.toContain('aspect-ratio');
       expect(codes(checkCall({ ...clean, provider: 'seedream', aspectRatio: ratio }), 'error'), `seedream ${ratio}`).not.toContain('aspect-ratio');
     }
@@ -156,6 +156,27 @@ describe('call-check: the fields the server accepts, and the limits of each prov
     expect(codes(checkCall({ ...clean, useGoogleSearch: true }), 'error')).toEqual([]);
     for (const provider of ['openai', 'seedream']) expect(codes(checkCall({ ...clean, provider, useGoogleSearch: true }), 'error'), provider).toContain('google-search');
     expect(codes(checkCall({ ...clean, provider: 'openai', useGoogleSearch: false }), 'error')).toEqual([]);
+  });
+
+  it('knows transparentBackground: true or false, refused by Seedream, and by OpenAI for a .jpg name', async () => {
+    const { checkCall } = await api();
+    const see = { ...clean, transparentBackground: true };
+    expect(codes(checkCall(see))).not.toContain('unknown-field');
+    expect(codes(checkCall(see), 'error')).toEqual([]);
+    expect(codes(checkCall({ ...clean, transparentBackground: 'yes' }), 'error')).toContain('field-type');
+    expect(codes(checkCall({ ...see, provider: 'seedream' }), 'error')).toContain('transparent-background');
+    expect(codes(checkCall({ ...clean, provider: 'seedream', transparentBackground: false }), 'error')).toEqual([]);
+    for (const fileName of ['hero.jpg', 'hero.JPEG']) expect(codes(checkCall({ ...see, provider: 'openai', fileName }), 'error'), fileName).toContain('transparent-background');
+    for (const fileName of ['hero', 'hero.png']) expect(codes(checkCall({ ...see, provider: 'openai', fileName }), 'error'), fileName).toEqual([]);
+  });
+
+  it('knows category: a value outside the seven is refused, and any value is a warning because it only acts on the prompt rewriting that the install turns off', async () => {
+    const { checkCall } = await api();
+    const r = checkCall({ ...clean, category: 'photo' });
+    expect(codes(r, 'error')).toEqual([]);
+    expect(codes(r, 'warn')).toContain('category-unused');
+    expect(codes(r, 'warn')).not.toContain('unknown-field');
+    expect(codes(checkCall({ ...clean, category: 'poster' }), 'error')).toContain('category');
   });
 
   it('warns about a field the tool does not have', async () => {
@@ -341,17 +362,15 @@ describe('call-check: the inside test is exact', () => {
 });
 
 describe('call-check: the estimate for the go-ahead', () => {
-  it('prices Gemini by model and size: $0.0336, $0.0504 and $0.113 on the default model, $0.134 and $0.24 on the Pro model', async () => {
+  it('prices Gemini by size alone, one model for the three qualities: $0.0336, $0.0504 and $0.113', async () => {
     const { checkCall } = await api();
     const at = (quality: string, imageSize: string, images = 1): Result['estimate'] => checkCall({ ...clean, quality, imageSize }, { images }).estimate;
-    expect(at('fast', '1K').perImageUsd).toBe(0.0336);
-    expect(at('fast', '2K').perImageUsd).toBe(0.0504);
-    expect(at('balanced', '4K').perImageUsd).toBe(0.113);
-    expect(at('quality', '1K').perImageUsd).toBe(0.134);
-    expect(at('quality', '2K').perImageUsd).toBe(0.134);
-    expect(at('quality', '4K').perImageUsd).toBe(0.24);
-    expect(at('fast', '2K').model).toBe('gemini-nano-banana-2.1');
-    expect(at('quality', '2K').model).toBe('gemini-3-pro-image');
+    for (const quality of ['fast', 'balanced', 'quality']) {
+      expect(at(quality, '1K').perImageUsd, quality).toBe(0.0336);
+      expect(at(quality, '2K').perImageUsd, quality).toBe(0.0504);
+      expect(at(quality, '4K').perImageUsd, quality).toBe(0.113);
+      expect(at(quality, '2K').model, quality).toBe('gemini-nano-banana-3');
+    }
     const two = at('fast', '2K', 2);
     expect(two.totalUsd).toBe(0.1008);
     expect(two.worstCaseUsd).toBe(0.3024);
@@ -374,7 +393,7 @@ describe('call-check: the estimate for the go-ahead', () => {
     expect(e.totalUsd).toBeNull();
     expect(e.basis).toBe('unpublished');
     expect(e.note).toMatch(/probe|first image/i);
-    expect(e.model).toBe('gpt-image-2.5-flare');
-    expect(checkCall({ ...clean, provider: 'openai', quality: 'quality' }).estimate.model).toBe('gpt-image-2.5-sunburst');
+    expect(e.model).toBe('gpt-image-2.6-flare');
+    expect(checkCall({ ...clean, provider: 'openai', quality: 'quality' }).estimate.model).toBe('gpt-image-2.6-sunburst');
   });
 });
