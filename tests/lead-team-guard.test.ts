@@ -591,3 +591,184 @@ describe('install, update and removal', () => {
     expect([facts.tools, facts.teamTypes, facts.teamWorkflows, facts.seesAllServers]).toEqual([project.tools, project.teamTypes, project.teamWorkflows, true]);
   });
 });
+
+/** The script of the user settings file is one for every install; each install may only give up what it owns itself. */
+describe('the team guard of the user settings file, shared by two installs', { timeout: 60_000 }, () => {
+  const ROOT = path.join(os.tmpdir(), `agents-universe-shared-guard-${process.pid}`);
+  const HOME = path.join(ROOT, 'home');
+  const A = path.join(ROOT, 'a');
+  const B = path.join(ROOT, 'b');
+  const USER = path.join(HOME, '.claude', 'settings.json');
+  const HOOKS = path.join(HOME, '.claude', 'hooks');
+  const SCRIPT = path.join(HOOKS, 'agents-universe-session-team-guard.js');
+  const OWNERS = path.join(HOOKS, 'agents-universe-session-team-guard.owners.json');
+  const ENGINEERING = 'orchestrator-engineering';
+  const SECURITY = 'orchestrator-security';
+
+  const install = (project: string, bundle: string, options: Record<string, unknown> = {}) =>
+    new InstallEngine().install(bundle, { targetDir: path.join(project, '.agents'), method: 'copy', fanout: ['claude'], nativeLane: true, sessionGuard: 'user', ...options } as never);
+  const uninstall = (project: string, bundle: string, options: Record<string, unknown> = {}) =>
+    new UninstallEngine().uninstall(bundle, { targetDir: path.join(project, '.agents'), yes: true, ...options } as never);
+  const choose = (project: string, choice: 'project' | false) => new InstallEngine().applySessionGuardChoice(path.join(project, '.agents'), 'project', choice);
+
+  const leads = async (): Promise<string[]> => Object.keys(mapOf(await fs.readFile(SCRIPT, 'utf8'))!).sort();
+  const teamMatchers = async (): Promise<string[]> => ((await fs.readJson(USER)).hooks?.PreToolUse ?? [])
+    .filter((group: { hooks: Array<{ args?: string[] }> }) => group.hooks.some(hook => hook.args?.[0]?.endsWith('session-team-guard.js')))
+    .map((group: { matcher: string }) => group.matcher);
+  /** Run the installed script as the host would: the lead starts a type outside its team. */
+  const refused = (lead: string): number | null => run([SCRIPT], call('general-purpose', { agent_type: lead })).status;
+  const guards = async (expected: string[]): Promise<void> => {
+    expect(await leads()).toEqual(expected);
+    expect(await teamMatchers()).toEqual([TEAM_GUARD_MATCHER]);
+    for (const lead of expected) expect(refused(lead), lead).toBe(2);
+  };
+  const nothingLeft = async (): Promise<void> => {
+    for (const file of [SCRIPT, OWNERS, HOOKS, USER]) expect(await fs.pathExists(file), file).toBe(false);
+  };
+  /** As an earlier version leaves it: the script and the entry, and no record of who uses which lead. */
+  const byEarlierVersion = async (): Promise<void> => { await fs.remove(OWNERS); };
+
+  beforeEach(async () => {
+    await fs.remove(ROOT);
+    for (const dir of [HOME, A, B]) await fs.ensureDir(dir);
+    vi.spyOn(os, 'homedir').mockReturnValue(HOME);
+  });
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await fs.remove(ROOT);
+  });
+
+  it('removing the last bundle of one install keeps the lead of the other', async () => {
+    await install(B, 'software-engineering');
+    await install(A, 'security-operations');
+    await guards([ENGINEERING, SECURITY]);
+    await uninstall(A, 'security-operations');
+    await guards([ENGINEERING]);
+  });
+
+  it('removing the last lead of one install while a leadless bundle stays keeps the lead of the other', async () => {
+    await install(B, 'software-engineering');
+    await install(A, 'universal-skills');
+    await install(A, 'security-operations');
+    await uninstall(A, 'security-operations');
+    await guards([ENGINEERING]);
+  });
+
+  it('installing a leadless bundle keeps the lead of the other install', async () => {
+    await install(B, 'software-engineering');
+    await install(A, 'universal-skills');
+    await guards([ENGINEERING]);
+  });
+
+  it('removing a lead that is not the last one takes its key out', async () => {
+    await install(A, 'software-engineering');
+    await install(A, 'security-operations');
+    await uninstall(A, 'security-operations');
+    await guards([ENGINEERING]);
+  });
+
+  it('a lead of both installs stays until the second one leaves, and then nothing of ours is left', async () => {
+    await install(B, 'software-engineering');
+    await install(A, 'software-engineering');
+    const { notes } = await uninstall(A, 'software-engineering');
+    await guards([ENGINEERING]);
+    expect(notes.join('\n')).toContain(`stays in ${USER} for ${ENGINEERING}: other installs use it`);
+    await uninstall(B, 'software-engineering');
+    for (const file of [SCRIPT, OWNERS, HOOKS]) expect(await fs.pathExists(file), file).toBe(false);
+    expect((await fs.readJson(USER)).hooks).toBeUndefined();
+  });
+
+  it('a first install and its removal leave nothing', async () => {
+    await install(A, 'software-engineering');
+    expect(await fs.pathExists(OWNERS)).toBe(true);
+    const { notes } = await uninstall(A, 'software-engineering');
+    await nothingLeft();
+    expect(notes.join('\n')).not.toContain('team limit');
+  });
+
+  it('records each install under its workspace folder', async () => {
+    await install(B, 'software-engineering');
+    await install(A, 'security-operations');
+    const owners = await fs.readJson(OWNERS) as { version: number; installs: Record<string, string[]>; unknown: string[] };
+    expect([owners.version, owners.unknown]).toEqual([1, []]);
+    expect(Object.values(owners.installs).sort()).toEqual([[ENGINEERING], [SECURITY]]);
+  });
+
+  it.runIf(process.platform === 'win32')('takes another letter case of the folder for the same install', async () => {
+    await install(A, 'software-engineering');
+    await uninstall(A.toUpperCase(), 'software-engineering');
+    await nothingLeft();
+  });
+
+  it('a dry run writes nothing', async () => {
+    await install(B, 'software-engineering');
+    await install(A, 'security-operations');
+    const before = await Promise.all([SCRIPT, OWNERS, USER].map(file => fs.readFile(file, 'utf8')));
+    await uninstall(A, 'security-operations', { dryRun: true });
+    await install(A, 'universal-skills', { dryRun: true });
+    expect(await Promise.all([SCRIPT, OWNERS, USER].map(file => fs.readFile(file, 'utf8')))).toEqual(before);
+  });
+
+  it('turning the guard off in one install keeps the lead of the other', async () => {
+    await install(B, 'software-engineering');
+    await install(A, 'security-operations');
+    const { notes } = await choose(A, false);
+    await guards([ENGINEERING]);
+    expect(notes.join('\n')).toContain(`stays in ${USER} for ${ENGINEERING}: other installs use it`);
+  });
+
+  it('moving the guard to the project file keeps the lead of the other install in the user file', async () => {
+    await install(B, 'software-engineering');
+    await install(A, 'security-operations');
+    await choose(A, 'project');
+    await guards([ENGINEERING]);
+    expect(Object.keys(mapOf(await fs.readFile(path.join(A, '.claude', 'hooks', 'agents-universe-session-team-guard.js'), 'utf8'))!)).toEqual([SECURITY]);
+  });
+
+  it.each([
+    ['another lead', 'security-operations', [ENGINEERING]],
+    ['the same lead', 'software-engineering', [ENGINEERING]],
+  ])('never removes a lead of unknown owner by itself: an install with %s', async (_case, bundle, stays) => {
+    await install(B, 'software-engineering');
+    await byEarlierVersion();
+    await install(A, bundle);
+    const { notes } = await uninstall(A, bundle);
+    await guards(stays);
+    const text = notes.join('\n');
+    expect(text).toContain(`still holds ${ENGINEERING}: agents-universe cannot tell which install uses it`);
+    for (const part of [USER, SCRIPT, OWNERS]) expect(text).toContain(part);
+  });
+
+  it('keeps every lead when the install of an earlier version leaves, and says so', async () => {
+    await install(A, 'software-engineering');
+    await byEarlierVersion();
+    const { notes } = await uninstall(A, 'software-engineering');
+    await guards([ENGINEERING]);
+    expect(notes.join('\n')).toContain(`still holds ${ENGINEERING}`);
+  });
+
+  it.each([
+    ['not JSON', 'not json'],
+    ['another shape', '{"version":1,"installs":[]}'],
+    ['a later version', '{"version":2,"installs":{},"unknown":[]}'],
+  ])('keeps every lead with an owners file that is %s, and leaves that file', async (_case, text) => {
+    await install(B, 'software-engineering');
+    await install(A, 'security-operations');
+    await fs.writeFile(OWNERS, text);
+    const { notes } = await uninstall(A, 'security-operations');
+    await guards([ENGINEERING, SECURITY]);
+    expect(await fs.readFile(OWNERS, 'utf8')).toBe(text);
+    expect(notes.join('\n')).toContain(`keeps every lead: ${OWNERS} cannot be read`);
+  });
+
+  it('keeps the entry when the script was edited by hand and another install may use it', async () => {
+    await install(B, 'software-engineering');
+    await install(A, 'security-operations');
+    await fs.appendFile(SCRIPT, '//mine\n');
+    const edited = await fs.readFile(SCRIPT, 'utf8');
+    const { notes } = await uninstall(A, 'security-operations');
+    expect(await teamMatchers()).toEqual([TEAM_GUARD_MATCHER]);
+    expect(await fs.readFile(SCRIPT, 'utf8')).toBe(edited);
+    expect(notes.join('\n')).toContain(`${SCRIPT} was edited by hand and other installs may use it`);
+  });
+});
