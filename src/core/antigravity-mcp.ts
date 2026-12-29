@@ -29,8 +29,8 @@ export interface McpCatalogServer {
   /** Variables the server needs a value for; the package never writes them. */
   requiresEnv: string[];
   optionalEnv: string[];
-  /** Non-secret variables with a fixed value, such as a switch, printed in the `env` of the entry the user adds; never a credential. */
-  setEnv?: Record<string, string>;
+  /** The header a hosted server takes the user's key in, when it is not `Authorization: Bearer <token>`. */
+  keyHeader?: string;
 }
 export type McpCatalog = Record<string, McpCatalogServer>;
 
@@ -52,11 +52,9 @@ export function loadMcpCatalog(registryDir: string): McpCatalog {
       if (!Array.isArray(value) || !value.every(item => typeof item === 'string')) throw new Error(`${file}: server "${name}" needs a string array "${key}".`);
       return value as string[];
     };
-    const { setEnv } = raw;
-    if (setEnv !== undefined && !(isObject(setEnv) && Object.values(setEnv).every(item => typeof item === 'string'))) {
-      throw new Error(`${file}: server "${name}" needs an object of strings "setEnv".`);
-    }
-    catalog[name] = { entry: raw.entry, requiresEnv: list('requiresEnv'), optionalEnv: list('optionalEnv'), ...(setEnv ? { setEnv: setEnv as Record<string, string> } : {}) };
+    const { keyHeader } = raw;
+    if (keyHeader !== undefined && !(typeof keyHeader === 'string' && keyHeader.length > 0)) throw new Error(`${file}: server "${name}" needs a header name in "keyHeader".`);
+    catalog[name] = { entry: raw.entry, requiresEnv: list('requiresEnv'), optionalEnv: list('optionalEnv'), ...(keyHeader === undefined ? {} : { keyHeader }) };
   }
   return catalog;
 }
@@ -68,6 +66,19 @@ const canonical = (value: unknown): unknown => {
   }
   return value;
 };
+
+/**
+ * The server names of a user's own config file, which the install leaves to them (ADR 0138, point 1a). Only the names leave this function: the file
+ * can hold keys. A file that is missing, unreadable or not strict JSON names none.
+ */
+export async function readMcpServerNames(file: string): Promise<Set<string>> {
+  try {
+    const parsed = await parse(file);
+    return new Set(typeof parsed === 'string' ? [] : Object.keys(parsed.servers ?? {}));
+  } catch {
+    return new Set();
+  }
+}
 
 /** Stable hash of a server entry, independent of key order, white space and the `disabled` switch; recorded in the lockfile as ownership proof. */
 export function mcpEntryHash(entry: unknown): string {
@@ -273,11 +284,14 @@ export function describeMcpOutcomes(
   for (const name of withheld) {
     const server = catalog[name];
     if (!server) continue;
-    // A hosted server takes its token in a header (only GitHub's today, ADR 0138). agy expands no `${VAR}`, so the token itself goes into the file: the global one.
+    // A hosted server takes its token or key in a header (ADR 0138). agy expands no `${VAR}`, so the value itself goes into the file: the global one.
+    const [word, headers] = server.keyHeader === undefined
+      ? ['token', { Authorization: 'Bearer <your-token>' }] as const
+      : ['key', { [server.keyHeader]: '<your-key>' }] as const;
     const how = typeof server.entry.serverUrl === 'string'
-      ? `Add this under "mcpServers" in ~/.gemini/config/mcp_config.json (a file that is not in version control), with your token in place of <your-token>: ` +
-        JSON.stringify({ [name]: { ...server.entry, headers: { Authorization: 'Bearer <your-token>' } } })
-      : `Once you hold it, set it in the environment agy starts from and add this under "mcpServers" in ${file}: ${JSON.stringify({ [name]: server.setEnv ? { ...server.entry, env: server.setEnv } : server.entry })}`;
+      ? `Add this under "mcpServers" in ~/.gemini/config/mcp_config.json (a file that is not in version control), with your ${word} in place of <your-${word}>: ` +
+        JSON.stringify({ [name]: { ...server.entry, headers } })
+      : `Once you hold it, set it in the environment agy starts from and add this under "mcpServers" in ${file}: ${JSON.stringify({ [name]: server.entry })}`;
     lines.push(
       `MCP server "${name}" is not written: it needs ${server.requiresEnv.join(', ')}, and agents-universe never writes a credential or an entry that could start without one. ${how}`,
     );
