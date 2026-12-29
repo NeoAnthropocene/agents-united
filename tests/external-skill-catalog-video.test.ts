@@ -177,6 +177,27 @@ describe('entries/video.json', () => {
     expect(entry?.notFor).toMatch(/Seedance recipe is option B/i);
   });
 
+  // The pin review of 2026-12-29.
+  it('follows the moved SaaS motion Skill, names what its hook does in Blockout, and keeps the student kit ids under its new repository name', () => {
+    const saas = byId.get('saas-motion-kit/saas-motion-video');
+    expect(saas?.path).toBe('skills/saas-motion-video');
+    expect(saas?.useWhen).toContain('110 themes');
+    expect(saas?.fetch).toEqual(['SKILL.md']);
+    expect(saas?.notFor).toMatch(/two folders above its SKILL\.md[^.]*outside this entry/);
+    expect(saas?.notFor).toMatch(/fetched at the pin only when the user wants them run, read first and run through uv/);
+    const blockout = byId.get('blockout/blockout')?.notFor ?? '';
+    expect(blockout).toMatch(/PreToolUse hook[^.]*AskUserQuestion[^.]*browser tab/);
+    expect(blockout).toMatch(/image mode, \/render and \/upscale[^.]*paid[^.]*hidden recipe/i);
+    expect(blockout).toMatch(/no other paid tool/i);
+    expect(sources.sources['hyperframes-student-kit']?.repo).toBe('nateherkai/herk-edit-kit');
+    const row = testedPins.entries.find(entry => entry.id === 'hyperframes-student-kit');
+    expect(row?.name).toBe('nateherkai/herk-edit-kit');
+    expect(row?.source).toBe('https://github.com/nateherkai/herk-edit-kit');
+    const table = fs.readFileSync(path.join(SKILL_DIR, 'references', 'sources.md'), 'utf8').split('\n').find(line => line.startsWith('| `hyperframes-student-kit` |'));
+    expect(table).toContain('`nateherkai/herk-edit-kit`');
+    expect(table).toContain('was `nateherkai/hyperframes-student-kit`');
+  });
+
   it('hides every entry that calls a paid service, with a reason, and offers no option B entry', () => {
     for (const id of HIDDEN_PAID_IDS) {
       const entry = byId.get(id);
@@ -257,7 +278,7 @@ describe('the eleven new sources', () => {
       const source = sources.sources[id];
       expect(source, `${id}: not in sources.json`).toBeDefined();
       expect(source.commit).toMatch(/^[0-9a-f]{40}$/);
-      expect(source.readOn, id).toBe(id === 'hyperframes' ? '2026-12-25' : '2026-11-29');
+      expect(source.readOn, id).toBe(id === 'hyperframes' ? '2026-12-25' : ['saas-motion-kit', 'blockout'].includes(id) ? '2026-12-29' : '2026-11-29');
       expect(source.licenceFile).toBe('LICENSE');
       expect(source.licenceClass).toBe('permissive');
       expect(source.cadence).toBe('monthly');

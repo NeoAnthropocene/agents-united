@@ -12,8 +12,8 @@
     },
     "stripe-ai": {
       "repo": "stripe/ai",
-      "commit": "d4b19a989bf12bdbd4d42de1f9bfd3aec56fd9da",
-      "readOn": "2026-11-29",
+      "commit": "335fe82ee80360ef58431ed621446dcc5ecad105",
+      "readOn": "2026-12-29",
       "licence": "MIT",
       "licenceFile": "LICENSE",
       "licenceClass": "permissive",
@@ -21,8 +21,8 @@
     },
     "mattpocock-skills": {
       "repo": "mattpocock/skills",
-      "commit": "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777",
-      "readOn": "2026-11-29",
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "readOn": "2026-12-29",
       "licence": "MIT",
       "licenceFile": "LICENSE",
       "licenceClass": "permissive",
@@ -48,8 +48,8 @@
     },
     "cloudflare-skills": {
       "repo": "cloudflare/skills",
-      "commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
-      "readOn": "2026-11-29",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
+      "readOn": "2026-12-29",
       "licence": "Apache-2.0",
       "licenceFile": "LICENSE",
       "licenceClass": "permissive",
@@ -201,8 +201,8 @@
     },
     "saas-motion-kit": {
       "repo": "tugrawork-creator/saas-motion-kit",
-      "commit": "bc7a414d6b66ceb09dfaa511e6237f382571bc84",
-      "readOn": "2026-11-29",
+      "commit": "5b7a382d2742087b39c923c5a362341fdce0a8ae",
+      "readOn": "2026-12-29",
       "licence": "MIT",
       "licenceFile": "LICENSE",
       "licenceClass": "permissive",
@@ -218,7 +218,7 @@
       "cadence": "monthly"
     },
     "hyperframes-student-kit": {
-      "repo": "nateherkai/hyperframes-student-kit",
+      "repo": "nateherkai/herk-edit-kit",
       "commit": "10511e5af86fc47756ea89803b397422e2d89284",
       "readOn": "2026-11-29",
       "licence": "MIT",
@@ -273,8 +273,8 @@
     },
     "blockout": {
       "repo": "shrimbly/blockout",
-      "commit": "e5e9f555c7d89b6cee4dd8b6a9aa7b9355da04d0",
-      "readOn": "2026-11-29",
+      "commit": "b46d06f5a0568f1776321aaeb0af67aae8f5cd94",
+      "readOn": "2026-12-29",
       "licence": "MIT",
       "licenceFile": "LICENSE",
       "licenceClass": "permissive",
