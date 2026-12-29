@@ -247,13 +247,18 @@ function turn([program, ...before], args, cwd, prompt, files, milliseconds) {
   return new Promise((resolve) => {
     let timedOut = false;
     let timer;
+    let child;
+    // An interrupted run takes its session with it.
+    const interrupted = () => { killTree(child); process.exit(130); };
     const done = (exitCode, error = null) => {
       clearTimeout(timer);
+      process.off('SIGINT', interrupted).off('SIGTERM', interrupted);
       resolve({ exitCode, timedOut, error });
     };
     try {
-      const child = spawn(program, [...before, ...args], { cwd, env, stdio: ['pipe', out, err], windowsHide: true, detached: process.platform !== 'win32' });
+      child = spawn(program, [...before, ...args], { cwd, env, stdio: ['pipe', out, err], windowsHide: true, detached: process.platform !== 'win32' });
       timer = setTimeout(() => { timedOut = true; killTree(child); }, Math.max(1, milliseconds));
+      process.once('SIGINT', interrupted).once('SIGTERM', interrupted);
       child.on('error', () => done(null, 'the program could not start'));
       child.on('exit', (code) => done(code));
       child.stdin.on('error', () => {});
