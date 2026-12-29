@@ -35,7 +35,7 @@ unchecked() {
 }
 
 check_checkout() {
-  local input='' source='' behind lacks branch reason refusal old
+  local input='' source='' failed='' behind lacks branch reason refusal old
   # A time limit, so that an input that nobody closes cannot hold up the start.
   [ -t 0 ] || IFS= read -r -d '' -t 2 input
   source="$(hook_source "$input")"
@@ -48,18 +48,27 @@ check_checkout() {
   # -k: a program that ignores the first signal is killed. No output is kept open and no password is asked for.
   if [ "$source" = startup ] && ! GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true timeout -k 2 "${AGENTS_FETCH_SECONDS:-30}" \
     git fetch --quiet --no-tags --no-recurse-submodules origin +refs/heads/dev:refs/remotes/origin/dev </dev/null >/dev/null 2>&1; then
-    unchecked "dev could not be fetched from origin"
-    return
+    failed="dev could not be fetched from origin"
   fi
 
   if ! git merge-base HEAD refs/remotes/origin/dev >/dev/null 2>&1; then
-    [ "$source" != startup ] || unchecked "there is no common history with origin/dev to compare"
+    [ "$source" != startup ] || unchecked "${failed:-there is no common history with origin/dev to compare}"
     return
   fi
-  behind="$(git rev-list --count HEAD..refs/remotes/origin/dev)"
-  [ "${behind:-0}" != 0 ] || return 0
-  lacks="The checkout is old: it lacks $behind commits of origin/dev"
-  [ "$behind" != 1 ] || lacks="The checkout is old: it lacks 1 commit of origin/dev"
+  # --first-parent: a shallow clone cannot tell which commits of a merged side branch it already holds.
+  behind="$(git rev-list --first-parent --count HEAD..refs/remotes/origin/dev)"
+  if [ "${behind:-0}" = 0 ]; then
+    [ -z "$failed" ] || unchecked "$failed"
+    return 0
+  fi
+  lacks="The checkout is old: it lacks $behind changes of origin/dev"
+  [ "$behind" != 1 ] || lacks="The checkout is old: it lacks 1 change of origin/dev"
+
+  # What the clone already knows is enough to say that it is old, never to update it.
+  if [ -n "$failed" ]; then
+    echo "$lacks, as of the last fetch. It was not updated: $failed."
+    return
+  fi
 
   if [ "$source" != startup ]; then
     echo "$lacks, as of the last fetch. Nothing was changed, because only the start of a new session updates it."
