@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
@@ -31,8 +32,8 @@ describe('native e2e-tester: the exact tool set, model and effort', () => {
     expect([...toolsOf(text())].sort()).toEqual([
       'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'Monitor', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill',
       'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskStop', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write',
-      'mcp__chrome-devtools-mcp', 'mcp__context7', 'mcp__playwright',
-    ]);
+      ...withRoutes(['mcp__chrome-devtools-mcp', 'mcp__context7', 'mcp__playwright']),
+    ].sort());
   });
 
   it('is the tool set of devops-engineer, whose canonical agent has the same tool list, with the three servers of its own canonical agent', () => {
@@ -59,8 +60,8 @@ describe('native e2e-tester: the exact tool set, model and effort', () => {
 describe('native e2e-tester: the MCP servers, skills and permission mode of its canonical agent', () => {
   it('holds playwright, chrome-devtools-mcp and context7, and nothing beyond them', () => {
     const servers = toolsOf(text()).filter(tool => tool.startsWith('mcp__')).sort();
-    expect(servers).toEqual(['mcp__chrome-devtools-mcp', 'mcp__context7', 'mcp__playwright']);
-    expect([...canonical().matchAll(/^  - name: (.+)$/gm)].map(match => `mcp__${match[1]}`).sort()).toEqual(servers);
+    expect(servers).toEqual(withRoutes(['mcp__chrome-devtools-mcp', 'mcp__context7', 'mcp__playwright']).sort());
+    expect(withRoutes([...canonical().matchAll(/^  - name: (.+)$/gm)].map(match => `mcp__${match[1]}`)).sort()).toEqual(servers);
   });
 
   it('names the same four skills as the canonical agent and the contract, in its skill table', () => {

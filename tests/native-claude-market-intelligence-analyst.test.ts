@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadToolPolicy, resolveGrant } from '../src/core/host-profile.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
@@ -25,10 +26,10 @@ const sessionSection = (body: string): string => /\n## Session task tracking\n([
 /** The shared clause every Claude role carries (ADR 0074, tests/guard-destructive-upgrade.test.ts). */
 const COMMON_FORMS = 'the common forms of destructive shell commands (a recursive delete of a root, home or project folder, privilege escalation, shutdown, disk formatting, cloud resource-group, project or account deletion)';
 
-/** The whole tools line: the read, search, edit, shell, messaging, hand-back, skill, task and discovery classes of the core. The two servers of the pair are bound through their routes: firecrawl by its manual name and its connector, markitdown by its name. */
+/** The whole tools line: the read, search, edit, shell, messaging, hand-back, skill, task and discovery classes of the core. The two servers of the pair are bound through their routes: firecrawl by its manual, plugin and connector names, markitdown by its name. */
 const EXPECTED_TOOLS = [
   'Artifact', 'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback',
-  'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', 'mcp__firecrawl', 'mcp__claude_ai_Firecrawl', 'mcp__markitdown', 'mcp__claude_ai_Claude_Docs',
+  'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', ...withRoutes(['mcp__firecrawl', 'mcp__markitdown']), 'mcp__claude_ai_Claude_Docs',
 ];
 
 describe('native market-intelligence-analyst: its exact tool set and posture', () => {
@@ -36,7 +37,7 @@ describe('native market-intelligence-analyst: its exact tool set and posture', (
     expect(toolsLine().split(', ')).toEqual(EXPECTED_TOOLS);
     for (const forbidden of ['Agent', 'Workflow', 'Monitor', 'TaskStop', 'CronCreate', 'CronList', 'CronDelete', 'WebFetch', 'WebSearch', 'AskUserQuestion', 'EnterWorktree', 'ExitWorktree'])
       expect(toolsLine().split(', '), forbidden).not.toContain(forbidden);
-    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual(['mcp__firecrawl', 'mcp__claude_ai_Firecrawl', 'mcp__markitdown', 'mcp__claude_ai_Claude_Docs']);
+    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual([...withRoutes(['mcp__firecrawl', 'mcp__markitdown']), 'mcp__claude_ai_Claude_Docs']);
   });
 
   it('is sonnet at medium effort, with the canonical permission mode', () => {

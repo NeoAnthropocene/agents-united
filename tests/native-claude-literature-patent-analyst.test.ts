@@ -30,7 +30,7 @@ const canonical = (): string => fs.readFileSync(path.resolve(`registry/agents/${
 const EXPECTED_TOOLS = [
   'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback',
   'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write',
-  'mcp__firecrawl', 'mcp__claude_ai_Firecrawl', 'mcp__markitdown',
+  ...withRoutes(['mcp__firecrawl', 'mcp__markitdown']),
 ];
 
 describe('native literature-patent-analyst: its exact tool set and posture', () => {

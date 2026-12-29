@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
@@ -36,8 +37,8 @@ describe('native distributed-systems-architect: the exact tool set, model and ef
     expect([...toolsOf(text())].sort()).toEqual([
       'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill',
       'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write',
-      'mcp__context7', 'mcp__github',
-    ]);
+      ...withRoutes(['mcp__context7', 'mcp__github']),
+    ].sort());
   });
 
   it('is the tool set of devops-engineer and e2e-tester without their Monitor and TaskStop, whose canonical agents have the same tool list, with the servers of its own canonical agent', () => {
@@ -76,8 +77,8 @@ describe('native distributed-systems-architect: the exact tool set, model and ef
 describe('native distributed-systems-architect: the MCP servers, skills and permission mode of its canonical agent', () => {
   it('holds github and context7, and nothing beyond them', () => {
     const servers = toolsOf(text()).filter(tool => tool.startsWith('mcp__')).sort();
-    expect(servers).toEqual(['mcp__context7', 'mcp__github']);
-    expect([...canonical().matchAll(/^  - name: (.+)$/gm)].map(match => `mcp__${match[1]}`).sort()).toEqual(servers);
+    expect(servers).toEqual(withRoutes(['mcp__context7', 'mcp__github']).sort());
+    expect(withRoutes([...canonical().matchAll(/^  - name: (.+)$/gm)].map(match => `mcp__${match[1]}`)).sort()).toEqual(servers);
   });
 
   it('names the same six skills as the canonical agent and the contract, in its skill table', () => {
