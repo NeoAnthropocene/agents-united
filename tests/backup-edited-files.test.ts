@@ -412,7 +412,7 @@ describe('around the backup folder', () => {
     add();
     await edit(ROLE);
     const before = ok('doctor');
-    expect(before.output).toContain('The repair saves your version under .agents-universe-backup/ and writes the shipped text over it.');
+    expect(before.output).toContain('The repair writes the shipped text over your change. Your version is saved under .agents-universe-backup/ first.');
     ok('update', '-y');
     const after = run('doctor');
     expect(after.output).not.toContain(BACKUP);
