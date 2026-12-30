@@ -618,6 +618,7 @@ export interface UpdateResult {
   sessionGuardChanged?: number;
   /** Bundles whose install holds copies of a harness that was left as it is (`leaveHosts`). */
   left?: string[];
+  leftBeside?: Record<string, { scope: InstallScope; others: string[] }>;
   /** Bundles whose Claude Code install had no recorded choice and now uses the native package (`moveToNative`). */
   movedToNative?: string[];
   /** Why such an install stayed on translated copies instead. */
@@ -692,6 +693,8 @@ export interface InstallOptions {
    * and a native Cline lane leaves the three same-named workflow skills out of it. Omitted ⇒ inherit the recorded choice.
    */
   implicitStore?: boolean;
+  /** The `.agents/` library was asked for (`--canonical-store`); read by the availability check of restricted bundles. */
+  canonicalStore?: boolean;
   /**
    * Plan 023 A — guard plain Claude sessions too: `project` (.claude/settings.json), `local`
    * (.claude/settings.local.json), `user` (~/.claude/settings.json, explicit only), or `false`

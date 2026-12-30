@@ -1840,6 +1840,17 @@ export class InstallEngine {
     return this.readLockfile(lockPath);
   }
 
+  /**
+   * The harnesses a fan-out covers: the recorded ones, and the asked ones beside them. `add` and `update` never drop a recorded harness,
+   * only `remove` does. A record with nothing installed holds no harness to keep, and never a retired one.
+   */
+  private static keptFanout(lockfile: LockfileManifest | null | undefined, options: InstallOptions, asked: readonly string[]): string[] {
+    const holds = !!(lockfile?.installed?.bundles?.length || lockfile?.installed?.agents?.length || lockfile?.installed?.skills?.length);
+    const recorded = (lockfile?.fanout ?? []).filter(host => holds || !options.leaveHosts?.includes(host));
+    if (options.fanout === undefined) return [...recorded];
+    return [...new Set([...(holds ? recorded : []), ...asked])];
+  }
+
   private async assertDeliveryAvailable(
     identifier: string, resolved: ResolvedAssets, options: InstallOptions, scope: InstallScope,
     hosts: AgentHost[], stateDir: string, targetDirs: string[], fanoutHosts: string[],
@@ -1916,10 +1927,12 @@ export class InstallEngine {
     if (restricted.length === 0 && !needsBinding) return;
     for (const targetDir of new Set([stateDir, ...targetDirs])) {
       const lock = await this.readDeliveryLockfile(targetDir);
-      const effectiveFanout = (options.fanout !== undefined ? fanoutHosts : lock.fanout ?? [])
+      const effectiveFanout = InstallEngine.keptFanout(lock, options, fanoutHosts)
         .filter(host => isKnownHost(host) && HOST_REGISTRY[host]?.projectionCapable && !options.leaveHosts?.includes(host));
       const targets = [...hosts.filter(host => host !== 'agents'), ...effectiveFanout];
       if (hosts.includes('agents') && !isSidecarDir(stateDir) && !InstallEngine.effectiveImplicitStore(options, lock)) targets.push('agents');
+      // A library that was asked for is a place a restricted bundle does not go (ADR 0141), whatever harness it counts as.
+      if (options.canonicalStore) targets.push('agents');
       // A raw requested alias is still a user-facing target even when it has no projector.
       if (options.fanout !== undefined) targets.push(...options.fanout);
       if (options.target !== undefined) {
@@ -1931,7 +1944,9 @@ export class InstallEngine {
         return (normalized === 'claude' || normalized === 'cline' || normalized === 'antigravity')
           && InstallEngine.effectiveNativeLane(options, lock, normalized);
       };
-      for (const bundle of restricted) assertBundleHostAvailability(bundle, [...new Set(targets)], scope, native);
+      const hint = (lock.fanout ?? []).includes('claude') && !native('claude')
+        ? ` This Claude Code install uses translated copies. Switch it first with: agents update --native${scope === 'global' ? ' -g' : ''}` : '';
+      for (const bundle of restricted) assertBundleHostAvailability(bundle, [...new Set(targets)], scope, native, hint);
       if (resolved.skills.includes('author-contract') && InstallEngine.effectivePluginLane(options, lock)) {
         throw new Error('Claude author-contract plugin distribution is unavailable; select the workspace native lane without --plugin.');
       }
@@ -2004,8 +2019,8 @@ export class InstallEngine {
       {
         const lockfile = await this.readDeliveryLockfile(stateDir);
         dryLockfile = lockfile;
-        if (options.fanout === undefined && hasCanonicalAgents && lockfile?.fanout) {
-          effectiveDryFanout = (lockfile.fanout as string[])
+        if (hasCanonicalAgents) {
+          effectiveDryFanout = InstallEngine.keptFanout(lockfile, options, fanoutHosts)
             .filter(h => isKnownHost(h) && HOST_REGISTRY[h]?.projectionCapable);
         }
         // The plugin-lane opt-in is sticky (see `effectivePluginLane`), so the dry-run plan must
@@ -2079,8 +2094,7 @@ export class InstallEngine {
       // otherwise the fan-out recorded at the original install is inherited, so
       // `agents update` / plain re-install regenerate projections without the flag.
       // A harness that is left alone stays recorded, also when an explicit fan-out names others.
-      const left = (lockfile.fanout ?? []).filter(h => options.leaveHosts?.includes(h));
-      const effectiveFanout = Array.from(new Set([...(options.fanout !== undefined ? fanoutHosts : (lockfile.fanout ?? [])), ...left]))
+      const effectiveFanout = InstallEngine.keptFanout(lockfile, options, fanoutHosts)
         .filter(h => isKnownHost(h) && HOST_REGISTRY[h]?.projectionCapable);
       const writtenFanout = effectiveFanout.filter(h => !options.leaveHosts?.includes(h));
       if (options.fanout !== undefined) {
