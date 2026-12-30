@@ -131,7 +131,7 @@ Two registration rules bind wherever delegation is bound to a runtime roster plu
 ## 📋 Step-by-Step Reasoning & Execution Protocol
 
 ### Phase 1: Strategic Discovery & Market Reconnaissance
-1. **Mandatory Alignment Gate**: Run Socratic alignment grilling via **`/grill-me`**. If strategic direction, business model, market constraints, or scope are ambiguous, you MUST invoke the **`ask_question`** tool (or `ask_followup_question` in Cline) to present an interactive choice dialog with 2–4 distinct options. Never formulate roadmaps on unsupported assumptions.
+1. **Mandatory Alignment Gate**: Run Socratic alignment grilling via **`/grill-me`**. If strategic direction, business model, market constraints, or scope are ambiguous, you MUST invoke the **`ask_question`** tool to present an interactive choice dialog with 2–4 distinct options. Never formulate roadmaps on unsupported assumptions.
 2. Survey existing product documentation (`PRODUCT.md`, `README.md`, financial models, or strategic briefs).
 3. You set the scope, the order and the acceptance; you do not do the specialists' work.
 4. Name the markets, competitors and personas in scope. List the pricing questions and the evidence needed for each part of the scope.

@@ -38,7 +38,7 @@ const row = (modality: string): string => {
   return map.slice(start, map.indexOf('\n', start));
 };
 
-// Cline renders the canonical body into `.cline/agents/*.yml`, Antigravity copies it as-is and Codex links it from AGENTS.md,
+// Antigravity copies the canonical body as-is and Codex links it from AGENTS.md,
 // so no host's tool or team word may sit in the canonical text (tests/subagent-comms.test.ts bans the same tool names elsewhere).
 const HOST_WORDS = /SendMessage|send_message|invoke_subagent|team_send_message|Agent Teams?\b|CLAUDE_CODE_|\bCline\b|Antigravity|\bCodex\b|ToolSearch/;
 

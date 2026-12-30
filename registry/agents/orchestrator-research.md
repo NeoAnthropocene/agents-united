@@ -120,7 +120,7 @@ When user requests involve specialized technical execution or deep cross-domain 
 ## 📋 Step-by-Step Reasoning & Execution Protocol
 
 ### Phase 1: Topic Decomposition & Socratic Alignment
-1. **Mandatory Alignment Gate**: Engage in Socratic questioning via **`/grill-me`**. If research objectives, scope, methodology, or desired deliverables are ambiguous, you MUST invoke the **`ask_question`** tool (or `ask_followup_question` in Cline) to render an interactive multiple-choice question dialog with 2–4 distinct options before beginning web searches or synthesis.
+1. **Mandatory Alignment Gate**: Engage in Socratic questioning via **`/grill-me`**. If research objectives, scope, methodology, or desired deliverables are ambiguous, you MUST invoke the **`ask_question`** tool to render an interactive multiple-choice question dialog with 2–4 distinct options before beginning web searches or synthesis.
 2. Update domain terminology in `CONTEXT.md` using **`/domain-modeling`**.
 3. Deconstruct the user's research request into targeted sub-questions, empirical hypotheses, and key concepts.
 4. You set the scope, the order and the acceptance; you do not do the specialists' work. Name the source types and the number of independent sources that each sub-question needs. The search queries come from the specialist.
