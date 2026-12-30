@@ -69,3 +69,19 @@ export async function assertInside(links: Links, target: string): Promise<void> 
   const found = await linksOut(links.root, target);
   if (found.length > 0) throw new Error(refusal(links.root, found));
 }
+
+/** Where the item of a path starts: the file, or the Skill's folder when the path has `skills/<name>/` in it. */
+export function itemStart(parts: string[]): number {
+  const skill = parts.findIndex((part, index) => part === 'skills' && index + 2 < parts.length);
+  return skill < 0 ? parts.length : skill + 2;
+}
+
+/** The link at our item, when there is one: at the Skill's folder, inside it, or at the file itself. */
+export async function linkAtItem(root: string, file: string): Promise<string | undefined> {
+  const parts = path.relative(root, file).split(path.sep);
+  for (let length = itemStart(parts); length <= parts.length; length += 1) {
+    const item = path.join(root, ...parts.slice(0, length));
+    if ((await fs.lstat(item).catch(() => null))?.isSymbolicLink()) return item;
+  }
+  return undefined;
+}

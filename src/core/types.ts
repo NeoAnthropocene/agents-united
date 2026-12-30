@@ -446,6 +446,11 @@ export interface LockfileManifest {
    * Absent ⇒ the store is an Antigravity library too (every lockfile written before this field existed).
    */
   implicitStore?: true;
+  /**
+   * The hashes of files we wrote that have no record of their own (the root `AGENTS.md`, roles of a harness without projection records),
+   * by workspace-relative path: what tells an edited file from ours when it is written again.
+   */
+  writtenHashes?: Record<string, string>;
   /** A move from the former name that is not finished yet (`carry-over.ts`); absent once it is. */
   carryOver?: { moves: CarryOverMove[] };
   /**

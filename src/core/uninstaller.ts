@@ -16,9 +16,11 @@ import { ANTIGRAVITY_GUARD_SCRIPT, removeAntigravityHook } from './antigravity-h
 import { syncAntigravityMcp } from './antigravity-mcp.js';
 import { displaySessionGuardPath, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath } from './session-guard.js';
 import { installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
+import { SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, saveTreeBeforeChange, withBackups } from './backup.js';
+import { planCarryOverSaves } from './carry-over.js';
 import { claudeAllowEntries, removePermissionPreset } from './permission-preset.js';
 import { isSidecarDir, resolveStateDir, workspaceRootOf } from './state-dir.js';
-import type { UninstallOptions, LockfileManifest, InstallScope, AgentHost, BundleDefinition } from './types.js';
+import type { UninstallOptions, LockfileManifest, LockfileAsset, InstallScope, AgentHost, BundleDefinition } from './types.js';
 import { assetOwners } from './types.js';
 import { assertClaudeFactoryRemoval } from './claude-factory-binding.js';
 
@@ -81,13 +83,29 @@ export class UninstallEngine {
       // A link at our item is only unlinked, so what it shows is not judged.
       if (!managed && !force && !(await linkAtItem(workspaceRoot, absProjection))) {
         throw new Error(
-          `Projection ${projPath} has user modifications. Use --force to remove.`
+          `Projection ${projPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`
         );
       }
 
       await removeRecorded(links, absProjection, projPath, [projectionHashes?.[projPath]?.hash]);
       await removeEmptyProjectionDirs(workspaceRoot, projPath);
     }
+  }
+
+  /** A dry run's list: a file of the state folder that the real removal would delete. Without `--force` an edit there stops it instead. */
+  private async planStoreSave(targetDir: string, relPath: string, record: LockfileAsset, force?: boolean): Promise<void> {
+    if (await this.skillLinkOf(targetDir, relPath)) return;
+    const file = path.join(targetDir, relPath);
+    if (!force && await fs.pathExists(file) && await this.calculateHash(file) !== record.hash) return;
+    await saveBeforeChange(file);
+  }
+
+  /** As `planStoreSave`, for a harness copy: without `--force` a copy that no longer is ours stops the removal. */
+  private async planProjectionSave(targetDir: string, projPath: string, lockfile: LockfileManifest, force?: boolean): Promise<void> {
+    const file = path.join(workspaceRootOf(targetDir), projPath);
+    if (!await fs.pathExists(file)) return;
+    if (!force && !await this.isManagedProjection(file, projPath === 'AGENTS.md', lockfile.projections?.[projPath]?.hash)) return;
+    await saveBeforeChange(file);
   }
 
   /** Stops at what is never removed, also with --force, before its content is read. */
@@ -133,6 +151,10 @@ export class UninstallEngine {
       if (artifact.content === undefined) continue;
       const dest = path.join(workspaceRoot, artifact.relPath);
       if (!await fs.pathExists(dest)) continue; // parent not installed as its own bundle
+      if (planningSaves()) {
+        await saveBeforeChange(dest, artifact.content);
+        continue;
+      }
       await writeOwnFile(workspaceRoot, artifact.relPath, artifact.content, links);
       const hash = await this.calculateHash(dest);
       if (lockfile.projections?.[artifact.relPath]) {
@@ -211,6 +233,10 @@ export class UninstallEngine {
   }
 
   public async uninstall(identifier: string, options: UninstallOptions = {}): Promise<{ removed: string[]; kept: string[]; staleRecords: string[]; retainedOwners: string[]; targetDirs: string[]; dryRun: boolean; notes: string[] }> {
+    return withBackups(options.dryRun, () => this.runUninstall(identifier, options));
+  }
+
+  private async runUninstall(identifier: string, options: UninstallOptions): Promise<{ removed: string[]; kept: string[]; staleRecords: string[]; retainedOwners: string[]; targetDirs: string[]; dryRun: boolean; notes: string[] }> {
     const scope = this.parseScope(options);
     const hosts = this.parseHosts(options);
 
@@ -218,11 +244,13 @@ export class UninstallEngine {
     // Every lockfile is checked before the first install is touched, also for a dry run.
     for (const dir of targetDirs) await assertStateDirUsable(dir);
     await assertStaysInside(targetDirs.map(dir => [dir, scope] as const), { followLinks: options.followLinks });
+    for (const dir of targetDirs) await attachBackups(dir);
     // An install under the former name moves first (ADR 0132), so what is removed below is all there is of it.
     if (!options.dryRun) {
       for (const dir of targetDirs) await carryOver(dir, { force: options.force, links: linksFor(dir, scope, options.followLinks) });
       targetDirs = targetDirs.map(currentStateDir);
     }
+    if (planningSaves()) for (const dir of targetDirs) await planCarryOverSaves(dir, options.force === true);
     const resolved = await this.registry.resolve(identifier).catch(() => null);
 
     const totalRemoved: string[] = [];
@@ -357,7 +385,7 @@ export class UninstallEngine {
                 const file = path.join(targetDir, relPath);
                 await this.assertStoreRemovable(targetDir, relPath, meta.hash);
                 if (!(await linkAtItem(workspaceRoot, file)) && (meta.method !== 'symlink' || await isPlainFile(targetDir, relPath)) && await fs.pathExists(file) && await this.calculateHash(file) !== meta.hash) {
-                  throw new Error(`File ${relPath} has user modifications. Use --force to remove.`);
+                  throw new Error(`File ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
                 }
                 for (const projection of meta.projectedTo ?? []) {
                   const projectedFile = path.join(workspaceRoot, projection);
@@ -366,7 +394,7 @@ export class UninstallEngine {
                   if (await fs.pathExists(projectedFile) && !(await linkAtItem(workspaceRoot, projectedFile))) {
                     const unchanged = hash ? await this.calculateHash(projectedFile) === hash : true;
                     const managed = await this.isManagedProjection(projectedFile, projection === 'AGENTS.md', hash);
-                    if (!unchanged || !managed) throw new Error(`Projection ${projection} has user modifications. Use --force to remove.`);
+                    if (!unchanged || !managed) throw new Error(`Projection ${projection} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
                   }
                 }
               }
@@ -380,7 +408,7 @@ export class UninstallEngine {
                   ? await this.isManagedProjection(file, relPath === 'AGENTS.md')
                   : await this.calculateHash(file) === proj.hash;
                 const unchanged = proj.hash ? await this.calculateHash(file) === proj.hash : true;
-                if (!managed || !unchanged) throw new Error(`Projection ${relPath} has user modifications. Use --force to remove.`);
+                if (!managed || !unchanged) throw new Error(`Projection ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
               }
             }
             if (bundleName === 'agent-factory') assertClaudeFactoryRemoval(workspaceRoot, targetDir, lockfile, options.force === true);
@@ -441,12 +469,12 @@ export class UninstallEngine {
                       if (proj.managedMarker) {
                         const managed = await this.isManagedProjection(absProjection, projRelPath === 'AGENTS.md');
                         if (!managed && !options.force) {
-                          throw new Error(`Projection ${projRelPath} has user modifications. Use --force to remove.`);
+                          throw new Error(`Projection ${projRelPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
                         }
                       } else {
                         const currentHash = await this.calculateHash(absProjection).catch(() => null);
                         if (currentHash && currentHash !== proj.hash && !options.force) {
-                          throw new Error(`Projection ${projRelPath} has user modifications. Use --force to remove.`);
+                          throw new Error(`Projection ${projRelPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
                         }
                       }
                       await removeRecorded(links, absProjection, projRelPath, [proj.hash]);
@@ -500,7 +528,7 @@ export class UninstallEngine {
                   if (!options.force && !(await linkAtItem(workspaceRootOf(targetDir), fullPath)) && (assetMeta.method !== 'symlink' || await isPlainFile(targetDir, relPath))) {
                     const currentHash = await this.calculateHash(fullPath).catch(() => null);
                     if (currentHash && currentHash !== assetMeta.hash) {
-                      throw new Error(`File ${relPath} has user modifications. Use --force to remove.`);
+                      throw new Error(`File ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
                     }
                   }
 
@@ -648,6 +676,8 @@ export class UninstallEngine {
             // bundle is gone it is deleted outright, and an emptied `.claude/` goes with it (the
             // store-backed `.agents/` keeps its historical behavior: the lockfile stays).
             if (isSidecarDir(targetDir) && lockfile.installed.bundles.length === 0) {
+              // Whatever else is in the folder goes with it.
+              await saveTreeBeforeChange(targetDir, { removing: true, skip: file => file === subPaths.lockfile });
               await fs.remove(targetDir);
               const claudeDir = path.dirname(targetDir);
               if ((await fs.readdir(claudeDir).catch(() => ['keep'])).length === 0) await fs.remove(claudeDir);
@@ -661,6 +691,10 @@ export class UninstallEngine {
               const remaining = owners.filter(o => o !== bundleName);
               (remaining.length === 0 ? removedFiles : keptFiles).push(relPath);
               remaining.forEach(o => retainedOwners.add(o));
+              if (planningSaves() && remaining.length === 0) {
+                await this.planStoreSave(targetDir, relPath, m, options.force);
+                for (const projection of m.projectedTo ?? []) await this.planProjectionSave(targetDir, projection, lockfile, options.force);
+              }
             }
             for (const [projRelPath, proj] of Object.entries(lockfile.projections || {})) {
               const owners = projectionOwners(projRelPath, proj);
@@ -668,7 +702,9 @@ export class UninstallEngine {
               const remaining = owners.filter(o => o !== bundleName);
               (remaining.length === 0 ? removedFiles : keptFiles).push(projRelPath);
               remaining.forEach(o => retainedOwners.add(o));
+              if (planningSaves() && remaining.length === 0) await this.planProjectionSave(targetDir, projRelPath, lockfile, options.force);
             }
+            if (planningSaves()) await this.refreshParentCoordination(bundleName, workspaceRootOf(targetDir), lockfile, scope, links);
           }
         }
       } else if (resolved) {
@@ -687,7 +723,7 @@ export class UninstallEngine {
                 const currentHash = await this.calculateHash(fullPath).catch(() => null);
                 const assetMeta = lockfile.files[relPath];
                 if (currentHash && assetMeta && currentHash !== assetMeta.hash) {
-                  throw new Error(`File ${relPath} has user modifications. Use --force to remove.`);
+                  throw new Error(`File ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
                 }
               }
               await this.safeRemove(links, targetDir, relPath, lockfile.files[relPath]?.hash);
@@ -699,6 +735,7 @@ export class UninstallEngine {
           await writeLockfileAt(subPaths.lockfile, lockfile, links);
         } else {
           removedFiles.push(...itemTargetRelPaths);
+          if (planningSaves()) for (const relPath of itemTargetRelPaths) await this.planStoreSave(targetDir, relPath, lockfile.files[relPath]!, options.force);
         }
       }
 

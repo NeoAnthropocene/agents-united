@@ -24,11 +24,12 @@ import { listNativeWorkflows } from './native-package.js';
 import { isMaintainerOnlySkillPath } from './skill-folder.js';
 import { antigravityCompanionMarker, companionPathRule, renderSkillFallback, skillActivationPaths } from './skill-fallback.js';
 import { isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
-import { assertStateDirUsable, carryOver, currentStateDir } from './carry-over.js';
+import { assertStateDirUsable, carryOver, currentStateDir, planCarryOverSaves } from './carry-over.js';
 import { assertInside, linksFor, linksOut, type Links } from './containment.js';
 import { assertStaysInside } from './preflight.js';
 import { canBeRead, isPlainFile, isProvenOurs, removeEmptyProjectionDirs, removeRecorded, unlinkAtItem, whyKept, writeLockfileAt, writeOwnFile } from './recorded-removal.js';
 import { FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
+import { SAVED_FIRST, attachBackups, backupsMoved, backupsWrote, planningSaves, saveBeforeChange, saveTreeBeforeChange, withBackups } from './backup.js';
 import { displaySessionGuardPath, sessionGuardScriptUsedBy, inspectSessionGuard, inspectSessionGuardScript, mergeSessionGuard, sameSessionGuardFile, undoSessionGuardScript, sameSessionGuardPath, sessionGuardEntriesKind, resolveSessionGuardFile, sessionGuardRestoreCommand, isForeignGuardFile, sessionGuardScriptLeftNote, sessionGuardScriptPath, variantOfRecordedFile, sessionGuardSnippet } from './session-guard.js';
 import { hasSessionTeamGuardEntry, installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
 import { mergePermissionPreset, SUPPORTED_PERMISSION_PRESET_HOSTS } from './permission-preset.js';
@@ -110,6 +111,9 @@ export class InstallEngine {
     await assertInside(links, path.dirname(dest));
     await fs.ensureDir(path.dirname(dest));
 
+    // What is there is saved first where it holds an edit: with `force` all of it goes, otherwise what the source brings is written over.
+    await saveTreeBeforeChange(dest, { from: src, removing: force, filter });
+
     if (await fs.pathExists(dest) || await fs.pathExists(dest).catch(() => false)) {
       if (force) {
         await fs.remove(dest);
@@ -170,7 +174,7 @@ export class InstallEngine {
         const record = lockfile.files[relPath];
         if (record?.method !== 'copy' || !record.hash) continue;
         const current = await this.calculateHash(abs).catch(() => null);
-        if (current && current !== record.hash) throw new Error(`File ${relPath} has user modifications. Use --force to overwrite.`);
+        if (current && current !== record.hash) throw new Error(`File ${relPath} has user modifications. Use --force to overwrite. ${SAVED_FIRST}`);
       }
     }
   }
@@ -203,17 +207,17 @@ export class InstallEngine {
         throw new Error(
           force
             ? `File ${companion.relPath} exists and is a directory, not a companion rule managed by agents-universe.`
-            : `File ${companion.relPath} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`,
+            : `File ${companion.relPath} exists and is not a companion rule managed by agents-universe. Use --force to overwrite. ${SAVED_FIRST}`,
         );
       }
       if (stat.isSymbolicLink()) {
         if (!force) {
-          throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`);
+          throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-universe. Use --force to overwrite. ${SAVED_FIRST}`);
         }
         return { action: 'write', companion, dest, unlinkFirst: true };
       }
       if (!stat.isFile()) {
-        throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`);
+        throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-universe. Use --force to overwrite. ${SAVED_FIRST}`);
       }
       const record = lockfile.files[companion.relPath];
       const raw = await fs.readFile(dest);
@@ -221,14 +225,14 @@ export class InstallEngine {
       const isVerified = Boolean(record) && hasMarker;
       if (!isVerified) {
         if (!force) {
-          throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`);
+          throw new Error(`File ${companion.relPath} exists and is not a companion rule managed by agents-universe. Use --force to overwrite. ${SAVED_FIRST}`);
         }
         return { action: 'write', companion, dest, unlinkFirst: false };
       }
       if (!force) {
         const existingHash = 'sha256:' + crypto.createHash('sha256').update(raw).digest('hex');
         if (record.hash !== existingHash) {
-          throw new Error(`File ${companion.relPath} has user modifications. Use --force to overwrite.`);
+          throw new Error(`File ${companion.relPath} has user modifications. Use --force to overwrite. ${SAVED_FIRST}`);
         }
       }
       return { action: 'write', companion, dest, unlinkFirst: false };
@@ -247,7 +251,7 @@ export class InstallEngine {
     if (!force) {
       const staleHash = 'sha256:' + crypto.createHash('sha256').update(raw).digest('hex');
       if (staleRecord.hash !== staleHash) {
-        throw new Error(`File ${staleRel} has user modifications. Use --force to overwrite.`);
+        throw new Error(`File ${staleRel} has user modifications. Use --force to overwrite. ${SAVED_FIRST}`);
       }
     }
     return { action: 'remove', relPath: staleRel, dest: staleDest };
@@ -452,13 +456,13 @@ export class InstallEngine {
         if (existing !== null) {
           if (artifact.managedMarker && !HostProjector.hasManagedMarker(existing)) {
             throw new Error(
-              `Projection target ${artifact.relPath} already exists and is not managed by agents-universe. Use --force to overwrite.`
+              `Projection target ${artifact.relPath} already exists and is not managed by agents-universe. Use --force to overwrite. ${SAVED_FIRST}`
             );
           } else if (!artifact.managedMarker) {
             const registeredProj = lockfile.projections?.[artifact.relPath];
             if (!registeredProj) {
               throw new Error(
-                `Projection target ${artifact.relPath} already exists and is not managed by agents-universe. Use --force to overwrite.`
+                `Projection target ${artifact.relPath} already exists and is not managed by agents-universe. Use --force to overwrite. ${SAVED_FIRST}`
               );
             }
           }
@@ -469,6 +473,7 @@ export class InstallEngine {
         await writeOwnFile(root, artifact.relPath, artifact.content, links);
       } else if (artifact.sourceFilePath) {
         await unlinkAtItem(root, artifact.relPath, links);
+        await saveBeforeChange(dest, await fs.readFile(artifact.sourceFilePath));
         await fs.ensureDir(path.dirname(dest));
         await fs.copy(artifact.sourceFilePath, dest, { overwrite: true });
       }
@@ -612,6 +617,7 @@ export class InstallEngine {
           });
           continue;
         }
+        await saveTreeBeforeChange(folder, { removing: true });
         await fs.remove(folder);
       }
       for (const key of keys) delete lockfile.files[key];
@@ -718,7 +724,7 @@ export class InstallEngine {
         if (!options.force && record.method !== 'symlink') {
           const current = await this.calculateHash(dest).catch(() => null);
           if (current && record.hash && current !== record.hash) {
-            throw new Error(`File ${storeKey} has user modifications. Use --force to overwrite.`);
+            throw new Error(`File ${storeKey} has user modifications. Use --force to overwrite. ${SAVED_FIRST}`);
           }
         }
         await removeRecorded(args.links, dest, storeKey, [record.hash]);
@@ -944,10 +950,15 @@ export class InstallEngine {
     // The lockfile last, so a run that stops is finished by the next one.
     moves.sort((a, b) => Number(a === 'agents-universe.json') - Number(b === 'agents-universe.json'));
     await fs.ensureDir(stateDir);
+    // What a move replaces is saved before the first move.
+    for (const rel of moves) {
+      if (rel !== 'agents-universe.json') await saveTreeBeforeChange(path.join(stateDir, rel), { from: path.join(sidecar, rel), removing: true });
+    }
     for (const rel of moves) {
       const to = path.join(stateDir, rel);
       if ((await fs.lstat(to).catch(() => null))?.isSymbolicLink()) await fs.unlink(to);
       await fs.move(path.join(sidecar, rel), to, { overwrite: true });
+      backupsMoved(path.join(sidecar, rel), to);
     }
     await fs.remove(sidecar);
   }
@@ -1440,6 +1451,7 @@ export class InstallEngine {
           }
           // The Skill was already there, so this text has no other copy: it goes only when it is what we installed.
           if (!written && !unedited) continue;
+          await saveBeforeChange(legacyPath);
           await fs.remove(legacyPath).catch(() => {});
           migratedCount++;
 
@@ -1540,6 +1552,164 @@ export class InstallEngine {
     return infos;
   }
 
+  /** The copy of one role for a harness without a bundle definition to plan from. */
+  private async renderFallbackRole(host: AgentHost, agentFile: string, resolved: ResolvedAssets, registryDir: string, nativeLane: boolean, scope: InstallScope) {
+      const content = await fs.readFile(path.join(registryDir, 'agents', agentFile), 'utf8');
+      const canonicalRel = this.canonicalRelAgent(agentFile);
+      // ADR 0018: the Claude dialect renderer is the only correct writer for `.claude/agents/`.
+      // This fallback runs whenever a fanout cannot resolve a bundle definition — the `domain:*`
+      // pseudo-entries (registry.ts resolves them to `targetBundle: 'domain:<name>'`, which is not
+      // in bundles.json), addon identifiers, and bundles absent from the registry. The legacy
+      // generic projector only knows the small TOOL_NAME_MAP, so it dropped `invoke_subagent` and
+      // `send_message` outright; a coordinator projected that way had NO `Agent` tool at all and
+      // could not delegate. Rendering through the dialect keeps the tool vocabulary, the frontmatter
+      // translation and the ledger dispositions identical to the compound lane's.
+      // A coordinator projected without a bundle definition still needs a real allowlist: `Agent`
+      // with no parentheses grants *any* subagent, which is not the bound ADR 0018 decision 3
+      // describes. The peer roster of this projection run is the best available bound — exactly the
+      // specialists this run made available in this workspace.
+      const isCoordinatorRole = /^\s*type:\s*orchestrator\s*$/m.test(content)
+        || /^\s*mainAgent:\s*true\s*$/m.test(content);
+      const peerRoles = resolved.agents
+        .filter(f => f !== agentFile)
+        .map(f => ClaudeProjector.stripSubagentPrefix(f.replace(/\.md$/i, '')));
+      const nativeRoleName = ClaudeProjector.stripSubagentPrefix(agentFile.replace(/.md$/i, ''));
+      const nativeContent = host === 'claude' && nativeLane
+        ? ClaudeProjector.nativeRoleContent(registryDir, nativeRoleName, canonicalRel, scope === 'global' ? 'inline' : 'file')
+        : undefined;
+      const res = host === 'claude'
+        ? (nativeContent !== undefined
+            ? { content: nativeContent, warnings: [] as string[] }
+            : ClaudeProjector.renderRole(content, canonicalRel, {
+                allowlist: isCoordinatorRole ? peerRoles : undefined,
+              }))
+        : HostProjector.projectAgent(content, HOST_REGISTRY[host].profile, canonicalRel);
+      // ADR 0013 / ADR 0018: the compound-lane hosts (Cline, Claude) name their
+      // projected roles by stripping the canonical `subagent-` prefix, so the
+      // unbundled fallback must use the same names or the two writers would
+      // disagree about the same role (`.cline/agents/<role>.yml`,
+      // `.claude/agents/<role>.md`).
+      const strippedRoleName = agentFile.replace(/\.md$/i, '').replace(/^subagent-/, '');
+      const projName = host === 'cline'
+        ? `${strippedRoleName}.yml`
+        : (host === 'claude' ? `${strippedRoleName}.md` : agentFile);
+    return { canonicalRel, res, projName, nativeContent, nativeRoleName };
+  }
+
+  /** A file we write that gets no record of its own: its hash tells an edited file from ours the next time it is written. */
+  private recordWritten(lockfile: LockfileManifest, relPath: string, content: string): void {
+    lockfile.writtenHashes = { ...lockfile.writtenHashes, [relPath]: `sha256:${crypto.createHash('sha256').update(content, 'utf8').digest('hex')}` };
+  }
+
+  private codexBridge(resolved: ResolvedAssets): string {
+    const assets: IndexableAsset[] = [];
+    resolved.agents.forEach(f => assets.push({ name: f.replace(/\.md$/, ''), type: 'agent', relPath: `.agents/agents/${f}` }));
+    resolved.workflows.forEach(f => assets.push({ name: f.replace(/\.md$/, ''), type: 'workflow', relPath: `.agents/workflows/${f}` }));
+    resolved.skills.forEach(s => assets.push({ name: s, type: 'skill', relPath: `.agents/skills/${s}/SKILL.md` }));
+    return HostProjector.buildAgentsMdIndex(assets);
+  }
+
+  /**
+   * A dry run's list of the edited files the real run would save: every place it would write over or delete, in the same order of rules.
+   * What the real run refuses to touch without `--force` is left out.
+   */
+  private async planSaves(args: {
+    stateDir: string;
+    targetDirs: string[];
+    scope: InstallScope;
+    options: InstallOptions;
+    resolved: ResolvedAssets;
+    registryDir: string;
+    fanout: string[];
+    pluginLane: boolean;
+    nativeLanes: Partial<Record<AgentHost, boolean>>;
+    antigravity: boolean;
+  }): Promise<void> {
+    const { stateDir, targetDirs, scope, options, resolved, registryDir, fanout, pluginLane, nativeLanes, antigravity } = args;
+    const root = workspaceRootOf(stateDir);
+    const force = options.force === true;
+    const userForce = InstallEngine.userForce(options);
+    const bundleName = resolved.targetBundle;
+    const read = (file: string): Promise<Buffer> => fs.readFile(file);
+    const unmanaged = async (file: string): Promise<boolean> => !force && await canBeRead(file) && !HostProjector.hasManagedMarker(await fs.readFile(file, 'utf8'));
+    const nativePlan = antigravity ? await AntigravityProjector.plan(resolved, registryDir) : undefined;
+
+    for (const targetDir of targetDirs) {
+      const subPaths = AgentHostAdapter.getSubPaths(targetDir);
+      const lockfile = await this.readDeliveryLockfile(targetDir);
+      /** An edit that stops the real run without `--force`. */
+      const refused = async (file: string): Promise<boolean> => {
+        const hash = lockfile.files[this.toPosix(path.relative(targetDir, file))]?.hash;
+        return !force && !!hash && await canBeRead(file) && await this.calculateHash(file) !== hash;
+      };
+      for (const agentFile of resolved.agents) {
+        if (nativePlan?.coveredAgents.has(agentFile)) continue;
+        const dest = path.join(subPaths.agentsDir, agentFile);
+        if (await refused(dest)) continue;
+        const source = await fs.readFile(path.join(registryDir, 'agents', agentFile), 'utf8');
+        await saveBeforeChange(dest, hasHostSections(source) ? hostSections(source, 'antigravity') : source);
+      }
+      for (const skillName of resolved.skills) {
+        const src = path.join(registryDir, 'skills', skillName);
+        const dest = path.join(subPaths.skillsDir, skillName);
+        const copied = Object.keys(lockfile.files).filter(key => key.startsWith(`skills/${skillName}/`) && lockfile.files[key].method === 'copy');
+        let held = false;
+        for (const key of copied) held ||= await refused(path.join(targetDir, key));
+        if (!held) await saveTreeBeforeChange(dest, { from: src, removing: userForce, filter: from => !isMaintainerOnlySkillPath(path.relative(src, from)) });
+      }
+      for (const [dir, folder, files] of [[subPaths.workflowsDir, 'workflows', resolved.workflows], [subPaths.rulesDir, 'rules', resolved.rules]] as const) {
+        for (const file of files) {
+          const src = path.join(registryDir, folder, file);
+          if (folder === 'rules' && (nativePlan?.coveredRules.has(file) || nativePlan?.omittedRules.has(file))) continue;
+          if (await fs.pathExists(src)) await saveBeforeChange(path.join(dir, file), await read(src));
+        }
+      }
+      if (nativePlan && force) {
+        for (const storeKey of nativePlan.replacedBy.keys()) if (lockfile.files[storeKey]) await saveBeforeChange(path.join(targetDir, storeKey));
+      }
+    }
+
+    const lockfile = await this.readDeliveryLockfile(stateDir);
+    const planCompound = async (host: string, artifacts: readonly PlannedProjectionArtifact[]): Promise<void> => {
+      const planned = new Set(artifacts.map(artifact => artifact.relPath));
+      for (const [relPath, proj] of Object.entries(lockfile.projections ?? {})) {
+        if (proj.host !== host || planned.has(relPath) || !proj.owners.includes(bundleName ?? 'unbundled') || proj.owners.length > 1) continue;
+        const file = path.join(root, relPath);
+        if (userForce || await isProvenOurs(file, relPath, [proj.hash])) await saveBeforeChange(file);
+      }
+      for (const artifact of artifacts) {
+        const dest = path.join(root, artifact.relPath);
+        if (artifact.managedMarker && await unmanaged(dest)) continue;
+        const next = artifact.content ?? (artifact.sourceFilePath ? await read(artifact.sourceFilePath) : undefined);
+        await saveBeforeChange(dest, next);
+      }
+    };
+    // With the lane off, what it left is pruned.
+    await planCompound('antigravity', nativePlan?.artifacts ?? []);
+
+    for (const host of fanout) {
+      if (host === 'codex') {
+        const bridge = path.join(root, 'AGENTS.md');
+        if (!await unmanaged(bridge)) await saveBeforeChange(bridge, this.codexBridge(resolved));
+        continue;
+      }
+      const bundleDef = (host === 'cline' || host === 'claude') && bundleName ? await this.registry.getBundle(bundleName) : undefined;
+      if (bundleDef) {
+        await planCompound(host, await InstallEngine.planCompoundArtifacts(
+          host as AgentHost, bundleDef, scope, resolved, registryDir, pluginLane, nativeLanes[host as AgentHost] === true, root,
+        ));
+        continue;
+      }
+      const base = resolveHostProjectDir(host, root);
+      const subdir = HOST_REGISTRY[host].agentsSubdir ?? 'agents';
+      for (const agentFile of resolved.agents) {
+        const { res, projName } = await this.renderFallbackRole(host as AgentHost, agentFile, resolved, registryDir, nativeLanes.claude === true, scope);
+        const dest = path.join(base, subdir, projName);
+        if (!await unmanaged(dest)) await saveBeforeChange(dest, res.content);
+      }
+    }
+  }
+
   /**
    * Real fan-out: project canonical `.agents/` agents into each non-bridge host, build
    * the root AGENTS.md bridge for `codex`, and record every projection in the lockfile
@@ -1591,22 +1761,19 @@ export class InstallEngine {
 
     for (const host of fanoutHosts) {
       if (host === 'codex') {
-        const assets: IndexableAsset[] = [];
-        resolved.agents.forEach(f => assets.push({ name: f.replace(/\.md$/, ''), type: 'agent', relPath: `.agents/agents/${f}` }));
-        resolved.workflows.forEach(f => assets.push({ name: f.replace(/\.md$/, ''), type: 'workflow', relPath: `.agents/workflows/${f}` }));
-        resolved.skills.forEach(s => assets.push({ name: s, type: 'skill', relPath: `.agents/skills/${s}/SKILL.md` }));
-        const bridge = HostProjector.buildAgentsMdIndex(assets);
+        const bridge = this.codexBridge(resolved);
         const bridgeDest = path.join(root, 'AGENTS.md');
         if (await canBeRead(bridgeDest) && !options.force) {
           const existing = await fs.readFile(bridgeDest, 'utf8');
           if (!HostProjector.hasManagedMarker(existing)) {
             throw new Error(
-              'File AGENTS.md already exists at the workspace root and is not managed by agents-universe. Use --force to overwrite.'
+              `File AGENTS.md already exists at the workspace root and is not managed by agents-universe. Use --force to overwrite. ${SAVED_FIRST}`
             );
           }
           // Ours (managed marker present): deterministic content — regenerate silently.
         }
         await writeOwnFile(root, 'AGENTS.md', bridge, links);
+        this.recordWritten(lockfile, 'AGENTS.md', bridge);
         projections.push({ host, path: 'AGENTS.md', kind: 'bridge', warnings: [] });
         resolved.agents.forEach(f => this.recordProjectedTo(lockfile, this.lockRel('agents', f), 'AGENTS.md'));
         resolved.workflows.forEach(f => this.recordProjectedTo(lockfile, this.lockRel('workflows', f), 'AGENTS.md'));
@@ -1698,46 +1865,8 @@ export class InstallEngine {
       const subdir = HOST_REGISTRY[host].agentsSubdir ?? 'agents';
       const nativeRoleNames: string[] = [];
       for (const agentFile of resolved.agents) {
-        const content = await fs.readFile(path.join(registryDir, 'agents', agentFile), 'utf8');
-        const canonicalRel = this.canonicalRelAgent(agentFile);
-        // ADR 0018: the Claude dialect renderer is the only correct writer for `.claude/agents/`.
-        // This fallback runs whenever a fanout cannot resolve a bundle definition — the `domain:*`
-        // pseudo-entries (registry.ts resolves them to `targetBundle: 'domain:<name>'`, which is not
-        // in bundles.json), addon identifiers, and bundles absent from the registry. The legacy
-        // generic projector only knows the small TOOL_NAME_MAP, so it dropped `invoke_subagent` and
-        // `send_message` outright; a coordinator projected that way had NO `Agent` tool at all and
-        // could not delegate. Rendering through the dialect keeps the tool vocabulary, the frontmatter
-        // translation and the ledger dispositions identical to the compound lane's.
-        // A coordinator projected without a bundle definition still needs a real allowlist: `Agent`
-        // with no parentheses grants *any* subagent, which is not the bound ADR 0018 decision 3
-        // describes. The peer roster of this projection run is the best available bound — exactly the
-        // specialists this run made available in this workspace.
-        const isCoordinatorRole = /^\s*type:\s*orchestrator\s*$/m.test(content)
-          || /^\s*mainAgent:\s*true\s*$/m.test(content);
-        const peerRoles = resolved.agents
-          .filter(f => f !== agentFile)
-          .map(f => ClaudeProjector.stripSubagentPrefix(f.replace(/\.md$/i, '')));
-        const nativeRoleName = ClaudeProjector.stripSubagentPrefix(agentFile.replace(/.md$/i, ''));
-        const nativeContent = host === 'claude' && nativeLane
-          ? ClaudeProjector.nativeRoleContent(registryDir, nativeRoleName, canonicalRel, scope === 'global' ? 'inline' : 'file')
-          : undefined;
+        const { canonicalRel, res, projName, nativeContent, nativeRoleName } = await this.renderFallbackRole(host as AgentHost, agentFile, resolved, registryDir, nativeLane, scope);
         if (nativeContent !== undefined) nativeRoleNames.push(nativeRoleName);
-        const res = host === 'claude'
-          ? (nativeContent !== undefined
-              ? { content: nativeContent, warnings: [] as string[] }
-              : ClaudeProjector.renderRole(content, canonicalRel, {
-                  allowlist: isCoordinatorRole ? peerRoles : undefined,
-                }))
-          : HostProjector.projectAgent(content, HOST_REGISTRY[host].profile, canonicalRel);
-        // ADR 0013 / ADR 0018: the compound-lane hosts (Cline, Claude) name their
-        // projected roles by stripping the canonical `subagent-` prefix, so the
-        // unbundled fallback must use the same names or the two writers would
-        // disagree about the same role (`.cline/agents/<role>.yml`,
-        // `.claude/agents/<role>.md`).
-        const strippedRoleName = agentFile.replace(/\.md$/i, '').replace(/^subagent-/, '');
-        const projName = host === 'cline'
-          ? `${strippedRoleName}.yml`
-          : (host === 'claude' ? `${strippedRoleName}.md` : agentFile);
         const dest = path.join(base, subdir, projName);
         const projPath = this.toPosix(path.relative(root, dest));
 
@@ -1761,12 +1890,13 @@ export class InstallEngine {
           const existing = await fs.readFile(dest, 'utf8');
           if (!HostProjector.hasManagedMarker(existing)) {
             throw new Error(
-              `Projection target ${this.toPosix(path.relative(root, dest))} already exists and is not managed by agents-universe. Use --force to overwrite.`
+              `Projection target ${this.toPosix(path.relative(root, dest))} already exists and is not managed by agents-universe. Use --force to overwrite. ${SAVED_FIRST}`
             );
           }
           // Ours (managed marker present): deterministic content — regenerate silently.
         }
         await writeOwnFile(root, projPath, res.content, links);
+        if (host !== 'cline' && host !== 'claude') this.recordWritten(lockfile, projPath, res.content);
         // `ClaudeRenderResult` reports translation losses through its ledger, not a warnings array.
         projections.push({
           host,
@@ -1810,7 +1940,7 @@ export class InstallEngine {
         for (const artifact of ClaudeProjector.nativeGuardArtifacts(registryDir, ClaudeProjector.nativeGuardKinds(registryDir, nativeRoleNames))) {
           const dest = path.join(root, artifact.relPath);
           if (await canBeRead(dest) && !options.force && !HostProjector.hasManagedMarker(await fs.readFile(dest, 'utf8'))) {
-            throw new Error(`Projection target ${artifact.relPath} already exists and is not managed by agents-universe. Use --force to overwrite.`);
+            throw new Error(`Projection target ${artifact.relPath} already exists and is not managed by agents-universe. Use --force to overwrite. ${SAVED_FIRST}`);
           }
           await writeOwnFile(root, artifact.relPath, artifact.content ?? '', links);
           projections.push({ host, path: artifact.relPath, kind: 'hook', warnings: [] });
@@ -1971,6 +2101,10 @@ export class InstallEngine {
   }
 
   public async install(identifier: string, options: InstallOptions = {}): Promise<{ installed: ResolvedAssets; targetDirs: string[]; dryRun: boolean; method: InstallMethod; projections: ProjectionInfo[] }> {
+    return withBackups(options.dryRun, () => this.runInstall(identifier, options));
+  }
+
+  private async runInstall(identifier: string, options: InstallOptions): Promise<{ installed: ResolvedAssets; targetDirs: string[]; dryRun: boolean; method: InstallMethod; projections: ProjectionInfo[] }> {
     const scope = this.parseScope(options);
     const method = this.parseMethod(options);
     let hosts = this.parseHosts(options);
@@ -2010,6 +2144,8 @@ export class InstallEngine {
     // Resolve all required delivery choices from state without changing it. This must precede
     // sidecar upgrades, migrations, directory creation and lockfile writes, including dry-run.
     await this.assertDeliveryAvailable(identifier, resolved, options, scope, hosts, stateDir, targetDirs, fanoutHosts);
+    // The backup folder is checked, and the recorded hashes are read, before the first write.
+    for (const dir of readFrom) await attachBackups(dir);
 
     if (options.dryRun) {
       let effectiveDryFanout = fanoutHosts;
@@ -2049,6 +2185,16 @@ export class InstallEngine {
           if (artifact.relPath === ANTIGRAVITY_GUARD_SCRIPT) projections.push({ host: 'antigravity', path: ANTIGRAVITY_HOOKS_FILE, kind: 'hook', warnings: [] });
         }
         if (await this.declaresPackagedMcpServer(registryDir, resolved)) projections.push({ host: 'antigravity', path: ANTIGRAVITY_MCP_FILE, warnings: [] });
+      }
+      if (planningSaves()) {
+        for (const dir of targetDirs) await planCarryOverSaves(dir, options.force === true);
+        await this.planSaves({
+          stateDir, targetDirs, scope, options, resolved, registryDir,
+          fanout: hasCanonicalAgents ? effectiveDryFanout : [],
+          pluginLane: effectiveDryPluginLane,
+          nativeLanes: { claude: effectiveDryNativeLane, cline: effectiveDryNativeClineLane },
+          antigravity: hasCanonicalAgents && !isSidecarDir(stateDir) && effectiveDryNativeAntigravityLane && !InstallEngine.effectiveImplicitStore(options, dryLockfile),
+        });
       }
       return { installed: resolved, targetDirs, dryRun: true, method, projections };
     }
@@ -2176,7 +2322,7 @@ export class InstallEngine {
           const existingHash = await this.calculateHash(dest).catch(() => null);
           const relPath = this.toPosix(path.relative(targetDir, dest));
           if (existingHash && lockfile.files[relPath] && lockfile.files[relPath].hash !== existingHash) {
-            throw new Error(`File ${relPath} has user modifications. Use --force to overwrite.`);
+            throw new Error(`File ${relPath} has user modifications. Use --force to overwrite. ${SAVED_FIRST}`);
           }
         }
 
@@ -2232,7 +2378,7 @@ export class InstallEngine {
         if (options.keepEdited && (await fs.lstat(dest).catch(() => null))?.isDirectory()) {
           const found = await this.reviewSkillFolder(targetDir, dest, src, lockfile);
           if (found.held !== undefined) {
-            projections.push({ host: 'agents', path: this.toPosix(path.relative(targetDir, dest)), warnings: [`User modifications detected in ${found.held}. Use --force to overwrite.`] });
+            projections.push({ host: 'agents', path: this.toPosix(path.relative(targetDir, dest)), warnings: [`User modifications detected in ${found.held}. Use --force to overwrite. ${SAVED_FIRST}`] });
             if (!lockfile.installed.skills.includes(skillName)) lockfile.installed.skills.push(skillName);
             continue;
           }
@@ -2241,6 +2387,7 @@ export class InstallEngine {
             for (const relPath of found.retired) {
               const file = path.join(targetDir, relPath);
               await assertInside(links, path.dirname(file));
+              await saveBeforeChange(file);
               await fs.unlink(file);
               for (let dir = path.dirname(file); dir !== dest && (await fs.readdir(dir)).length === 0; dir = path.dirname(dir)) await fs.rmdir(dir);
             }
@@ -2267,6 +2414,8 @@ export class InstallEngine {
           let hash: string;
           if (rendersFallback && fallback) {
             const destSkillFile = path.join(dest, 'SKILL.md');
+            // The deploy just put the source's text there: what was there before it is already saved.
+            backupsWrote(destSkillFile);
             await writeOwnFile(targetDir, path.relative(targetDir, destSkillFile), fallback.content, links);
             hash = 'sha256:' + crypto.createHash('sha256').update(Buffer.from(fallback.content, 'utf8')).digest('hex');
           } else {
@@ -2292,6 +2441,7 @@ export class InstallEngine {
           delete lockfile.files[companionPlan.relPath];
         } else if (companionPlan.action === 'remove') {
           await assertInside(links, path.dirname(companionPlan.dest));
+          await saveBeforeChange(companionPlan.dest);
           await fs.unlink(companionPlan.dest);
           delete lockfile.files[companionPlan.relPath];
         } else if (companionPlan.action === 'write') {

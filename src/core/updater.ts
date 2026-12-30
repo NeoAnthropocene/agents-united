@@ -12,6 +12,7 @@ import { assertStateDirUsable, carryOver } from './carry-over.js';
 import { linksFor, type Links } from './containment.js';
 import { assertStaysInside } from './preflight.js';
 import { removeEmptyProjectionDirs, removeRecorded, whyKept, writeLockfileAt } from './recorded-removal.js';
+import { BackupError, SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, withBackups, withoutPlanning } from './backup.js';
 import { ClaudeProjector } from './claude-projector.js';
 import type {
   AgentHost,
@@ -75,7 +76,7 @@ export class UpdateEngine {
     if (options.force || !lockfile.files) return undefined;
     const [first] = await heldFiles(lockfile, record.targetDir, record.name, { copyMode: record.method === 'copy', leaveHosts });
     if (!first) return undefined;
-    return `User modifications detected in ${first.projection ? 'projection ' : ''}${first.path}. Use --force to overwrite.`;
+    return `User modifications detected in ${first.projection ? 'projection ' : ''}${first.path}. Use --force to overwrite. ${SAVED_FIRST}`;
   }
 
   /**
@@ -107,7 +108,7 @@ export class UpdateEngine {
         throw new Error(
           `${options.dryRun ? 'Nothing would be changed (dry run)' : 'Nothing was changed'}. ${name} switches the whole install, and these files were edited by hand:\n` +
           [...new Set(held)].map(file => `  ${file}`).join('\n') +
-          `\nMove your changes somewhere else, or write over these files with: agents update ${name} --force${g}${await homeReachSentence(lock.scope, options.cwd)}`
+          `\nMove your changes somewhere else, or write over these files with: agents update ${name} --force${g}${await homeReachSentence(lock.scope, options.cwd)}\n${SAVED_FIRST}`
         );
       }
     }
@@ -301,7 +302,7 @@ export class UpdateEngine {
   ): Promise<UpdateResult> {
     const progress: { notes?: string[]; changed: number } = { changed: 0 };
     try {
-      return await this.runUpdate(targets, options, progress);
+      return await withBackups(options.dryRun, () => this.runUpdate(targets, options, progress));
     } catch (error) {
       // The guard step runs first and writes files; if a later step throws, the change that was made is still reported.
       if (error instanceof Error && progress.notes && progress.notes.length > 0) {
@@ -356,6 +357,8 @@ export class UpdateEngine {
     const dirs = new Map(inventory.records.filter(wanted).map(record => [record.targetDir, record.scope]));
     for (const dir of dirs.keys()) await assertStateDirUsable(dir, { replaceGuard });
     await assertStaysInside(dirs, { followLinks: options.followLinks, replaceGuard });
+    // The backup folders are checked, and the recorded hashes are read, before the first write.
+    for (const dir of dirs.keys()) await attachBackups(dir);
     const leaveHosts = options.leaveHosts ?? [];
     await this.refuseSwitch(inventory.records.filter(r => wanted(r) && !leaveHosts.includes(r.host)), inventory.records, options, leaveHosts);
 
@@ -367,6 +370,8 @@ export class UpdateEngine {
         try {
           moved = await carryOver(dir, { force: options.force, links: linksFor(dir, scope, options.followLinks), replaceGuard }) || moved;
         } catch (error) {
+          // A save that failed stops the command; it is no reason to skip one install and go on.
+          if (error instanceof BackupError) throw error;
           held.set(dir, error instanceof Error ? error.message : String(error));
         }
       }
@@ -452,7 +457,10 @@ export class UpdateEngine {
       for (const record of recordsToUpdate) {
         const lockfilePath = lockfilePathIn(record.targetDir);
         if (await fs.pathExists(lockfilePath)) {
-          const dryResult = await this.installer.install(record.name, {
+          // A record that the real run skips loses nothing, so nothing of it is listed.
+          const lock: LockfileManifest = await fs.readJson(lockfilePath);
+          const skipped = planningSaves() && await this.modifiedByUser(record, lock, options, leaveHosts) !== undefined;
+          const dryResult = await withoutPlanning(skipped, () => this.installer.install(record.name, {
             scope: record.scope,
             method: record.method,
             hosts: [record.host],
@@ -464,7 +472,7 @@ export class UpdateEngine {
             leaveHosts,
             ...nativeOptions(record.targetDir),
             sessionGuard: options.sessionGuard === true ? 'project' : options.sessionGuard,
-          });
+          }));
           if (dryResult.projections) {
             dryProjections.push(...dryResult.projections);
           }
