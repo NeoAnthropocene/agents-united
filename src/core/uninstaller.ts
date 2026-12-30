@@ -3,7 +3,8 @@ import crypto from 'node:crypto';
 import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
-import { isKnownHost } from './hosts.js';
+import { harnessFor, isKnownHost } from './hosts.js';
+import { recordingStateDir } from './inventory.js';
 import { HostProjector } from './projector.js';
 import { carriesManagedMarker } from './former-name.js';
 import { assertStateDirUsable, carryOver, currentStateDir } from './carry-over.js';
@@ -151,6 +152,30 @@ export class UninstallEngine {
     return ['agents'];
   }
 
+  /**
+   * The folder to remove from for one asked harness. A harness that the state folder records is removed there, and only when nothing
+   * else is recorded with it: removing a bundle from that record removes it from all of them.
+   */
+  private async removalDir(host: AgentHost, asked: readonly AgentHost[], scope: InstallScope, identifier: string, targetDir?: string): Promise<string> {
+    // Plan 023 B (ADR 0022) — the `agents` host's directory is the discovered state dir: the
+    // `.agents/` store or the store-less `.claude/.agents-universe/` sidecar.
+    if (host === 'agents') return resolveStateDir(scope, targetDir);
+    const shared = await recordingStateDir(scope, host, { targetDir });
+    if (!shared) return AgentHostAdapter.resolveHostDir(scope, host, targetDir);
+    const others = shared.others.filter(id => !(asked as readonly string[]).includes(id));
+    const installed = shared.lock.installed;
+    const holdsIt = !!installed?.bundles?.includes(identifier) || [...(installed?.skills ?? []), ...(installed?.agents ?? [])].some(item => item.includes(identifier));
+    if (others.length > 0 && holdsIt) {
+      const names = others.map(id => (id === 'agents' ? 'the .agents/ library' : harnessFor(id)?.name ?? `${id.charAt(0).toUpperCase()}${id.slice(1)}`));
+      const g = scope === 'global' ? ' -g' : '';
+      throw new Error(
+        `Nothing was removed. One record holds this install for ${host} and for ${[...new Set(names)].join(', ')}, so -t ${asked.join(',')} ` +
+        `cannot take out ${host} alone. To remove "${identifier}" from all of them: agents remove ${identifier}${g}`
+      );
+    }
+    return shared.dir;
+  }
+
   private parseScope(options: UninstallOptions): InstallScope {
     if (options.global) return 'global';
     return options.scope || 'project';
@@ -184,11 +209,7 @@ export class UninstallEngine {
     const scope = this.parseScope(options);
     const hosts = this.parseHosts(options);
 
-    // Plan 023 B (ADR 0022) — the `agents` host's directory is the discovered state dir: the
-    // `.agents/` store or the store-less `.claude/.agents-universe/` sidecar.
-    let targetDirs: string[] = hosts.map(h => h === 'agents'
-      ? resolveStateDir(scope, options.targetDir)
-      : AgentHostAdapter.resolveHostDir(scope, h, options.targetDir));
+    let targetDirs: string[] = [...new Set(await Promise.all(hosts.map(h => this.removalDir(h, hosts, scope, identifier, options.targetDir))))];
     // Every lockfile is checked before the first install is touched, also for a dry run.
     for (const dir of targetDirs) await assertStateDirUsable(dir);
     await assertStaysInside(targetDirs.map(dir => [dir, scope] as const), { followLinks: options.followLinks });

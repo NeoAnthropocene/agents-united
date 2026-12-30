@@ -3,7 +3,8 @@ import crypto from 'node:crypto';
 import fs from 'fs-extra';
 import { lockfilePathIn, workspaceRootOf } from './state-dir.js';
 import { RegistryResolver } from './registry.js';
-import { InventoryScanner } from './inventory.js';
+import { InventoryScanner, recordingStateDir } from './inventory.js';
+import { isKnownHost } from './hosts.js';
 import { InstallEngine } from './installer.js';
 import { HostProjector } from './projector.js';
 import { FORMER_LOCKFILE, FORMER_NAME, carriesManagedMarker } from './former-name.js';
@@ -13,6 +14,7 @@ import { assertStaysInside } from './preflight.js';
 import { canBeRead, removeEmptyProjectionDirs, removeRecorded, whyKept, writeLockfileAt } from './recorded-removal.js';
 import { ClaudeProjector } from './claude-projector.js';
 import type {
+  AgentHost,
   UpdateOptions,
   UpdateCheckReport,
   UpdateCheckItem,
@@ -339,6 +341,25 @@ export class UpdateEngine {
     }
   }
 
+  private async assertNotShared(options: UpdateOptions): Promise<void> {
+    if (!options.target) return;
+    const asked = (Array.isArray(options.target) ? options.target.join(',') : options.target).split(',').map(id => id.trim().toLowerCase());
+    const scopes: InstallScope[] = options.global || options.scope === 'global' ? ['global'] : options.scope === 'project' ? ['project'] : ['project', 'global'];
+    for (const scope of scopes) {
+      for (const host of asked.filter(isKnownHost) as AgentHost[]) {
+        const shared = await recordingStateDir(scope, host, { cwd: options.cwd, targetDir: options.targetDir });
+        // What an update leaves alone anyway (a retired harness) does not count.
+        const others = shared?.others.filter(id => !asked.includes(id) && !options.leaveHosts?.includes(id)) ?? [];
+        if (others.length === 0) continue;
+        const g = scope === 'global' ? ' -g' : '';
+        throw new Error(
+          `Nothing was updated. One record holds this install for ${host} and for ${others.join(', ')}, so -t ${asked.join(',')} ` +
+          `cannot update ${host} alone. To update all of them: agents update${g}`
+        );
+      }
+    }
+  }
+
   private async runUpdate(
     targets: string | string[] | '__all__',
     options: UpdateOptions,
@@ -352,6 +373,8 @@ export class UpdateEngine {
       targetDir: options.targetDir,
       cwd: options.cwd,
     };
+    // `-t <harness>` on a record that several harnesses share would write the others' files too: refused before anything.
+    await this.assertNotShared(options);
     let inventory = await this.scanner.scan(where);
 
     const isAll = targets === '__all__' || targets === '*' || (Array.isArray(targets) && targets.includes('__all__'));
