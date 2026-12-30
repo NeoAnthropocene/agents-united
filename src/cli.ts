@@ -1076,9 +1076,12 @@ cli
       pluginLane: options.plugin === true,
     });
     const storeShape = targetPlan.storeShape;
-    // Plan 032 close-out — the .agents/ store is only implicit when it was added for another host and --canonical-store did not ask for the library.
-    // An install for Claude Code alone says nothing about a store that is there: what it records stays.
-    const implicitStore = storeShape === 'sidecar' ? undefined : targetPlan.addedCanonicalStore && options.canonicalStore !== true;
+    // Plan 032 close-out — a .agents/ store that no target asked for is a folder, not Antigravity: also the library of --canonical-store and
+    // of --plugin. A library added to an install that already counts Antigravity takes nothing from it: what it records stays.
+    // An install for Claude Code alone says nothing about a store that is there.
+    const antigravityHere = targetPlan.addedCanonicalStore
+      && (await recordedInstalls(scope)).some(lock => recordedHostIds(lock).includes('agents'));
+    const implicitStore = storeShape === 'sidecar' || antigravityHere ? undefined : targetPlan.addedCanonicalStore;
     if (storeShape === 'sidecar' && !options.dryRun && isSidecarDir(resolveStateDir(scope, undefined, { preferShape: 'sidecar' }))) {
       note(
         'Claude only: no .agents/ main library is created. The install\n' +
@@ -2909,7 +2912,8 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
     teams: teamsActive,
     pluginDir,
     manifestAvailable,
-    hasCanonicalStore: resolution.lockfile.storeShape !== 'sidecar',
+    // Translated copies are made from the library; native files come from the package.
+    hasCanonicalStore: resolution.lockfile.storeShape !== 'sidecar' && resolution.lockfile.nativeLane !== true,
   });
 
   const recordedFanout = resolution.lockfile.fanout || [];

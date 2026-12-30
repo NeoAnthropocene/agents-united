@@ -360,9 +360,11 @@ function differenceSection(deltas: readonly TranslationLedgerEntry[], input: Doc
   const out: string[] = [];
   const full = input.requestedHost === DEFAULT_TARGET;
   for (const host of new Set(deltas.map(delta => delta.host))) {
-    out.push(c.bold(`Where ${harnessName(host)} works differently`));
-    // The ledger's workflow entry is about translated copies; the native package installs Claude Code workflows.
     const native = host === DEFAULT_TARGET && input.report.overview?.nativeLane === true;
+    // The ledger is written about translated copies: for a native install it is only a comparison, and only when it is asked for.
+    if (native && !full) continue;
+    out.push(c.bold(native ? `How ${harnessName(host)} compares with the shared base roles` : `Where ${harnessName(host)} works differently`));
+    // Its workflow entry does not hold for the native package, which installs Claude Code workflows.
     // Features that the ledger explains in the same words are one line.
     const lines = new Map<string, string[]>();
     for (const delta of deltas.filter(entry => entry.host === host && !(native && entry.feature === 'workflows'))) {
@@ -421,7 +423,8 @@ export function renderDoctor(input: DoctorViewInput): string[] {
   const list = entries(input.report.findings ?? []);
   if (overview.installed) out.push(...checkSection(input, overview, c), '');
   if (list.length > 0) out.push(...problemSection(list, input, c), '');
-  if (overview.installed && input.report.declaredDeltas?.length) out.push(...differenceSection(input.report.declaredDeltas, input, c), '');
+  const differences = overview.installed ? differenceSection(input.report.declaredDeltas ?? [], input, c) : [];
+  if (differences.length > 0) out.push(...differences, '');
   out.push(...nextSection(input, overview, list, c), '', verdict(input, list, overview.installed, c));
   return out;
 }

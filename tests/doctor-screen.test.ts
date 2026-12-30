@@ -136,6 +136,61 @@ describe('-t claude on an install that the state folder records', () => {
     expect(await has('.cursor')).toBe(true);
     expect(here('remove', BUNDLE, '-t', 'claude,cursor,agents', '-y').status).toBe(0);
   });
+
+  it('refuses to remove a single skill or agent with -t claude from a shared record', async () => {
+    await engineInstall(['claude', 'cursor']);
+    const lock = await fs.readJson(path.join(dir, '.agents/agents-universe.json'));
+    for (const item of [lock.installed.skills[0], lock.installed.agents[0].replace(/\.md$/, '')]) {
+      const res = here('remove', item, '-t', 'claude', '-y');
+      expect(res.status, res.output).toBe(1);
+      expect(res.output).toContain('Nothing was removed');
+    }
+    expect(await fs.readJson(path.join(dir, '.agents/agents-universe.json'))).toEqual(lock);
+  });
+});
+
+describe('-t claude with the .agents/ library (--canonical-store, --plugin)', () => {
+  const lockfile = () => fs.readJson(path.join(dir, '.agents/agents-universe.json'));
+
+  it.each(['--canonical-store', '--plugin'])('%s is an install for Claude Code alone', async flag => {
+    const added = here('add', BUNDLE, '-t', 'claude', flag, '-y');
+    expect(added.status, added.output).toBe(0);
+    const doctor = here('doctor').output;
+    expect(doctor).toMatch(/For\s+Claude Code\n/);
+    expect(doctor).toContain('main library .agents/');
+    expect(doctor).not.toContain('Antigravity  ');
+    expect(doctor).not.toContain('installed here');
+    expect(doctor.match(/MCP servers? not set up for/g)).toHaveLength(1);
+    expect(here('start', BUNDLE, '--dry-run').output).toContain('.claude/agents/');
+    // A second bundle and an update keep it that way.
+    expect(here('add', 'universal-skills', '-y').status).toBe(0);
+    expect(here('update', BUNDLE, '-t', 'claude', '-y').status).toBe(0);
+    expect(here('doctor').output).not.toContain('installed here');
+    const removed = here('remove', BUNDLE, '-t', 'claude', '-y');
+    expect(removed.status, removed.output).toBe(0);
+  });
+
+  it('-t agents,claude stays an install for both', () => {
+    expect(here('add', BUNDLE, '-t', 'agents,claude', '--allow-tba-hosts', '-y').status).toBe(0);
+    expect(here('doctor').output).toMatch(/For\s+(Claude Code, Antigravity|Antigravity, Claude Code)/);
+  });
+
+  it('a library added to an Antigravity install does not take Antigravity out of the record', () => {
+    expect(here('add', BUNDLE, '-t', 'agents', '--allow-tba-hosts', '-y').status).toBe(0);
+    expect(here('add', BUNDLE, '-t', 'claude', '--canonical-store', '-y').status).toBe(0);
+    expect(here('doctor').output).toContain('Antigravity');
+    expect(here('doctor').output).toMatch(/installed here/);
+  });
+
+  it('an old record without the choice keeps its meaning', async () => {
+    here('add', BUNDLE, '-t', 'claude', '--canonical-store', '-y');
+    const lock = await lockfile();
+    delete lock.implicitStore;
+    await fs.writeJson(path.join(dir, '.agents/agents-universe.json'), lock);
+    expect(here('update', '--all').status).toBe(0);
+    expect((await lockfile()).implicitStore).toBeUndefined();
+    expect(here('doctor').output).toMatch(/installed here/);
+  });
 });
 
 describe('what start and the factory notice say', () => {
@@ -144,6 +199,24 @@ describe('what start and the factory notice say', () => {
     const plan = here('start', BUNDLE, '--dry-run');
     expect(plan.output).toContain('.claude/agents/');
     expect(plan.output).not.toContain('.agents/');
+  });
+
+  it.each([
+    ['a native install with a library', ['--canonical-store'], false],
+    ['translated copies with a library', ['--canonical-store', '--no-native'], true],
+    ['translated copies without one', ['--no-native'], false],
+  ] as [string, string[], boolean][])('%s: whether the opening prompt names .agents/ as the source', (_name, flags, named) => {
+    expect(here('add', BUNDLE, '-t', 'claude', ...flags, '-y').status).toBe(0);
+    const plan = here('start', BUNDLE, '--dry-run').output;
+    expect(/source of truth stays the canonical store/.test(plan)).toBe(named);
+  });
+
+  it('the differences from the shared base roles: asked for on a native install, shown on a translated one', () => {
+    here('add', BUNDLE, '-y');
+    expect(here('doctor').output).not.toMatch(/works differently|compares with/);
+    expect(here('doctor', '--host', 'claude').output).toContain('How Claude Code compares with the shared base roles');
+    here('update', '--all', '--no-native');
+    expect(here('doctor').output).toContain('Where Claude Code works differently');
   });
 
   it('the agent-factory notice needs no --native', async () => {

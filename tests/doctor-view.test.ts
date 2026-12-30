@@ -152,6 +152,13 @@ describe('the doctor screen', () => {
     expect(text({}, { color: true })).toContain(escape);
   });
 
+  it('compares a native install with the shared base roles only when Claude Code is asked for', () => {
+    const declaredDeltas = [{ feature: 'hooks', host: 'claude' as const, disposition: 'unsupported' as const, rationale: 'Short. More.' }];
+    expect(text({ declaredDeltas })).not.toMatch(/works differently|compares with|Short/);
+    expect(text({ declaredDeltas }, { requestedHost: 'claude' })).toContain('How Claude Code compares with the shared base roles');
+    expect(text({ declaredDeltas, overview: overview({ nativeLane: undefined }) })).toContain('Where Claude Code works differently');
+  });
+
   it('keeps 80 columns, but for a command or a path that cannot break', () => {
     const long = 'A sentence that goes on and on about what is wrong with this install, far past the width of a terminal window of eighty columns.';
     const out = screen({
