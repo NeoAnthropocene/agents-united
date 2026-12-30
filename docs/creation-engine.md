@@ -32,6 +32,6 @@ Conformance is asserted on the committed files:
 
 ## What did not go
 
-The legacy projection lane (`src/core/claude-projector.ts`, `src/core/cline-projector.ts`, `FEATURE_LEDGER`) still renders 54 of the 59
+The legacy projection lane (`src/core/claude-projector.ts`, `FEATURE_LEDGER`) still renders 54 of the 59
 agents and keeps its golden snapshots (`tests/golden/claude/**`, regenerated only by a maintainer `UPDATE_GOLDEN=1` run). It retires
 per bundle, when its roles are native.
