@@ -1280,6 +1280,7 @@ export class DoctorEngine {
       : Object.keys(manifest.files ?? {}).map(relPath => [relPath, undefined]);
     if (entries.length === 0) return undefined;
     let ok = 0;
+    let total = entries.length;
     for (const [relPath, hash] of entries) {
       const bytes = await fs.readFile(path.join(base, relPath)).catch(() => undefined);
       const compared = hash !== undefined && relPath.startsWith('.claude/');
@@ -1288,12 +1289,18 @@ export class DoctorEngine {
         continue;
       }
       if (warnings.some(warning => warning.includes(relPath))) continue;
+      // A Skill that a native Cline workflow of the same name replaces was never written to the store.
+      const replaced = /^skills\/([a-z0-9-]+)\/SKILL\.md$/.exec(relPath);
+      if (!bytes && replaced && manifest.nativeLanes?.cline === true && manifest.projections?.[`.cline/workflows/${replaced[1]}.md`]) {
+        total -= 1;
+        continue;
+      }
       const fix = `agents update --force${g}`;
       const message = bytes ? `Content drift ${relPath} — edited after installation.` : `Missing installed file ${relPath}.`;
       meta.set(message, { kind: bytes ? 'changed' : 'missing', item: relPath, fix });
       warnings.push(message);
     }
-    return { total: entries.length, ok, compared: entries.every(([relPath, hash]) => hash !== undefined && relPath.startsWith('.claude/')) };
+    return { total, ok, compared: entries.every(([relPath, hash]) => hash !== undefined && relPath.startsWith('.claude/')) };
   }
 
   /** Where the install is and what it holds, from the lockfile and the registry of this release. */
@@ -1321,7 +1328,7 @@ export class DoctorEngine {
     const installed = !!(record?.installed?.bundles?.length || record?.installed?.agents?.length || record?.installed?.skills?.length);
     const mainLibrary = installed && !isSidecarDir(stateDir);
     const folders = hosts
-      .filter(host => isKnownHost(host) && !(host === 'agents' && mainLibrary))
+      .filter(host => isKnownHost(host) && HOST_REGISTRY[host].status !== 'retired' && !(host === 'agents' && mainLibrary))
       .map(host => HOST_REGISTRY[host as AgentHost])
       .map(definition => (definition.projectDir === '.' ? 'AGENTS.md' : `${definition.projectDir}/`));
     let homeBundles: string[] | undefined;
