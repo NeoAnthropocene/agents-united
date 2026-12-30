@@ -1311,8 +1311,15 @@ export class DoctorEngine {
     for (const finding of findings) {
       if (!finding.kind || !repairable.has(finding.kind) || !finding.item || finding.fix?.startsWith('agents remove')) continue;
       const projection = manifest.projections?.[finding.item];
-      const owner = projection?.owners[0] ?? manifest.files[finding.item]?.bundle ?? finding.fix?.split(' ')[2];
-      if (!owner || owner.startsWith('-')) continue;
+      const record = manifest.files[finding.item] ?? Object.values(manifest.files).find(file => file.projectedTo?.includes(finding.item!));
+      // Only an installed bundle can be named to update: a record keeps the name of the bundle that wrote it, also after its removal.
+      const named = finding.fix?.split(' ')[2];
+      const owner = [...(projection?.owners ?? []), ...assetOwners(record), ...(named ? [named] : [])]
+        .find(name => manifest.installed?.bundles?.includes(name));
+      if (!owner) {
+        if (named && !named.startsWith('-')) finding.fix = `agents update${g}`;
+        continue;
+      }
       const writes = held.get(owner);
       const claude = projection?.host === 'claude' ? ' --fanout claude' : '';
       finding.fix = writes ? `agents update ${owner} --force${g}` : `agents update ${owner}${claude}${g}`;

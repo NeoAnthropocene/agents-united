@@ -311,7 +311,11 @@ function entries(findings: readonly DoctorFinding[]): Entry[] {
       };
     }
     if (head.kind && head.kind !== 'retired') {
-      return { severity: head.severity, what: KINDS[head.kind].what(group.length), means: KINDS[head.kind].means, items, fix: head.fix, writes: head.writes };
+      // An edit that holds nothing back is written over by the plain repair: say so, and not that the file counts as the user's.
+      const means = head.kind === 'edited' && !head.writes && head.fix?.startsWith('agents update ') && !head.fix.includes('--force')
+        ? 'The managed marker is gone, but the repair writes the shipped text over your change. Keep a copy if you need it.'
+        : KINDS[head.kind].means;
+      return { severity: head.severity, what: KINDS[head.kind].what(group.length), means, items, fix: head.fix, writes: head.writes };
     }
     if (head.kind === 'retired') {
       const what = 'Cline is no longer supported. Its files are left as they are: nothing updates them, and its files and guards are no longer checked.';

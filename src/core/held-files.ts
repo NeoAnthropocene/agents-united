@@ -9,7 +9,7 @@ import { carriesManagedMarker } from './former-name.js';
 import { HostProjector } from './projector.js';
 import { canBeRead } from './recorded-removal.js';
 import { workspaceRootOf } from './state-dir.js';
-import type { LockfileManifest } from './types.js';
+import { assetOwners, type LockfileManifest } from './types.js';
 
 export interface HeldFile {
   path: string;
@@ -30,6 +30,15 @@ export async function isManagedCopy(absPath: string, isAgentsMd: boolean, record
   return recordedHash ? (await hashOf(absPath)) === recordedHash : false;
 }
 
+/**
+ * Whether a file is `name`'s: by its owners, since `bundle` names only who wrote it first and stays after that bundle is removed. A
+ * record with no owner is a single item (`agents add <skill>`), which is found by its own folder or file name.
+ */
+function belongsTo(owners: readonly string[], relPath: string, name: string): boolean {
+  if (owners.length > 0) return owners.includes(name);
+  return relPath.split('/').some(part => part === name || part === `${name}.md`);
+}
+
 /** The held files of one bundle of an install. What is left alone (`leaveHosts`) is not written, so an edit there holds nothing back. */
 export async function heldFiles(
   lockfile: LockfileManifest,
@@ -42,16 +51,17 @@ export async function heldFiles(
   // A symlink-mode install can still hold copies (the Antigravity native lane copies its skills): those are checked file by file.
   for (const [relPath, meta] of files) {
     if (!opts.copyMode && meta.method !== 'copy') continue;
-    if (meta.bundle !== bundle && !relPath.includes(bundle)) continue;
+    if (!belongsTo(assetOwners(meta), relPath, bundle)) continue;
     const full = path.join(stateDir, relPath);
     if (!await fs.pathExists(full)) continue;
     const current = await hashOf(full).catch(() => null);
     if (current && current !== meta.hash) held.push({ path: relPath, projection: false });
   }
   const root = workspaceRootOf(stateDir);
-  for (const [, meta] of files) {
-    if (meta.bundle !== bundle) continue;
+  for (const [relPath, meta] of files) {
     for (const projected of meta.projectedTo ?? []) {
+      const owners = [...new Set([...assetOwners(meta), ...(lockfile.projections?.[projected]?.owners ?? [])])];
+      if (!belongsTo(owners, relPath, bundle)) continue;
       if (opts.leaveHosts?.includes(lockfile.projections?.[projected]?.host ?? '')) continue;
       const full = path.join(root, projected);
       if (await canBeRead(full) && !await isManagedCopy(full, projected === 'AGENTS.md', lockfile.projections?.[projected]?.hash)) {
