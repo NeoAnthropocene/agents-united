@@ -21,6 +21,7 @@ import { claudeAllowEntries, removePermissionPreset } from './permission-preset.
 import { isSidecarDir, resolveStateDir, workspaceRootOf } from './state-dir.js';
 import type { UninstallOptions, LockfileManifest, LockfileAsset, LockfileProjection, InstallScope, AgentHost } from './types.js';
 import { assetOwners } from './types.js';
+import { adoptOldItems, holdsNothing, itemName, itemOf, itemOwner, ownerName, ownerOf } from './single-items.js';
 import { assertClaudeFactoryRemoval } from './claude-factory-binding.js';
 
 const FRONTMATTER_REGEX = /^---\r?\n([\s\S]+?)\r?\n---/;
@@ -46,6 +47,14 @@ export class NotInstalledError extends Error {
   constructor(identifier: string) {
     super(`No installed assets found matching "${identifier}".`);
     this.name = 'NotInstalledError';
+  }
+}
+
+/** The item is there only because a Bundle or a department brings it, so it does not go on its own. */
+export class HeldByBundleError extends Error {
+  constructor(readonly item: string, readonly bundles: readonly string[]) {
+    super(`"${item}" belongs to ${bundles.join(', ')}, so it is not removed on its own.`);
+    this.name = 'HeldByBundleError';
   }
 }
 
@@ -163,7 +172,7 @@ export class UninstallEngine {
     // An alias names its bundle; a Skill or an agent is named exactly.
     const resolved = await this.registry.resolve(identifier).catch(() => null);
     const holdsIt = !!installed?.bundles?.includes(resolved?.targetBundle ?? identifier)
-      || [...(installed?.skills ?? []), ...(installed?.agents ?? [])].some(item => item.replace(/\.md$/, '') === identifier.replace(/\.md$/, ''));
+      || [...(installed?.skills ?? []), ...(installed?.agents ?? [])].some(item => item.replace(/\.md$/, '') === (resolved && !resolved.targetBundle ? itemName(resolved) : identifier.replace(/\.md$/, '')));
     // What is not installed is not looked for in a shared record: a part of a name would take files that the others use.
     if (others.length > 0 && !holdsIt) return AgentHostAdapter.resolveHostDir(scope, host, targetDir);
     if (others.length > 0) {
@@ -252,6 +261,7 @@ export class UninstallEngine {
       }
 
       const lockfile: LockfileManifest = await fs.readJson(subPaths.lockfile);
+      adoptOldItems(lockfile);
       const links = linksFor(targetDir, scope, options.followLinks);
       const removedFiles: string[] = [];
       const keptFiles: string[] = [];
@@ -282,7 +292,7 @@ export class UninstallEngine {
           if (own.length === 0) {
             // With no owner of its own it follows the canonical: none for an item added on its own, which therefore stays
             // until that item is removed. With the canonical gone, it goes with the last bundle.
-            return (record ? assetOwners(record) : lockfile.installed.bundles).filter(hadCopies);
+            return (record ? assetOwners(record) : lockfile.installed.bundles).filter(id => hadCopies(id) || itemOf(id) !== undefined);
           }
           const then = own.filter(hadCopies);
           const owners = then.length > 0 ? then : lockfile.installed.bundles.filter(id => retiredBundles.has(id));
@@ -355,15 +365,25 @@ export class UninstallEngine {
       // its `installed.bundles` entry (older partial removals, pre-fix rosters) still has records
       // naming this owner, and those must be reachable — otherwise `agents remove` reports
       // "No installed assets found" for assets that are visibly right there in the lockfile.
-      const recordedOwner = lockfile.installed.bundles.includes(identifier) ||
-        Object.values(lockfile.files).some(m => assetOwners(m).includes(identifier)) ||
-        Object.values(lockfile.projections || {}).some(p => (p.owners ?? []).includes(identifier));
-      const retiredBundle = !resolved && recordedOwner;
-      const bundleName = resolved?.targetBundle ?? (retiredBundle ? identifier : undefined);
+      const recorded = (owner: string): boolean => lockfile.installed.bundles.includes(owner) ||
+        Object.values(lockfile.files).some(m => assetOwners(m).includes(owner)) ||
+        Object.values(lockfile.projections || {}).some(p => (p.owners ?? []).includes(owner));
+      // The registry no longer has it: the lockfile says whether the name is a Bundle or a single item.
+      const retiredOwner = resolved ? undefined : [identifier, itemOwner(identifier)].find(recorded);
+      const retiredBundle = retiredOwner !== undefined;
+      // ADR 0145: a single item is an owner too, so it is removed as a Bundle is.
+      const bundleName = resolved ? ownerOf(resolved) : retiredOwner;
       if (bundleName) {
         const ownsSomething =
           Object.values(lockfile.files).some(m => assetOwners(m).includes(bundleName)) ||
           Object.values(lockfile.projections || {}).some(p => (p.owners ?? []).includes(bundleName));
+        const item = itemOf(bundleName);
+        if (item !== undefined && !ownsSomething) {
+          const files = Object.entries(lockfile.files).filter(([key]) => resolved!.agents.some(file => key === `agents/${file}`)
+            || resolved!.workflows.some(file => key === `workflows/${file}`) || resolved!.skills.some(name => key.startsWith(`skills/${name}/`)));
+          const holders = [...new Set(files.flatMap(([, record]) => assetOwners(record)))];
+          if (holders.length > 0) throw new HeldByBundleError(item, holders);
+        }
         if (lockfile.installed.bundles.includes(bundleName) || ownsSomething) {
           const workspaceRoot = workspaceRootOf(targetDir);
           /** The survivors that keep a bundle-derived file (see the Universal Coverage Rule below). */
@@ -423,7 +443,7 @@ export class UninstallEngine {
               ? Object.entries(lockfile.projections).filter(([p, v]) => projectionOwners(p, v).includes(bundleName)).length
               : 0;
             if (ownedFiles.length === 0 && ownedProjections === 0) {
-              throw new NotInstalledError(bundleName);
+              throw new NotInstalledError(identifier);
             }
 
             // A retired definition cannot be re-resolved after a partial removal. Check every
@@ -603,8 +623,11 @@ export class UninstallEngine {
             }
 
             lockfile.installed.bundles = lockfile.installed.bundles.filter(b => b !== bundleName);
+            const items = (lockfile.installed.items ?? []).filter(name => itemOwner(name) !== bundleName);
+            if (items.length > 0) lockfile.installed.items = items;
+            else delete lockfile.installed.items;
             if (lockfile.bundleVersions) {
-              delete lockfile.bundleVersions[bundleName];
+              delete lockfile.bundleVersions[itemOf(bundleName) ?? bundleName];
             }
             // Survival set: only entries still declared by a surviving bundle stay on the
             // roster (declared asset sets, not the removed bundle's resolved superset).
@@ -624,6 +647,9 @@ export class UninstallEngine {
               (bdef.agents || []).forEach(a => survival.add(`agents/${a}`));
               (bdef.skills || []).forEach(s => survival.add(`skills/${s}/SKILL.md`));
               (bdef.workflows || []).forEach(w => survival.add(`workflows/${w}`));
+            }
+            for (const [relPath, record] of Object.entries(lockfile.files)) {
+              if (assetOwners(record).some(owner => itemOf(owner) !== undefined)) survival.add(relPath);
             }
             lockfile.installed.agents = lockfile.installed.agents.filter(a => survival.has(`agents/${a}`));
             lockfile.installed.skills = lockfile.installed.skills.filter(s => survival.has(`skills/${s}/SKILL.md`));
@@ -661,7 +687,7 @@ export class UninstallEngine {
             // A guard in the user settings file is removed too, although other projects may record it: there
             // is no reference count, so the note says the file is shared.
             const guard = lockfile.sessionGuard;
-            if (lockfile.installed.bundles.length === 0 && guard && !('off' in guard)) {
+            if (holdsNothing(lockfile) && guard && !('off' in guard)) {
               const guardFile = path.isAbsolute(guard.file) ? guard.file : path.join(workspaceRoot, guard.file);
               await assertInside(links, guardFile);
               await assertInside(links, path.dirname(sessionGuardScriptPath(guardFile)));
@@ -685,7 +711,7 @@ export class UninstallEngine {
             }
 
             // ADR 0112: while bundles remain, the team limit follows the leads that are still installed.
-            if (lockfile.installed.bundles.length > 0 && guard && !('off' in guard)) {
+            if (!holdsNothing(lockfile) && guard && !('off' in guard)) {
               const guardFile = path.isAbsolute(guard.file) ? guard.file : path.join(workspaceRoot, guard.file);
               await assertInside(links, guardFile);
               await assertInside(links, path.dirname(sessionGuardScriptPath(guardFile)));
@@ -696,7 +722,7 @@ export class UninstallEngine {
             // Plan 024 S4 — the command-permission preset is workspace-wide too: remove only the
             // entries this install recorded, and delete the file only if agents-universe created it.
             const preset = lockfile.permissionPreset;
-            if (lockfile.installed.bundles.length === 0 && preset && !('off' in preset)) {
+            if (holdsNothing(lockfile) && preset && !('off' in preset)) {
               const presetFile = path.isAbsolute(preset.file) ? preset.file : path.join(workspaceRoot, preset.file);
               await assertInside(links, presetFile);
               // The record is the project's to write: only entries of our own list for its tier are taken out.
@@ -718,7 +744,7 @@ export class UninstallEngine {
 
             // The store-less sidecar goes with the last Bundle, and with it whatever else is in it: saved before the record says that
             // the Bundle is gone, so that a save that fails leaves a removal that can be run again.
-            const emptied = isSidecarDir(targetDir) && lockfile.installed.bundles.length === 0;
+            const emptied = isSidecarDir(targetDir) && holdsNothing(lockfile);
             if (emptied) await saveTreeBeforeChange(targetDir, { removing: true, skip: file => file === subPaths.lockfile });
 
             await writeLockfileAt(subPaths.lockfile, lockfile, links);
@@ -755,68 +781,11 @@ export class UninstallEngine {
               if (planningSaves() && remaining.length === 0) await this.planProjectionSave(targetDir, projRelPath, lockfile, options.force);
             }
             // What no record names in the sidecar goes with the last Bundle.
-            if (planningSaves() && isSidecarDir(targetDir) && lockfile.installed.bundles.every(name => name === bundleName)) {
+            if (planningSaves() && isSidecarDir(targetDir) && [...lockfile.installed.bundles, ...(lockfile.installed.items ?? []).map(itemOwner)].every(name => name === bundleName)) {
               const recorded = new Set(Object.keys(lockfile.files).map(key => path.join(targetDir, key)));
               await saveTreeBeforeChange(targetDir, { removing: true, skip: file => file === subPaths.lockfile || recorded.has(file) });
             }
           }
-        }
-      } else if (resolved) {
-        // Item removal mode
-        // The files of exactly this item. A part of a name would reach others: "handoff" is in "design-handoff-spec".
-        const files = new Set([
-          ...resolved.agents.map(file => `agents/${file}`),
-          ...resolved.workflows.map(file => `workflows/${file}`),
-          // An earlier release kept a workflow as a file of its own.
-          ...resolved.skills.map(name => `workflows/${name}.md`),
-        ]);
-        const folders = resolved.skills.map(name => `skills/${name}/`);
-        const itemTargetRelPaths = Object.keys(lockfile.files).filter(file => files.has(file) || folders.some(folder => file.startsWith(folder)));
-
-        // A retired harness's copies of the item go with it: nothing would reach them afterwards.
-        const copies = Object.entries(lockfile.projections ?? {})
-          .filter(([, proj]) => RETIRED_HOSTS.includes(proj.host) && (proj.owners ?? []).length === 0
-            && itemTargetRelPaths.includes((proj.canonical ?? '').replace(/^\.agents\//, '')))
-          .map(([relPath]) => relPath);
-
-        // Checked before the first file goes, and in a dry run too.
-        for (const relPath of itemTargetRelPaths) {
-          if (options.force) {
-            if (await fs.pathExists(path.join(targetDir, relPath))) await this.assertStoreRemovable(targetDir, relPath, lockfile.files[relPath]?.hash);
-          } else await this.refuseEditedStoreFile(targetDir, relPath, lockfile.files[relPath]!);
-        }
-        if (!options.dryRun) {
-          if (copies.length > 0) {
-            await this.removeProjections(links, workspaceRootOf(targetDir), copies, options.force, lockfile.projections);
-            for (const relPath of copies) delete lockfile.projections![relPath];
-            removedFiles.push(...copies);
-          }
-          for (const relPath of itemTargetRelPaths) {
-            const fullPath = path.join(targetDir, relPath);
-            if (await fs.pathExists(fullPath) || await fs.pathExists(fullPath).catch(() => false)) {
-              await this.assertStoreRemovable(targetDir, relPath, lockfile.files[relPath]?.hash);
-              if (!options.force && !(await linkAtItem(workspaceRootOf(targetDir), fullPath)) && (lockfile.files[relPath]?.method !== 'symlink' || await isPlainFile(targetDir, relPath))) {
-                const currentHash = await this.calculateHash(fullPath).catch(() => null);
-                const assetMeta = lockfile.files[relPath];
-                if (currentHash && assetMeta && currentHash !== assetMeta.hash) {
-                  throw new Error(`File ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
-                }
-              }
-              await this.safeRemove(links, targetDir, relPath, lockfile.files[relPath]?.hash);
-              removedFiles.push(relPath);
-            }
-            delete lockfile.files[relPath];
-          }
-          if (copies.length > 0) {
-            lockfile.installed.agents = lockfile.installed.agents.filter(file => !itemTargetRelPaths.includes(`agents/${file}`));
-            forgetRetiredHarnesses(lockfile);
-          }
-
-          await writeLockfileAt(subPaths.lockfile, lockfile, links);
-        } else {
-          removedFiles.push(...itemTargetRelPaths, ...copies);
-          if (planningSaves()) for (const relPath of copies) await this.planProjectionSave(targetDir, relPath, lockfile, options.force);
-          if (planningSaves()) for (const relPath of itemTargetRelPaths) await this.planStoreSave(targetDir, relPath, lockfile.files[relPath]!, options.force);
         }
       }
 
@@ -836,7 +805,7 @@ export class UninstallEngine {
       removed: totalRemoved,
       kept: totalKept,
       staleRecords: totalStale,
-      retainedOwners: [...retainedOwners].sort(),
+      retainedOwners: [...retainedOwners].map(ownerName).sort(),
       targetDirs,
       dryRun: options.dryRun || false,
       notes: totalNotes,

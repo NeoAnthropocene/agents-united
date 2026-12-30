@@ -7,11 +7,12 @@ import { AgentHostAdapter } from './adapter.js';
 import { HostProjector } from './projector.js';
 import { FORMER_LOCKFILE, FORMER_NAME, carriesManagedMarker } from './former-name.js';
 import { ClaudeCapabilityProbe, claudeBelowFloorMessage } from './claude-capabilities.js';
-import { ClaudeProjector } from './claude-projector.js';
 import { ClaudeLauncher } from './claude-launcher.js';
 import { CLAUDE_SHIM_HOST, cmdShimRefusalFor } from './cmd-shim.js';
 import { AntigravityProjector } from './antigravity-projector.js';
 import { RegistryResolver, loadTranslationLedger } from './registry.js';
+import { planClaude, planClaudeFor } from './claude-plan.js';
+import { adoptOldItems, itemOf, itemOwner, ownerName } from './single-items.js';
 import { HOST_REGISTRY, isKnownHost, recordedHostIds, retiredMessage } from './hosts.js';
 import { McpLocationRegistry } from './mcp-locations.js';
 import { mcpAddAdvice, mcpAddCommand } from './mcp-add-commands.js';
@@ -112,7 +113,7 @@ export interface HealthReport {
   findings?: DoctorFinding[];
 }
 
-export type FindingKind = 'missing' | 'stale' | 'edited' | 'changed' | 'outdated' | 'snapshot' | 'mcp' | 'retired';
+export type FindingKind = 'missing' | 'stale' | 'edited' | 'changed' | 'outdated' | 'snapshot' | 'mcp' | 'retired' | 'unwritten';
 
 export interface DoctorFinding {
   severity: 'issue' | 'warning';
@@ -296,7 +297,6 @@ export class DoctorEngine {
     const failedOwners: string[] = [];
     const rendered = await DoctorEngine.renderProjectionVariants(
       owners,
-      manifest.installed?.bundles ?? [],
       host,
       host === 'claude' ? manifest.nativeLane === true : manifest.nativeLanes?.[host] === true,
       manifest.scope ?? 'project',
@@ -317,11 +317,8 @@ export class DoctorEngine {
    * Claude entries are diffed against `ClaudeProjector` output and Antigravity entries
    * against `AntigravityProjector` output; nothing else is comparable.
    *
-   * Two variants are produced per path on purpose: the coordinator rule and team manifest
-   * legitimately render either with or without the installed-bundle addon exclusions
-   * (installer primary path vs parent-bundle refresh path). Matching *either* means the
-   * projection is fresh, which keeps the check false-positive free while still catching
-   * content that matches neither.
+   * Several owners of one path may render it differently. Matching *any* of them means the projection is fresh, which keeps
+   * the check false-positive free.
    *
    * The Claude render is given the scope the install recorded, because it changes what is written: global roles name their guard
    * scripts under the home folder. The Antigravity render does not need it.
@@ -330,7 +327,6 @@ export class DoctorEngine {
    */
   private static async renderProjectionVariants(
     owners: Set<string>,
-    installedBundles: string[],
     host: CompoundLaneHost,
     nativeLane = false,
     scope: InstallScope = 'project',
@@ -351,29 +347,17 @@ export class DoctorEngine {
 
     for (const owner of owners) {
       try {
-        const bundleDef = await resolver.getBundle(owner);
-        if (!bundleDef) continue; // 'domain:*' pseudo-entries and retired bundles
-
-        const resolved = await resolver.resolve(bundleDef.name);
-        for (const excludeAddons of [undefined, installedBundles]) {
-          const artifacts = host === 'antigravity'
-            ? (await AntigravityProjector.plan(resolved, registryDir)).artifacts
-            : await ClaudeProjector.planCompoundProjection(
-                bundleDef,
-                scope,
-                resolved,
-                registryDir,
-                excludeAddons,
-                nativeLane
-              );
-
-          for (const artifact of artifacts) {
-            // A path without rendered content (a support file copied from its source) is still a path the renderer produces: it
-            // keeps an empty list, which the freshness check treats as nothing to compare.
-            const list = variants.get(artifact.relPath) ?? [];
-            if (artifact.content !== undefined && !list.includes(artifact.content)) list.push(artifact.content);
-            variants.set(artifact.relPath, list);
-          }
+        const resolved = await resolver.resolve(itemOf(owner) ?? owner).catch(() => undefined);
+        if (!resolved) continue; // a retired bundle
+        const { artifacts } = host === 'antigravity'
+          ? await AntigravityProjector.plan(resolved, registryDir)
+          : await planClaude(resolver, resolved, { scope, registryDir, nativeLane });
+        for (const artifact of artifacts) {
+          // A path without rendered content (a support file copied from its source) is still a path the renderer produces: it
+          // keeps an empty list, which the freshness check treats as nothing to compare.
+          const list = variants.get(artifact.relPath) ?? [];
+          if (artifact.content !== undefined && !list.includes(artifact.content)) list.push(artifact.content);
+          variants.set(artifact.relPath, list);
         }
       } catch {
         failedOwners?.push(owner); // degrade gracefully — never emit a speculative warning; the caller learns this owner did not render
@@ -504,7 +488,11 @@ export class DoctorEngine {
         // One that names something it may not is reported and then not followed: none of its paths is read.
         const unusable = await assertLockfileUsable(parsed, subPaths.lockfile, { stateDir: path.dirname(subPaths.lockfile) }).then(() => undefined, (error: Error) => error.message);
         if (unusable) issues.push(`${unusable} "agents remove" and "agents update" refuse this lockfile.`);
-        else manifest = parsed;
+        else {
+          manifest = parsed;
+          // Read only: the single items of an earlier version are told apart as an update would.
+          adoptOldItems(parsed);
+        }
         agentsCount = parsed.installed?.agents?.length || 0;
         // The native lanes replace the store's agent copies with role projections, so the store can list none while the roles are
         // installed: fall back to what the lockfile records (the asked host's roles, or distinct role names across hosts).
@@ -725,7 +713,6 @@ export class DoctorEngine {
         for (const [projHost, owners] of ownersByHost) {
           const variants = await this.renderProjectionVariants(
             owners,
-            manifest.installed.bundles ?? [],
             projHost,
             projHost === 'claude' ? manifest.nativeLane === true : manifest.nativeLanes?.[projHost] === true,
             manifest.scope ?? 'project'
@@ -739,8 +726,8 @@ export class DoctorEngine {
             if (!DoctorEngine.isCompoundLaneHost(projHost) || skipped(projHost)) continue;
             // `--native` restores an Antigravity package; beside a Claude Code install on translated copies it would switch that one too.
             const agFlag = recorded.includes('claude') && manifest.nativeLane !== true ? '' : ' --native';
-            const restore = (owner: string): string => projHost === 'antigravity' ? `agents update ${owner}${agFlag}${g}`
-              : `agents update ${owner} --fanout ${projHost}${g}`;
+            const restore = (owner: string): string => projHost === 'antigravity' ? `agents update ${ownerName(owner)}${agFlag}${g}`
+              : `agents update ${ownerName(owner)} --fanout ${projHost}${g}`;
             const expectedVariants = variantsByHost.get(projHost);
             if (!expectedVariants) continue; // registry unavailable for this host — never guess
             const absPath = path.join(workspaceRoot, projRelPath);
@@ -786,8 +773,18 @@ export class DoctorEngine {
         }
       }
 
+      // 2c. ADR 0145: files that an earlier version put in the library and never wrote for Claude Code.
+      if (recorded.includes('claude') && !skipped('claude')) {
+        for (const { name, count } of await this.neverWritten(manifest)) {
+          const fix = `agents update${g}`;
+          const one = count === 1;
+          warnings.push(tag(`${count} ${one ? 'file' : 'files'} of ${name} ${one ? 'was' : 'were'} never written for Claude Code, so it cannot use ${one ? 'it' : 'them'}. Run: ${fix}`, { kind: 'unwritten', item: name, fix }));
+        }
+      }
+
       // 3. Ownership cross-validation
       const installedBundles = manifest.installed?.bundles ?? [];
+      const known = [...installedBundles, ...(manifest.installed?.items ?? []).map(itemOwner)];
       const fileOwnersOf = (rec: { owners?: string[]; bundle?: string }): string[] =>
         assetOwners(rec);
 
@@ -796,7 +793,7 @@ export class DoctorEngine {
         for (const [projRelPath, proj] of Object.entries(manifest.projections)) {
           if (skipped(proj.host)) continue;
           for (const owner of proj.owners) {
-            if (!installedBundles.includes(owner)) {
+            if (!known.includes(owner)) {
               warnings.push(`Projection ${projRelPath} is owned by bundle "${owner}" which is not in installed.bundles.`);
             }
           }
@@ -805,7 +802,7 @@ export class DoctorEngine {
       // 3b. File-record owner absent from installed.bundles
       for (const [relPath, rec] of Object.entries(manifest.files)) {
         for (const owner of fileOwnersOf(rec)) {
-          if (!installedBundles.includes(owner)) {
+          if (!known.includes(owner)) {
             warnings.push(`File record ${relPath} is owned by bundle "${owner}" which is not in installed.bundles.`);
           }
         }
@@ -1240,7 +1237,8 @@ export class DoctorEngine {
   private static async offerForceOnlyWhereHeld(manifest: LockfileManifest, stateDir: string, findings: DoctorFinding[], g: string): Promise<void> {
     const repairable = new Set<FindingKind>(['missing', 'stale', 'edited', 'changed', 'outdated', 'snapshot']);
     const held = new Map<string, string[]>();
-    for (const bundle of manifest.installed?.bundles ?? []) {
+    const installed = [...(manifest.installed?.bundles ?? []), ...(manifest.installed?.items ?? [])];
+    for (const bundle of installed) {
       const files = await heldFiles(manifest, stateDir, bundle, { copyMode: manifest.method === 'copy', leaveHosts: ['cline'] });
       if (files.length > 0) held.set(bundle, files.map(file => file.path));
     }
@@ -1250,8 +1248,8 @@ export class DoctorEngine {
       const record = manifest.files[finding.item] ?? Object.values(manifest.files).find(file => file.projectedTo?.includes(finding.item!));
       // Only an installed bundle can be named to update: a record keeps the name of the bundle that wrote it, also after its removal.
       const named = finding.fix?.split(' ')[2];
-      const owner = [...(projection?.owners ?? []), ...assetOwners(record), ...(named ? [named] : [])]
-        .find(name => manifest.installed?.bundles?.includes(name));
+      const owner = [...(projection?.owners ?? []), ...assetOwners(record), ...(named ? [named] : [])].map(ownerName)
+        .find(name => installed.includes(name));
       if (!owner) {
         if (named && !named.startsWith('-')) finding.fix = `agents update${g}`;
         continue;
@@ -1268,11 +1266,31 @@ export class DoctorEngine {
     return path.posix.basename(file.replace(/\\/g, '/')).replace(/\.(md|yml)$/, '').replace(/^subagent-/, '');
   }
 
+  /**
+   * The departments and single items with library files that no copy for Claude Code was ever recorded for. A file that was written and that
+   * the user then took out still has its record, so it is not one of these.
+   */
+  private static async neverWritten(manifest: LockfileManifest): Promise<{ name: string; count: number }[]> {
+    const registry = new RegistryResolver();
+    const written = new Set(Object.values(manifest.projections ?? {}).filter(record => record.host === 'claude')
+      .flatMap(record => record.canonical?.replace(/^\.agents\//, '') ?? []));
+    const found: { name: string; count: number }[] = [];
+    const names = [...(manifest.installed?.bundles ?? []).filter(name => name.startsWith('domain:')), ...(manifest.installed?.items ?? []).map(itemOwner)];
+    for (const name of names) {
+      const plan = await planClaudeFor(registry, name, { scope: manifest.scope ?? 'project', registryDir: registry.getRegistryDir(), nativeLane: manifest.nativeLane === true })
+        .catch(() => undefined);
+      const count = plan?.artifacts.filter(({ canonical, relPath }) => canonical && manifest.files[canonical]
+        && !written.has(canonical) && !manifest.projections?.[relPath]).length ?? 0;
+      if (count > 0) found.push({ name: ownerName(name), count });
+    }
+    return found;
+  }
+
   /** The command that writes a copy again. */
   private static repairCommand(owner: string | undefined, host: string | undefined, g: string): string | undefined {
     if (!owner) return undefined;
     // Only the harness that is available can be named to --fanout; every recorded one is inherited without it.
-    return host === 'claude' ? `agents update ${owner} --fanout claude${g}` : `agents update ${owner}${g}`;
+    return host === 'claude' ? `agents update ${ownerName(owner)} --fanout claude${g}` : `agents update ${ownerName(owner)}${g}`;
   }
 
   /**
@@ -1333,7 +1351,7 @@ export class DoctorEngine {
         .map(([relPath]) => DoctorEngine.roleName(relPath));
       const lead = definition?.orchestrator?.replace(/\.md$/, '') ?? (new Set(leadRoles).size === 1 ? leadRoles[0] : undefined);
       const starts = !hosts.includes('claude') || name === 'agent-factory'
-        || await fs.pathExists(path.join(root, ClaudeLauncher.coordinatorFile(definition?.orchestrator)));
+        || await fs.pathExists(path.join(root, ClaudeLauncher.coordinatorFile((await registry.leadingBundle(name))?.orchestrator)));
       bundles.push({
         name,
         ...(lead ? { lead } : {}),

@@ -230,13 +230,13 @@ export interface RecordedInstall {
   implicitStore?: boolean;
   nativeLane?: boolean;
   storeShape?: string;
-  installed?: { bundles?: readonly string[]; agents?: readonly string[]; skills?: readonly string[] };
+  installed?: { bundles?: readonly string[]; agents?: readonly string[]; skills?: readonly string[]; items?: readonly string[] };
 }
 
 /** Every host id a lockfile records, with the copies it lists. `agents` counts only where the `.agents/` library is there for Antigravity. */
 export function recordedHostIds(lock: RecordedInstall): string[] {
   const installed = lock.installed;
-  if (!installed?.bundles?.length && !installed?.agents?.length && !installed?.skills?.length) return [];
+  if (!installed?.bundles?.length && !installed?.agents?.length && !installed?.skills?.length && !installed?.items?.length) return [];
   const ids = new Set<string>(lock.fanout ?? []);
   for (const projection of Object.values(lock.projections ?? {})) {
     if (projection.host) ids.add(projection.host === 'antigravity' ? 'agents' : projection.host);

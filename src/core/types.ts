@@ -373,6 +373,8 @@ export interface LockfileManifest {
     bundles: string[];
     agents: string[];
     skills: string[];
+    /** ADR 0145: the agents, Skills and workflows that were added on their own, by their full name. Absent when there are none. */
+    items?: string[];
     /** @deprecated ADR 0016: Workflows are unified into `skills`. Preserved for backward compatibility with existing lockfiles. */
     workflows?: string[];
   };
@@ -716,6 +718,8 @@ export interface ResolvedAssets {
   skills: string[];
   workflows: string[];
   rules: string[];
+  /** The Bundles of a department that were left out because they are under construction. */
+  leftOut?: string[];
 }
 
 export interface SearchOptions {

@@ -120,6 +120,7 @@ function summary(input: InstallResultInput): string[] {
   const out = flow(input.kind === 'item' ? input.name : input.title, width).map(line => c.bold(line));
   if (input.kind === 'department') {
     if (input.bundles?.length) out.push(...field('Bundles', input.bundles.join(', '), width));
+    if (input.lead) out.push(...field('Lead', input.lead, width));
   } else if (input.kind === 'bundle') {
     if (input.lead) out.push(...field('Lead', input.lead, width));
     if (input.team.length > 0) {

@@ -12,6 +12,14 @@ import { listNativeWorkflows, nativeRoleSource } from './native-package.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+/** A short name that an agent and a workflow share. */
+export class AmbiguousNameError extends Error {
+  constructor(name: string, items: readonly string[]) {
+    super(`"${name}" fits two items: ${items.join(' and ')}. Use one of these names.`);
+    this.name = 'AmbiguousNameError';
+  }
+}
+
 export class RegistryResolver {
   /**
    * Host entrypoint rules (Plan 015 §0/C7). `GEMINI.md` is always resolved so
@@ -102,6 +110,17 @@ export class RegistryResolver {
     return Object.values(manifest.bundles).filter(b => b.domain?.toLowerCase() === d);
   }
 
+  /** The Bundles that a department installs. One that is under construction cannot be installed, alone or with its department. */
+  public async membersOf(domain: string): Promise<BundleDefinition[]> {
+    return (await this.getBundlesByDomain(domain)).filter(bundle => bundle.status !== 'under-construction');
+  }
+
+  /** The Bundle whose lead `agents start` opens: the Bundle itself, or for a department its first Bundle with a lead. */
+  public async leadingBundle(name: string): Promise<BundleDefinition | undefined> {
+    if (!name.startsWith('domain:')) return await this.getBundle(name) ?? undefined;
+    return (await this.membersOf(name.slice('domain:'.length))).find(bundle => bundle.orchestrator);
+  }
+
   public async resolve(identifier: string): Promise<ResolvedAssets> {
     // Check if identifier refers to an entire department domain (e.g. "domain:engineering")
     if (identifier.startsWith('domain:')) {
@@ -109,8 +128,9 @@ export class RegistryResolver {
       if (domainName === 'contributor') {
         throw new Error('domain:contributor is not an end-user department; inspect and select a named contributor bundle explicitly.');
       }
-      const domainBundles = await this.getBundlesByDomain(domainName);
+      const domainBundles = await this.membersOf(domainName);
       if (domainBundles.length > 0) {
+        const leftOut = (await this.getBundlesByDomain(domainName)).filter(b => !domainBundles.includes(b)).map(b => b.name);
         const agents = new Set<string>();
         const skills = new Set<string>();
         const workflows = new Set<string>();
@@ -130,6 +150,7 @@ export class RegistryResolver {
           skills: Array.from(skills),
           workflows: Array.from(workflows),
           rules: Array.from(rules).sort(),
+          ...(leftOut.length > 0 ? { leftOut } : {}),
         };
       }
     }
@@ -217,8 +238,22 @@ export class RegistryResolver {
       };
     }
 
+    // Short names come after every exact one: a workflow without "workflow-", an agent without "subagent-".
     const workflowSkillPath = path.join(this.registryDir, 'skills', `workflow-${sanitizedSkillId}`);
-    if (await fs.pathExists(workflowSkillPath)) {
+    const isWorkflow = await fs.pathExists(workflowSkillPath);
+    const subagentFile = `subagent-${identifier.replace(/\.md$/, '')}.md`;
+    if (await fs.pathExists(path.join(this.registryDir, 'agents', subagentFile))) {
+      if (isWorkflow) {
+        throw new AmbiguousNameError(identifier, [subagentFile.replace(/\.md$/, ''), `workflow-${sanitizedSkillId}`]);
+      }
+      return {
+        agents: [subagentFile],
+        skills: [],
+        workflows: [],
+        rules: [],
+      };
+    }
+    if (isWorkflow) {
       return {
         agents: [],
         skills: [`workflow-${sanitizedSkillId}`],

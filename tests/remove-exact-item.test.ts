@@ -58,7 +58,8 @@ describe('remove of a single item', () => {
     const lockPath = path.join(store, 'agents-universe.json');
     const lock = await fs.readJson(lockPath);
     await fs.outputFile(path.join(store, 'workflows/workflow-test.md'), 'old');
-    lock.files['workflows/workflow-test.md'] = { ...lock.files['skills/handoff/SKILL.md'], hash: `sha256:${createHash('sha256').update('old').digest('hex')}` };
+    // An earlier release wrote no owner for a single item.
+    lock.files['workflows/workflow-test.md'] = { method: 'copy', hash: `sha256:${createHash('sha256').update('old').digest('hex')}` };
     await fs.writeJson(lockPath, lock);
     expect((await remove('test', true)).removed).toEqual(['workflows/workflow-test.md']);
   });

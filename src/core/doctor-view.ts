@@ -281,7 +281,7 @@ interface Entry {
   writes?: string[];
 }
 
-const KINDS: Record<Exclude<FindingKind, 'mcp' | 'retired'>, { what: (n: number) => string; means: string }> = {
+const KINDS: Record<Exclude<FindingKind, 'mcp' | 'retired' | 'unwritten'>, { what: (n: number) => string; means: string }> = {
   missing: { what: n => `${plural(n, 'installed file')} missing`, means: 'The harness cannot use what is not there.' },
   stale: { what: n => `${plural(n, 'file')} recorded under an old name`, means: 'A newer file took its place; the record still names the old one.' },
   edited: { what: n => `${plural(n, 'installed file')} edited by hand`, means: 'The managed marker is gone, so the file counts as yours.' },
@@ -297,7 +297,7 @@ const withoutCommand = (message: string): string => message.replace(/\s*(?:Run|R
 function entries(findings: readonly DoctorFinding[]): Entry[] {
   const grouped = new Map<string, DoctorFinding[]>();
   for (const [index, finding] of findings.entries()) {
-    const key = !finding.kind || finding.kind === 'retired' ? `one:${index}`
+    const key = !finding.kind || finding.kind === 'retired' || finding.kind === 'unwritten' ? `one:${index}`
       : `${finding.severity}|${finding.kind}|${finding.kind === 'mcp' ? (/--host (\S+?)\./.exec(finding.message)?.[1] ?? '') : finding.fix ?? ''}`;
     grouped.set(key, [...(grouped.get(key) ?? []), finding]);
   }
@@ -314,7 +314,7 @@ function entries(findings: readonly DoctorFinding[]): Entry[] {
         items,
       };
     }
-    if (head.kind && head.kind !== 'retired') {
+    if (head.kind && head.kind !== 'retired' && head.kind !== 'unwritten') {
       // An edit that holds nothing back is written over by the plain repair: say so, and not that the file counts as the user's.
       const means = head.kind === 'edited' && !head.writes && head.fix?.startsWith('agents update ') && !head.fix.includes('--force')
         ? `The managed marker is gone, but the repair writes the shipped text over your change. ${SAVED_FIRST}`
