@@ -108,10 +108,10 @@ Then run the same test file without `UPDATE_NATIVE` and check that it passes.
 
 ## The agent factory and the repo doctor
 
-The `agent-factory` Bundle is the contributor toolkit for authoring artifacts in this repository: Skills, shared definition and contract pairs, Claude agent drafts, Bundle proposals and host-update plans. It also compares the results with and without one Skill ([`skill-host-eval`](./registry/skills/skill-host-eval/SKILL.md), [ADR 0128](./docs/adr/0128-compare-results-with-and-without-a-skill.md)): ask the lead, which says how many sessions this uses on your own account and waits for your yes; its check is the Skill's verdict script. Ask the lead "Which Skills do we miss?" to get at most four rows ordered by recorded evidence, or "none"; it changes nothing, and you choose ([ADR 0130](./docs/adr/0130-which-skills-are-missing-starts-from-recorded-failures.md)). The Bundle is under construction and installs for the Claude Code CLI, workspace scope, native lane only:
+The `agent-factory` Bundle is the contributor toolkit for authoring artifacts in this repository: Skills, shared definition and contract pairs, Claude agent drafts, Bundle proposals and host-update plans. It also compares the results with and without one Skill ([`skill-host-eval`](./registry/skills/skill-host-eval/SKILL.md), [ADR 0128](./docs/adr/0128-compare-results-with-and-without-a-skill.md)): ask the lead, which says how many sessions this uses on your own account and waits for your yes; its check is the Skill's verdict script. Ask the lead "Which Skills do we miss?" to get at most four rows ordered by recorded evidence, or "none"; it changes nothing, and you choose ([ADR 0130](./docs/adr/0130-which-skills-are-missing-starts-from-recorded-failures.md)). The Bundle is under construction and installs for the Claude Code CLI, workspace scope, native lane only (beside a translated Claude Code install, run `agents update --native` first):
 
 ```bash
-agents add agent-factory -t claude --native --allow-under-construction --copy --session-guard local -y
+agents add agent-factory -t claude --allow-under-construction --copy --session-guard local -y
 ```
 
 `--session-guard local` writes the guards into `.claude/settings.local.json`, which Git ignores here. Without it, nothing limits which workers the lead can start with `claude -p` or in a folder you have not trusted ([ADR 0112](./docs/adr/0112-the-leads-see-every-connected-server.md)). Do not use `project` in this repository: it would change the tracked `.claude/settings.json`.
@@ -193,5 +193,5 @@ Never:
 - **Before a pull request:** `npm run typecheck` and `npm run test:quick`, for a cross-area change also the addon matrix and `npm run hostlib:verify` when they apply, and the repo doctor's report.
 - **After a push:** read the pull request's CI result once, when it finishes. Fix a red run on the same branch with a new commit.
 - **Merging is the maintainer's.** The maintainer merges pull requests to `dev`. An agent never merges, and pushes or opens a pull request only at the maintainer's word ([ADR 0080](./docs/adr/0080-factory-maintainer-workbench.md), decision 6). The maintainer's yes to a plan that names a pull request is that word.
-- **Live host sessions** (Claude Code, Cline, Antigravity, Codex) spend the maintainer's account. Keep each run bounded and read the host's own records afterwards: see [docs/live-test-protocol.md](./docs/live-test-protocol.md).
+- **Live host sessions** (on any harness, for example Claude Code, Codex or Antigravity) spend the maintainer's account. Keep each run bounded and read the host's own records afterwards: see [docs/live-test-protocol.md](./docs/live-test-protocol.md).
 - **Say what was verified and what was not.** Write "unverified" plainly in pull requests, plans and ADRs.

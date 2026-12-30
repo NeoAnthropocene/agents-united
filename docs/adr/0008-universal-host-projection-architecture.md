@@ -3,6 +3,8 @@
 ## Status
 Accepted
 
+Amended by [ADR 0141](./0141-claude-code-is-the-pilot-harness.md): the CLI default is `-t claude`, not `-t agents`.
+
 > Accepted 2026-08-14 alongside the final implementation of this decision — the projection layer,
 > `--fanout` flag, `projectedTo` lockfile tracking, managed projection markers, and the AGENTS.md
 > bridge shipped per plan 007 (Milestones 1–5).

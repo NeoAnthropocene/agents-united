@@ -297,7 +297,7 @@ describe('the install panel reaches the Claude command through the CLI wiring', 
   });
 
   it('does not print it when Claude is not a target', () => {
-    const out = add(['digital-agency']);
+    const out = add(['digital-agency', '-t', 'agents', '--allow-tba-hosts']);
     expect(out).toContain('higgsfield');
     expect(out).not.toContain('claude mcp add');
   });

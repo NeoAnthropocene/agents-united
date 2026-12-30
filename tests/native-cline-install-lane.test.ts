@@ -269,7 +269,7 @@ describe('native install lane for Cline (agents add --fanout cline --native)', (
       const text = (await DoctorEngine.runDoctor(agentsDir)).warnings.join('\n');
       expect(text).toMatch(/guard plugin/i);
       expect(text).toMatch(/backend-architect/);
-      expect(text).toMatch(/agents update software-engineering --fanout cline/);
+      expect(text).toMatch(/agents remove software-engineering/);
     });
 
     it('warns when `.agents/skills` holds a skill of the same name as a native `.cline/skills` one, because that copy wins', async () => {

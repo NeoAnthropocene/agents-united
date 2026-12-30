@@ -147,7 +147,8 @@ describe('Contributor CLI wizards', () => {
     const constructionNote = prompts.note.mock.calls.find(call => String(call[1]).includes('Under Construction Gate'))?.[0] as string;
     expect(constructionNote).toContain('author-skill');
     expect(constructionNote).toContain('Claude');
-    expect(constructionNote).toContain('--native');
+    expect(constructionNote).toContain('agents add agent-factory -t claude --allow-under-construction');
+    expect(constructionNote).not.toContain('--native');
     expect(constructionNote).toContain('source checkout');
     expect(constructionNote).toContain('Node.js 24');
     expect(constructionNote).not.toMatch(/Firecrawl|Full-stack web|Dual Execution Modes/);

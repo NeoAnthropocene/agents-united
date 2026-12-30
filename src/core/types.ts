@@ -578,6 +578,12 @@ export interface UpdateOptions {
    * command addresses (project without `global`, global with it); a lockfile of the other scope is left as it was and the notes say so.
    */
   sessionGuard?: 'project' | 'local' | 'user' | boolean;
+  /** Harnesses whose copies this run leaves as they are; their record stays. */
+  leaveHosts?: string[];
+  /** `--native` / `--no-native` of `update`: Claude Code only, and for a whole install. */
+  claudeNativeLane?: boolean;
+  /** Move a Claude Code install with no recorded choice to the native package. */
+  moveToNative?: boolean;
 }
 
 export interface UpdateCheckItem {
@@ -610,6 +616,13 @@ export interface UpdateResult {
   sessionGuardNotes?: string[];
   /** How many lockfiles the session guard step changed (0 when it matched nothing); absent when it did not run. */
   sessionGuardChanged?: number;
+  /** Bundles whose install holds copies of a harness that was left as it is (`leaveHosts`). */
+  left?: string[];
+  leftBeside?: Array<{ name: string; scope: InstallScope; others: string[] }>;
+  /** Bundles whose Claude Code install had no recorded choice and now uses the native package (`moveToNative`). */
+  movedToNative?: string[];
+  /** Why such an install stayed on translated copies instead. */
+  heldFromNative?: string[];
 }
 
 /** What one session guard step did to a lockfile and its settings file (installer-internal; `applySessionGuardChoice` turns it into notes). */
@@ -680,6 +693,8 @@ export interface InstallOptions {
    * and a native Cline lane leaves the three same-named workflow skills out of it. Omitted ⇒ inherit the recorded choice.
    */
   implicitStore?: boolean;
+  /** The `.agents/` library was asked for (`--canonical-store`); read by the availability check of restricted bundles. */
+  canonicalStore?: boolean;
   /**
    * Plan 023 A — guard plain Claude sessions too: `project` (.claude/settings.json), `local`
    * (.claude/settings.local.json), `user` (~/.claude/settings.json, explicit only), or `false`
@@ -702,6 +717,12 @@ export interface InstallOptions {
    * existing sidecar into `.agents/`. Omitted ⇒ discover (existing store > existing sidecar > store).
    */
   storeShape?: 'store' | 'sidecar';
+  /** Harnesses whose copies this run leaves as they are; their record stays. */
+  leaveHosts?: string[];
+  /** `--native` / `--no-native` for Claude Code alone; unset follows `nativeLane`, then the record. */
+  claudeNativeLane?: boolean;
+  /** What a Claude Code install with no recorded choice and no flag gets. The commands set it; the engine alone installs translated copies. */
+  claudeNativeDefault?: boolean;
 }
 
 export interface ProjectionInfo {

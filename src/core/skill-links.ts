@@ -21,10 +21,12 @@ export async function listLinkedSkills(skillsDir: string, platform: NodeJS.Platf
 }
 
 /** The warning for linked skill folders (`undefined` for none), naming what was observed, what was not, and the two ways out. */
-export function linkedSkillAdvice(names: readonly string[], bundle?: string): string | undefined {
+export function linkedSkillAdvice(names: readonly string[], bundle?: string, nativeRefused = false): string | undefined {
   if (names.length === 0) return undefined;
   const count = `${names.length} skill folder${names.length === 1 ? ' is' : 's are'}`;
-  const fix = bundle ? `agents add ${bundle} --native (copies the skills) or agents add ${bundle} --copy` : 'agents add <bundle> --native (copies the skills) or agents add <bundle> --copy';
+  const name = bundle ?? '<bundle>';
+  // `add --native` is refused when it would switch only a part of a Claude Code install.
+  const fix = `${nativeRefused ? '' : `agents add ${name} --native (copies the skills) or `}agents add ${name} --copy`;
   return (
     `${count} installed as links (junctions on Windows) in .agents/skills. agy 1.2.16 did not list them in a real session (it lists real folders);` +
     `POSIX symlinks were not tried. To make them visible, reinstall with ${fix}.`

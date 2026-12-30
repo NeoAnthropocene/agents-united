@@ -221,7 +221,8 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
       expect(withoutManifest.bootstrapPrompt).not.toContain('Read the Team Manifest at');
       expect(withoutManifest.bootstrapPrompt).toContain('discoverable by name and description');
       expect(withoutManifest.bootstrapPrompt).toContain('.claude/agents/');
-      expect(withoutManifest.bootstrapPrompt).toContain('--fanout cline');
+      expect(withoutManifest.bootstrapPrompt).toContain('there is no host-neutral team manifest');
+      expect(withoutManifest.bootstrapPrompt).not.toContain('cline');
       // The coordinator definition is still named — that is the instruction that must never dangle.
       expect(withoutManifest.bootstrapPrompt).toContain('.claude/agents/orchestrator-engineering.md');
     });

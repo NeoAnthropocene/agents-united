@@ -3,16 +3,18 @@ import crypto from 'node:crypto';
 import fs from 'fs-extra';
 import { lockfilePathIn, workspaceRootOf } from './state-dir.js';
 import { RegistryResolver } from './registry.js';
-import { InventoryScanner } from './inventory.js';
+import { InventoryScanner, homeReachSentence, recordingStateDir } from './inventory.js';
+import { heldFiles, isManagedCopy } from './held-files.js';
+import { isKnownHost, recordedHostIds } from './hosts.js';
 import { InstallEngine } from './installer.js';
-import { HostProjector } from './projector.js';
-import { FORMER_LOCKFILE, FORMER_NAME, carriesManagedMarker } from './former-name.js';
+import { FORMER_LOCKFILE, FORMER_NAME } from './former-name.js';
 import { assertStateDirUsable, carryOver } from './carry-over.js';
 import { linksFor, type Links } from './containment.js';
 import { assertStaysInside } from './preflight.js';
-import { canBeRead, removeEmptyProjectionDirs, removeRecorded, whyKept, writeLockfileAt } from './recorded-removal.js';
+import { removeEmptyProjectionDirs, removeRecorded, whyKept, writeLockfileAt } from './recorded-removal.js';
 import { ClaudeProjector } from './claude-projector.js';
 import type {
+  AgentHost,
   UpdateOptions,
   UpdateCheckReport,
   UpdateCheckItem,
@@ -68,47 +70,83 @@ export class UpdateEngine {
     return 'sha256:' + crypto.createHash('sha256').update(buffer).digest('hex');
   }
 
-  /**
-   * Determines whether a projected file still carries our managed marker (plan 007
-   * M5). Agent projections place the marker as the first body line after frontmatter;
-   * the AGENTS.md bridge has no frontmatter so it is checked over the whole content.
-   */
-  private async isManagedProjection(absPath: string, isAgentsMd: boolean, recordedHash?: string): Promise<boolean> {
-    const content = await fs.readFile(absPath, 'utf8');
-    if (isAgentsMd) {
-      return carriesManagedMarker(content);
-    }
-    if (HostProjector.hasManagedMarker(content)) return true;
-    // ADR 0017 amendment (Gate 7, 2026-09-25): markerless sidecar artifacts (LICENSE.txt,
-    // references/**) cannot carry the marker — they are managed iff their bytes still hash
-    // to the value recorded at install time.
-    if (recordedHash) {
-      const bytes = await fs.readFile(absPath);
-      return `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}` === recordedHash;
-    }
-    return false;
+  /** Why an update would leave this record alone: a copy or a projection that the user changed. `--force` overwrites both. */
+  private async modifiedByUser(record: InstalledPackageRecord, lockfile: LockfileManifest, options: UpdateOptions, leaveHosts: string[]): Promise<string | undefined> {
+    if (options.force || !lockfile.files) return undefined;
+    const [first] = await heldFiles(lockfile, record.targetDir, record.name, { copyMode: record.method === 'copy', leaveHosts });
+    if (!first) return undefined;
+    return `User modifications detected in ${first.projection ? 'projection ' : ''}${first.path}. Use --force to overwrite.`;
   }
 
   /**
-   * Returns the first user-modified projection path belonging to a record, or '' when
-   * every recorded projection still carries the managed marker.
+   * A typed switch reaches a whole install or nothing: naming a part of it, or a file that an update would skip, refuses the command. It
+   * runs before the first write (the session guard step and the move of a former install included).
    */
-  private async staleProjection(record: InstalledPackageRecord, lockfile: LockfileManifest): Promise<string> {
-    const workspaceRoot = workspaceRootOf(record.targetDir);
-    for (const assetMeta of Object.values(lockfile.files)) {
-      if (assetMeta.bundle !== record.name) continue;
-      if (!assetMeta.projectedTo || assetMeta.projectedTo.length === 0) continue;
-      for (const projPath of assetMeta.projectedTo) {
-        const absProjection = path.join(workspaceRoot, projPath);
-        if (await canBeRead(absProjection)) {
-          const managed = await this.isManagedProjection(absProjection, projPath === 'AGENTS.md', lockfile.projections?.[projPath]?.hash);
-          if (!managed) {
-            return projPath;
-          }
-        }
+  private async refuseSwitch(records: InstalledPackageRecord[], all: InstalledPackageRecord[], options: UpdateOptions, leaveHosts: string[]): Promise<void> {
+    const flag = options.claudeNativeLane;
+    if (flag === undefined) return;
+    const name = `--${flag ? '' : 'no-'}native`;
+    for (const dir of new Set(records.map(record => record.targetDir))) {
+      const lock: LockfileManifest | null = await fs.readJson(lockfilePathIn(dir)).catch(() => null);
+      if (!lock) continue;
+      const hasClaude = (lock.fanout ?? []).includes('claude') || Object.values(lock.projections ?? {}).some(p => p.host === 'claude');
+      if (!hasClaude || flag === (lock.nativeLane === true)) continue;
+      const mine = records.filter(record => record.targetDir === dir);
+      const g = lock.scope === 'global' ? ' -g' : '';
+      if (!all.filter(record => record.targetDir === dir).every(record => mine.includes(record))) {
+        throw new Error(`${name} switches the whole install. Run it without a bundle name: agents update ${name}${g}${await homeReachSentence(lock.scope, options.cwd)}`);
+      }
+      if (options.force) continue;
+      // All or nothing: a bundle that an update would skip would leave the install half switched.
+      const held: string[] = [];
+      for (const record of mine) {
+        const files = await heldFiles(lock, record.targetDir, record.name, { copyMode: record.method === 'copy', leaveHosts });
+        held.push(...files.map(file => file.path));
+      }
+      if (held.length > 0) {
+        throw new Error(
+          `${options.dryRun ? 'Nothing would be changed (dry run)' : 'Nothing was changed'}. ${name} switches the whole install, and these files were edited by hand:\n` +
+          [...new Set(held)].map(file => `  ${file}`).join('\n') +
+          `\nMove your changes somewhere else, or write over these files with: agents update ${name} --force${g}${await homeReachSentence(lock.scope, options.cwd)}`
+        );
       }
     }
-    return '';
+  }
+
+  /**
+   * What `update` does about the Claude Code method, per state folder, where no method was typed: an install with no recorded
+   * choice moves to the native package only when every record of it is updated.
+   */
+  private async nativeChoices(
+    records: InstalledPackageRecord[],
+    all: InstalledPackageRecord[],
+    options: UpdateOptions,
+    leaveHosts: string[],
+  ): Promise<{ defaults: Set<string>; moved: string[]; held: string[] }> {
+    const choices = { defaults: new Set<string>(), moved: [] as string[], held: [] as string[] };
+    for (const dir of new Set(records.map(record => record.targetDir))) {
+      const lock: LockfileManifest | null = await fs.readJson(lockfilePathIn(dir)).catch(() => null);
+      if (!lock) continue;
+      const mine = records.filter(record => record.targetDir === dir);
+      const whole = all.filter(record => record.targetDir === dir).every(record => mine.includes(record));
+      const hasClaude = (lock.fanout ?? []).includes('claude') || Object.values(lock.projections ?? {}).some(p => p.host === 'claude');
+      // A typed switch is checked before anything is written (`refuseSwitch`).
+      if (options.claudeNativeLane !== undefined) continue;
+      if (!options.moveToNative || lock.nativeLane !== undefined) continue;
+      if (!hasClaude) {
+        choices.defaults.add(dir); // Claude Code is new here, so there is nothing to mix
+        continue;
+      }
+      let reason = whole ? undefined : 'only part of it was named';
+      for (const record of mine) reason ??= await this.modifiedByUser(record, lock, options, leaveHosts);
+      if (reason) {
+        choices.held.push(reason);
+      } else {
+        choices.defaults.add(dir);
+        choices.moved.push(...mine.map(record => record.name));
+      }
+    }
+    return choices;
   }
 
   /** Plan 016 Step 4 — the canonical asset whose dialect name changed (ADR 0016 pattern). */
@@ -152,7 +190,8 @@ export class UpdateEngine {
    */
   private async migrateLegacyGenerativeUiProjections(
     links: Links,
-    lockfile: LockfileManifest
+    lockfile: LockfileManifest,
+    leaveHosts: string[] = []
   ): Promise<string[]> {
     const workspaceRoot = links.root;
     const projections = lockfile.projections;
@@ -165,14 +204,14 @@ export class UpdateEngine {
       const posixPath = projRelPath.replace(/\\/g, '/');
       const isLegacy = proj.canonical === UpdateEngine.LEGACY_GENERATIVE_UI_CANONICAL
         || UpdateEngine.LEGACY_GENERATIVE_UI_PATH.test(posixPath);
-      if (!isLegacy) continue;
+      if (!isLegacy || leaveHosts.includes(proj.host)) continue;
       // Already the normalized path (a re-projection landed first): nothing to migrate.
       if (posixPath.includes(`/${normalized}/`)) continue;
 
       const absProjection = path.join(workspaceRoot, projRelPath);
       if (await fs.pathExists(absProjection)) {
         if (await whyKept(workspaceRoot, absProjection, projRelPath, [])) continue;
-        const managed = await this.isManagedProjection(absProjection, posixPath === 'AGENTS.md');
+        const managed = await isManagedCopy(absProjection, posixPath === 'AGENTS.md');
         if (!managed) continue; // (a) never clobber a foreign or user-modified file
         await removeRecorded(links, absProjection, projRelPath, []);
         await removeEmptyProjectionDirs(workspaceRoot, projRelPath);
@@ -272,6 +311,25 @@ export class UpdateEngine {
     }
   }
 
+  private async assertNotShared(options: UpdateOptions): Promise<void> {
+    if (!options.target) return;
+    const asked = (Array.isArray(options.target) ? options.target.join(',') : options.target).split(',').map(id => id.trim().toLowerCase());
+    const scopes: InstallScope[] = options.global || options.scope === 'global' ? ['global'] : options.scope === 'project' ? ['project'] : ['project', 'global'];
+    for (const scope of scopes) {
+      for (const host of asked.filter(isKnownHost) as AgentHost[]) {
+        const shared = await recordingStateDir(scope, host, { cwd: options.cwd, targetDir: options.targetDir });
+        // What an update leaves alone anyway (a retired harness) does not count.
+        const others = shared?.others.filter(id => !asked.includes(id) && !options.leaveHosts?.includes(id)) ?? [];
+        if (others.length === 0) continue;
+        const g = scope === 'global' ? ' -g' : '';
+        throw new Error(
+          `Nothing was updated. One record holds this install for ${host} and for ${others.join(', ')}, so -t ${asked.join(',')} ` +
+          `cannot update ${host} alone. To update all of them: agents update${g}`
+        );
+      }
+    }
+  }
+
   private async runUpdate(
     targets: string | string[] | '__all__',
     options: UpdateOptions,
@@ -285,6 +343,8 @@ export class UpdateEngine {
       targetDir: options.targetDir,
       cwd: options.cwd,
     };
+    // `-t <harness>` on a record that several harnesses share would write the others' files too: refused before anything.
+    await this.assertNotShared(options);
     let inventory = await this.scanner.scan(where);
 
     const isAll = targets === '__all__' || targets === '*' || (Array.isArray(targets) && targets.includes('__all__'));
@@ -296,6 +356,8 @@ export class UpdateEngine {
     const dirs = new Map(inventory.records.filter(wanted).map(record => [record.targetDir, record.scope]));
     for (const dir of dirs.keys()) await assertStateDirUsable(dir, { replaceGuard });
     await assertStaysInside(dirs, { followLinks: options.followLinks, replaceGuard });
+    const leaveHosts = options.leaveHosts ?? [];
+    await this.refuseSwitch(inventory.records.filter(r => wanted(r) && !leaveHosts.includes(r.host)), inventory.records, options, leaveHosts);
 
     // An install under the former name moves first (ADR 0132). One that cannot (a file changed by hand) is left whole and reported.
     const held = new Map<string, string>();
@@ -312,7 +374,23 @@ export class UpdateEngine {
     }
 
     const skippedHeld = inventory.records.filter(r => wanted(r) && held.has(r.targetDir)).map(record => ({ record, reason: held.get(record.targetDir)! }));
-    const recordsToUpdate: InstalledPackageRecord[] = inventory.records.filter(r => wanted(r) && !held.has(r.targetDir));
+    const found = inventory.records.filter(r => wanted(r) && !held.has(r.targetDir));
+    // A harness that is left alone: an install of its own is not touched, and its copies inside another install are not written.
+    const left = new Set<string>();
+    // For each of those bundles: the other harnesses its record holds, which a removal takes the bundle from as well.
+    const leftBeside: NonNullable<UpdateResult['leftBeside']> = [];
+    for (const record of found) {
+      const lock: LockfileManifest | null = await fs.readJson(lockfilePathIn(record.targetDir)).catch(() => null);
+      const holds = [record.host, ...(lock?.fanout ?? []), ...Object.values(lock?.projections ?? {}).map(p => p.host)];
+      if (holds.some(host => leaveHosts.includes(host))) {
+        left.add(record.name);
+        // One entry per install: the same bundle in the project and at home takes a removal each.
+        if (!leftBeside.some(entry => entry.name === record.name && entry.scope === record.scope)) {
+          leftBeside.push({ name: record.name, scope: record.scope, others: lock ? recordedHostIds(lock).filter(host => !leaveHosts.includes(host)) : [] });
+        }
+      }
+    }
+    const recordsToUpdate: InstalledPackageRecord[] = found.filter(r => !leaveHosts.includes(r.host));
 
     if (recordsToUpdate.length === 0) {
       return {
@@ -321,6 +399,8 @@ export class UpdateEngine {
         targetDirs: inventory.targetDirs,
         dryRun: options.dryRun || false,
         projections: [],
+        left: [...left],
+        leftBeside,
         ...(options.sessionGuard !== undefined && !options.dryRun ? { sessionGuardNotes: [], sessionGuardChanged: 0 } : {}),
       };
     }
@@ -349,6 +429,11 @@ export class UpdateEngine {
       }
     }
 
+    const native = await this.nativeChoices(recordsToUpdate, inventory.records, options, leaveHosts);
+    const nativeOptions = (dir: string): { claudeNativeLane?: boolean; claudeNativeDefault?: boolean } =>
+      ({ claudeNativeLane: options.claudeNativeLane, claudeNativeDefault: native.defaults.has(dir) });
+    const nativeReport = { movedToNative: native.moved, heldFromNative: native.held };
+
     // Preflight the entire requested update before any legacy migration can remove files
     // or write state. Reinstall uses exactly these sticky host/native choices.
     if (!options.dryRun) {
@@ -357,7 +442,7 @@ export class UpdateEngine {
         await this.installer.install(record.name, {
           scope: record.scope, method: record.method, hosts: [record.host],
           targetDir: record.targetDir, fanout: options.fanout, dryRun: true,
-          force: options.force, followLinks: options.followLinks,
+          force: options.force, followLinks: options.followLinks, leaveHosts, ...nativeOptions(record.targetDir),
         });
       }
     }
@@ -376,6 +461,8 @@ export class UpdateEngine {
             dryRun: true,
             force: options.force,
             followLinks: options.followLinks,
+            leaveHosts,
+            ...nativeOptions(record.targetDir),
             sessionGuard: options.sessionGuard === true ? 'project' : options.sessionGuard,
           });
           if (dryResult.projections) {
@@ -389,6 +476,9 @@ export class UpdateEngine {
         targetDirs: inventory.targetDirs,
         dryRun: true,
         projections: this.deduplicateProjections(dryProjections),
+        left: [...left],
+        leftBeside,
+        ...nativeReport,
       };
     }
 
@@ -397,6 +487,14 @@ export class UpdateEngine {
     const skipped: Array<{ record: InstalledPackageRecord; reason: string }> = [...skippedHeld];
     const collectedProjections: ProjectionInfo[] = [];
 
+    // What each install records before anything is written: an update that stops halfway through a switch must not leave a record
+    // that claims the native package for files that were never written. The next run repairs the files.
+    const methodBefore = new Map<string, boolean | undefined>();
+    for (const dir of new Set(recordsToUpdate.map(record => record.targetDir))) {
+      const lock: LockfileManifest | null = await fs.readJson(lockfilePathIn(dir)).catch(() => null);
+      if (lock) methodBefore.set(dir, lock.nativeLane);
+    }
+    try {
     for (const record of recordsToUpdate) {
       const lockfilePath = lockfilePathIn(record.targetDir);
       if (!await fs.pathExists(lockfilePath)) {
@@ -405,50 +503,10 @@ export class UpdateEngine {
 
       const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
 
-      // Check for user modifications in copy mode. A symlink-mode install can still hold copies (the Antigravity native lane copies its skills):
-      // those are checked file by file, and a file recorded as a symlink is never compared (its bytes follow the registry).
-      const copyMode = record.method === 'copy';
-      const holdsCopies = copyMode || Object.values(lockfile.files ?? {}).some(meta => meta.method === 'copy');
-      if (holdsCopies && !options.force && lockfile.files) {
-        let hasConflict = false;
-        let conflictRelPath = '';
-
-        for (const [relPath, assetMeta] of Object.entries(lockfile.files)) {
-          if (!copyMode && assetMeta.method !== 'copy') continue;
-          if (assetMeta.bundle === record.name || relPath.includes(record.name)) {
-            const fullPath = path.join(record.targetDir, relPath);
-            if (await fs.pathExists(fullPath)) {
-              const currentHash = await this.calculateHash(fullPath).catch(() => null);
-              if (currentHash && currentHash !== assetMeta.hash) {
-                hasConflict = true;
-                conflictRelPath = relPath;
-                break;
-              }
-            }
-          }
-        }
-
-        if (hasConflict) {
-          skipped.push({
-            record,
-            reason: `User modifications detected in ${conflictRelPath}. Use --force to overwrite.`,
-          });
-          continue;
-        }
-      }
-
-      // Projection-aware guard (plan 007 M5): a stale projection whose managed
-      // marker was manually removed counts as user-modified and is never clobbered
-      // without --force — it lands in `skipped`.
-      if (!options.force && lockfile.files) {
-        const stale = await this.staleProjection(record, lockfile);
-        if (stale) {
-          skipped.push({
-            record,
-            reason: `User modifications detected in projection ${stale}. Use --force to overwrite.`,
-          });
-          continue;
-        }
+      const reason = await this.modifiedByUser(record, lockfile, options, leaveHosts);
+      if (reason) {
+        skipped.push({ record, reason });
+        continue;
       }
 
       // Plan 016 Step 4 (ADR 0016 pattern) — silent migration of the legacy
@@ -459,7 +517,8 @@ export class UpdateEngine {
       // a fresh install can never have recorded the legacy path.
       const migratedGenerativeUi = await this.migrateLegacyGenerativeUiProjections(
         linksFor(record.targetDir, record.scope, options.followLinks),
-        lockfile
+        lockfile,
+        leaveHosts
       );
       const migratedGenerativeUiStore = await this.migrateLegacyGenerativeUiStore(record.targetDir, lockfile, linksFor(record.targetDir, record.scope, options.followLinks));
       if (migratedGenerativeUi.length > 0 || migratedGenerativeUiStore) {
@@ -477,6 +536,8 @@ export class UpdateEngine {
         force: true, // force overwrite since we passed collision check above
         keepEdited: !options.force,
         followLinks: options.followLinks,
+        leaveHosts,
+        ...nativeOptions(record.targetDir),
       });
 
       if (installResult.projections) {
@@ -505,6 +566,22 @@ export class UpdateEngine {
       record.driftStatus = 'up-to-date';
       updated.push(record);
     }
+    } catch (error) {
+      for (const [dir, before] of methodBefore) {
+        const lock: LockfileManifest | null = await fs.readJson(lockfilePathIn(dir)).catch(() => null);
+        if (!lock) continue;
+        // Away from the native package, native files may already be gone when nothing is recorded yet: claim translated copies.
+        // Towards it: what was recorded before.
+        const leaving = options.claudeNativeLane === false && before === true;
+        if (!leaving && lock.nativeLane === before) continue;
+        const claim = leaving ? false : before;
+        if (claim === undefined) delete lock.nativeLane;
+        else lock.nativeLane = claim;
+        const scope = recordsToUpdate.find(record => record.targetDir === dir)!.scope;
+        await writeLockfileAt(lockfilePathIn(dir), lock, linksFor(dir, scope, options.followLinks));
+      }
+      throw error;
+    }
 
     return {
       updated,
@@ -512,6 +589,9 @@ export class UpdateEngine {
       targetDirs: inventory.targetDirs,
       dryRun: false,
       projections: this.deduplicateProjections(collectedProjections),
+      left: [...left],
+      leftBeside,
+      ...nativeReport,
       ...(sessionGuardNotes ? { sessionGuardNotes, sessionGuardChanged: sessionGuardChanged ?? 0 } : {}),
     };
 

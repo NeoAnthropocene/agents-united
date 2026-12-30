@@ -41,13 +41,14 @@ export function installedClaudeWorkflows(projections: readonly WorkflowProjectio
 }
 
 /** The note printed after a native Claude install that wrote workflows; undefined when it wrote none. */
-export function nativeWorkflowNote(projections: readonly WorkflowProjection[]): string | undefined {
+export function nativeWorkflowNote(projections: readonly WorkflowProjection[], global = false): string | undefined {
   const names = installedClaudeWorkflows(projections);
   if (names.length === 0) return undefined;
   return (
     `The native lane installed ${names.map(name => `/${name}`).join(', ')} as dynamic workflows, in place of the skills of the same name.\n` +
     'They exist only while Claude Code has dynamic workflows turned on. On Claude Pro that is off until you switch on\n' +
     'the "Dynamic workflows" row in /config; "disableWorkflows" in your settings or CLAUDE_CODE_DISABLE_WORKFLOWS turns them off.\n' +
-    'Without them those commands are missing; agents update <bundle> --no-native brings the skills back.'
+    // A switch reaches a whole install, so the command names no bundle.
+    `Without them those commands are missing; agents update --no-native${global ? ' -g' : ''} brings the skills back.`
   );
 }

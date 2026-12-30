@@ -55,9 +55,20 @@ const GITHUB_HEADERS = { Authorization: 'Bearer <your-token>' };
 
 const NEVER_WRITTEN = 'agents-universe never writes a credential';
 
+/** One server's advice in parts, for a screen that shows the command on a line of its own. */
+export interface McpAddAdvice {
+  /** The command to run; absent where the server is added by editing a file, or where no command is verified. */
+  command?: string;
+  /** What has to be true before the command is run. */
+  condition?: string;
+  /** What else to know; where there is no command, the whole advice. */
+  note?: string;
+}
+
 const GITHUB_CLAUDE_COMMAND =
-  `claude mcp add --scope local --transport http github ${GITHUB_SERVER_URL} --header "Authorization: ${GITHUB_HEADERS.Authorization}" (run it yourself with your own GitHub token; ` +
-  `--scope local keeps it out of the shared .mcp.json; ${NEVER_WRITTEN}). The other way is the plugin github@claude-plugins-official, which reads GITHUB_PERSONAL_ACCESS_TOKEN from your environment`;
+  `claude mcp add --scope local --transport http github ${GITHUB_SERVER_URL} --header "Authorization: ${GITHUB_HEADERS.Authorization}"`;
+const GITHUB_OWN_TOKEN = `run it yourself with your own GitHub token; --scope local keeps it out of the shared .mcp.json; ${NEVER_WRITTEN}`;
+const GITHUB_OTHER_WAY = 'The other way is the plugin github@claude-plugins-official, which reads GITHUB_PERSONAL_ACCESS_TOKEN from your environment';
 
 /** The entry to add by hand, as one line of JSON members with a space after each colon and comma. */
 const jsonEntry = (name: string, entry: Record<string, unknown>): string => {
@@ -90,7 +101,7 @@ function clineAddCommand(server: string, workspaceRoot: string): string | undefi
 function githubAddCommand(host: string, server: string, workspaceRoot: string): string {
   const into = (file: string, entry: Record<string, unknown>): string =>
     `Add it to ${file} under "mcpServers": ${jsonEntry(server, entry)}, with your GitHub token in place of <your-token> (${NEVER_WRITTEN})`;
-  if (host === 'claude') return `Add it with: ${GITHUB_CLAUDE_COMMAND}`;
+  if (host === 'claude') return `Add it with: ${claudeAddCommand(server)}`;
   if (host === 'antigravity') {
     return into('~/.gemini/config/mcp_config.json (a file that is not in version control)', { serverUrl: GITHUB_SERVER_URL, headers: GITHUB_HEADERS });
   }
@@ -102,8 +113,35 @@ function githubAddCommand(host: string, server: string, workspaceRoot: string): 
 }
 
 const STITCH_CLAUDE_COMMAND =
-  `claude mcp add --scope local --transport http stitch ${STITCH_SERVER_URL} --header "X-Goog-Api-Key: ${STITCH_HEADERS['X-Goog-Api-Key']}" (run it yourself with your own Stitch key; ` +
-  `--scope local keeps it out of the shared .mcp.json; ${NEVER_WRITTEN})`;
+  `claude mcp add --scope local --transport http stitch ${STITCH_SERVER_URL} --header "X-Goog-Api-Key: ${STITCH_HEADERS['X-Goog-Api-Key']}"`;
+const STITCH_OWN_KEY = `run it yourself with your own Stitch key; --scope local keeps it out of the shared .mcp.json; ${NEVER_WRITTEN}`;
+const IMAGE_CONDITION = 'from the project folder (cd <absolute path of the project>), run it yourself with your own key';
+const IMAGE_OTHER_KEY = 'the key pair of another provider is in the skill mcp-setup, references/claude-code.md';
+
+/** The Claude Code advice for a server that has no definition to write, in parts, or undefined for any other server. */
+function claudeSpecialAdvice(server: string): (McpAddAdvice & { command: string; sentence: string }) | undefined {
+  const name = server.trim().toLowerCase();
+  if (isGitHub(name)) {
+    return { command: GITHUB_CLAUDE_COMMAND, note: GITHUB_OTHER_WAY, sentence: `${GITHUB_CLAUDE_COMMAND} (${GITHUB_OWN_TOKEN}). ${GITHUB_OTHER_WAY}` };
+  }
+  if (name === 'stitch') return { command: STITCH_CLAUDE_COMMAND, sentence: `${STITCH_CLAUDE_COMMAND} (${STITCH_OWN_KEY})` };
+  if (name === IMAGE_SERVER) {
+    return {
+      command: IMAGE_SERVER_ADD_COMMAND,
+      condition: 'Run it yourself from the project folder (cd <absolute path of the project>), with your own key.',
+      note: `${IMAGE_OTHER_KEY.charAt(0).toUpperCase()}${IMAGE_OTHER_KEY.slice(1)}.`,
+      sentence: `${IMAGE_CONDITION}: ${IMAGE_SERVER_ADD_COMMAND} (${IMAGE_OTHER_KEY})`,
+    };
+  }
+  const url = hostedUrl(name);
+  if (url === undefined) return undefined;
+  const command = `claude mcp add --scope project --transport http ${name} ${url}`;
+  const signIn = name === 'context7' ? 'it works without an account, and /mcp shows the connection' : 'then sign in through /mcp';
+  const deny = name === 'firecrawl'
+    ? `Also deny the tool that can overwrite a team's saved instructions: add the permission rule mcp__firecrawl__${FIRECRAWL_SAVE_SKILL} to permissions.deny in .claude/settings.json`
+    : '';
+  return { command, ...(deny ? { note: deny } : {}), sentence: `${command}, ${signIn} (${NEVER_WRITTEN})${deny ? `. ${deny}` : ''}` };
+}
 
 /** Whether the server has no stdio definition to write: a hosted server (GitHub's and Stitch's among them) or the image server. */
 export function hasNoStdioDefinition(server: string): boolean {
@@ -113,19 +151,21 @@ export function hasNoStdioDefinition(server: string): boolean {
 
 /** The Claude Code command for a server that has no definition to write, as a sentence for the user to act on, or undefined for any other server. */
 export function claudeAddCommand(server: string): string | undefined {
-  const name = server.trim().toLowerCase();
-  if (isGitHub(name)) return GITHUB_CLAUDE_COMMAND;
-  if (name === 'stitch') return STITCH_CLAUDE_COMMAND;
-  if (name === IMAGE_SERVER) {
-    return `from the project folder (cd <absolute path of the project>), run it yourself with your own key: ${IMAGE_SERVER_ADD_COMMAND} (the key pair of another provider is in the skill mcp-setup, references/claude-code.md)`;
+  return claudeSpecialAdvice(server)?.sentence;
+}
+
+/** `mcpAddCommand` in parts: the command alone, its condition and its note. */
+export function mcpAddAdvice(host: string, server: string, workspaceRoot: string): McpAddAdvice {
+  if (host === 'claude') {
+    const special = claudeSpecialAdvice(server);
+    if (!special) return { command: `claude mcp add ${server} -- <command> [args...]` };
+    const { sentence: _sentence, ...advice } = special;
+    return advice;
   }
-  const url = hostedUrl(name);
-  if (url === undefined) return undefined;
-  const signIn = name === 'context7' ? 'it works without an account, and /mcp shows the connection' : 'then sign in through /mcp';
-  const deny = name === 'firecrawl'
-    ? `. Also deny the tool that can overwrite a team's saved instructions: add the permission rule mcp__firecrawl__${FIRECRAWL_SAVE_SKILL} to permissions.deny in .claude/settings.json`
-    : '';
-  return `claude mcp add --scope project --transport http ${name} ${url}, ${signIn} (${NEVER_WRITTEN})${deny}`;
+  const sentence = mcpAddCommand(host, server, workspaceRoot);
+  // The other hosts give either a bare command or a sentence with no command of their own.
+  const bare = /^Add it with: ((?:agy|cline) mcp add .*?)(?=, then |, it | \(|$)/.exec(sentence)?.[1];
+  return bare ? { command: bare } : { note: sentence };
 }
 
 /**

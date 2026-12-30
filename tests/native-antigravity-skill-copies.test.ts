@@ -200,6 +200,9 @@ describe('Antigravity native lane: skills are copies, not links', () => {
       expect(advice).toMatch(/--copy/);
       expect(advice).toMatch(/not tried|untested|unverified/i);
       expect(linkedSkillAdvice(['a'])).toMatch(/1 skill folder\b/);
+      // Beside translated Claude Code copies and other bundles, `add --native` is refused, so it is not offered.
+      expect(linkedSkillAdvice(['a'], BUNDLE, true)).not.toContain('--native');
+      expect(linkedSkillAdvice(['a'], BUNDLE, true)).toContain(`agents add ${BUNDLE} --copy`);
     });
 
     it.runIf(process.platform === 'win32')('the doctor warns about linked skills on Windows, and is quiet once the lane has made copies', async () => {

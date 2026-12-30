@@ -28,6 +28,7 @@ export function assertBundleHostAvailability(
   targets: readonly string[],
   scope: InstallScope,
   nativeLane: (host: string) => boolean,
+  hint = '',
 ): void {
   if (!bundle.hostAvailability) return;
   const available = Object.entries(bundle.hostAvailability)
@@ -37,7 +38,7 @@ export function assertBundleHostAvailability(
     const entry = bundle.hostAvailability[host as keyof BundleHostAvailability];
     const requiredScope = scope === 'project' ? 'workspace' : 'global';
     if (!entry || !nativeLane(host) || !entry.scopes.includes(requiredScope)) {
-      throw new Error(`Bundle "${bundle.name}" is unavailable for ${requested} in ${requiredScope} scope with ${nativeLane(host) ? 'native' : 'legacy'} lane. Available: ${available}. --force and --allow-under-construction cannot bypass hostAvailability.`);
+      throw new Error(`Bundle "${bundle.name}" is unavailable for ${requested} in ${requiredScope} scope with ${nativeLane(host) ? 'native' : 'legacy'} lane. Available: ${available}. --force and --allow-under-construction cannot bypass hostAvailability.${normalizeAvailabilityHost(requested) === 'claude' ? hint : ''}`);
     }
   }
 }

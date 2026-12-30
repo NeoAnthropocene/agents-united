@@ -520,7 +520,9 @@ describe('Claude launcher .cmd shim route', () => {
         expect(result.stdout).toMatch(/version could not be read because the shim cannot be started/i);
         expect(result.stdout).toMatch(/Detected, but cannot be started/);
         const refusal = cmdShimRefusalFor(CLAUDE_SHIM_HOST, 'cmd.exe', ['/c', path.join(shimDir, 'claude.cmd')])!;
-        expect(result.stdout.split(refusal).length - 1).toBe(1);
+        // The screen wraps its sentences, so the comparison is by words.
+        const words = (text: string) => text.replace(/\s+/g, ' ');
+        expect(words(result.stdout).split(words(refusal)).length - 1).toBe(1);
       });
 
       it('the dry run prints the plan, says the real start will refuse, and exits 1 like the real start', async () => {

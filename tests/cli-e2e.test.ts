@@ -4,6 +4,8 @@ import path from 'node:path';
 import { execSync, spawnSync } from 'node:child_process';
 import fs from 'fs-extra';
 import { heldTools } from './helpers/held-tools.js';
+import { InstallEngine } from '../src/core/installer.js';
+import { RegistryResolver } from '../src/core/registry.js';
 import {
   formatWrappedList,
   formatInstallationSummary,
@@ -27,6 +29,13 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     e2eDir = '';
     if (dir) await fs.remove(dir);
   });
+
+  /** A Cline install as an earlier release left it: the CLI no longer makes one, the engine still does. */
+  async function clineInstall(nativeLane?: boolean): Promise<void> {
+    await new InstallEngine(new RegistryResolver()).install('software-engineering', {
+      scope: 'project', method: 'copy', hosts: ['agents'], fanout: ['cline'], implicitStore: true, nativeLane, targetDir: path.join(e2eDir, '.agents'),
+    });
+  }
 
   it('should display list of bundles grouped by domain', () => {
     const stdout = execSync(`node "${cliPath}" list`, { encoding: 'utf8' });
@@ -77,21 +86,21 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   });
 
   it.each([
-    { label: 'default Antigravity target with the construction override', flags: ['--allow-under-construction'] },
-    { label: 'default target with force', flags: ['--force'] },
-    { label: 'default target with both overrides', flags: ['--allow-under-construction', '--force'] },
-    { label: 'default target in dry-run mode', flags: ['--dry-run', '--allow-under-construction', '--force'] },
-    { label: 'Claude without the native lane', flags: ['-t', 'claude', '--allow-under-construction', '--force'] },
+    { label: 'Antigravity target with the construction override', flags: ['-t', 'agents', '--allow-tba-hosts', '--allow-under-construction'] },
+    { label: 'Antigravity target with force', flags: ['-t', 'agents', '--allow-tba-hosts', '--force'] },
+    { label: 'Antigravity target with both overrides', flags: ['-t', 'agents', '--allow-tba-hosts', '--allow-under-construction', '--force'] },
+    { label: 'Antigravity target in dry-run mode', flags: ['-t', 'agents', '--allow-tba-hosts', '--dry-run', '--allow-under-construction', '--force'] },
+    { label: 'Claude without the native lane', flags: ['-t', 'claude', '--no-native', '--allow-under-construction', '--force'] },
     { label: 'Claude global scope', flags: ['-t', 'claude', '--native', '--global', '--allow-under-construction', '--force'] },
-    { label: 'Cline native target', flags: ['-t', 'cline', '--native', '--allow-under-construction', '--force'] },
-    { label: 'mixed Claude and Cline targets', flags: ['-t', 'claude,cline', '--native', '--allow-under-construction', '--force'] },
-  ])('refuses factory installation for $label before writing any files', async ({ flags }) => {
+    { label: 'Cline native target', flags: ['-t', 'cline', '--native', '--allow-under-construction', '--force'], says: /no longer supported/ },
+    { label: 'mixed Claude and Cline targets', flags: ['-t', 'claude,cline', '--native', '--allow-under-construction', '--force'], says: /no longer supported/ },
+  ])('refuses factory installation for $label before writing any files', async ({ flags, says }) => {
     const result = spawnSync(process.execPath, [cliPath, 'add', 'agent-factory', '-y', '--copy', ...flags], {
       cwd: e2eDir, encoding: 'utf8',
     });
     expect(result.status, result.stdout + result.stderr).toBe(1);
     const output = result.stdout + result.stderr;
-    expect(output).toMatch(/unavailable|requires.*native|availability/i);
+    expect(output).toMatch(says ?? /unavailable|requires.*native|availability/i);
     expect(output).not.toContain('successfully');
     expect(await fs.readdir(e2eDir)).toEqual([]);
   });
@@ -635,7 +644,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   });
 
   it('should add and remove bundles in non-interactive mode with -y flag', async () => {
-    const addStdout = execSync(`node "${cliPath}" add software-engineering -y -s`, {
+    const addStdout = execSync(`node "${cliPath}" add software-engineering -t agents --allow-tba-hosts -y -s`, {
       cwd: e2eDir,
       encoding: 'utf8',
     });
@@ -654,7 +663,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   });
 
   it('should support copy mode flag --copy', async () => {
-    const stdout = execSync(`node "${cliPath}" add product-design -y --copy`, {
+    const stdout = execSync(`node "${cliPath}" add product-design -t agents --allow-tba-hosts -y --copy`, {
       cwd: e2eDir,
       encoding: 'utf8',
     });
@@ -666,11 +675,11 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
 
   it('should print the projection plan for --fanout in dry-run mode', async () => {
     const stdout = execSync(
-      `node "${cliPath}" add software-engineering -t agents --fanout claude,cline -y --copy --dry-run`,
+      `node "${cliPath}" add software-engineering -t agents --allow-tba-hosts --fanout claude,cursor -y --copy --dry-run`,
       { cwd: e2eDir, encoding: 'utf8' }
     );
     expect(stdout).toContain('[DRY RUN]');
-    expect(stdout).toContain('Projection');
+    expect(stdout).toContain('File Plan');
     expect(stdout).toContain('claude');
     expect(stdout).toContain('.claude/');
     // dry-run must not write anything anywhere
@@ -680,7 +689,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
 
   it('should not print projection lines without --fanout', async () => {
     const stdout = execSync(
-      `node "${cliPath}" add software-engineering -t agents -y --copy --dry-run`,
+      `node "${cliPath}" add software-engineering -t agents --allow-tba-hosts -y --copy --dry-run`,
       { cwd: e2eDir, encoding: 'utf8' }
     );
     expect(stdout).toContain('[DRY RUN]');
@@ -695,6 +704,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
       'software-engineering',
       '-t',
       'agents',
+      '--allow-tba-hosts',
       '--fanout',
       'nope',
       '-y',
@@ -708,18 +718,19 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   });
 
   it('accepts --fanout when PowerShell has flattened the comma list to a space (owner field test, 2026-09-28)', () => {
-    // Windows PowerShell parses an unquoted `claude,cline` as an array literal and flattens it
+    // Windows PowerShell parses an unquoted `claude,cursor` as an array literal and flattens it
     // to one space-joined argument when invoking a native command, so Node never sees the comma.
     // Passing the two words as ONE argv element (not two separate '--fanout' args) reproduces
-    // exactly what the owner observed on Windows: a single string "claude cline".
+    // exactly what the owner observed on Windows: a single string "claude cursor".
     const res = spawnSync(process.execPath, [
       cliPath,
       'add',
       'software-engineering',
       '-t',
       'agents',
+      '--allow-tba-hosts',
       '--fanout',
-      'claude cline',
+      'claude cursor',
       '-y',
       '--copy',
       '--dry-run',
@@ -728,10 +739,10 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(res.status).toBe(0);
     expect(output).not.toMatch(/Ignoring invalid fanout/i);
     expect(output).toMatch(/claude/i);
-    expect(output).toMatch(/cline/i);
+    expect(output).toMatch(/cursor/i);
   });
 
-  it('refuses under-development --fanout hosts on add with a non-zero exit', () => {
+  it('refuses TBA --fanout hosts on add with a non-zero exit', () => {
     const res = spawnSync(process.execPath, [
       cliPath,
       'add',
@@ -746,13 +757,11 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     ], { cwd: e2eDir, encoding: 'utf8' });
     const output = (res.stdout || '') + (res.stderr || '');
     expect(res.status).toBe(1);
-    expect(output).toMatch(/refusing/i);
-    expect(output).toMatch(/under development/i);
-    expect(output).toContain('cursor');
+    expect(output).toContain('Cursor is TBA');
   });
 
-  it('refuses under-development --fanout hosts on update with a non-zero exit', () => {
-    execSync(`node "${cliPath}" add software-engineering -t agents -y --copy`, {
+  it('refuses TBA --fanout hosts on update with a non-zero exit', () => {
+    execSync(`node "${cliPath}" add software-engineering -t agents --allow-tba-hosts -y --copy`, {
       cwd: e2eDir,
       encoding: 'utf8',
     });
@@ -766,88 +775,76 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     ], { cwd: e2eDir, encoding: 'utf8' });
     const output = (res.stdout || '') + (res.stderr || '');
     expect(res.status).toBe(1);
-    expect(output).toMatch(/refusing/i);
-    expect(output).toContain('opencode');
+    expect(output).toContain('OpenCode is TBA');
   });
 
   it('update --fanout projects a bundle that was installed without fanout (fix scenario)', async () => {
     // Original install: Universal (.agents) only, no fanout — the reported bug scenario
-    execSync(`node "${cliPath}" add software-engineering -t agents -y --copy`, {
+    execSync(`node "${cliPath}" add software-engineering -t agents --allow-tba-hosts -y --copy`, {
       cwd: e2eDir,
       encoding: 'utf8',
     });
     expect(await fs.pathExists(path.join(e2eDir, '.agents', 'plugins'))).toBe(false);
 
-    // Update WITH fanout repairs the install by projecting into Cline
-    const stdout = execSync(`node "${cliPath}" update software-engineering --fanout cline -y`, {
+    // Update WITH fanout repairs the install by projecting into Claude Code
+    const stdout = execSync(`node "${cliPath}" update software-engineering --fanout claude -y`, {
       cwd: e2eDir,
       encoding: 'utf8',
     });
     expect(stdout).toContain('Successfully processed update');
-    expect(stdout).toContain('Updated Projections');
-    expect(stdout).toContain('+ cline');
+    expect(stdout).toContain('Updated Files');
+    expect(stdout).toContain('+ claude');
 
-    const clineProj = path.join(e2eDir, '.cline', 'agents', 'orchestrator-engineering.yml');
-    expect(await fs.pathExists(clineProj)).toBe(true);
-    expect(await fs.readFile(clineProj, 'utf8')).toContain('managed-by: agents-universe');
+    const claudeProj = path.join(e2eDir, '.claude', 'agents', 'orchestrator-engineering.md');
+    expect(await fs.pathExists(claudeProj)).toBe(true);
+    expect(await fs.readFile(claudeProj, 'utf8')).toContain('managed-by: agents-universe');
 
     // And the fanout is now persisted in the lockfile for future updates
     const lockfile = await fs.readJson(path.join(e2eDir, '.agents', 'agents-universe.json'));
-    expect(lockfile.fanout).toContain('cline');
+    expect(lockfile.fanout).toContain('claude');
 
-    // Subsequent update without flags inherits fanout from lockfile and prints Updated Projections
+    // Subsequent update without flags inherits fanout from lockfile and prints Updated Files
     const stdout2 = execSync(`node "${cliPath}" update software-engineering -y`, {
       cwd: e2eDir,
       encoding: 'utf8',
     });
     expect(stdout2).toContain('Successfully processed update');
-    expect(stdout2).toContain('Updated Projections');
-    expect(stdout2).toContain('+ cline');
+    expect(stdout2).toContain('Updated Files');
+    expect(stdout2).toContain('+ claude');
   });
 
-  it('reroutes -t cline to the main library + translated copies', async () => {
-    const stdout = execSync(`node "${cliPath}" add software-engineering -t cline -y --copy`, {
-      cwd: e2eDir,
-      encoding: 'utf8',
-    });
-    expect(stdout).toContain('Installed "software-engineering" successfully');
-    expect(stdout).toMatch(/main library/i);
-
-    // Canonical store installed AND translated Cline copies written
-    expect(await fs.pathExists(path.join(e2eDir, '.agents', 'agents-universe.json'))).toBe(true);
-    const proj = await fs.readFile(
-      path.join(e2eDir, '.cline', 'agents', 'orchestrator-engineering.yml'),
-      'utf8'
-    );
-    expect(proj).toContain('managed-by: agents-universe');
-    expect(proj).not.toContain('hooks:');
+  it('refuses -t cline: it is no longer supported and nothing is written', async () => {
+    const res = spawnSync(process.execPath, [cliPath, 'add', 'software-engineering', '-t', 'cline', '-y', '--copy'], { cwd: e2eDir, encoding: 'utf8' });
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain('Cline is no longer supported');
+    expect(await fs.readdir(e2eDir)).toEqual([]);
   });
 
   it('keeps the native lane opt-in: legacy files without the flag, the native package with --native, and the legacy files back with --no-native', async () => {
-    const run = (extra: string) => execSync(`node "${cliPath}" add software-engineering -t cline -y --copy ${extra}`, { cwd: e2eDir, encoding: 'utf8' });
+    const run = (extra: string) => clineInstall(extra === '' ? undefined : extra === '--native');
     const agent = (role: string) => path.join(e2eDir, '.cline', 'agents', `${role}.yml`);
     const guard = path.join(e2eDir, '.cline', 'plugins', 'agents-universe-guard.js');
 
-    run('');
+    await run('');
     expect(await fs.readFile(agent('code-reviewer'), 'utf8')).not.toContain('cline-native');
     expect(await fs.pathExists(agent('orchestrator-engineering'))).toBe(true);
     expect(await fs.pathExists(guard)).toBe(false);
 
-    run('--native');
+    await run('--native');
     expect(await fs.readFile(agent('code-reviewer'), 'utf8')).toContain('profile: cline-native');
     expect(await fs.pathExists(agent('orchestrator-engineering'))).toBe(false);
     expect(await fs.pathExists(guard)).toBe(true);
 
-    run('');
+    await run('');
     expect(await fs.pathExists(guard)).toBe(true); // sticky: an install without the flag keeps the recorded choice
 
-    run('--no-native');
+    await run('--no-native');
     expect(await fs.readFile(agent('code-reviewer'), 'utf8')).not.toContain('cline-native');
     expect(await fs.pathExists(guard)).toBe(false);
   });
 
   it('prints a plain-language sync tip when installing without fanout', async () => {
-    const stdout = execSync(`node "${cliPath}" add software-engineering -t agents -y --copy`, {
+    const stdout = execSync(`node "${cliPath}" add software-engineering -t agents --allow-tba-hosts -y --copy`, {
       cwd: e2eDir,
       encoding: 'utf8',
     });
@@ -857,7 +854,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   });
 
   it('prints a sync tip after update when the bundle is not synced to other assistants', async () => {
-    execSync(`node "${cliPath}" add software-engineering -t agents -y --copy`, {
+    execSync(`node "${cliPath}" add software-engineering -t agents --allow-tba-hosts -y --copy`, {
       cwd: e2eDir,
       encoding: 'utf8',
     });
@@ -872,7 +869,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   it('should run doctor health check', () => {
     execSync(`node "${cliPath}" add software-engineering -y`, { cwd: e2eDir, encoding: 'utf8' });
     const stdout = execSync(`node "${cliPath}" doctor`, { cwd: e2eDir, encoding: 'utf8' });
-    expect(stdout).toContain('Installed Agents');
+    expect(stdout).toMatch(/software-engineering \(\d+ agents, \d+ skills/);
   });
 
   it('should detect existing agent hosts in workspace correctly', async () => {
@@ -920,49 +917,36 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(stdout).toContain('No installed packages found');
   });
 
-  it('runs agents start in --dry-run mode reporting team name, strategy, and safe argv', async () => {
-    execSync(`node "${cliPath}" add software-engineering -t cline -y --copy`, {
-      cwd: e2eDir,
-      encoding: 'utf8',
-    });
+  it('refuses agents start for a Cline install: no longer supported', async () => {
+    await clineInstall();
 
-    const stdout = execSync(
-      `node "${cliPath}" start software-engineering "Review & analyze codebase" --dry-run`,
-      {
-        cwd: e2eDir,
-        encoding: 'utf8',
-      }
-    );
+    const res = spawnSync(process.execPath, [cliPath, 'start', 'software-engineering', 'Review & analyze codebase', '--dry-run'], { cwd: e2eDir, encoding: 'utf8' });
 
-    expect(stdout).toContain('Activation Plan (dry run)');
-    expect(stdout).toContain('Bundle: software-engineering');
-    expect(stdout).toMatch(/Team Name: au-software-engineering-[a-f0-9]{8}/);
-    expect(stdout).toContain('Review & analyze codebase');
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain('Cline is no longer supported');
+    expect(res.stdout).not.toContain('Activation Plan');
   }, 20000);
 
-  it('runs add with --dry-run and --start without launching processes', async () => {
-    const stdout = execSync(`node "${cliPath}" add software-engineering -t cline -y --dry-run --start`, {
-      cwd: e2eDir,
-      encoding: 'utf8',
-    });
-    expect(stdout).toContain('[DRY RUN]');
-    expect(stdout).toContain('Start in Cline (dry run)');
+  it('refuses add --start before anything is written and names agents start', async () => {
+    const res = spawnSync(process.execPath, [cliPath, 'add', 'software-engineering', '-y', '--dry-run', '--start'], { cwd: e2eDir, encoding: 'utf8' });
+
+    expect(res.status).toBe(1);
+    expect(res.stdout).toContain('agents start software-engineering');
+    expect(await fs.readdir(e2eDir)).toEqual([]);
   });
 
-  it('runs doctor --host cline reporting Cline runtime audit', async () => {
-    execSync(`node "${cliPath}" add software-engineering -t cline -y --copy`, {
-      cwd: e2eDir,
-      encoding: 'utf8',
-    });
+  it('runs doctor --host cline saying that Cline is no longer supported', async () => {
+    await clineInstall();
 
     const stdout = execSync(`node "${cliPath}" doctor --host cline`, {
       cwd: e2eDir,
       encoding: 'utf8',
     });
 
-    expect(stdout).toContain('Installed Agents');
-    expect(stdout).toContain('Cline Runtime & Native Discovery Audit:');
-    expect(stdout).toContain('Configured Agents:');
+    expect(stdout).toMatch(/\d+ agents, \d+ skills/);
+    expect(stdout).toContain('Cline is no longer supported');
+    expect(stdout).toContain('agents remove software-engineering');
+    expect(stdout).not.toContain('Cline Runtime');
   });
 
   it('formatWrappedList wraps long lists cleanly without exceeding maxLineLen', () => {
@@ -1052,7 +1036,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(summary).toContain('Agents (4):');
     expect(summary).toContain('Skills (17):');
     expect(summary).toContain('Target Directories: c:\\github\\agents-universe\\.agents');
-    expect(summary).toMatch(/Projections: Cline.*\(2 files\)/);
+    expect(summary).toMatch(/Harness Files: Cline.*\(2 files\)/);
 
     // Crucial check: NO line in the entire summary exceeds 72 characters!
     const lines = summary.split('\n');
