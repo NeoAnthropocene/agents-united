@@ -15,7 +15,8 @@ import { AntigravityProjector } from './antigravity-projector.js';
 import { RegistryResolver, loadTranslationLedger } from './registry.js';
 import { HOST_REGISTRY, isKnownHost, recordedHostIds, retiredMessage } from './hosts.js';
 import { McpLocationRegistry } from './mcp-locations.js';
-import { mcpAddCommand } from './mcp-add-commands.js';
+import { mcpAddAdvice, mcpAddCommand } from './mcp-add-commands.js';
+import { heldFiles } from './held-files.js';
 import { ANTIGRAVITY_GUARD_SCRIPT, ANTIGRAVITY_HOOKS_FILE, ANTIGRAVITY_HOOK_NAME, inspectAntigravityHook, loadGuardHookEntry } from './antigravity-hooks.js';
 import { inspectAntigravityMcp, loadMcpCatalog } from './antigravity-mcp.js';
 import { declaredServerNames } from './mcp-declarations.js';
@@ -126,6 +127,8 @@ export interface DoctorFinding {
   /** The command that repairs it; several lines for several commands. */
   fix?: string;
   note?: string;
+  /** The files that a `--force` repair writes over. */
+  writes?: string[];
 }
 
 export interface InstallOverview {
@@ -148,6 +151,8 @@ export interface InstallOverview {
   audited: string[];
   /** Bundles of an install in the home folder, beside the one of this folder. */
   homeBundles?: string[];
+  /** Whether that install is for Claude Code, so that a command without -g reaches it. */
+  homeClaude?: boolean;
 }
 
 export interface DoctorOptions {
@@ -158,13 +163,6 @@ export interface DoctorOptions {
 /** `agents` and `gemini` are the Antigravity harness to the audit. */
 const auditId = (host: string): string => (host === 'agents' || host === 'gemini' ? 'antigravity' : host);
 
-/** The command line in an `mcpAddCommand` advice, and what else it says. */
-function splitMcpAdvice(advice: string): { fix?: string; note?: string } {
-  const match = /^Add it with: (.+?)(?=, then |, it | \(|\. Also |$)/.exec(advice);
-  if (!match) return { note: advice };
-  const extra = /(?:Also deny|The other way) .*$/.exec(advice)?.[0];
-  return { fix: match[1], ...(extra ? { note: extra } : {}) };
-}
 
 /** Hosts the Declared-Delta Registry (Plan 026) carries entries for. */
 /**
@@ -468,7 +466,10 @@ export class DoctorEngine {
       const message =
         `MCP server "${server}" is declared by the installed roles but not configured for ` +
         `--host ${host}. ${advice}`;
-      meta.set(message, { kind: 'mcp', item: server, ...splitMcpAdvice(advice) });
+      const parts = mcpAddAdvice(host, server, workspaceRoot);
+      const fix = globalInstall ? parts.command?.replace(/--scope (?:project|local)\b/g, '--scope user') : parts.command;
+      const note = [parts.condition, parts.note].filter(Boolean).join(' ');
+      meta.set(message, { kind: 'mcp', item: server, ...(fix ? { fix } : {}), ...(note ? { note } : {}) });
       warnings.push(message);
     }
     return { declared: declared.length, missing: unconfigured.length };
@@ -1241,21 +1242,19 @@ export class DoctorEngine {
       // One warning for Cline, however many of its copies there are. It is no issue: the files still work until Cline stops.
       if (recorded.includes('cline')) {
         const names = installedBundles.length > 0 ? installedBundles : ['<identifier>'];
-        const message = `${retiredMessage('cline', names[0])}${g}\nIts files are left as they are and nothing updates them.`;
+        const message = `${retiredMessage('cline', names[0], g)}\nIts files are left as they are: nothing updates them, and its files and guards are no longer checked.`;
         warnings.push(tag(message, { kind: 'retired', fix: names.map(name => `agents remove ${name}${g}`).join('\n') }));
       }
       const record = lockfileExists ? await fs.readJson(subPaths.lockfile).catch(() => undefined) as LockfileManifest | undefined : undefined;
       overview = await DoctorEngine.describeInstall(root, record, recorded);
       Object.assign(overview, { definitions, mcp, roleGuards, files, audited: [...audits] });
       // Every role that is installed, once: the roles of the state folder and the copies, also those that only a native package has.
-      agentsCount = new Set([
-        ...(record?.installed?.agents ?? []),
-        ...Object.entries(record?.projections ?? {}).filter(([, proj]) => proj.kind === 'role' && proj.host !== 'cline').map(([relPath]) => relPath),
-      ].map(file => DoctorEngine.roleName(file))).size;
+      agentsCount = await DoctorEngine.countRoles(record);
       findings = [
         ...issues.map(message => ({ ...meta.get(message), severity: 'issue' as const, message })),
         ...warnings.map(message => ({ ...meta.get(message), severity: 'warning' as const, message })),
       ];
+      if (manifest) await DoctorEngine.offerForceOnlyWhereHeld(manifest, root, findings, g);
     }
 
     return {
@@ -1277,6 +1276,50 @@ export class DoctorEngine {
     };
   }
 
+  /**
+   * The roles of an install, each once: the role files that were written, and the listed agents that have none. A bundle may name a
+   * role's native file differently from the canonical one (`nativeRoles`).
+   */
+  private static async countRoles(record: LockfileManifest | undefined): Promise<number> {
+    const registry = new RegistryResolver();
+    const native = new Map<string, string[]>();
+    for (const name of record?.installed?.bundles ?? []) {
+      const definition = await registry.getBundle(name).catch(() => null);
+      for (const [file, role] of Object.entries(definition?.nativeRoles ?? {})) {
+        const canonical = DoctorEngine.roleName(file);
+        native.set(canonical, [...(native.get(canonical) ?? []), role]);
+      }
+    }
+    const written = new Set(Object.entries(record?.projections ?? {})
+      .filter(([, proj]) => proj.kind === 'role' && proj.host !== 'cline').map(([relPath]) => DoctorEngine.roleName(relPath)));
+    const without = (record?.installed?.agents ?? []).map(file => DoctorEngine.roleName(file))
+      .filter(agent => !written.has(agent) && !(native.get(agent) ?? []).some(role => written.has(role)));
+    return new Set([...written, ...without]).size;
+  }
+
+  /**
+   * 7 — `agents update` leaves a whole bundle as it is when one of its files was changed by hand. So `--force` is offered only there,
+   * with every file it writes over; anywhere else the plain command repairs.
+   */
+  private static async offerForceOnlyWhereHeld(manifest: LockfileManifest, stateDir: string, findings: DoctorFinding[], g: string): Promise<void> {
+    const repairable = new Set<FindingKind>(['missing', 'stale', 'edited', 'changed', 'outdated', 'snapshot']);
+    const held = new Map<string, string[]>();
+    for (const bundle of manifest.installed?.bundles ?? []) {
+      const files = await heldFiles(manifest, stateDir, bundle, { copyMode: manifest.method === 'copy', leaveHosts: ['cline'] });
+      if (files.length > 0) held.set(bundle, files.map(file => file.path));
+    }
+    for (const finding of findings) {
+      if (!finding.kind || !repairable.has(finding.kind) || !finding.item || finding.fix?.startsWith('agents remove')) continue;
+      const projection = manifest.projections?.[finding.item];
+      const owner = projection?.owners[0] ?? manifest.files[finding.item]?.bundle ?? finding.fix?.split(' ')[2];
+      if (!owner || owner.startsWith('-')) continue;
+      const writes = held.get(owner);
+      const claude = projection?.host === 'claude' ? ' --fanout claude' : '';
+      finding.fix = writes ? `agents update ${owner} --force${g}` : `agents update ${owner}${claude}${g}`;
+      if (writes) finding.writes = writes;
+    }
+  }
+
   /** The name of a role, from the path of an agent file or of its copy. */
   private static roleName(file: string): string {
     return path.posix.basename(file.replace(/\\/g, '/')).replace(/\.(md|yml)$/, '').replace(/^subagent-/, '');
@@ -1286,7 +1329,8 @@ export class DoctorEngine {
   private static repairCommand(owner: string | undefined, host: string | undefined, g: string): string | undefined {
     if (!owner) return undefined;
     if (host === 'cline') return `agents remove ${owner}${g}`;
-    return host && host !== 'antigravity' ? `agents update ${owner} --fanout ${host}${g}` : `agents update ${owner}${g}`;
+    // Only the harness that is available can be named to --fanout; every recorded one is inherited without it.
+    return host === 'claude' ? `agents update ${owner} --fanout claude${g}` : `agents update ${owner}${g}`;
   }
 
   /**
@@ -1352,10 +1396,14 @@ export class DoctorEngine {
       .map(host => HOST_REGISTRY[host as AgentHost])
       .map(definition => (definition.projectDir === '.' ? 'AGENTS.md' : `${definition.projectDir}/`));
     let homeBundles: string[] | undefined;
+    let homeClaude = false;
     if (path.resolve(root) !== home) {
       const homeState = resolveStateDir('global');
       const other = await fs.readJson(lockfilePathIn(homeState)).catch(() => null) as LockfileManifest | null;
-      if (other?.installed?.bundles?.length) homeBundles = other.installed.bundles.map(String);
+      if (other?.installed?.bundles?.length) {
+        homeBundles = other.installed.bundles.map(String);
+        homeClaude = recordedHostIds(other).includes('claude');
+      }
     }
     return {
       root,
@@ -1370,7 +1418,7 @@ export class DoctorEngine {
       definitions: 0,
       mcp: [],
       audited: [],
-      ...(homeBundles ? { homeBundles } : {}),
+      ...(homeBundles ? { homeBundles, homeClaude } : {}),
     };
   }
 }

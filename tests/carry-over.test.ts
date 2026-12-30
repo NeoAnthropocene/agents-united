@@ -124,6 +124,31 @@ describe.each(KINDS)('an old %s install', (kind) => {
   });
 });
 
+describe('the command line update of an old Cline install', () => {
+  it('exits 0, says that Cline is no longer supported, moves the names, leaves the Cline copies, and the named removal takes them', async () => {
+    const install = await formerInstall(at('old'), 'cline');
+    const cline = async (): Promise<Map<string, string>> => new Map([...await tree(path.join(install.ws, '.cline'))]);
+    const before = await cline();
+
+    const update = cli(install, ['update', '--all']);
+    expect(update.status, update.text).toBe(0);
+    expect(update.text).toContain('Cline is no longer supported');
+    expect(update.text).toContain(`Its copies of ${BUNDLE} were left as they are.`);
+    expect(update.text).toContain(`Remove that install with: agents remove ${BUNDLE}`);
+    expect(update.text).toContain(`That removes ${BUNDLE} for every harness of the same install.`);
+    expect(await formerLeft(install.root)).toEqual([]);
+    const after = await cline();
+    expect([...after.keys()].sort()).toEqual([...before.keys()].map((file) => file.replace('agents-united', 'agents-universe')).sort());
+    for (const [file, text] of before) {
+      // Only the name in the text moves: the copy is not rendered again.
+      expect(after.get(file.replace('agents-united', 'agents-universe'))!.split('\n')).toHaveLength(text.split('\n').length);
+    }
+
+    expect(cli(install, ['remove', BUNDLE, '-y']).status).toBe(0);
+    expect(await tree(path.join(install.ws, '.cline'))).toEqual(new Map());
+  });
+});
+
 // The default install method links into the package, so removing the old package first (as the README says) leaves links with no target.
 describe('an old install whose links point into a package that is gone', () => {
   it('is still reported by doctor, and update writes it again', async () => {

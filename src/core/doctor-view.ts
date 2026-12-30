@@ -5,7 +5,7 @@
 import pc from 'picocolors';
 import { CLAUDE_SHIM_HOST, cmdShimRefusalFor } from './cmd-shim.js';
 import type { DoctorFinding, FindingKind, HealthReport, InstallOverview } from './doctor.js';
-import { DEFAULT_TARGET, HARNESS_LINEUP, harnessFor, type Harness } from './hosts.js';
+import { addBackCommand, DEFAULT_TARGET, HARNESS_LINEUP, harnessFor, type Harness } from './hosts.js';
 import type { ClaudeCapabilityReport, TranslationLedgerEntry } from './types.js';
 
 export interface DoctorViewInput {
@@ -273,12 +273,14 @@ interface Entry {
   fix?: string;
   /** The command takes the install away instead of repairing it. */
   remove?: boolean;
+  /** The files that a `--force` repair writes over. */
+  writes?: string[];
 }
 
 const KINDS: Record<Exclude<FindingKind, 'mcp' | 'retired'>, { what: (n: number) => string; means: string }> = {
   missing: { what: n => `${plural(n, 'installed file')} missing`, means: 'The harness cannot use what is not there.' },
   stale: { what: n => `${plural(n, 'file')} recorded under an old name`, means: 'A newer file took its place; the record still names the old one.' },
-  edited: { what: n => `${plural(n, 'installed file')} edited by hand`, means: 'agents update leaves these as they are. --force writes the shipped text over your edit.' },
+  edited: { what: n => `${plural(n, 'installed file')} edited by hand`, means: 'The managed marker is gone, so the file counts as yours.' },
   changed: { what: n => `${plural(n, 'installed file')} changed after installation`, means: 'What runs is not what was installed. The repair writes the shipped text over your change.' },
   outdated: { what: n => `${plural(n, 'installed file')} older than this release`, means: 'This release ships a different text.' },
   snapshot: { what: n => `${plural(n, 'file')} changed in the install record folder`, means: '.claude/.agents-universe/ is written by agents-universe alone.' },
@@ -309,17 +311,19 @@ function entries(findings: readonly DoctorFinding[]): Entry[] {
       };
     }
     if (head.kind && head.kind !== 'retired') {
-      return { severity: head.severity, what: KINDS[head.kind].what(group.length), means: KINDS[head.kind].means, items, fix: head.fix };
+      return { severity: head.severity, what: KINDS[head.kind].what(group.length), means: KINDS[head.kind].means, items, fix: head.fix, writes: head.writes };
     }
     if (head.kind === 'retired') {
-      return { severity: head.severity, what: 'Cline is no longer supported. Its files are left as they are and nothing updates them.', items: [], fix: head.fix, remove: true };
+      const what = 'Cline is no longer supported. Its files are left as they are: nothing updates them, and its files and guards are no longer checked.';
+      return { severity: head.severity, what, items: [], fix: head.fix, remove: true };
     }
     return { severity: head.severity, what: plain(head.fix ? withoutCommand(head.message) : head.message), items: [], fix: head.fix };
   }).sort((a, b) => Number(a.severity === 'warning') - Number(b.severity === 'warning'));
 }
 
 function problemSection(list: readonly Entry[], input: DoctorViewInput, c: Colors): string[] {
-  const hosts = input.report.overview!.hosts;
+  const overview = input.report.overview!;
+  const hosts = overview.hosts;
   // One record holds every harness of the install, so removing a bundle removes it for all of them.
   const shared = hosts.filter(id => harnessFor(id)).length > 0 && hosts.some(id => !harnessFor(id));
   const { width, requestedHost } = input;
@@ -332,7 +336,13 @@ function problemSection(list: readonly Entry[], input: DoctorViewInput, c: Color
     if (rest.some(line => /^\s*[{}[\]"]/.test(line))) out.push(...rest.map(line => `    ${line}`));
     else for (const line of rest) out.push(...wrap(line, width, '    '));
     if (entry.means) out.push(...wrap(entry.means, width, '    '));
-    if (entry.remove && shared) out.push(...wrap('The command removes the bundle for every harness of this install. Add it again afterwards for the ones you keep.', width, '    '));
+    if (entry.remove && shared) {
+      out.push(...wrap('The command removes the bundle for every harness of this install. Afterwards add it again for the ones you keep:', width, '    '));
+      for (const fix of entry.fix?.split('\n') ?? []) {
+        const back = addBackCommand(fix.split(' ')[2] ?? '<bundle>', hosts, overview.scope === 'global' ? ' -g' : '');
+        if (back) out.push(`    Then: ${back}`);
+      }
+    }
     const servers = entry.items.some(item => item.name && item.fix !== entry.fix);
     const shown = requestedHost || servers ? entry.items : entry.items.slice(0, LIST_LIMIT);
     for (const item of shown) {
@@ -342,8 +352,18 @@ function problemSection(list: readonly Entry[], input: DoctorViewInput, c: Color
       // The explanation above says once that nothing writes a credential.
       if (item.note) out.push(...wrap(plain(item.note).replace(/ \((?:run it yourself[^)]*?; )?agents-universe never writes a credential\)/g, ''), width, '      '));
     }
-    if (entry.items.length > shown.length) out.push(`    and ${entry.items.length - shown.length} more (agents doctor --host ${DEFAULT_TARGET} lists all)`);
+    // Any --host lists everything; the one named is a harness that is installed here.
+    const listing = hosts.includes(DEFAULT_TARGET) ? DEFAULT_TARGET : hosts.find(id => harnessFor(id)) ?? DEFAULT_TARGET;
+    if (entry.items.length > shown.length) out.push(`    and ${entry.items.length - shown.length} more (agents doctor --host ${listing} lists all)`);
     for (const fix of entry.fix?.split('\n') ?? []) out.push(`    ${entry.remove ? 'Remove it' : 'Repair'}: ${fix}`);
+    if (entry.writes) {
+      out.push(...wrap('agents update leaves this bundle as it is while a file of it is edited. --force writes the shipped text over:', width, '    '));
+      for (const file of entry.writes) out.push(`      ${file}`);
+    }
+    const whole = entry.fix ?? entry.what;
+    if (/--(?:force|no-native|native)\b/.test(whole) && overview.scope === 'project' && overview.homeClaude) {
+      out.push(...wrap('Without -g this command also reaches the install in your home folder.', width, '    '));
+    }
   }
   return out;
 }
@@ -393,7 +413,9 @@ function nextSection(input: DoctorViewInput, overview: InstallOverview, list: re
   if (retiredOnly) return [...out, '  Remove the old install with the command above, then:', `  agents add ${bundle?.name ?? '<bundle>'} -t ${DEFAULT_TARGET}${g}`];
   const startable = overview.hosts.some(id => id === DEFAULT_TARGET || id === 'agents' || id === 'gemini');
   if (!startable || !bundle) return [...out, '  Open this folder in your harness: the files are installed.'];
-  out.push(`  agents start ${bundle.name}${g}`);
+  // `agents start` picks Cline for a record that holds it without Claude Code, and refuses: name the harness that does start.
+  const host = overview.hosts.includes('cline') && !overview.hosts.includes(DEFAULT_TARGET) ? ' --host antigravity' : '';
+  out.push(`  agents start ${bundle.name}${g}${host}`);
   if (overview.hosts.includes(DEFAULT_TARGET)) {
     out.push(...wrap('or run claude in this folder: the roles and skills are already there.', input.width, '  '));
   }
@@ -415,15 +437,20 @@ export function renderDoctor(input: DoctorViewInput): string[] {
   const c = pc.createColors(input.color);
   const overview = input.report.overview!;
   const out = [...infoSection(input, overview, c), '', ...harnessSection(input, overview, c), ''];
-  if (input.requestedHost && !harnessFor(input.requestedHost) && !overview.hosts.includes(input.requestedHost)) {
-    out.push(...wrap('Cline is no longer supported. Nothing of it is installed here, so there is nothing to check.', input.width));
+  // What cannot be read is listed also where nothing else is checked.
+  const broken = entries((input.report.findings ?? []).filter(finding => finding.severity === 'issue'));
+  const only = (sentence: string): string[] => {
+    out.push(...wrap(sentence, input.width));
+    if (!input.report.valid) out.push('', ...problemSection(broken, input, c), '', verdict(input, broken, overview.installed, c));
     return out;
+  };
+  if (input.requestedHost && !harnessFor(input.requestedHost) && !overview.hosts.includes(input.requestedHost)) {
+    return only('Cline is no longer supported. Nothing of it is installed here, so there is nothing to check.');
   }
   const announced = announcedOnly(input.requestedHost, overview.hosts);
   if (announced) {
     const place = announced.order === undefined ? '' : ` It is number ${announced.order} in the order of coming harnesses.`;
-    out.push(...wrap(`${announced.name} is TBA: it is not available yet.${place} Nothing of it is installed here, so there is nothing to check.`, input.width));
-    return out;
+    return only(`${announced.name} is TBA: it is not available yet.${place} Nothing of it is installed here, so there is nothing to check.`);
   }
   const list = entries(input.report.findings ?? []);
   if (overview.installed) out.push(...checkSection(input, overview, c), '');
