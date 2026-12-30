@@ -282,7 +282,7 @@ const KINDS: Record<Exclude<FindingKind, 'mcp' | 'retired'>, { what: (n: number)
   missing: { what: n => `${plural(n, 'installed file')} missing`, means: 'The harness cannot use what is not there.' },
   stale: { what: n => `${plural(n, 'file')} recorded under an old name`, means: 'A newer file took its place; the record still names the old one.' },
   edited: { what: n => `${plural(n, 'installed file')} edited by hand`, means: 'The managed marker is gone, so the file counts as yours.' },
-  changed: { what: n => `${plural(n, 'installed file')} changed after installation`, means: 'What runs is not what was installed. The repair writes the shipped text over your change.' },
+  changed: { what: n => `${plural(n, 'installed file')} changed after installation`, means: 'What runs is not what was installed. The repair saves your version under .agents-universe-backup/ and writes the shipped text over it.' },
   outdated: { what: n => `${plural(n, 'installed file')} older than this release`, means: 'This release ships a different text.' },
   snapshot: { what: n => `${plural(n, 'file')} changed in the install record folder`, means: '.claude/.agents-universe/ is written by agents-universe alone.' },
 };
@@ -314,7 +314,7 @@ function entries(findings: readonly DoctorFinding[]): Entry[] {
     if (head.kind && head.kind !== 'retired') {
       // An edit that holds nothing back is written over by the plain repair: say so, and not that the file counts as the user's.
       const means = head.kind === 'edited' && !head.writes && head.fix?.startsWith('agents update ') && !head.fix.includes('--force')
-        ? 'The managed marker is gone, but the repair writes the shipped text over your change. Keep a copy if you need it.'
+        ? 'The managed marker is gone, but the repair writes the shipped text over your change. Your version is saved under .agents-universe-backup/ first.'
         : KINDS[head.kind].means;
       return { severity: head.severity, what: KINDS[head.kind].what(group.length), means, items, fix: head.fix, writes: head.writes };
     }
@@ -362,7 +362,7 @@ function problemSection(list: readonly Entry[], input: DoctorViewInput, c: Color
     if (entry.items.length > shown.length) out.push(`    and ${entry.items.length - shown.length} more (agents doctor --host ${listing} lists all)`);
     for (const fix of entry.fix?.split('\n') ?? []) out.push(`    ${entry.remove ? 'Remove it' : 'Repair'}: ${fix}`);
     if (entry.writes) {
-      out.push(...wrap('agents update leaves this bundle as it is while a file of it is edited. --force writes the shipped text over:', width, '    '));
+      out.push(...wrap('agents update leaves this bundle as it is while a file of it is edited. --force saves your version under .agents-universe-backup/ and writes the shipped text over:', width, '    '));
       for (const file of entry.writes) out.push(`      ${file}`);
     }
     const whole = entry.fix ?? entry.what;
