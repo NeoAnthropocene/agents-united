@@ -122,3 +122,73 @@ describe('the Skill that a recorded native Cline workflow replaces', () => {
     expect(await fs.pathExists(path.join(storeOf(install), 'skills/workflow-implement/SKILL.md'))).toBe(true);
   });
 });
+
+describe('a Cline copy of a file that a later release no longer ships', () => {
+  const COPY = '.agents/plugins/software-engineering/skills/handoff/NOTICE.md';
+  const SOURCE = 'skills/handoff/NOTICE.md';
+  const nothingLeft = async (install: Install): Promise<void> => {
+    expect((await paths(install.base)).filter(file => !file.endsWith('agents-universe.json'))).toEqual([]);
+    expect(await directories(install.base)).not.toContain('.agents/plugins');
+    expect(Object.keys((await lockOf(install)).projections ?? {})).toEqual([]);
+  };
+  /** The registry as that release has it: without the file. */
+  const cutDown = async (): Promise<RegistryResolver> => {
+    const registry = path.join(ROOT, 'registry');
+    await fs.copy(path.resolve('registry'), registry);
+    await fs.remove(path.join(registry, SOURCE));
+    return new RegistryResolver(registry);
+  };
+
+  it.each(KINDS)('is kept by an update of a %s install, and removed with the bundle', async (kind) => {
+    const install = await clineInstall(ROOT + '/install', kind);
+    const copy = await fs.readFile(path.join(install.base, COPY), 'utf8');
+    const registry = await cutDown();
+    await new UpdateEngine(registry).update('__all__', { targetDir: storeOf(install), scope: 'project' });
+    const lock = await lockOf(install);
+    expect(lock.files[SOURCE]).toBeUndefined();
+    expect(lock.projections?.[COPY]?.host).toBe('cline');
+    expect(await fs.readFile(path.join(install.base, COPY), 'utf8')).toBe(copy);
+
+    await new UninstallEngine(registry).uninstall(CLINE_BUNDLE, { targetDir: storeOf(install) });
+    await nothingLeft(install);
+  });
+
+  /** As such an update leaves the record: the store's file and its record are gone, the copy and its record stay. */
+  async function dropped(): Promise<Install> {
+    const install = await clineInstall(ROOT + '/install', 'only');
+    const lock = await lockOf(install);
+    delete lock.files[SOURCE];
+    await fs.writeJson(path.join(storeOf(install), 'agents-universe.json'), lock);
+    await fs.remove(path.join(storeOf(install), SOURCE));
+    return install;
+  }
+
+  it('is not removed over an edit without force, and with force is saved first', async () => {
+    const install = await dropped();
+    await fs.appendFile(path.join(install.base, COPY), '\n# mine\n');
+    const remove = (force: boolean) => new UninstallEngine().uninstall(CLINE_BUNDLE, { targetDir: storeOf(install), force });
+    await expect(remove(false)).rejects.toThrow(COPY);
+    await remove(true);
+    const saved = await tree(path.join(install.ws, '.agents-universe-backup'));
+    expect([...saved].find(([file]) => file.endsWith(COPY))?.[1]).toContain('# mine');
+  });
+
+  it('stays while another bundle is removed, and a shared Skill keeps only the other package', async () => {
+    const install = await clineInstall(ROOT + '/install', 'only');
+    const other = 'frontend-engineering';
+    const theirs = COPY.replace(CLINE_BUNDLE, other);
+    const lock = await lockOf(install);
+    lock.installed.bundles.push(other);
+    lock.files[SOURCE]!.owners!.push(other);
+    lock.projections![theirs] = { ...lock.projections![COPY]! };
+    await fs.writeJson(path.join(storeOf(install), 'agents-universe.json'), lock);
+    await fs.copy(path.join(install.base, COPY), path.join(install.base, theirs));
+    const remove = (bundle: string) => new UninstallEngine().uninstall(bundle, { targetDir: storeOf(install) });
+
+    await remove(other);
+    expect(await fs.pathExists(path.join(install.base, theirs))).toBe(false);
+    expect(await fs.pathExists(path.join(install.base, COPY))).toBe(true);
+    await remove(CLINE_BUNDLE);
+    await nothingLeft(install);
+  });
+});

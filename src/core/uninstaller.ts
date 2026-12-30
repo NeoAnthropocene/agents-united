@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
-import { fullName, harnessFor, isKnownHost } from './hosts.js';
+import { fullName, harnessFor, isKnownHost, RETIRED_HOSTS } from './hosts.js';
 import { recordingStateDir } from './inventory.js';
 import { HostProjector } from './projector.js';
 import { carriesManagedMarker } from './former-name.js';
@@ -230,9 +230,18 @@ export class UninstallEngine {
       // projections are shared" true regardless of install order. Bundle-scoped lanes
       // (`.agents/plugins/<bundle>/`) are per-bundle distribution copies: the canonical's other
       // owners do not keep them alive.
-      const projectionOwners = (projRelPath: string, proj: { owners?: string[]; canonical?: string }): string[] => {
+      //
+      // A retired harness's record with no owner (a Skill's LICENSE in a package) is otherwise reached only through its
+      // canonical record, which may be shared, or dropped by an update when the file leaves the registry. In a package it
+      // belongs to that package's bundle; elsewhere, with no canonical left, to every installed bundle.
+      const projectionOwners = (projRelPath: string, proj: { host?: string; owners?: string[]; canonical?: string }): string[] => {
         const own = proj.owners ?? [];
-        if (projRelPath.startsWith('.agents/plugins/')) return own;
+        const home = /^\.agents\/plugins\/([^/]+)\//.exec(projRelPath)?.[1];
+        if (own.length === 0 && RETIRED_HOSTS.includes(proj.host ?? '')) {
+          if (home) return [home];
+          if (!lockfile.files[proj.canonical ?? '']) return [...lockfile.installed.bundles];
+        }
+        if (home) return own;
         const canonical = proj.canonical ?? '';
         const rec = lockfile.files[canonical] ?? lockfile.files[canonical.replace(/^\.agents\//, '')];
         return Array.from(new Set([...own, ...assetOwners(rec)]));
