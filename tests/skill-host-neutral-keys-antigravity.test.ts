@@ -4,7 +4,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import yaml from 'yaml';
-import { ClineProjector } from '../src/core/cline-projector.js';
 import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
@@ -17,7 +16,7 @@ import {
   renderSkillFallback,
   usesHostNeutralKeys,
 } from '../src/core/skill-fallback.js';
-import type { BundleDefinition, TranslationLedgerEntry } from '../src/core/types.js';
+import type { TranslationLedgerEntry } from '../src/core/types.js';
 
 const NAME = 'release-check';
 const CANONICAL_PATH = `skills/${NAME}/SKILL.md`;
@@ -270,25 +269,6 @@ describe('renderSkillFallback', () => {
 });
 
 describe('companionPathRule', () => {
-  it('renders the Cline companion rule with paths frontmatter, managed marker, and pointer body', () => {
-    const rule = companionPathRule(NAME, ['infra/**', 'app/*.ts'], 'cline');
-    expect(rule.relPath).toBe(`.cline/rules/skill-${NAME}-activation.md`);
-    expect(rule.content).toBe(
-      [
-        '---',
-        'paths:',
-        '  - infra/**',
-        '  - app/*.ts',
-        '---',
-        `<!-- managed-by: agents-universe | profile: cline | canonical: ${CANONICAL_PATH} | do not edit -->`,
-        '',
-        `When working with these files, use the \`${NAME}\` Skill (\`.agents/skills/${NAME}/SKILL.md\`).`,
-        '',
-      ].join('\n'),
-    );
-    expect(HostProjector.hasManagedMarker(rule.content)).toBe(true);
-  });
-
   it('renders the Antigravity companion rule with trigger: glob, quoted comma-separated globs, and managed marker', () => {
     const rule = companionPathRule(NAME, ['infra/**', 'app/*.ts'], 'antigravity');
     expect(rule.relPath).toBe(`rules/skill-${NAME}-activation.md`);
@@ -308,91 +288,6 @@ describe('companionPathRule', () => {
   });
 });
 
-describe('ClineProjector Skill fallback and companion rules', () => {
-  let tempDir: string | undefined;
-
-  afterEach(() => {
-    if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
-    tempDir = undefined;
-  });
-
-  it('renderSkillMd places the managed marker after frontmatter, strips neutral keys, and includes Host notes', () => {
-    const raw = makeSkill({ 'disable-slash-command': true, invocation: 'model-only', run: 'isolated' });
-    const rendered = ClineProjector.renderSkillMd(raw, CANONICAL_PATH);
-    const marker = `<!-- managed-by: agents-universe | profile: cline | canonical: ${CANONICAL_PATH} | do not edit -->`;
-
-    const parsed = parseFrontmatter(rendered);
-    expect(parsed.keys).toEqual(['name', 'description', 'disable-slash-command']);
-    expect(parsed.data['disable-slash-command']).toBe(true);
-    expect(parsed.body).toBe(
-      [
-        marker,
-        '',
-        '## Host notes',
-        '',
-        '- This Skill is background knowledge for the agent; the user does not start it directly.',
-        '- Run this Skill in a fresh context (a new task or subagent) where the Host offers one; otherwise keep its work apart from the earlier conversation.',
-        '',
-        BODY,
-        '',
-      ].join('\n'),
-    );
-    expect(HostProjector.hasManagedMarker(rendered)).toBe(true);
-  });
-
-  it('renderSkillMd preserves exact legacy output for a Skill without host-neutral keys', () => {
-    const legacy = makeSkill({ 'disable-slash-command': true });
-    const rendered = ClineProjector.renderSkillMd(legacy, CANONICAL_PATH);
-    const marker = `<!-- managed-by: agents-universe | profile: cline | canonical: ${CANONICAL_PATH} | do not edit -->`;
-    const expectedFm = yaml.stringify({ name: NAME, description: DESCRIPTION, 'disable-slash-command': true }).trim();
-    expect(rendered).toBe(`---\n${expectedFm}\n---\n${marker}\n\n${BODY}\n`);
-  });
-
-  it('planCompoundProjection emits the Cline companion rule only for Skills with activation.paths', async () => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cline-skill-companion-'));
-    const registryDir = path.join(tempDir, 'registry');
-    fs.mkdirSync(path.join(registryDir, 'skills', NAME), { recursive: true });
-    fs.mkdirSync(path.join(registryDir, 'skills', 'plain-skill'), { recursive: true });
-    fs.writeFileSync(
-      path.join(registryDir, 'skills', NAME, 'SKILL.md'),
-      makeSkill({ activation: { paths: ['infra/**', 'app/*.ts'] } }),
-    );
-    fs.writeFileSync(
-      path.join(registryDir, 'skills', 'plain-skill', 'SKILL.md'),
-      makeSkill({ name: 'plain-skill', run: 'isolated' }),
-    );
-
-    const bundle: BundleDefinition = {
-      name: 'test-bundle',
-      description: 'Test bundle',
-      orchestrator: 'orchestrator-test.md',
-      agents: [],
-      skills: [NAME, 'plain-skill'],
-    };
-    const artifacts = await ClineProjector.planCompoundProjection(
-      bundle,
-      'project',
-      {
-        targetBundle: 'test-bundle',
-        agents: [],
-        skills: [NAME, 'plain-skill'],
-        workflows: [],
-        rules: [],
-      },
-      registryDir,
-    );
-
-    const companion = artifacts.find((a) => a.relPath === `.cline/rules/skill-${NAME}-activation.md`);
-    expect(companion).toBeDefined();
-    expect(companion!.kind).toBe('rule');
-    expect(companion!.canonical).toBe(CANONICAL_PATH);
-    expect(companion!.managedMarker).toBe(true);
-    expect(companion!.content).toBe(companionPathRule(NAME, ['infra/**', 'app/*.ts'], 'cline').content);
-
-    expect(artifacts.find((a) => a.relPath === '.cline/rules/skill-plain-skill-activation.md')).toBeUndefined();
-  });
-});
-
 describe('InstallEngine store skill fallback and Antigravity companion rule', () => {
   let tempRoot: string | undefined;
 
@@ -401,8 +296,8 @@ describe('InstallEngine store skill fallback and Antigravity companion rule', ()
     tempRoot = undefined;
   });
 
-  it('copies and renders Skills with host-neutral keys, writes companion rules for both Hosts, and leaves plain Skills untouched', async () => {
-    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-keys-cline-agy-'));
+  it('copies and renders Skills with host-neutral keys, writes the companion rule, and leaves plain Skills untouched', async () => {
+    tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-keys-agy-'));
     const registryDir = path.join(tempRoot, 'registry');
     const workspace = path.join(tempRoot, 'workspace');
     const agentsDir = path.join(workspace, '.agents');
@@ -450,7 +345,6 @@ describe('InstallEngine store skill fallback and Antigravity companion rule', ()
     await installer.install('test-bundle', {
       targetDir: agentsDir,
       method: 'symlink',
-      fanout: ['cline'],
     });
 
     const installedSkillDir = path.join(agentsDir, 'skills', NAME);
@@ -483,27 +377,11 @@ describe('InstallEngine store skill fallback and Antigravity companion rule', ()
     // Plain skill keeps original bytes unchanged.
     expect(fs.readFileSync(path.join(agentsDir, 'skills', 'plain-skill', 'SKILL.md'), 'utf8')).toBe(plainSkillRaw);
 
-    // Cline plugin skill and companion rule projections.
-    const clineSkillFile = path.join(agentsDir, 'plugins', 'test-bundle', 'skills', NAME, 'SKILL.md');
-    expect(fs.readFileSync(clineSkillFile, 'utf8')).toBe(ClineProjector.renderSkillMd(neutralSkillRaw, CANONICAL_PATH));
-
-    const clineRuleRel = `.cline/rules/skill-${NAME}-activation.md`;
-    const clineRuleFile = path.join(workspace, clineRuleRel);
-    const expectedClineRule = companionPathRule(NAME, ALL_KEYS.activation.paths, 'cline').content;
-    expect(fs.readFileSync(clineRuleFile, 'utf8')).toBe(expectedClineRule);
-    expect(lockfile.projections?.[clineRuleRel]).toMatchObject({
-      host: 'cline',
-      kind: 'rule',
-      canonical: CANONICAL_PATH,
-      hash: sha256Hex(Buffer.from(expectedClineRule, 'utf8')),
-    });
-
     // Re-install without --force succeeds because recorded hash matches rendered bytes on disk.
     await expect(
       installer.install('test-bundle', {
         targetDir: agentsDir,
         method: 'symlink',
-        fanout: ['cline'],
       }),
     ).resolves.toBeDefined();
 
@@ -572,7 +450,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     const agentsDir = path.join(tempRoot, 'workspace', '.agents');
     fs.mkdirSync(path.dirname(agentsDir), { recursive: true });
     const installer = new InstallEngine(new RegistryResolver(registryDir));
-    const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
+    const options = { targetDir: agentsDir, method: 'copy' as const };
 
     await installer.install('test-bundle', options);
     expect(fs.existsSync(path.join(agentsDir, RULE_REL))).toBe(true);
@@ -593,7 +471,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     const agentsDir = path.join(tempRoot, 'workspace', '.agents');
     fs.mkdirSync(path.dirname(agentsDir), { recursive: true });
     const installer = new InstallEngine(new RegistryResolver(registryDir));
-    const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
+    const options = { targetDir: agentsDir, method: 'copy' as const };
 
     await installer.install('test-bundle', options);
     fs.writeFileSync(path.join(registryDir, 'skills', NAME, 'SKILL.md'), makeSkill({}));
@@ -608,7 +486,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     const agentsDir = path.join(tempRoot, 'workspace', '.agents');
     fs.mkdirSync(path.dirname(agentsDir), { recursive: true });
     const installer = new InstallEngine(new RegistryResolver(registryDir));
-    const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
+    const options = { targetDir: agentsDir, method: 'copy' as const };
 
     await installer.install('test-bundle', options);
     const rule = path.join(agentsDir, RULE_REL);
@@ -652,7 +530,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     fs.writeFileSync(rulePath, userContent);
 
     const installer = new InstallEngine(new RegistryResolver(registryDir));
-    const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
+    const options = { targetDir: agentsDir, method: 'copy' as const };
 
     await expect(installer.install('test-bundle', options)).rejects.toThrow(
       `File ${RULE_REL} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`,
@@ -677,7 +555,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     fs.symlinkSync(externalFile, rulePath, 'file');
 
     const installer = new InstallEngine(new RegistryResolver(registryDir));
-    const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
+    const options = { targetDir: agentsDir, method: 'copy' as const };
 
     await expect(installer.install('test-bundle', options)).rejects.toThrow(
       `File ${RULE_REL} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`,
@@ -703,7 +581,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     fs.writeFileSync(keepFile, 'keep');
 
     const installer = new InstallEngine(new RegistryResolver(registryDir));
-    const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
+    const options = { targetDir: agentsDir, method: 'copy' as const };
 
     await expect(installer.install('test-bundle', options)).rejects.toThrow(
       `File ${RULE_REL} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`,
@@ -722,7 +600,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     const agentsDir = path.join(tempRoot, 'workspace', '.agents');
     fs.mkdirSync(path.dirname(agentsDir), { recursive: true });
     const installer = new InstallEngine(new RegistryResolver(registryDir));
-    const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
+    const options = { targetDir: agentsDir, method: 'copy' as const };
 
     await installer.install('test-bundle', options);
 
@@ -763,7 +641,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     const agentsDir = path.join(tempRoot, 'workspace', '.agents');
     fs.mkdirSync(path.dirname(agentsDir), { recursive: true });
     const installer = new InstallEngine(new RegistryResolver(registryDir));
-    const options = { targetDir: agentsDir, method: 'copy' as const, fanout: ['cline' as const] };
+    const options = { targetDir: agentsDir, method: 'copy' as const };
 
     await installer.install('test-bundle', options);
     const installedSkill = path.join(agentsDir, 'skills', NAME, 'SKILL.md');
@@ -803,7 +681,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     fs.mkdirSync(path.dirname(agentsDir), { recursive: true });
     const installer = new InstallEngine(new RegistryResolver(registryDir));
 
-    await installer.install('test-bundle', { targetDir: agentsDir, method: 'copy', fanout: ['cline'] });
+    await installer.install('test-bundle', { targetDir: agentsDir, method: 'copy' });
     const installedSkill = path.join(agentsDir, 'skills', NAME, 'SKILL.md');
     expect(fs.lstatSync(installedSkill).isSymbolicLink()).toBe(false);
     expect(fs.readFileSync(installedSkill, 'utf8')).toBe(
@@ -837,7 +715,7 @@ describe('Catalog pass-through for existing registry Skills', () => {
   });
 });
 
-describe('Translation ledger entries for ADR 0087 (Cline and Antigravity)', () => {
+describe('Translation ledger entries for ADR 0087 (Antigravity)', () => {
   const expectedDispositions: ReadonlyArray<readonly [string, string]> = [
     ['invocation', 'degraded'],
     ['activation.paths', 'approximated'],
@@ -849,21 +727,17 @@ describe('Translation ledger entries for ADR 0087 (Cline and Antigravity)', () =
     ['disable-slash-command', 'degraded'],
   ];
 
-  it('declares all eight ADR 0087 Skill features for both antigravity and cline', () => {
+  it('declares all eight ADR 0087 Skill features for antigravity', () => {
     const ledger = JSON.parse(fs.readFileSync('registry/translation-ledger.json', 'utf8')) as {
       entries: TranslationLedgerEntry[];
     };
 
-    for (const host of ['antigravity', 'cline'] as const) {
-      for (const [feature, disposition] of expectedDispositions) {
-        const entry = ledger.entries.find((row) => row.host === host && row.feature === feature);
-        expect(entry, `${host}:${feature}`).toBeDefined();
-        expect(entry!.disposition, `${host}:${feature}`).toBe(disposition);
-        expect(entry!.rationale, `${host}:${feature}`).toContain('(ADR 0087)');
-        if (feature === 'activation.paths') {
-          expect(entry!.rationale).toContain(host === 'cline' ? '`paths:`' : '`trigger: glob`');
-        }
-      }
+    for (const [feature, disposition] of expectedDispositions) {
+      const entry = ledger.entries.find((row) => row.host === 'antigravity' && row.feature === feature);
+      expect(entry, feature).toBeDefined();
+      expect(entry!.disposition, feature).toBe(disposition);
+      expect(entry!.rationale, feature).toContain('(ADR 0087)');
+      if (feature === 'activation.paths') expect(entry!.rationale).toContain('`trigger: glob`');
     }
   });
 });
