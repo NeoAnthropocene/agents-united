@@ -25,9 +25,9 @@ Next, in this order:
 - [ ] Codex
 - [ ] Antigravity (it has a working install lane in the code; it stays TBA until its native bundles are ready)
 - [ ] OpenCode
-- [ ] Grok (a name only: no file layout is known, and none is guessed)
+- [ ] Grok (the former Cursor; the code for the id `cursor` and the folder `.cursor/` exists and stays)
 
-After those, without an order: Cursor and Kimi / Moonshot (Kimi has no code; its `.kimi/` layout is unverified, and Plan 017 Step 0's docs spike is the entry point).
+After those: Kimi / Moonshot (it has no code; its `.kimi/` layout is unverified, and Plan 017 Step 0's docs spike is the entry point).
 
 Open, the last step, after the harness list has moved to native packages:
 

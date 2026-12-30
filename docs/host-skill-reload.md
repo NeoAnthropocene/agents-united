@@ -19,7 +19,7 @@ the skill is a file (`Read`/`view_file` on `<host skills dir>/<name>/SKILL.md`) 
 | **Antigravity CLI** | User types **`/skills reload`** | Asynchronously reloads discovered skills and slash commands without restarting the session or blocking input |
 | **Antigravity Desktop App** | No reload command — **close and reopen the app** | Workaround without restart: reference the skill explicitly with `@<skill_name>` |
 | **Cline** | No reload command — the agent reads the skills folder directly (`.cline/skills/`, or the global Cline skills folder for global installs) | Projected skills are plain files; content is available immediately even before Cline's picker updates |
-| **Cursor / OpenCode / Codex** | Restart the session (skills are scanned at startup) | Same file-read fallback applies |
+| **Grok (formerly Cursor) / OpenCode / Codex** | Restart the session (skills are scanned at startup) | Same file-read fallback applies |
 
 ## What the installer tells you
 

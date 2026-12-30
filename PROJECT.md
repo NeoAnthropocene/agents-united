@@ -1,6 +1,6 @@
 # Agents Universe — Master Project Guideline & Architecture Blueprint
 
-The universal package manager for AI agents. Curated teams of orchestrators, sub-agents, skills, and workflows — for AI agent harnesses (the tool that runs the agent loop; "host" in the code). **Claude Code** is the pilot harness and the only one a user can choose. **Codex**, **Antigravity**, **OpenCode** and **Grok** are next, in this order, then **Cursor** and **Kimi**; all are TBA ([ADR 0141](./docs/adr/0141-claude-code-is-the-pilot-harness.md)).
+The universal package manager for AI agents. Curated teams of orchestrators, sub-agents, skills, and workflows — for AI agent harnesses (the tool that runs the agent loop; "host" in the code). **Claude Code** is the pilot harness and the only one a user can choose. **Codex**, **Antigravity**, **OpenCode** and **Grok** are next, in this order, then **Kimi**; all are TBA ([ADR 0141](./docs/adr/0141-claude-code-is-the-pilot-harness.md)).
 
 ---
 
@@ -27,17 +27,17 @@ The universal package manager for AI agents. Curated teams of orchestrators, sub
 | :--- | :--- |
 | Claude Code | Pilot, the default target and the only choice |
 | Codex, Antigravity, OpenCode, Grok | TBA, next in this order |
-| Cursor, Kimi | TBA, after those, without an order |
+| Kimi | TBA, after those |
 | Cline | Retired: on no list; existing installs can be removed |
 
-`add`, `init` and `update --fanout` refuse a TBA or retired harness and write nothing. `--allow-tba-hosts` is for contributors, unsupported, and never brings Cline back. Existing installs of TBA harnesses keep working with `update`, `doctor`, `start` (where a launcher exists) and `remove`.
+`add`, `init` and `update --fanout` refuse a TBA or retired harness and write nothing. `--allow-tba-hosts` is for contributors, unsupported, and never brings Cline back. Existing installs of TBA harnesses keep working with `update`, `doctor`, `start` (where a launcher exists) and `remove`. Grok is the former Cursor: the id `cursor` and the folder `.cursor/` stay.
 
 **Native-authoring clarification, 2026-10-12:** the translated-copy description is the earlier installation model, still used by `--no-native` and by the lanes of the other harnesses during the transition. Under ADR 0025, `registry/core/` is the shared host-neutral Contract Floor and `registry/hosts/<host>/` contains the committed native implementations. Host-native artifacts evolve independently above that floor; authoring drafts stay outside managed install outputs. See [the confirmed working method](./docs/agent-factory-foundation.md#working-method--maintainer-clarification-2026-10-12) for source responsibilities, native rule/skill treatment, pending host-package versioning and legacy retirement conditions.
 
 AI agent harnesses read different folder structures and frontmatter dialects. These are the ones the code has a projection for:
 - **Anthropic Claude Code**: Reads `./.claude/agents/` with `tools: [...]` frontmatter.
 - **Antigravity** (TBA): Reads `./.agents/` natively in interactive sessions (CLI TUI panel + Antigravity 2.0 desktop). Headless CLI mode (`-p` / `agy agents`) reads only the user-global store (agy 1.1.15, reconfirmed 1.1.27) — see [ADR 0009](./docs/adr/0009-host-conformance-targets.md).
-- **Cursor** (TBA): Reads `./.cursor/agents/` and `.cursor/rules/*.mdc`.
+- **Grok** (TBA): Reads `./.cursor/agents/` and `.cursor/rules/*.mdc`.
 - **OpenCode** (TBA): Reads `./.opencode/agent/`.
 - **Codex & AGENTS.md Readers** (TBA): Reads root `AGENTS.md` standard index.
 - **Cline** (retired, code still present): the projection of [ADR 0013](./docs/adr/0013-cline-native-discovery-projection.md).
@@ -297,14 +297,14 @@ The ecosystem catalog maintains **62 canonical agents** (9 Lead/Prime/Organizati
 
 ## 6. Host Projection & Runtime Activation Engine
 
-This chapter describes what the code does. What is offered to users is the line-up in section 1.1: only Claude Code, where the native package is the default. The projection pipeline below is the earlier method (translated copies) and also writes the shared Skills and rules of a native install. The Antigravity, Cursor, OpenCode and Codex lanes serve existing installs and contributors. The Cline parts describe code of a retired harness, which is still present.
+This chapter describes what the code does. What is offered to users is the line-up in section 1.1: only Claude Code, where the native package is the default. The projection pipeline below is the earlier method (translated copies) and also writes the shared Skills and rules of a native install. The Antigravity, Grok, OpenCode and Codex lanes serve existing installs and contributors. The Cline parts describe code of a retired harness, which is still present.
 
 ### 6.1 Projection Pipeline
 When a contributor runs `agents add <bundle> --allow-tba-hosts -t agents --fanout claude,codex` (a user runs `agents add <bundle>`, which writes the native Claude Code package into `.claude/`):
 1. **Canonical Deployment**: Files are installed into `.agents/` (or global `~/.agents/`) via symlink or copy, when the install has a main library.
 2. **Translation Matrix**:
    - `claude` (with `--no-native`, or for a role without a native file): Translates frontmatter to Claude Code dialect (`tools`, `model`), strips Antigravity execution keys.
-   - `cursor`: Generates Cursor agent definitions and `.cursor/rules/*.mdc`.
+   - `cursor`: Generates Grok agent definitions and `.cursor/rules/*.mdc`.
    - `cline` (retired; no new install): Emits the **ADR 0013 dual-lane projection** (Agent Plugin package `plugin.json` + native discovery: configured agents, rules, slugified workflows; skills activate natively from `.agents/skills/`).
    - `opencode`: Translates to OpenCode agent dialect in `.opencode/agent/`.
    - `codex`: Generates root `AGENTS.md` bridge indexing all canonical capabilities.
