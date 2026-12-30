@@ -51,9 +51,9 @@ describe('Claude session task protocol', () => {
     expect(policy.catalog.find(tool => tool.name === 'TaskGet')!.conditions.some(condition => /teammates/i.test(condition.detail))).toBe(true);
   });
 
-  it('does not change Cline or Antigravity grants for the same roles', async () => {
+  it('does not change Antigravity grants for the same roles', async () => {
     const cores = await loadSemanticCore('registry');
-    for (const host of ['cline', 'antigravity']) {
+    for (const host of ['antigravity']) {
       const policy = loadToolPolicy('registry', host);
       for (const role of NATIVE_ROLES) {
         const capabilities = cores.get(role.stem)!.capabilities ?? [];

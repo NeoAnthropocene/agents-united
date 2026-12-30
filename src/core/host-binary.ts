@@ -4,7 +4,7 @@ import { cmdShimRefusalFor, resolveCmdShimTarget } from './cmd-shim.js';
 import type { CmdShimHost, CmdShimTarget } from './types.js';
 
 /**
- * One resolver for the host binary of the Claude Code, Cline and Antigravity lanes (see cmd-shim.ts for why a Windows
+ * One resolver for the host binary of the Claude Code and Antigravity lanes (see cmd-shim.ts for why a Windows
  * `.cmd` shim is read and never started through `cmd.exe`). The three capability probes used to carry this logic each;
  * what still differs per host is the parameter set below, nothing else.
  *
@@ -17,7 +17,7 @@ import type { CmdShimHost, CmdShimTarget } from './types.js';
 export type HostBinarySource = 'env-binary' | 'node-wrapper' | 'path-executable';
 
 export interface PlainHostBinarySpec {
-  /** The binary's base name: `claude`, `cline`, `agy`. The PATH scan tries `<name>.exe`, `<name>.cmd`, `<name>.bat`, `<name>`. */
+  /** The binary's base name: `claude`, `agy`. The PATH scan tries `<name>.exe`, `<name>.cmd`, `<name>.bat`, `<name>`. */
   binaryName: string;
   /** The environment variable naming the binary, e.g. `CLAUDE_BIN_PATH`. */
   envVar: string;

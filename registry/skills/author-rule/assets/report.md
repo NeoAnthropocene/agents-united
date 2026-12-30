@@ -1,7 +1,7 @@
 # Rule draft report
 
 - Purpose, intended bundle and create/repair scope:
-- Host executing authoring; delivery covered (Claude, Cline); reviewed versions and inputs:
+- Host executing authoring; delivery covered (Claude); reviewed versions and inputs:
 - Local or upstream intent:
 - Absolute source checkout, branch and its head commit:
 - Baseline and the one allowed rule path:

@@ -386,7 +386,7 @@ describe('ClaudeProjector.renderRule — lean rules lane', () => {
     // Live doc (https://code.claude.com/docs/en/memory.md, re-verified 2026-09-22): "Rules without a
     // `paths` field are loaded unconditionally and apply to all files." Frontmatter is therefore
     // optional, so an unscoped rule must not emit a stray empty `--- {} ---` block — it is noise, and
-    // it diverges from the Cline lane, whose rules are also marker + body with no frontmatter.
+    // it diverges from the canonical rules, which are also body text with no frontmatter.
     expect(content.startsWith('---')).toBe(false);
     expect(content.split('\n')[0]).toContain('managed-by: agents-universe');
     expect(content.split('\n')[0]).toContain('canonical: rules/git-guardrails.md');
@@ -440,7 +440,7 @@ describe('ClaudeProjector.planCompoundProjection — compound lane', () => {
 
   it('carries nested skill resource folders (references/, scripts/) into .claude/skills/ (owner field test, 2026-09-28)', async () => {
     // Before this fix only a skill's top-level files were projected, so every `references/`
-    // runbook and `scripts/` helper was missing on Claude Code while Cline and Antigravity had them.
+    // runbook and `scripts/` helper was missing on Claude Code while other hosts had them.
     const nested: ResolvedAssets = { ...resolved, skills: ['brand-identity', 'supabase-backend-architecture'] };
     const artifacts = await ClaudeProjector.planCompoundProjection(bundle, 'project', nested, registryDir);
     const paths = artifacts.map(a => a.relPath);

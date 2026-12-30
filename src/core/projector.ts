@@ -1,6 +1,5 @@
 import YAML from 'yaml';
 import type { ProjectionProfile } from './hosts.js';
-import { ClineProjector } from './cline-projector.js';
 import { hostSections } from './host-sections.js';
 import { carriesManagedMarker } from './former-name.js';
 
@@ -149,13 +148,6 @@ export class HostProjector {
       return { content, warnings };
     }
 
-    if (profile === 'cline') {
-      // ADR 0013: Cline consumes configured-agent YAML (.cline/agents/<role>.yml),
-      // not markdown role copies.
-      const content = ClineProjector.renderConfiguredAgent(md, canonicalRelPath);
-      return { content, warnings };
-    }
-
     // Frontmatter profiles: claude-code, cursor, opencode. Keep name/description;
     // keep model unless `inherit`; translate tools; drop all Antigravity-only keys
     // (see field policy, plan 007 §5 step 3).
@@ -236,7 +228,7 @@ export class HostProjector {
     lines.push('<!-- managed-by: agents-universe | profile: agentsmd | do not edit -->');
     lines.push('');
     lines.push(
-      'This index links the canonical `.agents/` store for runtimes without a subagent loader. Files under `.claude/`, `.cursor/`, `.cline/`, and `.opencode/` are machine-managed projections (see marker lines).'
+      'This index links the canonical `.agents/` store for runtimes without a subagent loader. Files under `.claude/`, `.cursor/`, and `.opencode/` are machine-managed projections (see marker lines).'
     );
     lines.push('');
     for (const type of sections) {

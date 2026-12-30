@@ -413,7 +413,7 @@ describe('rule-check', () => {
     });
 
     it('fails a residue phrase in prose, which the projector would replace', () => {
-      for (const phrase of ['language_server', 'language_server.exe', 'Cline & CLI', 'Nested Subagent Delegation', 'Host Routing']) {
+      for (const phrase of ['language_server', 'language_server.exe', 'Nested Subagent Delegation', 'Host Routing']) {
         const text = '# Title\n\nMention ' + phrase + ' in a sentence.\n';
         expect(renderedBody(text), phrase).not.toContain(phrase);
         const result = check(text);

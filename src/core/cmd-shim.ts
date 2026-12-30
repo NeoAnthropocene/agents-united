@@ -6,20 +6,11 @@ import type { CmdShimHost, CmdShimTarget } from './types.js';
  * How each host is named in a refusal, and the way out that its resolver really accepts:
  *   - Claude Code: `CLAUDE_BIN_PATH` naming a `claude.exe` is spawned directly (the native installer's file), and a
  *     `.cmd` shim of the standard npm shape is read.
- *   - Cline: `CLINE_BIN_PATH` is read as a native executable or a `.cmd` shim of the standard npm shape. Cline is
- *     installed with npm (package `cline`), so no `cline.exe` is assumed; the advice is the npm reinstall.
  */
 export const CLAUDE_SHIM_HOST: CmdShimHost = {
   label: 'Claude Code',
   advice: 'Set CLAUDE_BIN_PATH to the full path of claude.exe and run the command again.',
 };
-export const CLINE_SHIM_HOST: CmdShimHost = {
-  label: 'Cline',
-  advice:
-    'Reinstall Cline with npm (npm install -g cline) so its shim has the standard npm shape, then run the command again. ' +
-    'CLINE_BIN_PATH only helps when it names a native Cline executable or a .cmd shim of that standard shape.',
-};
-
 /**
  * Antigravity CLI (`agy`): `AGY_BIN_PATH` is spawned directly when it names a native file (an absolute, existing path),
  * and read as a `.cmd` shim of the standard npm shape when it names a `.cmd`/`.bat`. On the maintainer's machine `agy` is
@@ -47,7 +38,7 @@ export const ANTIGRAVITY_SHIM_HOST: CmdShimHost = {
  * it recognises the whole file.
  */
 
-// What the reader accepts, written from the real shims of npm's cmd-shim (cline.cmd, codex.cmd, agents.cmd on the
+// What the reader accepts, written from the real shims of npm's cmd-shim (codex.cmd, agents.cmd and others on the
 // maintainer's machine) and the older cmd-shim shape. Every non-blank line must be one of these, so a hand-written
 // wrapper (`set`, `cd`, `call`, `if`, `rem`), a `NODE_PATH` assignment, another interpreter (bun, deno, pnpm's node
 // wrapper) or an interpreter flag gives null instead of being dropped:

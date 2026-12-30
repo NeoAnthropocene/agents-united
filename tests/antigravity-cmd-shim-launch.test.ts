@@ -11,7 +11,7 @@ import type { AntigravityCapabilityReport, ResolvedAgyCommand } from '../src/cor
 import { builtCliPath, exeShim, FOLDER_PREFIX, npmShim, PROMPT } from './helpers/cmd-shim-fixtures.js';
 
 /**
- * The Windows `.cmd` shim route of the Antigravity launcher: the same fault the Claude and Cline launchers had.
+ * The Windows `.cmd` shim route of the Antigravity launcher: the same fault the Claude launcher had.
  * `cmd.exe /c <shim>` cuts a multi-line first message at its first line break and fails on some shim paths, so the
  * probe reads the program the shim starts and the launcher refuses a bridge it cannot avoid. The reader itself is
  * covered in tests/claude-cmd-shim-launch.test.ts; these tests cover the Antigravity wiring.

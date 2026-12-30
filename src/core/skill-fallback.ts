@@ -59,7 +59,7 @@ function formatCommandList(commands: readonly string[]): string {
 
 /**
  * Translates ADR 0087 host-neutral Skill keys into a deterministic `## Host notes` prose block
- * for Cline and Antigravity, stripping the seven keys from frontmatter while preserving all
+ * for Antigravity, stripping the seven keys from frontmatter while preserving all
  * other keys in order. Skills that use none of the seven keys are returned unchanged.
  */
 export function renderSkillFallback(
@@ -146,24 +146,13 @@ export function antigravityCompanionMarker(skillName: string): string {
 }
 
 /**
- * Emits a host-native companion path rule pointing to a Skill when `activation.paths` is set.
+ * Emits the Antigravity companion path rule that points to a Skill when `activation.paths` is set.
  */
 export function companionPathRule(
   skillName: string,
   paths: string[],
-  host: 'cline' | 'antigravity',
 ): { relPath: string; content: string } {
   const body = `When working with these files, use the \`${skillName}\` Skill (\`.agents/skills/${skillName}/SKILL.md\`).`;
-
-  if (host === 'cline') {
-    const marker = `<!-- managed-by: agents-universe | profile: cline | canonical: skills/${skillName}/SKILL.md | do not edit -->`;
-    const frontmatter = yaml.stringify({ paths }).replace(/\r\n/g, '\n').trimEnd();
-    return {
-      relPath: `.cline/rules/skill-${skillName}-activation.md`,
-      content: `---\n${frontmatter}\n---\n${marker}\n\n${body}\n`,
-    };
-  }
-
   const marker = antigravityCompanionMarker(skillName);
   return {
     relPath: `rules/skill-${skillName}-activation.md`,

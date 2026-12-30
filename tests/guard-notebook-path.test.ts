@@ -10,7 +10,7 @@ import { EARLIER_SESSION_SCRIPTS, sessionGuardScript } from '../src/core/session
 /**
  * NotebookEdit sends its target as `notebook_path`, not `file_path`. The one script template reads the path from `file_path`, else
  * `notebook_path`, so the role guards, the session guard and the generated hook file all block a NotebookEdit to a protected path.
- * The Antigravity and Cline guards are separate files and are not touched here. Offline: the scripts are run with node and a crafted stdin.
+ * The Antigravity guard is a separate file and are not touched here. Offline: the scripts are run with node and a crafted stdin.
  */
 
 const sha = (text: string): string => crypto.createHash('sha256').update(text).digest('hex');

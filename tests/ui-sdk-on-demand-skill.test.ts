@@ -37,7 +37,6 @@ const STYLESHEET_LINK = /<link\b[^>]*\brel\s*=\s*["']?stylesheet\b/i;
 const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const readJson = <T>(file: string): T => JSON.parse(read(file)) as T;
 
-// The Cline .yml profile also uses a delimited YAML header followed by Markdown.
 function frontmatter(file: string): string {
   const header = /^---\n([\s\S]*?)(?<=\n)---[ \t]*(?=\n|$)/.exec(read(file))?.[1]?.trim();
   if (!header) throw new Error(`Missing or empty frontmatter in ${path.relative(ROOT, file)}`);
@@ -519,7 +518,6 @@ describe('the wiring of UI-2: two Consultation Map rows, their host files and th
     'registry/hosts/claude/agents/agency-frontend-architect.md',
     'registry/hosts/claude/agents/accessibility-lead.md',
     'registry/hosts/antigravity/agents/frontend-architect.md',
-    'registry/hosts/cline/agents/frontend-architect.yml',
   ];
   it.each(HOST_FILES)('%s holds one three-column skill-table row for the Skill and no frontmatter entry', rel => {
     const file = path.join(ROOT, rel);
@@ -531,7 +529,7 @@ describe('the wiring of UI-2: two Consultation Map rows, their host files and th
 
   it('keeps the host row of the accessibility lead on the APG check and the architects on the interactive component', () => {
     expect(rowsOf(path.join(ROOT, HOST_FILES[2]!))[0]).toContain('@ui-sdk/core/testing');
-    for (const rel of [HOST_FILES[0]!, HOST_FILES[1]!, HOST_FILES[3]!, HOST_FILES[4]!]) {
+    for (const rel of [HOST_FILES[0]!, HOST_FILES[1]!, HOST_FILES[3]!]) {
       expect(rowsOf(path.join(ROOT, rel))[0], rel).toContain('Interactive component (menu, combobox, dialog, tree, date picker, drag and drop) or a custom widget');
     }
   });

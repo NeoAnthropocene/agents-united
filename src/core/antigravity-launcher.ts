@@ -2,7 +2,7 @@ import path from 'node:path';
 import os from 'node:os';
 import fs from 'fs-extra';
 import { AntigravityCapabilityProbe } from './antigravity-capabilities.js';
-import { defaultProcessRunner } from './cline-capabilities.js';
+import { defaultProcessRunner } from './process-runner.js';
 import { ANTIGRAVITY_SHIM_HOST } from './cmd-shim.js';
 import { assertNoCmdShimBridge, cmdShimRefusalField } from './host-binary.js';
 import { resolveStateDir, lockfilePathIn, teamManifestRel } from './state-dir.js';

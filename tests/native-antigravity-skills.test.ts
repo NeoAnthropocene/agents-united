@@ -10,7 +10,7 @@ import { isolateHome } from './helpers/isolated-home.js';
 /**
  * Plan 032 Phase 8 / ADR 0031 addendum — Antigravity skills. A skill is a folder with a `SKILL.md` whose frontmatter documents only `description`
  * (required) and `name` (optional, lowercase with hyphens, defaulting to the folder), and the CLI turns every skill into a slash command. The
- * registry's skills are portable as written (the Cline lane made the same call, ADR 0029), so none is copied into `registry/hosts/antigravity/skills/`
+ * registry's skills are portable as written (ADR 0029), so none is copied into `registry/hosts/antigravity/skills/`
  * (a copy would only drift); the lane serves them from `.agents/skills/`, and this suite keeps them loadable: portability lint, the documented keys,
  * and no name that shadows a built-in slash command. The built-in names are READ from the docs snapshots, so a refresh that adds one fails here.
  */

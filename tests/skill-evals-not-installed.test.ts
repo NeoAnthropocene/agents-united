@@ -2,7 +2,6 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ClaudeProjector } from '../src/core/claude-projector.js';
-import { ClineProjector } from '../src/core/cline-projector.js';
 import { unsupportedSkillNames } from '../src/core/host-profile.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { RegistryResolver } from '../src/core/registry.js';
@@ -10,7 +9,7 @@ import type { BundleDefinition, BundlesManifest, ResolvedAssets } from '../src/c
 
 /**
  * Plan 035: a skill folder may hold `evals/` (the prompts a skill is tried with). It is for the maintainers, so no install lane
- * copies it: not the Claude projector, not the Cline plugin copy, not the canonical store. A link cannot hide a subfolder, so the
+ * copies it: not the Claude projector, not the canonical store. A link cannot hide a subfolder, so the
  * symlink method still shows the registry folder as it is; what it must not do is record `evals/` as an installed file.
  *
  * The registry here is a small one built for the test: the real catalog has no `evals/` until the skill-layout pull requests merge.
@@ -78,20 +77,10 @@ describe('evals/ is not installed: the projectors', () => {
     for (const rel of MAINTAINER_ONLY) expect(artifacts.map(a => a.canonical), rel).not.toContain(`skills/${SKILL}/${rel}`);
   });
 
-  it('the Cline projector plans every file of the skill but the ones under evals/', async () => {
-    const artifacts = await ClineProjector.planCompoundProjection(bundle, 'project', resolved, REGISTRY);
-    const prefix = `.agents/plugins/${bundle.name}/skills/${SKILL}/`;
-    const planned = artifacts.filter(a => a.relPath.startsWith(prefix)).map(a => a.relPath.slice(prefix.length)).sort();
-    expect(planned).toEqual(INSTALLED);
-    for (const rel of MAINTAINER_ONLY) expect(artifacts.map(a => a.canonical), rel).not.toContain(`skills/${SKILL}/${rel}`);
-  });
-
-  it('a skill without evals/ is planned unchanged, by both projectors', async () => {
+  it('a skill without evals/ is planned unchanged', async () => {
     await fs.remove(path.join(SKILL_DIR, 'evals'));
     const claude = await ClaudeProjector.planCompoundProjection(bundle, 'project', resolved, REGISTRY);
-    const cline = await ClineProjector.planCompoundProjection(bundle, 'project', resolved, REGISTRY);
     expect(claude.filter(a => a.relPath.startsWith(`.claude/skills/${SKILL}/`))).toHaveLength(INSTALLED.length);
-    expect(cline.filter(a => a.relPath.startsWith(`.agents/plugins/${bundle.name}/skills/${SKILL}/`))).toHaveLength(INSTALLED.length);
   });
 });
 
@@ -152,17 +141,15 @@ describe('evals/ is not installed: the whole catalog', () => {
 
   it('no end-user projection plan carries a file of a skill evals/ folder, preserving shared contributor assets', async () => {
     const claude = await ClaudeProjector.planCompoundProjection(catalogBundle, 'project', catalogResolved, realRegistry);
-    const cline = await ClineProjector.planCompoundProjection(catalogBundle, 'project', catalogResolved, realRegistry);
     const withEvals = consumerSkills.filter(skill => fs.existsSync(path.join(realRegistry, 'skills', skill, 'evals')));
     for (const skill of withEvals) {
-      for (const artifact of [...claude, ...cline]) {
+      for (const artifact of claude) {
         expect(artifact.canonical ?? '', `${skill}: ${artifact.relPath}`).not.toContain(evalsOf(skill));
         expect(artifact.relPath, `${skill}`).not.toContain(`/skills/${skill}/evals/`);
       }
     }
     // The plans still carry the skills themselves: a filter that dropped everything would pass the loop above. Claude leaves out the skills its profile lists as unsupported (Plan 036 S1b).
     expect(claude.filter(a => a.kind === 'skill' && a.relPath.endsWith('/SKILL.md')).length).toBe(consumerSkills.filter(skill => !unsupportedSkillNames(realRegistry, 'claude').has(skill)).length);
-    expect(cline.filter(a => a.kind === 'skill' && a.relPath.endsWith('/SKILL.md')).length).toBe(consumerSkills.length);
     const shared = bundles.filter(b => b.domain?.toLowerCase() === 'contributor').flatMap(b => b.skills ?? []).filter(skill => ordinaryOwners.has(skill));
     for (const skill of shared) expect(consumerSkills).toContain(skill);
   });

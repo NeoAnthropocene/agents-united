@@ -14,7 +14,7 @@ const CLAUDE = `# Changelog
 - Added \`claude plugin configure\`
 `;
 
-const CLINE = `# Changelog
+const KEEP_A_CHANGELOG = `# Changelog
 
 ## [4.1.22]
 
@@ -72,8 +72,8 @@ describe('hostlib changelog parser', () => {
     expect(entries[0].body).toContain('WebFetch');
   });
 
-  it('keeps Keep-a-Changelog subheadings and stray level-2 headings as body (Cline)', () => {
-    const entries = parseChangelog(CLINE);
+  it('keeps Keep-a-Changelog subheadings and stray level-2 headings as body', () => {
+    const entries = parseChangelog(KEEP_A_CHANGELOG);
     expect(entries.map(e => e.version)).toEqual(['4.1.22', '4.1.21', '3.44.0']);
     expect(new Set(entries.map(e => e.section))).toEqual(new Set(['']));
     expect(entries[2].body).toContain('stray legacy heading');

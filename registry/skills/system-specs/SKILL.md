@@ -3,7 +3,7 @@ name: system-specs
 description: "Use when a plan depends on the machine it will run on: which OS and shell, how much memory, CPU or GPU, free disk, or whether a tool (node, python, git, docker, a cloud CLI) is installed and at what version. Trigger phrases: system specs, what machine is this, what is installed, can this machine run it, check my tools, hardware limits, the environment changed. Skip it when the question is about the project's own code or settings, and inside a task that never needs the machine."
 metadata:
   author: agents-universe
-  version: 1.4.0
+  version: 1.5.0
   license: MIT
 ---
 

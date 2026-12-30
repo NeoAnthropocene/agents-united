@@ -78,7 +78,7 @@ describe('the server definitions', () => {
     const file = path.join(dir, 'mcp.json');
     const result = await PrerequisiteChecker.autoConfigureConfigFile(file, names);
     expect([result.addedServers, result.skippedServers]).toEqual([[], names]);
-    expect(PrerequisiteChecker.generateClientConfig('cline', names)).toEqual({ mcpServers: {} });
+    expect(PrerequisiteChecker.generateClientConfig('claude', names)).toEqual({ mcpServers: {} });
   });
 
   it('come from the packaged catalog for the local tools, also under the short Chrome DevTools name', () => {
@@ -134,35 +134,6 @@ describe('the add command of a hosted server', () => {
     expect(agy).toContain('~/.gemini/config/mcp_config.json');
     expect(agy).toContain('"stitch": { "serverUrl": "https://stitch.googleapis.com/mcp", "headers": { "X-Goog-Api-Key": "<your-key>" } }');
     expect(agy).not.toContain('.agents/');
-  });
-
-  const cline = (name: string): string => mcpAddCommand('cline', name, '/work/project');
-
-  it.each(Object.entries({ ...NEW_HOSTED, ...HOSTED_MEDIA_SERVERS }))('on Cline adds %s by its address over HTTP, then points to cline mcp', (name, url) => {
-    const text = cline(name);
-    expect(text).toContain(`cline mcp add ${name} ${url} --transport http`);
-    expect(text).toMatch(/`cline mcp`/);
-    expect(text).toContain('never writes a credential');
-    expect(text).not.toContain('claude mcp');
-    if (name === 'context7') expect(text).toMatch(/without an account/);
-    else expect(text).toMatch(/sign in/);
-  });
-
-  it('says on Cline what the Firecrawl tool can do, and that no way to switch it off is documented', () => {
-    expect(cline('firecrawl')).toMatch(/firecrawl_save_skill[^.]*overwrite[^.]*saved instructions/);
-    expect(cline('firecrawl')).toMatch(/document no way to switch off/);
-    for (const name of ['context7', 'apify', 'figma']) expect(cline(name), name).not.toContain('firecrawl_save_skill');
-  });
-
-  it("prints Stitch's entry for Cline's own settings, with the key left to the user", () => {
-    const text = cline('stitch');
-    expect(text).toContain('cline_mcp_settings.json');
-    expect(text).toContain('"stitch": { "url": "https://stitch.googleapis.com/mcp", "type": "streamableHttp", "headers": { "X-Goog-Api-Key": "<your-key>" }, "disabled": false }');
-    expect(text).toContain('never writes a credential');
-  });
-
-  it('keeps the wizard text for the image server on Cline', () => {
-    expect(cline('image-gen')).toMatch(/^Add it with the interactive wizard: cline mcp install\|add <name>/);
   });
 
   it('keeps the generic form for the local tools', () => {

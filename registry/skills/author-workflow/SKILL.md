@@ -1,6 +1,6 @@
 ---
 name: author-workflow
-description: "Use when asked to create or repair one native Claude workflow for an existing Skill; trigger phrases: author a workflow, write a native workflow script, fix this workflow draft, add a workflow for a skill. Skip skills, rules, hooks, agents, bundles, installation, publication, and Antigravity and Cline workflows."
+description: "Use when asked to create or repair one native Claude workflow for an existing Skill; trigger phrases: author a workflow, write a native workflow script, fix this workflow draft, add a workflow for a skill. Skip skills, rules, hooks, agents, bundles, installation, publication, and Antigravity workflows."
 metadata:
   author: agents-universe
   version: "1.0.0"
@@ -29,7 +29,7 @@ Return the workflow path and hash, the raw `workflow-check` JSON with its actual
 7. Compare the final inventory with the baseline, state whether a Bundle lists the paired Skill and which (Create mode: `bundleMembership`; Repair mode: read `registry/bundles.json`) and return the report. Local intent ends here. Upstream intent only prepares the pinned `.github/PULL_REQUEST_TEMPLATE/artifact-contribution.md`, base `dev`, `sent: false`, following `docs/artifact-contribution.md`; no commit, push, pull request or publication follows.
 
 ## Code & Config Exemplars
-Read [the worked example](examples/one-draft.md) for a new workflow and a repair that fixes a failed check. The route covers native Claude workflows only: Cline `.md` workflows and Antigravity delivery are not covered.
+Read [the worked example](examples/one-draft.md) for a new workflow and a repair that fixes a failed check. The route covers native Claude workflows only: Antigravity delivery is not covered.
 
 ## Edge Cases & Error Recovery
 Stop the dependent action, when creating, for a name collision or a missing paired Skill; stop in either mode for a link or junction in the checkout path or the registry folders, a missing attribution binding or an unavailable checker. Preserve the draft and name the remedy. Do not edit other files to make a check pass; the Skill's Bundle membership is not changed here.
@@ -39,6 +39,6 @@ Anti-patterns: a script that loads modules or breaks resume; an `agentType` with
 - The script and the report concern the final text, and only that one file changed.
 - `workflow-check` ran on the written file: raw JSON and actual exit are in the report, and a failure is named, not summarized.
 - Every `unresolvedAgentTypes` entry is listed as not verified.
-- The report keeps `quality: pending` and `live: unverified`, says Antigravity and Cline are not covered and names who reviews next.
+- The report keeps `quality: pending` and `live: unverified`, says Antigravity is not covered and names who reviews next.
 - Provenance matches the supplied attribution rule.
 - Hand-off names the remaining review and binding work; no install, commit, push or publication occurred.

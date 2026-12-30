@@ -246,30 +246,6 @@ describe('the default tiers, as ordered lists', () => {
     });
   });
 
-  it('Cline: Flash fallback chain on simple, GLM-5.3 -> Qwen 3.8 Max -> DeepSeek V4 Pro -> MiniMax-M3.1-Flash on medium, Kimi K3.1 Pro -> DeepSeek V4 Pro -> Qwen 3.8 Max -> GLM-5.3 on high', async () => {
-    expect(await table('cline')).toEqual({
-      simple: [
-        ['cline-pass/deepseek-v4.1-flash-1214', undefined, 'medium'],
-        ['cline-pass/minimax-m3.1-flash', undefined, 'medium'],
-        ['cline-pass/glm-5.3-flash', undefined, 'medium'],
-        ['nvidia/nemotron-3.5-lightning-free', undefined, 'medium'],
-      ],
-      medium: [
-        ['cline-pass/glm-5.3', undefined, 'medium'],
-        ['cline-pass/qwen3.8-max', undefined, 'medium'],
-        ['cline-pass/deepseek-v4-pro', undefined, 'medium'],
-        ['cline-pass/minimax-m3.1-flash', undefined, 'medium'],
-        ['nvidia/nemotron-3.5-super-vl:free', undefined, 'medium'],
-      ],
-      high: [
-        ['cline-pass/kimi-k3.1-pro', undefined, 'medium'],
-        ['cline-pass/deepseek-v4-pro', undefined, 'medium'],
-        ['cline-pass/qwen3.8-max', undefined, 'medium'],
-        ['cline-pass/glm-5.3', undefined, 'medium'],
-      ],
-    });
-  });
-
   it('Claude keeps one model per tier, as before', async () => {
     const { tierEntries } = await lib();
     for (const t of ['simple', 'medium', 'high']) expect(tierEntries(CFG.hosts.claude.tiers[t]), `claude/${t}`).toHaveLength(1);
@@ -313,10 +289,6 @@ describe('the default tiers, as ordered lists', () => {
   it('lists every configured model once for `models`', async () => {
     const { configuredModels } = await lib();
     expect(configuredModels(CFG, 'codex')).toEqual(['gpt-6.1-terra', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6-astra']);
-    expect(configuredModels(CFG, 'cline')).toEqual([
-      'cline-pass/deepseek-v4.1-flash-1214', 'cline-pass/minimax-m3.1-flash', 'cline-pass/glm-5.3-flash', 'nvidia/nemotron-3.5-lightning-free',
-      'cline-pass/glm-5.3', 'cline-pass/qwen3.8-max', 'cline-pass/deepseek-v4-pro', 'nvidia/nemotron-3.5-super-vl:free', 'cline-pass/kimi-k3.1-pro',
-    ]);
     const agy = configuredModels(CFG, 'antigravity') as string[];
     expect(agy).toEqual(expect.arrayContaining([
       'gemini-pro-orchestrator', 'gemini-pro-orchestrator-neon',
@@ -463,15 +435,11 @@ describe('choosing the first entry that is in the pool', () => {
     expect(p.pools).toEqual({ 'antigravity/windows': { source: 'cli', models: 31 } });
   });
 
-  it('Claude keeps one model per tier and Cline keeps its fallback list without probing an account pool', async () => {
+  it('Claude keeps one model per tier, and no account pool is probed for it', async () => {
     const { buildPlan } = await lib();
-    const p = buildPlan(CFG, 'high', { claude: { windows: status() }, cline: { windows: status() } }, 'windows', undefined, 'read-only');
+    const p = buildPlan(CFG, 'high', { claude: { windows: status() } }, 'windows', undefined, 'read-only');
     expect(by(p, 'claude').model).toBe('claude-opus-5-6');
     expect(by(p, 'claude').alternates).toBeUndefined();
-    expect(by(p, 'cline').model).toBe('cline-pass/kimi-k3.1-pro');
-    expect(by(p, 'cline').alternates.map((a: Any) => a.model)).toEqual([
-      'cline-pass/deepseek-v4-pro', 'cline-pass/qwen3.8-max', 'cline-pass/glm-5.3',
-    ]);
     expect(p.pools).toBeUndefined();
   });
 });
@@ -556,13 +524,6 @@ describe('efforts with the pool', () => {
       expect(knownEfforts(CFG, tier, ['claude'])).toEqual(['extra', 'high', 'low', 'max', 'medium', 'xhigh']);
       expect(checkEffort(CFG, tier, 'ultra', ['claude'])).toMatch(/--effort "ultra" is not offered by the router/);
     }
-  });
-
-  it('Cline offers low, medium, high, extra (as xhigh) and xhigh across its tiers', async () => {
-    const { resolveEffort, knownEfforts } = await lib();
-    expect(resolveEffort(CFG, 'cline', 'medium', 'high')).toMatchObject({ model: 'cline-pass/glm-5.3', effort: 'high', note: null });
-    expect(resolveEffort(CFG, 'cline', 'high', 'extra')).toMatchObject({ model: 'cline-pass/kimi-k3.1-pro', effort: 'xhigh', note: null });
-    expect(knownEfforts(CFG, 'high', ['cline'])).toEqual(['extra', 'high', 'low', 'medium', 'xhigh']);
   });
 
   it('an effort the pool says the model does not offer is not applied: the entry keeps its own, with a note', async () => {
@@ -966,7 +927,7 @@ describe('a user config written for 1.1.2: a model override defines the tier com
     expect(bad).toContain('hosts.<host>.tiers.high.efforts');
   });
 
-  it('a one-model host (Claude, Cline) is defined completely by a model override too, including its label', async () => {
+  it('a one-model host (Claude) is defined completely by a model override too, including its label', async () => {
     const { mergeConfig } = await lib();
     const cfg = mergeConfig(CFG, over('claude', 'high', { model: 'claude-sonnet-5-5' }));
     expect(cfg.hosts.claude.tiers.high).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' });
@@ -1187,7 +1148,7 @@ describe('fixedEffort belongs to a host whose effort is part of the model name',
 
   it('is refused on a host whose effort is a CLI flag, with a message that names the key and the host', async () => {
     const { mergeConfig, validateConfig } = await lib();
-    for (const host of ['codex', 'claude', 'cline']) {
+    for (const host of ['codex', 'claude', 'copilot']) {
       const msg = validateConfig(mergeConfig(CFG, over(host, 'high', { models: [{ model: 'x-model', fixedEffort: true }] }))).join('\n');
       expect(msg, host).toContain(`${host}/high: entry 1: fixedEffort is only for a host whose effort is part of the model name`);
       expect(msg, host).toContain(host);
@@ -1218,7 +1179,7 @@ describe('fixedEffort belongs to a host whose effort is part of the model name',
 
   it('orchestrator config is accepted on Antigravity (even with only planner/executor in efforts) and rejected on flag hosts and malformed inputs', async () => {
     const { mergeConfig, validateConfig } = await lib();
-    for (const host of ['codex', 'claude', 'cline']) {
+    for (const host of ['codex', 'claude', 'copilot']) {
       const msg = validateConfig(mergeConfig(CFG, over(host, 'high', { models: [{ model: 'x-model', orchestrator: { planner: 'p', executor: 'e' } }] }))).join('\n');
       expect(msg, host).toContain(`${host}/high: entry 1: orchestrator is only for a host whose effort is part of the model name`);
     }
@@ -1232,7 +1193,7 @@ describe('fixedEffort belongs to a host whose effort is part of the model name',
 
   it('buildSpec refuses the effort "fixed" for a host whose effort is a flag', async () => {
     const { buildSpec } = await lib();
-    for (const host of ['codex', 'claude', 'cline']) expect(() => buildSpec(CFG, host, { model: 'x', effort: 'fixed', label: 'x' }, 'x', 'read-only', '/w', 'high'), host).toThrow(/"fixed"/);
+    for (const host of ['codex', 'claude', 'copilot']) expect(() => buildSpec(CFG, host, { model: 'x', effort: 'fixed', label: 'x' }, 'x', 'read-only', '/w', 'high'), host).toThrow(/"fixed"/);
   });
 });
 
@@ -1484,7 +1445,7 @@ describe('third review: duplicates by slug, fixed on a flag host, small holes', 
     const m = await problems(mergeConfig(CFG, over('codex', 'high', { effort: 'low', timeout: 5, fallback: 'x' })));
     expect(m).toContain('codex/high: timeout is not read in a tier override without a model; a tier override takes effort, label and efforts; write "model" or "models" to define the tier');
     expect(m).toContain('codex/high: fallback is not read');
-    expect(await problems(mergeConfig(CFG, over('cline', 'high', { oops: true })))).toContain('cline/high: oops is not read');
+    expect(await problems(mergeConfig(CFG, over('claude', 'high', { oops: true })))).toContain('claude/high: oops is not read');
     expect(await problems(mergeConfig(CFG, over('codex', 'high', { effort: 'low', label: 'x', efforts: { max: 'max' } })))).toBe('');
   });
 
@@ -1633,9 +1594,9 @@ describe('Codex simple tier: Terra for medium to higher scale, Luna for lower sc
 describe('the documents state the pool, the tiers and the sources', () => {
   const doc = (f: string): string => fs.readFileSync(path.join(DIR, f), 'utf8').replace(/\r\n/g, '\n');
 
-  it('SKILL.md is version 1.7.1, names the pool and stays inside its size cap', () => {
+  it('SKILL.md is version 1.8.0, names the pool and stays inside its size cap', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1\.7\.1/);
+    expect(t).toMatch(/version: 1\.8\.0/);
     expect(t).toMatch(/model pool|account's model list/);
     expect(t).toContain('Helium');
     expect(t).toContain('Neon+Helium Orchestrator');

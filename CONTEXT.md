@@ -12,14 +12,14 @@ _Avoid_: Assistant, platform
 
 **Pilot Harness**:
 The one harness a user can choose today: Claude Code. It is the default target of `add` and `init`.
-_Avoid_: Supported harnesses (plural), calling Antigravity or Cline a second pilot
+_Avoid_: Supported harnesses (plural), calling Antigravity a second pilot
 
 **TBA Harness**:
 A harness that is announced and not offered: next Codex, Antigravity, OpenCode, Grok (in this order), then Kimi. `add`, `init` and `update --fanout` refuse it. Contributors can pass `--allow-tba-hosts`, which is unsupported and does nothing for Kimi, which has no code. Existing installs keep working. No date is given.
 _Avoid_: Under development, coming soon, supported
 
 **Retired Harness**:
-A harness that is on no list anywhere: Cline. It is still recognised, so that `remove` works and `doctor` can warn. `update` leaves its copies as they are, and `start` refuses. Its code is still in the repository until a second job deletes it.
+A harness that is on no list anywhere: Cline. It is still recognised, so that `remove` works and `doctor` can warn. `update` leaves its copies as they are, and `start` refuses. The code that wrote, rendered and started its files is removed ([ADR 0143](docs/adr/0143-cline-is-removed-from-the-code.md)); `remove` works from the lockfile records.
 _Avoid_: Saying that Cline shuts down
 
 **Golden Base**:
@@ -57,7 +57,7 @@ A modular capability folder containing a `SKILL.md` file with progressive disclo
 _Avoid_: Action, toolset, capability-pack
 
 **Maintainer-only Skill Folder**:
-A folder directly under a skill that belongs to the maintainers and is never installed: `evals/`, the prompts a skill is tried with (Plan 035). No install lane copies it (the Claude projector, the Cline plugin copy, the canonical store's copy) and the lockfile never records it. A link shows the whole registry folder, so Symlink Mode still exposes it; `references/evals/` is an ordinary folder and ships. Defined once, in `src/core/skill-folder.ts`.
+A folder directly under a skill that belongs to the maintainers and is never installed: `evals/`, the prompts a skill is tried with (Plan 035). No install lane copies it (the Claude projector, the canonical store's copy) and the lockfile never records it. A link shows the whole registry folder, so Symlink Mode still exposes it; `references/evals/` is an ordinary folder and ships. Defined once, in `src/core/skill-folder.ts`.
 _Avoid_: Assuming every subfolder of a skill reaches the user's project
 
 **Workflow Skill** (formerly Workflow):
@@ -109,7 +109,7 @@ The multi-signal capability of the `PrerequisiteChecker` that evaluates prerequi
 _Avoid_: Binary present/missing check, single-file assumption
 
 **McpLocationRegistry**:
-A declarative, maintainable registry in `src/core/mcp-locations.ts` maintaining cross-platform resolvers for all known MCP JSON configuration locations (Antigravity global/system, Cline CLI data settings, Cline/Roo Code VS Code extensions, Cursor workspace/global, Claude Code workspace/global, Claude Desktop, Windsurf, OpenCode, and Zed). The Cline locations are code of a retired harness and are still present.
+A declarative, maintainable registry in `src/core/mcp-locations.ts` maintaining cross-platform resolvers for all known MCP JSON configuration locations (Antigravity global/system, Roo Code VS Code extension, Cursor workspace/global, Claude Code workspace/global, Claude Desktop, Windsurf, OpenCode, and Zed).
 _Avoid_: Hardcoded paths, single-host settings
 
 **Organization Bundle Execution Tiers & Graceful MCP Degradation**:
@@ -176,7 +176,7 @@ _Avoid_: Auto-launch promise, in-session takeover, silent reroute
 **Host Router (`host-agent-router`)**:
 
 Every Bundle explicitly declares `host-agent-router`, `handoff` and `git-guardrails`, including independently installed addons, the contributor factory and optional 3D Bundle. Availability does not activate routing or widen Bundle host support. Department leads do not preload it; routing requires an explicit cross-host request and consent for the named hosts and scope, with existing consent remaining valid. The universal lead retains its existing declaration. This is structural dormancy, not proof of unprompted model behavior (ADR 0066).
-A skill of `universal-orchestration` that runs one task headlessly on another Host CLI (Antigravity, Codex, Copilot or Claude; the Skill also still has a Cline route until it is removed) when the user explicitly asks. Hosts are tried in a configured priority; for one Host it takes the side (the Windows or the WSL install) with the most headroom, meaning the smaller of the 5-hour and weekly remaining, and the task tier selects the model. Read-only by default, and it spends the user's other accounts, so the user says yes first. Every worker, on every Host, follows one contract (the `git-guardrails` rules and a `handoff` report), enforced with each Host's own controls where it has them and checked against the router's own record of what changed on disk. Distinct from the Route & Instruct Contract, which changes which agent leads a fresh session and runs nothing on another Host.
+A skill of `universal-orchestration` that runs one task headlessly on another Host CLI (Antigravity, Codex, Copilot or Claude) when the user explicitly asks. Hosts are tried in a configured priority; for one Host it takes the side (the Windows or the WSL install) with the most headroom, meaning the smaller of the 5-hour and weekly remaining, and the task tier selects the model. Read-only by default, and it spends the user's other accounts, so the user says yes first. Every worker, on every Host, follows one contract (the `git-guardrails` rules and a `handoff` report), enforced with each Host's own controls where it has them and checked against the router's own record of what changed on disk. Distinct from the Route & Instruct Contract, which changes which agent leads a fresh session and runs nothing on another Host.
 _Avoid_: Auto-launch, persona-swap, sub-agent masking, load balancer
 
 **Inherited Sub-Team Bundle**:
@@ -239,7 +239,7 @@ The capped, structured contribution a specialist makes to a Specialist Council r
 _Avoid_: Mini-PRD, full implementation plan, uncapped essay
 
 **Consultation Budget**:
-The declarative cap set that bounds all inter-agent planning dialogue in a planning-loop bundle, declared once in `registry/bundles.json` (`planningLoop.budget`) and rendered into the coordinator rule, Team Manifest, and subagent prompts: `maxPlanningRounds` (orchestrator↔council cycles per task), `maxPeerExchangesPerPair` (directed questions per specialist pair), `summaryWordCap` (per Scope-of-Work Statement), and `maxIterations` (the host-enforced per-invocation hard cap rendered into Cline configured-agent `.yml`; inert on hosts that ignore it — documented, not faked).
+The declarative cap set that bounds all inter-agent planning dialogue in a planning-loop bundle, declared once in `registry/bundles.json` (`planningLoop.budget`) and carried into the subagent prompts: `maxPlanningRounds` (orchestrator↔council cycles per task), `maxPeerExchangesPerPair` (directed questions per specialist pair), `summaryWordCap` (per Scope-of-Work Statement), and `maxIterations` (the per-invocation hard cap; a translated Claude Code lead carries it as `maxTurns`).
 _Avoid_: Token counter, open-ended discussion, silent infinite chatter
 
 **Planner-Orchestrator Mode**:
@@ -284,21 +284,12 @@ The `PreToolUse` hook of `factory-evaluator` on its hand-back tool `SubagentHand
 _Avoid_: Calling it a guard (it carries no `onFailure: "block"` and fails open on purpose), assuming it replaces the caller's `check-review.mjs --job --result`, assuming it covers a final message handed back without the tool
 
 **Multimodal Asset Inlining (`@path/to/file`)**:
-A cross-host asset intake form that Google Antigravity (2.11.0+) and Cline (4.1.x) read (a record about those harnesses; neither is offered today), allowing agents to ingest local PDF pitch decks (`@deck.pdf` via `StartPage`/`EndPage`), spreadsheets (`@metrics.csv`), and high-resolution UI screenshots (`@screenshot.png`) directly into prompt context without context bloat.
+A cross-host asset intake form that Google Antigravity (2.11.0+) reads (a record about that harness; it is not offered today), allowing agents to ingest local PDF pitch decks (`@deck.pdf` via `StartPage`/`EndPage`), spreadsheets (`@metrics.csv`), and high-resolution UI screenshots (`@screenshot.png`) directly into prompt context without context bloat.
 _Avoid_: External OCR scripts, blind asset generation
 
 **Advertising Policy & Consent Guardrails**:
 The mandatory regulatory compliance checks enforced by `orchestrator-digital-agency` and `subagent-compliance-grc-specialist`: FTC 16 CFR § 255 conspicuous disclosures (`#ad`, `#sponsored`, `rel="sponsored"`), GDPR/ePrivacy Cookie Consent Management Platform (CMP) gating before marketing tracking pixels fire, and CAN-SPAM/CASL single-click automated unsubscribe headers and physical postal addresses.
 _Avoid_: Deceptive dark patterns, ungated tracking pixels, spam email sequences
-
-**Cross-Platform Capability Projection (Antigravity ↔ Cline)**:
-Code of the retired Cline projection, still present until the second job. The deterministic translation architecture implemented by `ClineProjector` (ADR 0013) bridges Google Antigravity native capabilities into Cline:
-- Strips unsupported Antigravity frontmatter keys (`rules`, `inheritCustomizations`, `effort`, `hooks`) while preserving execution semantics.
-- Projects frontmatter `rules:` into `.cline/rules/` and active coordinator markdown rules (`.agents/plugins/<bundle>/rules/`).
-- Maps Antigravity tool primitives (`view_file`, `replace_file_content`, `run_command`, `grep_search`, `list_dir`) to Cline equivalents (`read_file`, `replace_in_file`, `execute_command`, `search_files`, `list_files`) via injected runtime translation notes.
-- Projects subagents into configured `.cline/agents/*.yml` with the Consultation Budget's `maxIterations` cap (Tier-2 organization bundles) and exposes them as callable `subagent_*` tools.
-- Leverages cross-host standards for multimodal inlining (`@path/to/file`) and KaTeX math formatting.
-_Avoid_: Leaking Antigravity-specific YAML keys into Cline, assuming identical tool call signatures across hosts
 
 **Claude Code Projection**:
 The earlier method for Claude Code (**Translated Copy**), kept behind `--no-native`, and the source of the shared Skills and rules of a native install. It is the compound, machine-managed projection of the canonical store into Anthropic Claude Code's discovery paths: `.claude/agents/<role>.md` (roles, `subagent-` prefix stripped), `.claude/skills/<name>/SKILL.md` (skills), and `.claude/rules/<rule>.md` (a lean, path-scoped subset). Every artifact is refcounted in `lockfile.projections` with `host: "claude"` and stamped with the managed marker. Rendered by `ClaudeProjector` (ADR 0018); never symlinked, never hand-edited.
@@ -317,11 +308,11 @@ The opt-in `.claude-plugin/plugin.json` plus `agents/` package emitted inside `.
 _Avoid_: Treating the plugin lane as an activation path, assuming plugin agents shadow `.claude/agents/`
 
 **Native Lane**:
-The install lane of the committed native files (Plan 032 Phase 7). For Claude Code it is the default ([ADR 0141](docs/adr/0141-claude-code-is-the-pilot-harness.md)): a new install records it, `agents update` moves an install with no recorded choice to it when the whole install is updated and nothing in it is held, `add` of a further bundle keeps the method of the install, and `--native` / `--no-native` switch a whole install (naming one bundle of several is refused) and are recorded. It gives native roles, workflows and guards; Skills and rules come from the shared base. For other harnesses it stays opt-in. The Cline (retired) and Antigravity (TBA) lanes named below are existing code. The lane installs a committed native agent from `registry/hosts/claude/agents/<role>.md` verbatim behind a managed marker (`profile: claude-native`, with the source hash), instead of projecting the canonical asset. Roles without a native agent keep the legacy projection. It also installs a committed host workflow (`registry/hosts/claude/workflows/<name>.js`) into `.claude/workflows/` and, because both own the slash command `/<name>`, installs it **instead of** the skill of the same name. The roles carry their guard as a script file, not as `node -e <script>` (which Claude prints in full in every block message): `.claude/hooks/agents-universe-guard.js` and `agents-universe-readonly-guard.js` are tracked projections of `registry/hosts/claude/hooks/` (owned by the bundle that installs a role naming them, refcounted), the role names the file as `${CLAUDE_PROJECT_DIR}/.claude/hooks/<name>.js`, and doctor warns when a script is gone because the host then lets the call through; a **global** install keeps the inline guard, since a user-level role has no portable way to name a script (ADR 0035). Recorded as `nativeLane` in the lockfile and sticky across `agents update`; doctor's freshness check compares against the same native render. For Cline (Plan 032 Phase 8, ADR 0029) the one flag installs `registry/hosts/cline/` instead: the four configured agents (`.cline/agents/<role>.yml`), the orchestrator's rule and skill (which stand in for its agent and for the legacy coordinator rule), the markdown workflows, and the guard plugin (`.cline/plugins/`, CLI-only), recorded per host as `nativeLanes.cline`; skills the registry already ships stay served by `.agents/skills`, so only native-only files go to `.cline/`. For Antigravity (ADR 0031) the `.agents/` main library is the host layout itself, so with the lane on the native agents and rules are installed as tracked projections **instead of** the library copies they replace (recorded as `nativeLanes.antigravity`); turning it off prunes them and the library copies return. The legacy `GEMINI.md` rule is left out of `.agents/rules/` while any native rule is installed, because agy reads it as well and the same policy would arrive twice (ADR 0031 addendum). The guard hook travels with any native role: its script is a tracked projection (`.agents/hooks/agents-universe-guard.js`), and its registration is a **merge** of the one key `agents-universe-guard` into the user-owned `.agents/hooks.json` (see **Guard Hook**), and the MCP servers the bundle's agents declare are merged into `.agents/mcp_config.json` (see **MCP Wiring**). With the lane on, the skills in `.agents/skills/` are real copies, whatever the install method, each file recorded as a copy with its hash (ADR 0033); an existing link install migrates on the next install or `agents update`, and an edited copy is not overwritten without `--force`.
+The install lane of the committed native files (Plan 032 Phase 7). For Claude Code it is the default ([ADR 0141](docs/adr/0141-claude-code-is-the-pilot-harness.md)): a new install records it, `agents update` moves an install with no recorded choice to it when the whole install is updated and nothing in it is held, `add` of a further bundle keeps the method of the install, and `--native` / `--no-native` switch a whole install (naming one bundle of several is refused) and are recorded. It gives native roles, workflows and guards; Skills and rules come from the shared base. For other harnesses it stays opt-in. The Antigravity (TBA) lane named below is existing code. The lane installs a committed native agent from `registry/hosts/claude/agents/<role>.md` verbatim behind a managed marker (`profile: claude-native`, with the source hash), instead of projecting the canonical asset. Roles without a native agent keep the legacy projection. It also installs a committed host workflow (`registry/hosts/claude/workflows/<name>.js`) into `.claude/workflows/` and, because both own the slash command `/<name>`, installs it **instead of** the skill of the same name. The roles carry their guard as a script file, not as `node -e <script>` (which Claude prints in full in every block message): `.claude/hooks/agents-universe-guard.js` and `agents-universe-readonly-guard.js` are tracked projections of `registry/hosts/claude/hooks/` (owned by the bundle that installs a role naming them, refcounted), the role names the file as `${CLAUDE_PROJECT_DIR}/.claude/hooks/<name>.js`, and doctor warns when a script is gone because the host then lets the call through; a **global** install keeps the inline guard, since a user-level role has no portable way to name a script (ADR 0035). Recorded as `nativeLane` in the lockfile and sticky across `agents update`; doctor's freshness check compares against the same native render. For Antigravity (ADR 0031) the `.agents/` main library is the host layout itself, so with the lane on the native agents and rules are installed as tracked projections **instead of** the library copies they replace (recorded as `nativeLanes.antigravity`); turning it off prunes them and the library copies return. The legacy `GEMINI.md` rule is left out of `.agents/rules/` while any native rule is installed, because agy reads it as well and the same policy would arrive twice (ADR 0031 addendum). The guard hook travels with any native role: its script is a tracked projection (`.agents/hooks/agents-universe-guard.js`), and its registration is a **merge** of the one key `agents-universe-guard` into the user-owned `.agents/hooks.json` (see **Guard Hook**), and the MCP servers the bundle's agents declare are merged into `.agents/mcp_config.json` (see **MCP Wiring**). With the lane on, the skills in `.agents/skills/` are real copies, whatever the install method, each file recorded as a copy with its hash (ADR 0033); an existing link install migrates on the next install or `agents update`, and an edited copy is not overwritten without `--force`.
 _Avoid_: Calling it a renderer (nothing is generated at install time, and no LLM runs on the user's machine), saying that everything in it is native, assuming it is the default for harnesses other than Claude Code
 
 **Implicit Store**:
-The `.agents/` store when it exists as a folder for another choice and Antigravity was not asked for: the library of `--canonical-store` or `--plugin` with Claude Code, or of a Cline install (retired). Recorded in the lockfile as `implicitStore` (ADR 0034, amended by ADR 0141). It is not recorded when the command targets Antigravity (`-t agents`, a TBA harness, needs `--allow-tba-hosts`), or when a library is added where the workspace already counts Antigravity. A later Claude-only command leaves the record as it is. An implicit store gets no Antigravity native lane, and a native Cline lane leaves the three generic workflow skills out of it so they cannot shadow the native Cline workflows.
+The `.agents/` store when it exists as a folder for another choice and Antigravity was not asked for: the library of `--canonical-store` or `--plugin` with Claude Code, or one that a Cline install (retired) recorded. Recorded in the lockfile as `implicitStore` (ADR 0034, amended by ADR 0141). It is not recorded when the command targets Antigravity (`-t agents`, a TBA harness, needs `--allow-tba-hosts`), or when a library is added where the workspace already counts Antigravity. A later Claude-only command leaves the record as it is. An implicit store gets no Antigravity native lane. Where the lockfile records a native Cline workflow, the Skill of the same name stays out of it ([ADR 0143](docs/adr/0143-cline-is-removed-from-the-code.md)).
 _Avoid_: Calling it the sidecar (that is the store-less Claude state folder), assuming a Cline install is an Antigravity install
 
 **Claude Agent-Teams Scaffold (experimental)**:
@@ -364,14 +355,13 @@ _Avoid_: Unenforced warning lists, silent feature drops, per-host prose explanat
   `degraded`, `unsupported` — each with a rationale. A drop without a disposition throws.
 - **Command Token**: canonical slash-command placeholder (`team_command`,
   `deep_planning_command`, `interview_command`) rewritten per host into that host's real command
-  (Cline `/team`, Antigravity `/teamwork-preview`) or prose guidance (Claude). Host command
+  (Antigravity `/teamwork-preview`) or prose guidance (Claude). Host command
   names never appear in canonical prose.
 - **Host section** (ADR 0079): a part of a canonical agent body that is for one host, between a line `<!-- agents-universe:host antigravity -->` and a line `<!-- agents-universe:host-end -->`. The one function `hostSections` in `src/core/host-sections.ts` keeps it, without its markers, for that host and removes it for every other; it refuses an unknown host name, an unclosed section and a nested one, and every reader of a canonical agent body applies it. Only `antigravity` is a host name for now.
 - **Projection Overlay**: declarative per-agent (optionally per-tier × per-host) field/section
   replacement in the catalog. Precedence: overlay > dialect default > canonical.
 - **Section-Residue Lint**: CI-blocking check that projected bodies carry no foreign-host
-  section patterns (`Nested Subagent Delegation`, `Host Routing`, `language_server`, `Cline &
-  CLI`) and no raw canonical tool tokens outside code fences.
+  section patterns (`Nested Subagent Delegation`, `Host Routing`, `language_server`) and no raw canonical tool tokens outside code fences.
 - **Golden Snapshot**: committed byte-exact expected projection (`tests/golden/claude/**`),
   regenerated only via a maintainer `UPDATE_GOLDEN=1` run with a PR-reviewed diff.
 
@@ -478,13 +468,6 @@ runtime host detection/rewiring (nondeterministic — churn belongs in capabilit
   ADR 0016); a *dynamic workflow* is Claude Code's scripted multi-agent orchestration (`Workflow`
   tool, `.claude/workflows/*.js`). Multi-agent workflow skills become dynamic workflows (plus a thin
   trigger) in the Claude package; single-agent runbooks stay skills.
-- **Cline Workflow Projection** (retired harness, code still present; ADR 0016 decision 6, amended 2026-10-05): the `.cline/workflows/<slug>.md` file written for each
-  `workflow-*` skill of an installed bundle, from the body of its `SKILL.md`. A workflow file has no folder of its own, so a relative
-  link in the body to a file the install carries next to `SKILL.md` is replaced by the backticked path of that file in the canonical
-  store: `.agents/skills/<name>/<file>` from the project root, and the absolute path in the global scope (Cline reads a relative path
-  against its working directory and does not expand `~`). A skill with only `SKILL.md` projects unchanged. On Cline 3.0.68 a same-named
-  skill answers the slash command before the workflow does (ADR 0034), so this is the form that runs where the skill does not.
-  _Avoid_: calling it the skill (it is a second, flatter form of the same runbook), naming the plugin copy in it (that path names a bundle)
 - **Host Observation** (ADR 0027): a dated, versioned record of what an installed host build actually does, kept in
   `host-library/<host>/observations/` and never cited as vendor documentation. A guide's authoring notes point to it where it
   disagrees with the docs, and an artifact that depends on one is marked "observed on `<version>`" in the delta table.
@@ -492,22 +475,13 @@ runtime host detection/rewiring (nondeterministic — churn belongs in capabilit
 - **Releases Source** (ADR 0027 addendum): a host's GitHub release stream followed as a changelog source, declared under
   `releases` in `sources.json` (repo, tag prefix, section). It is rendered into the sectioned changelog the parser reads,
   snapshotted as `changelog-<section>.md`, and tracked with its own baseline per section. For hosts that release several
-  products from one repository (Cline's CLI and SDK).
+  products from one repository.
 - **Honest Gap** (ADR 0026): a piece of a native package that the host has no primitive for. It is listed as a gap
   (or partial) in the `doctor --host` delta table and is never reshaped into an artifact that pretends to the
-  host's missing behaviour (for example a guard hook claimed as enforcement on a surface where plugins do not run, such as
-  Cline's IDE extensions). A gap is a statement about everything searched (docs, the repository's own prior work, a probe of the
+  host's missing behaviour (for example a guard hook claimed as enforcement on a surface where it does not run). A gap is a statement about everything searched (docs, the repository's own prior work, a probe of the
   installed host), not about one docs page (ADR 0028).
-- **CLI Extra Layer** (ADR 0026): an add-on to a host's base native package that only one surface of that host
-  can run, shipped as its own reviewed PR (for Cline, the team-prompt roster for `cline --team-name`, which the
-  VS Code and JetBrains extensions cannot use). The base package never depends on it.
-- **Guard Plugin** (retired harness, code still present; ADR 0026, narrowed by ADR 0028): on Cline, the reviewed single-file SDK plugin that blocks destructive shell
-  commands, the native counterpart of Claude's `PreToolUse` guard hooks. It is executable code, so it passes the security audit
-  gate. A read-only role does not need it: a configured agent's `tools:` list is enforced by the host.
-- **Guard Hook** (ADR 0030 decision 10, ADR 0031 addendum): on Antigravity, the reviewed command-hook script `.agents/hooks/agents-universe-guard.js` plus its registration under the key `agents-universe-guard` in `.agents/hooks.json`, which is the user's own file and is therefore only merged (strict JSON, the user's other hooks and formatting kept; a file that cannot be parsed, or a key the user edited, is left alone and reported). The key exists exactly while the script is a recorded projection, so it follows the lane, the bundle owners and `--no-native`; `agents doctor` judges the hook by that key alone and warns when a native role that can run commands or edit files has no guard in effect. Distinct from the **Guard Plugin** (Cline) and from the Claude `PreToolUse` guard.
+- **Guard Hook** (ADR 0030 decision 10, ADR 0031 addendum): on Antigravity, the reviewed command-hook script `.agents/hooks/agents-universe-guard.js` plus its registration under the key `agents-universe-guard` in `.agents/hooks.json`, which is the user's own file and is therefore only merged (strict JSON, the user's other hooks and formatting kept; a file that cannot be parsed, or a key the user edited, is left alone and reported). The key exists exactly while the script is a recorded projection, so it follows the lane, the bundle owners and `--no-native`; `agents doctor` judges the hook by that key alone and warns when a native role that can run commands or edit files has no guard in effect. Distinct from the Claude `PreToolUse` guard.
 - **MCP Wiring** (ADR 0032): on Antigravity, the servers the bundle's agents already declare by name (`mcpServers:` in the registry agents) written as entries into `.agents/mcp_config.json`, the user's own file, from the reviewed catalog `registry/hosts/antigravity/mcp/servers.json` (one entry per declared name: a `serverUrl`, for Firecrawl with `disabledTools`, or a pinned `command` and `args`). It is part of the native lane: merged under strict JSON (a file that cannot be parsed is left alone and the entries are printed), a key is ours only while the lockfile (`antigravityMcp`) records it, a name the user already has stays theirs (a name not yet recorded that stands in the user's global file is left out), owners are refcounted by bundle, and removal takes only our keys. No credential is ever written, and a server that needs one in the file is not written at all (ADR 0032 addenda 2 and 4: a `disabled: true` entry still started in a real session): the install prints its entry for the user to add. The `disabled` switch of a server we do write is the user's, and never drift. Distinct from **Native MCP Provisioning** (`agy mcp add`), which the legacy prerequisite flow prints.
-- **Configured Agent** (retired harness, code still present; ADR 0013, ADR 0028): a Cline role file `.cline/agents/<role>.yml` (fenced frontmatter `name`, `description`,
-  `maxIterations`, `skills`, `tools`, and a body that is the system prompt), exposed to the lead as the tool `subagent_<name>`.
 _Avoid_: install-time LLM generation, scoring hosts against Antigravity keys, adopting a third-party
 skill without reading its upstream original, snapshotting unaudited upstream content
 
@@ -738,47 +712,12 @@ _Avoid_: Hard-coded host list, scattered host literals
 A **Translated Copy** of the main library that a harness needs before it can read it — written to that runtime's own loader directory (`.claude/agents/`, `.agents/plugins/<bundle>/`, …). Projections are always copies (never symlinks), machine-managed (they carry the managed marker), refcounted across bundles, and kept in sync by `agents update`.
 _Avoid_: Foreign copy, mirror, symlink fan-out
 
-**Cline Native Discovery Projection**:
-(Retired harness, code still present.) The dual-lane machine-managed structure emitted when projecting into Cline (ADR 0013), matching Cline 3.x's verified discovery registry:
-1. **Agent Plugin Package** (`.agents/plugins/<bundle>/`): A `plugin.json` manifest (agent-plugins.org v1.0.0) that hard-stops Cline's code-plugin scanner and makes the package portable to conforming clients; `skills/<skill>/` copies for cross-client portability; and the vendor-namespace Team Manifest under `agents-universe/teams/`.
-2. **Configured Agent Roles** (`.cline/agents/<role>.yml`): YAML files with `name` (canonical `subagent-` prefix stripped) and `description` frontmatter plus a system-prompt body — natively loaded by Cline and exposed as spawnable `subagent_<name>` tools.
-3. **Coordinator Rule** (`.cline/rules/agents-universe-<bundle>.md`): Always-active workspace rule instructing Cline sessions on bundle team coordination, manifest path, and role delegation.
-4. **Workflows** (`.cline/workflows/<slug>.md`): Slugified-name workflow markdown surfaced natively as `/<slug>` slash commands.
-5. **Skills**: No additional projection — Cline natively discovers the canonical `.agents/skills/` store.
-_Avoid_: Cline code-plugin packaging (`package.json` + `cline.plugins[].paths`), loose `.cline` file dump, `cline plugin install` bootstrap steps
-
-**Configured Agent (Cline)**:
-(Retired harness, code still present.) A Cline-native role definition (`<workspace>/.cline/agents/<role>.yml` or `~/.cline/agents/`) with YAML frontmatter (`name`, `description`, optional `tools`, `skills`, `providerId`, `modelId`, `maxIterations`) and a system-prompt body. Cline exposes each configured agent as a spawnable `subagent_<name>` tool for team delegation.
-_Avoid_: Markdown role copy, agent preset dump
-
-**Team Manifest**:
-(Retired harness, code still present.) The authoritative YAML document (`.agents/plugins/<bundle>/agents-universe/teams/<bundle>.yaml`) declaring team membership, role descriptions, required skills, recommended addon bundles, and execution integrity modes (`strict`, `balanced`, `development`).
-_Avoid_: Config file, prompt snippet
-
-**Native Activation (Cline)**:
-(Retired harness, code still present.) The zero-step activation model (ADR 0013) where an installed bundle becomes immediately usable in any Cline session: skills are discovered from the canonical `.agents/skills/` store, configured-agent `.yml` roles surface as spawnable `subagent_*` tools from `.cline/agents/`, the coordinator rule is always-on from `.cline/rules/`, and workflows appear as `/<slug>` slash commands from `.cline/workflows/`. No plugin-install or launch step exists or is required.
-_Avoid_: Plugin install bootstrap, activation gate, manual `cline plugin install`
-
-**Team Session Launcher**:
-(Retired harness, code still present.) The optional CLI execution lifecycle (`agents start <bundle> [prompt]` or `agents add --start`) that discovers local workspace/global installations, validates local binary capabilities, constructs safe non-shell evaluated argument arrays, and launches a Cline session pre-seeded with the coordinator persona, Team Manifest context, persistent named-team state, and addon pre-authorization. Purely a convenience on top of Native Activation.
-_Avoid_: Activation step, required initializer, shell wrapper
-
-**Host Capability Probe**:
-(Retired harness, code still present.) A side-effect-free, read-only probing engine (`ClineCapabilityProbe`) that validates binary presence, queries semantic versioning, and performs safe parser checks (e.g. `--team-name` validation) under strict timeouts without spawning interactive sessions or mutating workspace files.
-_Avoid_: Blind execution, shell check
-
-**Activation Strategy**:
-(Retired harness, code still present.) The dynamically selected session launch strategy:
-- `named-team`: Uses `--team-name <team>` with stable deterministic identifiers (`au-<bundle>-<hash8>`) when supported by the host CLI.
-- `adaptive-session`: Falls back to standard session initialization with embedded bootstrap prompts referencing coordinator role and team manifest paths.
-_Avoid_: Hard-coded command line, brittle argv
-
 **Addon Consent Policy**:
 The security and permission policy governing recommended addons during runtime execution. In default mode, coordinators are instructed to explain requirements and seek explicit user consent before executing `agents add <addon> -y`. `agents start --allow-addons` gives that consent ahead for one session; it is never persisted in lockfiles. The same consent contract applies to the Prime Orchestrator when it installs a department **Essentials bundle** at domain scope: `agents add <essentials-bundle> -y` requires explicit in-session confirmation (Route & Instruct Contract).
 _Avoid_: Silent auto-install, unconsented mutation
 
 **Projection Profile**:
-The frontmatter dialect a projection is serialized into (`antigravity`, `claude-code`, `cursor`, `cline`, `opencode`, `agentsmd`; `cline` belongs to the retired harness, code still present). Profiles are isolated so each runtime's format (Claude/Cursor/Cline/OpenCode/Codex) can be updated independently.
+The frontmatter dialect a projection is serialized into (`antigravity`, `claude-code`, `cursor`, `cline`, `opencode`, `agentsmd`; `cline` belongs to the retired harness, and nothing is written in it). Profiles are isolated so each runtime's format (Claude/Cursor/Cline/OpenCode/Codex) can be updated independently.
 _Avoid_: Translator, serialization scheme
 
 **AGENTS.md Bridge**:

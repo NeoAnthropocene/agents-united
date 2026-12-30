@@ -166,7 +166,7 @@ describe('Tier 4 — E2E Portability Linter & Multi-Host Test Harness (prepare.m
     expect(violations).toEqual([]);
   });
 
-  it('scaffolds the 4 host test workspaces via prepare.mjs and collects evidence via collect.mjs', () => {
+  it('scaffolds the 3 host test workspaces via prepare.mjs and collects evidence via collect.mjs', () => {
     const prepareScript = path.resolve('scripts/stock-sourcer-test/prepare.mjs');
     const collectScript = path.resolve('scripts/stock-sourcer-test/collect.mjs');
     expect(fs.existsSync(prepareScript)).toBe(true);
@@ -179,7 +179,8 @@ describe('Tier 4 — E2E Portability Linter & Multi-Host Test Harness (prepare.m
       });
       expect(prep.status, prep.stderr).toBe(0);
 
-      for (const host of ['claude', 'cline', 'antigravity', 'codex']) {
+      expect(fs.readdirSync(tmpRoot).sort()).toEqual(['antigravity', 'claude', 'codex']);
+      for (const host of ['claude', 'antigravity', 'codex']) {
         const ws = path.join(tmpRoot, host);
         expect(fs.existsSync(path.join(ws, 'BRIEF.md')), `${host} BRIEF.md`).toBe(true);
         expect(fs.existsSync(path.join(ws, 'assets', 'stock')), `${host} assets/stock`).toBe(true);

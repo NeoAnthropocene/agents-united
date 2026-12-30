@@ -140,18 +140,18 @@ describe('InstallEngine', () => {
       const targetAgentsDir = path.join(testWorkspace, '.agents');
       const lockfilePath = path.join(targetAgentsDir, 'agents-universe.json');
       const canonicalKey = 'skills/workflow-implement/SKILL.md';
-      const legacyPath = '.cline/workflows/implement-feature-or-fix.md';
+      const legacyPath = '.claude/skills/implement-feature-or-fix/SKILL.md';
 
       // 1. Fresh projection produces the current paths.
       await installer.install('software-engineering', {
         targetDir: targetAgentsDir,
         method: 'copy',
-        fanout: ['cline'],
+        fanout: ['claude'],
       });
 
       let lockfile = await fs.readJson(lockfilePath);
       const fresh = lockfile.files[canonicalKey].projectedTo;
-      expect(fresh).toContain('.cline/workflows/workflow-implement.md');
+      expect(fresh).toContain('.claude/skills/workflow-implement/SKILL.md');
 
       // 2. Simulate legacy pre-ADR-0016 bookkeeping: an old slug that no longer exists.
       lockfile.files[canonicalKey].projectedTo = [...fresh, legacyPath];
@@ -161,13 +161,13 @@ describe('InstallEngine', () => {
       await installer.install('software-engineering', {
         targetDir: targetAgentsDir,
         method: 'copy',
-        fanout: ['cline'],
+        fanout: ['claude'],
         force: true,
       });
 
       lockfile = await fs.readJson(lockfilePath);
       const reconciled = lockfile.files[canonicalKey].projectedTo;
-      expect(reconciled).toContain('.cline/workflows/workflow-implement.md');
+      expect(reconciled).toContain('.claude/skills/workflow-implement/SKILL.md');
       expect(reconciled).not.toContain(legacyPath);
     });
 
@@ -180,7 +180,7 @@ describe('InstallEngine', () => {
       await installer.install('software-engineering', {
         targetDir: targetAgentsDir,
         method: 'copy',
-        fanout: ['cline'],
+        fanout: ['claude'],
       });
 
       // Simulate a second bundle owning its own plugin-lane copy of the same canonical.
@@ -192,13 +192,13 @@ describe('InstallEngine', () => {
       await installer.install('software-engineering', {
         targetDir: targetAgentsDir,
         method: 'copy',
-        fanout: ['cline'],
+        fanout: ['claude'],
         force: true,
       });
 
       const after = (await fs.readJson(lockfilePath)).files[canonicalKey].projectedTo;
       expect(after).toContain(otherBundlePath);
-      expect(after).toContain('.cline/workflows/workflow-implement.md');
+      expect(after).toContain('.claude/skills/workflow-implement/SKILL.md');
     });
   });
 });

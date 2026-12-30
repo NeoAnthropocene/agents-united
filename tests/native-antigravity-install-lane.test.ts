@@ -131,10 +131,10 @@ describe('native install lane for Antigravity (agents add --native)', () => {
     expect(Object.keys(lock.files)).toContain('agents/subagent-code-reviewer.md');
   });
 
-  it('is recorded per host beside Cline: one flag, both records', async () => {
-    await install(true, {}, ['cline']);
-    expect((await fs.readJson(lockPath)).nativeLanes).toEqual({ cline: true, antigravity: true });
-    expect(read(at('.cline/agents/code-reviewer.yml'))).toContain('cline-native');
+  it('is recorded per host beside Claude Code: one flag, both records', async () => {
+    await install(true, {}, ['claude']);
+    expect(await fs.readJson(lockPath)).toMatchObject({ nativeLane: true, nativeLanes: { antigravity: true } });
+    expect(read(at('.claude/agents/code-reviewer.md'))).toContain('claude-native');
     expect(read(at('.agents/agents/code-reviewer.md'))).toContain('antigravity-native');
   });
 

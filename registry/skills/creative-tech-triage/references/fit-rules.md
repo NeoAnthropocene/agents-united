@@ -2,7 +2,7 @@
 
 Every constant on this page is a **starting heuristic, unverified** on real machines (O9). The source is the triage report of 2026-11-29 and Plan 053 (D21, D26, D27); no model has run. Tune the constants after the first smoke tests and the maintainer's pilots. `triage.mjs` and `hf-fit.mjs` share one implementation of these rules.
 
-## Inputs from the sheet (schema 4)
+## Inputs from the sheet (schema 5)
 
 `os.family`, `os.architecture`, `memoryGiB`, `freeMemoryGiB`, `unifiedMemory`, `gpus[]` (`name`, `vramGiB`, `kind`, `driver`), `gpuBackends` (`cuda`, `rocm`, `vulkan`, `metal`), `freeDiskGiB`, `tools.uv`, `tools.python`, `tools.ffmpeg`.
 

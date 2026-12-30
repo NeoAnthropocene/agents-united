@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "collectedAt": "2026-11-29T11:00:00Z",
   "os": {
     "family": "linux",
@@ -212,11 +212,6 @@
       "version": null
     },
     {
-      "name": "cline",
-      "status": "absent",
-      "version": null
-    },
-    {
       "name": "agy",
       "status": "absent",
       "version": null
@@ -249,7 +244,7 @@
   },
   "addendum": null,
   "fingerprint": {
-    "hash": "0d5a3daca935c864fde45485b5d9a92db303ff458bf58b1ee780aae905ac297e",
+    "hash": "3f4c8e63f62c936cfceb8e3ca3d0ee053d0d8d15937ba95d2777ad3eda659ff4",
     "parts": {
       "node": "aa743758",
       "npm": "ac1f481e",
@@ -283,7 +278,6 @@
       "ffmpeg": "0cfeec6b",
       "claude": "1a7ed72c",
       "codex": "9fd70a4a",
-      "cline": "8345b470",
       "agy": "b8f0b13a",
       "fluidsynth": "9ff653af",
       "chromium": "cedd6387",

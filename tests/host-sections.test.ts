@@ -4,8 +4,6 @@ import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hostSectionProblems, hostSections } from '../src/core/host-sections.js';
 import { ClaudeProjector } from '../src/core/claude-projector.js';
-import { ClineProjector } from '../src/core/cline-projector.js';
-import { ClineLauncher } from '../src/core/cline-launcher.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { canonicalDirectives, canonicalGuardrails } from '../src/core/native-repository-rules.js';
 import { RegistryResolver } from '../src/core/registry.js';
@@ -160,17 +158,15 @@ describe('the readers of a canonical agent body (the inventory of ADR 0079)', ()
     return out;
   };
 
-  it('has each projector drop the section: Claude non-native, Cline, and the generic frontmatter projector for Cursor, OpenCode and the Codex bridge', () => {
+  it('has each projector drop the section: Claude non-native and the generic frontmatter projector for Cursor, OpenCode and the Codex bridge', () => {
     for (const lead of LEADS) {
       const text = read(path.join('registry/agents', `${lead}.md`));
       const outputs: Record<string, string> = {
         claude: ClaudeProjector.renderRole(text, `agents/${lead}.md`).content,
-        cline: ClineProjector.renderConfiguredAgent(text, `agents/${lead}.md`),
         cursor: HostProjector.projectAgent(text, 'cursor', `agents/${lead}.md`).content,
         opencode: HostProjector.projectAgent(text, 'opencode', `agents/${lead}.md`).content,
         'claude-code': HostProjector.projectAgent(text, 'claude-code', `agents/${lead}.md`).content,
         agentsmd: HostProjector.projectAgent(text, 'agentsmd', `agents/${lead}.md`).content,
-        clineGeneric: HostProjector.projectAgent(text, 'cline', `agents/${lead}.md`).content,
       };
       for (const [name, output] of Object.entries(outputs)) {
         expect(output, `${lead} -> ${name}`).not.toContain('agents-universe:host');
@@ -190,7 +186,6 @@ describe('the readers of a canonical agent body (the inventory of ADR 0079)', ()
   it('refuses a malformed body at every projector, so that a reader cannot leak a half-marked section', () => {
     const text = read('registry/agents/orchestrator-marketing.md').replace(END, '');
     expect(() => ClaudeProjector.renderRole(text, 'agents/x.md')).toThrow(/not closed/);
-    expect(() => ClineProjector.renderConfiguredAgent(text, 'agents/x.md')).toThrow(/not closed/);
     expect(() => HostProjector.projectAgent(text, 'cursor', 'agents/x.md')).toThrow(/not closed/);
     expect(() => HostProjector.projectAgent(text, 'antigravity', 'agents/x.md')).toThrow(/not closed/);
   });
@@ -218,7 +213,7 @@ describe('the readers of a canonical agent body (the inventory of ADR 0079)', ()
     for (const method of ['copy', 'symlink'] as const) {
       it(`installs ${bundle} (${method}) with the paragraph in the Antigravity store copy only, and no marker anywhere`, async () => {
         const agentsDir = path.join(root, 'ws', '.agents');
-        await new InstallEngine().install(bundle, { targetDir: agentsDir, method, fanout: ['claude', 'cline'] });
+        await new InstallEngine().install(bundle, { targetDir: agentsDir, method, fanout: ['claude'] });
         const lead = bundle === 'digital-agency' ? 'orchestrator-digital-agency' : 'orchestrator-marketing';
         const all = await texts(path.join(root, 'ws'));
         const store = path.join(agentsDir, 'agents', `${lead}.md`);
@@ -290,10 +285,10 @@ describe('a rendered store copy is guarded like any copy (ADR 0079, review of ro
     const writes = [...source.matchAll(/await (?:fs\.writeFile\(|(?:writeOwnFile|writeStateFile)\((?:root|targetDir|path\.dirname\(scriptTarget\)), )(path\.\w+\((?:targetDir, )?\w+\)|[^,()]+),/g)].map(match => match[1]!.trim());
     // destSkillFile: the rendered `.agents/skills/<name>/SKILL.md` of a Skill that uses the host-neutral keys (ADR 0087 decision 6, Plan 053 KEY-2).
     // companionPlan.dest: the Antigravity companion rule `.agents/rules/skill-<name>-activation.md` of such a Skill with `activation.paths`.
-    // Both are guarded like the agent copy: tests/skill-host-neutral-keys-cline-antigravity.test.ts, "the rendered store files of a key-using
+    // Both are guarded like the agent copy: tests/skill-host-neutral-keys-antigravity.test.ts, "the rendered store files of a key-using
     // Skill are guarded like the rendered agent copy (ADR 0079)" (re-install, agents update, uninstall, doctor, link-to-copy and back).
     expect(writes.sort()).toEqual([
-      "'AGENTS.md'", 'artifact.relPath', 'artifact.relPath', 'artifact.relPath', 'companionPlan.companion.relPath', 'file',
+      "'AGENTS.md'", 'artifact.relPath', 'artifact.relPath', 'companionPlan.companion.relPath', 'file',
       'path.basename(scriptTarget)', 'path.relative(targetDir, dest)', 'path.relative(targetDir, destSkillFile)', 'path.relative(targetDir, targetSkillFile)', 'projPath',
     ]);
   });
@@ -342,26 +337,6 @@ describe('the other readers of the store copy and of a canonical body (ADR 0079,
     expect(() => canonicalDirectives(`## Primary Directives\n1. a\n${OPEN}\n2. b\n`)).toThrow(/not closed/);
   });
 
-  it('shows the Cline launcher pointing at the store copy, whose paragraph opens with the Antigravity clause', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-host-cline-'));
-    try {
-      const workspace = path.join(root, 'ws');
-      await new InstallEngine().install('digital-agency', { targetDir: path.join(workspace, '.agents'), method: 'copy', fanout: ['cline'] });
-      const plan = new ClineLauncher().planActivation({
-        bundleName: 'digital-agency',
-        workspace,
-        scope: 'project',
-        report: { installed: true, version: 'v3.0.55', namedTeams: true, rolePresetConsumer: 'unknown', command: { executable: 'cline', prefixArgs: [], source: 'path-executable' }, diagnostics: [] },
-        orchestrator: 'orchestrator-digital-agency.md',
-      });
-      expect(plan.bootstrapPrompt).toContain('.agents/agents/orchestrator-digital-agency.md');
-      const store = (await fs.readFile(path.join(workspace, '.agents', 'agents', 'orchestrator-digital-agency.md'), 'utf8')).replace(/\r\n/g, '\n');
-      expect(store.indexOf('If you are running on Antigravity:')).toBeGreaterThanOrEqual(0);
-      expect(store.indexOf('If you are running on Antigravity:')).toBeLessThan(store.indexOf(PARAGRAPH));
-    } finally {
-      await fs.remove(root);
-    }
-  });
 
   it('writes the same rendered copy under the .gemini layout of the legacy Antigravity host', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-host-gemini-'));
@@ -468,7 +443,7 @@ describe('every write helper of the installer is accounted for (ADR 0079, last f
       symlink: count('symlink'),
       writeJson: count('writeJson'),
       outputJson: count('outputJson'),
-    }).toEqual({ writeOwnFile: 9, writeStateFile: 1, writeLockfileAt: 4, writeFile: 1, outputFile: 0, appendFile: 0, copy: 3, copyFile: 0, move: 1, ensureSymlink: 1, symlink: 0, writeJson: 0, outputJson: 0 });
+    }).toEqual({ writeOwnFile: 8, writeStateFile: 1, writeLockfileAt: 4, writeFile: 1, outputFile: 0, appendFile: 0, copy: 3, copyFile: 0, move: 1, ensureSymlink: 1, symlink: 0, writeJson: 0, outputJson: 0 });
     // writeOwnFile (never through a link at the item): managed projections and the Codex bridge (five), the legacy workflow migration,
     // the rendered store copy of an agent, and the two rendered store files of a Skill that uses the host-neutral keys (ADR 0087 decision 6, Plan 053 KEY-2),
     // both written by the store skill loop: the rendered `.agents/skills/<name>/SKILL.md` (destSkillFile), behind assertSkillCopyUnmodified, its record
@@ -477,7 +452,7 @@ describe('every write helper of the installer is accounted for (ADR 0079, last f
     // writeStateFile (no save, the text is ours): a script restore. The fourth writeLockfileAt brings the hashes of an install that stopped up to date.
     // copy: deployFile (twice: the fallback and the plain copy of an asset) and the file of a projection artifact. move: the sidecar upgrade.
     // ensureSymlink: deployFile. None of these writes a rendered asset into the store but the agent copy, which is guarded by the loop that writes it,
-    // and the two files above; their guards are tested in tests/skill-host-neutral-keys-cline-antigravity.test.ts, "the rendered store files of a
+    // and the two files above; their guards are tested in tests/skill-host-neutral-keys-antigravity.test.ts, "the rendered store files of a
     // key-using Skill are guarded like the rendered agent copy (ADR 0079)"; the companion rule's collisions in "Antigravity companion rule lifecycle
     // in the store".
   });

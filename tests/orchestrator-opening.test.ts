@@ -90,7 +90,7 @@ describe('the opening of a Tier-2 orchestrator is its Operation Mode information
   });
 
   describe('the launchers of the three hosts', () => {
-    for (const file of ['claude-launcher.ts', 'cline-launcher.ts', 'antigravity-launcher.ts']) {
+    for (const file of ['claude-launcher.ts', 'antigravity-launcher.ts']) {
       it(`${file}: with no task typed, the kickoff asks the user for their first task and asks the coordinator to introduce nothing`, () => {
         const source = read(`src/core/${file}`);
 

@@ -21,7 +21,7 @@ export interface PrerequisiteCheckOptions {
 }
 
 export interface DiscoveredConfigFile {
-  host: 'gemini' | 'cursor' | 'cline' | 'claude' | 'opencode' | 'custom' | string;
+  host: 'gemini' | 'cursor' | 'claude' | 'opencode' | 'custom' | string;
   label: string;
   path: string;
   exists: boolean;
@@ -124,7 +124,7 @@ export class PrerequisiteChecker {
 
   /**
    * Discovers whether an MCP server is configured across supported host runtimes
-   * (Antigravity/Gemini, Cursor, Cline, Claude Code, etc.)
+   * (Antigravity/Gemini, Cursor, Claude Code, etc.)
    */
   public static async isMcpConfigured(
     mcpName: string,
@@ -301,7 +301,8 @@ export class PrerequisiteChecker {
     const tier = bundle.tier || 'domain';
     const prereqs: BundlePrerequisites = bundle.prerequisites || {};
 
-    const targetHosts = options.targetHosts || ['agents'];
+    // A retired harness is no target: nothing is set up for it.
+    const targetHosts = (options.targetHosts || ['agents']).filter(h => h !== 'cline');
     const targetHostKeys = new Set(targetHosts.map(h => (h === 'agents' ? 'gemini' : h)));
 
     const items: PrerequisiteItemCheck[] = [];
@@ -316,11 +317,12 @@ export class PrerequisiteChecker {
         const hostCleanNames: Record<string, string> = {
           gemini: 'Google Antigravity',
           agents: 'Google Antigravity',
-          cline: 'Cline',
           cursor: 'Grok (formerly Cursor)',
           claude: 'Claude Code',
           opencode: 'OpenCode',
           windsurf: 'Windsurf',
+          // The one location filed as `custom` (mcp-locations.ts).
+          custom: 'Roo Code',
         };
 
         const detectedHostLabels = Array.from(new Set(relevantFound.map(c => hostCleanNames[c.host] || c.host)));
@@ -444,10 +446,10 @@ export class PrerequisiteChecker {
   }
 
   /**
-   * Generates client-specific MCP configuration objects for Cursor, Cline, Claude, or Antigravity
+   * Generates client-specific MCP configuration objects for Cursor, Claude, or Antigravity
    */
   public static generateClientConfig(
-    client: 'cursor' | 'cline' | 'claude' | 'antigravity',
+    client: 'cursor' | 'claude' | 'antigravity',
     mcpNames: string[]
   ): Record<string, any> {
     const servers: Record<string, any> = {};
@@ -455,15 +457,7 @@ export class PrerequisiteChecker {
     for (const name of mcpNames) {
       const def = PrerequisiteChecker.getMcpDefinition(name);
       if (def === undefined) continue;
-      if (client === 'cline') {
-        servers[name] = {
-          ...def,
-          disabled: false,
-          autoApprove: [],
-        };
-      } else {
-        servers[name] = def;
-      }
+      servers[name] = def;
     }
 
     return { mcpServers: servers };

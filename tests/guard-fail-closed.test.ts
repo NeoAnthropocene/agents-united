@@ -186,9 +186,9 @@ describe('a role installed with an earlier destructive guard script is still see
 });
 
 describe('the other Hosts are untouched', () => {
-  it('no Antigravity or Cline registry file mentions onFailure', () => {
+  it('no Antigravity registry file mentions onFailure', () => {
     const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
-    for (const host of ['antigravity', 'cline']) {
+    for (const host of ['antigravity']) {
       for (const file of walk(path.resolve('registry/hosts', host))) {
         if (/\.(png|jpg|jpeg|gif|webp|zip|woff2?)$/i.test(file)) continue;
         expect(fs.readFileSync(file, 'utf8'), file).not.toContain('onFailure');
@@ -196,8 +196,8 @@ describe('the other Hosts are untouched', () => {
     }
   });
 
-  it('the Antigravity and Cline guard sources (and the Cline plugin file) do not use the Claude handler builders', () => {
-    for (const file of ['src/core/antigravity-hooks.ts', 'src/core/antigravity-projector.ts', 'src/core/cline-projector.ts', 'registry/hosts/cline/plugins/agents-universe-guard.js']) {
+  it('the Antigravity guard sources do not use the Claude handler builders', () => {
+    for (const file of ['src/core/antigravity-hooks.ts', 'src/core/antigravity-projector.ts']) {
       const text = fs.readFileSync(path.resolve(file), 'utf8');
       expect(text, file).not.toMatch(/guardFileHandler|nativeGuardHandler|readOnlyGuardHandler|onFailure/);
     }

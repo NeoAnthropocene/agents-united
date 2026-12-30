@@ -162,7 +162,7 @@ describe('parsePageTypes: the fields that a loose table would let through', () =
 describe('loading the table of a registry', () => {
   it('reads the committed table', () => {
     expect(loadPageTypes('registry', 'claude').types).toHaveLength(8);
-    expect(() => loadPageTypes('registry', 'cline')).toThrow(/Page types: cannot read/);
+    expect(() => loadPageTypes('registry', 'codex')).toThrow(/Page types: cannot read/);
   });
 
   it('refuses a missing file, a file that is not JSON and a table of another host, naming the file or the host', () => {
@@ -172,8 +172,8 @@ describe('loading the table of a registry', () => {
       fs.mkdirSync(path.join(dir, 'hosts', 'claude'), { recursive: true });
       fs.writeFileSync(path.join(dir, 'hosts', 'claude', 'page-types.json'), '{not json');
       expect(() => loadPageTypes(dir, 'claude')).toThrow(/Page types: cannot read .*page-types\.json/);
-      fs.writeFileSync(path.join(dir, 'hosts', 'claude', 'page-types.json'), JSON.stringify({ ...raw(), host: 'cline' }));
-      expect(() => loadPageTypes(dir, 'claude')).toThrow(/Page types: the table is for the host "cline", not "claude"/);
+      fs.writeFileSync(path.join(dir, 'hosts', 'claude', 'page-types.json'), JSON.stringify({ ...raw(), host: 'codex' }));
+      expect(() => loadPageTypes(dir, 'claude')).toThrow(/Page types: the table is for the host "codex", not "claude"/);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

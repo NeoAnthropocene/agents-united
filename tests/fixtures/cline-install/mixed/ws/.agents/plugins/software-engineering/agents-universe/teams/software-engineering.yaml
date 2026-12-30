@@ -1,0 +1,82 @@
+schemaVersion: 1
+bundle: software-engineering
+scope: project
+coordinator:
+  name: orchestrator-engineering
+  canonicalPath: agents/orchestrator-engineering.md
+roles:
+  - name: subagent-backend-architect
+    canonicalPath: agents/subagent-backend-architect.md
+  - name: subagent-frontend-architect
+    canonicalPath: agents/subagent-frontend-architect.md
+  - name: subagent-code-reviewer
+    canonicalPath: agents/subagent-code-reviewer.md
+  - name: subagent-repo-index
+    canonicalPath: agents/subagent-repo-index.md
+skills:
+  - architecture-design
+  - backend-api-design
+  - code-refactoring
+  - database-design
+  - dependency-management
+  - design-handoff-spec
+  - diagnosing-bugs
+  - domain-modeling
+  - external-skill-catalog
+  - finishing-a-development-branch
+  - frontend-component-design
+  - frontend-design
+  - git-guardrails
+  - grill-me
+  - grill-with-docs
+  - handoff
+  - host-agent-router
+  - modern-web-guidance
+  - performance-optimization
+  - pr-context-review
+  - react-best-practices
+  - receiving-code-review
+  - requesting-code-review
+  - role-session
+  - security-audit
+  - subagent-driven-development
+  - systematic-debugging
+  - technical-documentation
+  - test-driven-development
+  - to-spec
+  - to-tickets
+  - ui-library-triage
+  - workflow-build
+  - workflow-cleanup
+  - workflow-diagnose
+  - workflow-git
+  - workflow-grill
+  - workflow-implement
+  - workflow-review
+  - workflow-spec
+  - workflow-test
+workflows:
+  - workflow-build
+  - workflow-cleanup
+  - workflow-diagnose
+  - workflow-git
+  - workflow-grill
+  - workflow-implement
+  - workflow-review
+  - workflow-spec
+  - workflow-test
+recommendedAddons:
+  - mobile-development
+  - frontend-engineering
+  - backend-distributed-systems
+  - qa-automation
+  - devops-engineering
+  - ai-ml-engineering
+activation:
+  preferred: named-team
+  fallbacks:
+    - adaptive-session
+    - single-orchestrator
+planningLoop:
+  enabled: true
+  mode: planner-orchestrator

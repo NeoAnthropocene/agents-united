@@ -7,10 +7,9 @@ import { assertClaudeSkillBindings, isBoundFactorySkill } from './claude-skill-b
 import { assertClaudeContractTaskTargets } from './claude-contract-binding.js';
 import { assertClaudeFactoryTargets } from './claude-factory-binding.js';
 import { AgentHostAdapter } from './adapter.js';
-import { isKnownHost, HOST_REGISTRY, resolveHostProjectDir, splitHostList } from './hosts.js';
+import { isKnownHost, HOST_REGISTRY, resolveHostProjectDir, splitHostList, RETIRED_HOSTS } from './hosts.js';
 import { HostProjector } from './projector.js';
 import type { IndexableAsset } from './projector.js';
-import { ClineProjector } from './cline-projector.js';
 import { AntigravityProjector } from './antigravity-projector.js';
 import type { AntigravityNativePlan } from './antigravity-projector.js';
 import { ANTIGRAVITY_LEGACY_ENTRYPOINT_RULE } from './antigravity-projector.js';
@@ -20,7 +19,6 @@ import { McpLocationRegistry } from './mcp-locations.js';
 import { declaredServerNames } from './mcp-declarations.js';
 import { hasHostSections, hostSections } from './host-sections.js';
 import { ClaudeProjector } from './claude-projector.js';
-import { listNativeWorkflows } from './native-package.js';
 import { isMaintainerOnlySkillPath } from './skill-folder.js';
 import { antigravityCompanionMarker, companionPathRule, renderSkillFallback, skillActivationPaths } from './skill-fallback.js';
 import { isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
@@ -208,7 +206,7 @@ export class InstallEngine {
     const marker = antigravityCompanionMarker(skillName);
 
     if (activationPaths && activationPaths.length > 0) {
-      const companion = companionPathRule(skillName, activationPaths, 'antigravity');
+      const companion = companionPathRule(skillName, activationPaths);
       const dest = path.join(targetDir, companion.relPath);
       const stat = await fs.lstat(dest).catch(() => null);
       if (!stat) return { action: 'write', companion, dest, unlinkFirst: false };
@@ -247,7 +245,7 @@ export class InstallEngine {
       return { action: 'write', companion, dest, unlinkFirst: false };
     }
 
-    const staleRel = companionPathRule(skillName, [], 'antigravity').relPath;
+    const staleRel = companionPathRule(skillName, []).relPath;
     const staleRecord = lockfile.files[staleRel];
     if (!staleRecord) return { action: 'none' };
     const staleDest = path.join(targetDir, staleRel);
@@ -327,14 +325,10 @@ export class InstallEngine {
    * Plan 015c / §5.7 — host-scoped projection namespaces.
    *
    * A re-projection run is authoritative only for the paths it produces inside
-   * its own host namespace. Bundle-scoped lanes (`.agents/plugins/<bundle>/`) are
-   * additionally narrowed to the bundle that owns them, so re-projecting bundle A
-   * never drops bundle B's plugin-lane entries.
+   * its own host namespace.
    */
-  private static projectionNamespacePrefixes(host: string, bundleName: string): string[] {
+  private static projectionNamespacePrefixes(host: string): string[] {
     switch (host) {
-      case 'cline':
-        return ['.cline/', `.agents/plugins/${bundleName}/`];
       case 'claude':
         return ['.claude/'];
       case 'cursor':
@@ -355,8 +349,7 @@ export class InstallEngine {
    *
    * `recordProjectedTo()` appends and is never told when a projection *path*
    * changes (e.g. the ADR 0016 workflow slug rename from
-   * `.cline/workflows/implement-feature-or-fix.md` to
-   * `.cline/workflows/workflow-implement.md`). The obsolete-projection cleanup
+   * `implement-feature-or-fix.md` to `workflow-implement.md`). The obsolete-projection cleanup
    * iterates `lockfile.projections`, which no longer contains the legacy path, so
    * the stale pointer in `files[canonical].projectedTo` survived forever and
    * `agents doctor` warned "Missing projection ... Re-run: agents add ... --fanout"
@@ -369,10 +362,9 @@ export class InstallEngine {
   private reconcileProjectedTo(
     lockfile: LockfileManifest,
     host: string,
-    bundleName: string,
     producedByCanonical: Map<string, string[]>
   ): void {
-    const prefixes = InstallEngine.projectionNamespacePrefixes(host, bundleName);
+    const prefixes = InstallEngine.projectionNamespacePrefixes(host);
     if (prefixes.length === 0 || producedByCanonical.size === 0) return;
 
     for (const [canonical, producedPaths] of producedByCanonical) {
@@ -399,14 +391,8 @@ export class InstallEngine {
   }
 
   /**
-   * ADR 0018 — the shared compound-lane body used by every host that owns a
-   * dedicated projector (Cline per ADR 0013, Claude per ADR 0018).
-   *
-   * Parameterising by `host` instead of forking the body is deliberate: the two
-   * lanes must stay behaviourally identical in pruning, refcounting and
-   * reconcile semantics, and the Cline path is provably unchanged because it
-   * passes the exact same literal `'cline'` (and the same `declared` set, plan
-   * artifacts and force flag) it previously used inline.
+   * ADR 0018 — the shared compound-lane body used by Claude Code and the
+   * Antigravity native lane.
    *
    * The host-specific plan (the projector call) stays at the call site; this body
    * is purely mechanical: prune superseded projections, deploy artifacts, record
@@ -531,9 +517,7 @@ export class InstallEngine {
       // ADR 0018 decision 12 — a distribution-only artifact (the opt-in Claude plugin lane) is
       // deployed and tracked in `lockfile.projections` so doctor can see presence and drift, but
       // it is deliberately NOT a `projectedTo` target. `projectionNamespacePrefixes('claude')` is
-      // `['.claude/']` on purpose: `.agents/plugins/<bundle>/` belongs to the *cline* reconcile
-      // pass, and a claude pointer recorded inside it would be dropped by that pass on the next
-      // Cline install — healthy artifacts turned into orphaned lockfile state.
+      // `['.claude/']` on purpose: `.agents/plugins/<bundle>/` is outside that namespace.
       if (artifact.canonical && !artifact.distributionOnly) {
         this.recordProjectedTo(lockfile, artifact.canonical, artifact.relPath);
       }
@@ -558,7 +542,7 @@ export class InstallEngine {
         producedByCanonical.set(artifact.canonical, [artifact.relPath]);
       }
     }
-    this.reconcileProjectedTo(lockfile, host, bundleName, producedByCanonical);
+    this.reconcileProjectedTo(lockfile, host, producedByCanonical);
   }
 
   /**
@@ -582,7 +566,7 @@ export class InstallEngine {
    * `agents update` cannot silently swap the native agents back for legacy projections. For Claude Code a `false` is recorded too, and
    * `claudeNativeDefault` answers only where nothing is recorded.
    */
-  private static effectiveNativeLane(options: InstallOptions, lockfile?: LockfileManifest | null, host: 'claude' | 'cline' | 'antigravity' = 'claude'): boolean {
+  private static effectiveNativeLane(options: InstallOptions, lockfile?: LockfileManifest | null, host: 'claude' | 'antigravity' = 'claude'): boolean {
     if (host === 'claude' && typeof options.claudeNativeLane === 'boolean') return options.claudeNativeLane;
     if (typeof options.nativeLane === 'boolean') return options.nativeLane;
     // ADR 0026 decision 6 — the choice is recorded per host: Claude in the long-standing `nativeLane`, the others in `nativeLanes`.
@@ -591,7 +575,7 @@ export class InstallEngine {
   }
 
   /**
-   * Plan 032 close-out — whether the `.agents/` store exists only because another host needed it (Cline, the Claude plugin lane) and Antigravity was
+   * Plan 032 close-out — whether the `.agents/` store exists only because another host needed it (for example the Claude plugin lane) and Antigravity was
    * not asked for. An explicit option wins and is recorded; an unset one inherits the recorded choice, so `agents update` keeps it. A store that
    * already carries the Antigravity lane is an Antigravity library whatever the option says, so a later implicit install cannot take it away.
    */
@@ -604,54 +588,15 @@ export class InstallEngine {
   }
 
   /**
-   * Plan 032 close-out — a native Cline workflow and a generic skill of the same name both answer `/<name>`, and the skill wins (observed on Cline
-   * 3.0.68: with the skill removed the host expanded the workflow). With an implicit store the generic copies are cleared from it: a link is unlinked
-   * (never the registry), an unmodified copy is removed. A copy the user edited stays, is no longer tracked and the install says so; `--force` removes it.
+   * Skills that a recorded native workflow of a retired harness replaces: both would answer `/<name>`, so an implicit store that
+   * left the Skill out keeps it out.
    */
-  private async dropShadowedSkills(storeDir: string, lockfile: LockfileManifest, names: ReadonlySet<string>, force: boolean | undefined, projections: ProjectionInfo[], links: Links): Promise<void> {
-    for (const name of names) {
-      const prefix = `skills/${name}/`;
-      const keys = Object.keys(lockfile.files).filter(key => key.startsWith(prefix));
-      lockfile.installed.skills = lockfile.installed.skills.filter(skillName => skillName !== name);
-      if (keys.length === 0) continue;
-      const folder = path.join(storeDir, 'skills', name);
-      await assertInside(links, path.dirname(folder));
-      const stat = await fs.lstat(folder).catch(() => null);
-      if (stat?.isSymbolicLink()) {
-        await fs.unlink(folder);
-      } else if (stat) {
-        if (!force && await this.holdsUserWork(storeDir, folder, lockfile)) {
-          for (const key of keys) delete lockfile.files[key];
-          projections.push({
-            host: 'cline',
-            path: `.agents/skills/${name}/SKILL.md`,
-            warnings: [`${name} was edited, so it is left in place and no longer tracked. It answers /${name} in Cline instead of the native workflow; delete it by hand to use the workflow.`],
-          });
-          continue;
-        }
-        await saveTreeBeforeChange(folder, { removing: true });
-        await fs.remove(folder);
-      }
-      for (const key of keys) delete lockfile.files[key];
-    }
-  }
-
-  /** Is there anything in this folder that is not what we put there: a file we have no record of, or one that was changed? */
-  private async holdsUserWork(storeDir: string, dir: string, lockfile: LockfileManifest): Promise<boolean> {
-    for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
-      const file = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (await this.holdsUserWork(storeDir, file, lockfile)) return true;
-        continue;
-      }
-      const relPath = this.toPosix(path.relative(storeDir, file));
-      const record = lockfile.files[relPath];
-      if (!record) return true;
-      // A record that says link and a file that is none: the file is not what we made, unless its content is.
-      if (record.method === 'symlink' && !(await isPlainFile(storeDir, relPath))) continue;
-      if (record.hash && await this.calculateHash(file) !== record.hash) return true;
-    }
-    return false;
+  private static replacedByRecordedWorkflow(lockfile: LockfileManifest): Set<string> {
+    if (lockfile.nativeLanes?.cline !== true) return new Set();
+    const installed = new Set(lockfile.installed.skills);
+    return new Set(Object.keys(lockfile.projections ?? {})
+      .map(relPath => /^\.cline\/workflows\/(.+)\.md$/.exec(relPath)?.[1])
+      .filter((name): name is string => name !== undefined && !installed.has(name)));
   }
 
   /**
@@ -1383,25 +1328,16 @@ export class InstallEngine {
   }
 
   /**
-   * ADR 0018 — the host-specific projection plan, the single input that differs per host once
-   * `applyCompoundLane` shared the mechanics. `pluginLane` (Plan 016 decision 13) is honoured for
-   * the **Claude lane only**: the Cline package must stay byte-identical with the flag on and off,
-   * so the flag is inert for `cline`.
+   * The Claude Code projection plan of a bundle.
    */
   private static async planCompoundArtifacts(
-    host: AgentHost,
     bundleDef: BundleDefinition,
     scope: InstallScope,
     resolved: ResolvedAssets,
     registryDir: string,
     pluginLane: boolean,
-    nativeLane = false,
-    root?: string
+    nativeLane = false
   ): Promise<PlannedProjectionArtifact[]> {
-    if (host === 'cline') {
-      // `root` is the directory the install is rooted at: a global install names a workflow's supporting files by absolute path from it.
-      return ClineProjector.planCompoundProjection(bundleDef, scope, resolved, registryDir, undefined, nativeLane, root);
-    }
     const artifacts = await ClaudeProjector.planCompoundProjection(bundleDef, scope, resolved, registryDir, undefined, nativeLane);
     if (pluginLane) {
       // Distribution-only extras (ADR 0018 decision 12): deployed and tracked through the same
@@ -1539,18 +1475,16 @@ export class InstallEngine {
         continue;
       }
 
-      if (host === 'cline' || host === 'claude') {
+      if (host === 'claude') {
         const bundleDef = resolved.targetBundle ? await this.registry.getBundle(resolved.targetBundle) : undefined;
         if (bundleDef) {
           const artifacts = await InstallEngine.planCompoundArtifacts(
-            host as AgentHost,
             bundleDef,
             scope,
             resolved,
             registryDir,
             pluginLane,
-            nativeLanes[host as AgentHost] === true,
-            root
+            nativeLanes.claude === true
           );
           for (const artifact of artifacts) {
             infos.push({ host, path: artifact.relPath, kind: artifact.kind, warnings: [] });
@@ -1603,15 +1537,10 @@ export class InstallEngine {
                 allowlist: isCoordinatorRole ? peerRoles : undefined,
               }))
         : HostProjector.projectAgent(content, HOST_REGISTRY[host].profile, canonicalRel);
-      // ADR 0013 / ADR 0018: the compound-lane hosts (Cline, Claude) name their
-      // projected roles by stripping the canonical `subagent-` prefix, so the
-      // unbundled fallback must use the same names or the two writers would
-      // disagree about the same role (`.cline/agents/<role>.yml`,
-      // `.claude/agents/<role>.md`).
+      // ADR 0018: the compound lane names Claude's roles without the canonical `subagent-` prefix, so
+      // the unbundled fallback must use the same names (`.claude/agents/<role>.md`).
       const strippedRoleName = agentFile.replace(/\.md$/i, '').replace(/^subagent-/, '');
-      const projName = host === 'cline'
-        ? `${strippedRoleName}.yml`
-        : (host === 'claude' ? `${strippedRoleName}.md` : agentFile);
+      const projName = host === 'claude' ? `${strippedRoleName}.md` : agentFile;
     return { canonicalRel, res, projName, nativeContent, nativeRoleName };
   }
 
@@ -1737,10 +1666,10 @@ export class InstallEngine {
         if (!await unmanaged(bridge)) await saveBeforeChange(bridge, this.codexBridge(resolved));
         continue;
       }
-      const bundleDef = (host === 'cline' || host === 'claude') && bundleName ? await this.registry.getBundle(bundleName) : undefined;
+      const bundleDef = host === 'claude' && bundleName ? await this.registry.getBundle(bundleName) : undefined;
       if (bundleDef) {
         await planCompound(host, await InstallEngine.planCompoundArtifacts(
-          host as AgentHost, bundleDef, scope, resolved, registryDir, pluginLane, nativeLanes[host as AgentHost] === true, root,
+          bundleDef, scope, resolved, registryDir, pluginLane, nativeLanes.claude === true,
         ));
         continue;
       }
@@ -1789,15 +1718,6 @@ export class InstallEngine {
     const pluginLane = InstallEngine.effectivePluginLane(options, lockfile);
     // Plan 032 Phase 7 — the native-lane opt-in is sticky for the same reason, and (ADR 0026 decision 6) recorded per host.
     const nativeLane = InstallEngine.effectiveNativeLane(options, lockfile, 'claude');
-    const nativeClineLane = InstallEngine.effectiveNativeLane(options, lockfile, 'cline');
-    if (fanoutHosts.includes('cline')) {
-      if (nativeClineLane) {
-        lockfile.nativeLanes = { ...lockfile.nativeLanes, cline: true };
-      } else if (options.nativeLane === false) {
-        delete lockfile.nativeLanes?.cline;
-        if (lockfile.nativeLanes && Object.keys(lockfile.nativeLanes).length === 0) delete lockfile.nativeLanes;
-      }
-    }
     if (fanoutHosts.includes('claude')) {
       if (pluginLane) {
         lockfile.pluginLane = true;
@@ -1833,7 +1753,7 @@ export class InstallEngine {
         continue;
       }
 
-      if (host === 'cline' || host === 'claude') {
+      if (host === 'claude') {
         const bundleDef = resolved.targetBundle ? await this.registry.getBundle(resolved.targetBundle) : undefined;
         if (bundleDef) {
           // Declared Asset Set of this bundle (its own bundles.json fields, NOT the
@@ -1849,14 +1769,12 @@ export class InstallEngine {
           // ADR 0018 - the per-host plan is the only host-specific input; pruning,
           // refcounting, deployment and reconcile are shared via applyCompoundLane.
           const artifacts = await InstallEngine.planCompoundArtifacts(
-            host as AgentHost,
             bundleDef,
             scope,
             resolved,
             registryDir,
             pluginLane,
-            host === 'cline' ? nativeClineLane : nativeLane,
-            root
+            nativeLane
           );
 
           await this.applyCompoundLane(host, bundleDef.name, artifacts, {
@@ -1869,46 +1787,6 @@ export class InstallEngine {
             userForce: InstallEngine.userForce(options),
             links,
           });
-
-          // Installed-addon freshness (plan 003): when the installed bundle extends a
-          // parent essentials with its own coordinator rule + team manifest already
-          // projected, re-render those two coordination artifacts excluding every
-          // installed bundle listed in the lockfile, so the coordinator stops prompting
-          // for addons already present. Ownership is left untouched (the parent stays
-          // the sole owner). If the parent rule/manifest don't exist yet (parent not
-          // installed as its own bundle), skip silently.
-          if (host === 'cline' && bundleDef.parentBundle) {
-            const parentDef = await this.registry.getBundle(bundleDef.parentBundle);
-            if (parentDef) {
-              const parentProjection = await ClineProjector.planCompoundProjection(
-                parentDef,
-                scope,
-                resolved,
-                registryDir,
-                lockfile.installed.bundles
-              );
-              for (const artifact of parentProjection) {
-                if (artifact.kind !== 'rule' && artifact.kind !== 'team-manifest') continue;
-                if (artifact.content === undefined) continue;
-                const dest = path.join(root, artifact.relPath);
-                if (!await fs.pathExists(dest)) continue; // parent not installed as its own bundle
-                await writeOwnFile(root, artifact.relPath, artifact.content, links);
-                const deployedHash = await this.calculateHash(dest);
-                lockfile.projections = lockfile.projections || {};
-                const existingProj = lockfile.projections[artifact.relPath];
-                lockfile.projections[artifact.relPath] = {
-                  host: 'cline',
-                  kind: artifact.kind,
-                  canonical: artifact.canonical,
-                  // Preserve existing ownership; the parent remains the sole owner.
-                  owners: existingProj?.owners ?? [],
-                  hash: deployedHash,
-                  installedAt: existingProj?.installedAt ?? now,
-                  managedMarker: artifact.managedMarker,
-                };
-              }
-            }
-          }
           continue;
         }
       }
@@ -1928,12 +1806,11 @@ export class InstallEngine {
         // (`canonicalRelAgent`). The earlier broad guard — "any role entry exists" — also froze roles
         // that THIS fallback had written with the legacy projector, which made the degradation
         // permanent: re-projection skipped them forever, so a `domain:*` install could never be
-        // repaired. Cline deliberately keeps the broad guard, because its two writers render
-        // genuinely different artifacts (configured-agent YAML vs the generic translation).
+        // repaired.
         const existingRoleProj = lockfile.projections?.[projPath];
         if (existingRoleProj?.kind === 'role') {
           const compoundOwned = !(existingRoleProj.canonical ?? '').startsWith('.agents/');
-          if (host === 'cline' || (host === 'claude' && compoundOwned)) {
+          if (host === 'claude' && compoundOwned) {
             continue;
           }
         }
@@ -1948,7 +1825,7 @@ export class InstallEngine {
           // Ours (managed marker present): deterministic content — regenerate silently.
         }
         await writeOwnFile(root, projPath, res.content, links);
-        if (host !== 'cline' && host !== 'claude') this.recordWritten(lockfile, projPath, res.content);
+        if (host !== 'claude') this.recordWritten(lockfile, projPath, res.content);
         // `ClaudeRenderResult` reports translation losses through its ledger, not a warnings array.
         projections.push({
           host,
@@ -1961,9 +1838,8 @@ export class InstallEngine {
         // ADR 0017 / ADR 0018: record a projection entry with a matching hash for anything
         // this fallback writes, so the freshness check never reports phantom drift and the
         // bookkeeping stays consistent with the compound lane. Host value comes from the
-        // loop variable, never a literal, so both compound-lane hosts are covered without
-        // changing Cline semantics.
-        if (host === 'cline' || host === 'claude') {
+        // loop variable.
+        if (host === 'claude') {
           lockfile.projections = lockfile.projections || {};
           // Projection ownership is refcounted: a projection shared with an earlier install must
           // keep that owner too. Replacing the list silently drops the first bundle's claim, after
@@ -2121,7 +1997,7 @@ export class InstallEngine {
       }
       const native = (host: string): boolean => {
         const normalized = normalizeAvailabilityHost(host);
-        return (normalized === 'claude' || normalized === 'cline' || normalized === 'antigravity')
+        return (normalized === 'claude' || normalized === 'antigravity')
           && InstallEngine.effectiveNativeLane(options, lock, normalized);
       };
       const hint = (lock.fanout ?? []).includes('claude') && !native('claude')
@@ -2159,7 +2035,9 @@ export class InstallEngine {
   private async runInstall(identifier: string, options: InstallOptions): Promise<{ installed: ResolvedAssets; targetDirs: string[]; dryRun: boolean; method: InstallMethod; projections: ProjectionInfo[] }> {
     const scope = this.parseScope(options);
     const method = this.parseMethod(options);
-    let hosts = this.parseHosts(options);
+    // A retired harness is never written to, whoever asks: its copies and records stay as they are.
+    options = { ...options, leaveHosts: [...(options.leaveHosts ?? []), ...RETIRED_HOSTS] };
+    let hosts = this.parseHosts(options).filter(host => !RETIRED_HOSTS.includes(host));
 
     const resolved = await this.registry.resolve(identifier);
     // Contributor task skills use the same state/projection route the CLI selects for
@@ -2177,7 +2055,7 @@ export class InstallEngine {
     const hasCanonicalAgents = hosts.includes('agents');
     const fanoutHosts = (options.fanout || [])
       .map(h => (typeof h === 'string' ? h.trim().toLowerCase() : h))
-      .filter(h => isKnownHost(h) && HOST_REGISTRY[h]?.projectionCapable);
+      .filter(h => isKnownHost(h) && HOST_REGISTRY[h]?.projectionCapable && !RETIRED_HOSTS.includes(h));
     // Plan 023 B (ADR 0022) — the `agents` host's directory is the STATE DIR: the `.agents/` store
     // or the store-less `.claude/.agents-universe/` sidecar. Every other host keeps its own dir.
     let stateDir = InstallEngine.resolveInstallStateDir(scope, options, fanoutHosts);
@@ -2203,7 +2081,6 @@ export class InstallEngine {
       let effectiveDryFanout = fanoutHosts;
       let effectiveDryPluginLane = options.pluginLane === true;
       let effectiveDryNativeLane = false;
-      let effectiveDryNativeClineLane = options.nativeLane === true;
       let effectiveDryNativeAntigravityLane = options.nativeLane === true;
       let dryLockfile: LockfileManifest | null = null;
       {
@@ -2219,16 +2096,13 @@ export class InstallEngine {
           effectiveDryPluginLane = true;
         }
         effectiveDryNativeLane = InstallEngine.effectiveNativeLane(options, lockfile, 'claude');
-        if (options.nativeLane === undefined && lockfile?.nativeLanes?.cline === true) {
-          effectiveDryNativeClineLane = true;
-        }
         if (options.nativeLane === undefined && lockfile?.nativeLanes?.antigravity === true) {
           effectiveDryNativeAntigravityLane = true;
         }
       }
       effectiveDryFanout = effectiveDryFanout.filter(h => !options.leaveHosts?.includes(h));
       const projections = hasCanonicalAgents
-        ? await this.buildProjections(effectiveDryFanout, resolved, registryDir, scope, stateDir, effectiveDryPluginLane, { claude: effectiveDryNativeLane, cline: effectiveDryNativeClineLane })
+        ? await this.buildProjections(effectiveDryFanout, resolved, registryDir, scope, stateDir, effectiveDryPluginLane, { claude: effectiveDryNativeLane })
         : [];
       // The Antigravity lane belongs to the `.agents/` library: a store-less Claude-only install has none (ADR 0022).
       if (hasCanonicalAgents && !isSidecarDir(stateDir) && effectiveDryNativeAntigravityLane && !InstallEngine.effectiveImplicitStore(options, dryLockfile)) {
@@ -2244,7 +2118,7 @@ export class InstallEngine {
           stateDir, targetDirs, scope, options, resolved, registryDir,
           fanout: hasCanonicalAgents ? effectiveDryFanout : [],
           pluginLane: effectiveDryPluginLane,
-          nativeLanes: { claude: effectiveDryNativeLane, cline: effectiveDryNativeClineLane },
+          nativeLanes: { claude: effectiveDryNativeLane },
           antigravity: hasCanonicalAgents && !isSidecarDir(stateDir) && effectiveDryNativeAntigravityLane && !InstallEngine.effectiveImplicitStore(options, dryLockfile),
         });
       }
@@ -2333,7 +2207,7 @@ export class InstallEngine {
       }
 
       // Only the `.agents/` library, and only when Antigravity is a target: the store-less Claude sidecar is not an Antigravity library, and neither is a
-      // store added for Cline or the plugin lane; the lane would write `.agents/` files only Antigravity reads.
+      // store added for another host; the lane would write `.agents/` files only Antigravity reads.
       if (hasCanonicalAgents && !isSidecarDir(targetDir) && !implicitStore && path.resolve(targetDir) === path.resolve(agentsTarget)) {
         const nativeAntigravity = InstallEngine.effectiveNativeLane(options, lockfile, 'antigravity');
         if (nativeAntigravity) {
@@ -2415,11 +2289,7 @@ export class InstallEngine {
       // Copy/Symlink Skills. With the Antigravity native lane on they are real copies whatever the method: agy 1.2.16 did not list a skill folder that
       // is a link (a junction on Windows) and does list a real one (observations 2026-10-03, probe b). Per-file records say 'copy', so drift is tracked.
       const skillMethod: InstallMethod = nativePlan ? 'copy' : iterMethod;
-      // Plan 032 close-out — with an implicit store and a native Cline lane, the generic skills a native Cline workflow replaces stay out of the store.
-      const shadowedSkills: ReadonlySet<string> = implicitStore && effectiveFanout.includes('cline') && InstallEngine.effectiveNativeLane(options, lockfile, 'cline')
-        ? new Set(listNativeWorkflows(registryDir, 'cline'))
-        : new Set<string>();
-      if (shadowedSkills.size > 0) await this.dropShadowedSkills(targetDir, lockfile, shadowedSkills, InstallEngine.userForce(options), projections, links);
+      const shadowedSkills = implicitStore ? InstallEngine.replacedByRecordedWorkflow(lockfile) : new Set<string>();
       for (const skillName of resolved.skills) {
         if (shadowedSkills.has(skillName)) continue;
         const src = path.join(registryDir, 'skills', skillName);

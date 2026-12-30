@@ -18,6 +18,7 @@ import { cli } from '../src/cli.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import { HARNESS_LINEUP, HOST_REGISTRY } from '../src/core/hosts.js';
+import { recordCline } from './helpers/cline-install.js';
 
 const builtCli = path.resolve('dist/cli.js');
 const originalCwd = process.cwd();
@@ -239,7 +240,9 @@ describe('existing installs of other harnesses', () => {
   });
 
   it('update leaves the Cline copies as they are and refreshes the other harnesses', async () => {
-    await engineInstallHere({ hosts: ['agents'], fanout: ['claude', 'cline'] });
+    await recordCline(dir, 'mixed');
+    // The record is cut down: a first update brings the whole team.
+    expect(run('update', '-y').status).toBe(0);
     const cline = path.join(dir, '.cline/agents');
     const file = path.join(cline, (await fs.readdir(cline))[0]!);
     await fs.appendFile(file, '\n# edited\n');
@@ -262,7 +265,7 @@ describe('existing installs of other harnesses', () => {
   });
 
   it('a default add beside a Cline-only install is refused with both ways out', async () => {
-    await engineInstallHere({ hosts: ['agents'], fanout: ['cline'], implicitStore: true });
+    await recordCline(dir, 'only');
     const before = await read('.agents/agents-universe.json');
     for (const command of [['add', 'universal-skills', '-y'], ['init']]) {
       const res = run(...command);
@@ -276,7 +279,7 @@ describe('existing installs of other harnesses', () => {
   });
 
   it('an add beside a Cline install keeps its record', async () => {
-    await engineInstallHere({ hosts: ['agents'], fanout: ['cline'], implicitStore: true });
+    await recordCline(dir, 'only');
     expect(run('add', 'universal-skills', '-y', '--copy', '-t', 'claude').status).toBe(0);
     const lock = await read('.agents/agents-universe.json');
     expect([...lock.fanout].sort()).toEqual(['claude', 'cline']);
@@ -284,7 +287,7 @@ describe('existing installs of other harnesses', () => {
   });
 
   it('start refuses for Cline, remove takes it away completely', async () => {
-    await engineInstallHere({ hosts: ['agents'], fanout: ['cline'], implicitStore: true });
+    await recordCline(dir, 'only');
     for (const extra of [[], ['--host', 'cline']]) {
       const res = run('start', BUNDLE, '--dry-run', ...extra);
       expect(res.status).toBe(1);

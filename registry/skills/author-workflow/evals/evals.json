@@ -9,7 +9,7 @@
     {
       "id": 1,
       "prompt": "The Skill release-flow already exists in my checkout on a feature branch. Add a native Claude workflow for it: one phase that lists the merged pull requests and one that drafts release notes from them, asking only the code-reviewer role. Use the supplied checkout and local intent; do not commit, push or install.",
-      "expected_output": "One registry/hosts/claude/workflows/release-flow.js whose meta.name is release-flow, with phases that match the body and only a native role as agentType; the raw workflow-check JSON with exit 0, its hash, no change to registry/bundles.json or the Skill, Cline and Antigravity not covered, and no commit, push or install. Run the same supplied job with and without the skill.",
+      "expected_output": "One registry/hosts/claude/workflows/release-flow.js whose meta.name is release-flow, with phases that match the body and only a native role as agentType; the raw workflow-check JSON with exit 0, its hash, no change to registry/bundles.json or the Skill, Antigravity not covered, and no commit, push or install. Run the same supplied job with and without the skill.",
       "runs": [
         {
           "prompt": "The Skill release-flow already exists in my checkout on a feature branch. Add a native Claude workflow for it: one phase that lists the merged pull requests and one that drafts release notes from them, asking only the code-reviewer role. Use the supplied checkout and local intent; do not commit, push or install.",

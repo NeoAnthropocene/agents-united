@@ -45,7 +45,7 @@ describe('the canonical lead cross-checks six required integrations', () => {
     expect(ENVELOPE).not.toBe('');
   });
 
-  it('names the six required agency MCPs where Claude Code, Cursor, Cline and the others cross-check, and says no count of eight', () => {
+  it('names the six required agency MCPs where Claude Code, Cursor and the others cross-check, and says no count of eight', () => {
     expect(WITHOUT_SERVERS).toContain(`against the 6 required agency MCPs: ${REQUIRED_LIST}.`);
     expect(CANONICAL).not.toMatch(/\b(8|eight) canonical\b/i);
   });

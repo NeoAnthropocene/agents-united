@@ -1,4 +1,4 @@
-import { defaultProcessRunner } from './cline-capabilities.js';
+import { defaultProcessRunner } from './process-runner.js';
 import { CLAUDE_SHIM_HOST, cmdShimRefusalFor } from './cmd-shim.js';
 import { resolveHostBinary } from './host-binary.js';
 import type { WrappedHostBinarySpec } from './host-binary.js';
@@ -42,7 +42,7 @@ export interface ClaudeProbeResolverOptions {
  * both side effects; anything it can verify by neither is reported as unsupported with a diagnostic.
  *
  * The process primitive is the shared `defaultProcessRunner` (argv arrays, `shell: false`,
- * hard timeout, never throws) that the Cline probe uses, so the Windows `.cmd`/`.bat`
+ * hard timeout, never throws) that the other probes use, so the Windows `.cmd`/`.bat`
  * `cmd.exe` bridge added by ADR 0013 §5 applies identically here.
  */
 /**

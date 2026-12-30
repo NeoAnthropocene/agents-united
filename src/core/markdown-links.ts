@@ -1,7 +1,7 @@
 /**
  * Inline markdown links, found and rewritten without touching code (Plan 035, ADR 0016 decision 6 amendment).
  *
- * A workflow skill reaches Cline as one markdown file, so a relative link in it has to be found, and named another way, without
+ * A workflow skill that reaches a host as one markdown file is read without its folder, so a relative link in it has to be found, and named another way, without
  * disturbing a fenced block or a code span: a flowchart or an example may show a link on purpose. Only the inline form
  * `[label](target "title")` and its image twin are handled; a reference-style link, a link whose target holds a space or a
  * parenthesis, and a link that spans lines are not recognised (and so are never rewritten). Every other byte of the text,

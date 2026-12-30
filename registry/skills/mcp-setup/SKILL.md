@@ -2,7 +2,7 @@
 name: mcp-setup
 description: Connect a service to an AI client. Use what is already connected, else
   the service's own plugin or connector, else its hosted server, else a pinned
-  local MCP server. Claude Code, Codex, Antigravity, Cursor, Cline, Claude
+  local MCP server. Claude Code, Codex, Antigravity, Cursor, Claude
   Desktop and OpenCode, with the check after the setup.
 metadata:
   author: agents-universe
@@ -53,7 +53,6 @@ Open the page of the Host you run in: how to see what is connected, how to insta
 | **OpenAI Codex** | [codex.md](references/codex.md) |
 | **Google Antigravity** | [antigravity.md](references/antigravity.md) |
 | **Cursor** | [cursor.md](references/cursor.md) |
-| **Cline** | [cline.md](references/cline.md) |
 | **Claude Desktop Chat**, **OpenCode** | [other-hosts.md](references/other-hosts.md) |
 
 ## After the yes

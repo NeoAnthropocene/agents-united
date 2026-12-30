@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'fs-extra';
 import os from 'node:os';
 import path from 'node:path';
-import { ANTIGRAVITY_SHIM_HOST, CLAUDE_SHIM_HOST, CLINE_SHIM_HOST } from '../src/core/cmd-shim.js';
+import { ANTIGRAVITY_SHIM_HOST, CLAUDE_SHIM_HOST } from '../src/core/cmd-shim.js';
 import { assertNoCmdShimBridge, cmdShimRefusalField, resolveHostBinary } from '../src/core/host-binary.js';
 import type { PlainHostBinarySpec, WrappedHostBinarySpec } from '../src/core/host-binary.js';
 import { exeShim, FOLDER_PREFIX, npmShim, OPAQUE_SHIM } from './helpers/cmd-shim-fixtures.js';
 
 /**
- * The shared Windows binary resolver and the plan/launch refusal helpers that the Claude, Cline and Antigravity
+ * The shared Windows binary resolver and the plan/launch refusal helpers that the Claude and Antigravity
  * launchers use. Every fixture is a temporary file; no real host binary is started.
  */
 
@@ -254,7 +254,7 @@ describe('cmdShimRefusalField and assertNoCmdShimBridge', () => {
     expect(() => assertNoCmdShimBridge(CLAUDE_SHIM_HOST, 'C:\\bin\\claude.exe', ['--x'])).not.toThrow();
   });
 
-  it.each([CLAUDE_SHIM_HOST, CLINE_SHIM_HOST, ANTIGRAVITY_SHIM_HOST])('carries the host-specific refusal text as data and throws the same text for $label', host => {
+  it.each([CLAUDE_SHIM_HOST, ANTIGRAVITY_SHIM_HOST])('carries the host-specific refusal text as data and throws the same text for $label', host => {
     const field = cmdShimRefusalField(host, 'cmd.exe', bridge);
     expect(field).toEqual({ cmdShimRefusal: expect.stringContaining(host.label) });
     expect(field.cmdShimRefusal).toContain('C:\\bin\\fakehost.cmd');

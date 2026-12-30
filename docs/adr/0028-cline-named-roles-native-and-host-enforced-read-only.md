@@ -3,6 +3,7 @@
 - **Status**: Accepted — 2026-10-02 (product owner: "correct it on our files"). Supersedes ADR 0026 decision 3 and ADR 0027
   decision 3, and the premise of ADR 0027 decision 4. ADR 0026 decisions 1, 2, 4, 5 (the CLI-only guard), 6 and 7 and ADR 0027
   decisions 1, 2, 5 and 6 stand. Builds on ADR 0013, which this ADR should have started from.
+- **Amended by:** [ADR 0143](0143-cline-is-removed-from-the-code.md) (the Cline code is removed).
 - **Context**: ADR 0026 and ADR 0027 were written from the vendor docs snapshots and from observed behaviour, without reading the
   repository's own Cline work. **Prior art searched now:** ADR 0013 (verified against CLI 3.0.61 and the `cline/cline` source),
   ADR 0014, `src/core/cline-projector.ts` (`renderConfiguredAgent`), `src/core/cline-capabilities.ts` and

@@ -11,7 +11,7 @@ const SKILL_DIR = path.resolve('registry/skills/mcp-setup');
 const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const SKILL = read(path.join(SKILL_DIR, 'SKILL.md'));
 const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => (entry.isDirectory() ? files(path.join(dir, entry.name)) : [path.join(dir, entry.name)]));
-const HOST_PAGES = ['claude-code.md', 'codex.md', 'antigravity.md', 'cursor.md', 'cline.md', 'other-hosts.md'];
+const HOST_PAGES = ['claude-code.md', 'codex.md', 'antigravity.md', 'cursor.md', 'other-hosts.md'];
 const PAGES = files(path.join(SKILL_DIR, 'references'));
 
 describe('mcp-setup: the main text', () => {

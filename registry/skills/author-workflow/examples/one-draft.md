@@ -9,7 +9,7 @@ Invented scenario: a contributor on branch `feature/release-flow-workflow` alrea
 3. Write the script: `export const meta` with the name `release-flow`, two phases, and a body that opens each phase with `phase(...)` and requests only `code-reviewer` as an `agentType`.
 4. Put the text in the job's `content` and run `scripts/draft.mjs`. The report shows `registry/hosts/claude/workflows/release-flow.js` and the hash of the paired Skill it read. `registry/bundles.json` is not changed; the report's `bundleMembership` says whether a Bundle lists `release-flow` and which.
 5. Run the checkout's built CLI (the `cli.js` file in its `dist` folder) with `workflow-check --artifact <absolute workflow path>`. Exit 0 with no findings and an empty `unresolvedAgentTypes`: keep the raw JSON.
-6. Return the report: the hash, the one-file diff, the raw check, and the open items: quality pending, live unverified, Cline and Antigravity not covered, and whether any Bundle lists the `release-flow` Skill.
+6. Return the report: the hash, the one-file diff, the raw check, and the open items: quality pending, live unverified, Antigravity not covered, and whether any Bundle lists the `release-flow` Skill.
 
 ## Repair after a failed check
 

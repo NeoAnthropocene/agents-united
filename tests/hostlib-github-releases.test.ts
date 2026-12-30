@@ -8,7 +8,7 @@ import { checkHost, httpFetcher, ingestSnapshot, loadLock, refreshHost, validate
 import type { Fetcher } from '../scripts/hostlib/types.ts';
 
 /**
- * Plan 032 / ADR 0027 addendum — the host docs library follows a host's GitHub release stream (for Cline, the CLI's
+ * Plan 032 / ADR 0027 addendum — the host docs library follows a host's GitHub release stream (for example a CLI's
  * `cli-v3.0.x` releases), not only a markdown changelog. Releases are fetched from the GitHub API, rendered into the
  * sectioned markdown the existing parser already reads, snapshotted and audited like any other page.
  */
@@ -33,8 +33,8 @@ const release = (tag: string, body: string, over: Record<string, unknown> = {}) 
 
 describe('releasesApiUrl', () => {
   it('builds the GitHub API list URL for a page, 100 per page', () => {
-    expect(releasesApiUrl('cline/cline')).toBe('https://api.github.com/repos/cline/cline/releases?per_page=100&page=1');
-    expect(releasesApiUrl('cline/cline', 3)).toBe('https://api.github.com/repos/cline/cline/releases?per_page=100&page=3');
+    expect(releasesApiUrl('example/host')).toBe('https://api.github.com/repos/example/host/releases?per_page=100&page=1');
+    expect(releasesApiUrl('example/host', 3)).toBe('https://api.github.com/repos/example/host/releases?per_page=100&page=3');
   });
 });
 
@@ -104,12 +104,12 @@ describe('renderReleases', () => {
 
 describe('requestHeaders', () => {
   it('asks the GitHub API for its JSON media type, and sends a token only to api.github.com', () => {
-    const github = requestHeaders('https://api.github.com/repos/cline/cline/releases', { GITHUB_TOKEN: 'secret-token' });
+    const github = requestHeaders('https://api.github.com/repos/example/host/releases', { GITHUB_TOKEN: 'secret-token' });
     expect(github.accept).toBe('application/vnd.github+json');
     expect(github.authorization).toBe('Bearer secret-token');
     expect(github['user-agent']).toBe('agents-universe-hostlib');
 
-    const other = requestHeaders('https://docs.cline.bot/llms.txt', { GITHUB_TOKEN: 'secret-token' });
+    const other = requestHeaders('https://docs.demo.test/llms.txt', { GITHUB_TOKEN: 'secret-token' });
     expect(other.authorization).toBeUndefined();
     expect(other.accept).toMatch(/text\/markdown/);
     expect(JSON.stringify(other)).not.toContain('secret-token');

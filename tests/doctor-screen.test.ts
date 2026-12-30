@@ -84,17 +84,6 @@ describe('agents doctor', () => {
     expect(here('doctor').output).toMatch(/home folder has an install/);
   });
 
-  it('an old Cline install: one warning with the remove command, exit 0', async () => {
-    await engineInstall(['cline']);
-    for (const args of [['doctor'], ['doctor', '--host', 'cline']]) {
-      const res = here(...args);
-      expect(res.status, res.output).toBe(0);
-      expect(res.output.match(/Cline is no longer supported/g)).toHaveLength(1);
-      expect(res.output).toContain(`agents remove ${BUNDLE}`);
-      expect(res.output).not.toMatch(/Cline Runtime|cline_mcp|--fanout cline/);
-    }
-  });
-
   it('--host: an unknown id is an error; a TBA harness that is not installed is not audited', () => {
     const unknown = here('doctor', '--host', 'nonsense');
     expect(unknown.status).toBe(1);

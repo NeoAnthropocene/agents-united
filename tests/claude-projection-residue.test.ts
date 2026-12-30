@@ -8,7 +8,7 @@ import { CANONICAL_RULE } from './helpers/consult-rule.js';
  * Plan 019 / Step 1 — RED suite for the projection-residue purge (owner-approved 2026-09-25).
  *
  * (a) rendering every agent through ClaudeProjector leaves no forbidden residue pattern
- *     (/Nested Subagent Delegation/, /language_server/, /Host Routing/, /Cline & CLI/);
+ *     (/Nested Subagent Delegation/, /language_server/, /Host Routing/);
  * (b) every orchestrator carries EXACTLY ONE delegation-policy section
  *     (ADR 0014 Subagent-First XOR ADR 0015 Planner-Orchestrator — the one-policy rule that
  *     keeps Tier semantics unambiguous);
@@ -30,7 +30,6 @@ const FORBIDDEN_RESIDUE: readonly RegExp[] = [
   /Nested Subagent Delegation/,
   /language_server/,
   /Host Routing/,
-  /Cline & CLI/,
 ];
 
 function agentFiles(): string[] {

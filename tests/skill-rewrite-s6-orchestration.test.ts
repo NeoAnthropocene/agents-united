@@ -14,7 +14,7 @@ import { laidOutSkills, skillFolderText } from './helpers/skill-layout.ts';
 
 const ROOT = process.cwd();
 const SKILLS = path.resolve('registry/skills');
-/** SKILL.md alone: for a workflow skill this is all that is projected into .cline/workflows/, so the playbook has to work from it. */
+/** SKILL.md alone: for a workflow skill this can be all that a host projects, so the playbook has to work from it. */
 const skill = (name: string): string => fs.readFileSync(path.join(SKILLS, name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
 /** SKILL.md together with the supporting files of a laid-out skill (Plan 035, D16): the substance may sit in examples/ or references/. */
 const skillAll = (name: string): string => skillFolderText(SKILLS, name);

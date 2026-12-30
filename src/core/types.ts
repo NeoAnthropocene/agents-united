@@ -106,7 +106,7 @@ export interface PlanningLoopConfig {
 }
 
 /** An explicit delivery allowlist; absence preserves existing bundle behavior. */
-export type BundleHostAvailability = Partial<Record<'antigravity' | 'claude' | 'cline' | 'codex' | 'cursor' | 'opencode', {
+export type BundleHostAvailability = Partial<Record<'antigravity' | 'claude' | 'codex' | 'cursor' | 'opencode', {
   lane: 'native';
   scopes: Array<'workspace' | 'global'>;
 }>>;
@@ -222,8 +222,8 @@ export interface LockfileProjection {
 
 /**
  * ADR 0018 — the structural shape every compound-lane projector emits
- * (`ClineProjector` / `ClaudeProjector`). The installer's compound lane is
- * host-parameterised against this shape, so Cline and Claude share one
+ * (`ClaudeProjector`, `AntigravityProjector`). The installer's compound lane is
+ * host-parameterised against this shape, so they share one
  * implementation instead of a copy-paste fork.
  */
 export interface PlannedProjectionArtifact {
@@ -237,54 +237,14 @@ export interface PlannedProjectionArtifact {
    * ADR 0018 decision 12 — a **distribution-only** artifact (the opt-in Claude plugin lane).
    * It is deployed and tracked in `lockfile.projections`, but it is never a projection
    * *target*: no `projectedTo` pointer is recorded for it, because its namespace
-   * (`.agents/plugins/<bundle>/`) belongs to the **cline** reconcile pass and a `claude`
-   * pointer recorded there would be dropped on the next Cline install.
+   * (`.agents/plugins/<bundle>/`) is outside that host's reconcile pass.
    */
   distributionOnly?: boolean;
   /**
-   * Plan 032 Phase 8 — a native-only file (no canonical asset it stands for, for example a Cline plugin or the orchestrator
+   * Plan 032 Phase 8 — a native-only file (no canonical asset it stands for, for example the orchestrator
    * skill) is still declared by the bundle that installs it, so it is refcounted and removed with that bundle.
    */
   ownedByBundle?: boolean;
-}
-
-export interface ClineTeamManifest {
-  schemaVersion: 1;
-  bundle: string;
-  scope: InstallScope;
-  coordinator: { name: string; canonicalPath: string };
-  roles: Array<{ name: string; canonicalPath: string }>;
-  skills: string[];
-  /** @deprecated ADR 0016: Workflows are unified into `skills`. Preserved for backward compatibility. */
-  workflows?: string[];
-  recommendedAddons: string[];
-  activation: {
-    preferred: 'named-team';
-    fallbacks: Array<'adaptive-session' | 'single-orchestrator'>;
-  };
-  /** ADR 0014 — present when the bundle opts into the Planning Dialogue Loop. */
-  planningLoop?: PlanningLoopConfig;
-  /** ADR 0014 — persona → role pairs rendered from `BundleDefinition.personaAliases`. */
-  personas?: Array<{ persona: string; role: string }>;
-}
-
-export type ResolvedClineCommand =
-  | { executable: string; prefixArgs: string[]; source: 'env-binary' }
-  | { executable: string; prefixArgs: string[]; source: 'node-wrapper' }
-  | { executable: string; prefixArgs: string[]; source: 'path-executable' };
-
-export type ClineActivationStrategy =
-  | 'named-team'
-  | 'adaptive-session'
-  | 'single-orchestrator';
-
-export interface ClineCapabilityReport {
-  installed: boolean;
-  version?: string;
-  command?: ResolvedClineCommand;
-  namedTeams: boolean;
-  rolePresetConsumer: 'detected' | 'not-detected' | 'unknown';
-  diagnostics: string[];
 }
 
 export type ResolvedClaudeCommand = {
@@ -406,7 +366,7 @@ export interface LockfileManifest {
   scope?: InstallScope;
   method?: InstallMethod;
   hosts?: AgentHost[];
-  /** Runtime ids this install was fanned out to (e.g. ['cline']). Persisted so that
+  /** Runtime ids this install was fanned out to (e.g. ['claude']). Persisted so that
    *  `update` / re-install regenerate projections without the user re-passing --fanout. */
   fanout?: string[];
   installed: {
@@ -437,8 +397,8 @@ export interface LockfileManifest {
    */
   nativeLane?: boolean;
   /**
-   * Plan 032 Phase 8 / ADR 0026 decision 6 — the native-lane opt-in of the other hosts, recorded per host. Today only
-   * `cline`; Claude keeps writing `nativeLane` above, so lockfiles written by earlier releases stay valid. Absent ⇒ off.
+   * Plan 032 Phase 8 / ADR 0026 decision 6 — the native-lane opt-in of the other hosts, recorded per host (`cline` stands in records
+   * of earlier releases); Claude keeps writing `nativeLane` above, so lockfiles written by earlier releases stay valid. Absent ⇒ off.
    */
   nativeLanes?: { cline?: true; antigravity?: true };
   /**
@@ -574,7 +534,7 @@ export interface UpdateOptions {
   yes?: boolean;
   cwd?: string;
   /** Fan the canonical store out into these runtimes during the update re-install
-   *  (e.g. to add Cline projections to a bundle originally installed without fanout). */
+   *  (e.g. to add copies for a harness to a bundle originally installed without fanout). */
   fanout?: string[];
   /**
    * The settings-level session guard (Claude lane): `false` removes our entries from the settings file and records the guard as off,
@@ -693,9 +653,9 @@ export interface InstallOptions {
    */
   nativeLane?: boolean;
   /**
-   * Plan 032 close-out — `true` when the `.agents/` store was only added for another host (Cline, the Claude plugin lane) and Antigravity was
+   * Plan 032 close-out — `true` when the `.agents/` store was only added for another host (for example the Claude plugin lane) and Antigravity was
    * not asked for; `false` when it was (`-t agents`, the default, or `--canonical-store`). An implicit store gets no Antigravity native lane,
-   * and a native Cline lane leaves the three same-named workflow skills out of it. Omitted ⇒ inherit the recorded choice.
+   * and the workflow Skills that a recorded native workflow replaces stay out of it. Omitted ⇒ inherit the recorded choice.
    */
   implicitStore?: boolean;
   /** The `.agents/` library was asked for (`--canonical-store`); read by the availability check of restricted bundles. */
@@ -822,9 +782,7 @@ export interface SkillFrontmatter {
 
 /**
  * agent-plugins.org v1.0.0 Agent Plugin manifest (`plugin.json`) written at the root
- * of `.agents/plugins/<bundle>/`. Its presence is the discriminator Cline uses to
- * hard-stop code-plugin scanning of the directory (see `isAgentPluginDirectory` in
- * Cline's `@cline/shared/storage`), and it makes the package portable to other
+ * of `.agents/plugins/<bundle>/`. It makes the package portable to
  * Agent Plugins-conforming clients.
  */
 export interface AgentPluginManifest {
@@ -893,7 +851,7 @@ export interface ClaudeDialect {
    * Canonical body sections replaced wholesale with a host-native rendering (ADR 0018 decision 8).
    *
    * Tool-name rewriting alone cannot rescue a section that describes *another host's* routing (Antigravity's
-   * `language_server.exe` limitation, Cline's `subagent_*` tools): the words rewrite but the meaning does
+   * `language_server.exe` limitation, another host's delegation tools): the words rewrite but the meaning does
    * not. Each entry replaces the matched heading's whole section with prose the target host can act on.
    * This is a rendering, not a feature drop, so it carries no ledger disposition.
    */
@@ -1125,7 +1083,7 @@ export interface HostProfile {
   version: string;
   minVersion: string;
   reviewedAgainst: string;
-  /** Changelog section whose baseline `version` and `reviewedAgainst` pin to (`CLI` for Cline); the unsectioned changelog when absent. */
+  /** Changelog section whose baseline `version` and `reviewedAgainst` pin to (for example `CLI`); the unsectioned changelog when absent. */
   reviewedSection?: string;
   library: string;
   toolPolicy: string;

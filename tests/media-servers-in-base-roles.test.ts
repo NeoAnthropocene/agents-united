@@ -205,7 +205,7 @@ describe('the doctor and the install panel print the add command of the table', 
   let root: string;
   let workspace: string;
   const originalCwd = process.cwd();
-  const KEYS = ['USERPROFILE', 'HOME', 'APPDATA', 'CLAUDE_BIN_PATH', 'CLINE_BIN_PATH'] as const;
+  const KEYS = ['USERPROFILE', 'HOME', 'APPDATA', 'CLAUDE_BIN_PATH'] as const;
   const saved: Record<string, string | undefined> = {};
 
   beforeEach(async () => {
@@ -218,7 +218,6 @@ describe('the doctor and the install panel print the add command of the table', 
     process.env.HOME = path.join(root, 'home');
     process.env.APPDATA = path.join(root, 'appdata');
     delete process.env.CLAUDE_BIN_PATH;
-    delete process.env.CLINE_BIN_PATH;
     process.chdir(workspace);
   });
 
@@ -304,7 +303,7 @@ describe('the install panel reaches the Claude command through the CLI wiring', 
 
   it('joins the hosts and the fan-out in one helper, with the default host when both are empty', () => {
     expect(installTargetHostKeys(['agents'], ['claude'])).toEqual(['agents', 'claude']);
-    expect(installTargetHostKeys(['agents', 'cline'], ['claude', 'cline'])).toEqual(['agents', 'cline', 'claude']);
+    expect(installTargetHostKeys(['agents', 'cursor'], ['claude', 'cursor'])).toEqual(['agents', 'cursor', 'claude']);
     expect(installTargetHostKeys([], [])).toEqual(['agents']);
   });
 
@@ -354,7 +353,7 @@ describe('optional servers are read through parentBundle (ADR 0079)', () => {
     let root: string;
     let workspace: string;
     const originalCwd = process.cwd();
-    const KEYS = ['USERPROFILE', 'HOME', 'APPDATA', 'CLAUDE_BIN_PATH', 'CLINE_BIN_PATH'] as const;
+    const KEYS = ['USERPROFILE', 'HOME', 'APPDATA', 'CLAUDE_BIN_PATH'] as const;
     const saved: Record<string, string | undefined> = {};
 
     beforeEach(async () => {
@@ -367,8 +366,7 @@ describe('optional servers are read through parentBundle (ADR 0079)', () => {
       process.env.HOME = path.join(root, 'home');
       process.env.APPDATA = path.join(root, 'appdata');
       delete process.env.CLAUDE_BIN_PATH;
-      delete process.env.CLINE_BIN_PATH;
-      process.chdir(workspace);
+        process.chdir(workspace);
     });
     afterEach(async () => {
       process.chdir(originalCwd);

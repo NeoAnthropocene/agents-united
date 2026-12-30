@@ -42,7 +42,6 @@ describe("GitHub's hosted server", () => {
     ['claude', ['claude mcp add --scope local --transport http github https://api.githubcopilot.com/mcp/ --header "Authorization: Bearer <your-token>"', 'github@claude-plugins-official', 'GITHUB_PERSONAL_ACCESS_TOKEN']],
     ['antigravity', ['~/.gemini/config/mcp_config.json', '"serverUrl": "https://api.githubcopilot.com/mcp/"', '"Authorization": "Bearer <your-token>"']],
     ['cursor', ['~/.cursor/mcp.json', '"url": "https://api.githubcopilot.com/mcp/"', '"Authorization": "Bearer <your-token>"']],
-    ['cline', ['"url": "https://api.githubcopilot.com/mcp/"', '"type": "streamableHttp"', '"Authorization": "Bearer <your-token>"']],
     ['codex', ['https://api.githubcopilot.com/mcp/']],
   ])('prints what to do on %s, with the token left to the user', (host, parts) => {
     const text = mcpAddCommand(host, 'github', '/work/project');
@@ -57,8 +56,10 @@ describe("GitHub's hosted server", () => {
       { cwd: dir, targetHosts: ['claude', 'agents', 'cursor', 'cline'] },
     );
     const item = evaluation.items[0]!;
+    // A retired harness that a caller still names is no target.
+    expect(`${item.missingInHosts} ${item.details}`).not.toMatch(/cline/i);
     // The machine's own user files may hold a github server; only the missing hosts are told anything.
-    for (const [label, host] of [['Claude Code', 'claude'], ['Google Antigravity', 'antigravity'], ['Cursor', 'cursor'], ['Cline', 'cline']] as const) {
+    for (const [label, host] of [['Claude Code', 'claude'], ['Google Antigravity', 'antigravity'], ['Cursor', 'cursor']] as const) {
       if (item.missingInHosts!.includes(label)) expect(item.details, host).toContain(mcpAddCommand(host, 'github', dir));
     }
   });
@@ -72,5 +73,25 @@ describe("GitHub's hosted server", () => {
   it('is started by no file of src or of the packaged Antigravity entries', () => {
     const files = [...fs.readdirSync(path.resolve('src/core')).map(file => path.join('src/core', file)), 'registry/hosts/antigravity/mcp/servers.json'];
     for (const file of files) expect(fs.readFileSync(path.resolve(file), 'utf8'), file).not.toContain('server-github');
+  });
+});
+
+describe('a server found only in the Roo Code settings', () => {
+  it('is named as Roo Code, not by the internal id of the location', async () => {
+    const appData = await fse.mkdtemp(path.join(os.tmpdir(), 'au-roo-'));
+    const saved = process.env.APPDATA;
+    process.env.APPDATA = appData;
+    try {
+      await fse.outputJson(path.join(appData, 'Code/User/globalStorage/rooveterinaryinc.roo-cline/settings/cline_mcp_settings.json'), { mcpServers: { 'roo-only': { command: 'x' } } });
+      const evaluation = await new PrerequisiteChecker().evaluate(
+        { name: 'x', prerequisites: { requiredMcps: [{ name: 'roo-only', purpose: 'p' }] } } as never,
+        { cwd: appData, targetHosts: ['claude'] },
+      );
+      expect(evaluation.items[0]!.details).toContain('Detected in Roo Code;');
+    } finally {
+      if (saved === undefined) delete process.env.APPDATA;
+      else process.env.APPDATA = saved;
+      await fse.remove(appData);
+    }
   });
 });

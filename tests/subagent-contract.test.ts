@@ -3,7 +3,7 @@ import path from 'node:path';
 import yaml from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { loadHostProfile, loadToolPolicy } from '../src/core/host-profile.js';
-import { ANTIGRAVITY_FLOOR_MARKERS, CLAUDE_FLOOR_MARKERS, CLINE_FLOOR_MARKERS, checkFloor } from '../src/core/native-floor.js';
+import { ANTIGRAVITY_FLOOR_MARKERS, CLAUDE_FLOOR_MARKERS, checkFloor } from '../src/core/native-floor.js';
 import { loadSemanticCore, validateSubagentContract } from '../src/core/semantic-core.js';
 import type { SemanticCore, SubagentContract } from '../src/core/types.js';
 
@@ -87,7 +87,6 @@ describe('basic host-parametric Subagent Contract', () => {
 
 const references = [
   { host: 'claude', extension: 'md', markers: CLAUDE_FLOOR_MARKERS },
-  { host: 'cline', extension: 'yml', markers: CLINE_FLOOR_MARKERS },
   { host: 'antigravity', extension: 'md', markers: ANTIGRAVITY_FLOOR_MARKERS },
 ];
 

@@ -11,7 +11,7 @@ import { nativeText, NATIVE_AGENTS_DIR } from './helpers/native-roles.js';
  * `ArtifactMetadata`) and the creative designer's table loaded it; the portability lint could not see it because it
  * does not know host primitives. The tokens here are derived, not listed: the underscore-bearing tool names on the
  * `tools:` lines of the canonical agents (`registry/agents/*.md`) that the Claude tool policy does not catalogue (the
- * Antigravity and Cline primitives such as `write_to_file`, `view_file`, `run_command`), plus three names that no
+ * Antigravity primitives such as `write_to_file`, `view_file`, `run_command`), plus three names that no
  * `tools:` line carries. Every skill that a skill table of a Claude native role loads is scanned, `SKILL.md` and its
  * supporting files (not `evals/`), for those tokens as whole tokens.
  */

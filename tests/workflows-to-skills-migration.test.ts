@@ -4,7 +4,6 @@ import fs from 'fs-extra';
 import YAML from 'yaml';
 import { InstallEngine } from '../src/core/installer.js';
 import { DoctorEngine } from '../src/core/doctor.js';
-import { ClineProjector } from '../src/core/cline-projector.js';
 import type { LockfileManifest, BundleDefinition, ResolvedAssets } from '../src/core/types.js';
 
 describe('ADR 0016: Workflows to Skills Auto-Migration Suite (Tier 1-4)', () => {
@@ -130,47 +129,6 @@ describe('ADR 0016: Workflows to Skills Auto-Migration Suite (Tier 1-4)', () => 
       const count = await installer.migrateLegacyWorkspaceWorkflows(agentsDir);
       expect(count).toBe(0);
       expect(await fs.pathExists(workflowsDir)).toBe(false);
-    });
-  });
-
-  // Tier 3: Cross-Feature Pairwise (Cline Projector Dual Benefits)
-  describe('Tier 3: Cross-Feature Pairwise (Cline Projection)', () => {
-    it('should project workflow skills to .cline/workflows/<slug>.md while projecting normal skills to .cline/skills/<name>/SKILL.md', async () => {
-      const sampleBundle: BundleDefinition = {
-        name: 'test-bundle',
-        description: 'Test bundle',
-        orchestrator: 'orchestrator-engineering.md',
-        agents: ['subagent-backend-architect.md'],
-        skills: ['architecture-design', 'workflow-implement'],
-      };
-
-      const resolved: ResolvedAssets = {
-        targetBundle: 'test-bundle',
-        agents: ['orchestrator-engineering.md', 'subagent-backend-architect.md'],
-        skills: ['architecture-design', 'workflow-implement'],
-        workflows: [],
-        rules: ['GEMINI.md'],
-      };
-
-      const registryDir = path.resolve(process.cwd(), 'registry');
-      const plan = await ClineProjector.planCompoundProjection(
-        sampleBundle,
-        'project',
-        resolved,
-        registryDir
-      );
-
-      const paths = plan.map(a => a.relPath);
-
-      // Workflow skill must project to .cline/workflows/workflow-implement.md
-      expect(paths).toContain('.cline/workflows/workflow-implement.md');
-
-      // Standard skill must project to .agents/plugins/test-bundle/skills/architecture-design/SKILL.md
-      expect(paths).toContain('.agents/plugins/test-bundle/skills/architecture-design/SKILL.md');
-
-      // Team manifest and coordinator rule must be created
-      expect(paths).toContain('.agents/plugins/test-bundle/agents-universe/teams/test-bundle.yaml');
-      expect(paths).toContain('.cline/rules/agents-universe-test-bundle.md');
     });
   });
 

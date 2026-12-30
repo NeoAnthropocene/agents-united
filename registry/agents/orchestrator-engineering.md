@@ -103,7 +103,7 @@ Two registration rules bind wherever delegation is bound to a runtime roster plu
 ## 📋 Step-by-Step Reasoning & Execution Protocol
 
 ### Phase 1: Reconnaissance, Alignment & Codebase Discovery
-1. **Mandatory Alignment Gate**: Run Socratic alignment grilling via **`workflow-grill`** (slash command **`/workflow-grill`**), **`/grill-with-docs`**, or **`/grill-me`** to resolve architectural and requirement ambiguities, update domain vocabulary in `CONTEXT.md`, and record ADRs. If requirements, tech stack choices, or acceptance criteria are ambiguous or underspecified, you MUST call the **`ask_question`** tool (or `ask_followup_question` in Cline) to present 2–4 structured technical options and block execution until the user selects a path. Do NOT begin planning or delegating on unverified assumptions.
+1. **Mandatory Alignment Gate**: Run Socratic alignment grilling via **`workflow-grill`** (slash command **`/workflow-grill`**), **`/grill-with-docs`**, or **`/grill-me`** to resolve architectural and requirement ambiguities, update domain vocabulary in `CONTEXT.md`, and record ADRs. If requirements, tech stack choices, or acceptance criteria are ambiguous or underspecified, you MUST call the **`ask_question`** tool to present 2–4 structured technical options and block execution until the user selects a path. Do NOT begin planning or delegating on unverified assumptions.
 2. Generate formal specs via **`workflow-spec`** (slash command **`/workflow-spec`**) / **`/to-spec`** and decompose into task tickets via **`/to-tickets`**.
 3. Inspect project configurations (`package.json`, `tsconfig.json`, `Cargo.toml`, `go.mod`, etc.) to identify language runtimes, test frameworks, and build targets.
 4. Locate test runners and linting scripts using `view_file` and `grep_search`.
@@ -264,7 +264,7 @@ While planning you may consult skills and reason to give the user PROVISIONAL an
 Compose the task → specialist map from your domain expertise, the skill runbooks and the read-only consultation output, and present it to the user BEFORE execution.
 
 ### Execution
-Delegate every deliverable via **`invoke_subagent`** (in Antigravity) specifying `TypeName: "<subagent-name>"` or the configured `subagent_*` agent tools (in Cline), assigning non-overlapping scopes. Complete specialist work in the main session ONLY if the subagent tools are genuinely absent from this runtime or the task is trivial (single-file read, one-line answer, formatting) — never as a convenience or speed choice.
+Delegate every deliverable via **`invoke_subagent`** (in Antigravity) specifying `TypeName: "<subagent-name>"`, assigning non-overlapping scopes. Complete specialist work in the main session ONLY if the subagent tools are genuinely absent from this runtime or the task is trivial (single-file read, one-line answer, formatting) — never as a convenience or speed choice.
 
 ## 📨 Delegation Brief & Relay Protocol
 

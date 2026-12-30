@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
-import { fullName, harnessFor, isKnownHost } from './hosts.js';
+import { fullName, harnessFor, isKnownHost, HOST_REGISTRY, RETIRED_HOSTS } from './hosts.js';
 import { recordingStateDir } from './inventory.js';
 import { HostProjector } from './projector.js';
 import { carriesManagedMarker } from './former-name.js';
@@ -11,7 +11,6 @@ import { assertStateDirUsable, carryOver, currentStateDir } from './carry-over.j
 import { assertInside, linksFor, type Links } from './containment.js';
 import { assertStaysInside } from './preflight.js';
 import { isPlainFile, linkAtItem, removeEmptyProjectionDirs, removeRecorded, whyKept, writeLockfileAt, writeOwnFile } from './recorded-removal.js';
-import { ClineProjector } from './cline-projector.js';
 import { ANTIGRAVITY_GUARD_SCRIPT, removeAntigravityHook } from './antigravity-hooks.js';
 import { syncAntigravityMcp } from './antigravity-mcp.js';
 import { displaySessionGuardPath, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath } from './session-guard.js';
@@ -20,11 +19,27 @@ import { SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, saveTreeBe
 import { planCarryOverSaves } from './carry-over.js';
 import { claudeAllowEntries, removePermissionPreset } from './permission-preset.js';
 import { isSidecarDir, resolveStateDir, workspaceRootOf } from './state-dir.js';
-import type { UninstallOptions, LockfileManifest, LockfileAsset, InstallScope, AgentHost, BundleDefinition } from './types.js';
+import type { UninstallOptions, LockfileManifest, LockfileAsset, InstallScope, AgentHost } from './types.js';
 import { assetOwners } from './types.js';
 import { assertClaudeFactoryRemoval } from './claude-factory-binding.js';
 
 const FRONTMATTER_REGEX = /^---\r?\n([\s\S]+?)\r?\n---/;
+
+/** Once no copy of a retired harness is recorded, the install is no longer for it: no command speaks of it again. */
+function forgetRetiredHarnesses(lockfile: LockfileManifest): void {
+  for (const host of RETIRED_HOSTS) {
+    const folder = `${HOST_REGISTRY[host]!.projectDir}/`;
+    const left = Object.values(lockfile.projections ?? {}).some(record => record.host === host)
+      || Object.values(lockfile.files).some(record => record.projectedTo?.some(copy => copy.startsWith(folder)));
+    if (left) continue;
+    if (lockfile.fanout?.includes(host)) lockfile.fanout = lockfile.fanout.filter(id => id !== host);
+    const lanes: Partial<Record<string, true>> | undefined = lockfile.nativeLanes;
+    if (lanes?.[host]) {
+      delete lanes[host];
+      if (Object.keys(lanes).length === 0) delete lockfile.nativeLanes;
+    }
+  }
+}
 
 export class UninstallEngine {
   private registry: RegistryResolver;
@@ -112,55 +127,6 @@ export class UninstallEngine {
   private async assertRemovable(workspaceRoot: string, file: string, label: string, hashes: Array<string | undefined>): Promise<void> {
     const reason = await whyKept(workspaceRoot, file, label, hashes);
     if (reason) throw new Error(reason);
-  }
-
-  /**
-   * Installed-addon freshness (plan 003): after a child bundle (one with a
-   * `parentBundle`) is removed, re-render the parent's coordinator rule + team
-   * manifest excluding every remaining installed bundle in the lockfile, so the
-   * removed addon returns to the parent's recommendedAddons. Presentation-free:
-   * the two projection files carry the managed marker trustees inside (rule) and
-   * are overwritten directly via fs-extra. If a parent artifact does not exist in
-   * the workspace (parent not installed as its own bundle), it is skipped.
-   */
-  private async refreshParentCoordination(
-    bundleName: string,
-    workspaceRoot: string,
-    lockfile: LockfileManifest,
-    scope: InstallScope,
-    links: Links
-  ): Promise<void> {
-    const bundleDef: BundleDefinition | null = await this.registry.getBundle(bundleName);
-    if (!bundleDef?.parentBundle) return;
-    const parentDef = await this.registry.getBundle(bundleDef.parentBundle);
-    if (!parentDef) return;
-    const parentResolved = await this.registry.resolve(parentDef.name).catch(() => null);
-    if (!parentResolved) return;
-
-    const registryDir = this.registry.getRegistryDir();
-    const projection = await ClineProjector.planCompoundProjection(
-      parentDef,
-      scope,
-      parentResolved,
-      registryDir,
-      lockfile.installed.bundles
-    );
-
-    for (const artifact of projection) {
-      if (artifact.kind !== 'rule' && artifact.kind !== 'team-manifest') continue;
-      if (artifact.content === undefined) continue;
-      const dest = path.join(workspaceRoot, artifact.relPath);
-      if (!await fs.pathExists(dest)) continue; // parent not installed as its own bundle
-      if (planningSaves()) {
-        await saveBeforeChange(dest, artifact.content);
-        continue;
-      }
-      await writeOwnFile(workspaceRoot, artifact.relPath, artifact.content, links);
-      const hash = await this.calculateHash(dest);
-      if (lockfile.projections?.[artifact.relPath]) {
-        lockfile.projections[artifact.relPath].hash = hash;
-      }
-    }
   }
 
   private parseHosts(options: UninstallOptions): AgentHost[] {
@@ -280,12 +246,32 @@ export class UninstallEngine {
       // projections are shared" true regardless of install order. Bundle-scoped lanes
       // (`.agents/plugins/<bundle>/`) are per-bundle distribution copies: the canonical's other
       // owners do not keep them alive.
-      const projectionOwners = (projRelPath: string, proj: { owners?: string[]; canonical?: string }): string[] => {
+      //
+      // A retired harness's records are never written again, so only what they held then counts, not who owns the canonical
+      // now. Each bundle installed for it wrote its own package; a domain has none, so only a record naming it shows it.
+      const homeOf = (projRelPath: string): string | undefined => /^\.agents\/plugins\/([^/]+)\//.exec(projRelPath)?.[1];
+      const retiredRecords = Object.entries(lockfile.projections ?? {}).filter(([, record]) => RETIRED_HOSTS.includes(record.host));
+      const retiredBundles = new Set(retiredRecords.flatMap(([relPath]) => homeOf(relPath) ?? []));
+      const namedThen = new Set(retiredRecords.flatMap(([, record]) => record.owners ?? []));
+      const hadCopies = (id: string): boolean => retiredBundles.size === 0 || retiredBundles.has(id) || (id.startsWith('domain:') && namedThen.has(id));
+      const storeRecord = (canonical = ''): LockfileAsset | undefined => lockfile.files[canonical] ?? lockfile.files[canonical.replace(/^\.agents\//, '')];
+      const projectionOwners = (projRelPath: string, proj: { host?: string; owners?: string[]; canonical?: string }): string[] => {
         const own = proj.owners ?? [];
-        if (projRelPath.startsWith('.agents/plugins/')) return own;
-        const canonical = proj.canonical ?? '';
-        const rec = lockfile.files[canonical] ?? lockfile.files[canonical.replace(/^\.agents\//, '')];
-        return Array.from(new Set([...own, ...assetOwners(rec)]));
+        const home = homeOf(projRelPath);
+        if (RETIRED_HOSTS.includes(proj.host ?? '')) {
+          if (home) return own.length > 0 ? own : [home];
+          const record = storeRecord(proj.canonical);
+          if (own.length === 0) {
+            // With no owner of its own it follows the canonical: none for an item added on its own, which therefore stays
+            // until that item is removed. With the canonical gone, it goes with the last bundle.
+            return (record ? assetOwners(record) : lockfile.installed.bundles).filter(hadCopies);
+          }
+          const then = own.filter(hadCopies);
+          const owners = then.length > 0 ? then : lockfile.installed.bundles.filter(id => retiredBundles.has(id));
+          if (owners.length > 0) return owners;
+        }
+        if (home) return own;
+        return Array.from(new Set([...own, ...assetOwners(storeRecord(proj.canonical))]));
       };
 
       /**
@@ -448,9 +434,10 @@ export class UninstallEngine {
                       || proj.kind === 'rule' || proj.kind === 'team-manifest' || proj.kind === 'plugin-manifest'
                       // Plan 032 Phase 8 — a native-only file (no canonical asset) is bundle-derived coordination too.
                       || proj.kind === 'plugin' || proj.kind === 'hook' || (proj.kind === 'skill' && !proj.canonical);
-                    const covering = derivedCoordination
+                    let covering = derivedCoordination
                       ? await survivingCoverage({ declaringBundle: declaringMatch ? declaringMatch[1] : bundleName }, bundleName)
                       : [];
+                    if (RETIRED_HOSTS.includes(proj.host)) covering = covering.filter(hadCopies);
                     if (covering.length > 0) {
                       proj.owners = covering;
                       keptFiles.push(projRelPath);
@@ -533,6 +520,7 @@ export class UninstallEngine {
                   }
 
                   await this.safeRemove(links, targetDir, relPath, assetMeta.hash);
+                  await removeEmptyProjectionDirs(targetDir, relPath);
                   removedFiles.push(relPath);
                 }
 
@@ -585,10 +573,6 @@ export class UninstallEngine {
             if (lockfile.installed.workflows) {
               lockfile.installed.workflows = lockfile.installed.workflows.filter(w => survival.has(`workflows/${w}`));
             }
-
-            // Installed-addon freshness (plan 003): a removed child bundle restores
-            // its addon into the parent's recommendedAddons via a re-render here.
-            await this.refreshParentCoordination(bundleName, workspaceRoot, lockfile, scope, links);
 
             // ADR 0031 addendum — the Antigravity guard's key in the user-owned `.agents/hooks.json` goes with the guard script (which is
             // refcounted above): only our key is removed, and the file is deleted only when agents-universe created it and nothing remains.
@@ -669,6 +653,11 @@ export class UninstallEngine {
             for (const [relPath, proj] of Object.entries(lockfile.projections ?? {})) {
               if ((proj.owners ?? []).length === 0 && !await fs.pathExists(path.join(workspaceRoot, relPath))) delete lockfile.projections![relPath];
             }
+            // Likewise a record of the store that never had content, with nobody to own it and no copy left of it.
+            for (const [relPath, record] of Object.entries(lockfile.files)) {
+              if (!record.hash && assetOwners(record).length === 0 && !record.projectedTo?.length) delete lockfile.files[relPath];
+            }
+            forgetRetiredHarnesses(lockfile);
 
             // The store-less sidecar goes with the last Bundle, and with it whatever else is in it: saved before the record says that
             // the Bundle is gone, so that a save that fails leaves a removal that can be run again.
@@ -712,16 +701,26 @@ export class UninstallEngine {
               const recorded = new Set(Object.keys(lockfile.files).map(key => path.join(targetDir, key)));
               await saveTreeBeforeChange(targetDir, { removing: true, skip: file => file === subPaths.lockfile || recorded.has(file) });
             }
-            if (planningSaves()) await this.refreshParentCoordination(bundleName, workspaceRootOf(targetDir), lockfile, scope, links);
           }
         }
       } else if (resolved) {
         // Item removal mode
         const itemTargetRelPaths = Object.keys(lockfile.files).filter(p => p.includes(identifier));
 
+        // A retired harness's copies of the item go with it: nothing would reach them afterwards.
+        const copies = Object.entries(lockfile.projections ?? {})
+          .filter(([, proj]) => RETIRED_HOSTS.includes(proj.host) && (proj.owners ?? []).length === 0
+            && itemTargetRelPaths.includes((proj.canonical ?? '').replace(/^\.agents\//, '')))
+          .map(([relPath]) => relPath);
+
         if (!options.dryRun) {
           for (const relPath of itemTargetRelPaths) {
             if (await fs.pathExists(path.join(targetDir, relPath))) await this.assertStoreRemovable(targetDir, relPath, lockfile.files[relPath]?.hash);
+          }
+          if (copies.length > 0) {
+            await this.removeProjections(links, workspaceRootOf(targetDir), copies, options.force, lockfile.projections);
+            for (const relPath of copies) delete lockfile.projections![relPath];
+            removedFiles.push(...copies);
           }
           for (const relPath of itemTargetRelPaths) {
             const fullPath = path.join(targetDir, relPath);
@@ -739,10 +738,15 @@ export class UninstallEngine {
             }
             delete lockfile.files[relPath];
           }
+          if (copies.length > 0) {
+            lockfile.installed.agents = lockfile.installed.agents.filter(file => !itemTargetRelPaths.includes(`agents/${file}`));
+            forgetRetiredHarnesses(lockfile);
+          }
 
           await writeLockfileAt(subPaths.lockfile, lockfile, links);
         } else {
-          removedFiles.push(...itemTargetRelPaths);
+          removedFiles.push(...itemTargetRelPaths, ...copies);
+          if (planningSaves()) for (const relPath of copies) await this.planProjectionSave(targetDir, relPath, lockfile, options.force);
           if (planningSaves()) for (const relPath of itemTargetRelPaths) await this.planStoreSave(targetDir, relPath, lockfile.files[relPath]!, options.force);
         }
       }

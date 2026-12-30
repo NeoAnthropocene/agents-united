@@ -8,7 +8,7 @@ import { RegistryResolver } from '../src/core/registry.js';
 import { lintSkillPortability, warnOversizeAntigravityRule } from '../src/core/skill-portability-lint.js';
 
 /**
- * Plan 026 Step 1 (RED, TDD) — the Declared-Delta Registry gains `antigravity` and `cline`
+ * Plan 026 Step 1 (RED, TDD) — the Declared-Delta Registry gains `antigravity`
  * coverage, `agents doctor --host <h>` surfaces the degraded/unsupported features that apply,
  * and a new portability lint catches skills that would break at least one active host.
  */
@@ -41,13 +41,13 @@ const STEP0_FEATURES = [
   'workflows',
 ];
 
-describe('Declared-Delta Registry — antigravity/cline completeness (Plan 026 gate 2)', () => {
+describe('Declared-Delta Registry — antigravity completeness (Plan 026 gate 2)', () => {
   const entries = loadTranslationLedger();
 
-  it('has an entry for every Step 0 feature on claude, antigravity and cline', () => {
+  it('has an entry for every Step 0 feature on claude and antigravity', () => {
     const missing: string[] = [];
     for (const feature of STEP0_FEATURES) {
-      for (const host of ['claude', 'antigravity', 'cline']) {
+      for (const host of ['claude', 'antigravity']) {
         const found = entries.find(e => e.feature === feature && e.host === host);
         if (!found) missing.push(`${feature}/${host}`);
       }
@@ -62,21 +62,16 @@ describe('Declared-Delta Registry — antigravity/cline completeness (Plan 026 g
       expect(entry.rationale.trim().length, `${entry.feature}/${entry.host} has an empty rationale`).toBeGreaterThan(0);
     }
   });
-
-  it('declares cline skills as mapped (Step 4 STOP condition cleared)', () => {
-    const entry = entries.find(e => e.feature === 'skills' && e.host === 'cline');
-    expect(entry?.disposition).toBe('mapped');
-  });
 });
 
 describe('agents doctor --host <h> — declared-delta section (Plan 026 gate 3)', () => {
   // Own scratch subdirectory (not the shared scratch/ root other suites use) so this file's
-  // sibling projection dirs (.claude/, .cline/, ...) never collide with a concurrently
+  // sibling projection dirs (.claude/, ...) never collide with a concurrently
   // running suite's own .claude/, .cline/, ... at the shared scratch/ root.
   const tempDir = path.resolve(process.cwd(), 'scratch/host-matrix-doctor/test-workspace');
 
   // Other suites' workspaces live under scratch/ too, so the compound lane's sibling dirs
-  // (.claude/, .cline/, ...) at the scratch/ root can be mid-write from a concurrently
+  // (.claude/, ...) at the scratch/ root can be mid-write from a concurrently
   // running file (see tests/doctor.test.ts's own note on this hazard). A bounded immediate
   // re-attempt absorbs the race.
   const removeWithRetry = async (target: string): Promise<void> => {
@@ -93,7 +88,7 @@ describe('agents doctor --host <h> — declared-delta section (Plan 026 gate 3)'
   beforeEach(async () => {
     await removeWithRetry(tempDir);
     const scratchRoot = path.dirname(tempDir);
-    for (const sibling of ['.claude', '.cline', '.agents', '.opencode', '.cursor', '.gemini']) {
+    for (const sibling of ['.claude', '.agents', '.opencode', '.cursor', '.gemini']) {
       await removeWithRetry(path.join(scratchRoot, sibling));
     }
     await fs.ensureDir(tempDir);
@@ -106,21 +101,6 @@ describe('agents doctor --host <h> — declared-delta section (Plan 026 gate 3)'
   // Plan 029 (2026-09-28): real `InstallEngine.install()` I/O (copy method) is ~2.2 s
   // standalone and exceeds the 5 s default under full-suite parallel load; the 30 s
   // budget here is headroom for install work, not a behavioural assertion.
-  it('--host cline lists degraded/unsupported features for an installed bundle', { timeout: 30_000 }, async () => {
-    const resolver = new RegistryResolver(path.resolve(process.cwd(), 'registry'));
-    const installer = new InstallEngine(resolver);
-    await installer.install('software-engineering', { targetDir: tempDir, method: 'copy', fanout: ['cline'] });
-
-    const report = await DoctorEngine.runDoctor(tempDir, 'cline');
-    expect(report.declaredDeltas, 'expected declaredDeltas on the report for --host cline').toBeDefined();
-    const features = (report.declaredDeltas ?? []).map(d => d.feature);
-    expect(features).toContain('hooks');
-    expect(features).toContain('mcpServers');
-    expect((report.declaredDeltas ?? []).every(d => d.host === 'cline')).toBe(true);
-    expect((report.declaredDeltas ?? []).every(d => d.disposition === 'degraded' || d.disposition === 'unsupported')).toBe(true);
-  });
-
-  // Plan 029 (2026-09-28): install-heavy I/O; see the headroom note above.
   it('--host antigravity lists degraded/unsupported features for an installed bundle', { timeout: 30_000 }, async () => {
     const resolver = new RegistryResolver(path.resolve(process.cwd(), 'registry'));
     const installer = new InstallEngine(resolver);
@@ -179,7 +159,7 @@ describe('Skill portability lint (Plan 026 Objective 5 — RED fixtures)', () =>
     expect(violations.some(v => v.includes('64-char limit'))).toBe(true);
   });
 
-  it('flags a frontmatter name that does not match its directory (Cline rule)', () => {
+  it('flags a frontmatter name that does not match its directory', () => {
     const violations = lintSkillPortability({
       dirName: 'on-disk-name',
       name: 'different-name',
@@ -245,11 +225,10 @@ describe('Skill portability lint (Plan 026 Objective 5 — RED fixtures)', () =>
 });
 
 describe('Docs — Plan 026 deliverables exist and are linked (gate 5)', () => {
-  it('docs/host-primitive-matrix.md exists and covers all three hosts', async () => {
+  it('docs/host-primitive-matrix.md exists and covers both hosts', async () => {
     const content = await fs.readFile(path.resolve(process.cwd(), 'docs/host-primitive-matrix.md'), 'utf8');
     expect(content).toContain('Claude Code');
     expect(content).toContain('Antigravity');
-    expect(content).toContain('Cline');
     expect(content.toLowerCase()).toContain('mapped | approximated | degraded | unsupported'.toLowerCase());
   });
 

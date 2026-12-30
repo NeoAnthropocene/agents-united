@@ -32,7 +32,7 @@ import { spawn } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 export const DEFAULT_OUT = path.join('.agents-universe', 'system-specs.md');
 export const SHEET_HEADER = '# System specs';
 const DEFAULT_TIMEOUT_MS = 5000;
@@ -81,17 +81,17 @@ const PROBES_V3 = [
   { name: 'ffmpeg', cmd: 'ffmpeg', args: ['-version'] },
   { name: 'claude', cmd: 'claude', args: ['--version'] },
   { name: 'codex', cmd: 'codex', args: ['--version'] },
-  { name: 'cline', cmd: 'cline', args: ['--version'] },
   { name: 'agy', cmd: 'agy', args: ['--version'] },
 ];
 
-export const PROBES = [
-  ...PROBES_V3,
+const PROBES_ADDED_V4 = [
   { name: 'fluidsynth', cmd: 'fluidsynth', args: ['--version'] },
   { name: 'chromium', cmd: chromiumCandidates, args: ['--version'], fileOnly: 'win32' },
   { name: 'cmake', cmd: 'cmake', args: ['--version'] },
   { name: 'c compiler', cmd: ['cc', 'gcc', 'clang'], args: ['--version'], macStub: true },
 ];
+
+export const PROBES = [...PROBES_V3, ...PROBES_ADDED_V4];
 
 /** The shells; `only` limits an entry to one platform (Windows PowerShell and cmd exist on Windows only). */
 export const SHELLS = [
@@ -117,8 +117,10 @@ const COMFY_PREFIX = 'ComfyUI';
 const COMFY_PATH_IGNORED = 'COMFYUI_PATH holds no ComfyUI folder, so it was ignored';
 const UNKNOWN_GPU = { name: 'not determined', vramGiB: null, kind: 'not determined', driver: null };
 const UNKNOWN_COMFY = { status: 'not determined', via: null, version: null };
-const TOOL_NAMES_V3 = PROBES_V3.map(probe => probe.name);
 const TOOL_NAMES = PROBES.map(probe => probe.name);
+// Older schemas, kept so their sheets stay readable: both also listed `cline`, between `codex` and `agy`.
+const TOOL_NAMES_V3 = PROBES_V3.map(probe => probe.name).toSpliced(-1, 0, 'cline');
+const TOOL_NAMES_V4 = [...TOOL_NAMES_V3, ...PROBES_ADDED_V4.map(probe => probe.name)];
 
 export const CPU_FLAGS = [
   'sse4_2', 'avx', 'avx2', 'fma', 'f16c', 'avx512f', 'avx512_bf16', 'avx512_vnni', 'avx_vnni',
@@ -641,6 +643,13 @@ const FINGERPRINT_TAIL = [...SHELLS.map(s => `shell ${s.name}`), 'PATH', 'os rel
 /** The parts of the fingerprint, in the order that is hashed: each probed tool, each shell, the PATH, OS release, architecture, memory. */
 export const FINGERPRINT_KEYS = [...TOOL_NAMES, ...FINGERPRINT_TAIL];
 export const FINGERPRINT_KEYS_V3 = [...TOOL_NAMES_V3, ...FINGERPRINT_TAIL];
+export const FINGERPRINT_KEYS_V4 = [...TOOL_NAMES_V4, ...FINGERPRINT_TAIL];
+/** The tool names and fingerprint keys each readable schema wrote. */
+const SCHEMAS = {
+  3: { tools: TOOL_NAMES_V3, keys: FINGERPRINT_KEYS_V3 },
+  4: { tools: TOOL_NAMES_V4, keys: FINGERPRINT_KEYS_V4 },
+  [SCHEMA_VERSION]: { tools: TOOL_NAMES, keys: FINGERPRINT_KEYS },
+};
 
 /** Total memory in whole GiB, or the container limit when `constrainedMemory` is above 0 and below the total. */
 export function memoryGiBOf(deps) {
@@ -809,11 +818,12 @@ function validComfyUi(value) {
 }
 
 /** Metadata records distinct allowlisted fields and the specialist's display name and measurement time. */
-function validAddendumMetadata(value) {
+function validAddendumMetadata(value, tools) {
+  const allowed = [...ADDENDUM_FIELDS.filter(name => !name.startsWith('tools.')), ...tools.map(name => `tools.${name}`)];
   return value === null || (sameKeys(value, ['by', 'measuredAt', 'fields']) && validBy(value.by) && validTimestamp(value.measuredAt)
     && Array.isArray(value.fields) && value.fields.length > 0 && value.fields.length <= 20 && new Set(value.fields).size === value.fields.length
-    && Array.from(value.fields).every(name => ADDENDUM_FIELDS.includes(name))
-    && value.fields.every((name, i) => i === 0 || ADDENDUM_FIELDS.indexOf(value.fields[i - 1]) < ADDENDUM_FIELDS.indexOf(name)));
+    && Array.from(value.fields).every(name => allowed.includes(name))
+    && value.fields.every((name, i) => i === 0 || allowed.indexOf(value.fields[i - 1]) < allowed.indexOf(name)));
 }
 
 const SHEET_KEYS_V3 = ['schemaVersion', 'collectedAt', 'os', 'cpu', 'memoryGiB', 'gpus', 'freeDiskGiB', 'shells', 'tools', 'fingerprint'];
@@ -831,12 +841,12 @@ function readFingerprint(fp, keys) {
 
 /**
  * A cached sheet is untrusted input. Returns a rebuilt copy when every key, enum, number and text matches what the collector
- * writes, else null. A valid legacy sheet is rebuilt as a schema-4-shaped view with its original fingerprint.
+ * writes, else null. A valid older sheet is rebuilt in the current shape, with its recorded tools and original fingerprint.
  */
 function decodeSheet(x, schema) {
   const legacy = schema === 3;
   if (!sameKeys(x, legacy ? SHEET_KEYS_V3 : SHEET_KEYS) || x.schemaVersion !== schema || !validTimestamp(x.collectedAt)) return null;
-  const fingerprint = readFingerprint(x.fingerprint, legacy ? FINGERPRINT_KEYS_V3 : FINGERPRINT_KEYS);
+  const fingerprint = readFingerprint(x.fingerprint, SCHEMAS[schema].keys);
   if (!fingerprint) return null;
   const o = x.os;
   if (!sameKeys(o, ['family', 'environment', 'name', 'distribution', 'release', 'architecture', 'wsl'])) return null;
@@ -848,7 +858,7 @@ function decodeSheet(x, schema) {
   if (!validGpus(x.gpus, legacy)) return null;
   if (!Array.isArray(x.shells) || x.shells.length > SHELL_NAMES.size
     || !Array.from(x.shells).every(s => sameKeys(s, ['name', 'status', 'version']) && SHELL_NAMES.has(s.name) && validReading(s))) return null;
-  const toolNames = legacy ? TOOL_NAMES_V3 : TOOL_NAMES;
+  const toolNames = SCHEMAS[schema].tools;
   if (!Array.isArray(x.tools) || !x.tools.every(t => sameKeys(t, ['name', 'status', 'version']) && validReading(t))) return null;
   // Some sheets declare ComfyUI as an additional tool alongside the standard probes.
   const standardTools = legacy ? x.tools : x.tools.filter(t => t.name !== 'comfyui');
@@ -856,7 +866,7 @@ function decodeSheet(x, schema) {
     || !standardTools.every((t, i) => t.name === toolNames[i])) return null;
   if (!legacy && (!validCpuFlags(x.cpu.flags) || !validFreeMemory(x.freeMemoryGiB) || !validUnifiedMemory(x.unifiedMemory)
     || !sameKeys(x.gpuBackends, BACKENDS) || !BACKENDS.every(name => BACKEND_STATES.has(x.gpuBackends[name]))
-    || !validComfyUi(x.comfyui) || !validAddendumMetadata(x.addendum))) return null;
+    || !validComfyUi(x.comfyui) || !validAddendumMetadata(x.addendum, toolNames))) return null;
   if (!legacy) {
     const comfyTool = x.tools.find(t => t.name === 'comfyui');
     const matchingStatus = { present: 'found', absent: 'not found', 'not determined': 'not determined' };
@@ -866,7 +876,7 @@ function decodeSheet(x, schema) {
   if (fingerprint.parts.memory !== shortHash(`memory|${x.memoryGiB}`) || fingerprint.parts.architecture !== shortHash(`architecture|${o.architecture}`)) return null;
   const entry = e => ({ name: e.name, status: e.status, version: e.version });
   const tools = x.tools.map(entry);
-  if (legacy) tools.push(...TOOL_NAMES.slice(TOOL_NAMES_V3.length).map(name => ({ name, status: 'not determined', version: null })));
+  if (legacy) tools.push(...PROBES_ADDED_V4.map(({ name }) => ({ name, status: 'not determined', version: null })));
   return {
     schemaVersion: schema,
     collectedAt: x.collectedAt,
@@ -891,11 +901,11 @@ export function validateSheet(x) {
   return decodeSheet(x, SCHEMA_VERSION);
 }
 
-/** Read either supported schema without treating a legacy view as reusable. */
+/** Read any supported schema without treating a legacy view as reusable. */
 export function readSheet(parsed) {
   return safely(() => {
     const schema = parsed?.schemaVersion;
-    if (schema !== 3 && schema !== SCHEMA_VERSION) return null;
+    if (!Object.hasOwn(SCHEMAS, schema) || typeof schema !== 'number') return null;
     const sheet = decodeSheet(parsed, schema);
     return sheet ? { schema, sheet } : null;
   }, null);
@@ -1446,7 +1456,8 @@ export async function runCli(argv, deps) {
   if (plan.error) return refuse(plan.error);
   if (parsed.command === 'check') return checkSheet(plan, deps);
 
-  let change = plan.parsed?.schemaVersion === 3 ? '; replaced a schema 3 sheet' : '';
+  const old = plan.parsed?.schemaVersion;
+  let change = old === 3 || old === 4 ? `; replaced a schema ${old} sheet` : '';
   let reusable = null;
   let pathNote = '';
   if (!opts.refresh) {

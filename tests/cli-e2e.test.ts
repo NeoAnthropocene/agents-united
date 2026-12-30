@@ -4,8 +4,7 @@ import path from 'node:path';
 import { execSync, spawnSync } from 'node:child_process';
 import fs from 'fs-extra';
 import { heldTools } from './helpers/held-tools.js';
-import { InstallEngine } from '../src/core/installer.js';
-import { RegistryResolver } from '../src/core/registry.js';
+import { recordCline } from './helpers/cline-install.js';
 import {
   formatWrappedList,
   formatInstallationSummary,
@@ -29,13 +28,6 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     e2eDir = '';
     if (dir) await fs.remove(dir);
   });
-
-  /** A Cline install as an earlier release left it: the CLI no longer makes one, the engine still does. */
-  async function clineInstall(nativeLane?: boolean): Promise<void> {
-    await new InstallEngine(new RegistryResolver()).install('software-engineering', {
-      scope: 'project', method: 'copy', hosts: ['agents'], fanout: ['cline'], implicitStore: true, nativeLane, targetDir: path.join(e2eDir, '.agents'),
-    });
-  }
 
   it('should display list of bundles grouped by domain', () => {
     const stdout = execSync(`node "${cliPath}" list`, { encoding: 'utf8' });
@@ -820,29 +812,6 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(await fs.readdir(e2eDir)).toEqual([]);
   });
 
-  it('keeps the native lane opt-in: legacy files without the flag, the native package with --native, and the legacy files back with --no-native', async () => {
-    const run = (extra: string) => clineInstall(extra === '' ? undefined : extra === '--native');
-    const agent = (role: string) => path.join(e2eDir, '.cline', 'agents', `${role}.yml`);
-    const guard = path.join(e2eDir, '.cline', 'plugins', 'agents-universe-guard.js');
-
-    await run('');
-    expect(await fs.readFile(agent('code-reviewer'), 'utf8')).not.toContain('cline-native');
-    expect(await fs.pathExists(agent('orchestrator-engineering'))).toBe(true);
-    expect(await fs.pathExists(guard)).toBe(false);
-
-    await run('--native');
-    expect(await fs.readFile(agent('code-reviewer'), 'utf8')).toContain('profile: cline-native');
-    expect(await fs.pathExists(agent('orchestrator-engineering'))).toBe(false);
-    expect(await fs.pathExists(guard)).toBe(true);
-
-    await run('');
-    expect(await fs.pathExists(guard)).toBe(true); // sticky: an install without the flag keeps the recorded choice
-
-    await run('--no-native');
-    expect(await fs.readFile(agent('code-reviewer'), 'utf8')).not.toContain('cline-native');
-    expect(await fs.pathExists(guard)).toBe(false);
-  });
-
   it('prints a plain-language sync tip when installing without fanout', async () => {
     const stdout = execSync(`node "${cliPath}" add software-engineering -t agents --allow-tba-hosts -y --copy`, {
       cwd: e2eDir,
@@ -918,7 +887,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   });
 
   it('refuses agents start for a Cline install: no longer supported', async () => {
-    await clineInstall();
+    await recordCline(e2eDir, 'only');
 
     const res = spawnSync(process.execPath, [cliPath, 'start', 'software-engineering', 'Review & analyze codebase', '--dry-run'], { cwd: e2eDir, encoding: 'utf8' });
 
@@ -936,7 +905,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   });
 
   it('runs doctor --host cline saying that Cline is no longer supported', async () => {
-    await clineInstall();
+    await recordCline(e2eDir, 'only');
 
     const stdout = execSync(`node "${cliPath}" doctor --host cline`, {
       cwd: e2eDir,

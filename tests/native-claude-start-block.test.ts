@@ -95,16 +95,10 @@ describe('no second version of the consultation rule', () => {
     expect(text).not.toMatch(/plan solo|\(unconditional\)|User Alignment \(solo\)/i);
   });
 
-  it('the Antigravity and Cline engineering leads and the Cline coordinator rule know the short path', () => {
-    for (const file of ['registry/hosts/antigravity/agents/orchestrator-engineering.md', 'registry/hosts/cline/rules/agents-universe-orchestrator-engineering.md']) {
-      expect(count(lf(file), CORE_RULE), file).toBe(1);
-    }
-    for (const file of ['registry/hosts/antigravity/agents/orchestrator-engineering.md', 'registry/hosts/cline/skills/orchestrator-engineering/SKILL.md']) {
-      expect(lf(file), file).toContain('unless the user waived it or the short path applies');
-    }
-    const projector = lf('src/core/cline-projector.ts');
-    expect(projector).toContain('the short path');
-    expect(projector).not.toMatch(/Plan solo|User Alignment \(solo\)/);
+  it('the Antigravity engineering lead knows the short path', () => {
+    const file = 'registry/hosts/antigravity/agents/orchestrator-engineering.md';
+    expect(count(lf(file), CORE_RULE), file).toBe(1);
+    expect(lf(file), file).toContain('unless the user waived it or the short path applies');
   });
 });
 

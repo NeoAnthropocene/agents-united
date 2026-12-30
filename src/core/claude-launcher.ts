@@ -7,7 +7,7 @@ import { ClaudeCapabilityProbe } from './claude-capabilities.js';
 import { ClaudeProjector } from './claude-projector.js';
 import { CLAUDE_SHIM_HOST } from './cmd-shim.js';
 import { assertNoCmdShimBridge, cmdShimRefusalField } from './host-binary.js';
-import { defaultProcessRunner } from './cline-capabilities.js';
+import { defaultProcessRunner } from './process-runner.js';
 import { resolveStateDir, lockfilePathIn, teamManifestRel } from './state-dir.js';
 import type {
   ClaudeCapabilityReport,
@@ -76,7 +76,7 @@ export interface PlanClaudeActivationOptions {
   orchestrator?: string;
   /** `--bg`: run the session in the background. */
   background?: boolean;
-  /** Pre-authorize recommended addon installs for this session (mirrors `ClineLauncher`). */
+  /** Pre-authorize recommended addon installs for this session. */
   allowAddons?: boolean;
   /** Experimental agent-teams scaffold — ephemeral env + prompt instruction only (Plan 016 decision 14). */
   teams?: boolean;
@@ -88,7 +88,7 @@ export interface PlanClaudeActivationOptions {
    * Whether the single host-neutral team manifest exists on disk for this workspace.
    *
    * ADR 0018 decision 6 keeps exactly one manifest under the organization package (never a
-   * `.claude/` duplicate), and it is written by the Cline half of the compound lane. A claude-only
+   * `.claude/` duplicate), and only an install made for a retired harness holds it. A claude-only
    * fanout therefore has none, so the caller passes `false` and the bootstrap prompt points at the
    * projected `.claude/agents/` roster instead of a dangling path. Omitted ⇒ the established
    * manifest instruction is used.
@@ -105,7 +105,7 @@ export interface ResolveClaudeInstallationOptions {
 }
 
 /**
- * ADR 0018 / Plan 016 decision 12 — the Claude Code activation lane, mirroring `ClineLauncher` in shape
+ * ADR 0018 / Plan 016 decision 12 — the Claude Code activation lane
  * (same constructor seam, same resolve/plan/launch split, same argv-array discipline with `shell: false`).
  *
  * Two hard boundaries carried by this file:
@@ -143,7 +143,7 @@ export class ClaudeLauncher {
   }
 
   /**
-   * Resolve an installed bundle for Claude Code activation. Mirrors `ClineLauncher.resolveInstallation`:
+   * Resolve an installed bundle for Claude Code activation.
    * same global→project fallback, same `.agents/agents-universe.json` lockfile path, same error text.
    */
   public async resolveInstallation(
@@ -191,13 +191,13 @@ export class ClaudeLauncher {
       throw new Error(`Bundle '${bundleName}' is not installed in ${scope} scope.${scope === 'project' ? ` Checked folder: ${path.resolve(workspace)}.` : ''}`);
     }
 
-    // Host gate. The Cline lane requires both the recorded fanout and the projected artifact. The Claude
+    // Host gate. The Claude
     // lane is satisfied by either signal: the host-neutral Team Manifest under `.agents/plugins/<bundle>/`
     // is the artifact the bootstrap prompt actually reads, and it is emitted by the compound lane, while
     // `fanout: ['claude']` is the recorded host signal. Requiring both would make
     // `agents start --host claude --dry-run` fail in a workspace whose install predates the Claude lane,
     // which is exactly the case the dry-run exists to preview. A workspace with neither signal is not
-    // projected at all and gets the same actionable remedy the Cline lane prints.
+    // projected at all and gets an actionable remedy.
     const hasClaudeFanout = (lockfile.fanout || []).includes('claude');
     const manifestRel = teamManifestRel(workspace, bundleName);
     const manifestPath = path.join(workspace, manifestRel);
@@ -292,8 +292,8 @@ export class ClaudeLauncher {
       'Do not duplicate an existing task list, start a blocked slice, or mark a task complete merely because a turn ended.';
 
     // ADR 0018 decision 6 keeps ONE host-neutral team manifest, emitted under the organization
-    // package and never duplicated into `.claude/`. That package is written by the Cline half of
-    // the compound lane, so a claude-only fanout legitimately has no manifest on disk: pointing a
+    // package and never duplicated into `.claude/`. Only an install made for a retired harness holds
+    // it, so a claude-only fanout legitimately has no manifest on disk: pointing a
     // coordinator at a path that does not exist would make its first instruction fail. When the
     // caller reports the manifest is absent, the prompt falls back to the roster Claude actually
     // discovers — the projected agent definitions in `.claude/agents/`.
@@ -406,7 +406,7 @@ export class ClaudeLauncher {
   }
 
   /**
-   * Launch the Claude Code session from the argv array. Mirrors `ClineLauncher.launch`: `shell: false`
+   * Launch the Claude Code session from the argv array. `shell: false`
    * (never `shell: true`), `stdio: 'inherit'`, and the plan's ephemeral env merged over `process.env`.
    */
   public async launch(plan: ClaudeActivationPlan): Promise<void> {

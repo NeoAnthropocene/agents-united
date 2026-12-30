@@ -85,11 +85,11 @@ Versions pinned on 2026-10-06, so that an install is the same tomorrow. Refresh 
 
 ## The local Comfy MCP (`comfy-mcp`)
 
-Offered unasked only when the System Specs sheet has `comfyui.status` `found`, also once the user picks a ComfyUI route in `creative-tech-triage`, and whenever the user asks for ComfyUI by name; the body is `references/comfy-local.md`, which also holds the Codex, Cline, Antigravity, Cursor and Claude Desktop Chat forms. Comfy Cloud is [comfy-cloud.md](comfy-cloud.md). Needs `uv`, an existing ComfyUI and, for execution, a running one (started by the user). No key, token or account.
+Offered unasked only when the System Specs sheet has `comfyui.status` `found`, also once the user picks a ComfyUI route in `creative-tech-triage`, and whenever the user asks for ComfyUI by name; the body is `references/comfy-local.md`, which also holds the Codex, Antigravity, Cursor and Claude Desktop Chat forms. Comfy Cloud is [comfy-cloud.md](comfy-cloud.md). Needs `uv`, an existing ComfyUI and, for execution, a running one (started by the user). No key, token or account.
 
 **Not the `comfy-local` plugin:** Comfy's own plugin (0.1.0, read at commit `919ca17d`) starts `comfy-mcp>=0.11,<0.12`, an older server without `comfy-cli` (so `comfy` must be on PATH), with no telemetry opt-out and nothing denied. This is the exception to "plugin first".
 
-On 2026-12-12 Team SCOUT piloted `comfy-mcp` 0.11.0 with `comfy-cli` 1.26.0 through a plain MCP client, Codex and Cline. Claude Code itself was not run. A second pilot with `comfy-cli` 1.29.0 used a plain MCP client to list 41 tools, confirm the `COMFY_PROJECT` workspace, run a cached Z-Image Turbo API workflow, and copy its output.
+On 2026-12-12 Team SCOUT piloted `comfy-mcp` 0.11.0 with `comfy-cli` 1.26.0 through a plain MCP client and Codex. Claude Code itself was not run. A second pilot with `comfy-cli` 1.29.0 used a plain MCP client to list 41 tools, confirm the `COMFY_PROJECT` workspace, run a cached Z-Image Turbo API workflow, and copy its output.
 
 With `comfy-mcp` 0.12.0 and `comfy-cli` 1.29.0, a plain MCP client listed 43 tools, ran a fresh Z-Image Turbo workflow with a new seed in 3.2 s and copied the 1,054,056-byte image.
 
