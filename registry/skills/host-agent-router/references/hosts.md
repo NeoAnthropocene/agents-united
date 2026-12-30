@@ -289,7 +289,7 @@ One new optional entry key, `free` (true or false, checked at startup), and one 
 ## Coming from 1.7.1
 
 Skill 1.8.0 (2026-12-30): Cline is no longer supported by this project, and the router has no Cline host. The default order is Antigravity, Codex, Copilot, Claude. For a user config written for 1.7.1:
-- An entry that names `cline` (in `priority` or under `hosts`) is ignored, and one sentence on stderr says so. When `cline` was the only host in `priority`, the default order is used.
+- An entry that names `cline` (in `priority` or under `hosts`) is ignored, and one sentence on stderr says so. When `cline` was the only host in `priority`, every command stops with a usage error (exit 64) that asks for one or more of antigravity, codex, copilot, claude; the default order is not used, since it could spend accounts you never listed.
 - `--host cline` and `--pin-host cline` are refused (exit 64) with the hosts that exist.
 - The `guard` failure and `guard.blocked` are gone from the result: they came only from the Cline hook.
 

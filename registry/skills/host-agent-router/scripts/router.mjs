@@ -892,7 +892,7 @@ export function timeoutFor(cfg, tier, override) {
   return 1800;
 }
 
-/** The user's config without the retired host, and the sentence to print when it named it. */
+/** The user's config without the retired host, and the sentence to print when it named it. A priority that held only that host is refused. */
 function withoutRetiredHost(user) {
   const inPriority = Array.isArray(user?.priority) && user.priority.includes(RETIRED_HOST);
   const inHosts = isPlain(user?.hosts) && RETIRED_HOST in user.hosts;
@@ -900,9 +900,9 @@ function withoutRetiredHost(user) {
   const out = structuredClone(user);
   if (inHosts) delete out.hosts[RETIRED_HOST];
   if (inPriority) out.priority = out.priority.filter(h => h !== RETIRED_HOST);
-  const emptied = inPriority && out.priority.length === 0;
-  if (emptied) delete out.priority;
-  return { user: out, note: `${RETIRED_TEXT}, so the "${RETIRED_HOST}" entry in your host-agent-router config is ignored${emptied ? ' and the default order is used' : ''}.` };
+  // No default order here: that could spend accounts the user never listed.
+  if (inPriority && out.priority.length === 0) throw new UsageError(`${RETIRED_TEXT}, and the priority in your host-agent-router config lists no other host: add one or more of ${HOSTS.join(', ')}`);
+  return { user: out, note: `${RETIRED_TEXT}, so the "${RETIRED_HOST}" entry in your host-agent-router config is ignored.` };
 }
 
 /** The user's config file: `$HOST_AGENT_ROUTER_CONFIG`, else `~/.agents/host-agent-router/config.json`. */

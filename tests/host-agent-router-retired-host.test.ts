@@ -12,6 +12,7 @@ const SCRIPT = path.join(DIR, 'scripts', 'router.mjs');
 const CFG = JSON.parse(fs.readFileSync(path.join(DIR, 'assets', 'config.default.json'), 'utf8')) as { priority: string[]; hosts: Record<string, unknown> };
 const ORDER = ['antigravity', 'codex', 'copilot', 'claude'];
 const SENTENCE = 'Cline is no longer supported by this project, so the "cline" entry in your host-agent-router config is ignored';
+const ONLY = `Cline is no longer supported by this project, and the priority in your host-agent-router config lists no other host: add one or more of ${ORDER.join(', ')}`;
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -23,14 +24,14 @@ function tmp(): string {
   return d;
 }
 
-function run(args: string[], user?: unknown): { status: number | null; stdout: string; stderr: string } {
+function run(args: string[], user?: unknown, replay = 'statuses'): { status: number | null; stdout: string; stderr: string } {
   const home = tmp();
   const config = path.join(home, 'config.json');
   if (user !== undefined) fs.writeFileSync(config, JSON.stringify(user));
   const statuses = path.join(home, 'statuses.json');
   const ready = { installed: true, logged_in: true, usage: null };
   fs.writeFileSync(statuses, JSON.stringify(Object.fromEntries(['cline', ...ORDER].map(h => [h, { local: ready }]))));
-  const r = spawnSync(process.execPath, [SCRIPT, ...args, '--here', 'local', '--statuses-file', statuses], {
+  const r = spawnSync(process.execPath, [SCRIPT, ...args, '--here', 'local', ...(replay === 'statuses' ? ['--statuses-file', statuses] : [])], {
     encoding: 'utf8',
     cwd: home,
     env: { ...process.env, HOME: home, USERPROFILE: home, HOST_AGENT_ROUTER_CONFIG: config, HOST_AGENT_ROUTER_DEPTH: '' },
@@ -71,10 +72,17 @@ describe('a user config that still names cline', () => {
     expect(hostsOf(r.stdout)).toEqual(hosts);
   });
 
-  it('falls back to the default order when it was the only host in priority', () => {
-    const r = run(['plan', '--tier', 'simple'], { priority: ['cline'] });
-    expect([r.status, r.stderr]).toEqual([0, `${SENTENCE} and the default order is used.\n`]);
-    expect(hostsOf(r.stdout)).toEqual(ORDER);
+  it.each([
+    ['plan', ['--tier', 'simple']],
+    ['status', []],
+    ['run', ['--tier', 'simple', '--prompt', 'x', '--dry-run']],
+    ['run', ['--tier', 'simple', '--prompt', 'x']],
+    ['models', []],
+    ['machine', []],
+  ])('%s %j stops with a usage error when cline was the only host in priority: no other account is picked', (command, extra) => {
+    const r = run([command, ...extra], { priority: ['cline'] }, command === 'models' || command === 'machine' ? 'no-statuses' : 'statuses');
+    expect([r.status, r.stdout]).toEqual([64, '']);
+    expect(r.stderr).toBe(`${ONLY}\n`);
   });
 
   it('keeps refusing a host it does not know', () => {
