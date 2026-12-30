@@ -221,13 +221,13 @@ describe('Plan 024 S4 — installer/uninstaller integration', () => {
 
   it('a fan-out that includes a host with no verified renderer yet gets an honest "not supported" note, and no file is guessed for it', async () => {
     const result = await new InstallEngine().install(BUNDLE, {
-      targetDir: AGENTS_DIR, method: 'copy', fanout: ['claude', 'cline'], permissionPreset: 'verify',
+      targetDir: AGENTS_DIR, method: 'copy', fanout: ['claude', 'cursor'], permissionPreset: 'verify',
     } as never);
     expect(await fs.pathExists(LOCAL)).toBe(true); // claude still gets it
-    expect(await fs.pathExists(path.join(WS, '.cline'))).toBe(true); // cline lane still ran
-    const clineFiles = await fs.readdir(path.join(WS, '.cline')).catch(() => []);
-    expect(clineFiles.some(f => /permission/i.test(f))).toBe(false); // but no guessed cline permission file
+    expect(await fs.pathExists(path.join(WS, '.cursor'))).toBe(true); // cursor lane still ran
+    const cursorFiles = await fs.readdir(path.join(WS, '.cursor')).catch(() => []);
+    expect(cursorFiles.some(f => /permission/i.test(f))).toBe(false); // but no guessed cursor permission file
     const warnings = result.projections.flatMap(p => p.warnings ?? []);
-    expect(warnings.some(w => /permission preset.*not supported.*cline/i.test(w))).toBe(true);
+    expect(warnings.some(w => /permission preset.*not supported.*cursor/i.test(w))).toBe(true);
   });
 });

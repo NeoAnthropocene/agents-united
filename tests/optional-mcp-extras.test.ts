@@ -129,7 +129,7 @@ describe('the doctor warns for the required servers only', () => {
   let workspace: string;
   let agentsDir: string;
   const originalCwd = process.cwd();
-  const KEYS = ['USERPROFILE', 'HOME', 'APPDATA', 'CLAUDE_BIN_PATH', 'CLINE_BIN_PATH'] as const;
+  const KEYS = ['USERPROFILE', 'HOME', 'APPDATA', 'CLAUDE_BIN_PATH'] as const;
   const saved: Record<string, string | undefined> = {};
 
   const warnsAbout = (text: string, server: string): boolean =>
@@ -149,7 +149,6 @@ describe('the doctor warns for the required servers only', () => {
     process.env.HOME = path.join(root, 'home');
     process.env.APPDATA = path.join(root, 'appdata');
     delete process.env.CLAUDE_BIN_PATH;
-    delete process.env.CLINE_BIN_PATH;
     process.chdir(workspace);
   });
 

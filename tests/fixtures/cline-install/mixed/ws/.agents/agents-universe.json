@@ -1,0 +1,589 @@
+{
+  "$schema": "https://github.com/NeoAnthropocene/agents-universe/schema/lockfile.v1.json",
+  "version": 1,
+  "installed": {
+    "bundles": [
+      "software-engineering"
+    ],
+    "agents": [
+      "orchestrator-engineering.md",
+      "subagent-code-reviewer.md"
+    ],
+    "skills": [
+      "workflow-build",
+      "handoff"
+    ],
+    "workflows": []
+  },
+  "files": {
+    "agents/orchestrator-engineering.md": {
+      "hash": "sha256:3be7dd1eee79754bb3cbedd7086d6f0053d8e16d1cf91131e39ab75fa6a0bdc1",
+      "bundle": "software-engineering",
+      "owners": [
+        "software-engineering"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-30T12:10:49.569Z",
+      "projectedTo": [
+        ".claude/agents/orchestrator-engineering.md"
+      ]
+    },
+    "agents/subagent-code-reviewer.md": {
+      "hash": "sha256:1a180f7b53c4122f45550a8873a0321cf16eaa15dd11207985b5c0136f394995",
+      "bundle": "software-engineering",
+      "owners": [
+        "software-engineering"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-30T12:10:49.569Z",
+      "projectedTo": [
+        ".claude/agents/code-reviewer.md",
+        ".cline/agents/code-reviewer.yml"
+      ]
+    },
+    "skills/workflow-build/SKILL.md": {
+      "hash": "sha256:da4de19ce80aba60aaf2de5a8e598e7263919c1a1b1b6c88c07a2c867fa4ae18",
+      "bundle": "software-engineering",
+      "owners": [
+        "software-engineering"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-30T12:10:49.569Z",
+      "projectedTo": [
+        ".claude/skills/workflow-build/SKILL.md",
+        ".agents/plugins/software-engineering/skills/workflow-build/SKILL.md",
+        ".cline/workflows/workflow-build.md"
+      ]
+    },
+    "skills/handoff/SKILL.md": {
+      "hash": "sha256:6f6e5822a12818067e547a65a355bcf6a3e9e62cd9eb8f21c023f424823f5e0c",
+      "bundle": "software-engineering",
+      "owners": [
+        "software-engineering"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-30T12:10:49.569Z",
+      "projectedTo": [
+        ".claude/skills/handoff/SKILL.md",
+        ".agents/plugins/software-engineering/skills/handoff/SKILL.md"
+      ]
+    },
+    "skills/handoff/LICENSE": {
+      "hash": "sha256:0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+      "bundle": "software-engineering",
+      "owners": [
+        "software-engineering"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-30T12:10:49.569Z",
+      "projectedTo": [
+        ".claude/skills/handoff/LICENSE",
+        ".agents/plugins/software-engineering/skills/handoff/LICENSE"
+      ]
+    },
+    "skills/handoff/NOTICE.md": {
+      "hash": "sha256:3c79284a6d0e48a9cfc71700d97c37e03c5e55d0015d3aa0678658c42f54f0f4",
+      "bundle": "software-engineering",
+      "owners": [
+        "software-engineering"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-30T12:10:49.569Z",
+      "projectedTo": [
+        ".claude/skills/handoff/NOTICE.md",
+        ".agents/plugins/software-engineering/skills/handoff/NOTICE.md"
+      ]
+    },
+    "rules/GEMINI.md": {
+      "hash": "sha256:de3fae142b4a67733eb26210a7b627d20e5ef108a53a2be01a172fb3f79696eb",
+      "bundle": "software-engineering",
+      "owners": [
+        "software-engineering"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-30T12:10:49.569Z"
+    },
+    "rules/clean-code-and-architecture.md": {
+      "hash": "sha256:763ce10051e5f401da0b1533f55dfb92b5b34b73e716a56d43fdeaec0c141d40",
+      "bundle": "software-engineering",
+      "owners": [
+        "software-engineering"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-30T12:10:49.569Z",
+      "projectedTo": [
+        ".claude/rules/clean-code-and-architecture.md",
+        ".cline/rules/clean-code-and-architecture.md"
+      ]
+    },
+    "rules/domain-modeling-and-adr.md": {
+      "hash": "sha256:6ddf8acf0ca732700ce85cccd3fc5d457cc4a629aa6d56c8f0dfd12cc29d31ce",
+      "bundle": "software-engineering",
+      "owners": [
+        "software-engineering"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-30T12:10:49.569Z",
+      "projectedTo": [
+        ".claude/rules/domain-modeling-and-adr.md",
+        ".cline/rules/domain-modeling-and-adr.md"
+      ]
+    },
+    "rules/git-guardrails.md": {
+      "hash": "sha256:fbc0136addde3419005a0baf45da819a2f47ca65e2cfdd9f955bd1648aa683be",
+      "bundle": "software-engineering",
+      "owners": [
+        "software-engineering"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-30T12:10:49.569Z",
+      "projectedTo": [
+        ".claude/rules/git-guardrails.md",
+        ".cline/rules/git-guardrails.md"
+      ]
+    },
+    "rules/multi-agent-coordination.md": {
+      "hash": "sha256:01fd1e9d2e13ba0a0d697dc85e35b6a459c644f0c0e985768c8d4536118ec4e8",
+      "bundle": "software-engineering",
+      "owners": [
+        "software-engineering"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-30T12:10:49.569Z",
+      "projectedTo": [
+        ".claude/rules/multi-agent-coordination.md",
+        ".cline/rules/multi-agent-coordination.md"
+      ]
+    },
+    "rules/quality-aesthetics-accessibility.md": {
+      "hash": "sha256:0ccd199d16edfe4c79fcec96244d73240d5506583c8804a62b1b135553882cf0",
+      "bundle": "software-engineering",
+      "owners": [
+        "software-engineering"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-30T12:10:49.569Z",
+      "projectedTo": [
+        ".claude/rules/quality-aesthetics-accessibility.md",
+        ".cline/rules/quality-aesthetics-accessibility.md"
+      ]
+    },
+    "rules/test-driven-development.md": {
+      "hash": "sha256:edaf937ff6ae2b7a06ee5006265bdcdb232c9bdb5d25e11ae4f0bdbe17db1747",
+      "bundle": "software-engineering",
+      "owners": [
+        "software-engineering"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-30T12:10:49.569Z",
+      "projectedTo": [
+        ".claude/rules/test-driven-development.md",
+        ".cline/rules/test-driven-development.md"
+      ]
+    },
+    "skills/workflow-implement/SKILL.md": {
+      "hash": "",
+      "installedAt": "2026-12-30T12:10:49.865Z",
+      "projectedTo": [
+        ".claude/workflows/workflow-implement.js",
+        ".agents/plugins/software-engineering/skills/workflow-implement/SKILL.md",
+        ".cline/workflows/workflow-implement.md"
+      ]
+    }
+  },
+  "scope": "project",
+  "method": "copy",
+  "hosts": [
+    "agents"
+  ],
+  "fanout": [
+    "claude",
+    "cline"
+  ],
+  "implicitStore": true,
+  "bundleVersions": {
+    "software-engineering": "1.0.0"
+  },
+  "bundleModes": {
+    "software-engineering": "operational"
+  },
+  "nativeLanes": {
+    "cline": true
+  },
+  "nativeLane": true,
+  "projections": {
+    ".claude/agents/orchestrator-engineering.md": {
+      "host": "claude",
+      "kind": "role",
+      "canonical": "agents/orchestrator-engineering.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:a4f9bc8f78b8291a453f921922aac32cc6f63a3c1e12ef3a690de231b519a892",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".claude/agents/code-reviewer.md": {
+      "host": "claude",
+      "kind": "role",
+      "canonical": "agents/subagent-code-reviewer.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:0f64db1ee52fc83228a3659458c3bc741a37c6a7a929121c549581d0746cae48",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".claude/hooks/agents-universe-guard.js": {
+      "host": "claude",
+      "kind": "hook",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:17c6c98fb3e85377c3a5c4fe58da4e1565c18a9df496d575b253d056e3d8ec38",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".claude/hooks/agents-universe-readonly-guard.js": {
+      "host": "claude",
+      "kind": "hook",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:c7b8ec65ce8a60f7047da32c00d389d08914a97dacee4b87c68060cbf1d235c3",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".claude/hooks/agents-universe-team-guard.js": {
+      "host": "claude",
+      "kind": "hook",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:af1f218a838ebe63ba713f0f05f14de4e8d373cc95cd138ce97fe3873fa5221f",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".claude/workflows/workflow-implement.js": {
+      "host": "claude",
+      "kind": "workflow",
+      "canonical": "skills/workflow-implement/SKILL.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:b4bbf51476a7ef783d3b83cf3001bf6d5eda9a587f8751b1b6d86b7591f04261",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".claude/skills/workflow-build/SKILL.md": {
+      "host": "claude",
+      "kind": "skill",
+      "canonical": "skills/workflow-build/SKILL.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:c6bdfa5ae567ade9edb6a12398ad365b57507976fde3b6880bcdd58dd96d77ed",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".claude/skills/handoff/SKILL.md": {
+      "host": "claude",
+      "kind": "skill",
+      "canonical": "skills/handoff/SKILL.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:9ab398f458bc55bab67107d563b879c84d7e9cdb51add11b8d1a563168d0b630",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".claude/skills/handoff/LICENSE": {
+      "host": "claude",
+      "kind": "skill",
+      "canonical": "skills/handoff/LICENSE",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": false
+    },
+    ".claude/skills/handoff/NOTICE.md": {
+      "host": "claude",
+      "kind": "skill",
+      "canonical": "skills/handoff/NOTICE.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:3c79284a6d0e48a9cfc71700d97c37e03c5e55d0015d3aa0678658c42f54f0f4",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": false
+    },
+    ".claude/rules/clean-code-and-architecture.md": {
+      "host": "claude",
+      "kind": "rule",
+      "canonical": "rules/clean-code-and-architecture.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:2e37e8bbf91bd37bf338d18d4c95340a3e9e4fbe9c10cba1af16bc24828e658d",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".claude/rules/domain-modeling-and-adr.md": {
+      "host": "claude",
+      "kind": "rule",
+      "canonical": "rules/domain-modeling-and-adr.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:0f9ac141f4638abf26098b4c6075f3b2d23fff153ebf8fdcd84689aa13558bdd",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".claude/rules/git-guardrails.md": {
+      "host": "claude",
+      "kind": "rule",
+      "canonical": "rules/git-guardrails.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:bfb5069a920d2f9e6dd8c1c04153e272aef171e63f90f0be4c94d63d66a7cf87",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".claude/rules/multi-agent-coordination.md": {
+      "host": "claude",
+      "kind": "rule",
+      "canonical": "rules/multi-agent-coordination.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:1ceb901b539093dbc1c6a34b7ed77aa31286775d36c012b0aa82be2b2a7e163d",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".claude/rules/quality-aesthetics-accessibility.md": {
+      "host": "claude",
+      "kind": "rule",
+      "canonical": "rules/quality-aesthetics-accessibility.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:6e7d0171389840c3d15cd9cbfcfd1ec7a162385d37287a5301d52417df0c20d7",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".claude/rules/test-driven-development.md": {
+      "host": "claude",
+      "kind": "rule",
+      "canonical": "rules/test-driven-development.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:54de8aed47379103a19d93985ee7375ea722cf45bf03b577061d9b038334e3cb",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".agents/plugins/software-engineering/plugin.json": {
+      "host": "cline",
+      "kind": "plugin-manifest",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:7cb6b57a061de73b3b1692dee3fa2ad4ad00729dd646bf13da70d6b46345c91a",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": false
+    },
+    ".cline/agents/code-reviewer.yml": {
+      "host": "cline",
+      "kind": "role",
+      "canonical": "agents/subagent-code-reviewer.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:e77f86235c323cfed246383ad8ac5868e4a935132a1632fb3936cbcc2db31c3f",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".agents/plugins/software-engineering/skills/workflow-implement/SKILL.md": {
+      "host": "cline",
+      "kind": "skill",
+      "canonical": "skills/workflow-implement/SKILL.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:59bc9eb23b83958276f1e52f08de397cd84f1c93b630b72dcb3ddc51d8f7a82c",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".agents/plugins/software-engineering/skills/workflow-build/SKILL.md": {
+      "host": "cline",
+      "kind": "skill",
+      "canonical": "skills/workflow-build/SKILL.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:2364fa7013eb13a6498cf311eeb221410eb913b4e1f9d15bb6535aef4118c1f5",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".agents/plugins/software-engineering/skills/handoff/LICENSE": {
+      "host": "cline",
+      "kind": "skill",
+      "canonical": "skills/handoff/LICENSE",
+      "owners": [],
+      "hash": "sha256:0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": false
+    },
+    ".agents/plugins/software-engineering/skills/handoff/NOTICE.md": {
+      "host": "cline",
+      "kind": "skill",
+      "canonical": "skills/handoff/NOTICE.md",
+      "owners": [],
+      "hash": "sha256:3c79284a6d0e48a9cfc71700d97c37e03c5e55d0015d3aa0678658c42f54f0f4",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": false
+    },
+    ".agents/plugins/software-engineering/skills/handoff/SKILL.md": {
+      "host": "cline",
+      "kind": "skill",
+      "canonical": "skills/handoff/SKILL.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:48a076aee9d6402e0c622c73fa1827e18e7b85c3dbb8582bbf5d9eab429a34db",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".cline/workflows/workflow-implement.md": {
+      "host": "cline",
+      "kind": "workflow",
+      "canonical": "skills/workflow-implement/SKILL.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:6f010bd35adf0bc373adafd9155e03369fccb64626a7c20ff599d6e6d2cfc45b",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".cline/workflows/workflow-build.md": {
+      "host": "cline",
+      "kind": "workflow",
+      "canonical": "skills/workflow-build/SKILL.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:7f51cc4aee8f6abf47e608455ed6f9bb70ca61d54992111029cca0c80065f02e",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".cline/rules/agents-universe-orchestrator-engineering.md": {
+      "host": "cline",
+      "kind": "rule",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:c98510dbb75b4da96268af5b27b90505d7a7632efd32a58f54dd02093533412e",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".cline/skills/orchestrator-engineering/SKILL.md": {
+      "host": "cline",
+      "kind": "skill",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:fd9c035c37de066d545cb4c10b36d2693ef0050aa66c9f2b9f149833985fb85c",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".cline/plugins/agents-universe-guard.js": {
+      "host": "cline",
+      "kind": "plugin",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:1a9266f0db0c8d625d06fb0d9a3f719f6d6220b50361528f71f74685d8ab0eb0",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".cline/rules/clean-code-and-architecture.md": {
+      "host": "cline",
+      "kind": "rule",
+      "canonical": "rules/clean-code-and-architecture.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:4e5a1ced05d0676cba0b3f7a280461c55c0d14a6f3d8c6c380048feb4ad0fd77",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".cline/rules/domain-modeling-and-adr.md": {
+      "host": "cline",
+      "kind": "rule",
+      "canonical": "rules/domain-modeling-and-adr.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:c6ebfca0e756bed33970dead1fc2530b0c9339dc4f0a572bbd4e8dc5bce8d39c",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".cline/rules/git-guardrails.md": {
+      "host": "cline",
+      "kind": "rule",
+      "canonical": "rules/git-guardrails.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:b5369922bb7e7c9762d439fec0d4c06a017cfce9ffeca6ece28670ac07b7d130",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".cline/rules/multi-agent-coordination.md": {
+      "host": "cline",
+      "kind": "rule",
+      "canonical": "rules/multi-agent-coordination.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:c1615ce65477be64e667913e1be81b91854266ed75246ec94952fc2d36522b21",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".cline/rules/quality-aesthetics-accessibility.md": {
+      "host": "cline",
+      "kind": "rule",
+      "canonical": "rules/quality-aesthetics-accessibility.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:18588f8475e8d8ff66a9cfb541885b5e4bfe64411b8a20cbff0920b96e4b097d",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".cline/rules/test-driven-development.md": {
+      "host": "cline",
+      "kind": "rule",
+      "canonical": "rules/test-driven-development.md",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:dfbeb2bab0fcc2222525ace02a0f75302852e24f1fcd74f6f7434df8c57a2b7b",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": true
+    },
+    ".agents/plugins/software-engineering/agents-universe/teams/software-engineering.yaml": {
+      "host": "cline",
+      "kind": "team-manifest",
+      "owners": [
+        "software-engineering"
+      ],
+      "hash": "sha256:26152492e7ec3065d3ff2cc84fb2145d3c6fa2b04bf97ab61326eba37d753dfd",
+      "installedAt": "2026-12-30T12:10:49.770Z",
+      "managedMarker": false
+    }
+  }
+}
