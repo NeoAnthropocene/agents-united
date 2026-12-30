@@ -763,7 +763,15 @@ export class UninstallEngine {
         }
       } else if (resolved) {
         // Item removal mode
-        const itemTargetRelPaths = Object.keys(lockfile.files).filter(p => p.includes(identifier));
+        // The files of exactly this item. A part of a name would reach others: "handoff" is in "design-handoff-spec".
+        const files = new Set([
+          ...resolved.agents.map(file => `agents/${file}`),
+          ...resolved.workflows.map(file => `workflows/${file}`),
+          // An earlier release kept a workflow as a file of its own.
+          ...resolved.skills.map(name => `workflows/${name}.md`),
+        ]);
+        const folders = resolved.skills.map(name => `skills/${name}/`);
+        const itemTargetRelPaths = Object.keys(lockfile.files).filter(file => files.has(file) || folders.some(folder => file.startsWith(folder)));
 
         // A retired harness's copies of the item go with it: nothing would reach them afterwards.
         const copies = Object.entries(lockfile.projections ?? {})
