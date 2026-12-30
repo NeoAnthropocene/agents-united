@@ -20,7 +20,7 @@ const AGENT = 'agents/shared-agent.md';
 /** The native role of this agent has another file name: `agents/helper.md`. */
 const PREFIXED = 'agents/subagent-helper.md';
 const LINKED = [SKILL, AGENT, 'rules/shared-rule.md'];
-const REFUSED = /is a link that is not managed by agents-universe.*--force.*from a menu or `agents init`, run `agents add <name> --force`.*Nothing was changed/s;
+const REFUSED = /is a link that is not managed by agents-universe.*--force.*from a menu or `agents init`, run `agents add <name> --force` with the same -t.*Nothing was changed/s;
 
 let tmp: string;
 let ws: string;
@@ -141,6 +141,18 @@ describe('add over the links of another registry', () => {
     const c = await registry('c', '2.0.0');
     await new UpdateEngine(new RegistryResolver(c)).update('__all__', { targetDir: store, scope: 'project', hosts: ['agents'], cwd: ws });
     for (const rel of LINKED) await expectLinkTo(c, rel);
+  });
+
+  it('replaces a link to the other registry also when both hold the same file on disk, as pnpm keeps it', async () => {
+    const a = await registry('a');
+    const b = await registry('b');
+    await fs.remove(at(AGENT, b));
+    await fs.link(at(AGENT, a), at(AGENT, b));
+    await add(a, 'first');
+
+    await add(b, 'second');
+
+    await expectLinkTo(b, AGENT);
   });
 
   it('keeps a healthy link where the system refuses links, and records it as one', async () => {

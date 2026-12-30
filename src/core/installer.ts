@@ -128,7 +128,9 @@ export class InstallEngine {
     // to the source is kept (a system that refuses links could not make it again); any other is only unlinked.
     // (`assertLinksAreOurs` has already refused a link of the user's.)
     if ((await fs.lstat(dest).catch(() => null))?.isSymbolicLink()) {
-      if (method === 'symlink' && !force && await leadsTo(dest, src)) return 'symlink';
+      // By path, not by file number: pnpm keeps an unchanged file of two versions as one file under two paths.
+      const [there, ours] = await Promise.all([dest, src].map(file => fs.realpath(file).catch(() => null)));
+      if (method === 'symlink' && !force && there && there === ours) return 'symlink';
       await fs.unlink(dest);
     }
 
@@ -196,7 +198,7 @@ export class InstallEngine {
     if (found.length === 0) return;
     const named = found.map(file => `${file} is a link that is not managed by agents-universe.`).join(' ');
     const them = found.length > 1 ? 'them' : 'it';
-    throw new Error(`${named} To replace ${them}, run the command again with --force (from a menu or \`agents init\`, run \`agents add <name> --force\`). What a link leads to is not touched. Nothing was changed.`);
+    throw new Error(`${named} To replace ${them}, run the command again with --force (from a menu or \`agents init\`, run \`agents add <name> --force\` with the same -t). What a link leads to is not touched. Nothing was changed.`);
   }
 
   /** Is a native Antigravity rule installed, by any bundle? The legacy entrypoint rule is then left out of the store (ADR 0031 addendum). */
