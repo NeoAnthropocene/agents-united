@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import path from 'node:path';
 import fs from 'fs-extra';
+import { recordCline } from './helpers/cline-install.js';
 import { ClaudeLauncher } from '../src/core/claude-launcher.js';
 import { InstallEngine } from '../src/core/installer.js';
 import type { ClaudeCapabilityReport } from '../src/core/types.js';
@@ -261,7 +262,7 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
       expect(resolved.workspace).toBe(testWorkspace);
       expect(resolved.lockfile.fanout).toContain('claude');
       // ADR 0018 decision 6: exactly ONE host-neutral team manifest, under the organization package
-      // and never duplicated into `.claude/`. It is written by the Cline half of the compound lane,
+      // and never duplicated into `.claude/`. Only an earlier install holds it,
       // so a claude-only fanout has none on disk — the recorded fanout is what resolves the lane,
       // and `runClaudeStart` then passes `manifestAvailable: false` so the prompt cannot dangle.
       expect(resolved.manifestPath).toBe(
@@ -271,12 +272,8 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
       expect(await fs.pathExists(path.join(testWorkspace, '.claude/agents-universe'))).toBe(false);
     });
 
-    it('resolves through the host-neutral team manifest when the cline lane emitted it', async () => {
-      await new InstallEngine().install('software-engineering', {
-        targetDir: agentsDir,
-        method: 'copy',
-        fanout: ['claude', 'cline'],
-      });
+    it('resolves through the host-neutral team manifest when an earlier install holds it', async () => {
+      await recordCline(testWorkspace, 'mixed');
 
       const resolved = await new ClaudeLauncher().resolveInstallation('software-engineering', {
         cwd: testWorkspace,

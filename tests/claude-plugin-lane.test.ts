@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import path from 'node:path';
 import fs from 'fs-extra';
+import { recordCline } from './helpers/cline-install.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { ClaudeLauncher } from '../src/core/claude-launcher.js';
 import type { ClaudeCapabilityReport, InstallOptions } from '../src/core/types.js';
@@ -13,10 +14,10 @@ const CLAUDE_PLUGIN_MARKER = 'managed-by: agents-universe';
 /**
  * Plan 016 Step 7 — the opt-in, flag-gated Claude plugin lane
  * (`.agents/plugins/<bundle>/.claude-plugin/plugin.json` + `agents/`) and the
- * non-regression guard that keeps Cline's `plugin.json` hard-stop intact.
+ * non-regression guard that keeps an earlier install's `plugin.json` intact.
  *
  * The lane is distribution-only (ADR 0018 decision 12): it is never the
- * behavioural source, and it stays inside the *cline* namespace
+ * behavioural source, and it stays outside the `.claude/` namespace
  * (`.agents/plugins/<bundle>/`) while being recorded as a `claude` projection.
  */
 describe('Plan 016 Step 7 — opt-in Claude plugin lane (`agents add --plugin`)', () => {
@@ -24,7 +25,7 @@ describe('Plan 016 Step 7 — opt-in Claude plugin lane (`agents add --plugin`)'
   const agentsDir = path.join(testWorkspace, '.agents');
   const pluginBase = path.join(agentsDir, 'plugins', BUNDLE);
   const claudeManifest = path.join(pluginBase, '.claude-plugin', 'plugin.json');
-  const clineManifest = path.join(pluginBase, 'plugin.json');
+  const earlierManifest = path.join(pluginBase, 'plugin.json');
   const pluginAgentsDir = path.join(pluginBase, 'agents');
   const lockPath = path.join(agentsDir, 'agents-universe.json');
 
@@ -126,31 +127,22 @@ describe('Plan 016 Step 7 — opt-in Claude plugin lane (`agents add --plugin`)'
   });
 
   // ------------------------------------------------------------------ (d)
-  it("d1 leaves Cline's plugin.json hard-stop discriminator byte-identical when the flag is on", async () => {
-    await installClaude(false, ['cline', 'claude']);
-    const withoutFlag = await fs.readFile(clineManifest);
-    const baseline = JSON.parse(withoutFlag.toString('utf8'));
+  it('d1 leaves the plugin.json of an earlier install byte-identical when the flag is on', async () => {
+    await recordCline(testWorkspace, 'mixed');
+    const before = await fs.readFile(earlierManifest);
 
-    await fs.remove(testWorkspace);
-    await fs.ensureDir(testWorkspace);
-    await installClaude(true, ['cline', 'claude']);
+    await installClaude(true);
 
-    expect(await fs.pathExists(clineManifest)).toBe(true);
-    const withFlag = await fs.readFile(clineManifest);
-    expect(withFlag.equals(withoutFlag)).toBe(true);
-
-    const after = JSON.parse(withFlag.toString('utf8'));
-    expect(after.$schema).toBe(baseline.$schema);
-    expect(after.name).toBe(baseline.name);
+    expect(await fs.pathExists(claudeManifest)).toBe(true);
+    expect((await fs.readFile(earlierManifest)).equals(before)).toBe(true);
   });
 
-  it('d2 still rejects a foreign .agents/plugins/<bundle>/plugin.json without --force, preserving it', async () => {
+  it('d2 rejects a foreign .agents/plugins/<bundle>/.claude-plugin/plugin.json without --force, preserving it', async () => {
     const foreignContent = '{"foreign":true}';
-    await fs.ensureDir(pluginBase);
-    await fs.writeFile(clineManifest, foreignContent, 'utf8');
+    await fs.outputFile(claudeManifest, foreignContent, 'utf8');
 
-    await expect(installClaude(true, ['cline', 'claude'])).rejects.toThrow(/--force/);
-    expect(await fs.readFile(clineManifest, 'utf8')).toBe(foreignContent);
+    await expect(installClaude(true)).rejects.toThrow(/--force/);
+    expect(await fs.readFile(claudeManifest, 'utf8')).toBe(foreignContent);
   });
 
   // ------------------------------------------------------------------ (e)

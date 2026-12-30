@@ -26,7 +26,8 @@ import { heldFiles } from '../src/core/held-files.js';
 import { cli as runner, formerInstall, tree as treeOf } from './helpers/former-name.js';
 
 const builtCli = path.resolve('dist/cli.js');
-const originalCwd = process.cwd();
+const originalCwd = process.cwd();import { recordCline } from './helpers/cline-install.js';
+
 const BUNDLE = 'software-engineering';
 const SECOND = 'qa-automation';
 const SIDECAR = '.claude/.agents-universe/agents-universe.json';
@@ -100,7 +101,7 @@ describe('1: the advice for Cline removes first, and says what a removal takes',
   const EVERY = `That removes ${BUNDLE} for every harness of the same install.`;
 
   it('add beside a Cline-only install: the printed commands work in the printed order', async () => {
-    await engine(BUNDLE, { fanout: ['cline'], implicitStore: true });
+    await recordCline(dir, 'only');
     const refused = here('add', BUNDLE, '-y');
     expect(refused.status).toBe(1);
     const commands = [...refused.output.matchAll(/^.*?(agents (?:add|remove) [\w -]+?)\s*$/gm)].map(match => match[1]);
@@ -113,12 +114,12 @@ describe('1: the advice for Cline removes first, and says what a removal takes',
   });
 
   it('the refusal of -t cline and of start says it too', async () => {
-    await engine(BUNDLE, { fanout: ['cline'], implicitStore: true });
+    await recordCline(dir, 'only');
     for (const args of [['add', BUNDLE, '-t', 'cline', '-y'], ['start', BUNDLE, '--dry-run']]) expect(here(...args).words).toContain(EVERY);
   });
 
   it('update and the doctor name the command that puts the bundle back', async () => {
-    await engine(BUNDLE, { fanout: ['claude', 'cline'], implicitStore: true });
+    await recordCline(dir, 'mixed');
     const update = ok('update', '-y');
     expect(update.words).toContain(EVERY);
     const back = /Then put it back with: (agents add [\w -]+-t claude)/.exec(update.words)![1];
@@ -413,7 +414,7 @@ describe('14: small things of the doctor', () => {
   });
 
   it('the Cline warning says that its files are no longer checked', async () => {
-    await engine(BUNDLE, { fanout: ['cline'], implicitStore: true });
+    await recordCline(dir, 'only');
     expect(ok('doctor').words).toContain('its files and guards are no longer checked');
   });
 });
@@ -569,16 +570,8 @@ describe('R6: a switch that fails inside the first reinstall', () => {
 
 describe('R7: Cline copies of one bundle here and at home', () => {
   it('names both removals, and both work', async () => {
-    await engine(BUNDLE, { fanout: ['cline'], implicitStore: true });
-    const saved = process.env.HOME;
-    process.env.HOME = home;
-    process.chdir(home);
-    try {
-      await new InstallEngine(new RegistryResolver()).install(BUNDLE, { scope: 'global', method: 'copy', hosts: ['agents'], fanout: ['cline'], implicitStore: true } as never);
-    } finally {
-      process.env.HOME = saved;
-      process.chdir(originalCwd);
-    }
+    await recordCline(dir, 'only');
+    await recordCline(home, 'only', { global: true });
     const update = ok('update', '-y');
     const commands = [...update.output.matchAll(/Remove that install with: (agents remove [\w -]+?)\s*[|│]?$/gm)].map(match => match[1]);
     expect([...commands].sort()).toEqual([`agents remove ${BUNDLE}`, `agents remove ${BUNDLE} -g`]);

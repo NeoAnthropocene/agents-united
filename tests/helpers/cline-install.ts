@@ -14,13 +14,17 @@ import { emptyInstall, type Install } from './former-name.js';
 export type ClineKind = 'only' | 'translated' | 'mixed';
 export const CLINE_BUNDLE = 'software-engineering';
 
+/** Writes one fixture into `base`, a workspace folder or, for a global install, a made-up home folder. */
+export async function recordCline(base: string, kind: ClineKind, options: { global?: boolean } = {}): Promise<void> {
+  await fs.copy(path.resolve('tests/fixtures/cline-install', kind, 'ws'), base);
+  if (!options.global) return;
+  const lockFile = path.join(base, '.agents', 'agents-universe.json');
+  await fs.writeJson(lockFile, { ...await fs.readJson(lockFile), scope: 'global' }, { spaces: 2 });
+}
+
 /** A copy of one fixture under `root`. A global one lives in the made-up home folder. */
 export async function clineInstall(root: string, kind: ClineKind, options: { global?: boolean } = {}): Promise<Install> {
   const install = await emptyInstall(root, options.global ? 'global' : 'cline');
-  await fs.copy(path.resolve('tests/fixtures/cline-install', kind, 'ws'), install.base);
-  if (options.global) {
-    const lockFile = path.join(install.base, '.agents', 'agents-universe.json');
-    await fs.writeJson(lockFile, { ...await fs.readJson(lockFile), scope: 'global' }, { spaces: 2 });
-  }
+  await recordCline(install.base, kind, options);
   return install;
 }
