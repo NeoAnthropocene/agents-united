@@ -9,7 +9,6 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { InstallEngine } from '../../src/core/installer.js';
 import { RegistryResolver } from '../../src/core/registry.js';
-import { UpdateEngine } from '../../src/core/updater.js';
 
 export const BUNDLE = 'universal-orchestration';
 export const FORMER = /agents[-_]united|Agents United/i;
@@ -82,7 +81,7 @@ export function cli(install: Install, args: string[], cwd: string = install.ws):
   return { status: result.status, text: `${result.stdout}\n${result.stderr}`.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '') };
 }
 
-/** The CLI no longer makes a Cline install, so that kind is made by the engine, as `add -t cline --native` made it. */
+/** The CLI refuses `-t cline`, so that kind is added by the engine: it writes the `.agents/` store and nothing for Cline. */
 export async function add(install: Install, kind: Kind, bundle: string = BUNDLE, more: string[] = []): Promise<{ status: number | null; text: string }> {
   if (kind !== 'cline') return cli(install, ['add', bundle, '-y', '--copy', '--allow-missing-prereqs', ...ADD_ARGS[kind], ...more]);
   await new InstallEngine(new RegistryResolver()).install(bundle, {
@@ -90,14 +89,6 @@ export async function add(install: Install, kind: Kind, bundle: string = BUNDLE,
     mode: 'operational', allowMissingPrereqs: true, targetDir: path.join(install.ws, '.agents'), followLinks: more.includes('--follow-links'),
   });
   return { status: 0, text: '' };
-}
-
-/**
- * `agents update` now leaves the Cline copies of an install as they are and says so. The engine can still write them, so this finishes
- * the update for the comparisons with a fresh install.
- */
-export async function finishClineUpdate(install: Install, followLinks = false): Promise<void> {
-  await new UpdateEngine().update('__all__', { targetDir: path.join(install.ws, '.agents'), scope: 'project', followLinks });
 }
 
 /** Every file below `dir` as `relative path -> bytes`. */

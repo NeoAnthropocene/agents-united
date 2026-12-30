@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mapOf } from '../src/core/session-team-guard.js';
 import { TEAM_GUARD_MATCHER } from '../src/core/team-guard.js';
 import { UpdateEngine } from '../src/core/updater.js';
-import { add, ADD_ARGS, BUNDLE, cli, emptyInstall, finishClineUpdate, FORMER, formerInstall, formerLeft, paths, tree, type Install, type Kind } from './helpers/former-name.js';
+import { add, ADD_ARGS, BUNDLE, cli, emptyInstall, FORMER, formerInstall, formerLeft, paths, tree, type Install, type Kind } from './helpers/former-name.js';
+import { clineInstall } from './helpers/cline-install.js';
 
 const ROOT = path.join(os.tmpdir(), `agents-universe-carry-over-${process.pid}`);
 const KINDS: Kind[] = ['claude', 'cline', 'agy', 'global'];
@@ -73,7 +74,10 @@ describe.each(KINDS)('an old %s install', (kind) => {
     after.delete('home/.cline/cli-node-extra-ca-certs.pem'); // the Cline executable's own file, written when `start` asks it what it can do
     expect(after).toEqual(before);
   });
+});
 
+// Nothing writes a Cline file again, so a Cline install has no fresh install to compare with: its update and removal are tested below.
+describe.each(KINDS.filter((kind) => kind !== 'cline'))('an old %s install', (kind) => {
   it('is updated into what a fresh install writes, and a second update finds nothing to move', async () => {
     const install = await formerInstall(at('old'), kind);
     const fresh = await freshInstall('fresh', kind);
@@ -83,10 +87,6 @@ describe.each(KINDS)('an old %s install', (kind) => {
     const update = cli(install, ['update', '--all', ...install.scope]);
     expect(update.text).not.toMatch(/Error:/);
     expect(update.status).toBe(0);
-    if (kind === 'cline') {
-      expect(update.text).toContain('Cline is no longer supported');
-      await finishClineUpdate(install);
-    }
     expect(await formerLeft(install.root)).toEqual([]);
     expect(await fs.pathExists(path.join(install.base, '.claude/.agents-united'))).toBe(false);
     expect(await paths(install.root)).toEqual(await paths(fresh.root));
@@ -125,6 +125,15 @@ describe.each(KINDS)('an old %s install', (kind) => {
 });
 
 describe('the command line update of an old Cline install', () => {
+  it('is removed completely by its record, without an update first', async () => {
+    const install = await formerInstall(at('old'), 'cline');
+    const removal = cli(install, ['remove', BUNDLE, '-y']);
+    expect(removal.status, removal.text).toBe(0);
+    expect(removal.text).not.toMatch(/Error:/);
+    expect(await formerLeft(install.root)).toEqual([]);
+    expect((await paths(install.ws)).filter(file => file !== '.agents/agents-universe.json')).toEqual([]);
+  });
+
   it('exits 0, says that Cline is no longer supported, moves the names, leaves the Cline copies, and the named removal takes them', async () => {
     const install = await formerInstall(at('old'), 'cline');
     const cline = async (): Promise<Map<string, string>> => new Map([...await tree(path.join(install.ws, '.cline'))]);
@@ -143,6 +152,12 @@ describe('the command line update of an old Cline install', () => {
       // Only the name in the text moves: the copy is not rendered again.
       expect(after.get(file.replace('agents-united', 'agents-universe'))!.split('\n')).toHaveLength(text.split('\n').length);
     }
+
+    expect(cli(install, ['doctor']).status).toBe(0);
+    const again = cli(install, ['update', '--all']);
+    expect(again.status).toBe(0);
+    expect(again.text).not.toMatch(FORMER);
+    expect(await cline()).toEqual(after);
 
     expect(cli(install, ['remove', BUNDLE, '-y']).status).toBe(0);
     expect(await tree(path.join(install.ws, '.cline'))).toEqual(new Map());
@@ -234,7 +249,7 @@ describe('a file the user edited', () => {
 
 describe('an old and a new install side by side', () => {
   it('works on the new one, reports the old one and leaves it alone', async () => {
-    const install = await freshInstall('both', 'cline');
+    const install = await clineInstall(at('both'), 'only');
     const oldLock = path.join(install.ws, '.agents/agents-united.json');
     await fs.copy(path.resolve('tests/fixtures/former-name/cline/ws/.agents/agents-united.json'), oldLock);
     const before = await fs.readFile(oldLock, 'utf8');

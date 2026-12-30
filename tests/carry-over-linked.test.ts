@@ -10,7 +10,7 @@ import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mapOf } from '../src/core/session-team-guard.js';
 import { TEAM_GUARD_MATCHER } from '../src/core/team-guard.js';
-import { add, BUNDLE, cli, emptyInstall, finishClineUpdate, FORMER, formerInstall, type Install, type Kind } from './helpers/former-name.js';
+import { add, BUNDLE, cli, emptyInstall, FORMER, formerInstall, type Install, type Kind } from './helpers/former-name.js';
 
 const ROOT = path.join(os.tmpdir(), `agents-universe-carry-over-linked-${process.pid}`);
 const at = (name: string): string => path.join(ROOT, name);
@@ -101,8 +101,13 @@ describe.each(LAYOUTS)('an old %s install with %s linked elsewhere', (kind, rel)
     expect(update.text).not.toMatch(/Error:/);
     expect(update.status).toBe(0);
     if (kind === 'cline') {
+      // Nothing writes a Cline file again, so there is no fresh install to compare with: the copies move and stay.
       expect(update.text).toContain('Cline is no longer supported');
-      await finishClineUpdate(old, true);
+      const moved = files(await seen(old));
+      expect(moved.filter(key => FORMER.test(key))).toEqual([]);
+      expect(moved.some(key => key.startsWith('.cline/'))).toBe(true);
+      expect((await fs.lstat(path.join(old.base, ...rel.split('/')))).isSymbolicLink()).toBe(true);
+      return;
     }
     const [after, made] = [await seen(old), await seen(fresh)];
     expect(files(after)).toEqual(files(made));
