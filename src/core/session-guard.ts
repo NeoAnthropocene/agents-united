@@ -41,7 +41,7 @@ import crypto from 'node:crypto';
 import { realpath } from 'node:fs/promises';
 import fs from 'fs-extra';
 import { CHECKED_BY_CALLER } from './containment.js';
-import { writeOwnFile } from './recorded-removal.js';
+import { writeStateFile } from './recorded-removal.js';
 import { EARLIER_GUARD_SCRIPTS, GUARD_OWNERSHIP_MARKER, GUARD_SCRIPT, nativeGuardHooks, type FailClosedHandler } from './guard.js';
 import type { InstallScope } from './types.js';
 import { FORMER_GUARD_OWNERSHIP_MARKER, FORMER_SESSION_GUARD_SCRIPT_NAME } from './former-name.js';
@@ -323,7 +323,7 @@ async function ensureSessionGuardScript(settingsFile: string, recordedScriptHash
   const state = classifyScript(await readScript(target), kind, recordedScriptHash);
   if (state === 'present') return { status: 'unchanged', hash };
   if (state === 'modified') return { status: 'modified', hash };
-  await writeOwnFile(path.dirname(target), path.basename(target), content, CHECKED_BY_CALLER);
+  await writeStateFile(path.dirname(target), path.basename(target), content, CHECKED_BY_CALLER);
   return { status: state === 'missing' ? 'created' : 'renewed', hash };
 }
 

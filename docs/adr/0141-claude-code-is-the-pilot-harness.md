@@ -41,6 +41,7 @@ The native files were opt-in (`--native`). Without the flag a Claude Code instal
 ## Open
 
 - **Edits are overwritten.** An edit in a `.claude/` file that keeps its managed marker is written over by `agents update`, also without `--force`, and deleted by `agents remove`. Only a changed main-library copy, or a file whose marker was removed, is held back.
+  Closed by [ADR 0142](0142-edited-files-are-saved-before-they-are-replaced-or-deleted.md): the edited file is now saved first.
 - **The translation ledger's Claude entries** (`registry/translation-ledger.json`) describe translated copies, not the native package.
 - **Cline's code is still there**: projector, launcher, native package, host docs library, MCP locations, text in Skills and the Cline route of the host router. Deleting it is a second job.
 - The native packages of the next harnesses.

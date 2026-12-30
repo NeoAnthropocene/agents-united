@@ -5,6 +5,8 @@ import fs from 'fs-extra';
 import path from 'node:path';
 import { RegistryResolver } from './core/registry.js';
 import { ownPackageVersion } from './core/package-version.js';
+import { BackupError, BackupRun } from './core/backup.js';
+import { savedFilesLines } from './core/backup-view.js';
 import { InstallEngine } from './core/installer.js';
 import { checkFactoryArtifact } from './core/factory-check.js';
 import { checkSharedPair } from './core/shared-pair.js';
@@ -41,6 +43,15 @@ import { isEmptyContributorBundle } from './core/types.js';
 export const cli = cac('agents-universe');
 const registry = new RegistryResolver();
 const installer = new InstallEngine(registry);
+/**
+ * The closing line of a command that could replace or delete files, also one that failed. Which edited files it saved, and where, stands
+ * directly above that line, after every box: a long list of files would push it out of sight.
+ */
+function closeWithSaved(backups: BackupRun, closing: string): void {
+  const lines = savedFilesLines(backups.saved, backups.dryRun === true, process.cwd());
+  if (lines.length > 0) console.log(`\n${lines.join('\n')}`);
+  outro(closing);
+}
 const uninstaller = new UninstallEngine(registry);
 const scanner = new InventoryScanner(registry);
 const updater = new UpdateEngine(registry, scanner, installer);
@@ -673,7 +684,7 @@ cli
   .option('--allow-missing-prereqs', 'Proceed with installation even if some prerequisites are missing')
   .option('--allow-under-construction', 'Allow installation of bundles marked as under construction')
   .option('-y, --yes', 'Skip confirmation prompts')
-  .option('-f, --force', 'Force overwrite user modified files')
+  .option('-f, --force', 'Force overwrite user modified files (your version is saved under .agents-universe-backup/ first)')
   .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .option('--start', START_OPTION_HELP)
   .option('--dry-run', 'Simulate installation without writing files')
@@ -1126,8 +1137,9 @@ cli
     const s = spinner();
     s.start(`Resolving "${identifier}"...`);
 
+    const backups = new BackupRun();
     try {
-      const result = await installer.install(identifier, {
+      const result = await backups.run(() => installer.install(identifier, {
         scope,
         method,
         hosts,
@@ -1152,15 +1164,15 @@ cli
         force: options.force,
         followLinks: options.followLinks,
         dryRun: options.dryRun,
-      });
+      }));
 
       s.stop(`Resolved assets for "${identifier}"`);
 
       if (options.dryRun) {
-        outro(pc.yellow(`[DRY RUN] Would install ${result.installed.agents.length} agents, ${result.installed.skills.length} skills to ${result.targetDirs.join(', ')}`));
         if (result.projections.length > 0) {
           note(renderProjections(result.projections), 'File Plan (dry run)');
         }
+        closeWithSaved(backups, pc.yellow(`[DRY RUN] Would install ${result.installed.agents.length} agents, ${result.installed.skills.length} skills to ${result.targetDirs.join(', ')}`));
         return;
       }
 
@@ -1225,10 +1237,10 @@ cli
         );
       }
 
-      outro(pc.green(`✔ Installed "${identifier}" successfully!`));
+      closeWithSaved(backups, pc.green(`✔ Installed "${identifier}" successfully!`));
     } catch (err: any) {
       s.stop(pc.red('Failed resolution'));
-      outro(pc.red(`Error: ${err.message}`));
+      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
       process.exit(1);
     }
   });
@@ -1239,7 +1251,7 @@ cli
   .option('-g, --global', 'Uninstall from global home directory')
   .option('-t, --target <hosts>', 'Which install folder to remove from (default: the install this workspace records)')
   .option('-y, --yes', 'Skip confirmation prompts')
-  .option('-f, --force', 'Force removal of modified files')
+  .option('-f, --force', 'Force removal of modified files (your version is saved under .agents-universe-backup/ first)')
   .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .option('--dry-run', 'Simulate removal without unlinking files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
@@ -1303,8 +1315,10 @@ cli
     const s = spinner();
     s.start(`Removing "${identifier}"...`);
 
+    const backups = new BackupRun();
+    const removed = identifier;
     try {
-      const result = await uninstaller.uninstall(identifier, {
+      const result = await backups.run(() => uninstaller.uninstall(removed, {
         scope: selectedRecord?.scope || (options.global ? 'global' : 'project'),
         global: options.global,
         // A typed -t stays: it is what says which harness may lose the bundle.
@@ -1314,12 +1328,12 @@ cli
         force: options.force,
         followLinks: options.followLinks,
         dryRun: options.dryRun,
-      });
+      }));
 
       s.stop(`Uninstall processed`);
 
       if (options.dryRun) {
-        outro(pc.yellow(
+        closeWithSaved(backups, pc.yellow(
           `[DRY RUN] Would delete ${result.removed.length} and keep ${result.kept.length}` +
           (result.kept.length > 0 ? ` (still owned by: ${result.retainedOwners.join(', ')})` : '') +
           ` — ${result.targetDirs.join(', ')}`
@@ -1346,14 +1360,14 @@ cli
       if (result.notes.length > 0) {
         note(pc.yellow(result.notes.join('\n')), 'Session guard');
       }
-      outro(pc.green(
+      closeWithSaved(backups, pc.green(
         result.removed.length === 0 && result.kept.length > 0
           ? `✔ Removed "${identifier}" from this workspace — nothing was deleted, ${result.kept.length} co-owned assets kept`
           : `✔ Removed "${identifier}" from this workspace — ${result.removed.length} deleted, ${result.kept.length} kept`
       ));
     } catch (err: any) {
       s.stop(pc.red('Uninstall failed'));
-      outro(pc.red(`Error: ${err.message}`));
+      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
       process.exit(1);
     }
   });
@@ -1369,7 +1383,7 @@ cli
   .option('--no-native', 'Claude Code: switch the whole install back to translated copies, the previous method. Recorded')
   .option('-a, --all', 'Update all installed packages without prompting')
   .option('-y, --yes', 'Skip confirmation prompts')
-  .option('-f, --force', 'Force overwrite user modified files')
+  .option('-f, --force', 'Force overwrite user modified files (your version is saved under .agents-universe-backup/ first)')
   .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .option('--start', START_OPTION_HELP)
   .option('--session-guard [where]', 'Claude lane only: turn the settings-level session guard on again (where = project | local | user; default: where it was, else project). --no-session-guard removes our entries from the settings file (nothing else in it is touched) and the script file of the guard, and records the guard as off. Both reach only the install of the scope the command addresses (the current project; --global for the global install).')
@@ -1532,8 +1546,9 @@ cli
     const updateSpinner = spinner();
     updateSpinner.start('Updating packages...');
 
+    const backups = new BackupRun();
     try {
-      const result = await updater.update(targetsToUpdate, {
+      const result = await backups.run(() => updater.update(targetsToUpdate, {
         global: options.global,
         target: updateTarget,
         leaveHosts: RETIRED_HOSTS,
@@ -1544,7 +1559,7 @@ cli
         fanout: updateFanout,
         sessionGuard: updateSessionGuard,
         followLinks: options.followLinks,
-      });
+      }));
 
       updateSpinner.stop('Update completed');
 
@@ -1554,7 +1569,7 @@ cli
         if (result.sessionGuardNotes && result.sessionGuardNotes.length > 0) {
           note(pc.yellow(result.sessionGuardNotes.join('\n')), 'Session guard');
         } else {
-          outro(pc.red(
+          closeWithSaved(backups, pc.red(
             (targetIdentifier ? `No installed package matches "${targetIdentifier}" in the scope this command addresses. ` : 'No installed package was found in the scope this command addresses. ') +
               'The session guard was not changed.'
           ));
@@ -1598,10 +1613,10 @@ cli
       }
 
       if (options.dryRun) {
-        outro(pc.yellow(`[DRY RUN] Would update ${result.updated.length} packages in ${result.targetDirs.join(', ')}`));
         if (result.projections && result.projections.length > 0) {
           note(renderProjections(result.projections), 'File Plan (dry run)');
         }
+        closeWithSaved(backups, pc.yellow(`[DRY RUN] Would update ${result.updated.length} packages in ${result.targetDirs.join(', ')}`));
         return;
       }
 
@@ -1646,9 +1661,9 @@ cli
       }
 
       if (result.updated.length === 0 && result.skipped.length === 0) {
-        outro(pc.yellow('All packages are already up to date.'));
+        closeWithSaved(backups, pc.yellow('All packages are already up to date.'));
       } else {
-        outro(pc.green(`✔ Successfully processed update for ${result.updated.length} package${result.updated.length > 1 ? 's' : ''}!`));
+        closeWithSaved(backups, pc.green(`✔ Successfully processed update for ${result.updated.length} package${result.updated.length > 1 ? 's' : ''}!`));
       }
     } catch (err: any) {
       updateSpinner.stop(pc.red('Update failed'));
@@ -1656,7 +1671,7 @@ cli
       if (Array.isArray(err?.sessionGuardNotes) && err.sessionGuardNotes.length > 0) {
         note(pc.yellow(err.sessionGuardNotes.join('\n')), err.sessionGuardChanged > 0 ? 'Session guard (changed before the failure)' : 'Session guard');
       }
-      outro(pc.red(`Error: ${err.message}`));
+      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
       process.exit(1);
     }
   });
@@ -2158,17 +2173,19 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
     const installSpinner = spinner();
     installSpinner.start(`Installing "${bundle.name}"...`);
 
+    const backups = new BackupRun();
     try {
-      const result = await installer.install(bundle.name, {
+      const claudeNativeDefault = (await claudeInstalls('project')).length === 0;
+      const result = await backups.run(() => installer.install(bundle.name, {
         scope: 'project',
         hosts: installHosts,
         fanout: installFanout,
         storeShape,
         leaveHosts: RETIRED_HOSTS,
-        claudeNativeDefault: (await claudeInstalls('project')).length === 0,
+        claudeNativeDefault,
         mode: executionMode,
         method: 'symlink',
-      });
+      }));
 
       installSpinner.stop(pc.green(`✔ Successfully installed ${bundle.name}!`));
       // Owner Gate-7 finding (2026-09-25): skills are discovered at session start.
@@ -2194,10 +2211,11 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
       if (result.projections.length > 0) {
         note(renderProjections(result.projections), 'Installed Files');
       }
-      outro(pc.green(`✨ Installation of "${bundle.name}" complete!`));
+      closeWithSaved(backups, pc.green(`✨ Installation of "${bundle.name}" complete!`));
     } catch (err: any) {
       installSpinner.stop(pc.red('Installation failed'));
-      outro(pc.red(`Error: ${err.message}`));
+      if (err instanceof BackupError) process.exitCode = 1;
+      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
     }
     return '__exit__';
   } else if (action === 'back_dept') {
@@ -2494,16 +2512,18 @@ cli
       if (typeof selected === 'string') {
         const s = spinner();
         s.start(`Installing "${selected}"...`);
+        const backups = new BackupRun();
         try {
           await refuseSecondInstall('project', `agents add ${selected}`);
           const { hosts, fanout, storeShape } = planInstallTargets([DEFAULT_TARGET]);
           const claudeNativeDefault = (await claudeInstalls('project')).length === 0;
-          await installer.install(selected, { scope: 'project', hosts, fanout, storeShape, leaveHosts: RETIRED_HOSTS, claudeNativeDefault });
+          await backups.run(() => installer.install(selected, { scope: 'project', hosts, fanout, storeShape, leaveHosts: RETIRED_HOSTS, claudeNativeDefault }));
           s.stop(`Installed ${selected}`);
-          outro(pc.green(`✔ Successfully installed "${selected}"!`));
+          closeWithSaved(backups, pc.green(`✔ Successfully installed "${selected}"!`));
         } catch (err: any) {
           s.stop(pc.red('Installation failed'));
-          outro(pc.red(`Error: ${err.message}`));
+          if (err instanceof BackupError) process.exitCode = 1;
+          closeWithSaved(backups, pc.red(`Error: ${err.message}`));
         }
         return;
       }
@@ -2536,8 +2556,9 @@ cli
     const s = spinner();
     s.start(`Initializing workspace with bundle "${options.bundle}"...`);
 
+    const backups = new BackupRun();
     try {
-      const result = await installer.install(options.bundle, {
+      const result = await backups.run(() => installer.install(options.bundle, {
         scope: 'project',
         symlink: options.symlink,
         copy: options.copy,
@@ -2549,12 +2570,12 @@ cli
         nativeLane: nativeFlag,
         claudeNativeDefault: claudeBefore.length === 0,
         followLinks: options.followLinks,
-      });
+      }));
       s.stop(`Initialized ${result.targetDirs.join(', ')}`);
-      outro(pc.green(`✔ Initialized workspace with "${options.bundle}" bundle!`));
+      closeWithSaved(backups, pc.green(`✔ Initialized workspace with "${options.bundle}" bundle!`));
     } catch (err: any) {
       s.stop(pc.red('Initialization failed'));
-      outro(pc.red(`Error: ${err.message}`));
+      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
       process.exit(1);
     }
   });

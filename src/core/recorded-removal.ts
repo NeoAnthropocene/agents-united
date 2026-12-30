@@ -7,7 +7,9 @@ import crypto from 'node:crypto';
 import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 import fs from 'fs-extra';
-import { assertInside, isBelow, type Links } from './containment.js';
+import { assertInside, isBelow, itemStart, linkAtItem, type Links } from './containment.js';
+import { noteWrite, saveBeforeChange } from './backup.js';
+export { linkAtItem } from './containment.js';
 import { carriesManagedMarker } from './former-name.js';
 import { HostProjector } from './projector.js';
 import type { LockfileManifest } from './types.js';
@@ -50,22 +52,6 @@ export async function whyKept(root: string, file: string, label: string, hashes:
   return `${label} leads outside the workspace through a link and its content does not show that it is ours, so it is not removed, not even with --force. Delete it by hand and run the command again.`;
 }
 
-/** Where the item of a path starts: the file, or the Skill's folder when the path has `skills/<name>/` in it. */
-function itemStart(parts: string[]): number {
-  const skill = parts.findIndex((part, index) => part === 'skills' && index + 2 < parts.length);
-  return skill < 0 ? parts.length : skill + 2;
-}
-
-/** The link at our item, when there is one: at the Skill's folder, inside it, or at the file itself. */
-export async function linkAtItem(root: string, file: string): Promise<string | undefined> {
-  const parts = path.relative(root, file).split(path.sep);
-  for (let length = itemStart(parts); length <= parts.length; length += 1) {
-    const item = path.join(root, ...parts.slice(0, length));
-    if ((await fs.lstat(item).catch(() => null))?.isSymbolicLink()) return item;
-  }
-  return undefined;
-}
-
 /** Remove one recorded item. A link at it is only unlinked, whatever is followed: its target is never removed. Throws, with the reason, when it has to stay. */
 export async function removeRecorded(links: Links, file: string, label: string, hashes: ReadonlyArray<string | undefined>): Promise<void> {
   const { root } = links;
@@ -80,6 +66,7 @@ export async function removeRecorded(links: Links, file: string, label: string, 
   if (!stat) return;
   const reason = await whyKept(root, file, label, hashes);
   if (reason) throw new Error(reason);
+  await saveBeforeChange(file);
   await fs.remove(file);
 }
 
@@ -103,15 +90,30 @@ export async function unlinkAtItem(base: string, relPath: string, links: Links):
   return path.join(base, ...parts);
 }
 
-/** Write a whole file that is ours. Not for a file of the user's that we only merge entries into: people link those on purpose. */
+/**
+ * Write a whole file that is ours. Not for a file of the user's that we only merge entries into: people link those on purpose. An edited
+ * file is saved first.
+ */
 export async function writeOwnFile(base: string, relPath: string, content: string, links: Links): Promise<void> {
+  const file = await unlinkAtItem(base, relPath, links);
+  await saveBeforeChange(file, content);
+  await fs.ensureDir(path.dirname(file));
+  await fs.writeFile(file, content, 'utf8');
+  noteWrite(file);
+}
+
+/**
+ * Write our own state (a lockfile, the team guard's record) or a guard script, which is only written where its text shows it is ours:
+ * nothing of the user's is in them, so nothing is saved.
+ */
+export async function writeStateFile(base: string, relPath: string, content: string, links: Links): Promise<void> {
   const file = await unlinkAtItem(base, relPath, links);
   await fs.ensureDir(path.dirname(file));
   await fs.writeFile(file, content, 'utf8');
 }
 
 export const writeLockfileAt = (file: string, lock: LockfileManifest, links: Links): Promise<void> =>
-  writeOwnFile(path.dirname(file), path.basename(file), `${JSON.stringify(lock, null, 2)}\n`, links);
+  writeStateFile(path.dirname(file), path.basename(file), `${JSON.stringify(lock, null, 2)}\n`, links);
 
 /** The empty folders a removed projection leaves behind (`.claude/agents/`, then `.claude/`), never the root or anything above it. */
 export async function removeEmptyProjectionDirs(root: string, relPath: string): Promise<void> {

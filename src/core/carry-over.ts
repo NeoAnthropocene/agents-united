@@ -21,6 +21,7 @@ import { ANTIGRAVITY_HOOK_NAME, hookEntryHash, readHooksFile, writeHooksFile } f
 import {
   SESSION_GUARD_SCRIPT_NAME, hashHandler, hashSessionGuardScript, isKnownSessionScript, readSettingsFile, sessionGuardHandler, isForeignGuardFile, sessionGuardScriptContent, variantOfFile, writeSettingsFile,
 } from './session-guard.js';
+import { SAVED_FIRST, backupsCarry, backupsMoved, saveBeforeChange } from './backup.js';
 import { assertInside, type Links } from './containment.js';
 import { SESSION_TEAM_GUARD_NAME, mapOf, sessionTeamGuardHandler } from './session-team-guard.js';
 import { assertLockfileUsable, currentPath } from './lockfile-check.js';
@@ -191,7 +192,9 @@ async function moveGuards(root: string, lock: LockfileManifest): Promise<void> {
     for (const script of GUARD_SCRIPTS) {
       const hooks = path.join(path.dirname(file), 'hooks');
       const text = (await read(path.join(hooks, script.former)))?.toString('utf8');
-      if (text !== undefined && !(await exists(path.join(hooks, script.current)))) await writeWhole(path.join(hooks, script.current), renewedScript(file, script.current, text));
+      if (text !== undefined && !(await exists(path.join(hooks, script.current)))) {
+        await writeWhole(path.join(hooks, script.current), renewedScript(file, script.current, text));
+      }
     }
   }
   for (const file of files) {
@@ -217,7 +220,11 @@ async function moveGuards(root: string, lock: LockfileManifest): Promise<void> {
       if (text === undefined || (await read(path.join(hooks, script.current)))?.toString('utf8') !== renewedScript(file, script.current, text)) continue;
       // A settings file beside it that still names it, readable or not, keeps it.
       const names = await Promise.all(['settings.json', 'settings.local.json'].map(async name => (await read(path.join(path.dirname(file), name)))?.toString('utf8').includes(script.former)));
-      if (!names.includes(true)) await fs.remove(formerFile);
+      if (names.includes(true)) continue;
+      // A script of the user's own making (moved with --force) is saved before its former file goes.
+      const ours = script.current === SESSION_GUARD_SCRIPT_NAME ? isKnownSessionScript(text) : mapOf(currentSpelling(text)) !== undefined;
+      if (!ours) await saveBeforeChange(formerFile);
+      await fs.remove(formerFile);
     }
   }
 }
@@ -308,7 +315,7 @@ async function plan(formerDir: string, stateDir: string, former: LockfileManifes
     throw new Error(
       `This install was made as agents-united and cannot be moved to agents-universe: these were changed by hand:\n${edited.map(file => `  - ${file}`).join('\n')}\n` +
         'Nothing was changed. Put them back as they were installed (or move your copy elsewhere) and run the command again. ' +
-        '--force goes ahead and treats them as it treats any edited file (add and update can replace them, remove deletes them), so copy what you want to keep first.',
+        `--force goes ahead and treats them as it treats any edited file (add and update can replace them, remove deletes them). ${SAVED_FIRST}`,
     );
   }
   lock.carryOver = { moves: [...moves.values()] };
@@ -348,14 +355,18 @@ async function apply(root: string, lock: LockfileManifest): Promise<void> {
       if (!(await exists(to)) && (await isLink(from))) {
         await fs.ensureDir(path.dirname(to));
         await fs.rename(from, to);
+        backupsMoved(from, to);
       }
       continue;
     }
     const there = await read(to);
-    if (there && sha(there) === move.is) continue;
     const bytes = await read(from);
-    // Changed or gone since the plan was made: it stays as it is.
-    if (bytes && sha(bytes) === move.was) await writeWhole(to, convert(bytes));
+    const unchanged = bytes !== undefined && sha(bytes) === move.was;
+    // A text of the user's is saved before it is written or its former file removed, also when a stopped move is finished.
+    if (unchanged) await backupsCarry(from, to, convert(bytes));
+    // Already there, or the source changed or gone since the plan was made: nothing is written.
+    if ((there && sha(there) === move.is) || !unchanged) continue;
+    await writeWhole(to, convert(bytes));
   }
   await moveGuards(root, lock);
   await moveAntigravityHook(root, lock);
@@ -387,6 +398,27 @@ export async function readStateLockfile(stateDir: string, options: { replaceGuar
  */
 export async function assertStateDirUsable(stateDir: string, options: { replaceGuard?: boolean } = {}): Promise<void> {
   await readStateLockfile(stateDir, options);
+}
+
+/**
+ * A dry run's list of the edited files that a move would save: of the move that --force starts, or of one that stopped and is to be
+ * finished. Without --force an edit stops a move before it starts.
+ */
+export async function planCarryOverSaves(stateDir: string, force: boolean): Promise<void> {
+  const dir = currentStateDir(stateDir);
+  const formerDir = formerStateDir(dir);
+  const formerLockFile = path.join(formerDir, FORMER_LOCKFILE);
+  const root = workspaceRootOf(dir);
+  let lock: LockfileManifest | null = await fs.readJson(path.join(dir, LOCKFILE)).catch(() => null);
+  if (!lock?.carryOver) {
+    if (!force || await fs.pathExists(path.join(dir, LOCKFILE)) || !(await fs.pathExists(formerLockFile))) return;
+    lock = await plan(formerDir, dir, await fs.readJson(formerLockFile), true);
+  }
+  for (const move of lock.carryOver!.moves) {
+    const from = path.join(root, move.from);
+    const bytes = move.link ? undefined : await read(from);
+    if (bytes && sha(bytes) === move.was) await backupsCarry(from, path.join(root, move.to), convert(bytes));
+  }
 }
 
 /**

@@ -114,7 +114,7 @@ The project was called agents-united before. To bring an install made under that
 2. Install the new package: `npm install -g agents-universe`.
 3. Run `agents update --all` in each project that has an install, and `agents update --all --global` for one in your home folder.
 
-`agents doctor` says when an install still uses the old name. Reading commands leave it as it is; `add`, `update` and `remove` move it to the new names. If the move would have to change an installed file that you edited, the command stops, names the file and changes nothing at all until you restore the file as it was installed or run the command again with `--force`. `--force` then does what it always does with an edited file (`add` and `update` can replace it, `remove` deletes it), so copy what you want to keep first. The command `agents-united` keeps working for now.
+`agents doctor` says when an install still uses the old name. Reading commands leave it as it is; `add`, `update` and `remove` move it to the new names. If the move would have to change an installed file that you edited, the command stops, names the file and changes nothing at all until you restore the file as it was installed or run the command again with `--force`. `--force` then does what it always does with an edited file: `add` and `update` can replace it, and `remove` deletes it. Your version is [saved first](#your-own-changes). The command `agents-united` keeps working for now.
 
 ---
 
@@ -211,11 +211,33 @@ The move turns some Skills into [dynamic workflows](https://code.claude.com/docs
 
 ### Your own changes
 
-The files that Agents Universe writes are managed. **`agents update` writes over an edit in a `.claude/` file that still has its managed marker, also without `--force`, and `agents remove` deletes that file.** `agents doctor` names such a file before you update.
+The files that Agents Universe writes are managed. A managed file is **edited** when you changed its content. A change of line endings alone (CRLF instead of LF) is not saved.
 
-To keep a change of your own, put it in a file under a name of your own: `CLAUDE.md`, your own rule in `.claude/rules/`, or your own agent or Skill (copy a managed one, give it a new name and delete the marker line). `update` and `remove` leave these files alone.
+**Before a command replaces or deletes an edited file, it saves a copy of it:**
 
-Two things are **held**: a changed file in the `.agents/` main library, and a managed file whose marker line you removed. `agents update` then skips every bundle that uses the file, and `agents remove` refuses; `--force` writes over or deletes the file.
+```text
+.agents-universe-backup/<date-time>/<same path as the file>
+```
+
+- The folder is in your project. For an install made with `-g`, it is in your home folder.
+- The folder has its own `.gitignore`, so Git ignores what is in it.
+- Agents Universe never deletes a copy. Remove old copies yourself.
+- At the end of its output, directly before the closing line, the command lists each saved file and its copy.
+- With `--dry-run` nothing is written, and the command lists what it would save. A few rare moves are [missing from that list](./docs/adr/0142-edited-files-are-saved-before-they-are-replaced-or-deleted.md#consequences-and-limits).
+
+`agents update` writes over an edit in a `.claude/` file that still has its managed marker, also without `--force`, and `agents remove` deletes that file. `agents add` and `agents init` can replace it too. Each of them saves it first. `agents doctor` names such a file before you update.
+
+Two things are **held**: a changed file in the `.agents/` main library, and a managed file whose marker line you removed. `agents update` then skips every bundle that uses the file, and `agents remove` refuses. With `--force`, your version is saved, and then the file is replaced or deleted.
+
+**To get your text back,** compare the saved copy with the new file. Put a change that should last in a file under a name of your own: `CLAUDE.md`, your own rule in `.claude/rules/`, or your own agent or Skill (copy a managed one, give it a new name and delete the marker line). `update` and `remove` leave these files alone. Text that you copy back into a managed file is an edit again.
+
+**Not saved:**
+
+- Settings and MCP files, such as `.claude/settings.json` or `.mcp.json`. They are yours: Agents Universe only adds or takes out its own entries.
+- An edited session guard script. It is left as it is.
+- A link that you put in place of a managed file or folder. Only the link is removed; its target is not touched.
+
+**When a copy cannot be saved,** the command stops with exit code 1 and names the file and the reason. That file is not changed. Files before it may already be changed: fix the cause and run the command again. If `.agents-universe-backup` itself cannot be used (it is a file, a link, or cannot be written), the command stops before it changes anything.
 
 `agents start` picks the harness from your lockfile when it can. Pass `--host claude|antigravity` to choose.
 
@@ -421,7 +443,7 @@ agents add software-engineering --copy --dry-run
 | `--allow-missing-prereqs` | Install even if MCP servers or packages a bundle expects are missing |
 | `--allow-under-construction` | Bypass the gate on bundles still under construction |
 | `-y, --yes` | Skip confirmation prompts |
-| `-f, --force` | Write over [held files](#your-own-changes) |
+| `-f, --force` | Replace or delete [held files](#your-own-changes). Your version is saved first |
 | `--follow-links` | Follow folder links of yours that lead outside the project, for example a linked `.claude`. Without it, `add`, `update` and `remove` stop and name the link. Not needed with `--global` |
 | `--dry-run` | Preview without writing |
 
@@ -440,7 +462,7 @@ agents find security --json
 
 ### `agents update [bundle]`
 
-Detects upstream version drift and offers a batch or per-bundle update. It writes over edits in managed `.claude/` files; [held files](#your-own-changes) make it skip the bundle. A Claude Code install with no recorded choice moves to the native package when the whole install is updated and nothing is held, and says so; `agents update --no-native` keeps translated copies. The move changes some Skills into dynamic workflows ([Existing installs](#existing-installs)).
+Detects upstream version drift and offers a batch or per-bundle update. It writes over edits in managed `.claude/` files and [saves your version first](#your-own-changes); [held files](#your-own-changes) make it skip the bundle. A Claude Code install with no recorded choice moves to the native package when the whole install is updated and nothing is held, and says so; `agents update --no-native` keeps translated copies. The move changes some Skills into dynamic workflows ([Existing installs](#existing-installs)).
 
 Without `-g`, `update` reaches the installs in this project and also an install in your home folder. With `-g` it reaches only the home folder. `--session-guard` and `--no-session-guard` change only the scope you address.
 
@@ -456,7 +478,7 @@ agents update --dry-run
 
 ### `agents remove [bundle]`
 
-Lists installed packages with their scope (project or global) and removes only what Agents Universe installed, including managed files you edited (see [Your own changes](#your-own-changes)). A bundle shared with another installed bundle keeps the files the other one still needs.
+Lists installed packages with their scope (project or global) and removes only what Agents Universe installed, including managed files you edited: your version is [saved first](#your-own-changes). A bundle shared with another installed bundle keeps the files the other one still needs.
 
 ```bash
 agents remove                              # interactive

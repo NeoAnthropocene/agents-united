@@ -687,7 +687,15 @@ The folders an install can write to. Only `claude` can be chosen without `--allo
 `.agents/` is also the optional **Canonical Store**, a folder and not a harness.
 
 **Lockfile (`agents-universe.json`)**:
-The machine-generated manifest stored at the root of target agent directories, recording installed bundles, assets, installation methods, scopes, and target host mappings to guarantee deterministic reproducibility.
+The machine-generated manifest stored at the root of target agent directories, recording installed bundles, assets, installation methods, scopes, and target host mappings to guarantee deterministic reproducibility. Its `writtenHashes` field holds the hashes of written files that have no record of their own (the root `AGENTS.md`, roles of a harness without projection records), so that an **Edited File** can be told from ours.
+
+**Edited File**:
+A managed file whose bytes differ from the hash recorded for it, other than by line endings alone. Where no hash is recorded, a file that differs from what will be written counts as edited, and so does a file that is about to be removed. No command replaces or deletes an edited file before it has saved a copy in the **Backup Folder** ([ADR 0142](docs/adr/0142-edited-files-are-saved-before-they-are-replaced-or-deleted.md)). Settings and MCP files that entries are merged into are not covered.
+_Avoid_: Dirty file
+
+**Backup Folder**:
+`.agents-universe-backup/` in the workspace, or in the home folder for a home install. It holds one folder for each command run that saved something, and in it each **Edited File** under its own path (a second text for the same path in one run ends in `.2`). It ignores itself in Git. The tool never deletes, prunes or reads the copies.
+_Avoid_: Trash, cache, snapshot (the **Sidecar** is the snapshot)
 
 **Former name**:
 The project was agents-united until [ADR 0132](docs/adr/0132-rename-to-agents-universe.md). The name is read and never written: `src/core/former-name.ts` holds it, and `src/core/carry-over.ts` moves an install made under it before `add`, `update` or `remove` changes it.
@@ -778,11 +786,11 @@ A generated root `AGENTS.md` indexing canonical assets for runtimes with no suba
 _Avoid_: Root index hack, static readme
 
 **Managed Projection Marker**:
-An HTML comment stamp identifying a file as machine-managed (e.g. `<!-- managed-by: agents-universe | profile: claude-code | canonical: .agents/agents/<file> | do not edit -->`) placed as the first line of a projected file's body. Its presence says that the file is Agents Universe's to replace: `update` writes over an edit in a file that keeps the marker, and `remove` deletes it. A file whose marker was removed, and a changed main-library copy, are held: `update` skips the bundle, and only `--force` writes over or deletes them.
+An HTML comment stamp identifying a file as machine-managed (e.g. `<!-- managed-by: agents-universe | profile: claude-code | canonical: .agents/agents/<file> | do not edit -->`) placed as the first line of a projected file's body. Its presence says that the file is Agents Universe's to replace: `update` writes over an edit in a file that keeps the marker, and `remove` deletes it, each after saving the **Edited File** to the **Backup Folder**. A file whose marker was removed, and a changed main-library copy, are held: `update` skips the bundle, and only `--force` writes over or deletes them, also after saving.
 _Avoid_: Dirty edit flag, unmarked copy
 
 **Projection Content Drift**:
-A managed projection whose on-disk bytes no longer match the hash recorded for it at projection time (`lockfile.projections[path].hash`) — the file was edited after installation while its **Managed Projection Marker** was left intact, so marker-integrity checks cannot see it. Detected by `agents doctor` (ADR 0017); repaired with `agents update <bundle> --fanout <host>`. `agents update` writes the shipped text over such an edit, also without `--force`.
+A managed projection whose on-disk bytes no longer match the hash recorded for it at projection time (`lockfile.projections[path].hash`) — the file was edited after installation while its **Managed Projection Marker** was left intact, so marker-integrity checks cannot see it. Detected by `agents doctor` (ADR 0017); repaired with `agents update <bundle> --fanout <host>`. `agents update` writes the shipped text over such an edit, also without `--force`, after it saves your version in the **Backup Folder**.
 _Avoid_: Silent local edit, unmanaged tweak, marker-valid so assumed correct
 
 **Outdated Projection**:

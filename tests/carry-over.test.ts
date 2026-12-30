@@ -203,7 +203,10 @@ describe('a file the user edited', () => {
 
     const forced = cli(install, ['update', '--all', '--force']);
     expect(forced.status).toBe(0);
-    expect(await formerLeft(install.root)).toEqual([]);
+    // The edited file was saved first, under the path it had; nothing else of the former name is left.
+    const [run] = (await fs.readdir(path.join(install.ws, '.agents-universe-backup'))).filter(name => name !== '.gitignore');
+    await expect(fs.readFile(path.join(install.ws, '.agents-universe-backup', run!, file), 'utf8')).resolves.toContain('// my note');
+    expect((await formerLeft(install.root)).filter(left => !left.includes('.agents-universe-backup/'))).toEqual([]);
   });
 
   it('a session guard entry changed by hand stops the carry-over too', async () => {
