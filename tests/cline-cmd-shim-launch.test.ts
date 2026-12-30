@@ -248,31 +248,6 @@ describe('Cline launcher .cmd shim route', () => {
       });
     });
 
-    describe('agents add --start with an unreadable shim on PATH', () => {
-      it('installs, then refuses before the "Launching Cline team" note, with the same text as agents start', async () => {
-        const marker = path.join(root, 'ran.txt');
-        await writeMarkerShim(shimDir, marker);
-        onlyFixtureOnPath();
-        const workspace = path.join(root, 'ws-add');
-        await fs.ensureDir(workspace);
-
-        const result = spawnSync(process.execPath, [builtCliPath(), 'add', 'software-engineering', '-t', 'cline', '--copy', '-y', '--start'], {
-          cwd: workspace,
-          encoding: 'utf8',
-          timeout: 120_000,
-          env: { ...process.env, CI: 'true' },
-        });
-        const refusal = cmdShimRefusalFor(CLINE_SHIM_HOST, 'cmd.exe', ['/c', path.join(shimDir, 'cline.cmd')])!;
-        expect(result.status, result.stdout + result.stderr).toBe(1);
-        expect(result.stdout).not.toContain('Launching Cline team');
-        expect(result.stdout).toMatch(/installed successfully, but the start was refused/);
-        expect(result.stdout).toContain(refusal);
-        expect(result.stdout).not.toMatch(/Installed ".*" successfully!/);
-        expect(await fs.pathExists(path.join(workspace, '.agents', 'agents-universe.json'))).toBe(true);
-        expect(await fs.pathExists(marker)).toBe(false);
-      });
-    });
-
     describe('with an installed bundle and an unreadable shim on PATH', () => {
       let workspace: string;
       let agentsDir: string;
@@ -292,34 +267,69 @@ describe('Cline launcher .cmd shim route', () => {
         expect(result.warnings).toContain(cmdShimRefusalFor(CLINE_SHIM_HOST, 'cmd.exe', ['/c', path.join(shimDir, 'cline.cmd')]));
       });
 
-      const runCli = (extra: string[], command = 'start') => spawnSync(process.execPath, [builtCliPath(), command, ...(command === 'start' ? ['software-engineering'] : []), '--host', 'cline', ...extra], {
+    });
+  });
+
+  // Cline is no longer supported: the command line refuses it before it looks for a `cline`, on every platform.
+  describe('the command line, with a cline on PATH that would leave a mark', () => {
+    let workspace: string;
+    let home: string;
+    let marker: string;
+
+    beforeEach(async () => {
+      workspace = path.join(root, 'ws-cli');
+      home = path.join(root, 'home');
+      marker = path.join(root, 'ran.txt');
+      await fs.ensureDir(workspace);
+      await fs.ensureDir(home);
+      await writeMarkerShim(shimDir, marker);
+      // Elsewhere than on Windows the shell runs the bare name, not the .cmd.
+      if (process.platform !== 'win32') await fs.writeFile(path.join(shimDir, 'cline'), `#!/bin/sh\necho ran> "${marker}"\n`, { mode: 0o755 });
+      onlyFixtureOnPath();
+    });
+
+    const run = (...args: string[]) => {
+      const result = spawnSync(process.execPath, [builtCliPath(), ...args], {
         cwd: workspace,
         encoding: 'utf8',
-        timeout: 60_000,
-        env: { ...process.env, CI: 'true' },
+        timeout: 120_000,
+        env: { ...process.env, CI: 'true', HOME: home, USERPROFILE: home },
+      });
+      return { status: result.status, output: `${result.stdout}${result.stderr}` };
+    };
+
+    it('agents add -t cline --start is refused before anything is installed', async () => {
+      const result = run('add', 'software-engineering', '-t', 'cline', '--copy', '-y', '--start');
+      expect(result.status, result.output).toBe(1);
+      expect(result.output).toContain('nothing was changed');
+      expect(result.output).toContain('Cline is no longer supported');
+      expect(result.output).toContain('agents remove software-engineering');
+      expect(result.output).not.toMatch(/Launching Cline team|installed successfully|Installed ".*" successfully!/);
+      expect(await fs.readdir(workspace)).toEqual([]);
+      expect(await fs.readdir(home)).toEqual([]);
+      expect(await fs.pathExists(marker)).toBe(false);
+    });
+
+    describe('on an existing Cline install', () => {
+      beforeEach(async () => {
+        await new InstallEngine().install('software-engineering', { targetDir: path.join(workspace, '.agents'), method: 'copy', fanout: ['cline'] });
       });
 
-      it('the doctor output says that Cline is no longer supported and audits nothing of it', () => {
-        const result = runCli([], 'doctor');
-        expect(result.status, result.stdout + result.stderr).toBe(0);
-        expect(result.stdout).toContain('Cline is no longer supported');
-        expect(result.stdout).not.toMatch(/Named Teams|cmd\.exe/);
+      it('the doctor output says that Cline is no longer supported and audits nothing of it', async () => {
+        const result = run('doctor', '--host', 'cline');
+        expect(result.status, result.output).toBe(0);
+        expect(result.output).toContain('Cline is no longer supported');
+        expect(result.output).not.toMatch(/Named Teams|cmd\.exe/);
+        expect(await fs.pathExists(marker)).toBe(false);
       });
 
-      it('the dry run prints the plan, says the real start will refuse, and exits 1 like the real start', () => {
-        const result = runCli(['--dry-run']);
-        expect(result.status, result.stdout + result.stderr).toBe(1);
-        expect(result.stdout).toMatch(/Real start: .*refus/i);
-        expect(result.stdout).toContain('CLINE_BIN_PATH');
-        expect(result.stdout).not.toMatch(/Dry run complete/);
-      });
-
-      it('the real start refuses before it prints the Starting Cline Team note', async () => {
-        const result = runCli([]);
-        expect(result.status, result.stdout + result.stderr).toBe(1);
-        expect(result.stdout).toContain('CLINE_BIN_PATH');
-        expect(result.stdout).not.toContain('Starting Cline Team');
-        expect(await fs.pathExists(path.join(root, 'ran.txt'))).toBe(false);
+      it.each([['the dry run', ['--dry-run']], ['the real start', [] as string[]]])('%s of agents start --host cline is refused and runs nothing', async (_name, extra) => {
+        const result = run('start', 'software-engineering', '--host', 'cline', ...extra);
+        expect(result.status, result.output).toBe(1);
+        expect(result.output).toContain('Cline is no longer supported');
+        expect(result.output).toContain('agents remove software-engineering');
+        expect(result.output).not.toMatch(/Real start:|Activation Plan|Starting Cline Team|Dry run complete/);
+        expect(await fs.pathExists(marker)).toBe(false);
       });
     });
   });
