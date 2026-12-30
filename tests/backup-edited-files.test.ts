@@ -37,8 +37,21 @@ afterEach(async () => {
   await fs.remove(root);
 });
 
-function run(...args: string[]): { status: number | null; output: string; lines: string[] } {
-  const res = spawnSync(process.execPath, [builtCli, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home, CI: 'true' } });
+const FAILING_WRITES = `import fs from 'node:fs';
+for (const name of ['writeFile', 'copyFile', 'open']) {
+  const real = fs[name];
+  fs[name] = (...args) => {
+    const target = name === 'copyFile' ? args[1] : args[0];
+    const writes = name !== 'open' || !['r', undefined].includes(args[1]);
+    if (writes && String(target) === process.env.AU_FAIL) return args.at(-1)(Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' }));
+    return real(...args);
+  };
+}`;
+const run = (...args: string[]): ReturnType<typeof runWith> => runWith({}, ...args);
+/** With `AU_FAIL`, every write to that path fails inside the built CLI. */
+function runWith(extra: NodeJS.ProcessEnv, ...args: string[]): { status: number | null; output: string; lines: string[] } {
+  const hook = `data:text/javascript,${encodeURIComponent(FAILING_WRITES)}`;
+  const res = spawnSync(process.execPath, [...(extra.AU_FAIL ? ['--import', hook] : []), builtCli, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home, CI: 'true', ...extra } });
   // eslint-disable-next-line no-control-regex
   const plain = `${res.stdout}\n${res.stderr}`.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
   return { status: res.status, output: plain.replace(/[│├╮╯╰╭─|+]/g, ' ').replace(/\s+/g, ' '), lines: plain.split('\n') };
@@ -498,13 +511,12 @@ describe('the list of saved files stands directly above the closing line, where 
   it('a command that fails after a save', async () => {
     add();
     await edit(ROLE);
-    // A folder where a later file is to be written stops the run after the role was saved.
+    // A later write that fails stops the run after the role was saved.
     const written = Object.keys((await lock()).projections);
     const later = written.filter(rel => rel.startsWith('.claude/skills/') && rel.endsWith('SKILL.md')).at(-1)!;
     expect(written.indexOf(later)).toBeGreaterThan(written.indexOf(ROLE));
     await fs.remove(path.join(dir, later));
-    await fs.ensureDir(path.join(dir, later));
-    const res = run('add', BUNDLE, '-y', '--copy');
+    const res = runWith({ AU_FAIL: path.join(dir, later) }, 'add', BUNDLE, '-y', '--copy');
     expect(res.status, res.output).toBe(1);
     const after = afterBlock(res.lines);
     expect(after).toHaveLength(1);

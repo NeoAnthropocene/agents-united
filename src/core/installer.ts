@@ -28,6 +28,7 @@ import { assertStateDirUsable, carryOver, currentStateDir, planCarryOverSaves } 
 import { assertInside, linksFor, linksOut, type Links } from './containment.js';
 import { assertStaysInside } from './preflight.js';
 import { canBeRead, isPlainFile, isProvenOurs, removeEmptyProjectionDirs, removeRecorded, unlinkAtItem, whyKept, writeLockfileAt, writeOwnFile, writeStateFile } from './recorded-removal.js';
+import { InTheWayError, InTheWayList, type InTheWay } from './files-in-the-way.js';
 import { FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
 import { SAVED_FIRST, attachBackups, backupsAlsoRecorded, backupsMoved, backupsWrote, forgetWrite, hasWritten, noteWrite, planningSaves, saveBeforeChange, saveTreeBeforeChange, withBackups } from './backup.js';
 import { displaySessionGuardPath, sessionGuardScriptUsedBy, inspectSessionGuard, inspectSessionGuardScript, mergeSessionGuard, sameSessionGuardFile, undoSessionGuardScript, sameSessionGuardPath, sessionGuardEntriesKind, resolveSessionGuardFile, sessionGuardRestoreCommand, isForeignGuardFile, sessionGuardScriptLeftNote, sessionGuardScriptPath, variantOfRecordedFile, sessionGuardSnippet } from './session-guard.js';
@@ -41,6 +42,21 @@ import { assetOwners } from './types.js';
 async function leadsTo(link: string, source: string): Promise<boolean> {
   const [there, ours] = await Promise.all([link, source].map(file => fs.stat(file, { bigint: true }).catch(() => null)));
   return !!there && !!ours && there.dev === ours.dev && there.ino === ours.ino;
+}
+
+/** What one run writes, and where: the same for the check before the first write, a dry run and its list of saves. */
+interface DeliveryPlan {
+  stateDir: string;
+  targetDirs: string[];
+  scope: InstallScope;
+  options: InstallOptions;
+  resolved: ResolvedAssets;
+  registryDir: string;
+  method: InstallMethod;
+  fanout: string[];
+  pluginLane: boolean;
+  nativeLanes: Partial<Record<AgentHost, boolean>>;
+  antigravity: boolean;
 }
 
 export class InstallEngine {
@@ -1584,22 +1600,89 @@ export class InstallEngine {
   }
 
   /**
+   * Everything that would stop this run after its first write: files of the user's where ours belong, edited copies of the main library,
+   * folders and files in each other's place. An update holds what the user edited in a recorded file by its own rules, so there only a
+   * file that no record names is in the way.
+   */
+  private async filesInTheWay(plan: DeliveryPlan): Promise<InTheWay[]> {
+    const { stateDir, targetDirs, scope, options, resolved, registryDir, method, fanout, pluginLane, nativeLanes, antigravity } = plan;
+    const root = workspaceRootOf(stateDir);
+    const found = new InTheWayList(root);
+    const force = InstallEngine.userForce(options);
+    const updating = options.keepEdited === true;
+    const nativePlan = antigravity ? await AntigravityProjector.plan(resolved, registryDir) : undefined;
+
+    if (!force && !updating) {
+      for (const targetDir of targetDirs) {
+        const lockfile = await this.readDeliveryLockfile(targetDir);
+        const storeNative = targetDir === stateDir ? nativePlan : undefined;
+        const isEdited = async (key: string): Promise<boolean> => {
+          const hash = lockfile.files[key]?.hash;
+          const now = hash ? await this.calculateHash(path.join(targetDir, key)).catch(() => null) : null;
+          return now !== null && now !== hash;
+        };
+        for (const agentFile of resolved.agents) {
+          const key = `agents/${agentFile}`;
+          const replaced = storeNative?.coveredAgents.has(agentFile);
+          const isLink = (await fs.lstat(path.join(targetDir, key)).catch(() => null))?.isSymbolicLink() === true;
+          if (isLink && (method === 'symlink' || replaced)) continue;
+          if (await isEdited(key)) found.add(path.join(targetDir, key), 'edited');
+        }
+        const inSkill = new Set(resolved.skills);
+        for (const file of [...resolved.agents.map(name => `agents/${name}`), ...resolved.skills.map(name => `skills/${name}/SKILL.md`), ...resolved.rules.map(name => `rules/${name}`)]) {
+          await found.fits(path.join(targetDir, file));
+        }
+        for (const [key, record] of Object.entries(lockfile.files)) {
+          const [folder, name] = key.split('/');
+          const linked = (await fs.lstat(path.join(targetDir, folder, name ?? '')).catch(() => null))?.isSymbolicLink() === true;
+          if (folder === 'skills' && inSkill.has(name) && record.method === 'copy' && !linked && await isEdited(key)) found.add(path.join(targetDir, key), 'edited');
+          if (folder === 'rules' && storeNative?.replacedBy.has(key) && record.method !== 'symlink' && await isEdited(key)) found.add(path.join(targetDir, key), 'edited');
+        }
+      }
+    }
+
+    const lockfile = await this.readDeliveryLockfile(stateDir);
+    const managed = async (file: string): Promise<boolean> => {
+      const text = await fs.readFile(file, 'utf8').catch(() => null);
+      return text === null || HostProjector.hasManagedMarker(text);
+    };
+    const check = async (artifacts: readonly PlannedProjectionArtifact[]): Promise<void> => {
+      for (const artifact of artifacts) {
+        const dest = path.join(root, artifact.relPath);
+        if (!await found.fits(dest) || force) continue;
+        const recorded = lockfile.projections?.[artifact.relPath] !== undefined;
+        if (recorded && (updating || !artifact.managedMarker)) continue;
+        // A copy of the main library that a native file takes the place of is ours; an edited one is named above.
+        if (nativePlan && [...nativePlan.replacedBy].some(([key, native]) => native === artifact.relPath && lockfile.files[key])) continue;
+        const existing = await fs.readFile(dest, 'utf8').catch(() => null);
+        if (existing === null || (artifact.managedMarker && HostProjector.hasManagedMarker(existing))) continue;
+        // A file that already holds what would be written is not in the way.
+        const next = artifact.content ?? (artifact.sourceFilePath ? await fs.readFile(artifact.sourceFilePath, 'utf8') : undefined);
+        if (existing !== next) found.add(dest, 'foreign');
+      }
+    };
+    await check(nativePlan?.artifacts ?? []);
+    for (const host of fanout) {
+      if (host === 'claude') {
+        await check((await planClaude(this.registry, resolved, { scope, registryDir, pluginLane, nativeLane: nativeLanes.claude === true })).artifacts);
+        continue;
+      }
+      const folder = path.join(resolveHostProjectDir(host, root), HOST_REGISTRY[host].agentsSubdir ?? 'agents');
+      for (const file of host === 'codex' ? [path.join(root, 'AGENTS.md')] : resolved.agents.map(agentFile => path.join(folder, agentFile))) {
+        if (!await found.fits(file) || force) continue;
+        const recorded = lockfile.writtenHashes?.[this.toPosix(path.relative(root, file))] !== undefined;
+        if (!(updating && recorded) && !await managed(file)) found.add(file, 'foreign');
+      }
+    }
+    return found.files;
+  }
+
+  /**
    * A dry run's list of the edited files the real run would save: every place it would write over or delete, in the same order of rules.
    * What the real run refuses to touch without `--force` is left out.
    */
-  private async planSaves(args: {
-    stateDir: string;
-    targetDirs: string[];
-    scope: InstallScope;
-    options: InstallOptions;
-    resolved: ResolvedAssets;
-    registryDir: string;
-    fanout: string[];
-    pluginLane: boolean;
-    nativeLanes: Partial<Record<AgentHost, boolean>>;
-    antigravity: boolean;
-  }): Promise<void> {
-    const { stateDir, targetDirs, scope, options, resolved, registryDir, fanout, pluginLane, nativeLanes, antigravity } = args;
+  private async planSaves(plan: DeliveryPlan): Promise<void> {
+    const { stateDir, targetDirs, scope, options, resolved, registryDir, fanout, pluginLane, nativeLanes, antigravity } = plan;
     const root = workspaceRootOf(stateDir);
     const force = options.force === true;
     const userForce = InstallEngine.userForce(options);
@@ -1971,35 +2054,26 @@ export class InstallEngine {
     // The backup folder is checked, and the recorded hashes are read, before the first write.
     for (const dir of readFrom) await attachBackups(dir);
 
-    if (options.dryRun) {
-      let effectiveDryFanout = fanoutHosts;
-      let effectiveDryPluginLane = options.pluginLane === true;
-      let effectiveDryNativeLane = false;
-      let effectiveDryNativeAntigravityLane = options.nativeLane === true;
-      let dryLockfile: LockfileManifest | null = null;
-      {
-        const lockfile = await this.readDeliveryLockfile(stateDir);
-        dryLockfile = lockfile;
-        if (hasCanonicalAgents) {
-          effectiveDryFanout = InstallEngine.keptFanout(lockfile, options, fanoutHosts)
-            .filter(h => isKnownHost(h) && HOST_REGISTRY[h]?.projectionCapable);
-        }
-        // The plugin-lane opt-in is sticky (see `effectivePluginLane`), so the dry-run plan must
-        // reflect the recorded choice rather than reporting a package it would not prune.
-        if (options.pluginLane === undefined && lockfile?.pluginLane === true) {
-          effectiveDryPluginLane = true;
-        }
-        effectiveDryNativeLane = InstallEngine.effectiveNativeLane(options, lockfile, 'claude');
-        if (options.nativeLane === undefined && lockfile?.nativeLanes?.antigravity === true) {
-          effectiveDryNativeAntigravityLane = true;
-        }
-      }
-      effectiveDryFanout = effectiveDryFanout.filter(h => !options.leaveHosts?.includes(h));
-      const projections = hasCanonicalAgents
-        ? await this.buildProjections(effectiveDryFanout, resolved, registryDir, scope, stateDir, effectiveDryPluginLane, { claude: effectiveDryNativeLane })
-        : [];
+    // What this run writes, read from the state without changing it. The opt-ins are sticky, so the recorded choices count.
+    const recordedState = await this.readDeliveryLockfile(stateDir);
+    const plan: DeliveryPlan = {
+      stateDir, targetDirs, scope, options, resolved, registryDir, method,
+      fanout: hasCanonicalAgents
+        ? InstallEngine.keptFanout(recordedState, options, fanoutHosts).filter(h => isKnownHost(h) && HOST_REGISTRY[h]?.projectionCapable && !options.leaveHosts?.includes(h))
+        : [],
+      pluginLane: InstallEngine.effectivePluginLane(options, recordedState),
+      nativeLanes: { claude: InstallEngine.effectiveNativeLane(options, recordedState, 'claude') },
       // The Antigravity lane belongs to the `.agents/` library: a store-less Claude-only install has none (ADR 0022).
-      if (hasCanonicalAgents && !isSidecarDir(stateDir) && effectiveDryNativeAntigravityLane && !InstallEngine.effectiveImplicitStore(options, dryLockfile)) {
+      antigravity: hasCanonicalAgents && !isSidecarDir(stateDir) && InstallEngine.effectiveNativeLane(options, recordedState, 'antigravity') && !InstallEngine.effectiveImplicitStore(options, recordedState),
+    };
+    const inTheWay = await this.filesInTheWay(plan);
+    if (inTheWay.length > 0) throw new InTheWayError(inTheWay, scope === 'global' ? '~/' : '');
+
+    if (options.dryRun) {
+      const projections = hasCanonicalAgents
+        ? await this.buildProjections(plan.fanout, resolved, registryDir, scope, stateDir, plan.pluginLane, plan.nativeLanes)
+        : [];
+      if (plan.antigravity) {
         for (const artifact of (await AntigravityProjector.plan(resolved, registryDir)).artifacts) {
           projections.push({ host: 'antigravity', path: artifact.relPath, kind: artifact.kind, warnings: [] });
           if (artifact.relPath === ANTIGRAVITY_GUARD_SCRIPT) projections.push({ host: 'antigravity', path: ANTIGRAVITY_HOOKS_FILE, kind: 'hook', warnings: [] });
@@ -2008,13 +2082,7 @@ export class InstallEngine {
       }
       if (planningSaves()) {
         for (const dir of targetDirs) await planCarryOverSaves(dir, options.force === true);
-        await this.planSaves({
-          stateDir, targetDirs, scope, options, resolved, registryDir,
-          fanout: hasCanonicalAgents ? effectiveDryFanout : [],
-          pluginLane: effectiveDryPluginLane,
-          nativeLanes: { claude: effectiveDryNativeLane },
-          antigravity: hasCanonicalAgents && !isSidecarDir(stateDir) && effectiveDryNativeAntigravityLane && !InstallEngine.effectiveImplicitStore(options, dryLockfile),
-        });
+        await this.planSaves(plan);
       }
       return { installed: resolved, targetDirs, dryRun: true, method, projections };
     }

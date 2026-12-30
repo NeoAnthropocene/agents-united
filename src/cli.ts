@@ -21,6 +21,7 @@ import { ruleCheckExitCode, ruleCheckUsageResult, runRuleCheck } from './core/ru
 import { runWorkflowCheck, workflowCheckExitCode, workflowCheckUsageResult } from './core/workflow-check.js';
 import type { FactoryCheckResult } from './core/types.js';
 import { isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './core/state-dir.js';
+import { InTheWayError } from './core/files-in-the-way.js';
 import { renderInstallResult, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
 import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
 import { AgentHostAdapter } from './core/adapter.js';
@@ -59,6 +60,13 @@ function closeWithSaved(backups: BackupRun, closing: string): void {
   const lines = savedFilesLines(backups.saved, backups.dryRun === true, process.cwd());
   if (lines.length > 0) console.log(`\n${lines.join('\n')}`);
   outro(closing);
+}
+/** The end of a command that failed. What stood in the way before the first write is listed above the closing line. */
+function closeWithError(backups: BackupRun, error: any): void {
+  if (!(error instanceof InTheWayError)) return closeWithSaved(backups, pc.red(`Error: ${error.message}`));
+  log.message(error.lines.flatMap(line => (line.startsWith('  ') ? [line] : wrapText(line, screenWidth(), ''))).join('\n'));
+  // An update can switch the session guard before it looks at the files (it says so itself).
+  closeWithSaved(backups, pc.red((error as { sessionGuardChanged?: number }).sessionGuardChanged ? 'Error: nothing else was changed.' : 'Error: nothing was changed.'));
 }
 const uninstaller = new UninstallEngine(registry);
 const scanner = new InventoryScanner(registry);
@@ -1243,11 +1251,11 @@ cli
       log.message(screen.lines.join('\n'));
       closeWithSaved(backups, screen.closing);
     } catch (err: any) {
-      s.stop(pc.red('Failed resolution'));
+      s.stop(pc.red(err instanceof InTheWayError ? `${what} cannot be installed` : 'Failed resolution'));
       const unknown = identifier !== undefined && await registry.resolve(identifier).then(() => false, () => true);
       const suggestion = unknown ? await suggestedName(identifier!) : undefined;
       if (suggestion) log.message(`Did you mean: ${suggestion}`);
-      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
+      closeWithError(backups, err);
       process.exit(1);
     }
   });
@@ -1624,7 +1632,8 @@ cli
       try {
         await plan.run(() => updater.update(targetsToUpdate, { ...updateOptions, dryRun: true }));
       } catch (err: any) {
-        closeWithSaved(plan, pc.red(`Error: ${String(err.message).replace('Nothing would be changed (dry run)', 'Nothing was changed')}`));
+        if (!(err instanceof InTheWayError)) err.message = String(err.message).replace('Nothing would be changed (dry run)', 'Nothing was changed');
+        closeWithError(plan, err);
         process.exit(1);
       }
       if (plan.saved.length > 0) {
@@ -1760,7 +1769,7 @@ cli
       if (Array.isArray(err?.sessionGuardNotes) && err.sessionGuardNotes.length > 0) {
         note(pc.yellow(err.sessionGuardNotes.join('\n')), err.sessionGuardChanged > 0 ? 'Session guard (changed before the failure)' : 'Session guard');
       }
-      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
+      closeWithError(backups, err);
       process.exit(1);
     }
   });
@@ -2281,7 +2290,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
     } catch (err: any) {
       installSpinner.stop(pc.red('Installation failed'));
       process.exitCode = 1;
-      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
+      closeWithError(backups, err);
     }
     return '__exit__';
   } else if (action === 'back_dept') {
@@ -2599,7 +2608,7 @@ cli
         } catch (err: any) {
           s.stop(pc.red('Installation failed'));
           process.exitCode = 1;
-          closeWithSaved(backups, pc.red(`Error: ${err.message}`));
+          closeWithError(backups, err);
         }
         return;
       }
@@ -2654,7 +2663,7 @@ cli
       closeWithSaved(backups, screen.closing);
     } catch (err: any) {
       s.stop(pc.red('Initialization failed'));
-      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
+      closeWithError(backups, err);
       process.exit(1);
     }
   });
