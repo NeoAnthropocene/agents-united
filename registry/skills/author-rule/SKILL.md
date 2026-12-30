@@ -29,7 +29,7 @@ Return the rule path and hash, the bundle diff, the raw `rule-check` JSON with i
 7. Compare the final inventory with the baseline and return the report. Local intent ends here. Upstream intent only prepares the pinned `.github/PULL_REQUEST_TEMPLATE/artifact-contribution.md`, base `dev`, `sent: false`, following `docs/artifact-contribution.md`; no commit, push, pull request or publication follows.
 
 ## Code & Config Exemplars
-Read [the worked example](examples/one-draft.md) for a new rule and a repair that fixes a failed check. The route covers Claude and Cline delivery only: Antigravity needs front matter with a trigger and a native rule, which this route does not write.
+Read [the worked example](examples/one-draft.md) for a new rule and a repair that fixes a failed check. The route covers Claude delivery only: Antigravity needs front matter with a trigger and a native rule, which this route does not write.
 
 ## Edge Cases & Error Recovery
 Stop the dependent action, when creating, for a name collision or a bundle that already lists the file; stop in either mode for an entry-point name, a `bundles.json` the helper cannot write back unchanged, a missing attribution binding or an unavailable checker. Preserve the draft and name the remedy. Do not edit other files to make a check pass.

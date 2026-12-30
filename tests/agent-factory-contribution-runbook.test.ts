@@ -340,7 +340,7 @@ describe('the runbook states the route plainly', () => {
   it('labels every claim offline, live or unverified, and says a passing checker, a prepared body or an evaluator opinion is not acceptance', async () => {
     const text = await read(RUNBOOK_FILE);
     const section = text.slice(text.indexOf('## What stays unverified'));
-    for (const needle of ['`offline`', '`live`', '`unverified`', 'acceptedDraft: false', 'not acceptance', 'legal clearance', 'permission to commit, push or publish', 'Codex, Antigravity and Cline']) expect(section, needle).toContain(needle);
+    for (const needle of ['`offline`', '`live`', '`unverified`', 'acceptedDraft: false', 'not acceptance', 'legal clearance', 'permission to commit, push or publish', 'Codex and Antigravity']) expect(section, needle).toContain(needle);
   });
 
   it('marks every step as checked by a named script or as prose', async () => {
