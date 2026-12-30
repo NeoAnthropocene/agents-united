@@ -618,7 +618,7 @@ export interface UpdateResult {
   sessionGuardChanged?: number;
   /** Bundles whose install holds copies of a harness that was left as it is (`leaveHosts`). */
   left?: string[];
-  leftBeside?: Record<string, { scope: InstallScope; others: string[] }>;
+  leftBeside?: Array<{ name: string; scope: InstallScope; others: string[] }>;
   /** Bundles whose Claude Code install had no recorded choice and now uses the native package (`moveToNative`). */
   movedToNative?: string[];
   /** Why such an install stayed on translated copies instead. */

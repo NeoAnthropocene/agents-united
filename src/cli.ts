@@ -1116,7 +1116,8 @@ cli
     // Read whatever the target: a recorded Claude Code install is written too, and it keeps its method.
     const claudeBefore = await claudeInstalls(scope);
     const nativeFlag = explicitNativeFlag(process.argv);
-    if (fanout.includes(DEFAULT_TARGET)) await refuseMixedInstall(claudeBefore, nativeFlag, identifier, scope);
+    // Whatever the target: a recorded Claude Code install is written too, so the flag would switch a part of it.
+    await refuseMixedInstall(claudeBefore, nativeFlag, identifier, scope);
     if (nativeFlag === undefined && fanout.includes(DEFAULT_TARGET) && claudeBefore.some(lock => lock.nativeLane === undefined)) {
       note(`This Claude Code install uses translated copies, so this bundle does too.\n\`agents update${scope === 'global' ? ' -g' : ''}\` moves it to the native package.`, 'Translated copies');
     }
@@ -1583,10 +1584,9 @@ cli
 
       if (result.left && result.left.length > 0) {
         note(
-          result.left.map(name => {
-            const beside = result.leftBeside?.[name];
-            const g = beside?.scope === 'global' || options.global ? ' -g' : '';
-            const back = addBackCommand(name, beside?.others ?? [], g);
+          (result.leftBeside ?? []).map(({ name, scope, others }) => {
+            const g = scope === 'global' ? ' -g' : '';
+            const back = addBackCommand(name, others, g);
             return `Cline is no longer supported. Its copies of ${name} ${options.dryRun ? 'would be' : 'were'} left as they are.\n` +
               `Remove that install with: agents remove ${name}${g}\n` +
               `That removes ${name} for every harness of the same install.` +
@@ -2531,7 +2531,7 @@ cli
     const initPlan = planInstallTargets(askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET]);
     const claudeBefore = await claudeInstalls('project');
     const nativeFlag = explicitNativeFlag(process.argv);
-    if (initPlan.fanout.includes(DEFAULT_TARGET)) await refuseMixedInstall(claudeBefore, nativeFlag, options.bundle, 'project');
+    await refuseMixedInstall(claudeBefore, nativeFlag, options.bundle, 'project');
     const s = spinner();
     s.start(`Initializing workspace with bundle "${options.bundle}"...`);
 

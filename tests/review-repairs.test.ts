@@ -22,6 +22,8 @@ import { InstallEngine } from '../src/core/installer.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import { UpdateEngine } from '../src/core/updater.js';
 import { mcpAddAdvice } from '../src/core/mcp-add-commands.js';
+import { heldFiles } from '../src/core/held-files.js';
+import { cli as runner, formerInstall, tree as treeOf } from './helpers/former-name.js';
 
 const builtCli = path.resolve('dist/cli.js');
 const originalCwd = process.cwd();
@@ -413,5 +415,175 @@ describe('14: small things of the doctor', () => {
   it('the Cline warning says that its files are no longer checked', async () => {
     await engine(BUNDLE, { fanout: ['cline'], implicitStore: true });
     expect(ok('doctor').words).toContain('its files and guards are no longer checked');
+  });
+});
+
+// Second look at the round above. The numbers are those of its findings.
+
+/** A Skill both bundles ship. Its record still names the bundle that wrote it first. */
+const SHARED = '.claude/skills/architecture-design/SKILL.md';
+const SHARED_STATE = '.claude/.agents-universe/skills/architecture-design/SKILL.md';
+
+async function sharedAfterRemoval(): Promise<void> {
+  ok('add', BUNDLE, '-y', '--copy');
+  ok('add', SECOND, '-y', '--copy');
+  ok('remove', BUNDLE, '-y');
+  const record = (await lock()).files['skills/architecture-design/SKILL.md'];
+  expect([record.bundle, record.owners]).toEqual([BUNDLE, [SECOND]]);
+}
+
+describe('R1: a file counts for the bundles that own it', () => {
+  it.each([['--no-native'], ['--force-free plain']])('%s after the first owner was removed: the edited copy is kept', async method => {
+    await sharedAfterRemoval();
+    await makeOwn(SHARED);
+    const res = method === '--no-native' ? here('update', '--no-native', '-y') : here('update', '-y');
+    expect(await read(SHARED), res.output).toContain('MY OWN LINE');
+    expect(res.status, res.output).toBe(method === '--no-native' ? 1 : 0);
+    expect(res.output).toContain(SHARED);
+  });
+
+  it('an edited file of the state folder is kept too', async () => {
+    await sharedAfterRemoval();
+    await fs.appendFile(at(SHARED_STATE), '\nMY OWN LINE\n');
+    const res = here('update', '--no-native', '-y');
+    expect(res.status, res.output).toBe(1);
+    expect(await read(SHARED_STATE)).toContain('MY OWN LINE');
+  });
+
+  it('a file that two installed bundles share holds each of them', async () => {
+    ok('add', BUNDLE, '-y', '--copy');
+    ok('add', SECOND, '-y', '--copy');
+    await makeOwn(SHARED);
+    for (const bundle of [BUNDLE, SECOND]) expect(ok('update', bundle, '-y').words).toContain('Skipped Packages');
+    expect(await read(SHARED)).toContain('MY OWN LINE');
+  });
+
+  it('a name inside a path holds back no other bundle, and a single item is still held by its own name', async () => {
+    const state = at('state/.agents');
+    await fs.outputFile(path.join(state, 'skills/qa-automation-notes/SKILL.md'), 'changed');
+    await fs.outputFile(path.join(state, 'skills/diagnosing-bugs/SKILL.md'), 'changed');
+    const manifest = { files: {
+      'skills/qa-automation-notes/SKILL.md': { hash: 'sha256:0', method: 'copy', owners: ['software-engineering'] },
+      'skills/diagnosing-bugs/SKILL.md': { hash: 'sha256:0', method: 'copy', owners: [] },
+    } } as never;
+    expect(await heldFiles(manifest, state, 'qa-automation', { copyMode: true })).toEqual([]);
+    expect((await heldFiles(manifest, state, 'diagnosing-bugs', { copyMode: true })).map(file => file.path)).toEqual(['skills/diagnosing-bugs/SKILL.md']);
+  });
+});
+
+describe('R2: the doctor names a bundle that is installed', () => {
+  it('offers --force, names the file, and the command writes it', async () => {
+    await sharedAfterRemoval();
+    const shipped = await read(SHARED);
+    await makeOwn(SHARED);
+    const out = ok('doctor').output;
+    expect(out).not.toContain(`agents update ${BUNDLE}`);
+    expect(words(out)).toContain('--force writes the shipped text over:');
+    expect(out).toContain(`      ${SHARED}`);
+    printed(`agents update ${SECOND} --force`);
+    expect(out).toContain(`Repair: agents update ${SECOND} --force`);
+    expect(await read(SHARED)).toBe(shipped);
+  });
+});
+
+describe('R3: a refused switch writes nothing, also not the session guard', () => {
+  const HELD = '.claude/agents/orchestrator-engineering.md';
+
+  it.each([
+    ['a held file', ['--no-native', '--no-session-guard']],
+    ['a held file', ['--no-native', '--session-guard', 'local']],
+    ['one bundle of two', [BUNDLE, '--no-native', '--no-session-guard']],
+  ])('%s: update %j', async (what, args) => {
+    ok('add', BUNDLE, '-y', '--copy', '--session-guard');
+    ok('add', SECOND, '-y', '--copy');
+    if (what === 'a held file') await makeOwn(HELD);
+    const before = await snapshot();
+    const res = here('update', ...args, '-y');
+    expect(res.status, res.output).toBe(1);
+    expect(res.words).toContain('switches the whole install');
+    expect(res.words).not.toContain('changed before the failure');
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it('an install under the former name is not moved by a switch that is refused', async () => {
+    const install = await formerInstall(at('old'), 'claude');
+    const role = path.join(install.ws, '.claude/agents/orchestrator-universal.md');
+    const text = await fs.readFile(role, 'utf8');
+    await fs.writeFile(role, `${text.split('\n').filter(line => !line.includes('managed-by')).join('\n')}\nMY OWN LINE\n`);
+    const before = await treeOf(install.root);
+    const res = runner(install, ['update', '--no-native', '-y']);
+    expect(res.status, res.text).toBe(1);
+    expect(res.text).toContain('switches the whole install');
+    expect(await treeOf(install.root)).toEqual(before);
+  });
+});
+
+describe('R4: a method flag never switches a part of a recorded install, whatever the target', () => {
+  it.each([
+    ['add beside native', [] as string[], ['add', SECOND, '-t', 'cursor', '--allow-tba-hosts', '--no-native', '-y', '--copy']],
+    ['init beside native', [], ['init', '--bundle', SECOND, '-t', 'cursor', '--allow-tba-hosts', '--no-native', '--copy']],
+    ['add beside translated', ['--no-native'], ['add', SECOND, '-t', 'agents', '--allow-tba-hosts', '--native', '-y', '--copy']],
+  ])('%s is refused', async (_name, first, command) => {
+    ok('add', BUNDLE, '-y', '--copy', ...first);
+    const before = await snapshot();
+    const res = here(...command);
+    expect(res.status, res.output).toBe(1);
+    expect(res.words).toContain('would leave this install mixed');
+    expect(await snapshot()).toEqual(before);
+  });
+});
+
+describe('R5: an edit that holds nothing back', () => {
+  it('the doctor says that the repair writes over it', async () => {
+    ok('add', BUNDLE, '-y', '--copy');
+    await makeOwn('.claude/hooks/agents-universe-guard.js');
+    const out = words(ok('doctor').output);
+    expect(out).toContain('the repair writes the shipped text over your change');
+    expect(out).not.toContain('counts as yours');
+  });
+});
+
+describe('R6: a switch that fails inside the first reinstall', () => {
+  it('claims no native package for files that are gone', async () => {
+    ok('add', BUNDLE, '-y', '--copy');
+    process.chdir(dir);
+    const real = fs.writeFile.bind(fs) as (...args: unknown[]) => Promise<void>;
+    let failed = false;
+    vi.spyOn(fs, 'writeFile').mockImplementation((async (file: unknown, ...rest: unknown[]) => {
+      if (String(file).endsWith(path.join('.claude', 'agents', 'orchestrator-engineering.md'))) {
+        failed = true;
+        throw new Error('the disk is full');
+      }
+      return real(file, ...rest);
+    }) as never);
+    await expect(new UpdateEngine().update('__all__', { scope: 'project', claudeNativeLane: false })).rejects.toThrow('the disk is full');
+    vi.restoreAllMocks();
+    process.chdir(originalCwd);
+    expect(failed).toBe(true);
+    expect((await lock()).nativeLane).toBe(false);
+    ok('update', '-y');
+    expect((await lock()).nativeLane).toBe(false);
+    expect(await read('.claude/agents/orchestrator-engineering.md')).not.toContain('profile: claude-native');
+  });
+});
+
+describe('R7: Cline copies of one bundle here and at home', () => {
+  it('names both removals, and both work', async () => {
+    await engine(BUNDLE, { fanout: ['cline'], implicitStore: true });
+    const saved = process.env.HOME;
+    process.env.HOME = home;
+    process.chdir(home);
+    try {
+      await new InstallEngine(new RegistryResolver()).install(BUNDLE, { scope: 'global', method: 'copy', hosts: ['agents'], fanout: ['cline'], implicitStore: true } as never);
+    } finally {
+      process.env.HOME = saved;
+      process.chdir(originalCwd);
+    }
+    const update = ok('update', '-y');
+    const commands = [...update.output.matchAll(/Remove that install with: (agents remove [\w -]+?)\s*[|│]?$/gm)].map(match => match[1]);
+    expect([...commands].sort()).toEqual([`agents remove ${BUNDLE}`, `agents remove ${BUNDLE} -g`]);
+    for (const command of commands) printed(`${command} -y`);
+    expect(await has('.cline/agents')).toBe(false);
+    expect(await fs.pathExists(path.join(home, '.cline/agents'))).toBe(false);
   });
 });

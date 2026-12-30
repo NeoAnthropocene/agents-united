@@ -79,8 +79,42 @@ export class UpdateEngine {
   }
 
   /**
-   * What `update` does about the Claude Code method, per state folder. A switch reaches a whole install or nothing, so that no
-   * install is left half native: `--native` / `--no-native` with only part of it named is an error, and an install with no recorded
+   * A typed switch reaches a whole install or nothing: naming a part of it, or a file that an update would skip, refuses the command. It
+   * runs before the first write (the session guard step and the move of a former install included).
+   */
+  private async refuseSwitch(records: InstalledPackageRecord[], all: InstalledPackageRecord[], options: UpdateOptions, leaveHosts: string[]): Promise<void> {
+    const flag = options.claudeNativeLane;
+    if (flag === undefined) return;
+    const name = `--${flag ? '' : 'no-'}native`;
+    for (const dir of new Set(records.map(record => record.targetDir))) {
+      const lock: LockfileManifest | null = await fs.readJson(lockfilePathIn(dir)).catch(() => null);
+      if (!lock) continue;
+      const hasClaude = (lock.fanout ?? []).includes('claude') || Object.values(lock.projections ?? {}).some(p => p.host === 'claude');
+      if (!hasClaude || flag === (lock.nativeLane === true)) continue;
+      const mine = records.filter(record => record.targetDir === dir);
+      const g = lock.scope === 'global' ? ' -g' : '';
+      if (!all.filter(record => record.targetDir === dir).every(record => mine.includes(record))) {
+        throw new Error(`${name} switches the whole install. Run it without a bundle name: agents update ${name}${g}${await homeReachSentence(lock.scope, options.cwd)}`);
+      }
+      if (options.force) continue;
+      // All or nothing: a bundle that an update would skip would leave the install half switched.
+      const held: string[] = [];
+      for (const record of mine) {
+        const files = await heldFiles(lock, record.targetDir, record.name, { copyMode: record.method === 'copy', leaveHosts });
+        held.push(...files.map(file => file.path));
+      }
+      if (held.length > 0) {
+        throw new Error(
+          `${options.dryRun ? 'Nothing would be changed (dry run)' : 'Nothing was changed'}. ${name} switches the whole install, and these files were edited by hand:\n` +
+          [...new Set(held)].map(file => `  ${file}`).join('\n') +
+          `\nMove your changes somewhere else, or write over these files with: agents update ${name} --force${g}${await homeReachSentence(lock.scope, options.cwd)}`
+        );
+      }
+    }
+  }
+
+  /**
+   * What `update` does about the Claude Code method, per state folder, where no method was typed: an install with no recorded
    * choice moves to the native package only when every record of it is updated.
    */
   private async nativeChoices(
@@ -96,31 +130,8 @@ export class UpdateEngine {
       const mine = records.filter(record => record.targetDir === dir);
       const whole = all.filter(record => record.targetDir === dir).every(record => mine.includes(record));
       const hasClaude = (lock.fanout ?? []).includes('claude') || Object.values(lock.projections ?? {}).some(p => p.host === 'claude');
-      const flag = options.claudeNativeLane;
-      if (flag !== undefined) {
-        const name = `--${flag ? '' : 'no-'}native`;
-        const g = lock.scope === 'global' ? ' -g' : '';
-        const switches = hasClaude && flag !== (lock.nativeLane === true);
-        if (switches && !whole) {
-          throw new Error(`${name} switches the whole install. Run it without a bundle name: agents update ${name}${g}${await homeReachSentence(lock.scope, options.cwd)}`);
-        }
-        if (switches && !options.force) {
-          // All or nothing: a bundle that an update would skip would leave the install half switched.
-          const held: string[] = [];
-          for (const record of mine) {
-            const files = await heldFiles(lock, record.targetDir, record.name, { copyMode: record.method === 'copy', leaveHosts });
-            held.push(...files.map(file => file.path));
-          }
-          if (held.length > 0) {
-            throw new Error(
-              `${options.dryRun ? 'Nothing would be changed (dry run)' : 'Nothing was changed'}. ${name} switches the whole install, and these files were edited by hand:\n` +
-              [...new Set(held)].map(file => `  ${file}`).join('\n') +
-              `\nMove your changes somewhere else, or write over these files with: agents update ${name} --force${g}${await homeReachSentence(lock.scope, options.cwd)}`
-            );
-          }
-        }
-        continue;
-      }
+      // A typed switch is checked before anything is written (`refuseSwitch`).
+      if (options.claudeNativeLane !== undefined) continue;
       if (!options.moveToNative || lock.nativeLane !== undefined) continue;
       if (!hasClaude) {
         choices.defaults.add(dir); // Claude Code is new here, so there is nothing to mix
@@ -345,6 +356,8 @@ export class UpdateEngine {
     const dirs = new Map(inventory.records.filter(wanted).map(record => [record.targetDir, record.scope]));
     for (const dir of dirs.keys()) await assertStateDirUsable(dir, { replaceGuard });
     await assertStaysInside(dirs, { followLinks: options.followLinks, replaceGuard });
+    const leaveHosts = options.leaveHosts ?? [];
+    await this.refuseSwitch(inventory.records.filter(r => wanted(r) && !leaveHosts.includes(r.host)), inventory.records, options, leaveHosts);
 
     // An install under the former name moves first (ADR 0132). One that cannot (a file changed by hand) is left whole and reported.
     const held = new Map<string, string>();
@@ -361,18 +374,20 @@ export class UpdateEngine {
     }
 
     const skippedHeld = inventory.records.filter(r => wanted(r) && held.has(r.targetDir)).map(record => ({ record, reason: held.get(record.targetDir)! }));
-    const leaveHosts = options.leaveHosts ?? [];
     const found = inventory.records.filter(r => wanted(r) && !held.has(r.targetDir));
     // A harness that is left alone: an install of its own is not touched, and its copies inside another install are not written.
     const left = new Set<string>();
     // For each of those bundles: the other harnesses its record holds, which a removal takes the bundle from as well.
-    const leftBeside: NonNullable<UpdateResult['leftBeside']> = {};
+    const leftBeside: NonNullable<UpdateResult['leftBeside']> = [];
     for (const record of found) {
       const lock: LockfileManifest | null = await fs.readJson(lockfilePathIn(record.targetDir)).catch(() => null);
       const holds = [record.host, ...(lock?.fanout ?? []), ...Object.values(lock?.projections ?? {}).map(p => p.host)];
       if (holds.some(host => leaveHosts.includes(host))) {
         left.add(record.name);
-        leftBeside[record.name] = { scope: record.scope, others: lock ? recordedHostIds(lock).filter(host => !leaveHosts.includes(host)) : [] };
+        // One entry per install: the same bundle in the project and at home takes a removal each.
+        if (!leftBeside.some(entry => entry.name === record.name && entry.scope === record.scope)) {
+          leftBeside.push({ name: record.name, scope: record.scope, others: lock ? recordedHostIds(lock).filter(host => !leaveHosts.includes(host)) : [] });
+        }
       }
     }
     const recordsToUpdate: InstalledPackageRecord[] = found.filter(r => !leaveHosts.includes(r.host));
@@ -554,9 +569,12 @@ export class UpdateEngine {
     } catch (error) {
       for (const [dir, before] of methodBefore) {
         const lock: LockfileManifest | null = await fs.readJson(lockfilePathIn(dir)).catch(() => null);
-        if (!lock || lock.nativeLane === before) continue;
-        // Towards the native package: what was recorded before. Away from it: translated copies, which claims no more than that.
-        const claim = lock.nativeLane === true ? before : false;
+        if (!lock) continue;
+        // Away from the native package, native files may already be gone when nothing is recorded yet: claim translated copies.
+        // Towards it: what was recorded before.
+        const leaving = options.claudeNativeLane === false && before === true;
+        if (!leaving && lock.nativeLane === before) continue;
+        const claim = leaving ? false : before;
         if (claim === undefined) delete lock.nativeLane;
         else lock.nativeLane = claim;
         const scope = recordsToUpdate.find(record => record.targetDir === dir)!.scope;
