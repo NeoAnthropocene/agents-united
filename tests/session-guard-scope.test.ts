@@ -332,7 +332,7 @@ describe('B: --no-session-guard reaches only the scope the command addresses', (
   });
 
   it('a lockfile that records no guard and has no Claude lane gets no "off" recorded', async () => {
-    await installProject({ fanout: ['cline'] });
+    await installProject({ fanout: ['cursor'] });
     expect((await lock(PROJECT_LOCK)).sessionGuard).toBeUndefined();
     const result = await update({ sessionGuard: false });
     expect((await lock(PROJECT_LOCK)).sessionGuard).toBeUndefined();
@@ -509,7 +509,7 @@ describe('7: a guard change that was made is reported when a later step fails', 
   });
 
   it('the CLI does not say anything was changed when the notes are only "Left as it was"', async () => {
-    await installProject({ fanout: ['cline'] });
+    await installProject({ fanout: ['cursor'] });
     await breakLater();
     const run = cliRun(PROJECT, ['update', '--all', '--no-session-guard']);
     expect(run.status).toBe(1);

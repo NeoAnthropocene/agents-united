@@ -135,7 +135,7 @@ describe('Plan 016 Step 4 — Claude lane installer, lockfile & migration', () =
   });
 
   // ------------------------------------------------------------------ lane A6
-  it('A6 claude-only fanout leaves no Cline leakage anywhere', async () => {
+  it('A6 claude-only fanout leaves no files of another harness anywhere', async () => {
     await installClaude();
 
     const projections = Object.values((await readLockfile()).projections) as Array<{ host: string }>;

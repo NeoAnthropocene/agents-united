@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isRelativeTarget, listMarkdownLinks, rewriteMarkdownLinks } from '../src/core/markdown-links.js';
 
 /**
- * Plan 035, ADR 0016 decision 6 amendment. A workflow skill reaches Cline as one markdown file, so its relative links have to be
+ * Plan 035, ADR 0016 decision 6 amendment. A workflow skill that reaches a host as one markdown file is read without its folder, so its relative links have to be
  * found, and rewritten, without touching a code fence or a code span (a flowchart or an example may show a link on purpose).
  */
 

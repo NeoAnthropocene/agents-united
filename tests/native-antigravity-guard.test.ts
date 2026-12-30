@@ -7,7 +7,7 @@ import { loadHostProfile, loadToolPolicy } from '../src/core/host-profile.js';
 
 /**
  * Plan 032 Phase 8 / ADR 0030 — the Antigravity guard: one reviewed JavaScript file run as a `PreToolUse` command hook, plus the
- * `hooks.json` that registers it. It blocks what the Claude and Cline guards block (a forced push, `vercel --prod`, a `.env` write) for
+ * `hooks.json` that registers it. It blocks what the Claude guard blocks (a forced push, `vercel --prod`, a `.env` write) for
  * every agent that holds a shell or an editor, the main agent and subagents alike. The contract below was observed on agy 1.2.15 in real
  * sessions (host-library/antigravity/observations/2026-10-02-agy-1.2.15.md): the hook gets JSON on stdin and its working directory is the
  * folder holding `hooks.json`; an answer with no `decision`, non-JSON output or a non-zero exit all block the call, so the script must

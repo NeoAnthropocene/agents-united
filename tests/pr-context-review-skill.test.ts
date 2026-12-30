@@ -227,7 +227,7 @@ describe('pr-context-review Skill', () => {
     expect(rendered.content).not.toContain('## Live context');
   });
 
-  it('renders Host notes for Cline and Antigravity and strips every host-neutral key', () => {
+  it('renders Host notes for Antigravity and strips every host-neutral key', () => {
     const { content, features } = renderSkillFallback(fs.readFileSync(SKILL_FILE, 'utf8'), CANONICAL);
     expect(features).toEqual(expect.arrayContaining(['invocation', 'tools.allow', 'arguments', 'argumentHint', 'run']));
     expect(features).not.toContain('liveContext');

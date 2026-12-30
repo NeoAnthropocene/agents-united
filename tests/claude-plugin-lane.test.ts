@@ -166,7 +166,7 @@ describe('Plan 016 Step 7 — opt-in Claude plugin lane (`agents add --plugin`)'
     expect(lockfile.projections[rel]?.host).toBe('claude');
     expect(lockfile.projections[rel]?.kind).toBe('role');
 
-    // ADR 0018 decision 12 — the lane is distribution-only: cline's `reconcileProjectedTo`
+    // ADR 0018 decision 12 — the lane is distribution-only: another host's `reconcileProjectedTo`
     // pass owns `.agents/plugins/<bundle>/` and would drop a claude pointer recorded there.
     const projectedTo: string[] = lockfile.files['agents/subagent-backend-architect.md']?.projectedTo ?? [];
     expect(projectedTo).toContain('.claude/agents/backend-architect.md');
@@ -328,7 +328,7 @@ describe('Plan 016 Step 7 — the plugin-lane opt-in is recorded and survives an
   });
 
   it('never enables the lane from the flag alone when the claude fanout is absent', async () => {
-    await install({ fanout: ['cline'], pluginLane: true });
+    await install({ fanout: ['cursor'], pluginLane: true });
 
     const lockfile = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
     expect(lockfile.pluginLane).toBeUndefined();

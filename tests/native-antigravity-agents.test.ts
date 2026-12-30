@@ -11,7 +11,7 @@ import type { SemanticCore } from '../src/core/types.js';
  * Plan 032 Phase 8 / ADR 0030 — the native Antigravity agents: four specialists and the orchestrator as `.agents/agents/<role>.md`.
  * Each file is authored; its Contract Floor block and its `tools:` list are generated (regenerate with
  * `UPDATE_NATIVE=1 npx vitest run tests/native-antigravity-agents.test.ts`). The frontmatter has only documented keys and never `hooks:`,
- * which hides an agent from discovery (plan 031). Like Cline, the host enforces a `tools:` list (observed on agy 1.2.15, ADR 0030
+ * which hides an agent from discovery (plan 031). The host enforces a `tools:` list (observed on agy 1.2.15, ADR 0030
  * decision 4 as settled): a read-only role holds no writing tool, and that alone keeps it read-only.
  */
 

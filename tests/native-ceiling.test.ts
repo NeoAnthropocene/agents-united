@@ -67,7 +67,7 @@ describe('native agents against the Semantic Core', () => {
     expect(rowA.issues.join('\n')).toMatch(/guard/i);
   });
 
-  it('is empty for a host with no native agents (Cline and Antigravity have some since Phase 8, measured by their own native-*-agents tests)', async () => {
+  it('is empty for a host with no native agents (Antigravity has some since Phase 8, measured by its own native-antigravity-agents test)', async () => {
     expect(await nativeDeltaRows(REGISTRY, 'codex')).toEqual([]);
   });
 });

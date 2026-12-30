@@ -211,7 +211,7 @@ describe('Plan 023 A — session guard through install / doctor / uninstall (int
   });
 
   it('without the Claude lane, no settings file is ever written', async () => {
-    await new InstallEngine().install('software-engineering', { targetDir: AGENTS_DIR, method: 'copy', fanout: ['cline'], sessionGuard: 'project' } as never);
+    await new InstallEngine().install('software-engineering', { targetDir: AGENTS_DIR, method: 'copy', fanout: ['cursor'], sessionGuard: 'project' } as never);
     expect(await fs.pathExists(SETTINGS)).toBe(false);
   });
 

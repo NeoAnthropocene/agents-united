@@ -200,7 +200,7 @@ describe('Plan 023 B — store-less Claude install lifecycle (ADR 0022 acceptanc
   it('(3) a later store-requiring add moves the sidecar into .agents/ and reconciles the lockfile', async () => {
     await addSidecar();
     const before = await lockfileAt(SIDECAR);
-    await new InstallEngine().install(BUNDLE, { targetDir: STORE, method: 'copy', fanout: ['claude', 'cline'] } as never);
+    await new InstallEngine().install(BUNDLE, { targetDir: STORE, method: 'copy', fanout: ['claude', 'cursor'] } as never);
     expect(await fs.pathExists(SIDECAR)).toBe(false);
     const after = await lockfileAt(STORE);
     expect('storeShape' in after).toBe(false);
@@ -217,7 +217,7 @@ describe('Plan 023 B — store-less Claude install lifecycle (ADR 0022 acceptanc
   it('a half-finished move (sidecar content already in .agents/, shape not yet flipped) is completed', async () => {
     await addSidecar();
     await fs.move(SIDECAR, STORE); // crash after the move, before the lockfile flip
-    await new InstallEngine().install(BUNDLE, { targetDir: STORE, method: 'copy', fanout: ['claude', 'cline'] } as never);
+    await new InstallEngine().install(BUNDLE, { targetDir: STORE, method: 'copy', fanout: ['claude', 'cursor'] } as never);
     expect('storeShape' in (await lockfileAt(STORE))).toBe(false);
     expect(defectWarnings((await DoctorEngine.runDoctor(STORE)).warnings)).toEqual([]);
   });

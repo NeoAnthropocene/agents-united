@@ -8,7 +8,7 @@ import { RegistryResolver } from '../src/core/registry.js';
 import { lintSkillPortability, warnOversizeAntigravityRule } from '../src/core/skill-portability-lint.js';
 
 /**
- * Plan 026 Step 1 (RED, TDD) — the Declared-Delta Registry gains `antigravity` and `cline`
+ * Plan 026 Step 1 (RED, TDD) — the Declared-Delta Registry gains `antigravity`
  * coverage, `agents doctor --host <h>` surfaces the degraded/unsupported features that apply,
  * and a new portability lint catches skills that would break at least one active host.
  */
