@@ -179,11 +179,11 @@ async function claudeInstalls(scope: InstallScope): Promise<RecordedInstall[]> {
 }
 
 /** `add` cannot switch part of an install: the other bundles would keep the old method. Re-adding the only bundle can. */
-function refuseMixedInstall(installs: readonly RecordedInstall[], flag: boolean | undefined, identifier: string): void {
+function refuseMixedInstall(installs: readonly RecordedInstall[], flag: boolean | undefined, identifier: string, scope: InstallScope): void {
   if (flag === undefined) return;
   const mixes = installs.some(lock => flag !== (lock.nativeLane === true) && (lock.installed?.bundles ?? []).some(bundle => bundle !== identifier));
   if (mixes) {
-    stop(`Error: nothing was changed. --${flag ? '' : 'no-'}native would leave this install mixed. Switch all of it: agents update --${flag ? '' : 'no-'}native`);
+    stop(`Error: nothing was changed. --${flag ? '' : 'no-'}native would leave this install mixed. Switch all of it: agents update --${flag ? '' : 'no-'}native${scope === 'global' ? ' -g' : ''}`);
   }
 }
 
@@ -1093,9 +1093,9 @@ cli
 
     const claudeBefore = fanout.includes(DEFAULT_TARGET) ? await claudeInstalls(scope) : [];
     const nativeFlag = explicitNativeFlag(process.argv);
-    if (fanout.includes(DEFAULT_TARGET)) refuseMixedInstall(claudeBefore, nativeFlag, identifier);
+    if (fanout.includes(DEFAULT_TARGET)) refuseMixedInstall(claudeBefore, nativeFlag, identifier, scope);
     if (nativeFlag === undefined && claudeBefore.some(lock => lock.nativeLane === undefined)) {
-      note('This Claude Code install uses translated copies, so this bundle does too.\n`agents update` moves it to the native package.', 'Translated copies');
+      note(`This Claude Code install uses translated copies, so this bundle does too.\n\`agents update${scope === 'global' ? ' -g' : ''}\` moves it to the native package.`, 'Translated copies');
     }
 
     const s = spinner();
@@ -1157,7 +1157,7 @@ cli
       }
 
       // Plan 032 close-out — the native Claude lane swaps three skills for dynamic workflows, which Pro keeps off until switched on.
-      const workflowNote = nativeWorkflowNote(result.projections);
+      const workflowNote = nativeWorkflowNote(result.projections, scope === 'global');
       if (workflowNote) note(wrapText(workflowNote, 68, '').join('\n'), 'Dynamic workflows');
 
       // ADR 0036 — a native Tier-2 bundle runs as an Agent Team, and only the settings-level guard protects a teammate.
@@ -1418,7 +1418,8 @@ cli
 
     if (targetIdentifier) {
       targetsToUpdate = [targetIdentifier];
-    } else if (options.all || options.yes || !isInteractive) {
+    } else if (options.all || options.yes || !isInteractive || explicitNativeFlag(process.argv) !== undefined) {
+      // A switch of method reaches a whole install, so it is not offered as a choice of packages.
       targetsToUpdate = '__all__';
     } else {
       // Interactive Mode
@@ -2512,7 +2513,7 @@ cli
     const initPlan = planInstallTargets(askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET]);
     const claudeBefore = initPlan.fanout.includes(DEFAULT_TARGET) ? await claudeInstalls('project') : [];
     const nativeFlag = explicitNativeFlag(process.argv);
-    if (initPlan.fanout.includes(DEFAULT_TARGET)) refuseMixedInstall(claudeBefore, nativeFlag, options.bundle);
+    if (initPlan.fanout.includes(DEFAULT_TARGET)) refuseMixedInstall(claudeBefore, nativeFlag, options.bundle, 'project');
     const s = spinner();
     s.start(`Initializing workspace with bundle "${options.bundle}"...`);
 
@@ -2603,7 +2604,9 @@ cli
     });
     console.log(lines.join('\n'));
     // A harness that is only announced was not audited, so there is nothing to fail on.
-    if (!report.valid && !announcedOnly(requested, report.overview!.hosts)) process.exitCode = 1;
+    // Cline where nothing of it is recorded was not audited either.
+    const unrecordedRetired = requested !== undefined && RETIRED_HOSTS.includes(requested) && !report.overview!.hosts.includes(requested);
+    if (!report.valid && !unrecordedRetired && !announcedOnly(requested, report.overview!.hosts)) process.exitCode = 1;
   });
 
 /**

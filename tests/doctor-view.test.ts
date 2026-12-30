@@ -145,6 +145,12 @@ describe('the doctor screen', () => {
     expect(text(empty(), { requestedHost: 'grok' })).toContain('Grok is TBA');
   });
 
+  it('Cline asked for where nothing of it is recorded: said, and nothing checked', () => {
+    const out = text({}, { requestedHost: 'cline' });
+    expect(out).toContain('Nothing of it is installed here');
+    expect(out).not.toContain('Checks');
+  });
+
   it('uses colour only when asked', () => {
     const escape = String.fromCharCode(27);
     expect(text()).not.toContain(escape);

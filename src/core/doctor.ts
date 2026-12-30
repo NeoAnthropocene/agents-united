@@ -1014,7 +1014,7 @@ export class DoctorEngine {
     }
 
     // Host-specific checks (e.g. --host cline, --host claude)
-    if (host === 'cline') {
+    if (!screen && host === 'cline') {
       const probe = new ClineCapabilityProbe();
       clineCapability = await probe.probe();
       if (!clineCapability.installed) {
@@ -1100,8 +1100,7 @@ export class DoctorEngine {
         if (why) {
           const owner = Object.values(manifest.projections ?? {}).find(proj => proj.host === 'claude' && proj.kind === 'workflow')?.owners[0];
           // A switch reaches the whole install, so with several bundles the command names none.
-          const fix = !owner ? undefined
-            : (manifest.installed?.bundles?.length ?? 0) > 1 ? `agents update --all --no-native${g}` : `agents update ${owner} --fanout claude --no-native${g}`;
+          const fix = owner ? `agents update --no-native${g}` : undefined;
           warnings.push(tag(
             `Dynamic workflows are turned off (${why}), so ${workflows.map(name => `/${name}`).join(', ')} do not exist in Claude Code.` +
             ` Turn workflows back on` + (fix ? `, or run: ${fix} to get the skills back.` : '.'), { fix }
@@ -1226,7 +1225,8 @@ export class DoctorEngine {
     }
 
     // Plan 032 Phase 8: a skill folder installed as a link is not listed by agy 1.2.16 (probe b, 2026-10-03); the native lane installs copies.
-    const linkedAdvice = linkedSkillAdvice(await listLinkedSkills(path.join(root, 'skills')), manifest?.installed?.bundles?.[0]);
+    const linkedAdvice = linkedSkillAdvice(await listLinkedSkills(path.join(root, 'skills')), manifest?.installed?.bundles?.[0],
+      recorded.includes('claude') && manifest?.nativeLane !== true && (manifest?.installed?.bundles?.length ?? 0) > 1);
     if (linkedAdvice) {
       // `add` refuses to join a Claude Code install to one that is for Antigravity only, so the command names that target.
       const target = recorded.includes('agents') && !recorded.includes('claude') ? ' -t agents --allow-tba-hosts' : '';
@@ -1247,6 +1247,11 @@ export class DoctorEngine {
       const record = lockfileExists ? await fs.readJson(subPaths.lockfile).catch(() => undefined) as LockfileManifest | undefined : undefined;
       overview = await DoctorEngine.describeInstall(root, record, recorded);
       Object.assign(overview, { definitions, mcp, roleGuards, files, audited: [...audits] });
+      // Every role that is installed, once: the roles of the state folder and the copies, also those that only a native package has.
+      agentsCount = new Set([
+        ...(record?.installed?.agents ?? []),
+        ...Object.entries(record?.projections ?? {}).filter(([, proj]) => proj.kind === 'role' && proj.host !== 'cline').map(([relPath]) => relPath),
+      ].map(file => DoctorEngine.roleName(file))).size;
       findings = [
         ...issues.map(message => ({ ...meta.get(message), severity: 'issue' as const, message })),
         ...warnings.map(message => ({ ...meta.get(message), severity: 'warning' as const, message })),
@@ -1270,6 +1275,11 @@ export class DoctorEngine {
       declaredDeltas,
       ...(screen ? { overview, findings } : {}),
     };
+  }
+
+  /** The name of a role, from the path of an agent file or of its copy. */
+  private static roleName(file: string): string {
+    return path.posix.basename(file.replace(/\\/g, '/')).replace(/\.(md|yml)$/, '').replace(/^subagent-/, '');
   }
 
   /** The command that writes a copy again; for Cline, whose copies nothing writes any more, the one that removes the install. */
@@ -1324,9 +1334,14 @@ export class DoctorEngine {
       const definition = await registry.getBundle(name).catch(() => null);
       const installed = record?.bundleVersions?.[name];
       const current = definition?.version ?? '1.0.0';
+      // A bundle may declare no orchestrator and still install one: then the one orchestrator role the record gives this bundle is its lead.
+      const leadRoles = Object.entries(record?.projections ?? {})
+        .filter(([relPath, proj]) => proj.kind === 'role' && proj.owners?.includes(name) && path.posix.basename(relPath).startsWith('orchestrator-'))
+        .map(([relPath]) => DoctorEngine.roleName(relPath));
+      const lead = definition?.orchestrator?.replace(/\.md$/, '') ?? (new Set(leadRoles).size === 1 ? leadRoles[0] : undefined);
       bundles.push({
         name,
-        ...(definition?.orchestrator ? { lead: definition.orchestrator.replace(/\.md$/, '') } : {}),
+        ...(lead ? { lead } : {}),
         ...(installed && definition && installed !== current ? { newer: current } : {}),
       });
     }

@@ -21,7 +21,7 @@ const FACTORY_CHECK_ORDER = ['coordinate-artifact', 'realize-artifact', 'evaluat
 const GUARD_SCRIPTS = { destructive: GUARD_SCRIPT, 'read-only': READ_ONLY_GUARD_SCRIPT, team: TEAM_GUARD_SCRIPT } as const;
 const HASH = /^sha256:[a-f0-9]{64}$/;
 const REL = /^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*|\.claude|\.agents)(?:\/[A-Za-z0-9_.-]+)*$/;
-const fail = (message: string): never => { throw new Error(`Claude factory startup: ${message}. Run 'agents update agent-factory --fanout claude --native' in this workspace.`); };
+const fail = (message: string): never => { throw new Error(`Claude factory startup: ${message}. Run 'agents update --fanout claude --native' in this workspace.`); };
 
 /** Check every ancestor and its real spelling before following any required file. */
 function physicalFile(workspace: string, rel: string): string {

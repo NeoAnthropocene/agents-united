@@ -58,6 +58,10 @@ describe('nativeWorkflowNote (printed after a native Claude install)', () => {
     expect(note).toMatch(/\/config/);
     expect(note).toMatch(/Pro/);
     expect(note).toMatch(/--no-native/);
+    // A switch is refused for part of an install, so the command names the whole of it.
+    expect(note).toContain('agents update --no-native brings');
+    expect(note).not.toContain('<bundle>');
+    expect(nativeWorkflowNote(WORKFLOW_PROJECTIONS, true)).toContain('agents update --no-native -g brings');
   });
 });
 

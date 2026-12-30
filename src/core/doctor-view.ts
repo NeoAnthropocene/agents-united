@@ -218,8 +218,9 @@ function checkSection(input: DoctorViewInput, overview: InstallOverview, c: Colo
   } else {
     row(skipped, 'Installed files', 'not checked');
   }
-  if (overview.definitions > 0) {
-    const bad = report.issues.filter(issue => /^(Agent |Invalid YAML in agent )/.test(issue)).length;
+  const bad = report.issues.filter(issue => /^(Agent |Invalid YAML in agent )/.test(issue)).length;
+  // A native package brings roles that the state folder holds no file for: a smaller count beside the roles would read as a loss.
+  if (overview.definitions > 0 && (bad > 0 || overview.definitions >= report.agentsCount)) {
     row(bad > 0 ? fail : ok, 'Agent definitions', bad > 0 ? `${bad} of ${overview.definitions} broken` : `${plural(overview.definitions, 'file')} well formed`);
   }
   const guards = overview.roleGuards;
@@ -414,6 +415,10 @@ export function renderDoctor(input: DoctorViewInput): string[] {
   const c = pc.createColors(input.color);
   const overview = input.report.overview!;
   const out = [...infoSection(input, overview, c), '', ...harnessSection(input, overview, c), ''];
+  if (input.requestedHost && !harnessFor(input.requestedHost) && !overview.hosts.includes(input.requestedHost)) {
+    out.push(...wrap('Cline is no longer supported. Nothing of it is installed here, so there is nothing to check.', input.width));
+    return out;
+  }
   const announced = announcedOnly(input.requestedHost, overview.hosts);
   if (announced) {
     const place = announced.order === undefined ? '' : ` It is number ${announced.order} in the order of coming harnesses.`;

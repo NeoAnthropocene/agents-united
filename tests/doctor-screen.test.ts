@@ -191,6 +191,36 @@ describe('-t claude with the .agents/ library (--canonical-store, --plugin)', ()
     expect((await lockfile()).implicitStore).toBeUndefined();
     expect(here('doctor').output).toMatch(/installed here/);
   });
+
+  it('--host cline with nothing of Cline recorded: says so, audits nothing, exit 0', () => {
+    here('add', BUNDLE, '-y');
+    const res = here('doctor', '--host', 'cline');
+    expect(res.status, res.output).toBe(0);
+    expect(res.output).toContain('Cline is no longer supported');
+    expect(res.output).toContain('Nothing of it is installed here');
+    expect(res.output).not.toMatch(/executable|Checks|agents remove/);
+  });
+
+  it('agent-factory: the roles are counted once and the lead is named', () => {
+    const added = here('add', 'agent-factory', '-t', 'claude', '--allow-under-construction', '--copy', '-y');
+    expect(added.status, added.output).toBe(0);
+    const out = here('doctor').output;
+    const roles = /in place in the (\d+) roles/.exec(out)![1];
+    expect(out).toContain(`(${roles} agents`);
+    expect(out).toMatch(/Team lead\s+orchestrator-agent-factory/);
+    expect(out).not.toMatch(/\b2 (files|agents)\b/);
+  });
+
+  it('a change of method is refused in part with the command for the whole install, with -g at home', () => {
+    for (const bundle of [BUNDLE, 'universal-skills']) expect(here('add', bundle, '-g', '-y').status).toBe(0);
+    const refused = here('add', BUNDLE, '-g', '--no-native', '-y');
+    expect(refused.status).toBe(1);
+    expect(refused.output).toContain('agents update --no-native -g');
+    const partly = here('update', BUNDLE, '-g', '--no-native', '-y');
+    expect(partly.status).toBe(1);
+    expect(partly.output).toContain('agents update --no-native -g');
+    expect(here('update', '--no-native', '-g').status).toBe(0);
+  });
 });
 
 describe('what start and the factory notice say', () => {

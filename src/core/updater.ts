@@ -158,7 +158,7 @@ export class UpdateEngine {
       const flag = options.claudeNativeLane;
       if (flag !== undefined) {
         if (hasClaude && !whole && flag !== (lock.nativeLane === true)) {
-          throw new Error(`--${flag ? '' : 'no-'}native switches the whole install. Run it without a bundle name: agents update --${flag ? '' : 'no-'}native`);
+          throw new Error(`--${flag ? '' : 'no-'}native switches the whole install. Run it without a bundle name: agents update --${flag ? '' : 'no-'}native${lock.scope === 'global' ? ' -g' : ''}`);
         }
         continue;
       }

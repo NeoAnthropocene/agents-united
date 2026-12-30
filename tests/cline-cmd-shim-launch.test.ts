@@ -299,15 +299,11 @@ describe('Cline launcher .cmd shim route', () => {
         env: { ...process.env, CI: 'true' },
       });
 
-      it('the doctor output says why the version is unknown, and prints the refusal once', () => {
+      it('the doctor output says that Cline is no longer supported and audits nothing of it', () => {
         const result = runCli([], 'doctor');
         expect(result.status, result.stdout + result.stderr).toBe(0);
-        expect(result.stdout).toMatch(/Detected, but cannot be started/);
-        // Nothing was probed, so the named-teams support is unknown, not "unsupported".
-        expect(result.stdout).toMatch(/Named Teams: .*Unknown \(the version could not be read because the shim cannot be started\)/);
-        expect(result.stdout).not.toContain('Adaptive fallback');
-        const refusal = cmdShimRefusalFor(CLINE_SHIM_HOST, 'cmd.exe', ['/c', path.join(shimDir, 'cline.cmd')])!;
-        expect(result.stdout.split(refusal).length - 1).toBe(1);
+        expect(result.stdout).toContain('Cline is no longer supported');
+        expect(result.stdout).not.toMatch(/Named Teams|cmd\.exe/);
       });
 
       it('the dry run prints the plan, says the real start will refuse, and exits 1 like the real start', () => {
