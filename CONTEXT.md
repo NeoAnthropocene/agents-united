@@ -1,6 +1,6 @@
 # Agents Universe
 
-The universal package manager for AI agents. Curated teams of orchestrators, sub-agents, skills, and workflows for AI agent harnesses. Claude Code is the pilot harness; Codex, Antigravity, OpenCode, Grok, Cursor and Kimi are TBA ([ADR 0141](docs/adr/0141-claude-code-is-the-pilot-harness.md)).
+The universal package manager for AI agents. Curated teams of orchestrators, sub-agents, skills, and workflows for AI agent harnesses. Claude Code is the pilot harness; Codex, Antigravity, OpenCode, Grok and Kimi are TBA ([ADR 0141](docs/adr/0141-claude-code-is-the-pilot-harness.md)).
 
 ## Language & Ubiquitous Domain Dictionary
 
@@ -15,7 +15,7 @@ The one harness a user can choose today: Claude Code. It is the default target o
 _Avoid_: Supported harnesses (plural), calling Antigravity or Cline a second pilot
 
 **TBA Harness**:
-A harness that is announced and not offered: next Codex, Antigravity, OpenCode, Grok (in this order), then Cursor and Kimi without an order. `add`, `init` and `update --fanout` refuse it. Contributors can pass `--allow-tba-hosts`, which is unsupported and does nothing for Grok or Kimi, which have no code. Existing installs keep working. No date is given.
+A harness that is announced and not offered: next Codex, Antigravity, OpenCode, Grok (in this order), then Kimi. `add`, `init` and `update --fanout` refuse it. Contributors can pass `--allow-tba-hosts`, which is unsupported and does nothing for Kimi, which has no code. Existing installs keep working. No date is given.
 _Avoid_: Under development, coming soon, supported
 
 **Retired Harness**:
@@ -680,7 +680,7 @@ The mechanism used to link or replicate files into target directories:
 The folders an install can write to. Only `claude` can be chosen without `--allow-tba-hosts`:
 - **Claude Code** (`claude`, pilot): `./.claude/` or `~/.claude/`
 - **Antigravity** (`agents` and `gemini`, one TBA harness): `./.agents/` or `~/.agents/`; legacy `./.gemini/` or `~/.gemini/config/`
-- **Cursor** (`cursor`, TBA): `./.cursor/` or `~/.cursor/`
+- **Grok** (`cursor`, TBA): `./.cursor/` or `~/.cursor/`. Grok is the former Cursor; the id and the folder stay
 - **Codex** (`codex`, TBA): the root `AGENTS.md`
 - **OpenCode** (`opencode`, TBA): `./.opencode/`
 
