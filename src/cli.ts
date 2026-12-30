@@ -43,10 +43,14 @@ import { isEmptyContributorBundle } from './core/types.js';
 export const cli = cac('agents-universe');
 const registry = new RegistryResolver();
 const installer = new InstallEngine(registry);
-/** After a command that could replace or delete files, also one that failed: which edited files it saved, and where. */
-function printSaved(backups: BackupRun): void {
+/**
+ * The closing line of a command that could replace or delete files, also one that failed. Which edited files it saved, and where, stands
+ * directly above that line, after every box: a long list of files would push it out of sight.
+ */
+function closeWithSaved(backups: BackupRun, closing: string): void {
   const lines = savedFilesLines(backups.saved, backups.dryRun === true, process.cwd());
-  if (lines.length > 0) console.log(`\n${lines.join('\n')}\n`);
+  if (lines.length > 0) console.log(`\n${lines.join('\n')}`);
+  outro(closing);
 }
 const uninstaller = new UninstallEngine(registry);
 const scanner = new InventoryScanner(registry);
@@ -1163,13 +1167,12 @@ cli
       }));
 
       s.stop(`Resolved assets for "${identifier}"`);
-      printSaved(backups);
 
       if (options.dryRun) {
-        outro(pc.yellow(`[DRY RUN] Would install ${result.installed.agents.length} agents, ${result.installed.skills.length} skills to ${result.targetDirs.join(', ')}`));
         if (result.projections.length > 0) {
           note(renderProjections(result.projections), 'File Plan (dry run)');
         }
+        closeWithSaved(backups, pc.yellow(`[DRY RUN] Would install ${result.installed.agents.length} agents, ${result.installed.skills.length} skills to ${result.targetDirs.join(', ')}`));
         return;
       }
 
@@ -1234,11 +1237,10 @@ cli
         );
       }
 
-      outro(pc.green(`✔ Installed "${identifier}" successfully!`));
+      closeWithSaved(backups, pc.green(`✔ Installed "${identifier}" successfully!`));
     } catch (err: any) {
       s.stop(pc.red('Failed resolution'));
-      printSaved(backups);
-      outro(pc.red(`Error: ${err.message}`));
+      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
       process.exit(1);
     }
   });
@@ -1329,10 +1331,9 @@ cli
       }));
 
       s.stop(`Uninstall processed`);
-      printSaved(backups);
 
       if (options.dryRun) {
-        outro(pc.yellow(
+        closeWithSaved(backups, pc.yellow(
           `[DRY RUN] Would delete ${result.removed.length} and keep ${result.kept.length}` +
           (result.kept.length > 0 ? ` (still owned by: ${result.retainedOwners.join(', ')})` : '') +
           ` — ${result.targetDirs.join(', ')}`
@@ -1359,15 +1360,14 @@ cli
       if (result.notes.length > 0) {
         note(pc.yellow(result.notes.join('\n')), 'Session guard');
       }
-      outro(pc.green(
+      closeWithSaved(backups, pc.green(
         result.removed.length === 0 && result.kept.length > 0
           ? `✔ Removed "${identifier}" from this workspace — nothing was deleted, ${result.kept.length} co-owned assets kept`
           : `✔ Removed "${identifier}" from this workspace — ${result.removed.length} deleted, ${result.kept.length} kept`
       ));
     } catch (err: any) {
       s.stop(pc.red('Uninstall failed'));
-      printSaved(backups);
-      outro(pc.red(`Error: ${err.message}`));
+      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
       process.exit(1);
     }
   });
@@ -1562,7 +1562,6 @@ cli
       }));
 
       updateSpinner.stop('Update completed');
-      printSaved(backups);
 
       // The guard step says what it did to each lockfile it examined (`Changed:` / `Left as it was:`, with the file). When it examined
       // none, nothing was changed and the exit code says so: the CLI never claims a guard is off that it did not touch.
@@ -1570,7 +1569,7 @@ cli
         if (result.sessionGuardNotes && result.sessionGuardNotes.length > 0) {
           note(pc.yellow(result.sessionGuardNotes.join('\n')), 'Session guard');
         } else {
-          outro(pc.red(
+          closeWithSaved(backups, pc.red(
             (targetIdentifier ? `No installed package matches "${targetIdentifier}" in the scope this command addresses. ` : 'No installed package was found in the scope this command addresses. ') +
               'The session guard was not changed.'
           ));
@@ -1614,10 +1613,10 @@ cli
       }
 
       if (options.dryRun) {
-        outro(pc.yellow(`[DRY RUN] Would update ${result.updated.length} packages in ${result.targetDirs.join(', ')}`));
         if (result.projections && result.projections.length > 0) {
           note(renderProjections(result.projections), 'File Plan (dry run)');
         }
+        closeWithSaved(backups, pc.yellow(`[DRY RUN] Would update ${result.updated.length} packages in ${result.targetDirs.join(', ')}`));
         return;
       }
 
@@ -1662,18 +1661,17 @@ cli
       }
 
       if (result.updated.length === 0 && result.skipped.length === 0) {
-        outro(pc.yellow('All packages are already up to date.'));
+        closeWithSaved(backups, pc.yellow('All packages are already up to date.'));
       } else {
-        outro(pc.green(`✔ Successfully processed update for ${result.updated.length} package${result.updated.length > 1 ? 's' : ''}!`));
+        closeWithSaved(backups, pc.green(`✔ Successfully processed update for ${result.updated.length} package${result.updated.length > 1 ? 's' : ''}!`));
       }
     } catch (err: any) {
       updateSpinner.stop(pc.red('Update failed'));
-      printSaved(backups);
       // A session guard change that was made before the failure is still reported.
       if (Array.isArray(err?.sessionGuardNotes) && err.sessionGuardNotes.length > 0) {
         note(pc.yellow(err.sessionGuardNotes.join('\n')), err.sessionGuardChanged > 0 ? 'Session guard (changed before the failure)' : 'Session guard');
       }
-      outro(pc.red(`Error: ${err.message}`));
+      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
       process.exit(1);
     }
   });
@@ -2190,7 +2188,6 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
       }));
 
       installSpinner.stop(pc.green(`✔ Successfully installed ${bundle.name}!`));
-      printSaved(backups);
       // Owner Gate-7 finding (2026-09-25): skills are discovered at session start.
       note(
         pc.yellow(
@@ -2214,12 +2211,11 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
       if (result.projections.length > 0) {
         note(renderProjections(result.projections), 'Installed Files');
       }
-      outro(pc.green(`✨ Installation of "${bundle.name}" complete!`));
+      closeWithSaved(backups, pc.green(`✨ Installation of "${bundle.name}" complete!`));
     } catch (err: any) {
       installSpinner.stop(pc.red('Installation failed'));
-      printSaved(backups);
       if (err instanceof BackupError) process.exitCode = 1;
-      outro(pc.red(`Error: ${err.message}`));
+      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
     }
     return '__exit__';
   } else if (action === 'back_dept') {
@@ -2523,13 +2519,11 @@ cli
           const claudeNativeDefault = (await claudeInstalls('project')).length === 0;
           await backups.run(() => installer.install(selected, { scope: 'project', hosts, fanout, storeShape, leaveHosts: RETIRED_HOSTS, claudeNativeDefault }));
           s.stop(`Installed ${selected}`);
-          printSaved(backups);
-          outro(pc.green(`✔ Successfully installed "${selected}"!`));
+          closeWithSaved(backups, pc.green(`✔ Successfully installed "${selected}"!`));
         } catch (err: any) {
           s.stop(pc.red('Installation failed'));
-          printSaved(backups);
           if (err instanceof BackupError) process.exitCode = 1;
-          outro(pc.red(`Error: ${err.message}`));
+          closeWithSaved(backups, pc.red(`Error: ${err.message}`));
         }
         return;
       }
@@ -2578,12 +2572,10 @@ cli
         followLinks: options.followLinks,
       }));
       s.stop(`Initialized ${result.targetDirs.join(', ')}`);
-      printSaved(backups);
-      outro(pc.green(`✔ Initialized workspace with "${options.bundle}" bundle!`));
+      closeWithSaved(backups, pc.green(`✔ Initialized workspace with "${options.bundle}" bundle!`));
     } catch (err: any) {
       s.stop(pc.red('Initialization failed'));
-      printSaved(backups);
-      outro(pc.red(`Error: ${err.message}`));
+      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
       process.exit(1);
     }
   });

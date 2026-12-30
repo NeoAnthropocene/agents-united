@@ -481,3 +481,46 @@ describe('with every installed file edited, no command loses a text, and the dry
     expect(planned).toEqual(saved);
   });
 });
+
+describe('the list of saved files stands directly above the closing line, where it is still on screen', () => {
+  /** What follows the block, without the empty lines of the frame. */
+  const afterBlock = (lines: string[]): string[] => {
+    const end = lines.findIndex(line => line.startsWith('A change that should last belongs'));
+    expect(end).toBeGreaterThan(-1);
+    return lines.slice(end + 1).filter(line => !/^[\s|│]*$/.test(line));
+  };
+
+  it.each<[string, string[], string]>([
+    ['update --all', ['update', '--all', '-y'], 'Successfully processed update'],
+    ['add again', ['add', BUNDLE, '-y', '--copy'], `Installed "${BUNDLE}" successfully`],
+    ['init again', ['init', '--copy'], 'Initialized workspace'],
+    ['remove', ['remove', BUNDLE, '-y'], `Removed "${BUNDLE}"`],
+    ['a dry run of update', ['update', '--all', '-y', '--dry-run'], '[DRY RUN] Would update'],
+    ['a dry run of add', ['add', BUNDLE, '-y', '--copy', '--dry-run'], '[DRY RUN] Would install'],
+    ['a dry run of remove', ['remove', BUNDLE, '-y', '--dry-run'], '[DRY RUN] Would delete'],
+  ])('%s', async (_name, command, closing) => {
+    add();
+    await edit(ROLE);
+    const { lines } = ok(...command);
+    expect(lines.filter(line => line.startsWith('You edited these files.'))).toHaveLength(1);
+    const after = afterBlock(lines);
+    expect(after).toHaveLength(1);
+    expect(after[0]).toContain(closing);
+  });
+
+  it('a command that fails after a save', async () => {
+    add();
+    await edit(ROLE);
+    // A folder where a later file is to be written stops the run after the role was saved.
+    const written = Object.keys((await lock()).projections);
+    const later = written.filter(rel => rel.startsWith('.claude/skills/') && rel.endsWith('SKILL.md')).at(-1)!;
+    expect(written.indexOf(later)).toBeGreaterThan(written.indexOf(ROLE));
+    await fs.remove(path.join(dir, later));
+    await fs.ensureDir(path.join(dir, later));
+    const res = run('add', BUNDLE, '-y', '--copy');
+    expect(res.status, res.output).toBe(1);
+    const after = afterBlock(res.lines);
+    expect(after).toHaveLength(1);
+    expect(after[0]).toContain('Error:');
+  });
+});
