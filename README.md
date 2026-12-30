@@ -211,7 +211,7 @@ The move turns some Skills into [dynamic workflows](https://code.claude.com/docs
 
 ### Your own changes
 
-The files that Agents Universe writes are managed. A managed file is **edited** when you changed its content. A change of line endings alone (CRLF instead of LF) does not count.
+The files that Agents Universe writes are managed. A managed file is **edited** when you changed its content. A change of line endings alone (CRLF instead of LF) is not saved.
 
 **Before a command replaces or deletes an edited file, it saves a copy of it:**
 
@@ -237,7 +237,7 @@ Two things are **held**: a changed file in the `.agents/` main library, and a ma
 - An edited session guard script. It is left as it is.
 - A link that you put in place of a managed file or folder. Only the link is removed; its target is not touched.
 
-**When a copy cannot be saved,** the command stops with exit code 1 and names the file and the reason. That file is not changed. Files before it may already be changed: fix the cause and run the command again. If `.agents-universe-backup` itself cannot be used (it is a file, it cannot be written, or it is a link that leads outside the install's folder), the command stops before it changes anything.
+**When a copy cannot be saved,** the command stops with exit code 1 and names the file and the reason. That file is not changed. Files before it may already be changed: fix the cause and run the command again. If `.agents-universe-backup` itself cannot be used (it is a file, a link, or cannot be written), the command stops before it changes anything.
 
 `agents start` picks the harness from your lockfile when it can. Pass `--host claude|antigravity` to choose.
 

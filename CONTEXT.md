@@ -694,7 +694,7 @@ A managed file whose bytes differ from the hash recorded for it, other than by l
 _Avoid_: Dirty file
 
 **Backup Folder**:
-`.agents-universe-backup/` in the workspace, or in the home folder for a home install. It holds one folder for each command run that saved something, and in it each **Edited File** under its own path. It ignores itself in Git. The tool never deletes, prunes or reads the copies.
+`.agents-universe-backup/` in the workspace, or in the home folder for a home install. It holds one folder for each command run that saved something, and in it each **Edited File** under its own path (a second text for the same path in one run ends in `.2`). It ignores itself in Git. The tool never deletes, prunes or reads the copies.
 _Avoid_: Trash, cache, snapshot (the **Sidecar** is the snapshot)
 
 **Former name**:
