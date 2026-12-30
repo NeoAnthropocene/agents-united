@@ -10,7 +10,7 @@ const line = (file: string): string => read(file).split('\n').filter(item => ite
 
 const ARCHITECTS = [
   'registry/agents/subagent-frontend-architect.md', 'registry/hosts/claude/agents/frontend-architect.md', 'registry/hosts/claude/agents/agency-frontend-architect.md',
-  'registry/hosts/cline/agents/frontend-architect.yml', 'registry/hosts/antigravity/agents/frontend-architect.md',
+  'registry/hosts/antigravity/agents/frontend-architect.md',
 ];
 const LEADS = [
   'registry/agents/orchestrator-engineering.md', 'registry/agents/orchestrator-design.md', 'registry/agents/orchestrator-digital-agency.md',

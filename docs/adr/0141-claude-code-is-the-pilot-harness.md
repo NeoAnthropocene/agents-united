@@ -44,6 +44,7 @@ The native files were opt-in (`--native`). Without the flag a Claude Code instal
   Closed by [ADR 0142](0142-edited-files-are-saved-before-they-are-replaced-or-deleted.md): the edited file is now saved first.
 - **The translation ledger's Claude entries** (`registry/translation-ledger.json`) describe translated copies, not the native package.
 - **Cline's code is still there**: projector, launcher, native package, host docs library, MCP locations, text in Skills and the Cline route of the host router. Deleting it is a second job.
+  Closed by [ADR 0143](0143-cline-is-removed-from-the-code.md): the code is deleted.
 - The native packages of the next harnesses.
 - The terminal tool of Grok Build and its `~/.grok` folder: no code here handles them.
 - The removal of the translated copies and `--no-native`: the last step, after the harness list. No date is set.

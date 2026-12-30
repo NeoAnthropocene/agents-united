@@ -148,7 +148,7 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
     expect(await fs.pathExists(path.join(root, '.claude/workflows/workflow-follow-pins.js'))).toBe(false);
   });
   it.each([
-    { fanout: ['cline'] }, { nativeLane: false }, { scope: 'global' as const },
+    { fanout: ['codex'] }, { nativeLane: false }, { scope: 'global' as const },
   ])('direct bound entry cannot bypass delivery restrictions %j or write partial state', async extra => {
     await expect(new InstallEngine().install('author-skill', options(extra))).rejects.toThrow(/unavailable|native lane|workspace/i);
     expect(await fs.readdir(root)).toEqual([]);
@@ -162,7 +162,7 @@ describe('shipped factory native lifecycle in fresh workspaces', () => {
     expect(await fs.pathExists(path.join(skill, 'references/skill-attribution.md'))).toBe(true);
   });
   it.each(['author-skill.md', 'author--skill'])('rejects an unsupported target for normalized entry %s before writes', async identifier => {
-    await expect(new InstallEngine().install(identifier, options({ fanout: ['cline'] }))).rejects.toThrow(/agent-factory.*unavailable/i);
+    await expect(new InstallEngine().install(identifier, options({ fanout: ['codex'] }))).rejects.toThrow(/agent-factory.*unavailable/i);
     expect(await fs.readdir(root)).toEqual([]);
   });
   it('projects a direct Claude target alongside an explicitly implicit state host', async () => {

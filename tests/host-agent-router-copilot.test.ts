@@ -40,7 +40,7 @@ const COPILOT = CFG.hosts.copilot as Any;
 
 describe('config: the copilot host and the priority', () => {
   it('puts copilot after codex and before claude, as one config value', () => {
-    expect(CFG.priority).toEqual(['cline', 'antigravity', 'codex', 'copilot', 'claude']);
+    expect(CFG.priority).toEqual(['antigravity', 'codex', 'copilot', 'claude']);
   });
 
   it('names the tiers as Copilot Fusion tiers, no specific model: simple Standard; medium High then Standard; high Max then High, never Standard', () => {
@@ -76,10 +76,10 @@ describe('config: the copilot host and the priority', () => {
 
   it('HOSTS lists copilot and the config check refuses per-host keys that only copilot reads', async () => {
     const { HOSTS, validateConfig, mergeConfig } = await lib();
-    expect(HOSTS).toEqual(['cline', 'antigravity', 'codex', 'copilot', 'claude']);
+    expect(HOSTS).toEqual(['antigravity', 'codex', 'copilot', 'claude']);
     const bad = (over: Any): string[] => validateConfig(mergeConfig(CFG, over));
     expect(bad({ hosts: { copilot: { workerCommands: { allow: ['git status'], deny: ['sudo'] }, requireSandboxForEdit: false } } })).toEqual([]);
-    expect(bad({ hosts: { cline: { workerCommands: { allow: ['git status'] } } } }).join('\n')).toMatch(/cline: workerCommands per host is read for copilot only/);
+    expect(bad({ hosts: { antigravity: { workerCommands: { allow: ['git status'] } } } }).join('\n')).toMatch(/antigravity: workerCommands per host is read for copilot only/);
     expect(bad({ hosts: { codex: { requireSandboxForEdit: false } } }).join('\n')).toMatch(/codex: requireSandboxForEdit is read for copilot only/);
     expect(bad({ hosts: { copilot: { requireSandboxForEdit: 'no' } } }).join('\n')).toMatch(/requireSandboxForEdit must be true or false/);
     expect(bad({ hosts: { copilot: { workerCommands: { allow: ['git status; rm -rf x'] } } } }).join('\n')).toMatch(/hosts\.copilot\.workerCommands\.allow/);
@@ -368,7 +368,7 @@ describe('plan, status and run --dry-run for copilot', () => {
       expect(r.status, r.out).toBe(0);
       expect(r.json.would_try.map((t: Any) => t.host)).toEqual(['copilot']);
     }
-    expect(cli(['plan', '--host', 'nope', '--here', 'windows', '--statuses-file', f]).out).toContain('--host must be one of cline, antigravity, codex, copilot, claude');
+    expect(cli(['plan', '--host', 'nope', '--here', 'windows', '--statuses-file', f]).out).toContain('--host must be one of antigravity, codex, copilot, claude');
   });
 
   it('run --dry-run read-only: stdin, no skip for length, no allow rules, no notes', () => {
@@ -441,7 +441,7 @@ describe('plan, status and run --dry-run for copilot', () => {
 // ------------------------------------------------------------------------------------------------ comparison with 1.3.0
 
 describe('the other hosts: plans and classifications compared with 1.3.0', () => {
-  it('every tier and effort plan matches the 1.3.0 baseline with the documented Cline and Codex additions', async () => {
+  it('every tier and effort plan matches the 1.3.0 baseline with the documented Codex additions', async () => {
     const { buildPlan } = await lib();
     const statuses = JSON.parse(fs.readFileSync(path.join(FIX, 'statuses-1.3.0.json'), 'utf8'));
     const before = JSON.parse(fs.readFileSync(path.join(FIX, 'plans-1.3.0.json'), 'utf8')) as Record<string, Any>;
@@ -451,23 +451,12 @@ describe('the other hosts: plans and classifications compared with 1.3.0', () =>
       const now = buildPlan(CFG, tier, { ...statuses, copilot: { windows: { ...ST } } }, 'windows', undefined, undefined, effort);
       const strip = (p: Any): Any => JSON.parse(JSON.stringify({ ...p, candidates: p.candidates.filter((c: Any) => c.host !== 'copilot'), skipped: p.skipped.filter((s: Any) => s.host !== 'copilot') }));
       // the exact serialization, key order included: `selected` is whatever buildPlan said (a null there would show), not rebuilt here
-      // The ONLY differences from the 1.3.0 plans: Cline `simple` has a fourth entry (Nemotron 3.5 Lightning Free, `nvidia/nemotron-3.5-lightning-free`)
-      // and Cline `medium` a fifth (Nemotron 3.5 Super VL (free), `nvidia/nemotron-3.5-super-vl:free`), so the Cline candidate of a `simple` or a `medium`
-      // plan (and `selected`, which is that candidate) has one more alternate, last in the tier and with the same effort mapping as the one before it.
-      // That entry is marked `free: true` (1.5.0). Codex `high` leads with GPT-6.3 Astra in 1.6.0 and keeps the previous first model as an alternate.
-      // 1.7.1: the DeepSeek Flash entry carries its newer name.
-      const expected = JSON.parse(JSON.stringify(was).replace(/deepseek-v4\.1-flash-1017/g, 'deepseek-v4.1-flash-1214').replace(/DeepSeek V4\.1 Flash 1017/g, 'DeepSeek V4.1 Flash 1214')) as Any;
-      const added: Record<string, [string, string]> = {
-        simple: ['nvidia/nemotron-3.5-lightning-free', 'Nemotron 3.5 Lightning Free'],
-        medium: ['nvidia/nemotron-3.5-super-vl:free', 'Nemotron 3.5 Super VL (free)'],
-      };
-      if (added[tier]) {
-        let patched = 0;
-        for (const c of [expected.selected, ...expected.candidates]) {
-          if (c?.host === 'cline' && c.alternates) { const { model: _m, effort, label: _l, ...rest } = c.alternates.at(-1); c.alternates.push({ model: added[tier][0], effort, label: added[tier][1], free: true, ...rest }); patched++; }
-        }
-        expect(patched, key).toBe(2); // the candidate and `selected`
-      }
+      // The differences from the 1.3.0 plans: the retired host is gone, so the next candidate is selected. Codex `high` leads with
+      // GPT-6.3 Astra in 1.6.0 and keeps the previous first model as an alternate.
+      const expected = JSON.parse(JSON.stringify(was)) as Any;
+      expected.candidates = expected.candidates.filter((c: Any) => c.host !== 'cline');
+      expected.skipped = expected.skipped.filter((c: Any) => c.host !== 'cline');
+      expected.selected = expected.candidates[0];
       if (tier === 'high') {
         for (const candidate of expected.candidates) {
           if (candidate.host !== 'codex') continue;
@@ -535,7 +524,7 @@ describe('the other hosts: plans and classifications compared with 1.3.0', () =>
       login: 'Please run /login',
       model: 'Error: the requested model is not available for your account',
     };
-    for (const host of ['cline', 'antigravity', 'codex', 'claude', undefined]) {
+    for (const host of ['antigravity', 'codex', 'claude', undefined]) {
       for (const [name, text] of Object.entries(texts)) {
         const hostRes = classifyFailure(1, '', text, host);
         const oldRes = classifyFailure(1, '', text); // the three-argument call every other host made in 1.3.0
@@ -547,7 +536,7 @@ describe('the other hosts: plans and classifications compared with 1.3.0', () =>
       expect(classifyFailure(1, '', texts.login, host, ) === classifyFailure(1, '', texts.login), host).toBe(true);
     }
     // the shared patterns still classify as they did
-    expect(classifyFailure(1, '', "You've hit your session rate limit.", 'cline')).toBe('limit');
+    expect(classifyFailure(1, '', "You've hit your session rate limit.", 'antigravity')).toBe('limit');
     expect(classifyFailure(1, '', 'Please sign in', 'codex')).toBe('auth');
     expect(classifyFailure(124, '', '', 'copilot')).toBe('timeout');
     expect(classifyFailure(127, '', '', 'copilot')).toBe('missing');
@@ -557,7 +546,7 @@ describe('the other hosts: plans and classifications compared with 1.3.0', () =>
   it('judgeRun: only a copilot edit run reads stderr for the sandbox; the other hosts read what they read', async () => {
     const { judgeRun } = await lib();
     const warn = 'Warning: the sandbox is not supported on this host';
-    for (const host of ['cline', 'antigravity', 'codex', 'claude']) expect(judgeRun(host, { rc: 0, stdout: 'answer', stderr: warn }, 'edit'), host).toEqual({ ok: true, problem: null });
+    for (const host of ['antigravity', 'codex', 'claude']) expect(judgeRun(host, { rc: 0, stdout: 'answer', stderr: warn }, 'edit'), host).toEqual({ ok: true, problem: null });
     expect(judgeRun('copilot', { rc: 0, stdout: 'answer', stderr: warn }, 'read-only')).toEqual({ ok: true, problem: null });
     expect(judgeRun('copilot', { rc: 0, stdout: 'answer', stderr: warn }, 'edit')).toEqual({ ok: false, problem: 'denied', sandbox: true });
   });
@@ -616,9 +605,9 @@ describe('the argument length is checked also when the prompt travels on stdin',
         for (const side of ['windows', 'wsl', 'local']) expect(argvTooLong(s, side), `${host} ${access} ${side}`).toBeNull();
       }
     }
-    const cline = buildSpec(CFG, 'cline', { model: 'cline-pass/glm-5.3', effort: 'medium' }, 'x'.repeat(31_000), 'read-only', 'C:/work', 'medium', {});
-    expect(argvTooLong(cline, 'windows')).toMatch(/^the command line would be \d+ characters, too long for this host on windows \(limit about 30000\): attach fewer or smaller skills, or shorten the brief$/);
-    expect(argvTooLong(cline, 'wsl')).toBeNull();
+    const agy = buildSpec(CFG, 'antigravity', { model: 'gemini-helium-low', effort: 'low' }, 'x'.repeat(31_000), 'read-only', 'C:/work', 'medium', {});
+    expect(argvTooLong(agy, 'windows')).toMatch(/^the command line would be \d+ characters, too long for this host on windows \(limit about 30000\): attach fewer or smaller skills, or shorten the brief$/);
+    expect(argvTooLong(agy, 'wsl')).toBeNull();
   });
 });
 
@@ -651,7 +640,7 @@ describe('copilot failure classes', () => {
     expect(fixture('copilot-fusion-refused-max.err.txt')).toContain('Auto preference "hydrafusion-max" is disabled');
     const { classifyFailure } = await lib();
     // another host with this text is not told it was a model refusal by copilot's own pattern
-    expect(classifyFailure(1, '', fixture('copilot-fusion-refused-high.err.txt'), 'cline')).toBeNull();
+    expect(classifyFailure(1, '', fixture('copilot-fusion-refused-high.err.txt'), 'codex')).toBeNull();
   });
 
   it('limit: the messages the CLI docs and help print (from the docs, not captured)', async () => {
@@ -674,7 +663,7 @@ describe('copilot failure classes', () => {
     expect(classifyFailure(1, echo(brief), "You've hit your session rate limit.", 'copilot')).toBe('limit');
     expect(classifyFailure(1, `${echo(brief)}\n${JSON.stringify({ type: 'session.error', data: { message: "You've hit your rate limit." } })}`, '', 'copilot')).toBe('limit');
     // another host's stdout is still read whole, as it always was
-    expect(classifyFailure(1, echo(brief), '', 'cline')).toBe('limit');
+    expect(classifyFailure(1, echo(brief), '', 'codex')).toBe('limit');
     expect(copilotFailureText(`${echo('secret words')}\nplain line\n{broken`, 'ERR')).toBe('ERR\nplain line'); // a line that starts with { and does not parse is dropped
   });
 
@@ -687,7 +676,7 @@ describe('copilot failure classes', () => {
     expect(classifyFailure(1, `{"type":"user.message","data":{"content":"Model \\"x\\" is not available. No authentication information found. Permission denied`, '', 'copilot')).toBeNull();
     expect(copilotRefusalReason({ stdout: truncated, stderr: '' })).toBe('copilot refused the model');
     // the other hosts keep reading their stdout whole
-    expect(classifyFailure(1, truncated, '', 'cline')).toBe('limit');
+    expect(classifyFailure(1, truncated, '', 'codex')).toBe('limit');
   });
 
   it('an exit-0 stream of recognized events with no assistant text is empty; plain text and a real answer are not', async () => {
@@ -1217,12 +1206,12 @@ describe('through a fake copilot: probe, run, usage, failure and fall-through', 
 // ------------------------------------------------------------------------------------------------ the documents
 
 describe('the documents', () => {
-  it('SKILL.md is 1.7.1, names Copilot and stays inside the layout gate', () => {
+  it('SKILL.md is 1.8.0, names Copilot and stays inside the layout gate', () => {
     const t = doc('SKILL.md');
-    expect(t).toMatch(/version: 1\.7\.1/);
+    expect(t).toMatch(/version: 1\.8\.0/);
     expect(t).toMatch(/^description: "Use when /m);
-    expect(t).toContain('Cline, Antigravity, Codex, Copilot, Claude');
-    expect(t).toContain('headroom (Cline, Copilot: unknown)');
+    expect(t).toContain('Antigravity, Codex, Copilot, Claude');
+    expect(t).toContain('headroom (Copilot: unknown)');
     expect(t.length).toBeLessThanOrEqual(6000);
     expect(t.split('\n').length).toBeLessThanOrEqual(90);
   });

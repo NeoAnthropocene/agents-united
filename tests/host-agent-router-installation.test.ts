@@ -37,9 +37,9 @@ describe('cross-host routing support installation', () => {
     it('reports isolated deployed footprints against the fixed registry baseline', async () => {
       const before = new RegistryResolver(path.resolve(process.env.AU_ROUTER_BASELINE_REGISTRY!));
       for (const [bundle, host] of [
-        ['software-engineering', 'claude'], ['software-engineering', 'cline'], ['software-engineering', 'antigravity'],
-        ['frontend-engineering', 'claude'], ['frontend-engineering', 'cline'], ['frontend-engineering', 'antigravity'],
-        ['digital-agency', 'claude'], ['digital-agency', 'cline'], ['digital-agency', 'antigravity'],
+        ['software-engineering', 'claude'], ['software-engineering', 'antigravity'],
+        ['frontend-engineering', 'claude'], ['frontend-engineering', 'antigravity'],
+        ['digital-agency', 'claude'], ['digital-agency', 'antigravity'],
         ['agent-factory', 'claude'], ['agency-3d-production', 'claude'],
       ]) {
         const sizes = [];
@@ -57,14 +57,14 @@ describe('cross-host routing support installation', () => {
     }, 240_000);
   }
   for (const bundle of ['software-engineering', 'frontend-engineering', 'digital-agency', 'agent-factory', 'agency-3d-production']) {
-    for (const host of (['agent-factory', 'agency-3d-production'].includes(bundle) ? ['claude'] : ['claude', 'cline', 'antigravity'])) {
+    for (const host of (['agent-factory', 'agency-3d-production'].includes(bundle) ? ['claude'] : ['claude', 'antigravity'])) {
       it(`${bundle} installs owned support in ${host}`, async () => {
         const root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-router-install-'));
         roots.push(root);
         const targetDir = bundle === 'agent-factory' ? path.join(root, '.claude', '.agents-universe') : path.join(root, '.agents');
         await new InstallEngine(registry).install(bundle, { targetDir, method: 'copy', fanout: [host], nativeLane: true, allowUnderConstruction: true });
         const lock = await fs.readJson(path.join(targetDir, 'agents-universe.json'));
-        const hostRoot = host === 'claude' ? path.join(root, '.claude/skills') : host === 'cline' ? path.join(root, '.agents/plugins', bundle, 'skills') : path.join(root, '.agents/skills');
+        const hostRoot = host === 'claude' ? path.join(root, '.claude/skills') : path.join(root, '.agents/skills');
         for (const skill of skills) {
           const rel = `skills/${skill}/SKILL.md`;
           const file = path.join(targetDir, rel);

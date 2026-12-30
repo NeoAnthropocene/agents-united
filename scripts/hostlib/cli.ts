@@ -1,7 +1,7 @@
 /**
  * Plan 032 — host docs library CLI (maintainer tooling; run with Node >= 22.18 type stripping).
  *
- *   npm run hostlib:check   -- [--host claude,cline] [--json] [--out report.json]
+ *   npm run hostlib:check   -- [--host claude,codex] [--json] [--out report.json]
  *   npm run hostlib:refresh -- --host <h> (--types hook,skill | --all) [--advance-changelog]
  *   npm run hostlib:ingest  -- --host <h> --file <local.md> --as <snapshot path> --via <channel> [--advance-changelog]
  *   npm run hostlib:verify   (lock hashes + guide/*.md citations)

@@ -19,6 +19,6 @@ Attach the before/after diff of the script and state whether unrelated edits are
 | Check | Exact command | Raw output location | Actual exit | Finding and consequence |
 | --- | --- | --- | --- | --- |
 
-Paste the raw `workflow-check` JSON. List every `unresolvedAgentTypes` entry (line and excerpt) as not verified. State what was not checked: quality (`pending`), live loading and behaviour (`unverified`), installability, and Antigravity and Cline delivery (not covered).
+Paste the raw `workflow-check` JSON. List every `unresolvedAgentTypes` entry (line and excerpt) as not verified. State what was not checked: quality (`pending`), live loading and behaviour (`unverified`), installability, and Antigravity delivery (not covered).
 
 Hand-off: remaining review or prerequisite, named owner and exact next action. State whether any external action occurred; the authoring job does not install, commit, push or publish.

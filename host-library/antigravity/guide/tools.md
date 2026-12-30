@@ -8,7 +8,7 @@ reviewedAgainst: "Documentation fetched 2026-11-06; runtime unverified"
 
 Distilled from the snapshots in `host-library/antigravity/pages/`. Primary sources: [hooks: supported tools](../pages/hook/hooks.md#supported-tools), [SDK tools](../pages/tools/sdk-tools.md). Supporting sources: [subagents](../pages/agent/subagents.md), [permissions](../pages/permissions/permissions.md).
 
-**Two vocabularies appear, as on Cline.** The hooks page names the tools an agent and a hook matcher see (`view_file`, `write_to_file`, `run_command`, `invoke_subagent`); the SDK page names its built-in identifiers differently (`list_directory`, `create_file`, `edit_file`, `start_subagent`). Agent frontmatter examples use the first set.
+**Two vocabularies appear.** The hooks page names the tools an agent and a hook matcher see (`view_file`, `write_to_file`, `run_command`, `invoke_subagent`); the SDK page names its built-in identifiers differently (`list_directory`, `create_file`, `edit_file`, `start_subagent`). Agent frontmatter examples use the first set.
 
 ## Rules
 

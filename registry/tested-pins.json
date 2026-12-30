@@ -124,10 +124,6 @@
           "match": "@playwright/mcp@0.0.83"
         },
         {
-          "path": "registry/skills/mcp-setup/references/cline.md",
-          "match": "@playwright/mcp@0.0.83"
-        },
-        {
           "path": "registry/skills/mcp-setup/references/other-hosts.md",
           "match": "@playwright/mcp@0.0.83"
         },

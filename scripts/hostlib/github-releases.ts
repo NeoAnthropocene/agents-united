@@ -1,7 +1,7 @@
 /**
  * Plan 032 / ADR 0027 addendum — a host's GitHub release stream as a changelog source.
  *
- * Some hosts release several products from one repository (Cline: the CLI as `cli-v3.0.x`, the SDK, the desktop app) and
+ * Some hosts release several products from one repository (for example a CLI, an SDK and a desktop app) and
  * keep release notes only on GitHub releases, so the repository's `CHANGELOG.md` does not describe them. A releases source
  * is fetched from the GitHub API, filtered by tag prefix and rendered into the sectioned markdown that `parseChangelog`
  * already reads (`## <Section>` with `### [<version>] - <date>`), so detection, classification and the audit gate need no

@@ -24,9 +24,11 @@ const TOOLS_V3 = [
   'go', 'rustc', 'cargo', 'ruby', 'php', 'ffmpeg', 'claude', 'codex', 'cline', 'agy',
 ];
 const TOOLS_V4 = [...TOOLS_V3, ...NEW_TOOLS];
+const TOOLS_V5 = TOOLS_V4.filter(name => name !== 'cline');
 const FINGERPRINT_TAIL = ['shell pwsh', 'shell powershell', 'shell bash', 'shell zsh', 'shell cmd', 'PATH', 'os release', 'architecture', 'memory'];
 const KEYS_V3 = [...TOOLS_V3, ...FINGERPRINT_TAIL];
 const KEYS_V4 = [...TOOLS_V4, ...FINGERPRINT_TAIL];
+const KEYS_V5 = [...TOOLS_V5, ...FINGERPRINT_TAIL];
 const SHEET_KEYS = [
   'schemaVersion', 'collectedAt', 'os', 'cpu', 'memoryGiB', 'freeMemoryGiB', 'unifiedMemory',
   'gpus', 'gpuBackends', 'freeDiskGiB', 'shells', 'tools', 'comfyui', 'addendum', 'fingerprint',
@@ -158,10 +160,10 @@ const linuxNvidia = (options = {}) => fakeMachine({
   ],
 });
 
-test('schema 4 writes the exact top-level key order and validates a collected sheet', async () => {
+test('schema 5 writes the exact top-level key order and validates a collected sheet', async () => {
   const sheet = await specs.collectSpecs(fakeMachine().deps);
-  assert.equal(specs.SCHEMA_VERSION, 4);
-  assert.equal(sheet.schemaVersion, 4);
+  assert.equal(specs.SCHEMA_VERSION, 5);
+  assert.equal(sheet.schemaVersion, 5);
   assert.deepEqual(Object.keys(sheet), SHEET_KEYS);
   assert.equal(sheet.addendum, null);
   assert.deepEqual(specs.validateSheet(JSON.parse(JSON.stringify(sheet))), sheet);
@@ -189,11 +191,12 @@ test('validateSheet accepts only a lowercase ComfyUI tool reading that agrees wi
 });
 
 test('the probe names and fingerprint keys are pinned in schema order', () => {
-  assert.deepEqual(specs.PROBES.map(probe => probe.name), TOOLS_V4);
-  assert.deepEqual(specs.FINGERPRINT_KEYS, KEYS_V4);
+  assert.deepEqual(specs.PROBES.map(probe => probe.name), TOOLS_V5);
+  assert.deepEqual(specs.FINGERPRINT_KEYS, KEYS_V5);
+  assert.deepEqual(specs.FINGERPRINT_KEYS_V4, KEYS_V4);
   assert.deepEqual(specs.FINGERPRINT_KEYS_V3, KEYS_V3);
   const fp = specs.computeFingerprint(fakeMachine().deps);
-  assert.deepEqual(Object.keys(fp.parts), KEYS_V4);
+  assert.deepEqual(Object.keys(fp.parts), KEYS_V5);
   assert.equal(fp.hash, specs.fingerprintHash(fp.parts));
 });
 
@@ -475,9 +478,9 @@ test('the legacy fixture has the SHA-256 fingerprint of its ordered schema-3 par
   assert.equal(hash, createHash('sha256').update(JSON.stringify(orderedParts)).digest('hex'));
 });
 
-test('readSheet recognizes a valid schema-4 sheet', async () => {
+test('readSheet recognizes a valid current sheet', async () => {
   const sheet = await specs.collectSpecs(fakeMachine().deps);
-  assert.deepEqual(specs.readSheet(JSON.parse(JSON.stringify(sheet))), { schema: 4, sheet });
+  assert.deepEqual(specs.readSheet(JSON.parse(JSON.stringify(sheet))), { schema: 5, sheet });
   assert.equal(specs.readSheet(null), null);
 });
 
@@ -505,6 +508,38 @@ test('readSheet upgrades a valid schema-3 fixture to a renderable view with unkn
   assert.ok(markdown.length < 2500, `Markdown has ${markdown.length} characters`);
 });
 
+/** A sheet as schema 4 wrote it: the current facts plus the `cline` program, hashed with that schema's key list. */
+async function schema4Sheet(deps) {
+  const now = await specs.collectSpecs(deps);
+  const at = TOOLS_V4.indexOf('cline');
+  const tools = now.tools.toSpliced(at, 0, { name: 'cline', status: 'present', version: '3.0.75' });
+  const parts = Object.fromEntries(KEYS_V4.map(key => [key, now.fingerprint.parts[key] ?? '0123abcd']));
+  const hash = createHash('sha256').update(JSON.stringify(KEYS_V4.map(key => [key, parts[key]]))).digest('hex');
+  return { ...now, schemaVersion: 4, tools, fingerprint: { hash, parts } };
+}
+
+test('a schema-4 sheet that lists the cline program stays readable, with what it recorded', async () => {
+  const old = JSON.parse(JSON.stringify(await schema4Sheet(fakeMachine().deps)));
+  assert.deepEqual(specs.readSheet(old), { schema: 4, sheet: old });
+  const measured = { ...old, addendum: { by: 'specialist', measuredAt: old.collectedAt, fields: ['tools.cline'] } };
+  assert.deepEqual(specs.readSheet(measured)?.sheet.addendum, measured.addendum);
+  assert.equal(specs.validateSheet(old), null);
+  assert.match(specs.renderMarkdown(specs.readSheet(old).sheet), /\(schema 4\)/);
+  assert.equal(specs.readSheet({ ...old, fingerprint: { ...old.fingerprint, hash: '0'.repeat(64) } }), null);
+});
+
+test('collect replaces a schema-4 sheet and says which schema it replaced', async t => {
+  const dir = useProject(t);
+  const old = await schema4Sheet(fakeMachine({ cwd: dir }).deps);
+  fs.mkdirSync(path.join(dir, '.agents-universe'));
+  fs.writeFileSync(sheetPath(dir, 'json'), `${JSON.stringify(old, null, 2)}\n`);
+  fs.writeFileSync(sheetPath(dir, 'md'), specs.renderMarkdown(old));
+  const result = await specs.runCli(['collect'], fakeMachine({ cwd: dir }).deps);
+  assert.equal(result.code, 0, result.err);
+  assert.match(result.out, /replaced a schema 4 sheet/);
+  assert.equal(writtenJson(dir).schemaVersion, 5);
+});
+
 test('check refuses the schema-3 fixture with exit 1 and leaves both files untouched', async t => {
   const dir = useProject(t);
   placeOldSheet(dir);
@@ -524,14 +559,14 @@ test('collect replaces the schema-3 fixture and says which schema it replaced', 
   const result = await specs.runCli(['collect'], fakeMachine({ cwd: dir }).deps);
   assert.equal(result.code, 0, result.err);
   assert.match(result.out, /replaced a schema 3 sheet/);
-  assert.equal(writtenJson(dir).schemaVersion, 4);
-  assert.match(writtenMarkdown(dir), /\bschema 4\b/);
+  assert.equal(writtenJson(dir).schemaVersion, 5);
+  assert.match(writtenMarkdown(dir), /\bschema 5\b/);
 });
 
 test('collect refuses a higher schema even with --refresh and preserves both files', async t => {
   const dir = useProject(t);
   placeOldSheet(dir);
-  const higher = JSON.stringify({ ...writtenJson(dir), schemaVersion: 5 });
+  const higher = JSON.stringify({ ...writtenJson(dir), schemaVersion: 6 });
   fs.writeFileSync(sheetPath(dir, 'json'), higher);
   const { deps, calls } = fakeMachine({ cwd: dir });
   const result = await specs.runCli(['collect', '--refresh'], deps);
@@ -545,7 +580,7 @@ test('collect refuses a higher schema even with --refresh and preserves both fil
 test('the addendum field allowlist is pinned in merge order', () => {
   assert.deepEqual(specs.ADDENDUM_FIELDS, [
     'freeMemoryGiB', 'unifiedMemory', 'cpu.flags', 'gpuBackends.cuda', 'gpuBackends.rocm', 'gpuBackends.vulkan',
-    'gpuBackends.metal', 'comfyui', 'gpus', ...TOOLS_V4.map(name => `tools.${name}`),
+    'gpuBackends.metal', 'comfyui', 'gpus', ...TOOLS_V5.map(name => `tools.${name}`),
   ]);
 });
 
@@ -1028,13 +1063,13 @@ test('N7. A keeps the exact name first, takes prefixed names in sorted order, an
   assert.deepEqual(denied.comfyui, { status: 'not found', via: null, version: null }, 'an unreadable place is skipped, not "not determined"');
 });
 
-test('N8. the sheet keeps schema 4: "named folder" may carry a version, and any via value outside the list is refused (what an older reader relies on)', async () => {
+test('N8. the sheet keeps its schema: "named folder" may carry a version, and any via value outside the list is refused (what an older reader relies on)', async () => {
   const sheet = await specs.collectSpecs(fakeMachine().deps);
-  assert.equal(sheet.schemaVersion, 4);
+  assert.equal(sheet.schemaVersion, 5);
   const withComfy = comfyui => JSON.parse(JSON.stringify({ ...sheet, comfyui }));
   assert.ok(specs.validateSheet(withComfy(NAMED_FOUND)));
   assert.ok(specs.validateSheet(withComfy({ status: 'found', via: 'named folder', version: null })));
-  assert.equal(specs.readSheet(withComfy(NAMED_FOUND))?.schema, 4);
+  assert.equal(specs.readSheet(withComfy(NAMED_FOUND))?.schema, 5);
   for (const comfyui of [
     { status: 'found', via: 'named folder', version: '1.2.3.4.5' },
     { status: 'found', via: 'future via', version: null },

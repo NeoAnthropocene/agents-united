@@ -87,7 +87,7 @@ test('the probe table is one data structure with the fixed tool names, each name
   const names = specs.PROBES.map(p => p.name);
   assert.deepEqual(names, [
     'node', 'npm', 'pnpm', 'yarn', 'bun', 'deno', 'python', 'pip', 'uv', 'git', 'gh', 'docker', 'docker compose', 'podman', 'kubectl', 'helm', 'terraform',
-    'az', 'aws', 'gcloud', 'vercel', 'supabase', 'java', 'dotnet', 'go', 'rustc', 'cargo', 'ruby', 'php', 'ffmpeg', 'claude', 'codex', 'cline', 'agy',
+    'az', 'aws', 'gcloud', 'vercel', 'supabase', 'java', 'dotnet', 'go', 'rustc', 'cargo', 'ruby', 'php', 'ffmpeg', 'claude', 'codex', 'agy',
     'fluidsynth', 'chromium', 'cmake', 'c compiler',
   ]);
   assert.equal(new Set(names).size, names.length);
@@ -123,7 +123,7 @@ test('collect builds the allowlisted sheet from a fake machine', async () => {
   assert.equal(tools.ffmpeg.version, null, 'a build id is not a version, and the gcc line is not read');
   assert.equal(tools.podman.status, 'absent');
   assert.equal(tools.podman.version, null);
-  assert.equal(tools.cline.status, 'absent');
+  assert.equal(tools.cline, undefined);
   assert.equal(tools.agy.status, 'absent');
   const shells = byName(sheet.shells);
   assert.equal(shells.pwsh.version, '7.4.6');
@@ -1347,6 +1347,7 @@ test('the fingerprint key list is tied to the schema number: changing the keys n
   const PINNED = {
     3: '15d100fbb581248db723429b564a93a49b6b5e4d2aae27ae6729fcae62155242',
     4: '536ff81c862aadd805f977f6429cd030dc5106d7b6a4fa20b36ae9750cdfe273',
+    5: '86a28e1b5d3272676e3e0c1b5eb9e1719a1e39b221bb1abcdc473a6deefd3a4f',
   };
   const hash = createHash('sha256').update(JSON.stringify(specs.FINGERPRINT_KEYS)).digest('hex');
   assert.ok(PINNED[specs.SCHEMA_VERSION], `schema ${specs.SCHEMA_VERSION} has no pinned key list: bump deliberately and pin it`);

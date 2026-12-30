@@ -30,7 +30,7 @@ describe('Remotion production guidance', () => {
     expect(production).toContain('references/studio.md');
     expect(production).toMatch(/only when .*remotion|Remotion .*selected/i);
     expect(production).toMatch(/optional Studio|Studio .*optional/i);
-    for (const host of ['Claude Code', 'Codex', 'Cursor', 'Antigravity', 'Cline', 'GitHub Copilot', 'Kimi Code']) {
+    for (const host of ['Claude Code', 'Codex', 'Cursor', 'Antigravity', 'GitHub Copilot', 'Kimi Code']) {
       expect(guide, host).toContain(host);
     }
     for (const target of ['.claude/skills/', '.agents/skills/', '~/.claude/skills/', '~/.cursor/skills/', '~/.agents/skills/']) {

@@ -1,6 +1,6 @@
 # Host evidence before authoring
 
-Select target host, artifact type, product/surface, scope/lane and observed version explicitly. The host running the authoring worker is not automatically the target. This delivery's runnable native validator supports Claude agent targets only; a Codex/Antigravity/Cline target or Claude rule/skill/hook target remains unavailable until its own reviewed adapter. Keep Claude → Codex → Antigravity → Cline stage order; OpenCode is future additional work.
+Select target host, artifact type, product/surface, scope/lane and observed version explicitly. The host running the authoring worker is not automatically the target. This delivery's runnable native validator supports Claude agent targets only; a Codex/Antigravity target or Claude rule/skill/hook target remains unavailable until its own reviewed adapter. Keep Claude → Codex → Antigravity stage order; OpenCode is future additional work.
 
 For Claude agent targets read the job-pinned `host-library/claude/guide/agent.md` and all its cited snapshots, including agent format/discovery, supported fields, startup/preloading, tools, hooks and model/background behavior. Read `guide/tools.md`, `guide/hook.md`, `guide/skill.md` and `guide/orchestration.md` for any proposed loading edge. Check `library.lock.json`, profile and tool policy. Baseline reviewed version 2.1.285/minimum 2.1.271 remains distinct from later observed builds. Do not rewrite guide facts from memory or a PR summary.
 

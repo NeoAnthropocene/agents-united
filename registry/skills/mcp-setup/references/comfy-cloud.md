@@ -50,7 +50,6 @@ Each from the documentation, none run. The user signs in.
 - **Codex:** `codex mcp add comfy-cloud --url https://cloud.comfy.org/mcp`, then `codex mcp login comfy-cloud`. Comfy's page lists a repeated sign-in problem in Codex and its workarounds.
 - **Cursor:** in `.cursor/mcp.json` or `~/.cursor/mcp.json`: `{ "mcpServers": { "comfy-cloud": { "url": "https://cloud.comfy.org/mcp" } } }`.
 - **Antigravity:** in `mcp_config.json`: `{ "mcpServers": { "comfy-cloud": { "serverUrl": "https://cloud.comfy.org/mcp" } } }`.
-- **Cline:** `cline mcp add comfy-cloud https://cloud.comfy.org/mcp --transport http`.
 - **OpenCode:** `opencode mcp add comfy-cloud --url https://cloud.comfy.org/mcp`, then `opencode mcp auth comfy-cloud`.
 - **Other clients:** a remote HTTP server entry with that address (Windsurf calls the field `serverUrl`).
 

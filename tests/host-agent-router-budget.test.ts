@@ -36,7 +36,7 @@ const tmp = (): string => {
   return d;
 };
 
-const HOSTS = ['cline', 'antigravity', 'codex', 'claude'] as const;
+const HOSTS = ['antigravity', 'codex', 'copilot', 'claude'] as const;
 const ST = { installed: true, logged_in: true, usage: null };
 const replay = (hosts: readonly string[] = HOSTS): string => {
   const f = path.join(tmp(), 'statuses.json');
@@ -125,8 +125,8 @@ describe('the command lines', () => {
     expect((await spec('claude', 'edit', { maxBudgetUsd: 2.5 })).args.filter(a => a === '--max-budget-usd')).toHaveLength(1);
   });
 
-  it('Cline, Antigravity and Codex get exactly the command line they get without a cap', async () => {
-    for (const host of ['cline', 'antigravity', 'codex']) {
+  it('Antigravity, Codex and Copilot get exactly the command line they get without a cap', async () => {
+    for (const host of ['antigravity', 'codex', 'copilot']) {
       for (const access of ['read-only', 'edit']) {
         expect(await spec(host, access, { maxBudgetUsd: 5 }), `${host} ${access}`).toEqual(await spec(host, access));
       }
@@ -139,7 +139,7 @@ describe('the budget field and the notes', () => {
     const r = dry(['--max-budget-usd', '5']);
     expect(tries(r).map(t => t.host)).toEqual([...HOSTS]);
     expect(entry(r, 'claude').budget).toEqual({ usd: 5, applied: true, flag: '--max-budget-usd' });
-    for (const host of ['cline', 'antigravity', 'codex']) {
+    for (const host of ['antigravity', 'codex', 'copilot']) {
       expect(entry(r, host).budget).toEqual({ usd: 5, applied: false, reason: `${host} has no budget flag; the run is bounded by --timeout only` });
       expect(entry(r, host).args).not.toContain('--max-budget-usd');
     }
@@ -182,18 +182,18 @@ describe('--require-budget', () => {
     expect(tries(r).map(t => t.host)).toEqual(['claude']);
     expect(r.json.plan.candidates.map((c: any) => c.host)).toEqual(['claude']);
     expect(r.json.plan.selected.host).toBe('claude');
-    expect(r.json.plan.skipped).toEqual(['cline', 'antigravity', 'codex'].map(host => ({ host, side: 'windows', reason: 'no budget flag (--require-budget)' })));
+    expect(r.json.plan.skipped).toEqual(['antigravity', 'codex', 'copilot'].map(host => ({ host, side: 'windows', reason: 'no budget flag (--require-budget)' })));
   });
 
   it('ends as no usable host when only such Hosts are candidates (exit 2 on a dry run)', () => {
-    const r = dry(['--max-budget-usd', '5', '--require-budget'], { hosts: ['cline', 'codex'] });
+    const r = dry(['--max-budget-usd', '5', '--require-budget'], { hosts: ['antigravity', 'codex'] });
     expect(r.status).toBe(2);
     expect(tries(r)).toEqual([]);
     expect(r.json.plan.skipped).toHaveLength(2);
   });
 
   it('a real run with nothing left starts no Host and reports "no usable host/side"', () => {
-    const r = run(['run', '--tier', 'simple', '--prompt', 'x', '--here', 'windows', '--statuses-file', replay(['cline', 'codex']), '--cwd', tmp(), '--max-budget-usd', '5', '--require-budget']);
+    const r = run(['run', '--tier', 'simple', '--prompt', 'x', '--here', 'windows', '--statuses-file', replay(['antigravity', 'codex']), '--cwd', tmp(), '--max-budget-usd', '5', '--require-budget']);
     expect(r.json.error).toBe('no usable host/side');
     expect(r.json.ok).toBe(false);
     expect(r.json.attempts).toEqual([]);

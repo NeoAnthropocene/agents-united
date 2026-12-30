@@ -10,12 +10,11 @@ import { nativeText } from './helpers/native-roles.js';
  * repository and names the files it wrote in its report, and says the same in every brief so that a specialist creates no repository
  * either. In a repository the guardrails stay as they were.
  *
- * The agency lead and the Cline engineering lead carry the wording as one numbered step of "Verify before delivering". Since the amendment of
+ * The agency lead carries the wording as one numbered step of "Verify before delivering". Since the amendment of
  * 2026-12-22 to ADR 0015 the seven department leads carry it in two halves: the folder is looked at in step 1 of "Before the first worker",
  * before any work, and the branch rule stays a numbered step of "Verify before delivering". The guard sentence follows "branch first." directly
- * (pinned in the per-lead tests); research and security keep their guard text elsewhere. The Cline engineering lead's skill carries
- * the same wording as its first verify step, followed by its guard-plugin sentence. Engineering's `workflow-implement` bullet, which
- * tells the lead to commit what the workflow wrote, gives the non-repository case too.
+ * (pinned in the per-lead tests); research and security keep their guard text elsewhere. Engineering's `workflow-implement` bullet,
+ * which tells the lead to commit what the workflow wrote, gives the non-repository case too.
  */
 
 /** The sentence in its two halves: a department lead looks at the folder first (step 1 of its start block) and keeps the branch rule in its final checks. */
@@ -31,7 +30,6 @@ const LEADS = ['business', 'design', 'digital-agency', 'engineering', 'marketing
 const AGENTS = path.resolve('registry/hosts/claude/agents');
 const CLAUDE_HOST = path.resolve('registry/hosts/claude');
 const SKILLS = path.resolve('registry/skills');
-const CLINE_LEAD = path.resolve('registry/hosts/cline/skills/orchestrator-engineering/SKILL.md');
 const IMPLEMENT_OLD =
   'It never commits: check `git branch --show-current` first, then review the diff yourself and commit on a feature branch.';
 const IMPLEMENT_NEW =
@@ -102,32 +100,20 @@ describe('a lead does not assume git', () => {
     expect(text.includes(STEP), role).toBe(!department);
   });
 
-  it('the Cline engineering lead carries the same step, once, as the first step of Verify before delivering, with its guard-plugin sentence after it', () => {
-    const text = read(CLINE_LEAD);
-    expect(text.split(STEP)).toHaveLength(2);
-    expect(text).not.toContain('Run `git status` first, and never commit to');
-    expect(text).not.toContain(OLD_PRESUPPOSITION);
-    const steps = section(text, '## 3. Verify before delivering').filter(line => /^\d+\. /.test(line));
-    expect(steps[0]).toBe(
-      `1. ${STEP} The guard plugin blocks forced pushes, production deploys and \`.env\` writes, but it works only on the CLI: the IDE extensions load no plugins, so there you are the only guard.`,
-    );
-  });
-
   it("engineering's workflow-implement bullet commits only in a repository and names the changed files outside one", () => {
     const text = nativeText('orchestrator-engineering');
     expect(text.split(IMPLEMENT_NEW)).toHaveLength(2);
     expect(text).not.toContain(IMPLEMENT_OLD);
   });
 
-  it('a text check for `git init`: no Markdown under the Claude host or the skills, nor the Cline engineering lead, names it except the one approved step', () => {
-    // The approved step is exempted once in each listed lead and in the Cline lead; nothing else matched when this check was widened.
+  it('a text check for `git init`: no Markdown under the Claude host or the skills names it except the one approved step', () => {
+    // The approved step is exempted once in each listed lead; nothing else matched when this check was widened.
     // The workflow-git guard is exempted once in that skill.
     const approved = new Map<string, string>([
       ...LEADS.map(lead => [path.join(AGENTS, `${lead}.md`), FOLDER] as const),
-      [CLINE_LEAD, STEP],
       [WORKFLOW_GIT, WORKFLOW_GIT_GUARD],
     ]);
-    const files = [...markdownUnder(CLAUDE_HOST), ...markdownUnder(SKILLS), ...markdownUnder(CORE), ...markdownUnder(CANONICAL), CLINE_LEAD];
+    const files = [...markdownUnder(CLAUDE_HOST), ...markdownUnder(SKILLS), ...markdownUnder(CORE), ...markdownUnder(CANONICAL)];
     expect(files.length).toBeGreaterThan(LEADS.length + 1);
     const offenders = files
       .filter(file => {

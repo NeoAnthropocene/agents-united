@@ -121,15 +121,14 @@ describe('mcp-setup: the local Comfy MCP card', () => {
 
   it('gives an install section for every host, each denying or refusing the same eight tools and switching telemetry off', () => {
     const text = CARD();
-    for (const host of ['Claude Code', 'Codex', 'Cline', 'Antigravity', 'Cursor', 'Claude Desktop Chat']) {
+    for (const host of ['Claude Code', 'Codex', 'Antigravity', 'Cursor', 'Claude Desktop Chat']) {
       const sec = hostSection(text, host);
       expect(sec, host).toContain('DO_NOT_TRACK');
       expect(sec, host).toContain('COMFY_NO_TELEMETRY');
       expect(sec, host).toContain('comfy-mcp==0.14.0');
       expect(sec, host).toContain('comfy-cli==1.33.0');
-      if (host === 'Cline' || host === 'Cursor' || host === 'Claude Desktop Chat') {
+      if (host === 'Cursor' || host === 'Claude Desktop Chat') {
         expect(sec, host).toMatch(/no per-tool deny/i);
-        if (host === 'Cline') expect(sec).toContain('"autoApprove": []');
         for (const tool of DENIED) expect(sec, tool).toContain(tool);
         continue;
       }
@@ -220,7 +219,7 @@ describe('mcp-setup: the Comfy Cloud page', () => {
     expect(text).toMatch(/1,370 tokens/);
     expect(text).toMatch(/`clone-voice`[^\n]*written consent/i);
     expect(text).toContain('"serverUrl"');
-    for (const host of [/Codex/, /Cursor/, /Antigravity/, /Cline/, /OpenCode/]) expect(text).toMatch(host);
+    for (const host of [/Codex/, /Cursor/, /Antigravity/, /OpenCode/]) expect(text).toMatch(host);
   });
 
   it('says what it needs, asks before anything that spends or publishes, and puts no key in a command or file', () => {
@@ -245,7 +244,7 @@ describe('mcp-setup: the Comfy Cloud page', () => {
     for (const rel of ['references/comfy-cloud.md', 'references/comfy-local.md']) {
       for (const [, target] of read(rel).matchAll(/\]\((?!https?:)([^)#]+)(#[^)]*)?\)/g)) expect(fs.existsSync(path.join(SKILL_DIR, 'references', target!)), target).toBe(true);
     }
-    for (const page of ['claude-code.md', 'media-providers.md', 'codex.md', 'antigravity.md', 'cursor.md', 'cline.md', 'other-hosts.md']) {
+    for (const page of ['claude-code.md', 'media-providers.md', 'codex.md', 'antigravity.md', 'cursor.md', 'other-hosts.md']) {
       expect(read(`references/${page}`), page).toContain('(comfy-cloud.md)');
     }
   });

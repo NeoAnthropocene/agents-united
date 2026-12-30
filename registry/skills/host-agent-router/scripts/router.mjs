@@ -2,7 +2,7 @@
 /**
  * host-agent-router: pick the best (host, side) for a task and dispatch it headlessly on that host's CLI.
  *
- * Hosts: cline, antigravity, codex, copilot, claude.  Sides: windows and wsl on Windows (and from WSL), otherwise one `local` side.
+ * Hosts: antigravity, codex, copilot, claude.  Sides: windows and wsl on Windows (and from WSL), otherwise one `local` side.
  * Single file, Node built-ins only, written for Node >= 20 (WSL images often ship Node 20). Run with --help.
  *
  * Selection: hosts are tried in priority order. For one host the side with the most headroom wins (headroom = the smaller of
@@ -24,7 +24,10 @@ export class UsageError extends Error {}
 export const EXIT_USAGE = 64;
 
 const SELF = fileURLToPath(import.meta.url);
-export const HOSTS = ['cline', 'antigravity', 'codex', 'copilot', 'claude'];
+export const HOSTS = ['antigravity', 'codex', 'copilot', 'claude'];
+// A host the router no longer offers: what a user's config still says about it is ignored, and asking for it is refused.
+const RETIRED_HOST = 'cline';
+const RETIRED_TEXT = 'Cline is no longer supported by this project';
 export const TIERS = ['simple', 'medium', 'high'];
 export const ACCESS = ['read-only', 'edit'];
 const MAX_OUTPUT = 200_000;
@@ -49,10 +52,9 @@ export function versionLineOf(host, text) {
   return String(text ?? '').split(/\r?\n/).map(s => s.trim()).find(l => looksLikeVersion(l) || (host === 'copilot' && COPILOT_VERSION_LINE.test(l)));
 }
 
-// The ClinePass phrases are Cline's own wording (3.0.74, @cline/llms): it has no usage readout, so a refusal is the only signal.
 const FAIL_PATTERNS = [
-  ['limit', /rate.?limit|usage limit|limit (?:reached|exceeded|hit)|reached your[\s\S]{0,160}?clinepass limit|quota (?:exceeded|exhausted|reached|used up)|exceeded (?:your |the )?(?:usage )?quota|resource.?exhausted|too many requests|\b429\b|credits? balance|insufficient (?:credits|quota|balance)|out of credits|over capacity/i],
-  ['auth', /not logged in|please (?:run )?\/?log ?in|authenticat|unauthori[sz]ed|\b401\b|sign in|invalid api key|expired token|not subscribed to required model plan|no access to clinepass subscription|organization accounts cannot use clinepass/i],
+  ['limit', /rate.?limit|usage limit|limit (?:reached|exceeded|hit)|quota (?:exceeded|exhausted|reached|used up)|exceeded (?:your |the )?(?:usage )?quota|resource.?exhausted|too many requests|\b429\b|credits? balance|insufficient (?:credits|quota|balance)|out of credits|over capacity/i],
+  ['auth', /not logged in|please (?:run )?\/?log ?in|authenticat|unauthori[sz]ed|\b401\b|sign in|invalid api key|expired token/i],
   ['model', /unknown model|invalid model|model .{0,60}(?:not found|not available|not supported|does not exist)|no such model/i],
 ];
 
@@ -825,8 +827,8 @@ const DRIVE_WORD = /^[A-Za-z]:[\\/][\w@./=\\-]*$/; // a Windows drive path: one 
  * Antigravity matches an allowed command as a WHOLE line (seen live 2026-11-15: a shorter allowed line did not cover the longer one), so
  * this is not a prefix. Plain words only, so a line cannot break out of a host's rule syntax: Antigravity `command(<line>)`, Claude
  * `Bash(<line>:*)`. The one exception is a drive path (`C:/work/x`, `D:\work\y`) at the start of a word, the only place a colon or a
- * backslash is accepted; `\\` (a UNC path) stays refused, since Claude's rule parser reads `\\` as one backslash. The Cline hook and Codex
- * take no allowed lines, so nothing of this reaches them.
+ * backslash is accepted; `\\` (a UNC path) stays refused, since Claude's rule parser reads `\\` as one backslash. Codex takes no
+ * allowed lines, so nothing of this reaches it.
  */
 export function validateAllowCmd(list) {
   const errs = [];
@@ -890,6 +892,19 @@ export function timeoutFor(cfg, tier, override) {
   return 1800;
 }
 
+/** The user's config without the retired host, and the sentence to print when it named it. A priority that held only that host is refused. */
+function withoutRetiredHost(user) {
+  const inPriority = Array.isArray(user?.priority) && user.priority.includes(RETIRED_HOST);
+  const inHosts = isPlain(user?.hosts) && RETIRED_HOST in user.hosts;
+  if (!inPriority && !inHosts) return { user };
+  const out = structuredClone(user);
+  if (inHosts) delete out.hosts[RETIRED_HOST];
+  if (inPriority) out.priority = out.priority.filter(h => h !== RETIRED_HOST);
+  // No default order here: that could spend accounts the user never listed.
+  if (inPriority && out.priority.length === 0) throw new UsageError(`${RETIRED_TEXT}, and the priority in your host-agent-router config lists no other host: add one or more of ${HOSTS.join(', ')}`);
+  return { user: out, note: `${RETIRED_TEXT}, so the "${RETIRED_HOST}" entry in your host-agent-router config is ignored.` };
+}
+
 /** The user's config file: `$HOST_AGENT_ROUTER_CONFIG`, else `~/.agents/host-agent-router/config.json`. */
 const userConfigFile = (env = process.env, home = os.homedir()) => env.HOST_AGENT_ROUTER_CONFIG || path.join(home, '.agents', 'host-agent-router', 'config.json');
 
@@ -900,7 +915,9 @@ export function loadConfig(env = process.env) {
   if (fs.existsSync(userFile)) {
     let user;
     try { user = JSON.parse(fs.readFileSync(userFile, 'utf8')); } catch (e) { throw new UsageError(`invalid config (${userFile}): not valid JSON (${e?.message ?? e})`); }
-    cfg = mergeConfig(base, user);
+    const kept = withoutRetiredHost(user);
+    if (kept.note) process.stderr.write(`${kept.note}\n`);
+    cfg = mergeConfig(base, kept.user);
   }
   const errs = validateConfig(cfg);
   // A wrong config is the operator's to fix and nothing ran: a usage error (64), not a failed run (1).
@@ -1265,7 +1282,7 @@ export function buildSpec(cfg, host, t0, prompt, access, cwd, tier, extra = {}) 
   const ro = access === 'read-only';
   const env = { HOST_AGENT_ROUTER_DEPTH: '1' };
   // Commands a worker may run (the lead's --allow-cmd on top of the defaults) and the ones it never may. Claude and Antigravity deny every
-  // other command in headless mode, so the list is what lets a worker run its tests; Codex has its sandbox and Cline its hook guard.
+  // other command in headless mode, so the list is what lets a worker run its tests; Codex has its sandbox.
   const allow = [...new Set([...(cfg.workerCommands?.allow ?? []), ...(extra.allowCmd ?? [])])];
   const deny = cfg.workerCommands?.deny ?? [];
   switch (host) {
@@ -1347,13 +1364,6 @@ export function buildSpec(cfg, host, t0, prompt, access, cwd, tier, extra = {}) 
       }
       return { args, stdin: full, env: { ...env, ...COPILOT_ENV_PINS }, chars: full.length, ...(notes.length ? { notes } : {}) };
     }
-    case 'cline': {
-      // --json: plain text mode prints the whole activity log before the answer; JSON ends in one run_result line (see parseClineJson).
-      const args = ['-P', cfg.hosts.cline.provider, '-m', t.model, '--thinking', t.effort, '--json'];
-      if (ro) args.push('--plan');
-      if (cwd) args.push('-c', cwd);
-      return { args: [...args, '--', full], stdin: null, env, chars: full.length };
-    }
     default:
       throw new Error(`unknown host ${host}`);
   }
@@ -1365,7 +1375,7 @@ const argvSize = (args, win) => (win ? args.reduce((n, a) => n + a.length + 1, 0
 
 /**
  * The command line a Windows process may have is about 32,000 characters in all; Linux limits one argument to 128 KiB. The two hosts whose
- * prompt travels as an argument (Antigravity, Cline) cannot take a longer one, so the router skips them rather than let the start fail.
+ * prompt travels as an argument (Antigravity) cannot take a longer one, so the router skips it rather than let the start fail.
  * `spec.stdin` set means the prompt travels on stdin and the length does not matter. Returns a reason, or null.
  */
 export function argvTooLong(spec, side) {
@@ -1424,71 +1434,12 @@ export function resolveSkills(names, root = skillsRoot()) {
   });
 }
 
-/** ClinePass model ids in a Cline `models.js` catalog (entries look like `"cline-pass/glm-5.3":{name:"GLM-5.3",id:"cline-pass/glm-5.3",...}`). */
-export function extractClineCatalog(text) {
-  const ids = new Set();
-  for (const m of String(text ?? '').matchAll(/\bid:"(cline-pass\/[A-Za-z0-9._-]+)"/g)) ids.add(m[1]);
-  return [...ids];
-}
-
-/** ClinePass ids that answered although the installed Cline did not list them yet (references/hosts.md, 2026-12-22). */
-const CLINE_UNLISTED = ['cline-pass/deepseek-v4.1-flash-1214'];
-
 /**
- * A message when `model` is a ClinePass id that the installed Cline does not list, else null. An unreadable catalog (no ids) or a
- * model of another provider is "unknown", never "invalid": the run proceeds and the timeout bounds it. The wording matches
- * classifyFailure's 'model' pattern, so the next host runs. (A wrong id once left Cline silent for five minutes, ignoring -t.)
- */
-export function checkClineModel(model, ids) {
-  if (CLINE_UNLISTED.includes(model)) return null;
-  if (typeof model !== 'string' || !model.startsWith('cline-pass/') || !ids?.length || ids.includes(model)) return null;
-  return `unknown model ${model}: not in the installed Cline's ClinePass catalog (${ids.length} models, for example ${ids.slice(0, 6).join(', ')})`;
-}
-
-/** True for an id the ClinePass catalog check covers (`cline-pass/...`, as checkClineModel does). */
-export const isClineCatalogId = model => typeof model === 'string' && model.startsWith('cline-pass/');
-
-/** ClinePass ids from the Cline package that `cmd` starts, or [] when its catalog file cannot be found or read. */
-function clineCatalogIds(cmd) {
-  try {
-    const pkg = path.dirname(path.dirname(fs.realpathSync(cmd[cmd.length - 1])));
-    for (const f of [path.join(pkg, 'node_modules', '@cline', 'llms', 'dist', 'models.js'), path.join(pkg, '..', '@cline', 'llms', 'dist', 'models.js')]) {
-      if (isFile(f)) { const ids = extractClineCatalog(fs.readFileSync(f, 'utf8')); if (ids.length) return ids; }
-    }
-  } catch { /* unreadable: unknown */ }
-  return [];
-}
-
-/**
- * The result of a `cline --json` run: one JSON object per line, ending in a `run_result` with the final text and the measured usage.
- * Returns null when the stream is not that (plain text, or killed before the end), so the caller keeps the raw output.
- */
-export function parseClineJson(stdout) {
-  let result = null;
-  for (const line of String(stdout ?? '').split(/\r?\n/)) {
-    const s = line.trim();
-    if (!s.startsWith('{')) continue;
-    let o;
-    try { o = JSON.parse(s); } catch { continue; }
-    if (o?.type === 'run_result' && typeof o.text === 'string') result = o;
-  }
-  if (!result) return null;
-  return {
-    text: result.text,
-    finish_reason: result.finishReason ?? null,
-    usage: result.usage ?? null,
-    model: result.model?.id ?? null,
-    duration_ms: result.durationMs ?? null,
-  };
-}
-
-/**
- * Did this run really finish? An exit code is not enough: when Cline's guard cancelled a tool call the CLI exited 0 with
- * finishReason "aborted". `problem` is 'guard' (a tool call was blocked), 'unfinished' (Cline stopped without completing), or null.
+ * Did this run really finish? An exit code is not enough: a host can exit 0 after doing nothing. `problem` says why it is no success
+ * ('denied', 'unfinished' for a run that stopped without completing, 'empty'), or null.
  */
 export function judgeRun(host, res, access) {
   if (res.rc !== 0) return { ok: false, problem: null };
-  if (res.blocked?.length) return { ok: false, problem: 'guard' };
   if (host === 'copilot') {
     // An edit run passes --sandbox. On a host that cannot run it Copilot warns on stderr and every sandboxed shell command then fails, with exit 0:
     // that is a refusal that did no work (like a denied Antigravity command), so the run falls through. Wording: see COPILOT_SANDBOX_UNAVAILABLE.
@@ -1497,11 +1448,6 @@ export function judgeRun(host, res, access) {
     if (cp) return cp.text.trim() ? { ok: true, problem: null } : { ok: false, problem: 'empty' };
     // A recognized event stream with no assistant text (only the echoed brief, say) is not an answer: its raw events must not become one.
     if (copilotHasEvents(res.stdout)) return { ok: false, problem: 'empty' };
-  }
-  if (host === 'cline') {
-    const cl = parseClineJson(res.stdout);
-    if (cl?.finish_reason && cl.finish_reason !== 'completed') return { ok: false, problem: 'unfinished', finish_reason: cl.finish_reason };
-    if (cl) return cl.text.trim() ? { ok: true, problem: null } : { ok: false, problem: 'empty' };
   }
   if (host === 'antigravity') {
     // Seen live: a command that was not allowed ended the run with exit 0, status SUCCESS and an empty response.
@@ -1622,27 +1568,6 @@ export function parseAgyRun(stdout) {
   return { text: found.response, status: found.status ?? null, usage: found.usage ?? null, denied: Array.isArray(found.denied_actions) ? found.denied_actions : [] };
 }
 
-/** For a `cline --json` stream that never reached its run_result (killed, crashed): a few facts instead of thousands of reasoning chunks. */
-export function summarizeClineStream(stdout) {
-  let events = 0;
-  let iterations = 0;
-  let last_text = '';
-  const tools = [];
-  for (const line of String(stdout ?? '').split(/\r?\n/)) {
-    const s = line.trim();
-    if (!s.startsWith('{')) continue;
-    let o;
-    try { o = JSON.parse(s); } catch { continue; }
-    if (!o || typeof o !== 'object' || !o.type) continue;
-    events++;
-    const e = o.event;
-    if (e?.type === 'iteration_start') iterations = Math.max(iterations, Number(e.iteration) || iterations + 1);
-    else if (e?.type === 'content_start' && e.contentType === 'tool' && e.toolName) tools.push(e.toolName);
-    else if (e?.type === 'content_end' && e.contentType === 'text' && typeof e.text === 'string') last_text = e.text;
-  }
-  return events ? { events, iterations, tools, last_text: last_text.slice(-500) } : null;
-}
-
 // ----------------------------------------------------------------------------- process helpers
 
 function treeKill(child) {
@@ -1731,11 +1656,6 @@ export function npmShimCommand(shim, pkg, bin, { platform = process.platform, ex
   return [shim];
 }
 
-function resolveCline() {
-  const shim = which('cline');
-  return shim ? npmShimCommand(shim, 'cline', 'cline') : null;
-}
-
 /** An npm install of `@github/copilot` starts through its package entry (npm-loader.js) on Windows, never through the .cmd shim; elsewhere the shim. */
 function resolveCopilot() {
   const shim = which('copilot', { dirs: copilotSearchDirs(searchDirs()) });
@@ -1761,7 +1681,7 @@ export function resolveCmd(host) {
   else if (host === 'antigravity') p = firstFile([which('agy'), path.join(home, '.local', 'bin', `agy${ext}`)]);
   else if (host === 'codex') {
     const onPath = which('codex');
-    // An npm install (codex.cmd beside node_modules/@openai/codex) starts through its package entry, like Cline.
+    // An npm install (codex.cmd beside node_modules/@openai/codex) starts through its package entry.
     if (win && onPath) { const viaNode = npmShimCommand(onPath, '@openai/codex', 'codex'); if (viaNode.length > 1) return viaNode; }
     const cands = [onPath, path.join(home, '.local', 'bin', `codex${ext}`)];
     if (win) cands.push(path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'OpenAI', 'Codex', 'bin', 'codex.exe'));
@@ -1770,8 +1690,7 @@ export function resolveCmd(host) {
       try { for (const v of fs.readdirSync(rel).sort().reverse()) cands.push(path.join(rel, v, 'bin', 'codex')); } catch { /* none */ }
     }
     p = firstFile(cands);
-  } else if (host === 'cline') return resolveCline();
-  else if (host === 'copilot') return resolveCopilot();
+  } else if (host === 'copilot') return resolveCopilot();
   return p ? [p] : null;
 }
 
@@ -1891,22 +1810,12 @@ async function probeCodex(cmd, _model, cfgHost, st) {
   }
 }
 
-async function probeCline(_cmd, _model, cfgHost, st) {
-  const root = process.env.CLINE_DIR || path.join(os.homedir(), '.cline');
-  try {
-    const data = JSON.parse(fs.readFileSync(path.join(root, 'data', 'settings', 'providers.json'), 'utf8'));
-    const prov = data.providers?.[cfgHost.provider ?? 'cline-pass'] ?? {};
-    st.logged_in = Boolean(prov.settings?.auth || prov.tokenSource);
-  } catch { /* unknown */ }
-  st.notes.push('Cline Pass has no local 5-hour/weekly readout; headroom unknown (a refused request falls through)');
-}
-
 /** Copilot has no non-interactive usage readout (`/usage` is interactive). It reads no keychain and no token, so the login is unknown too. */
 async function probeCopilot(_cmd, _model, _cfgHost, st) {
   st.notes.push('Copilot CLI has no non-interactive usage readout (/usage is interactive); headroom unknown (a refused request falls through). Which Fusion tiers and models this account has is learned only from a refusal, which costs nothing');
 }
 
-const PROBES = { claude: probeClaude, antigravity: probeAntigravity, codex: probeCodex, copilot: probeCopilot, cline: probeCline };
+const PROBES = { claude: probeClaude, antigravity: probeAntigravity, codex: probeCodex, copilot: probeCopilot };
 
 export async function probeLocal(payload) {
   const { host, model = '', side = '' } = payload;
@@ -2043,20 +1952,11 @@ export async function execLocal(payload) {
   let args = payload.args;
   // The spec's own variables win over the ambient ones, also where the name differs only in letter case (Windows): the Copilot pins rely on it.
   let env = applyTempEnv({ ...process.env }, payload.env ?? {});
-  let guard = null;
   // Copilot writes the run's own usage (AI credits, premium requests) to a file we name; the file lives and dies on this side.
   let usageFile = null;
   if (payload.host === 'copilot' && args.includes(COPILOT_USAGE_FILE)) {
     usageFile = path.join(os.tmpdir(), `har-copilot-usage-${crypto.randomBytes(4).toString('hex')}.json`);
     args = args.map(a => (a === COPILOT_USAGE_FILE ? usageFile : a));
-  }
-  if (payload.host === 'cline') {
-    // Before anything is started: a ClinePass id the installed Cline does not list would leave it silent until the timeout.
-    const bad = checkClineModel(payload.args[payload.args.indexOf('-m') + 1], clineCatalogIds(cmd));
-    if (bad) return { rc: 2, stdout: '', stderr: bad, seconds: 0 };
-    // The worker contract, enforced: Cline's act mode has no sandbox, so its PreToolUse hook is the guard (see guardDecision).
-    guard = prepareClineGuard({ cwd: payload.cwd || process.cwd(), dataDir: clineDataDir(process.env) });
-    if (guard) { args = [...guard.args, ...args]; env = { ...env, ...guard.env }; }
   }
   // An Antigravity edit run gets a temp folder outside the user profile, through this process's environment, on the side where the host runs.
   let tempPlan = null;
@@ -2068,13 +1968,11 @@ export async function execLocal(payload) {
     const { value: r, note } = await withWorkerTemp(tempPlan, vars => runCmd([...cmd, ...args], { timeout: (payload.timeout ?? 1800) * 1000, input: payload.stdin ?? '', cwd: payload.cwd || undefined, env: applyTempEnv(env, vars) }));
     const out = { rc: r.rc, stdout: r.stdout, stderr: r.stderr, seconds: Math.round((Date.now() - t0) / 100) / 10 };
     if (note) out.tempNote = note;
-    if (guard) { out.guarded = true; out.blocked = guard.readBlocked(); }
     if (usageFile) {
       try { out.copilotUsage = parseCopilotUsage(fs.readFileSync(usageFile, 'utf8')); } catch { /* no file: the run ended before it was written */ }
     }
     return out;
   } finally {
-    guard?.cleanup();
     if (usageFile) { try { fs.rmSync(usageFile, { force: true }); } catch { /* best effort */ } }
   }
 }
@@ -2105,20 +2003,12 @@ export async function modelsLocal(payload) {
         const rows = r.rc === 0 ? parseAgyModels(r.stdout) : null;
         if (rows) known = new Set(rows.flatMap(x => [x.slug, x.name]));
       }
-    } else if (host === 'cline') {
-      const cmd = resolveCmd('cline');
-      if (cmd) {
-        const ids = clineCatalogIds(cmd);
-        if (ids.length) known = new Set([...ids, ...CLINE_UNLISTED]);
-      }
     }
     const unverified = host === 'copilot'
       ? 'unverified (Copilot has no offline model list; the account\'s Fusion tiers and models are learned only from a refusal, which costs nothing)'
       : 'unverified (host has no offline model list)';
     const note = known ? null : resolveCmd(host) ? unverified : 'not checked (host not installed on this side)';
-    // Cline's catalog lists `cline-pass/` ids; another id (Nemotron 3.5 Lightning Free) is not in it, which says nothing about the account.
-    const outside = 'unverified (not a cline-pass id: the catalog check covers cline-pass ids only)';
-    out[host] = Object.fromEntries(models.map(m => [m, known ? (known.has(m) ? 'ok' : host === 'cline' && !isClineCatalogId(m) ? outside : 'NOT LISTED') : note]));
+    out[host] = Object.fromEntries(models.map(m => [m, known ? (known.has(m) ? 'ok' : 'NOT LISTED') : note]));
   }
   return out;
 }
@@ -2487,8 +2377,8 @@ export async function runAttempts({ cands, access, cwd, tryOne, snap = snapshotT
     const c = queue[i];
     const out = await tryOne(c);
     if (out.skipped) { attempts.push({ host: c.host, side: c.side, skipped: out.skipped }); continue; }
-    // A run that exited 0 but did nothing (empty, or a command denied) is a failure that did no work, like a limit; a guard block or an
-    // unfinished Cline run is a real failure and stops the route.
+    // A run that exited 0 but did nothing (empty, or a command denied) is a failure that did no work, like a limit; an unfinished run is a
+    // real failure and stops the route.
     const verdict = judgeRun(c.host, out, access);
     let failure = out.rc !== 0 ? classifyFailure(out.rc, out.stdout, out.stderr, c.host) : (verdict.problem === 'denied' || verdict.problem === 'empty' ? verdict.problem : null);
     // A Copilot run that failed without a final answer and without a known refusal did no work we can trust: `empty`, so the tree check decides the fall-through.
@@ -2497,7 +2387,6 @@ export async function runAttempts({ cands, access, cwd, tryOne, snap = snapshotT
     if (c.host === 'copilot' && failure === 'denied' && COPILOT_SANDBOX_UNAVAILABLE.test(stripAnsi(out.stderr))) att.reason = `copilot sandbox unavailable on ${c.side}`;
     if (c.host === 'copilot' && failure === 'model') att.reason = copilotRefusalReason(out);
     last = [c, out];
-    if (out.blocked?.length) att.blocked = out.blocked;
     if (c.skipped_models?.length) att.skipped_models = c.skipped_models; // the models passed over before this one, as the plan shows them
     if (c.quota_note) att.quota_note = c.quota_note;
     if (c.pool_note) att.pool_note = c.pool_note;
@@ -2535,292 +2424,6 @@ export async function runAttempts({ cands, access, cwd, tryOne, snap = snapshotT
     }
   }
   return { attempts, last, stopped, changed: guard ? diffSnapshots(start, end, classify) : null };
-}
-
-// ----------------------------------------------------------------------------- Cline guard (the worker contract, enforced)
-//
-// Cline's act mode runs every tool, shell commands included, with no sandbox. Its PreToolUse hook sees each tool call as JSON and can
-// cancel it (which ends the run). `guardDecision` is that decision, built from the rules in the `git-guardrails` skill plus "stay in the
-// working directory". The shell check is a conservative token check, not a shell parser: a creative command can slip through, which is why
-// editing belongs in a throwaway worktree and why the router also compares the directory before and after (`changed`).
-
-/** Slash-normalised absolute path ("C:/a/b" or "/a/b"), `~` and $HOME expanded, `.` and `..` collapsed. Works for either OS's paths. */
-function guardPath(p, base, home) {
-  let s = String(p ?? '').trim().replace(/^["']|["']$/g, '').replace(/\\/g, '/');
-  if (s === '~' || s.startsWith('~/')) s = `${home}${s.slice(1)}`;
-  s = s.replace(/^\$\{?HOME\}?(?=\/|$)/, home).replace(/^%USERPROFILE%/i, home).replace(/^\$env:USERPROFILE/i, home);
-  if (!/^([A-Za-z]:)?\//.test(s) && !/^[A-Za-z]:$/.test(s)) s = `${base}/${s}`;
-  const drive = /^[A-Za-z]:/.test(s) ? s.slice(0, 2) : '';
-  const stack = [];
-  for (const seg of s.slice(drive.length).split('/')) {
-    if (seg === '' || seg === '.') continue;
-    if (seg === '..') stack.pop(); else stack.push(seg);
-  }
-  return `${drive}/${stack.join('/')}`;
-}
-const gkey = p => (/^[A-Za-z]:/.test(p) ? p.toLowerCase() : p);
-const gInside = (p, root) => { const a = gkey(p); const r = gkey(root).replace(/\/+$/, ''); return a === r || a.startsWith(`${r}/`); };
-
-const SECRET_DIR = /(^|\/)\.(ssh|aws|gnupg|kube|docker)(\/|$)|(^|\/)\.cline\/data(\/|$)/i;
-const SECRET_FILE = /(^|\/)(\.env(\.[^/]*)?|\.netrc|\.npmrc|\.git-credentials|id_rsa[^/]*|id_ed25519[^/]*|[^/]*\.(pem|key|p12|pfx)|credentials(\.json)?|auth\.json|oauth_creds\.json|\.credentials\.json|providers\.json)$/i;
-const ENV_TEMPLATE = /(^|\/)\.env\.(example|sample|template|dist)$/i;
-const isSecretPath = p => !ENV_TEMPLATE.test(p) && (SECRET_DIR.test(p) || SECRET_FILE.test(p));
-
-const WRITE_VERBS = new Set(['rm', 'rmdir', 'rd', 'del', 'erase', 'remove-item', 'ri', 'mv', 'move', 'move-item', 'mi', 'cp', 'copy', 'copy-item', 'cpi', 'xcopy', 'robocopy',
-  'ren', 'rename', 'rename-item', 'rni', 'set-content', 'add-content', 'out-file', 'tee', 'tee-object', 'new-item', 'ni', 'mkdir', 'md', 'touch', 'chmod', 'chown', 'icacls',
-  'takeown', 'ln', 'mklink', 'truncate', 'dd', 'install']);
-const PRIV_VERBS = new Set(['sudo', 'doas', 'su', 'runas', 'shutdown', 'reboot', 'mkfs', 'format-volume', 'diskpart', 'setx', 'schtasks', 'reg',
-  'kill', 'pkill', 'killall', 'taskkill', 'stop-process', 'spps']); // killing: a worker cannot know which processes are its own; the rest run the harness
-const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'cmd', 'powershell', 'pwsh']);
-// Verbs whose string arguments are run as a command: judged like a shell wrapper (same recursion, same depth limit). Evaluators take a string;
-// runners take a command line. `source` and `.` take a file, not inline text, so they are not here.
-const EVALUATORS = new Set(['iex', 'invoke-expression', 'eval']);
-const RUNNERS = new Set(['exec', 'env', 'time', 'nohup', 'command', 'xargs', 'start', 'call', 'invoke-command', 'icm', '&']);
-// Interpreters with inline code: the code is not shell, but it may name a shell command, and the old guard refused such text by accident of its split.
-const INLINE_CODE = { node: ['-e', '-p', '--eval', '--print'], python: ['-c'], python3: ['-c'], ruby: ['-e'], perl: ['-e'] };
-const GIT_HISTORY = new Set(['push', 'commit', 'rebase', 'cherry-pick', 'merge', 'am', 'revert']);
-
-/** One decision for one hook payload. policy: { workspace, home, tmp: [writable roots besides the workspace] }. */
-export function guardDecision(payload, policy) {
-  const allow = { cancel: false };
-  const tool = payload?.tool_call?.name ?? payload?.preToolUse?.toolName ?? '';
-  const dejson = v => { if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch { return v; } };
-  let input = dejson(payload?.tool_call?.input ?? payload?.preToolUse?.parameters ?? {});
-  if (isPlain(input)) input = Object.fromEntries(Object.entries(input).map(([k, v]) => [k, dejson(v)]));
-  const home = guardPath(policy?.home || os.homedir(), '/', '/');
-  const rootRaw = policy?.workspace || payload?.workspaceRoots?.[0];
-  const block = why => ({ cancel: true, errorMessage: `Blocked ${tool}: ${why}` });
-  if (!['read_files', 'editor', 'apply_patch', 'run_commands'].includes(tool)) return allow;
-  if (!rootRaw) return block('the guard has no workspace to judge against, so it refuses to guess');
-  const ws = guardPath(rootRaw, '/', home);
-  const abs = p => guardPath(p, ws, home);
-  const writable = p => gInside(p, ws) || (policy?.tmp ?? []).some(t => gInside(p, guardPath(t, '/', home)));
-  const strings = v => (Array.isArray(v) ? v.flatMap(strings) : typeof v === 'string' ? [v] : isPlain(v) ? [v.path ?? v.file_path ?? v.filePath].filter(x => typeof x === 'string') : []);
-
-  const writeProblem = p => {
-    const a = abs(p);
-    if (!writable(a)) return `${a} is outside the working directory`;
-    if (/(^|\/)\.git(\/|$)/i.test(a.slice(ws.length))) return `${a} is inside .git`;
-    if (/\/har-guard-[^/]*(\/|$)/i.test(a)) return 'that is the guard itself';
-    if (isSecretPath(a)) return `${a} looks like a secret file (guardrail: never stage or write secrets)`;
-    return null;
-  };
-
-  if (tool === 'read_files') {
-    const paths = [...strings(input.files), ...strings(input.paths), ...strings(input.path), ...strings(input.file_path)];
-    for (const p of paths) if (isSecretPath(abs(p))) return block(`${abs(p)} looks like a secret or credential file (guardrail: never read or expose secrets)`);
-    return allow;
-  }
-  if (tool === 'editor') {
-    const p = [input.path, input.file_path, input.filePath].find(x => typeof x === 'string' && x);
-    if (!p) return block('the guard could not read the target path of this edit');
-    const why = writeProblem(p);
-    return why ? block(why) : allow;
-  }
-  if (tool === 'apply_patch') {
-    const body = typeof input === 'string' ? input : String(input?.input ?? input?.patch ?? '');
-    const targets = [...body.matchAll(/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/gm)].map(m => m[1].trim());
-    if (!targets.length) return block('the guard could not read which files this patch touches');
-    for (const t of targets) { const why = writeProblem(t); if (why) return block(why); }
-    return allow;
-  }
-
-  // run_commands: {commands: [string | {command, args}]} | string | {command}
-  const raw = isPlain(input) ? (input.commands ?? input.command ?? input.cmd ?? []) : input;
-  const commands = (Array.isArray(raw) ? raw : [raw]).map(c => (isPlain(c) ? [c.command, ...(Array.isArray(c.args) ? c.args : [])].filter(Boolean).join(' ') : String(c ?? ''))).filter(Boolean);
-  if (!commands.length) return block('the guard could not read the commands');
-  for (const cmd of commands) {
-    const why = commandProblem(cmd, { ws, home, abs, writable });
-    if (why) return block(`"${cmd.length > 140 ? `${cmd.slice(0, 137)}...` : cmd}": ${why}`);
-  }
-  return allow;
-}
-
-/**
- * Split a command on && || ; | and newlines, but not inside a single-quoted literal (single quotes are literal in PowerShell and in POSIX shells).
- * Double-quoted text can expand, so a separator inside it still splits, exactly as before. A single quote never closed means the quoting cannot be
- * trusted: the whole command is then split everywhere, the old way. `literalSingle` false (the inside of a cmd.exe wrapper, where ' is no quote) does the same.
- */
-export function splitCommand(cmd, literalSingle = true) {
-  const everywhere = () => cmd.split(/&&|\|\||;|\||\r?\n/);
-  if (!literalSingle) return everywhere();
-  const parts = [];
-  let cur = '';
-  let single = false;
-  let double = false;
-  for (let i = 0; i < cmd.length; i++) {
-    const ch = cmd[i];
-    if (!single && ch === '"') double = !double;
-    else if (!double && ch === "'") single = !single;
-    if (!single && !(ch === "'")) {
-      const two = cmd.slice(i, i + 2);
-      if (two === '&&' || two === '||') { parts.push(cur); cur = ''; i++; continue; }
-      if (ch === ';' || ch === '|' || ch === '\n') { parts.push(cur); cur = ''; continue; }
-      if (ch === '\r' && cmd[i + 1] === '\n') continue;
-    }
-    cur += ch;
-  }
-  parts.push(cur);
-  return single ? everywhere() : parts;
-}
-
-/** Verbs whose arguments are a write target plus content: the content is not a path to judge. Names of parameters that name the target, carry the content, or take another value. */
-const CONTENT_VERBS = new Set(['set-content', 'add-content', 'out-file']);
-const TARGET_PARAMS = ['path', 'literalpath', 'filepath', 'pspath'];
-const CONTENT_PARAMS = ['value', 'inputobject'];
-const VALUED_PARAMS = ['encoding', 'width', 'stream', 'delimiter', 'filter', 'include', 'exclude', 'credential', 'readcount', 'totalcount', 'tail'];
-const paramIs = (name, list, min) => list.some(p => name.length >= min && p.startsWith(name));
-
-/**
- * The arguments of a content verb that are judged as write targets. A target is the value of -Path/-LiteralPath/-FilePath, else the first positional
- * argument. Not judged: the value of -Value/-InputObject (and of other valued parameters such as -Encoding), and any positional after the target
- * that was quoted (it is content). A later unquoted positional is still judged, as before. `args` and `quoted` run in parallel.
- */
-function contentVerbArgs(args, quoted) {
-  const judged = [];
-  const positional = [];
-  let named = false;
-  for (let i = 0; i < args.length; i++) {
-    const m = !quoted[i] && /^-+([A-Za-z]+)(?::(.*))?$/.exec(args[i]);
-    if (!m) { positional.push(i); continue; }
-    const name = m[1].toLowerCase();
-    const isTarget = paramIs(name, TARGET_PARAMS, 1);
-    const valued = isTarget || paramIs(name, CONTENT_PARAMS, 3) || paramIs(name, VALUED_PARAMS, 3);
-    if (!valued) continue;
-    const val = m[2] !== undefined ? m[2] : i + 1 < args.length ? args[++i] : undefined;
-    if (isTarget && val !== undefined) { judged.push(val); named = true; }
-  }
-  positional.forEach((i, n) => { if ((n === 0 && !named) || !quoted[i]) judged.push(args[i]); });
-  return judged;
-}
-
-function commandProblem(cmd, ctx, depth = 0, literalSingle = true) {
-  const { ws, abs, writable } = ctx;
-  if (/\b(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b[^|]*\|\s*(sh|bash|zsh|iex|invoke-expression|powershell|pwsh|node|python3?)\b/i.test(cmd)) return 'piping a download into a shell is not allowed';
-  const pathLike = t => /[\\/]/.test(t) || t.startsWith('.') || t.startsWith('~') || /^[A-Za-z]:/.test(t);
-  for (const sub of splitCommand(cmd, literalSingle)) {
-    const raw = sub.match(/"[^"]*"|'[^']*'|\S+/g) ?? [];
-    const tokens = raw.map(t => t.replace(/^["']|["']$/g, ''));
-    const quoted = raw.slice(1).map(t => /^["']/.test(t));
-    if (!tokens.length) continue;
-    const verb = tokens[0].replace(/^.*[\\/]/, '').replace(/\.(exe|cmd|bat|ps1)$/i, '').toLowerCase();
-    const args = tokens.slice(1);
-    if (PRIV_VERBS.has(verb)) return `${verb} is not allowed for a routed worker`;
-    if (SHELLS.has(verb) && depth < 2) { // judge what the wrapper runs, not the wrapper's name
-      const i = args.findIndex(a => /^(-c|-command|\/c)$/i.test(a));
-      if (i >= 0) { const inner = commandProblem(args.slice(i + 1).join(' '), ctx, depth + 1, verb !== 'cmd'); if (inner) return inner; }
-    }
-    if ((EVALUATORS.has(verb) || RUNNERS.has(verb)) && depth < 2 && args.length) {
-      const inner = commandProblem(args.join(' '), ctx, depth + 1);
-      if (inner) return inner;
-    }
-    if (INLINE_CODE[verb] && depth < 2) {
-      const i = args.findIndex(a => INLINE_CODE[verb].includes(a));
-      if (i >= 0 && args[i + 1]) { const inner = commandProblem(args.slice(i + 1).join(' '), ctx, depth + 1); if (inner) return inner; }
-    }
-    if (/^(npm|pnpm|yarn)$/.test(verb) && args.includes('publish')) return 'publishing is not allowed for a routed worker';
-    if (/^(npm|pnpm|yarn)$/.test(verb) && /^(i|install|add|global)$/.test(args[0] ?? '') && args.some(a => a === '-g' || a === '--global' || a === 'global')) return 'global installs are not allowed for a routed worker';
-    if (verb === 'git') {
-      let i = 0;
-      while (i < args.length && args[i].startsWith('-')) i += /^-[Cc]$/.test(args[i]) ? 2 : 1;
-      const sub1 = (args[i] ?? '').toLowerCase();
-      const rest = args.slice(i + 1);
-      if (sub1 === 'push') return 'never push (git-guardrails: no push, no force-push; the lead integrates)';
-      if (GIT_HISTORY.has(sub1)) return `git ${sub1} is not allowed: a routed worker does not commit or rewrite history (git-guardrails; the lead integrates)`;
-      if (sub1 === 'reset' && rest.includes('--hard')) return 'git reset --hard is not allowed';
-      if (sub1 === 'clean' && rest.some(a => /^-[a-z]*f|^--force$/.test(a))) return 'git clean -f is not allowed';
-      if (sub1 === 'branch' && rest.some(a => a === '-D' || a === '--force')) return 'deleting branches is not allowed';
-      if (sub1 === 'config' && rest.includes('--global')) return 'changing global git config is not allowed';
-    }
-    for (const t of args) {
-      if (!pathLike(t) || t.startsWith('-') || /^\/[A-Za-z]$/.test(t) || t.startsWith('&')) continue;
-      if (isSecretPath(abs(t))) return `${t} looks like a secret or credential file (guardrail: never read, print or stage secrets)`;
-    }
-    if (WRITE_VERBS.has(verb) || (verb === 'sed' && args.includes('-i'))) {
-      const cv = CONTENT_VERBS.has(verb) ? contentVerbArgs(args, quoted) : null;
-      // a content verb is judged on its write target only; every other write verb on all of its arguments, as before
-      for (const t of cv ?? args) {
-        if (t.startsWith('-') || /^\/[A-Za-z]$/.test(t)) continue;
-        if (!(pathLike(t) || t === '..' || t === '~')) continue;
-        const a = abs(t);
-        if (!writable(a)) return `${verb} would touch ${a}, outside the working directory`;
-        if (/(^|\/)\.git(\/|$)/i.test(a.slice(ws.length)) && verb !== 'touch') return `${verb} would touch ${a}, inside .git`;
-      }
-    }
-    for (const m of sub.matchAll(/(?:^|[\s\d])>>?\s*("[^"]+"|'[^']+'|[^\s;&|<>]+)/g)) {
-      const target = m[1].replace(/^["']|["']$/g, '');
-      if (target.startsWith('&') || /^(\/dev\/null|nul|\$null)$/i.test(target)) continue;
-      const a = abs(target);
-      if (!writable(a)) return `redirecting output to ${a}, outside the working directory`;
-      if (/(^|\/)\.git(\/|$)/i.test(a.slice(ws.length))) return `redirecting output into .git (${a})`;
-    }
-  }
-  return null;
-}
-
-/**
- * Entry point of the hook file Cline runs: payload on stdin, policy in the environment, answer on stdout. The block record is written
- * to `logFile`, which the generated hook file passes in (writeGuardHook); it is never read from the environment. A worker's own commands
- * inherit the environment, and a hook started by them (the repository's tests start one, with no policy) must not be able to write into
- * the record of the run that is being routed: seen live on 2026-11-13, where it turned correct work into `failure: "guard"`.
- */
-export async function guardMain({ logFile } = {}) {
-  let text = '';
-  for await (const chunk of process.stdin) text += chunk;
-  let payload = {};
-  try { payload = JSON.parse(text); } catch { /* judged below as an empty payload */ }
-  let policy = null;
-  try { policy = JSON.parse(process.env.HOST_AGENT_ROUTER_GUARD || 'null'); } catch { /* none */ }
-  let decision;
-  const tool = payload?.tool_call?.name ?? payload?.preToolUse?.toolName ?? '';
-  if (!policy?.workspace) {
-    decision = ['editor', 'apply_patch', 'run_commands'].includes(tool)
-      ? { cancel: true, errorMessage: `Blocked ${tool}: no guard policy was provided, so this worker may not write or run commands` }
-      : { cancel: false };
-  } else decision = guardDecision(payload, policy);
-  if (decision.cancel && logFile) {
-    try { fs.appendFileSync(logFile, `${JSON.stringify({ tool, reason: decision.errorMessage?.replace(/^Blocked [a-z_]+: /, ''), at: new Date().toISOString() })}\n`); } catch { /* the answer matters more */ }
-  }
-  process.stdout.write(`${JSON.stringify(decision)}\n`);
-}
-
-/** Write the hook file Cline discovers (`<dir>/PreToolUse.mjs`): it imports this script and runs guardMain, with the block record's path inside the file. Returns its path. */
-export function writeGuardHook(dir, logFile = null) {
-  fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, 'PreToolUse.mjs');
-  const arg = logFile ? `{ logFile: ${JSON.stringify(logFile)} }` : '';
-  fs.writeFileSync(file, `import { guardMain } from ${JSON.stringify(pathToFileURL(SELF).href)};\nawait guardMain(${arg});\n`);
-  return file;
-}
-
-/**
- * Everything Cline needs to run with the guard: an isolated --config directory holding only the hook (Cline reads hooks from
- * <config>/hooks), the real --data-dir (the login lives there; with --config alone Cline answers "Unauthorized"), and the policy in the
- * environment; the log path is inside the hook file. null when there is no data directory to keep the login in. Call cleanup() when the run is over.
- */
-export function prepareClineGuard({ cwd, dataDir, tmpBase = os.tmpdir() }) {
-  try { if (!dataDir || !fs.statSync(dataDir).isDirectory()) return null; } catch { return null; }
-  const configDir = fs.mkdtempSync(path.join(tmpBase, 'har-guard-'));
-  const logFile = path.join(configDir, 'blocked.jsonl');
-  writeGuardHook(path.join(configDir, 'hooks'), logFile);
-  const slash = p => String(p).replace(/\\/g, '/');
-  const policy = { workspace: slash(cwd), home: slash(os.homedir()), tmp: [slash(os.tmpdir())] };
-  return {
-    args: ['--config', configDir, '--data-dir', dataDir],
-    env: { HOST_AGENT_ROUTER_GUARD: JSON.stringify(policy) }, // the record's path is NOT exported: see guardMain
-    configDir, logFile,
-    cleanup: () => { try { fs.rmSync(configDir, { recursive: true, force: true }); } catch { /* best effort */ } },
-    readBlocked: () => {
-      try {
-        return fs.readFileSync(logFile, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)).map(o => ({ tool: o.tool, reason: o.reason }));
-      } catch { return []; }
-    },
-  };
-}
-
-/** Where Cline keeps its login and sessions on this machine. */
-function clineDataDir(env = process.env) {
-  return env.CLINE_DATA_DIR || (env.CLINE_DIR ? path.join(env.CLINE_DIR, 'data') : path.join(os.homedir(), '.cline', 'data'));
 }
 
 const capList = l => (l.length > 200 ? [...l.slice(0, 200), `... and ${l.length - 200} more`] : l);
@@ -2937,13 +2540,12 @@ async function cmdRun(opts, cfg) {
   const verdict = last ? judgeRun(last[0].host, last[1], access) : { ok: false, problem: null };
   const ok = verdict.ok;
   const env = { ok, tier, access, ...(opts.effort ? { effort_requested: opts.effort } : {}), skills: attached, attempts, skipped: plan.skipped, ...(plan.pools ? { pools: plan.pools } : {}) };
-  // A run the guard stopped, or that Cline did not complete, exited 0 but is not a success; say why, and never hand it to another host.
+  // A run that did not complete exited 0 but is not a success; say why, and never hand it to another host.
   if (verdict.problem) env.failure = verdict.problem;
   // Every candidate skipped because its command line was too long: nothing ran, and the cause has a code of its own.
   if (!last && attempts.length > 0 && lengthSkips === attempts.length) env.failure = 'too_long';
   if (routerNotes.length) env.notes = [...routerNotes];
   if (verdict.finish_reason) env.finish_reason = verdict.finish_reason;
-  if (last?.[1].blocked?.length) env.guard = { blocked: last[1].blocked };
   // What the router saw change in the working directory, independent of what the worker's report claims.
   if (changed) env.changed = capChange(changed);
   if (stopped) env.stopped = stopped;
@@ -2957,7 +2559,6 @@ async function cmdRun(opts, cfg) {
     if (res.tempNote) env.notes = [...(env.notes ?? []), res.tempNote];
     const editNote = editSideNoteFor(c, null);
     if (editNote) env.notes = [...(env.notes ?? []), editNote];
-    const cl = c.host === 'cline' ? parseClineJson(res.stdout) : null;
     const ag = c.host === 'antigravity' ? parseAgyRun(res.stdout) : null;
     const cp = c.host === 'copilot' ? parseCopilotJson(res.stdout) : null;
     if (c.host === 'copilot' && res.copilotUsage) {
@@ -2985,17 +2586,7 @@ async function cmdRun(opts, cfg) {
       env.output = ag.text.trim().slice(0, MAX_OUTPUT);
       env.usage = ag.usage;
       if (ag.denied.length) env.denied_actions = ag.denied;
-    } else if (cl) {
-      // The answer alone, plus what Cline measured (ClinePass has no remaining-quota readout, but it does count tokens).
-      env.output = cl.text.trim().slice(0, MAX_OUTPUT);
-      env.finish_reason = cl.finish_reason;
-      env.usage = cl.usage;
-      env.duration_ms = cl.duration_ms;
-    } else if (c.host === 'cline' && (env.partial = summarizeClineStream(res.stdout))) {
-      env.output = '';
-      env.partial.note = 'the Cline run did not finish; its event stream is summarised here, not returned';
     } else {
-      delete env.partial;
       env.output = stripAnsi(res.stdout).trim().slice(0, MAX_OUTPUT);
     }
     if (!ok) env.stderr_tail = stripAnsi(res.stderr).trim().slice(-2000);
@@ -3068,7 +2659,7 @@ Commands:
   machine [--save]                           what this machine has per host and side and how each is started (starts no model);
                                              --save writes it to ~/.agents/host-agent-router/machines/<hostname>.json
 
-Tiers: simple, medium, high.   Hosts: cline, antigravity, codex, copilot, claude.   Access defaults to read-only.
+Tiers: simple, medium, high.   Hosts: antigravity, codex, copilot, claude.   Access defaults to read-only.
 Replay aids: --here windows|wsl|local, --statuses-file FILE (use captured statuses instead of probing).
 Config: assets/config.default.json, overridden by ~/.agents/host-agent-router/config.json or $HOST_AGENT_ROUTER_CONFIG.
 Exit codes: 0 ok, 1 the run failed, 2 no usable host/side, 3 refused (inside a routed worker), 64 usage error or invalid config (nothing ran).
@@ -3110,6 +2701,9 @@ export async function main(argv) {
     if (value !== undefined && !allowed.includes(value)) throw new UsageError(`${flag} must be one of ${allowed.join(', ')}${note}`);
   };
   if (opts['pin-host'] && opts.host?.length) throw new UsageError('--pin-host and --host cannot be combined: --pin-host is one host with no fall-through, --host lists the hosts a fall-through may use');
+  for (const [flag, value] of [...(opts.host ?? []).map(h => ['--host', h]), ['--pin-host', opts['pin-host']]]) {
+    if (value === RETIRED_HOST) throw new UsageError(`${flag} ${value}: ${RETIRED_TEXT}; the hosts are ${HOSTS.join(', ')}`);
+  }
   oneOf('--tier', opts.tier, TIERS);
   for (const h of opts.host ?? []) oneOf('--host', h, HOSTS);
   oneOf('--pin-host', opts['pin-host'], HOSTS);
