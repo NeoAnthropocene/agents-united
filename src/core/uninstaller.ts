@@ -11,7 +11,6 @@ import { assertStateDirUsable, carryOver, currentStateDir } from './carry-over.j
 import { assertInside, linksFor, type Links } from './containment.js';
 import { assertStaysInside } from './preflight.js';
 import { isPlainFile, linkAtItem, removeEmptyProjectionDirs, removeRecorded, whyKept, writeLockfileAt, writeOwnFile } from './recorded-removal.js';
-import { ClineProjector } from './cline-projector.js';
 import { ANTIGRAVITY_GUARD_SCRIPT, removeAntigravityHook } from './antigravity-hooks.js';
 import { syncAntigravityMcp } from './antigravity-mcp.js';
 import { displaySessionGuardPath, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath } from './session-guard.js';
@@ -20,7 +19,7 @@ import { SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, saveTreeBe
 import { planCarryOverSaves } from './carry-over.js';
 import { claudeAllowEntries, removePermissionPreset } from './permission-preset.js';
 import { isSidecarDir, resolveStateDir, workspaceRootOf } from './state-dir.js';
-import type { UninstallOptions, LockfileManifest, LockfileAsset, InstallScope, AgentHost, BundleDefinition } from './types.js';
+import type { UninstallOptions, LockfileManifest, LockfileAsset, InstallScope, AgentHost } from './types.js';
 import { assetOwners } from './types.js';
 import { assertClaudeFactoryRemoval } from './claude-factory-binding.js';
 
@@ -112,55 +111,6 @@ export class UninstallEngine {
   private async assertRemovable(workspaceRoot: string, file: string, label: string, hashes: Array<string | undefined>): Promise<void> {
     const reason = await whyKept(workspaceRoot, file, label, hashes);
     if (reason) throw new Error(reason);
-  }
-
-  /**
-   * Installed-addon freshness (plan 003): after a child bundle (one with a
-   * `parentBundle`) is removed, re-render the parent's coordinator rule + team
-   * manifest excluding every remaining installed bundle in the lockfile, so the
-   * removed addon returns to the parent's recommendedAddons. Presentation-free:
-   * the two projection files carry the managed marker trustees inside (rule) and
-   * are overwritten directly via fs-extra. If a parent artifact does not exist in
-   * the workspace (parent not installed as its own bundle), it is skipped.
-   */
-  private async refreshParentCoordination(
-    bundleName: string,
-    workspaceRoot: string,
-    lockfile: LockfileManifest,
-    scope: InstallScope,
-    links: Links
-  ): Promise<void> {
-    const bundleDef: BundleDefinition | null = await this.registry.getBundle(bundleName);
-    if (!bundleDef?.parentBundle) return;
-    const parentDef = await this.registry.getBundle(bundleDef.parentBundle);
-    if (!parentDef) return;
-    const parentResolved = await this.registry.resolve(parentDef.name).catch(() => null);
-    if (!parentResolved) return;
-
-    const registryDir = this.registry.getRegistryDir();
-    const projection = await ClineProjector.planCompoundProjection(
-      parentDef,
-      scope,
-      parentResolved,
-      registryDir,
-      lockfile.installed.bundles
-    );
-
-    for (const artifact of projection) {
-      if (artifact.kind !== 'rule' && artifact.kind !== 'team-manifest') continue;
-      if (artifact.content === undefined) continue;
-      const dest = path.join(workspaceRoot, artifact.relPath);
-      if (!await fs.pathExists(dest)) continue; // parent not installed as its own bundle
-      if (planningSaves()) {
-        await saveBeforeChange(dest, artifact.content);
-        continue;
-      }
-      await writeOwnFile(workspaceRoot, artifact.relPath, artifact.content, links);
-      const hash = await this.calculateHash(dest);
-      if (lockfile.projections?.[artifact.relPath]) {
-        lockfile.projections[artifact.relPath].hash = hash;
-      }
-    }
   }
 
   private parseHosts(options: UninstallOptions): AgentHost[] {
@@ -533,6 +483,7 @@ export class UninstallEngine {
                   }
 
                   await this.safeRemove(links, targetDir, relPath, assetMeta.hash);
+                  await removeEmptyProjectionDirs(targetDir, relPath);
                   removedFiles.push(relPath);
                 }
 
@@ -585,10 +536,6 @@ export class UninstallEngine {
             if (lockfile.installed.workflows) {
               lockfile.installed.workflows = lockfile.installed.workflows.filter(w => survival.has(`workflows/${w}`));
             }
-
-            // Installed-addon freshness (plan 003): a removed child bundle restores
-            // its addon into the parent's recommendedAddons via a re-render here.
-            await this.refreshParentCoordination(bundleName, workspaceRoot, lockfile, scope, links);
 
             // ADR 0031 addendum — the Antigravity guard's key in the user-owned `.agents/hooks.json` goes with the guard script (which is
             // refcounted above): only our key is removed, and the file is deleted only when agents-universe created it and nothing remains.
@@ -712,7 +659,6 @@ export class UninstallEngine {
               const recorded = new Set(Object.keys(lockfile.files).map(key => path.join(targetDir, key)));
               await saveTreeBeforeChange(targetDir, { removing: true, skip: file => file === subPaths.lockfile || recorded.has(file) });
             }
-            if (planningSaves()) await this.refreshParentCoordination(bundleName, workspaceRootOf(targetDir), lockfile, scope, links);
           }
         }
       } else if (resolved) {

@@ -5,7 +5,7 @@ import { lockfilePathIn, workspaceRootOf } from './state-dir.js';
 import { RegistryResolver } from './registry.js';
 import { InventoryScanner, homeReachSentence, recordingStateDir } from './inventory.js';
 import { heldFiles, isManagedCopy } from './held-files.js';
-import { isKnownHost, recordedHostIds } from './hosts.js';
+import { isKnownHost, recordedHostIds, RETIRED_HOSTS } from './hosts.js';
 import { InstallEngine } from './installer.js';
 import { FORMER_LOCKFILE, FORMER_NAME } from './former-name.js';
 import { assertStateDirUsable, carryOver } from './carry-over.js';
@@ -178,7 +178,7 @@ export class UpdateEngine {
    * time, `generative_ui` -> `generative-ui`; ADR 0018 decision 2. The canonical skill itself
    * was renamed `generative-ui` on 2026-10-03, and `migrateLegacyGenerativeUiStore` handles the
    * store copy.) Projections recorded before the projection-level change still point at
-   * `.claude/skills/generative_ui/SKILL.md` and/or the Cline plugin copy
+   * `.claude/skills/generative_ui/SKILL.md` and/or the plugin copy
    * `.agents/plugins/<bundle>/skills/generative_ui/SKILL.md`, which the current renderers
    * no longer produce.
    *
@@ -187,7 +187,7 @@ export class UpdateEngine {
    * marker is never deleted (its lockfile entries are left untouched too, so the
    * migration never lies about a file it did not remove); (b) a second run is a no-op
    * because the entries are gone; (c) it is host-agnostic, so it covers `.claude/**` and
-   * the Cline plugin lane alike, and it never touches the canonical registry store.
+   * the plugin copies alike, and it never touches the canonical registry store.
    */
   private async migrateLegacyGenerativeUiProjections(
     links: Links,
@@ -359,7 +359,7 @@ export class UpdateEngine {
     await assertStaysInside(dirs, { followLinks: options.followLinks, replaceGuard });
     // The backup folders are checked, and the recorded hashes are read, before the first write.
     for (const dir of dirs.keys()) await attachBackups(dir);
-    const leaveHosts = options.leaveHosts ?? [];
+    const leaveHosts = [...new Set([...(options.leaveHosts ?? []), ...RETIRED_HOSTS])];
     await this.refuseSwitch(inventory.records.filter(r => wanted(r) && !leaveHosts.includes(r.host)), inventory.records, options, leaveHosts);
 
     // An install under the former name moves first (ADR 0132). One that cannot (a file changed by hand) is left whole and reported.

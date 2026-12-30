@@ -35,7 +35,7 @@ import { explicitNativeFlag } from './core/native-flag.js';
 import { linkedSkillAdvice, listLinkedSkills } from './core/skill-links.js';
 import { nativeWorkflowNote } from './core/native-workflows.js';
 import { nativeTeamNote, sessionGuardPrompt } from './core/native-teams.js';
-import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, fullName, asHostId, harnessLineupNote, recordedHostIds, retiredMessage, addBackCommand, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET } from './core/hosts.js';
+import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, fullName, asHostId, harnessLineupNote, recordedHostIds, retiredMessage, addBackCommand, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET, RETIRED_HOSTS } from './core/hosts.js';
 import type { RecordedInstall } from './core/hosts.js';
 import type { InstallScope, InstallMethod, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport } from './core/types.js';
 import { isEmptyContributorBundle } from './core/types.js';
@@ -87,7 +87,6 @@ export function underConstructionNotice(bundle: BundleDefinition): string {
 }
 
 /** Harnesses whose copies no command writes again; `remove` takes them away. */
-const RETIRED_HOSTS = Object.values(HOST_REGISTRY).filter(h => h.status === 'retired').map(h => h.id);
 const TARGET_OPTION_HELP = `Harness to set up (default: ${DEFAULT_TARGET}). Only ${DEFAULT_TARGET} (Claude Code, the pilot harness) is available; the others are TBA`;
 const ALLOW_TBA_HELP = 'For contributors building the next harnesses: allow a TBA harness that has code. Unsupported';
 const START_OPTION_HELP = 'No longer supported';
@@ -2930,7 +2929,7 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
   const teamsPosture = resolveClaudeTeamsPosture(options.teams, factory ? 'domain' : bundleDef?.tier);
   const teamsActive = teamsPosture.active;
   // ADR 0018 decision 6 keeps ONE host-neutral team manifest under the organization package, which
-  // the Cline half of the compound lane writes. A claude-only fanout has none, so the prompt must
+  // only an install made for a retired harness holds. A claude-only fanout has none, so the prompt must
   // not order the coordinator to read a path that does not exist.
   const manifestAvailable = factory ? false : await fs.pathExists(resolution.manifestPath);
   // `--plugin` points Claude at the bundle's plugin root. The path is workspace-relative because the session
@@ -3015,7 +3014,7 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
   // ADR 0018 decision 3: a main-thread `--agent` session is bounded by the projected coordinator
   // definition's `Agent(...)` allowlist, so that file must exist for the session to be meaningful.
   // `resolveInstallation` accepts either a recorded claude fanout OR the host-neutral manifest, and
-  // the manifest is a Cline artifact — so a cline-only workspace can pass the gate. Fail loudly here
+  // the manifest of an earlier install of a retired harness passes the gate too. Fail loudly here
   // rather than spawning a session whose `--agent` target does not exist.
   const coordinatorRel = resolution.nativeFactoryMain?.installed ?? `.claude/agents/${ClaudeLauncher.resolveCoordinatorName(bundleDef?.orchestrator)}.md`;
   if (!await fs.pathExists(path.join(resolution.workspace, coordinatorRel))) {

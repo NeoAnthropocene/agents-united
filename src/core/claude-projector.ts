@@ -250,7 +250,7 @@ export class ClaudeProjector {
       {
         // Plan 019 escape hatch (2026-09-25): the old anchor — "Subagent Delegation & Host
         // Routing" — was residue (it described OTHER runtimes: Antigravity's language_server.exe
-        // limitation and Cline's subagent_* tools) and the G1 purge deleted it. Its Claude-side
+        // limitation and another host's tools) and the G1 purge deleted it. Its Claude-side
         // rendering survives as this per-host overlay, keyed on the neutral "Delegation
         // Mechanics" stub in canonical; hosts without an overlay render the stub itself.
         heading: /^#{2,3}\s*.*Delegation Mechanics/m,
@@ -865,8 +865,8 @@ export class ClaudeProjector {
    * The `paths:` block is the ONLY frontmatter field this lane emits, so it is emitted only when a
    * rule is actually scoped. The live doc is explicit — "Rules without a `paths` field are loaded
    * unconditionally and apply to all files" — which makes frontmatter optional; an unscoped rule is
-   * therefore rendered marker-first with no frontmatter block at all, matching the Cline lane's shape
-   * instead of emitting a stray empty `--- {} ---`.
+   * therefore rendered marker-first with no frontmatter block at all, instead of emitting a stray
+   * empty `--- {} ---`.
    */
   public static renderRule(
     canonicalContent: string,
@@ -1024,7 +1024,7 @@ export class ClaudeProjector {
         managedMarker: true,
       });
       // Recursive: `references/`, `scripts/` (and deeper, e.g. `scripts/lib/`) must reach Claude
-      // Code too, matching the Cline lane and the canonical `.agents/` store.
+      // Code too, matching the canonical `.agents/` store.
       const resourceRels = (await ClaudeProjector.listSkillResources(skillDir))
         .filter(rel => rel !== 'SKILL.md');
       for (const rel of resourceRels) {

@@ -54,22 +54,17 @@ describe('UninstallEngine', () => {
       await installer.install('software-engineering', {
         targetDir: agentsDir,
         method: 'copy',
-        fanout: ['claude', 'cline'],
+        fanout: ['claude'],
       });
 
       const claudeProj = path.join(ws, '.claude', 'agents', 'orchestrator-engineering.md');
-      const clineProj = path.join(ws, '.cline', 'agents', 'orchestrator-engineering.yml');
       expect(await fs.pathExists(claudeProj)).toBe(true);
-      expect(await fs.pathExists(clineProj)).toBe(true);
 
       const uninstaller = new UninstallEngine();
       await uninstaller.uninstall('software-engineering', { targetDir: agentsDir });
 
       expect(await fs.pathExists(claudeProj)).toBe(false);
-      expect(await fs.pathExists(clineProj)).toBe(false);
       expect(await fs.pathExists(path.join(ws, '.claude'))).toBe(false);
-      expect(await fs.pathExists(path.join(ws, '.cline'))).toBe(false);
-      expect(await fs.pathExists(path.join(ws, '.agents', 'plugins'))).toBe(false);
     } finally {
       await fs.remove(ws);
     }

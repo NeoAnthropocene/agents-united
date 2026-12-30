@@ -1,11 +1,10 @@
-import { execFile } from 'node:child_process';
+import { defaultProcessRunner } from './process-runner.js';
 import { CLINE_SHIM_HOST, cmdShimRefusalFor } from './cmd-shim.js';
 import { resolveHostBinary } from './host-binary.js';
 import type { WrappedHostBinarySpec } from './host-binary.js';
 import type {
   ClineCapabilityReport,
   ProcessRunner,
-  ProcessRunnerResult,
   ResolvedClineCommand,
 } from './types.js';
 
@@ -23,51 +22,6 @@ const CLINE_BINARY: WrappedHostBinarySpec = {
 export interface ClineProbeResolverOptions {
   resolveExecutable?: () => ResolvedClineCommand | null;
 }
-
-export const defaultProcessRunner: ProcessRunner = (
-  executable: string,
-  args: string[],
-  options?: { cwd?: string; env?: Record<string, string>; timeoutMs?: number }
-): Promise<ProcessRunnerResult> => {
-  return new Promise((resolve) => {
-    const timeout = options?.timeoutMs ?? 5000;
-    try {
-      execFile(
-        executable,
-        args,
-        {
-          cwd: options?.cwd,
-          env: options?.env ? { ...process.env, ...options.env } : process.env,
-          timeout,
-          shell: false,
-        },
-        (error, stdout, stderr) => {
-          if (error) {
-            const exitCode = typeof error.code === 'number' ? error.code : 1;
-            resolve({
-              exitCode,
-              stdout: (stdout || '').toString(),
-              stderr: (stderr || error.message || '').toString(),
-            });
-          } else {
-            resolve({
-              exitCode: 0,
-              stdout: (stdout || '').toString(),
-              stderr: (stderr || '').toString(),
-            });
-          }
-        }
-      );
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      resolve({
-        exitCode: 1,
-        stdout: '',
-        stderr: msg,
-      });
-    }
-  });
-};
 
 export class ClineCapabilityProbe {
   private runner: ProcessRunner;

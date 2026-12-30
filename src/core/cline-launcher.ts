@@ -3,7 +3,8 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import fs from 'fs-extra';
 import { AgentHostAdapter } from './adapter.js';
-import { ClineCapabilityProbe, defaultProcessRunner } from './cline-capabilities.js';
+import { ClineCapabilityProbe } from './cline-capabilities.js';
+import { defaultProcessRunner } from './process-runner.js';
 import { CLINE_SHIM_HOST } from './cmd-shim.js';
 import { assertNoCmdShimBridge, cmdShimRefusalField } from './host-binary.js';
 import type {

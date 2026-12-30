@@ -106,6 +106,8 @@ export const HOST_REGISTRY: Record<string, HostDefinition> = {
 };
 
 export const KNOWN_HOST_IDS = Object.keys(HOST_REGISTRY);
+/** Harnesses whose recorded installs are only removed: no engine writes a file of theirs. */
+export const RETIRED_HOSTS = KNOWN_HOST_IDS.filter(id => HOST_REGISTRY[id]!.status === 'retired');
 export function isKnownHost(id: string): id is keyof typeof HOST_REGISTRY {
   return Object.prototype.hasOwnProperty.call(HOST_REGISTRY, id);
 }

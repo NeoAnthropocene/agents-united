@@ -2,17 +2,16 @@
  * Plan 026 Objective 5 — portability lint for skills, run at catalog-validation time
  * (RegistryResolver) against the Host Primitive Matrix's name/size limits
  * (docs/host-primitive-matrix.md). A skill that fails this lint would silently break on
- * at least one active host (a name Claude/Cline refuse to load, or a body/script only a
+ * at least one active host (a name a host refuses to load, or a body/script only a
  * POSIX shell can run) — this module turns that into a build-time error instead of a
  * runtime surprise.
  *
  * Limits enforced (smallest-host-wins, so passing here means passing everywhere):
  * - Claude Code skill name: ≤64 chars, lowercase ASCII letters/digits/hyphens only, and
  *   must not contain "claude" or "anthropic" as a substring (platform naming rule).
- * - Cline skill name: must equal the skill's own directory name exactly (Cline's
- *   discovery loader keys skills by directory).
- * - Body size: Cline recommends SKILL.md stay under ~5k tokens (docs.cline.bot/
- *   customization/skills, "Keeping Skills Focused") and Claude Code wants the body under
+ * - Skill name: must equal the skill's own directory name exactly (discovery loaders
+ *   key skills by directory).
+ * - Body size: SKILL.md should stay under ~5k tokens, and Claude Code wants the body under
  *   ~500 lines (platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices).
  *   Token count is estimated at ~4 characters/token (a documented, order-of-magnitude-safe
  *   heuristic — this lint runs offline with no tokenizer dependency); either limit being
@@ -32,7 +31,7 @@ const RESERVED_NAME_SUBSTRINGS = ['claude', 'anthropic'];
 
 /** ~4 chars/token, the same order-of-magnitude heuristic used across this codebase's docs. */
 const CHARS_PER_TOKEN_ESTIMATE = 4;
-const CLINE_BODY_TOKEN_LIMIT = 5000;
+const BODY_TOKEN_LIMIT = 5000;
 const CLAUDE_BODY_LINE_LIMIT = 500;
 
 const BASH_ONLY_SHEBANG = /^#!.*\bbash\b/;
@@ -73,7 +72,7 @@ export interface SkillScriptFile {
 }
 
 export interface SkillPortabilityInput {
-  /** The skill's directory name (what Cline requires `name` to equal). */
+  /** The skill's directory name (what `name` must equal). */
   dirName: string;
   /** The `name` field from SKILL.md frontmatter. */
   name: string;
@@ -110,7 +109,7 @@ export function lintSkillPortability(input: SkillPortabilityInput): string[] {
   }
   if (name !== dirName) {
     violations.push(
-      `Skill "${name}": frontmatter name does not match its directory name "${dirName}" (Cline requires them to be identical).`
+      `Skill "${name}": frontmatter name does not match its directory name "${dirName}" (they must be identical).`
     );
   }
 
@@ -122,9 +121,9 @@ export function lintSkillPortability(input: SkillPortabilityInput): string[] {
     );
   }
   const estimatedTokens = Math.ceil(body.length / CHARS_PER_TOKEN_ESTIMATE);
-  if (estimatedTokens > CLINE_BODY_TOKEN_LIMIT) {
+  if (estimatedTokens > BODY_TOKEN_LIMIT) {
     violations.push(
-      `Skill "${name}": SKILL.md body is an estimated ${estimatedTokens} tokens, exceeding Cline's ~${CLINE_BODY_TOKEN_LIMIT}-token guidance. Split long material into references/ or docs/.`
+      `Skill "${name}": SKILL.md body is an estimated ${estimatedTokens} tokens, exceeding the ~${BODY_TOKEN_LIMIT}-token guidance. Split long material into references/ or docs/.`
     );
   }
 

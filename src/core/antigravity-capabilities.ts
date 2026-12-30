@@ -1,4 +1,4 @@
-import { defaultProcessRunner } from './cline-capabilities.js';
+import { defaultProcessRunner } from './process-runner.js';
 import { ANTIGRAVITY_SHIM_HOST, cmdShimRefusalFor } from './cmd-shim.js';
 import { resolveHostBinary } from './host-binary.js';
 import type { PlainHostBinarySpec } from './host-binary.js';
@@ -36,7 +36,7 @@ export interface AntigravityProbeResolverOptions {
  *
  * Executable resolution order: an absolute, existing `AGY_BIN_PATH` wins, then a PATH scan
  * (`agy.exe` / `agy.cmd` / `agy.bat` / `agy` on Windows, `agy` on POSIX). A `.cmd`/`.bat` hit is
- * read like the Cline/Claude probes read theirs (ADR 0013 §5, cmd-shim.ts): Node >= 18.20 /
+ * read like the Claude probe reads its own (ADR 0013 §5, cmd-shim.ts): Node >= 18.20 /
  * 20.12 / 24 rejects spawning shell shims with `shell: false` (EINVAL), so the program the shim starts
  * is spawned directly, and a shim that cannot be read is a refused `cmd.exe` bridge. There is deliberately **no**
  * hard-coded install-location fallback — a machine-specific path would make the probe's answer
