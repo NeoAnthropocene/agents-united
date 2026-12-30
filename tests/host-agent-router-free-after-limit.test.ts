@@ -16,6 +16,7 @@ type Router = {
     stopped: object | null;
   }>;
   judgeRun: (host: string, out: Output, access: string) => { ok: boolean };
+  mergeConfig: (base: Config, over: object) => Config;
   validateConfig: (cfg: Config) => string[];
 };
 
@@ -24,16 +25,21 @@ const SCRIPT = path.join(DIR, 'scripts', 'router.mjs');
 const CFG = JSON.parse(fs.readFileSync(path.join(DIR, 'assets', 'config.default.json'), 'utf8')) as Config;
 const lib = async (): Promise<Router> => (await import(pathToFileURL(SCRIPT).href)) as Router;
 
-const LIGHTNING = 'nvidia/nemotron-3.5-lightning-free';
-const SUPER_VL = 'nvidia/nemotron-3.5-super-vl:free';
-const SIMPLE_PASS = 'cline-pass/deepseek-v4.1-flash-1214';
-const LIMIT = { rc: 1, stdout: '', stderr: 'You have reached your monthly ClinePass limit', seconds: 0.1 };
-const SUCCESS = { rc: 0, stdout: '{"type":"run_result","text":"ok","finishReason":"completed"}', stderr: '', seconds: 3 };
+// No shipped tier marks an entry free; a user's own list does. Two paid models and a free one on Codex.
+const tiersOf = (paid: string, free: string) => ({ models: [{ model: paid }, { model: `${paid}-b` }, { model: free, free: true }] });
+const SIMPLE_PAID = 'paid-small';
+const SIMPLE_FREE = 'free-small';
+const MEDIUM_PAID = 'paid-large';
+const MEDIUM_FREE = 'free-large';
+const USER = { hosts: { codex: { tiers: { simple: tiersOf(SIMPLE_PAID, SIMPLE_FREE), medium: tiersOf(MEDIUM_PAID, MEDIUM_FREE) } } } };
+const HIGH_FIRST = 'gpt-6.3-astra';
+const LIMIT = { rc: 1, stdout: '', stderr: 'Error: usage limit reached', seconds: 0.1 };
+const SUCCESS = { rc: 0, stdout: 'ok', stderr: '', seconds: 3 };
 
-async function runWithFakeCline(tier: Tier, hitLimit: (c: Candidate) => boolean) {
-  const { buildPlan, runAttempts, judgeRun } = await lib();
+async function runWithFakeHost(tier: Tier, hitLimit: (c: Candidate) => boolean) {
+  const { buildPlan, runAttempts, judgeRun, mergeConfig } = await lib();
   const ready = { installed: true, logged_in: true, usage: null };
-  const plan = buildPlan(CFG, tier, { cline: { windows: ready, wsl: ready } }, 'windows', ['cline'], 'read-only', undefined);
+  const plan = buildPlan(mergeConfig(CFG, USER), tier, { codex: { windows: ready, wsl: ready } }, 'windows', ['codex'], 'read-only', undefined);
   const result = await runAttempts({
     cands: plan.candidates, access: 'read-only', cwd: process.cwd(),
     tryOne: async (c) => hitLimit(c) ? LIMIT : SUCCESS,
@@ -45,69 +51,67 @@ async function runWithFakeCline(tier: Tier, hitLimit: (c: Candidate) => boolean)
   };
 }
 
-describe('Cline free model fallback after the monthly Pass limit', () => {
+describe('free model fallback after a limit on a paid model', () => {
   it.each([
-    ['simple', SIMPLE_PASS, LIGHTNING],
-    ['medium', 'cline-pass/glm-5.3', SUPER_VL],
-  ] as const)('%s skips the remaining Pass models and runs the free model on the same side', async (tier, pass, free) => {
-    const result = await runWithFakeCline(tier, c => c.side === 'windows' && c.model === pass);
+    ['simple', SIMPLE_PAID, SIMPLE_FREE],
+    ['medium', MEDIUM_PAID, MEDIUM_FREE],
+  ] as const)('%s skips the remaining paid models and runs the free model on the same side', async (tier, pass, free) => {
+    const result = await runWithFakeHost(tier, c => c.side === 'windows' && c.model === pass);
     expect(result.sequence).toEqual([
-      ['cline', 'windows', pass, 'limit'],
-      ['cline', 'windows', free, null],
+      ['codex', 'windows', pass, 'limit'],
+      ['codex', 'windows', free, null],
     ]);
     expect(result.attempts[0].reason).toBe(`limit on ${pass}; the tier's free model ${free} runs next on the same host and side`);
     expect(result.ok).toBe(true);
   });
 
   it('high moves to the other side after a limit when the tier has no free entry', async () => {
-    const result = await runWithFakeCline('high', c => c.side === 'windows');
+    const result = await runWithFakeHost('high', c => c.side === 'windows');
     expect(result.sequence).toEqual([
-      ['cline', 'windows', 'cline-pass/kimi-k3.1-pro', 'limit'],
-      ['cline', 'wsl', 'cline-pass/kimi-k3.1-pro', null],
+      ['codex', 'windows', HIGH_FIRST, 'limit'],
+      ['codex', 'wsl', HIGH_FIRST, null],
     ]);
     expect(result.ok).toBe(true);
   });
 
   it.each([
-    ['simple', SIMPLE_PASS, LIGHTNING],
-    ['medium', 'cline-pass/glm-5.3', SUPER_VL],
+    ['simple', SIMPLE_PAID, SIMPLE_FREE],
+    ['medium', MEDIUM_PAID, MEDIUM_FREE],
   ] as const)('%s on the WSL side: a limit there also jumps to the free model on that side', async (tier, pass, free) => {
-    // Windows is out entirely (the free model too), so the WSL candidate runs; its Pass model hits the limit and its free model answers.
-    const result = await runWithFakeCline(tier, c => c.side === 'windows' || c.model === pass);
+    // Windows is out entirely (the free model too), so the WSL candidate runs; its paid model hits the limit and its free model answers.
+    const result = await runWithFakeHost(tier, c => c.side === 'windows' || c.model === pass);
     expect(result.sequence).toEqual([
-      ['cline', 'windows', pass, 'limit'],
-      ['cline', 'windows', free, 'limit'],
-      ['cline', 'wsl', pass, 'limit'],
-      ['cline', 'wsl', free, null],
+      ['codex', 'windows', pass, 'limit'],
+      ['codex', 'windows', free, 'limit'],
+      ['codex', 'wsl', pass, 'limit'],
+      ['codex', 'wsl', free, null],
     ]);
     expect(result.attempts[2].reason).toBe(`limit on ${pass}; the tier's free model ${free} runs next on the same host and side`);
     expect(result.ok).toBe(true);
   });
 
   it('moves to the other side if the free model also hits a limit', async () => {
-    const result = await runWithFakeCline('simple', c => c.side === 'windows');
+    const result = await runWithFakeHost('simple', c => c.side === 'windows');
     expect(result.sequence).toEqual([
-      ['cline', 'windows', SIMPLE_PASS, 'limit'],
-      ['cline', 'windows', LIGHTNING, 'limit'],
-      ['cline', 'wsl', SIMPLE_PASS, null],
+      ['codex', 'windows', SIMPLE_PAID, 'limit'],
+      ['codex', 'windows', SIMPLE_FREE, 'limit'],
+      ['codex', 'wsl', SIMPLE_PAID, null],
     ]);
     expect(result.ok).toBe(true);
   });
 
   it('rejects a non-boolean free marker', async () => {
     const { validateConfig } = await lib();
-    const invalid = structuredClone(CFG);
-    const entries = invalid.hosts.cline.tiers.simple.models!;
+    const { mergeConfig } = await lib();
+    const invalid = mergeConfig(CFG, USER);
+    const entries = invalid.hosts.codex.tiers.simple.models!;
     entries[0] = { ...entries[0] as Entry, free: 'yes' };
-    expect(validateConfig(invalid)).toContain('cline/simple: entry 1: free must be true or false');
+    expect(validateConfig(invalid)).toContain('codex/simple: entry 1: free must be true or false');
   });
 
-  it('marks exactly the simple and medium Cline Nemotron entries free in the shipped config', () => {
-    const marked = Object.entries(CFG.hosts).flatMap(([host, { tiers }]) =>
-      Object.entries(tiers).flatMap(([tier, { models = [] }]) => models
-        .filter((entry): entry is Entry => typeof entry !== 'string' && entry.free === true)
-        .map(entry => [host, tier, entry.model])),
-    );
-    expect(marked).toEqual([['cline', 'simple', LIGHTNING], ['cline', 'medium', SUPER_VL]]);
+  it('marks no entry free in the shipped config', () => {
+    const marked = Object.values(CFG.hosts).flatMap(({ tiers }) => Object.values(tiers).flatMap(({ models = [] }) => models))
+      .filter(entry => typeof entry !== 'string' && entry.free === true);
+    expect(marked).toEqual([]);
   });
 });

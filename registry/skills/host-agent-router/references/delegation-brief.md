@@ -43,9 +43,8 @@ The router also reports `changed` (created, modified, deleted, head moved) from 
 
 ## Review before you accept
 
-1. `ok`, `failure`, `stopped` and `guard`. `stopped` means the attempt changed files and then failed; no other host was started. Decide:
-   continue from this tree with a new brief that says what exists, or discard the worktree or the copy. `guard.blocked` lists what the guard cancelled
-   (the run is not ok even if the host exited 0). `empty` and `denied` mean a host exited 0 having done nothing. `too_long` means every candidate
+1. `ok`, `failure` and `stopped`. `stopped` means the attempt changed files and then failed; no other host was started. Decide:
+   continue from this tree with a new brief that says what exists, or discard the worktree or the copy. `empty` and `denied` mean a host exited 0 having done nothing. `too_long` means every candidate
    was skipped because its command line would be too long for the host (a long brief, attached skills or many long allowed lines); nothing ran, so
    shorten the brief, attach fewer skills or allow fewer lines. A `--dry-run` shows the same reason as `skip` on each attempt.
 2. Compare the report's "Changed files" with the router's `changed`. A file in one list and not the other means the report is not reliable.

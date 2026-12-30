@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "priority": ["cline", "antigravity", "codex", "copilot", "claude"],
+  "priority": ["antigravity", "codex", "copilot", "claude"],
   "wslDistro": null,
   "wslNode": null,
   "maxBudgetUsd": null,
@@ -14,36 +14,6 @@
     "deny": ["git push", "git commit", "git reset --hard", "git clean", "git rebase", "git merge", "git cherry-pick", "sudo", "npm publish"]
   },
   "hosts": {
-    "cline": {
-      "provider": "cline-pass",
-      "tiers": {
-        "simple": {
-          "models": [
-            { "label": "DeepSeek V4.1 Flash 1214", "model": "cline-pass/deepseek-v4.1-flash-1214", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
-            { "label": "MiniMax-M3.1-Flash", "model": "cline-pass/minimax-m3.1-flash", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
-            { "label": "GLM-5.3-Flash", "model": "cline-pass/glm-5.3-flash", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
-            { "label": "Nemotron 3.5 Lightning Free", "model": "nvidia/nemotron-3.5-lightning-free", "free": true, "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } }
-          ]
-        },
-        "medium": {
-          "models": [
-            { "label": "GLM-5.3", "model": "cline-pass/glm-5.3", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
-            { "label": "Qwen 3.8 Max", "model": "cline-pass/qwen3.8-max", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
-            { "label": "DeepSeek V4 Pro", "model": "cline-pass/deepseek-v4-pro", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
-            { "label": "MiniMax-M3.1-Flash", "model": "cline-pass/minimax-m3.1-flash", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
-            { "label": "Nemotron 3.5 Super VL (free)", "model": "nvidia/nemotron-3.5-super-vl:free", "free": true, "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } }
-          ]
-        },
-        "high": {
-          "models": [
-            { "label": "Kimi K3.1 Pro", "model": "cline-pass/kimi-k3.1-pro", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
-            { "label": "DeepSeek V4 Pro", "model": "cline-pass/deepseek-v4-pro", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
-            { "label": "Qwen 3.8 Max", "model": "cline-pass/qwen3.8-max", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } },
-            { "label": "GLM-5.3", "model": "cline-pass/glm-5.3", "effort": "medium", "efforts": { "low": "low", "medium": "medium", "high": "high", "extra": "xhigh", "xhigh": "xhigh" } }
-          ]
-        }
-      }
-    },
     "antigravity": {
       "effortInModel": true,
       "quotaGroups": {

@@ -45,7 +45,7 @@ function filesBelow(relative: string): string[] {
   }
   return out;
 }
-// Find native lead agents, the Cline lead rule and the Cline coordinator Skill.
+// Find native lead agents, lead rules and coordinator Skills.
 // Restrict to lead paths, so adding unrelated specialists does not create a clause mandate.
 const nativeLeadFiles = filesBelow('hosts').filter(file =>
   /\/(?:agents|rules)\/[^/]*orchestrator[^/]*\.(?:md|ya?ml)$/.test(file)
@@ -79,8 +79,6 @@ describe('Plan 050 — every declared Bundle carries the dormant router contract
       'hosts/claude/agents/orchestrator-marketing.md',
       'hosts/claude/agents/orchestrator-universal.md',
       'hosts/antigravity/agents/orchestrator-engineering.md',
-      'hosts/cline/rules/agents-universe-orchestrator-engineering.md',
-      'hosts/cline/skills/orchestrator-engineering/SKILL.md',
     ]));
   });
 
