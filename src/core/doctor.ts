@@ -1160,15 +1160,15 @@ export class DoctorEngine {
 
     let overview: InstallOverview | undefined;
     let findings: DoctorFinding[] | undefined;
-    const installedBundles = manifest?.installed?.bundles ?? [];
-    const files = screen && manifest ? await DoctorEngine.checkInstalledFiles(manifest, root, warnings, meta, g) : undefined;
-    // One warning for Cline, however many of its copies there are. It is no issue and never changes the exit code.
-    if (recorded.includes('cline')) {
-      const names = installedBundles.length > 0 ? installedBundles : ['<identifier>'];
-      const message = `${retiredMessage('cline', names[0], g)}\nIts files are left as they are: nothing updates them, and its files and guards are no longer checked.`;
-      warnings.push(tag(message, { kind: 'retired', fix: names.map(name => `agents remove ${name}${g}`).join('\n') }));
-    }
     if (screen) {
+      const installedBundles = manifest?.installed?.bundles ?? [];
+      const files = manifest ? await DoctorEngine.checkInstalledFiles(manifest, root, warnings, meta, g) : undefined;
+      // One warning for Cline, however many of its copies there are. It is no issue and never changes the exit code.
+      if (recorded.includes('cline')) {
+        const names = installedBundles.length > 0 ? installedBundles : ['<identifier>'];
+        const message = `${retiredMessage('cline', names[0], g)}\nIts files are left as they are: nothing updates them, and its files and guards are no longer checked.`;
+        warnings.push(tag(message, { kind: 'retired', fix: names.map(name => `agents remove ${name}${g}`).join('\n') }));
+      }
       const record = lockfileExists ? await fs.readJson(subPaths.lockfile).catch(() => undefined) as LockfileManifest | undefined : undefined;
       overview = await DoctorEngine.describeInstall(root, record, recorded);
       Object.assign(overview, { definitions, mcp, roleGuards, files, audited: [...audits] });

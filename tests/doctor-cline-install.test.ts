@@ -79,12 +79,13 @@ describe.each(['only', 'translated', 'mixed'] as const)('a recorded Cline instal
     expect(await fs.pathExists(started)).toBe(false);
   });
 
-  it('the engine without the screen says the same and probes nothing', async () => {
+  it('the engine without the screen audits and probes nothing of Cline', async () => {
     const at = await install(kind);
     process.env.HOME = process.env.USERPROFILE = at.home;
     process.chdir(at.ws);
     const report = await DoctorEngine.runDoctor(path.join(at.ws, '.agents'), 'cline');
-    expect(report.warnings.filter(warning => /cline/i.test(warning))).toHaveLength(1);
+    expect(report.warnings.filter(warning => /cline/i.test(warning))).toEqual([]);
+    expect(report.declaredDeltas).toBeUndefined();
     expect(await fs.pathExists(started)).toBe(false);
   });
 
