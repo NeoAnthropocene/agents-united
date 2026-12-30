@@ -28,7 +28,7 @@ The universal package manager for AI agents. Curated teams of orchestrators, sub
 | Claude Code | Pilot, the default target and the only choice |
 | Codex, Antigravity, OpenCode, Grok | TBA, next in this order |
 | Kimi | TBA, after those |
-| Cline | Retired: on no list; existing installs can be removed |
+| Cline | Retired: code removed; existing installs can be removed |
 
 `add`, `init` and `update --fanout` refuse a TBA or retired harness and write nothing. `--allow-tba-hosts` is for contributors, unsupported, and never brings Cline back. Existing installs of TBA harnesses keep working with `update`, `doctor`, `start` (where a launcher exists) and `remove`. Grok is the former Cursor: the id `cursor` and the folder `.cursor/` stay.
 
@@ -40,7 +40,6 @@ AI agent harnesses read different folder structures and frontmatter dialects. Th
 - **Grok** (TBA): Reads `./.cursor/agents/` and `.cursor/rules/*.mdc`.
 - **OpenCode** (TBA): Reads `./.opencode/agent/`.
 - **Codex & AGENTS.md Readers** (TBA): Reads root `AGENTS.md` standard index.
-- **Cline** (retired, code still present): the projection of [ADR 0013](./docs/adr/0013-cline-native-discovery-projection.md).
 
 **Agents Universe** handles this as follows:
 1. **A default install is for Claude Code, from the native package** ([ADR 0141](./docs/adr/0141-claude-code-is-the-pilot-harness.md)). Roles, workflows and guards are native; Skills and rules come from the shared base. It writes `.claude/` and keeps its state in `.claude/.agents-universe/` (ADR 0022). The goal is one golden base and a native package per harness.
@@ -297,7 +296,7 @@ The ecosystem catalog maintains **62 canonical agents** (9 Lead/Prime/Organizati
 
 ## 6. Host Projection & Runtime Activation Engine
 
-This chapter describes what the code does. What is offered to users is the line-up in section 1.1: only Claude Code, where the native package is the default. The projection pipeline below is the earlier method (translated copies) and also writes the shared Skills and rules of a native install. The Antigravity, Grok, OpenCode and Codex lanes serve existing installs and contributors. The Cline parts describe code of a retired harness, which is still present.
+This chapter describes what the code does. What is offered to users is the line-up in section 1.1: only Claude Code, where the native package is the default. The projection pipeline below is the earlier method (translated copies) and also writes the shared Skills and rules of a native install. The Antigravity, Grok, OpenCode and Codex lanes serve existing installs and contributors.
 
 ### 6.1 Projection Pipeline
 When a contributor runs `agents add <bundle> --allow-tba-hosts -t agents --fanout claude,codex` (a user runs `agents add <bundle>`, which writes the native Claude Code package into `.claude/`):
@@ -305,47 +304,34 @@ When a contributor runs `agents add <bundle> --allow-tba-hosts -t agents --fanou
 2. **Translation Matrix**:
    - `claude` (with `--no-native`, or for a role without a native file): Translates frontmatter to Claude Code dialect (`tools`, `model`), strips Antigravity execution keys.
    - `cursor`: Generates Grok agent definitions and `.cursor/rules/*.mdc`.
-   - `cline` (retired; no new install): Emits the **ADR 0013 dual-lane projection** (Agent Plugin package `plugin.json` + native discovery: configured agents, rules, slugified workflows; skills activate natively from `.agents/skills/`).
    - `opencode`: Translates to OpenCode agent dialect in `.opencode/agent/`.
    - `codex`: Generates root `AGENTS.md` bridge indexing all canonical capabilities.
 3. **Managed Marker Stamping**: Every projected markdown file receives a top comment:
    `<!-- managed-by: agents-universe | profile: <profile> | canonical: .agents/... | do not edit -->`
 4. **Ownership Refcounting**: Recorded in `lockfile.projections[relPath].owners = [bundle1, bundle2]`. Removing `bundle1` preserves the file if `bundle2` still depends on it.
 
-### 6.2 Safe Capability Probing & Optional Team-Session Launch
-`agents start <bundle> [prompt]` launches Claude Code. For an existing Antigravity install it launches `agy`. For Cline it refuses; the Cline launcher described next is code that is still present.
-
-In the retired Cline harness, bundles are **natively active** in any session after installation (ADR 0013 discovery — no launch step required).
+### 6.2 Session Launch
+`agents start <bundle> [prompt]` launches Claude Code. For an existing Antigravity install it launches `agy`. For a Cline install it refuses ([ADR 0143](./docs/adr/0143-cline-is-removed-from-the-code.md)).
 
 Every Bundle explicitly ships the shared `host-agent-router`, `handoff` and `git-guardrails` Skills, including standalone addons, factory and optional 3D placement. Those shared declarations add no physical Skills; the registry now holds 243 Skills and `full` 226. Routing remains dormant until the user requests another host CLI and consents to its named hosts/account spending; existing consent for the same scope is valid. Department leads do not preload the router. Offline checks establish declarations and installation, while actual unprompted model behavior remains unverified ([ADR 0066](docs/adr/0066-dormant-router-contract-in-every-bundle.md)). Every Bundle also declares `external-skill-catalog` (Plan 053 CAT-2, ADR 0086); it stays dormant until a job asks for an outside Skill, which is model behaviour, unverified until a pilot.
-1. **Capability Probing (`ClineCapabilityProbe`)**:
-   - Resolves executable via `CLINE_BIN_PATH`, Windows Node wrapper (`<shim>/node_modules/cline/bin/cline`), Windows `cmd.exe` bridge for `.cmd`/`.bat` shims (Node ≥18.20 rejects spawning them with `shell: false`), or the POSIX binary.
-   - Executes read-only semantic versioning check (`version`).
-   - Executes parser probe (`--team-name agents-universe-capability-probe version`) under 5000ms timeout.
-2. **Launch Strategy**:
-   - `named-team`: Uses `--team-name au-<bundle>-<hash8>` if probe succeeds.
-   - `adaptive-session`: Falls back to standard session with coordinator prompt.
-3. **Safe Execution (`ClineLauncher`)**:
-   - Pass argument array directly (`shell: false`), guaranteeing immunity from shell injection even when prompt strings contain `$()`, quotes, newlines, or pipes.
+### 6.3 Antigravity ↔ Claude Code Feature Projection Mapping
+When Antigravity-specific capabilities (introduced in Google Antigravity 2.10–2.12+) are authored in canonical `.agents/` definitions, `ClaudeProjector` (ADR 0018) deterministically translates them for Claude Code:
 
-### 6.3 Antigravity ↔ Cline ↔ Claude Code Feature Projection Mapping
-When Antigravity-specific capabilities (introduced in Google Antigravity 2.10–2.12+) are authored in canonical `.agents/` definitions, `ClineProjector` (ADR 0013) and `ClaudeProjector` (ADR 0018) deterministically translate them for Cline CLI (3.0.x / 4.x) and Claude Code respectively:
+| Feature / Primitive | Google Antigravity Native | Claude Code Realization | Translation Mechanism |
+| :--- | :--- | :--- | :--- |
+| **Frontmatter Rules** | `rules: [multi-agent-coordination.md, ...]` | `.claude/rules/<name>.md`, referenced from frontmatter | Stripped from agent YAML to prevent parser crash; moved to the lean `.claude/rules/` lane |
+| **Skills (per-agent list)** | Native `skills:` list, read directly | Not injected — Claude subagents discover project skills from `.claude/skills/` without a per-agent preload list (`degraded`, avoids paying the preload token cost on every spawn) | See `docs/host-primitive-matrix.md` §Skills |
+| **Hooks** | Native `.agents/hooks.json` (`PreToolUse`/`PostToolUse`/`PreInvocation`/`PostInvocation`/`Stop`) | The one enforced hook is the managed `PreToolUse` guard every role carries (Plan 022 H5); all other canonical prose hooks stay advisory (`unsupported`) | Dropped with a declared delta (`registry/translation-ledger.json`) |
+| **Tool Calling Primitives** | `view_file`, `replace_file_content`, `run_command`, `grep_search`, `list_dir` | `Read`, `Edit`, `Bash`, `Grep`, `Glob` | Tool names are mapped to Claude Code's without modifying canonical prompts |
+| **Subagent Delegation** | Native `invoke_subagent(name, prompt)` | `Agent` tool (allowlisted on coordinators) | Generated `.claude/agents/<role>.md` |
+| **Workflows** | Native markdown slash-command macros under `ide/workflows` — **deprecated in favour of skills from 2026-11-01** (`degraded`) | Not a projection target — Claude Code workflows are unrelated JavaScript orchestration scripts (`unsupported`) | Canonical `workflow-*` skills are the durable cross-host form (ADR 0016) |
+| **Planning Dialogue Loop** | In-prompt consultation protocol | Planning Consultation Phase in the coordinator's own prompt | Consultation Budget (`maxPlanningRounds`, `maxPeerExchangesPerPair`, `summaryWordCap`) rendered into the prompt body |
+| **Multimodal Asset Intake** | `@path/to/file` (`StartPage`/`EndPage` for PDFs) | `@path/to/file` context inlining | Fully standard across both runtimes; referenced via direct relative file paths in prompt |
+| **Econometric & Math Formulas** | Inline `\(...\)` / `$...$`, block `\[...\]` / `$$...$$` | KaTeX markdown rendering | Standard GitHub Flavored Markdown math rendering across both runtimes |
+| **Ad Carousels & Visuals** | 4-backtick ````carousel ... ```` block | Markdown carousels with fallback slides | Valid markdown with `<!-- slide -->` comments parsed gracefully across both clients |
+| **Execution Policy / Plan Mode** | `permissionMode: acceptEdits` | Claude's own `permissionMode` field (`default`/`acceptEdits`/`bypassPermissions`/`plan`) | Phase 0 & 1 Socratic grilling marked `[Plan Mode Safe]`; execution deferred to Phase 2+ under the mapped Claude permission mode |
 
-| Feature / Primitive | Google Antigravity Native | Cline Projected Equivalent | Claude Code Realization | Translation Mechanism |
-| :--- | :--- | :--- | :--- | :--- |
-| **Frontmatter Rules** | `rules: [multi-agent-coordination.md, ...]` | `.cline/rules/` + `.agents/plugins/<bundle>/rules/` | `.claude/rules/<name>.md`, referenced from frontmatter | Stripped from agent YAML to prevent parser crash; injected into active session coordinator rule (Cline) or the lean `.claude/rules/` lane (Claude) |
-| **Skills (per-agent list)** | Native `skills:` list, read directly | `skills:` on `.cline/agents/<role>.yml` **filters** (does not preload) that agent's visible skill set (Plan 026 Step 4) | Not injected — Claude subagents discover project skills from `.claude/skills/` without a per-agent preload list (`degraded`, avoids paying the preload token cost on every spawn) | See `docs/host-primitive-matrix.md` §Skills |
-| **Hooks** | Native `.agents/hooks.json` (`PreToolUse`/`PostToolUse`/`PreInvocation`/`PostInvocation`/`Stop`) | Not projected — Cline has no end-user hook file (`unsupported`) | The one enforced hook is the managed `PreToolUse` guard every role carries (Plan 022 H5); all other canonical prose hooks stay advisory (`unsupported`) | Dropped with a declared delta in both cases (`registry/translation-ledger.json`) |
-| **Tool Calling Primitives** | `view_file`, `replace_file_content`, `run_command`, `grep_search`, `list_dir` | `read_file`, `replace_in_file`, `execute_command`, `search_files`, `list_files` | `Read`, `Edit`, `Bash`, `Grep`, `Glob` | Injected runtime note maps tool intents transparently without modifying canonical prompts |
-| **Subagent Delegation** | Native `invoke_subagent(name, prompt)` | Spawnable `subagent_<role>` tool | `Agent` tool (allowlisted on coordinators) | Generated `.cline/agents/<role>.yml` (Cline, `maxIterations: 8` hard cap) or `.claude/agents/<role>.md` (Claude) |
-| **Workflows** | Native markdown slash-command macros under `ide/workflows` — **deprecated in favour of skills from 2026-11-01** (`degraded`) | `.cline/workflows/<slug>.md`, a slugified frontmatter `name` surfacing as `/<slug>` (`mapped`) | Not a projection target — Claude Code workflows are unrelated JavaScript orchestration scripts (`unsupported`) | Canonical `workflow-*` skills are the durable cross-host form (ADR 0016) |
-| **Planning Dialogue Loop** | In-prompt consultation protocol | Active Coordinator Rule | Planning Consultation Phase in the coordinator's own prompt | Consultation Budget (`maxPlanningRounds`, `maxPeerExchangesPerPair`, `summaryWordCap`) rendered into session rule (Cline) or prompt body (Claude) |
-| **Multimodal Asset Intake** | `@path/to/file` (`StartPage`/`EndPage` for PDFs) | `@path/to/file` context inlining | `@path/to/file` context inlining | Fully standard across all three runtimes; referenced via direct relative file paths in prompt |
-| **Econometric & Math Formulas** | Inline `\(...\)` / `$...$`, block `\[...\]` / `$$...$$` | KaTeX markdown rendering | KaTeX markdown rendering | Standard GitHub Flavored Markdown math rendering across all three runtimes |
-| **Ad Carousels & Visuals** | 4-backtick ````carousel ... ```` block | Markdown carousels with fallback slides | Markdown carousels with fallback slides | Valid markdown with `<!-- slide -->` comments parsed gracefully across all three clients |
-| **Execution Policy / Plan Mode** | `permissionMode: acceptEdits` | `cline -p` (Plan Mode) vs Act Mode | Claude's own `permissionMode` field (`default`/`acceptEdits`/`bypassPermissions`/`plan`) | Phase 0 & 1 Socratic grilling marked `[Plan Mode Safe]`; execution deferred to Phase 2+ Act mode (Cline) or the mapped Claude permission mode |
-
-This table is the summary; **`docs/host-primitive-matrix.md`** is the full reference (five primitives × three hosts: location, required fields, discovery, limits, precedence, and every declared delta with its disposition), and **`docs/skill-intake.md`** is the procedure for bringing a new (including third-party) skill into the catalog compliant with every active host's limits (Plan 026).
+This table is the summary; **`docs/host-primitive-matrix.md`** is the full reference (five primitives × two hosts: location, required fields, discovery, limits, precedence, and every declared delta with its disposition), and **`docs/skill-intake.md`** is the procedure for bringing a new (including third-party) skill into the catalog compliant with every active host's limits (Plan 026).
 
 ---
 
@@ -458,34 +444,11 @@ Every skill requires frontmatter and 7 mandatory sections:
 6. `Edge Cases & Error Recovery`
 7. `Verification Checklist`
 
-### 7.3 Team Manifest Schema (`.agents/plugins/<bundle>/agents-universe/teams/<bundle>.yaml`)
-Written by the Cline projection, code of a retired harness that is still present.
-
-```yaml
-schema_version: 1
-bundle: software-engineering
-version: 1.0.0
-coordinator:
-  role_file: .agents/agents/orchestrator-engineering.md
-  role_name: orchestrator-engineering
-specialists:
-  - role_file: .agents/agents/subagent-backend-architect.md
-    role_name: subagent-backend-architect
-    purpose: API routes, DB schemas, server-side data models.
-skills:
-  - name: test-driven-development
-    path: .agents/plugins/software-engineering/skills/test-driven-development
-integrity_mode: development # "strict" | "balanced" | "development"
-recommended_addons:
-  - mobile-development
-  - frontend-engineering
-```
-
-### 7.4 Planning Loop & Delegation Protocols (ADR 0014 / 0015)
+### 7.3 Planning Loop & Delegation Protocols (ADR 0014 / 0015)
 
 To prevent orchestrator models from slipping into unassisted solo execution (bypassing specialist subagents) or unbounded inter-agent chatter, `registry/bundles.json` configures the declarative `planningLoop` contract. This protocol establishes two distinct delegation postures based on bundle discipline and scope:
 
-#### 7.4.1 Schema Definition (`registry/bundles.json`)
+#### 7.3.1 Schema Definition (`registry/bundles.json`)
 
 ```typescript
 // src/core/types.ts
@@ -495,7 +458,7 @@ export interface ConsultationBudget {
   maxPlanningRounds: number;        // Max orchestrator ↔ council dialogue iterations
   maxPeerExchangesPerPair: number;  // Max directed questions between any two specialists
   summaryWordCap: number;           // Word ceiling per Scope-of-Work Statement
-  maxIterations: number;            // Projected hard cap in .cline/agents/*.yml
+  maxIterations: number;            // Hard cap; a translated Claude Code lead carries it as maxTurns
 }
 
 export interface PlanningLoopConfig {
@@ -506,7 +469,7 @@ export interface PlanningLoopConfig {
 }
 ```
 
-#### 7.4.2 Operational Modes & Phase Lifecycle
+#### 7.3.2 Operational Modes & Phase Lifecycle
 
 | Phase | `subagent-first` Mode (Organization Bundles) | `planner-orchestrator` Mode (Tier-1 Domain Bundles) |
 | :--- | :--- | :--- |
@@ -518,20 +481,20 @@ export interface PlanningLoopConfig {
 | **Phase 2: Delegation Map** | Synthesizes council statements into a Task $\to$ Specialist matrix presented to the user before execution. | Composed solo by the orchestrator from domain skills and presented to the user before execution. |
 | **Execution Delegation** | Mandatory execution delegation to `subagent_*` tools. | Mandatory execution delegation to `subagent_*` tools. Main-session fallback only if tools absent or task trivial. |
 
-#### 7.4.3 Fail-Fast Registry Validation (`src/core/registry.ts`)
+#### 7.3.3 Fail-Fast Registry Validation (`src/core/registry.ts`)
 `RegistryResolver.validateBundles` asserts structural invariants across the catalog:
 - Validates `mode` against `['subagent-first', 'planner-orchestrator']`.
 - Enforces that `planner-orchestrator` bundles must **never** declare `budget` or `sidekicks` (throws validation errors during catalog load if violated).
 
-#### 7.4.4 Host Projection & Deterministic Evaluation
-- **Projection Rendering (`ClineProjector`, retired harness, code still present)**: Automatically compiles the mode-specific rules into `.cline/rules/agents-universe-<bundle>.md`, updates the Team Manifest (`.agents/plugins/<bundle>/agents-universe/teams/<bundle>.yaml`), and maps `budget.maxIterations` into configured-agent frontmatter (`.cline/agents/*.yml`). Non-planning bundles remain byte-identical.
+#### 7.3.4 Host Projection & Deterministic Evaluation
+- **Projection Rendering**: a translated Claude Code lead carries `budget.maxIterations` as `maxTurns`. Non-planning bundles remain byte-identical.
 - **Stage-1 Deterministic Gatekeepers (`tests/e2e-evals/judge.ts`)**:
   - `PlanningLoopGatekeeper`: Asserts `delegation_first`, `sidekick_used_when_ambiguous`, `council_scope_statements_present`, `budget_respected`, and `delegation_map_before_execution`.
   - `PlannerOrchestratorGatekeeper`: Asserts `solo_planning` (no pre-map spawns), `planning_aid_boundary_respected` (no pre-map write/edit tools), `delegation_map_before_execution`, and `execution_delegation_first`.
 
 ---
 
-### 7.5 Agency media contracts (ADR 0056)
+### 7.4 Agency media contracts (ADR 0056)
 
 The `digital-agency` and `full` Bundles declare nine original media Skills; the optional 3D Bundle also ships shared `audiovisual-review`. This approved placement keeps commonly coordinated direction, local production, audio finishing and review together while every optional runtime/provider remains scoped and separately authorized. The registry holds 62 canonical agents and 243 Skills; `full` lists 59 agents and 226 end-user Skills, excluding the thirteen contributor Skills and the four optional 3D Skills. Native Claude source has 78 agents: one universal-orchestration role (the universal orchestrator), two ai-ml-engineering roles (the AI model architect and the ML platform engineer), three mobile-development roles (the iOS architect, the Android architect and the cross-platform specialist), two backend-distributed-systems roles (the data engineer and the distributed systems architect), two qa-automation roles (the e2e tester and the engineering QA automation lead), one cloud-security-architect role, one appsec-penetration-tester role, one compliance-grc-specialist role, two business-operations-legal roles (the legal contract analyst and the operations strategist), one market-intelligence-analyst role, one financial-analyst role, two deep-research-analytics roles, one lifecycle-email-specialist role, one plg-strategist role, one paid-acquisition-specialist role, one seo-content-marketing role (the SEO specialist), one finops-cost-engineer role, one database-administrator role, one cloud-infrastructure-architect role, one sysops-sre-lead role, three design-research-testing roles, two design-systems-ops roles, nine engineering and architecture roles, two business roles, the research lead and two research specialists, six growth-marketing agents (the lead and five roles), two security roles, four product-design roles (the design lead joins the three specialists), Chris, eleven agency specialists, optional Arda and a contributor main plus six workers. These are physical source counts, not evidence of live loading.
 
@@ -586,7 +549,7 @@ agents doctor
 ```
 c:/github/agents-universe/
 ├── .agents/                      # Local Canonical Store (main library)
-│   └── plugins/                  # Per-bundle plugin folders (Claude --plugin package; retired Cline projections)
+│   └── plugins/                  # Per-bundle plugin folders (Claude --plugin package)
 ├── registry/                     # Canonical Ecosystem Catalog
 │   ├── agents/                   # 58 Antigravity 2.0 agent definitions
 │   ├── skills/                   # 91 modular skill runbooks with SKILL.md
@@ -607,10 +570,7 @@ c:/github/agents-universe/
 │       ├── doctor-view.ts        # Renders the doctor screen (report in, lines out)
 │       ├── mcp-locations.ts      # McpLocationRegistry (dynamic cross-platform host config catalog)
 │       ├── prerequisites.ts      # PrerequisiteChecker (MCP auto-provisioning & config generator)
-│       ├── projector.ts          # HostProjector (dialects & AGENTS.md)
-│       ├── cline-projector.ts    # Retired harness, code still present: ClineProjector (agent-plugins.org plugin.json, configured-agent .yml, rules, workflows & team manifests)
-│       ├── cline-capabilities.ts # Retired harness: ClineCapabilityProbe (read-only probe)
-│       └── cline-launcher.ts     # Retired harness: ClineLauncher (safe process launcher)
+│       └── projector.ts          # HostProjector (dialects & AGENTS.md)
 ├── docs/                         # Documentation
 │   ├── adr/                      # Architectural Decision Records (ADRs 0001–0017)
 │   └── workflow-guide.md         # Developer workflow guide (branching, protected dev, PRs, releases)
@@ -627,7 +587,7 @@ c:/github/agents-universe/
 
 ## 10. Verification Matrix & Project Health
 
-The codebase adheres to zero technical debt, strict typing, and 100% test pass rates. The listing below is an older snapshot, not current counts. Its Antigravity and Cline tests cover code that is still present; they do not mean that those harnesses are offered:
+The codebase adheres to zero technical debt, strict typing, and 100% test pass rates. The listing below is an older snapshot, not current counts. Its Antigravity tests cover code that is still present; they do not mean that the harness is offered. Some files it names, such as the Cline tests, have since been removed ([ADR 0143](./docs/adr/0143-cline-is-removed-from-the-code.md)):
 
 ```text
 > tsc --noEmit

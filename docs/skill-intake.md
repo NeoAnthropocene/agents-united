@@ -107,11 +107,11 @@ Apply these portable checks:
 
 - **Name**: ≤64 chars, lowercase ASCII letters/digits/hyphens only, no "claude"/"anthropic"
   substring (Claude Code rule) — **and** the frontmatter `name` must equal the skill's own
-  directory name exactly (Cline rule). `src/core/skill-portability-lint.ts`
+  directory name exactly. `src/core/skill-portability-lint.ts`
   (`lintSkillPortability`) checks both mechanically; run it against the new skill before
   wiring it in.
 - **Size**: SKILL.md body under ~500 lines (Claude Code guidance) **and** under an estimated
-  ~5k tokens (Cline guidance, ~4 chars/token here). Either limit being exceeded means splitting
+  ~5k tokens (~4 chars/token here). Either limit being exceeded means splitting
   content into `references/` is overdue, not optional.
 - **Repository compact layout** (ADR 0040): the shared `SKILL.md` is at most 90 lines and 6000 characters, with a trigger-first description of at most 1024 characters. Longer material belongs in linked support files; the host limits above do not relax this stricter repository gate.
 - **Scripts runnable on Windows and POSIX**: a bundled script must not assume a bash-like shell

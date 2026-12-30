@@ -33,9 +33,9 @@ Open, the last step, after the harness list has moved to native packages:
 
 - [ ] Remove the translated copies and `--no-native`. A native package per harness, made from one golden base, is then the only method.
 
-Open, a second job:
+Done, the second job ([ADR 0143](./docs/adr/0143-cline-is-removed-from-the-code.md)):
 
-- [ ] Delete the code of the retired Cline harness: projector, launcher, native package, host docs library, MCP locations, text in Skills and the Cline route of the host agent router.
+- [x] Delete the code of the retired Cline harness: projector, launcher, native package, host docs library, MCP locations, text in Skills and the Cline route of the host agent router.
 
 ---
 

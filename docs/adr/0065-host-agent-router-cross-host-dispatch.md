@@ -2,6 +2,8 @@
 
 Status: Accepted for the local implementation, 2026-11-07. Offline gates are green; the capped live smoke is recorded in [Plan 049](../../plans/049-host-agent-router.md) and is the only evidence of live behaviour. Numbered 0065 because 0062 to 0064 are reserved by in-flight branches that have not reached `dev`.
 
+Amended by [ADR 0143](0143-cline-is-removed-from-the-code.md): the Cline host is removed from the router.
+
 ## Context
 
 The maintainer asked for a skill that, when run, uses the Hosts in the order Cline, Antigravity, Codex, Claude, runs on the side (Windows or WSL Ubuntu) with the higher remaining 5-hour or weekly limit, and picks a model by task tier. It was first built as a user-global skill and verified on the maintainer's machine; this ADR brings it into the catalog.
