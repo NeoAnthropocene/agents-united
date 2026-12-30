@@ -16,6 +16,8 @@ export interface DoctorViewInput {
   color: boolean;
   /** The `--host` value, lower case; absent for every harness of the install. */
   requestedHost?: string;
+  /** The caller asks right below the screen whether to run the repair, so the screen names no next step. */
+  asking?: boolean;
   lineup?: readonly Harness[];
 }
 
@@ -444,6 +446,55 @@ function verdict(input: DoctorViewInput, list: readonly Entry[], installed: bool
   return c.green(installed ? '✔ Everything that was checked is healthy.' : '✔ Healthy: nothing is installed here yet.');
 }
 
+/** MCP servers are optional: their commands are listed, and counted in the verdict, only for an asked harness. */
+function listedEntries(input: Pick<DoctorViewInput, 'report' | 'requestedHost'>): Entry[] {
+  return entries((input.report.findings ?? []).filter(finding => input.requestedHost || finding.kind !== 'mcp'));
+}
+
+/** A repair that doctor may run after a yes: a plain `agents update` of one name. */
+export interface OfferedRepair {
+  command: string;
+  name: string;
+  fanout?: string[];
+}
+
+/** The listed repairs that can be offered: never one with --force, a removal, or one that names nothing to update. */
+export function offeredRepairs(input: Pick<DoctorViewInput, 'report' | 'requestedHost'>): OfferedRepair[] {
+  if (!input.report.overview?.installed) return [];
+  const found = new Map<string, OfferedRepair>();
+  for (const { fix } of listedEntries(input)) {
+    const match = /^agents update ([a-z0-9][\w.-]*)( --fanout claude)?(?: -g)?$/.exec(fix ?? '');
+    if (match) found.set(match[0], { command: match[0], name: match[1], ...(match[2] ? { fanout: [DEFAULT_TARGET] } : {}) });
+  }
+  return [...found.values()];
+}
+
+/** The one question. Where only some of the listed repairs can be run, it names them. */
+export function repairQuestion(input: Pick<DoctorViewInput, 'report' | 'requestedHost'>, offered: readonly OfferedRepair[]): string {
+  const listed = new Set(listedEntries(input).flatMap(entry => entry.fix?.split('\n') ?? []));
+  if (listed.size > offered.length) return `Run ${offered.map(repair => repair.command).join(' and ')} now?`;
+  return offered.length > 1 ? `Run these ${offered.length} repairs now?` : 'Run this repair now?';
+}
+
+/** The edited files that the repair replaces, for above the question. */
+export function renderRepairEdits(edited: readonly string[], width: number): string[] {
+  if (edited.length === 0) return [];
+  const sentence = edited.length === 1 ? 'You edited this file. The repair replaces it. Your version is saved first:'
+    : `You edited ${edited.length} files. The repair replaces them. Your versions are saved first:`;
+  const more = edited.length > LIST_LIMIT ? [`  and ${edited.length - LIST_LIMIT} more`] : [];
+  return [...wrap(sentence, width), ...edited.slice(0, LIST_LIMIT).map(file => `  ${file}`), ...more];
+}
+
+/** The second check, after a repair: what is still open, and the closing line. */
+export function renderChecked(input: DoctorViewInput): { lines: string[]; closing: string } {
+  const c = pc.createColors(input.color);
+  const list = listedEntries(input);
+  const files = input.report.overview!.files;
+  const count = files ? `${files.ok} of ${files.total} installed files ${files.compared ? 'unchanged' : 'present'}.` : '';
+  if (list.length === 0 && input.report.valid) return { lines: [], closing: c.green(`✔ Checked again: ${count || 'healthy.'}`) };
+  return { lines: [`Checked again: ${count}`.trimEnd(), '', ...problemSection(list, input, c)], closing: verdict(input, list, true, c) };
+}
+
 export function renderDoctor(input: DoctorViewInput): string[] {
   const c = pc.createColors(input.color);
   const overview = input.report.overview!;
@@ -463,12 +514,12 @@ export function renderDoctor(input: DoctorViewInput): string[] {
     const place = announced.order === undefined ? '' : ` It is number ${announced.order} in the order of coming harnesses.`;
     return only(`${fullName(announced)} is TBA: it is not available yet.${place} Nothing of it is installed here, so there is nothing to check.`);
   }
-  // MCP servers are optional: their commands are listed, and counted in the verdict, only for an asked harness.
-  const list = entries((input.report.findings ?? []).filter(finding => input.requestedHost || finding.kind !== 'mcp'));
+  const list = listedEntries(input);
   if (overview.installed) out.push(...checkSection(input, overview, c), '');
   if (list.length > 0) out.push(...problemSection(list, input, c), '');
   const differences = overview.installed ? differenceSection(input.report.declaredDeltas ?? [], input, c) : [];
   if (differences.length > 0) out.push(...differences, '');
-  out.push(...nextSection(input, overview, list, c), '', verdict(input, list, overview.installed, c));
+  if (!input.asking) out.push(...nextSection(input, overview, list, c), '');
+  out.push(verdict(input, list, overview.installed, c));
   return out;
 }

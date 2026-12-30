@@ -1,6 +1,6 @@
 import { cac } from 'cac';
 import pc from 'picocolors';
-import { intro, outro, spinner, note, log, select as clackSelect, multiselect as clackMultiselect, confirm, text, isCancel } from '@clack/prompts';
+import { intro, outro, spinner, note as clackNote, log, select as clackSelect, multiselect as clackMultiselect, confirm, text, isCancel } from '@clack/prompts';
 import fs from 'fs-extra';
 import { realpathSync } from 'node:fs';
 import os from 'node:os';
@@ -29,7 +29,7 @@ import { HeldByBundleError, NotInstalledError, UninstallEngine } from './core/un
 import { InventoryScanner, homeReachSentence } from './core/inventory.js';
 import { UpdateEngine } from './core/updater.js';
 import { DoctorEngine } from './core/doctor.js';
-import { claudeDiagnosticsToShow, claudeShimRefusal, renderDoctor, sessionGuardCommandLines, sessionGuardStateLabel } from './core/doctor-view.js';
+import { claudeDiagnosticsToShow, claudeShimRefusal, offeredRepairs, renderChecked, renderDoctor, renderRepairEdits, repairQuestion, sessionGuardCommandLines, sessionGuardStateLabel, type DoctorViewInput, type OfferedRepair } from './core/doctor-view.js';
 export { claudeDiagnosticsToShow, sessionGuardCommandLines, sessionGuardStateLabel };
 import { ClaudeLauncher } from './core/claude-launcher.js';
 import type { ClaudeActivationPlan } from './core/claude-launcher.js';
@@ -64,6 +64,12 @@ function closeWithSaved(backups: BackupRun, closing: string): void {
 /** Our lists without clack's line of key help: a short list says enough by itself. */
 const select: typeof clackSelect = options => clackSelect({ ...options, showInstructions: false });
 const multiselect: typeof clackMultiselect = options => clackMultiselect({ ...options, showInstructions: false });
+/** A note wraps to the terminal. In a pipe or a file there is no width: clack would assume 80 columns and break a command or a path in two. */
+function note(message: string, title: string): void {
+  if (typeof process.stdout.columns === 'number') return clackNote(message, title);
+  const output = { columns: 100_000, write: (text: string) => process.stdout.write(text) } as unknown as NodeJS.WriteStream;
+  clackNote(message, title, { output });
+}
 /** The end of a command that failed. What stood in the way before the first write is listed above the closing line. */
 function closeWithError(backups: BackupRun, error: any): void {
   if (!(error instanceof InTheWayError)) return closeWithSaved(backups, pc.red(`Error: ${error.message}`));
@@ -2724,6 +2730,7 @@ cli
 cli
   .command('doctor', 'Show what is installed, for which harness, and check it')
   .option('--host <host>', 'Check one harness only (e.g. claude); default: every harness of the install')
+  .option('--no-repair', 'Only report: do not ask whether to run a repair')
   .action(async (options: any = {}) => {
     intro(pc.cyan('🩺 Agents Universe — Health Doctor'));
     const requested = typeof options.host === 'string' ? asHostId(options.host.trim().toLowerCase()) : undefined;
@@ -2731,17 +2738,66 @@ cli
       const valid = [...new Set([DEFAULT_TARGET, ...KNOWN_HOST_IDS.filter(id => !RETIRED_HOSTS.includes(id)), 'antigravity', 'grok', 'kimi'])];
       stop(`Error: unknown harness "${requested}". Valid ids: ${valid.join(', ')}.`);
     }
-    const report = await DoctorEngine.runDoctor(undefined, requested, { screen: true });
-    const lines = renderDoctor({
-      report,
+    const check = async (): Promise<DoctorViewInput> => ({
+      report: await DoctorEngine.runDoctor(undefined, requested, { screen: true }),
       version: ownPackageVersion(),
       width: Math.min(Math.max(process.stdout.columns || 80, 40), 100),
       color: pc.isColorSupported,
       requestedHost: requested,
     });
-    console.log(lines.join('\n'));
-    if (!report.valid) process.exitCode = 1;
+    const view = await check();
+    const repairs = options.repair !== false && !process.env.CI && mayAsk(false) ? offeredRepairs(view) : [];
+    console.log(renderDoctor({ ...view, asking: repairs.length > 0 }).join('\n'));
+    if (!view.report.valid) process.exitCode = 1;
+    if (repairs.length > 0) await offerRepair(view, repairs, check);
   });
+
+/** Asks once whether to run the repairs that doctor listed, runs them as `agents update` does, and checks again. */
+async function offerRepair(view: DoctorViewInput, repairs: readonly OfferedRepair[], check: () => Promise<DoctorViewInput>): Promise<void> {
+  const updateAll = async (dryRun: boolean): Promise<Awaited<ReturnType<UpdateEngine['update']>>[]> => {
+    const results = [];
+    for (const { name, fanout } of repairs) {
+      // Only the install that was checked: a plain `agents update` in a project also reaches the home folder.
+      results.push(await updater.update([name], { scope: view.report.overview!.scope, fanout, leaveHosts: RETIRED_HOSTS, moveToNative: true, dryRun }));
+    }
+    return results;
+  };
+  const plan = new BackupRun();
+  try {
+    await plan.run(() => updateAll(true));
+  } catch (err: any) {
+    closeWithError(plan, err);
+    process.exitCode = 1;
+    return;
+  }
+  const edits = renderRepairEdits([...new Set(savedPaths(plan))], screenWidth());
+  if (edits.length > 0) log.message(edits.join('\n'));
+  const sure = await confirm({ message: repairQuestion(view, repairs), initialValue: false });
+  if (isCancel(sure) || sure !== true) {
+    outro('Nothing was changed.');
+    return;
+  }
+  const s = spinner();
+  s.start('Repairing...');
+  const backups = new BackupRun();
+  try {
+    const results = await backups.run(() => updateAll(false));
+    const done = [...new Set(results.flatMap(result => result.updated.map(record => bundleTitle(record.name))))];
+    s.stop(done.length > 0 ? `Repaired: ${done.join(', ')}` : 'Nothing was repaired');
+    for (const { record, reason } of results.flatMap(result => result.skipped)) log.message(wrapText(`${bundleTitle(record.name)} was left as it is: ${reason}`, screenWidth(), '').join('\n'));
+    if (results.some(result => result.movedToNative?.length)) log.message(wrapText('Claude Code moved to the native package. To stay with translated copies: agents update --no-native', screenWidth(), '').join('\n'));
+  } catch (err: any) {
+    s.stop(pc.red('Repair failed'));
+    closeWithError(backups, err);
+    process.exitCode = 1;
+    return;
+  }
+  const again = await check();
+  const { lines, closing } = renderChecked(again);
+  if (lines.length > 0) log.message(lines.join('\n'));
+  process.exitCode = again.report.valid ? undefined : 1;
+  closeWithSaved(backups, closing);
+}
 
 /**
  * Plan 016 (Step 6) + Plan 029 (Step 3) — resolve the activation host for `agents start`.

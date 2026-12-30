@@ -228,6 +228,8 @@ The files that Agents Universe writes are managed. A managed file is **edited** 
 
 `agents update` writes over an edit in a `.claude/` file that still has its managed marker, also without `--force`, and `agents remove` deletes that file. `agents add` and `agents init` can replace it too. Each of them saves it first. `agents doctor` names such a file before you update.
 
+A file that was **never ours** stops `agents add`, `agents init` and `agents update` before anything is written, also in a dry run. The command names every such file and ends with exit code 1. Move or rename the files, or use `--force`: they are saved first, then replaced.
+
 Two things are **held**: a changed file in the `.agents/` main library, and a managed file whose marker line you removed. `agents update` then skips every bundle that uses the file, and `agents remove` refuses. With `--force`, your version is saved, and then the file is replaced or deleted.
 
 **To get your text back,** compare the saved copy with the new file. Put a change that should last in a file under a name of your own: `CLAUDE.md`, your own rule in `.claude/rules/`, or your own agent or Skill (copy a managed one, give it a new name and delete the marker line). `update` and `remove` leave these files alone. Text that you copy back into a managed file is an edit again.
@@ -563,6 +565,7 @@ Next step
 - Issues give exit code 1. Warnings alone give exit code 0, and the last line says how many things need attention. Only a run with neither reads as healthy. In a folder where nothing is installed, issues also give exit code 1 (for example a lockfile it cannot read).
 - `agents doctor` reports an error when the installed Claude Code is older than 2.1.295. Below that version the guards cannot block when they fail to run. Installs and starts still work.
 - A recorded Cline install gives one warning, "no longer supported", with the remove command. It does not change the exit code.
+- When a plain `agents update` of a named item repairs what was found, `agents doctor` asks once whether to run it. The default is no. Edited files that it replaces are named first and saved. It does not ask with `--no-repair`, without a terminal, or where `CI` is set, and never for a repair with `--force`.
 
 A `--canonical-store` install counts as a Claude Code install: `.agents/` is a folder, not a harness.
 
@@ -571,6 +574,7 @@ A `--canonical-store` install counts as a Claude Code install: `.agents/` is a f
 ```bash
 agents doctor                    # every harness the install records
 agents doctor --host claude      # Claude Code only
+agents doctor --no-repair        # report only, no question
 ```
 
 ---
