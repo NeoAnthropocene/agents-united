@@ -333,7 +333,7 @@ describe('workflow-check', () => {
       const places: string[][] = [
         ['loose', 'demo-flow.js'],
         ['demo-flow.js'],
-        ['hosts', 'cline', 'workflows', 'demo-flow.js'],
+        ['hosts', 'codex', 'workflows', 'demo-flow.js'],
         ['hosts', 'claude', 'agents', 'demo-flow.js'],
         ['claude', 'workflows', 'demo-flow.js'],
         ['hosts', 'claude', 'workflows', 'nested', 'demo-flow.js'],

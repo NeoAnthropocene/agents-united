@@ -59,7 +59,6 @@ Only for finding a copy or plugin that is already there. The table was read on 2
 | Codex | `.agents/skills/` | `~/.agents/skills/` |
 | Cursor | `.agents/skills/` | `~/.cursor/skills/` |
 | Antigravity | `.agents/skills/` | `~/.gemini/antigravity/skills/` |
-| Cline | `.agents/skills/` | `~/.agents/skills/` |
 | OpenCode | `.agents/skills/` | `~/.config/opencode/skills/` |
 | GitHub Copilot | `.agents/skills/` | `~/.copilot/skills/` |
 | Kimi Code | `.agents/skills/` | `~/.agents/skills/` |

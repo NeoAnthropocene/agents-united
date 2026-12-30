@@ -49,7 +49,7 @@ The same route ([branch drafts](branch-drafts.md)).
 1. Collect: the brief, the baseline, the fork's report, the final diff and hashes, the `workflow-check` output and exit, and the P5 `workflow` review result with its checker output. `[script: agents workflow-check, check-review.mjs; collecting the output is prose]`
 2. Place: nothing to move; `registry/hosts/claude/workflows/<name>.js` is already in the branch, uncommitted. `[prose]`
 3. After `npm run build`, run `node <checkout>/dist/cli.js workflow-check --artifact <absolute workflow path>`. Exit 0 passed, 1 failed, 2 unavailable. `[script: agents workflow-check]`
-4. Template: name, need and scope; the paired Skill and the bundle that lists it; each unresolved agent type as not verified; one Claude host row with the live column `unverified`; Cline and Antigravity are not covered. `[prose]`
+4. Template: name, need and scope; the paired Skill and the bundle that lists it; each unresolved agent type as not verified; one Claude host row with the live column `unverified`; Antigravity is not covered. `[prose]`
 
 ## Bundle proposal
 The coordinator's route ([bundle authoring](bundle-authoring.md)) ends in `bundle-check` on the draft; the contributor reruns it in the checkout (step 4).
@@ -76,4 +76,4 @@ Read each command's own exit code, never the exit code of a pipe.
 - No credentials or raw private sessions in the body or the evidence.
 
 ## What stays unverified
-Label every claim in the template `offline` (a script ran, its exit was read), `live` (a sanitized record of a Host session the maintainer authorized) or `unverified`. Plainly `unverified`: live behaviour of the factory and of this runbook, evaluator usefulness, Codex, Antigravity and Cline, Linux and CI until CI ran, and the legal truth of any licence or authorship. A passing checker (`acceptedDraft: false`), a prepared body (`sent: false`) or an evaluator opinion is not acceptance, live proof, legal clearance or permission to commit, push or publish.
+Label every claim in the template `offline` (a script ran, its exit was read), `live` (a sanitized record of a Host session the maintainer authorized) or `unverified`. Plainly `unverified`: live behaviour of the factory and of this runbook, evaluator usefulness, Codex and Antigravity, Linux and CI until CI ran, and the legal truth of any licence or authorship. A passing checker (`acceptedDraft: false`), a prepared body (`sent: false`) or an evaluator opinion is not acceptance, live proof, legal clearance or permission to commit, push or publish.

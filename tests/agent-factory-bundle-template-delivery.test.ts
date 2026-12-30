@@ -127,7 +127,7 @@ describe('author-bundle required native delivery through the public installer', 
   });
 
   it.each([
-    { fanout: ['cline'] }, { scope: 'global' as const }, { nativeLane: false },
+    { fanout: ['codex'] }, { scope: 'global' as const }, { nativeLane: false },
   ])('refuses unavailable delivery %j with the whole workspace preserved', async extra => {
     const before = await bundleTemplateTree(fixture.workspace);
     await expect(new InstallEngine(new RegistryResolver(fixture.registry)).install('agent-factory', { ...fixture.options, ...extra })).rejects.toThrow(/unavailable|native lane|workspace/i);

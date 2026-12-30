@@ -35,7 +35,7 @@ The checkout needs a built `dist` folder. If it has none, or the command cannot 
 
 ## What this route does not cover
 
-Cline `.md` workflows wait for the Cline factory stage, and Antigravity has no native workflow here. State this in every report, together with the unperformed live check: native format, runtime loading, run behaviour and the usefulness of the result are different evidence claims.
+Antigravity has no native workflow here. State this in every report, together with the unperformed live check: native format, runtime loading, run behaviour and the usefulness of the result are different evidence claims.
 
 ## The paired Skill and the Bundle
 

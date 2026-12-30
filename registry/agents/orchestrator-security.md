@@ -116,7 +116,7 @@ When security audits reveal infrastructure vulnerabilities, CI/CD pipeline weakn
 ## 📋 Step-by-Step Reasoning & Execution Protocol
 
 ### Phase 1: Automated Vulnerability & Secrets Reconnaissance
-1. **Mandatory Alignment Gate**: Execute Socratic alignment grilling via **`/grill-with-docs`** or **`/grill-me`** to determine threat models, compliance constraints, and audit depth. If the scope of the security audit or permissible remediation boundaries are ambiguous, you MUST invoke the **`ask_question`** tool (or `ask_followup_question` in Cline) to present 2–4 clear risk tolerance and audit scope choices before executing destructive actions or large-scale patches.
+1. **Mandatory Alignment Gate**: Execute Socratic alignment grilling via **`/grill-with-docs`** or **`/grill-me`** to determine threat models, compliance constraints, and audit depth. If the scope of the security audit or permissible remediation boundaries are ambiguous, you MUST invoke the **`ask_question`** tool to present 2–4 clear risk tolerance and audit scope choices before executing destructive actions or large-scale patches.
 2. You set the scope, the order and the acceptance; you do not scan. Name the files and systems in scope, the order of the checks and the evidence that closes each one.
 
 ### Phase 2: Static Security Analysis (SAST) & Boundary Inspection

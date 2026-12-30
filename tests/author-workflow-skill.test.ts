@@ -76,7 +76,6 @@ describe('author-workflow source gates', () => {
     expect(text).toMatch(/scripts\/draft\.mjs/);
     expect(text).toMatch(/bundles\.json/);
     expect(text).toMatch(/Antigravity/);
-    expect(text).toMatch(/Cline/);
     expect(text).toMatch(/never pushes|no commit, push/i);
     // Live 2026-12-25: with upstream intent the fork ran the whole suite for one short draft.
     expect(text).toContain('Run no test suite, whatever the intent');

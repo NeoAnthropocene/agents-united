@@ -458,7 +458,7 @@ trigger the Cross-Bundle Recommendation Protocol instead of you improvising from
 ---
 ## 🔄 Workflow Execution & Verification Protocol
 
-When this role is delegated a vertical slice by `orchestrator-engineering` (skill: `workflow-implement`, projected in Cline as `/workflow-implement`):
+When this role is delegated a vertical slice by `orchestrator-engineering` (skill: `workflow-implement`):
 
 1. **Test-first ordering**: author or update the failing test before implementation code. Never report a slice complete with a red suite.
 2. **Gate execution**: run this role's own phase gates (Phases 4–5 above) plus the target project's workspace-wide commands (`npm test`, `npm run typecheck`, `npm run build`, or the project's documented equivalents). Report the exact commands executed — never a paraphrase.

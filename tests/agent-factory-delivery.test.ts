@@ -47,12 +47,12 @@ describe('bundle host availability before writes', () => {
     await walk(workspace);
     return result;
   };
-  it.each(['agents', 'gemini', 'cline', 'codex', 'cursor', 'opencode'])('rejects %s despite overrides without creating directories', async host => {
+  it.each(['agents', 'gemini', 'codex', 'cursor', 'opencode'])('rejects %s despite overrides without creating directories', async host => {
     await expect(new InstallEngine(resolver).install('restricted-tools', options({ fanout: [host], force: true, allowUnderConstruction: true }))).rejects.toThrow(/restricted-tools.*unavailable/i);
     expect(await fs.readdir(workspace)).toEqual([]);
   });
   it.each([
-    { nativeLane: false }, { scope: 'global' as const }, { fanout: ['claude', 'cline'] },
+    { nativeLane: false }, { scope: 'global' as const }, { fanout: ['claude', 'codex'] },
     { hosts: ['agents', 'claude'] as const, targetDir: 'store' },
   ])('rejects incompatible lane/scope/mixed target request %j atomically', async extra => {
     const installOptions = options({ ...extra, hosts: extra.hosts ? [...extra.hosts] : undefined });
@@ -100,7 +100,7 @@ describe('bundle host availability before writes', () => {
     expect(lock.fanout).toEqual(['claude']);
   });
   it('rejects direct contributor-exclusive skills on unsupported hosts', async () => {
-    await expect(new InstallEngine(resolver).install('draft-fixture', options({ fanout: ['cline'] }))).rejects.toThrow(/unavailable/i);
+    await expect(new InstallEngine(resolver).install('draft-fixture', options({ fanout: ['codex'] }))).rejects.toThrow(/unavailable/i);
     expect(await fs.readdir(workspace)).toEqual([]);
   });
   it('still rejects an arbitrary partial restricted bundle when shared companions are added', async () => {
@@ -125,7 +125,7 @@ describe('bundle host availability before writes', () => {
     expect(await snapshot()).toEqual(before);
     const lockPath = path.join(options().targetDir!, 'agents-universe.json');
     const lock = await fs.readJson(lockPath);
-    lock.fanout.push('cline');
+    lock.fanout.push('codex');
     await fs.writeJson(lockPath, lock);
     const changed = await snapshot();
     await expect(new InstallEngine(resolver).install('restricted-tools', options({ fanout: undefined }))).rejects.toThrow(/unavailable/i);
@@ -139,23 +139,23 @@ describe('bundle host availability before writes', () => {
     await fs.outputFile(path.join(workspace, '.claude/skills/generative_ui/SKILL.md'), '<!-- managed-by: agents-universe -->\nold\n');
     await fs.writeJson(lockPath, lock);
     const before = await snapshot();
-    await expect(new UpdateEngine(resolver).update('restricted-tools', { targetDir: options().targetDir, fanout: ['claude', 'cline'], force: true })).rejects.toThrow(/unavailable/i);
+    await expect(new UpdateEngine(resolver).update('restricted-tools', { targetDir: options().targetDir, fanout: ['claude', 'codex'], force: true })).rejects.toThrow(/unavailable/i);
     expect(await snapshot()).toEqual(before);
   });
   it('rejects a populated factory without its required availability declaration', async () => {
     const manifest = await fs.readJson(path.join(registry, 'bundles.json'));
     manifest.bundles['agent-factory'] = { name: 'agent-factory', domain: 'contributor', skills: ['draft-fixture'] };
     await fs.writeJson(path.join(registry, 'bundles.json'), manifest);
-    await expect(new InstallEngine(new RegistryResolver(registry)).install('agent-factory', options({ fanout: ['cline'] }))).rejects.toThrow(/hostAvailability/i);
+    await expect(new InstallEngine(new RegistryResolver(registry)).install('agent-factory', options({ fanout: ['codex'] }))).rejects.toThrow(/hostAvailability/i);
     expect(await fs.readdir(workspace)).toEqual([]);
   });
   it('rejects the runnable factory skill when its owning bundle declaration is absent', async () => {
     await fs.outputFile(path.join(registry, 'skills/author-skill/SKILL.md'), '---\nname: author-skill\ndescription: Missing owning bundle fixture.\n---\n');
-    await expect(new InstallEngine(resolver).install('author-skill', options({ fanout: ['cline'] }))).rejects.toThrow(/owning.*bundle|bundle.*declaration/i);
+    await expect(new InstallEngine(resolver).install('author-skill', options({ fanout: ['codex'] }))).rejects.toThrow(/owning.*bundle|bundle.*declaration/i);
     expect(await fs.readdir(workspace)).toEqual([]);
   });
   it('keeps bundles without availability metadata installable on existing targets', async () => {
-    const result = await new InstallEngine(resolver).install('legacy', options({ nativeLane: false, fanout: ['cline'] }));
+    const result = await new InstallEngine(resolver).install('legacy', options({ nativeLane: false, fanout: ['codex'] }));
     expect(result.installed.skills).toContain('legacy-fixture');
   });
   it.each([null, {}, [], { agents: { lane: 'native', scopes: ['workspace'] } }, { claude: { lane: 'legacy', scopes: ['workspace'] } }, { claude: { lane: 'native', scopes: [] } }, { claude: { lane: 'native', scopes: ['project'] } }])('validates malformed manifest availability %j', async hostAvailability => {

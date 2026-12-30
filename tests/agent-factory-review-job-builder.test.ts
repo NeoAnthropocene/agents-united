@@ -571,7 +571,7 @@ describe('the shipped review-job builder', () => {
         coverage: record.inventory.map((item: Json) => ({ path: item.path, status: 'reviewed', rationale: 'Read in full.' })),
         criteria: job.rubric.criteria.map((item: Json) => ({ id: item.id, outcome: item.applicable ? 'satisfactory' : 'not-applicable', rationale: item.reason, citations: item.applicable ? cites : [] })),
         findings: [], deterministicEvidence: job.checks.map((item: Json) => ({ id: item.id, status: item.status, exit: item.exit, rawSha256: item.raw.sha256, receiptSha256: item.receipt.sha256, observation: 'Caller-run workflow-check.' })),
-        limitations: ['Synthetic result; no reviewer was invoked. Antigravity and Cline delivery are not covered; agent types the check could not resolve are not verified.'], live: 'unverified', openItems: [], acceptedDraft: false,
+        limitations: ['Synthetic result; no reviewer was invoked. Antigravity delivery is not covered; agent types the check could not resolve are not verified.'], live: 'unverified', openItems: [], acceptedDraft: false,
       };
       const resultFile = path.join(review(), 'result.json');
       await fs.writeJson(resultFile, result);
