@@ -17,12 +17,26 @@ let home = '';
 
 const strip = (text: string): string => text.replace(new RegExp(String.fromCharCode(27) + '\\[[0-9;]*m', 'g'), '');
 
-function run(cwd: string, ...args: string[]): { status: number | null; output: string } {
-  const res = spawnSync(process.execPath, [builtCli, ...args], { cwd, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home, CI: 'true' }, timeout: 120_000 });
+function runIn(cwd: string, extra: NodeJS.ProcessEnv, ...args: string[]): { status: number | null; output: string } {
+  const env = { ...process.env, HOME: home, USERPROFILE: home, CI: 'true', ...extra };
+  const res = spawnSync(process.execPath, [builtCli, ...args], { cwd, encoding: 'utf8', env, timeout: 120_000 });
   return { status: res.status, output: strip((res.stdout || '') + (res.stderr || '')) };
 }
+const run = (cwd: string, ...args: string[]) => runIn(cwd, {}, ...args);
 const here = (...args: string[]) => run(dir, ...args);
 const has = (rel: string): Promise<boolean> => fs.pathExists(path.join(dir, rel));
+
+/** The environment of a computer whose only program is a stand-in for Claude Code, in the shape of its npm install; or of one without it. */
+async function computer(claude: 'with Claude Code' | 'without Claude Code'): Promise<NodeJS.ProcessEnv> {
+  const bin = path.join(home, 'bin');
+  await fs.ensureDir(bin);
+  if (claude === 'with Claude Code') {
+    for (const name of ['claude', 'claude.cmd']) await fs.writeFile(path.join(bin, name), '', { mode: 0o755 });
+    await fs.outputFile(path.join(bin, 'node_modules/@anthropic-ai/claude-code/cli.js'), "console.log('2.1.358 (Claude Code)');\n");
+  }
+  // Windows may spell the variable "Path": both spellings are set, so the real one cannot win.
+  return { ...Object.fromEntries(Object.keys(process.env).filter(key => key.toUpperCase() === 'PATH').map(key => [key, bin])), PATH: bin, CLAUDE_BIN_PATH: '' };
+}
 
 /** An install the CLI no longer makes, made through the engine as a user of an earlier release has it. */
 async function engineInstall(fanout: string[]): Promise<void> {
@@ -46,20 +60,34 @@ afterEach(async () => {
 });
 
 describe('agents doctor', () => {
-  it('a fresh install: what is installed, and the warnings that --host claude shows', () => {
+  it('a fresh install: healthy, one row for the MCP servers, and --host claude shows the commands', async () => {
+    const env = await computer('with Claude Code');
     expect(here('add', BUNDLE, '-y').status).toBe(0);
-    const plain = here('doctor');
+    const plain = runIn(dir, env, 'doctor');
     expect(plain.status, plain.output).toBe(0);
     expect(plain.output).toContain('software-engineering (5 agents');
     expect(plain.output).toContain('native package');
     expect(plain.output).toMatch(/(\d+) of \1 unchanged/);
-    expect(plain.output).toContain('claude mcp add');
-    expect(plain.output).toMatch(/things? needs? your attention/);
-    expect(plain.output).not.toContain('healthy');
+    expect(plain.output).not.toContain('claude mcp add');
+    expect(plain.output).toContain('See them: agents doctor --host claude');
+    expect(plain.output).toContain('Everything that was checked is healthy.');
     expect(plain.output).not.toMatch(/projected|Declared Deltas|canonical store/);
-    const asked = here('doctor', '--host', 'claude');
-    const count = (text: string) => /(\d+) MCP servers? not set up/.exec(text)?.[1];
-    expect(count(asked.output)).toBe(count(plain.output));
+    const asked = runIn(dir, env, 'doctor', '--host', 'claude');
+    expect(asked.status, asked.output).toBe(0);
+    expect(asked.output).toContain('claude mcp add');
+    expect(asked.output).toMatch(/things? needs? your attention/);
+    const [, set, declared] = /MCP servers\s+(\d+) of (\d+) set up, optional/.exec(plain.output)!;
+    expect(Number(/(\d+) MCP servers? not set up/.exec(asked.output)![1])).toBe(Number(declared) - Number(set));
+  });
+
+  it('without Claude Code on the computer: that is the one thing to look at, and the MCP servers stay optional', async () => {
+    expect(here('add', BUNDLE, '-y').status).toBe(0);
+    const { status, output } = runIn(dir, await computer('without Claude Code'), 'doctor');
+    expect(status, output).toBe(0);
+    expect(output).toContain('not found on this computer');
+    expect(output).toMatch(/MCP servers\s+\d+ of \d+ set up, optional/);
+    expect(output).toContain('1 thing needs your attention.');
+    expect(output).not.toContain('Everything that was checked is healthy.');
   });
 
   it('a deleted file is named with a command that restores it', async () => {
@@ -75,10 +103,11 @@ describe('agents doctor', () => {
   it('a home install: run at home it reads as one; elsewhere it is mentioned', () => {
     expect(here('add', BUNDLE, '-g', '-y').status).toBe(0);
     const atHome = run(home, 'doctor').output;
-    expect(atHome).toContain('home folder (');
+    expect(atHome).toMatch(/home folder\s+\(/);
     expect(atHome).toContain(`agents start ${BUNDLE} -g`);
-    expect(atHome).toContain('--scope user');
-    expect(atHome).not.toContain('--scope project');
+    const commands = run(home, 'doctor', '--host', 'claude').output;
+    expect(commands).toContain('--scope user');
+    expect(commands).not.toContain('--scope project');
     // A fresh home install is not called outdated: the freshness check renders it as a home install.
     expect(atHome).not.toContain('older than this release');
     expect(here('doctor').output).toMatch(/home folder has an install/);
@@ -149,7 +178,9 @@ describe('-t claude with the .agents/ library (--canonical-store, --plugin)', ()
     expect(doctor).toContain('main library .agents/');
     expect(doctor).not.toContain('Antigravity  ');
     expect(doctor).not.toContain('installed here');
-    expect(doctor.match(/MCP servers? not set up for/g)).toHaveLength(1);
+    expect(doctor.match(/MCP servers\s+\d+ of \d+ set up/g)).toHaveLength(1);
+    expect(doctor).not.toContain('MCP (');
+    expect(here('doctor', '--host', 'claude').output.match(/MCP servers? not set up for/g)).toHaveLength(1);
     expect(here('start', BUNDLE, '--dry-run').output).toContain('.claude/agents/');
     // A second bundle and an update keep it that way.
     expect(here('add', 'universal-skills', '-y').status).toBe(0);

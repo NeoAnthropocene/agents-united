@@ -5,7 +5,8 @@ import fs from 'fs-extra';
 
 const prompts = vi.hoisted(() => ({
   intro: vi.fn(), outro: vi.fn(), note: vi.fn(),
-  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), success: vi.fn() },
+  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), success: vi.fn(), message: vi.fn() },
+  isCancel: (value: unknown) => typeof value === 'symbol',
   select: vi.fn(), multiselect: vi.fn(), confirm: vi.fn(), text: vi.fn(),
   spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
 }));
@@ -29,6 +30,7 @@ const home = path.resolve(originalCwd, 'scratch/test-cli-guided-install-hosts-ho
 const KEYS = ['USERPROFILE', 'HOME', 'APPDATA'] as const;
 const saved: Record<string, string | undefined> = {};
 const stdoutTty = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY');
+const stdinTty = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
 const strip = (text: string): string => text.replace(new RegExp(String.fromCharCode(27) + '\\[[0-9;]*m', 'g'), '');
 
 async function runCommand(...args: string[]): Promise<void> {
@@ -48,6 +50,7 @@ describe('the guided install evaluates the hosts it installs for', () => {
     await fs.ensureDir(path.join(workspace, '.claude'));
     process.chdir(workspace);
     Object.defineProperty(process.stdout, 'isTTY', { configurable: true, value: true });
+    Object.defineProperty(process.stdin, 'isTTY', { configurable: true, value: true });
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
   });
 
@@ -60,6 +63,8 @@ describe('the guided install evaluates the hosts it installs for', () => {
     }
     if (stdoutTty) Object.defineProperty(process.stdout, 'isTTY', stdoutTty);
     else Reflect.deleteProperty(process.stdout, 'isTTY');
+    if (stdinTty) Object.defineProperty(process.stdin, 'isTTY', stdinTty);
+    else Reflect.deleteProperty(process.stdin, 'isTTY');
     await fs.remove(workspace);
     await fs.remove(home);
   });

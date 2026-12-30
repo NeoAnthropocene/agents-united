@@ -254,7 +254,9 @@ function checkSection(input: DoctorViewInput, overview: InstallOverview, c: Colo
   }
   for (const { host, declared, missing } of overview.mcp) {
     const label = overview.mcp.length > 1 ? `MCP (${harnessName(host)})` : 'MCP servers';
-    row(missing > 0 ? warn : ok, label, missing > 0 ? `${missing} of ${declared} not set up` : `${declared} of ${declared} set up`);
+    row(missing > 0 ? skipped : ok, label, `${declared - missing} of ${declared} set up${missing > 0 ? ', optional' : ''}`);
+    // Not wrapped: the command stays whole.
+    if (missing > 0 && !input.requestedHost) rows.push(`${' '.repeat(26)}See them: agents doctor --host ${host}`);
   }
   const out = [c.bold('Checks'), ...rows];
   const commands = sessionGuardCommandLines(report.sessionGuardCommands);
@@ -418,11 +420,13 @@ function nextSection(input: DoctorViewInput, overview: InstallOverview, list: re
   const retiredOnly = overview.hosts.length > 0 && overview.hosts.every(id => harnessFor(id) === undefined);
   // Removal first: a bundle added beside the old copies shares their record, and removing it would take both.
   if (retiredOnly) return [...out, '  Remove the old install with the command above, then:', `  agents add ${bundle?.name ?? '<bundle>'} -t ${DEFAULT_TARGET}${g}`];
+  if (list.some(entry => entry.fix && !entry.remove)) return [...out, '  Run the repair above, then: agents doctor'];
   const startable = overview.hosts.some(id => id === DEFAULT_TARGET || id === 'agents' || id === 'gemini');
-  if (!startable || !bundle) return [...out, '  Open this folder in your harness: the files are installed.'];
+  const start = overview.bundles.find(entry => entry.starts !== false);
+  if (!startable || !start) return [...out, '  Open this folder in your harness: the files are installed.'];
   // `agents start` picks Cline for a record that holds it without Claude Code, and refuses: name the harness that does start.
   const host = overview.hosts.includes('cline') && !overview.hosts.includes(DEFAULT_TARGET) ? ' --host antigravity' : '';
-  out.push(`  agents start ${bundle.name}${g}${host}`);
+  out.push(`  agents start ${start.name}${g}${host}`);
   if (overview.hosts.includes(DEFAULT_TARGET)) {
     out.push(...wrap('or run claude in this folder: the roles and skills are already there.', input.width, '  '));
   }
@@ -459,7 +463,8 @@ export function renderDoctor(input: DoctorViewInput): string[] {
     const place = announced.order === undefined ? '' : ` It is number ${announced.order} in the order of coming harnesses.`;
     return only(`${fullName(announced)} is TBA: it is not available yet.${place} Nothing of it is installed here, so there is nothing to check.`);
   }
-  const list = entries(input.report.findings ?? []);
+  // MCP servers are optional: their commands are listed, and counted in the verdict, only for an asked harness.
+  const list = entries((input.report.findings ?? []).filter(finding => input.requestedHost || finding.kind !== 'mcp'));
   if (overview.installed) out.push(...checkSection(input, overview, c), '');
   if (list.length > 0) out.push(...problemSection(list, input, c), '');
   const differences = overview.installed ? differenceSection(input.report.declaredDeltas ?? [], input, c) : [];

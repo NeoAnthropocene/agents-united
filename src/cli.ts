@@ -1,11 +1,14 @@
 import { cac } from 'cac';
 import pc from 'picocolors';
-import { intro, outro, spinner, note, log, select, multiselect, confirm, text } from '@clack/prompts';
+import { intro, outro, spinner, note, log, select, multiselect, confirm, text, isCancel } from '@clack/prompts';
 import fs from 'fs-extra';
+import { realpathSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { RegistryResolver } from './core/registry.js';
 import { ownPackageVersion } from './core/package-version.js';
-import { BackupError, BackupRun } from './core/backup.js';
+import { BackupRun } from './core/backup.js';
 import { savedFilesLines } from './core/backup-view.js';
 import { InstallEngine } from './core/installer.js';
 import { checkFactoryArtifact } from './core/factory-check.js';
@@ -15,9 +18,11 @@ import { bundleCheckExitCode, bundleCheckUsageResult, runBundleCheck } from './c
 import { ruleCheckExitCode, ruleCheckUsageResult, runRuleCheck } from './core/rule-check.js';
 import { runWorkflowCheck, workflowCheckExitCode, workflowCheckUsageResult } from './core/workflow-check.js';
 import type { FactoryCheckResult } from './core/types.js';
-import { isSidecarDir, lockfilePathIn, resolveStateDir } from './core/state-dir.js';
+import { isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './core/state-dir.js';
+import { renderInstallResult, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
+import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
 import { AgentHostAdapter } from './core/adapter.js';
-import { UninstallEngine } from './core/uninstaller.js';
+import { NotInstalledError, UninstallEngine } from './core/uninstaller.js';
 import { InventoryScanner, homeReachSentence } from './core/inventory.js';
 import { UpdateEngine } from './core/updater.js';
 import { DoctorEngine } from './core/doctor.js';
@@ -33,12 +38,13 @@ import { PrerequisiteChecker, describeRequiredMcps, prerequisiteStatusLabel } fr
 import { McpLocationRegistry } from './core/mcp-locations.js';
 import { explicitNativeFlag } from './core/native-flag.js';
 import { linkedSkillAdvice, listLinkedSkills } from './core/skill-links.js';
-import { nativeWorkflowNote } from './core/native-workflows.js';
-import { nativeTeamNote, sessionGuardPrompt } from './core/native-teams.js';
+import { installedClaudeWorkflows, nativeWorkflowNote } from './core/native-workflows.js';
+import { displaySessionGuardPath, resolveSessionGuardFile, sessionGuardScriptPath } from './core/session-guard.js';
+import { nativeTeamNote, sessionGuardStatement } from './core/native-teams.js';
 import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, fullName, asHostId, harnessLineupNote, recordedHostIds, retiredMessage, addBackCommand, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET, RETIRED_HOSTS } from './core/hosts.js';
 import type { RecordedInstall } from './core/hosts.js';
-import type { InstallScope, InstallMethod, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport } from './core/types.js';
-import { isEmptyContributorBundle } from './core/types.js';
+import type { InstallScope, InstallMethod, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport, ResolvedAssets, LockfileManifest } from './core/types.js';
+import { assetOwners, isEmptyContributorBundle } from './core/types.js';
 
 export const cli = cac('agents-universe');
 const registry = new RegistryResolver();
@@ -57,6 +63,18 @@ const scanner = new InventoryScanner(registry);
 const updater = new UpdateEngine(registry, scanner, installer);
 const CONTRIBUTOR_LABEL = 'Developers only: contribute to Agents Universe';
 const CONTRIBUTOR_GUIDANCE = 'Author Agents Universe artifacts for local drafts or a reviewed PR to dev.';
+const DEPARTMENT_LABELS: Record<string, string> = {
+  universal: 'Universal Autonomous Department',
+  engineering: 'Software Engineering & Delivery',
+  architecture: 'System Architecture & SRE',
+  design: 'Product Design & UI/UX',
+  marketing: 'Growth & Marketing Operations',
+  security: 'Security Operations',
+  research: 'Deep Technical Research',
+  business: 'Business Strategy & Economics',
+  organization: 'Organization Bundles (Cross-Functional)',
+  contributor: CONTRIBUTOR_LABEL,
+};
 /** ADR 0112: said when `--session-guard` turns the guard on. */
 const TEAM_LIMIT_NOTE = 'The session guard also holds each installed lead to its team, in headless runs too.';
 
@@ -151,6 +169,294 @@ async function recordedInstalls(scope: InstallScope): Promise<RecordedInstall[]>
   const dirs = new Set([resolveStateDir(scope), ...KNOWN_HOST_IDS.filter(h => h !== 'agents').map(h => AgentHostAdapter.resolveHostDir(scope, h as AgentHost))]);
   const locks = await Promise.all(Array.from(dirs, dir => fs.readJson(lockfilePathIn(dir)).catch(() => null)));
   return locks.filter((lock): lock is RecordedInstall => lock !== null && typeof lock === 'object');
+}
+
+/** The edited files of a planned run; a path below another root than this folder is written in full. */
+function savedPaths(run: BackupRun): string[] {
+  return run.saved.map(entry => (path.resolve(entry.root) === path.resolve(process.cwd()) ? entry.file : path.join(entry.root, ...entry.file.split('/'))));
+}
+
+/** Questions are asked only with a terminal on both sides and without -y. */
+function mayAsk(yes: unknown): boolean {
+  return process.stdin.isTTY === true && process.stdout.isTTY === true && !yes;
+}
+
+function cancelled(): void {
+  outro(pc.yellow('Cancelled. Nothing was changed.'));
+}
+
+/** The width of a screen: the terminal less the bar on the left. */
+function screenWidth(): number {
+  return Math.min(Math.max((process.stdout.columns || 80) - 3, 40), 97);
+}
+
+/** Everything the lockfiles of these scopes record as installed. */
+async function installedItems(...scopes: InstallScope[]): Promise<{ bundles: string[]; all: string[] }> {
+  const locks = (await Promise.all(scopes.map(recordedInstalls))).flat();
+  const bundles = locks.flatMap(lock => lock.installed?.bundles ?? []);
+  const others = locks.flatMap(lock => [...(lock.installed?.agents ?? []), ...(lock.installed?.skills ?? [])]);
+  return { bundles: [...new Set(bundles)], all: [...new Set([...bundles, ...others, ...others.map(name => name.replace(/\.md$/, ''))])] };
+}
+
+/** `update`, `start` and `remove` with a name that is not installed, or that nothing has: say which, and end with exit code 1. */
+async function failOnName(command: 'update' | 'start' | 'remove', typed: string, name: string, installed: readonly string[], global: boolean): Promise<never> {
+  const there = (await installedItems(global ? 'project' : 'global')).all.includes(name);
+  const known = there || await registry.resolve(name).then(() => true, () => false);
+  const all = known ? null : await registry.find('');
+  const names = all ? [...all.bundles.map(b => b.name), ...[...all.agents, ...all.skills, ...all.workflows].map(entry => entry.replace(/\.md$/, ''))] : [];
+  const near = closest(typed, [...names, ...(all?.bundles ?? []).flatMap(b => b.aliases ?? [])]);
+  const suggestion = near && ((await registry.getBundle(near))?.name ?? near);
+  const elsewhere = there ? `agents ${command} ${name}${global ? '' : ' -g'}` : undefined;
+  log.message(nameErrorLines({ typed, name, known, installed, suggestion, global, elsewhere, removing: command === 'remove' }).join('\n'));
+  stop(`Error: nothing was ${command === 'start' ? 'started' : 'changed'}.`);
+}
+
+/** An alias becomes the real name of the Bundle; a name that is itself recorded as installed stays. */
+async function realName(typed: string): Promise<string> {
+  if ((await installedItems('project', 'global')).bundles.includes(typed)) return typed;
+  return (await registry.getBundle(typed).catch(() => null))?.name ?? typed;
+}
+
+/** The installed Bundles that hold an agent, Skill, rule or workflow, with the place of each. */
+async function holdersOf(item: string, scopes: readonly InstallScope[]): Promise<{ name: string; scope: InstallScope }[]> {
+  const holders = new Map<string, { name: string; scope: InstallScope }>();
+  for (const scope of scopes) {
+    for (const lock of await recordedInstalls(scope) as Partial<LockfileManifest>[]) {
+      for (const [file, record] of Object.entries(lock.files ?? {})) {
+        if (file.split('/')[1]?.replace(/\.md$/, '') !== item.replace(/\.md$/, '')) continue;
+        for (const name of assetOwners(record)) if (lock.installed?.bundles?.includes(name)) holders.set(`${scope}:${name}`, { name, scope });
+      }
+    }
+  }
+  return [...holders.values()];
+}
+
+/** Why Claude Code has nothing to open for this install, or undefined when the lead's file is there. */
+async function missingLead(bundle: string, resolution: Awaited<ReturnType<ClaudeLauncher['resolveInstallation']>>): Promise<string | undefined> {
+  const orchestrator = bundle === 'agent-factory' ? undefined : (await registry.getBundle(bundle))?.orchestrator;
+  const file = ClaudeLauncher.coordinatorFile(orchestrator, resolution.nativeFactoryMain);
+  if (await fs.pathExists(path.join(resolution.workspace, file))) return undefined;
+  if (orchestrator || resolution.nativeFactoryMain) {
+    return `Claude projection "${file}" was not found in ${resolution.workspace}.\n` +
+      `Run 'agents update ${bundle} --fanout claude' before starting an --agent session.`;
+  }
+  const members = bundle.startsWith('domain:') ? await registry.getBundlesByDomain(bundle.slice('domain:'.length)) : [];
+  const other = members.find(member => member.orchestrator)?.name ?? 'software-engineering';
+  return `"${bundle}" has no lead that agents start can open.\n` +
+    `Add a Bundle that has one: agents add ${other}${resolution.scope === 'global' ? ' -g' : ''}`;
+}
+
+/** Whether `agents start` of this install would find its lead in Claude Code. */
+async function startsInClaude(bundle: string, scope: InstallScope): Promise<boolean> {
+  try {
+    return await missingLead(bundle, await new ClaudeLauncher().resolveInstallation(bundle, { global: scope === 'global', cwd: process.cwd() })) === undefined;
+  } catch {
+    return false;
+  }
+}
+
+function bundleTitle(name: string): string {
+  if (name.startsWith('domain:')) return DEPARTMENT_LABELS[name.slice('domain:'.length)] ?? name;
+  return BUNDLE_DISPLAY_NAMES[name]?.title ?? name;
+}
+
+/** The files of the installed items in a `.agents/` library, from the workspace root; links are followed. */
+async function libraryFiles(targetDir: string, installed: ResolvedAssets): Promise<string[]> {
+  const found: string[] = [];
+  const walk = async (file: string): Promise<void> => {
+    const stat = await fs.stat(file).catch(() => null);
+    if (stat?.isDirectory()) for (const entry of await fs.readdir(file)) await walk(path.join(file, entry));
+    else if (stat) found.push(path.relative(workspaceRootOf(targetDir), file).split(path.sep).join('/'));
+  };
+  for (const [folder, names] of Object.entries({ agents: installed.agents, skills: installed.skills, rules: installed.rules, workflows: installed.workflows })) {
+    for (const name of names) await walk(path.join(targetDir, folder, name));
+  }
+  return found;
+}
+
+/** Files per top folder, each file once. */
+function countByFolder(files: Iterable<string>): { folder: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const file of new Set(files)) {
+    const [top, ...rest] = file.split(/[\\/]/);
+    const folder = rest.length > 0 ? `${top}/` : top;
+    counts.set(folder, (counts.get(folder) ?? 0) + 1);
+  }
+  return [...counts].map(([folder, count]) => ({ folder, count }));
+}
+
+/** The screen after `add`, `init` and the install from `list`: what is there now and what comes next. */
+async function installScreen(input: {
+  identifier: string;
+  scope: InstallScope;
+  /** The harness ids of this install. */
+  targets: readonly string[];
+  result: Awaited<ReturnType<InstallEngine['install']>>;
+  /** Required things that were not found. */
+  missing?: readonly PrerequisiteItemCheck[];
+  notes?: readonly string[];
+}): Promise<{ heading: string; lines: string[]; closing: string }> {
+  const { identifier, scope, targets, result, missing = [] } = input;
+  const installed = result.installed;
+  const flag = scope === 'global' ? ' -g' : '';
+  const domain = identifier.startsWith('domain:') ? identifier.slice('domain:'.length) : undefined;
+  const bundle = domain ? null : await registry.getBundle(identifier).catch(() => null);
+  const kind = domain ? 'department' : bundle ? 'bundle' : 'item';
+  const members = domain ? await registry.getBundlesByDomain(domain) : bundle ? [bundle] : [];
+  const title = kind === 'item' ? identifier : bundleTitle(bundle?.name ?? identifier);
+  const claude = targets.includes(DEFAULT_TARGET);
+
+  const short = (name: string): string => name.replace(/\.md$/, '').replace(/^subagent-/, '');
+  const agents = [...new Set(installed.agents.map(short))];
+  const lead = bundle?.orchestrator && agents.includes(short(bundle.orchestrator)) ? short(bundle.orchestrator) : undefined;
+  const skills = [...new Set(installed.skills)];
+
+  const files = result.projections.map(projection => projection.path.replace(/\\/g, '/'));
+  for (const dir of result.targetDirs) if (!isSidecarDir(dir)) files.push(...await libraryFiles(dir, installed));
+
+  const locks = await Promise.all(result.targetDirs.map(async dir => ({ dir, lock: await fs.readJson(lockfilePathIn(dir)).catch(() => null) as LockfileManifest | null })));
+  const state = locks.find(entry => entry.lock !== null);
+  const record = state?.lock?.sessionGuard;
+  const written = record !== undefined && !('off' in record) ? record : undefined;
+  const userWide = scope === 'global' || (written !== undefined && path.isAbsolute(written.file));
+  const guard = written || claude ? { state: written ? 'on' as const : 'off' as const, reach: userWide ? 'home' as const : 'project' as const } : undefined;
+
+  const startable = kind !== 'item' && (claude ? await startsInClaude(identifier, scope) : targets.every(id => isKnownHost(id) && HOST_REGISTRY[id].profile === 'antigravity'));
+  const workflows = installedClaudeWorkflows(result.projections);
+  const reach = workflows.length > 0 && scope === 'global' ? (await homeReachSentence(scope)).trim() : '';
+  const linked = new Set<string>();
+  for (const dir of result.targetDirs) for (const name of await listLinkedSkills(path.join(dir, 'skills'))) linked.add(name);
+
+  // Skills reach Claude Code only as files in its folder; an install that is no Bundle leaves them in the install record.
+  const unseen = claude && skills.length > 0 && !files.some(file => file.startsWith('.claude/skills/')) ? skills.length : 0;
+  const holder = members[0] ?? (unseen > 0 ? (await registry.listBundles()).find(candidate => candidate.domain !== 'contributor' && candidate.skills?.includes(skills[0])) : undefined);
+
+  const notes = [
+    unseen > 0
+      ? `Claude Code cannot use ${unseen === 1 ? 'the Skill' : `the ${unseen} Skills`} of this install: Skills are written to .claude/skills/ only for a Bundle.`
+        + (holder ? ` ${domain ? 'Add the Bundles one by one, for example' : 'Add a Bundle that has it'}: agents add ${holder.name}${flag}` : '')
+      : undefined,
+    ...result.projections.flatMap(projection => projection.warnings),
+    linkedSkillAdvice([...linked], installed.targetBundle),
+    targets.includes('agents') && result.projections.length === 0
+      ? `Antigravity reads the main library (.agents/, its skills in .agents/skills/) directly. For Claude Code run: agents update ${identifier} --fanout ${DEFAULT_TARGET}`
+      : undefined,
+    targets.includes('agents') || targets.includes('gemini')
+      ? 'Antigravity CLI finds new skills after /skills reload; in the app, restart it or use @<skill_name>.'
+      : undefined,
+    ...(input.notes ?? []),
+    reach,
+  ].filter((entry): entry is string => !!entry);
+
+  // The doctor's count holds the required servers too; the ones named as not found are not counted twice.
+  const setup = state ? await DoctorEngine.mcpSetup(state.dir, claude ? 'claude' : 'antigravity') : { missing: 0 };
+  const mcpMissing = Math.max(0, setup.missing - missing.filter(item => item.type === 'mcp').length);
+
+  const { heading, lines } = renderInstallResult({
+    title,
+    name: identifier,
+    kind,
+    scope,
+    lead,
+    team: kind === 'bundle' ? agents.filter(name => name !== lead) : [],
+    bundles: domain ? members.map(member => bundleTitle(member.name)) : undefined,
+    skills: skills.length - unseen,
+    workflowSkills: unseen > 0 ? 0 : skills.filter(skill => skill.startsWith('workflow-')).length,
+    files: countByFolder(files),
+    guard,
+    agentTeam: claude && state?.lock?.nativeLane === true && members.some(member => member.tier === 'organization'),
+    // A department is started by its own name: a single Bundle of it is not recorded as installed.
+    start: startable ? `agents start ${identifier}${flag}` : undefined,
+    reload: claude && unseen === 0 ? ['/reload-skills'] : [],
+    mcpMissing,
+    missing: missing.map(item => item.name),
+    dynamicWorkflows: workflows,
+    notes: [...new Set(notes)],
+    width: screenWidth(),
+    color: pc.isColorSupported,
+  });
+  const closing = unseen > 0 ? pc.yellow(`⚠ ${title} is installed without its ${unseen === 1 ? 'Skill' : 'Skills'}.`) : pc.green(`✔ ${title} is installed.`);
+  return { heading, lines, closing };
+}
+
+function statusBadge(bundle: BundleDefinition): string {
+  let badge = '';
+  if (bundle.name === 'universal-skills') badge = pc.green(' [Recommended Baseline]');
+  else if (bundle.status === 'under-construction') badge = pc.yellow(' [Under Construction]');
+  else if (bundle.status === 'needs-audit') badge = pc.yellow(' [Needs Audit]');
+  else if (bundle.status === 'experimental') badge = pc.cyan(' [Experimental]');
+  else if (bundle.status === 'deprecated') badge = pc.red(' [Deprecated]');
+  return badge + unavailableBundleBadge(bundle);
+}
+
+/** Department, then Bundle (or a search). Undefined when the user cancelled. */
+async function pickIdentifier(): Promise<string | undefined> {
+  const bundles = await registry.listBundles();
+  const inDomain = (domain: string): BundleDefinition[] =>
+    bundles.filter(b => b.domain === domain || (domain === 'organization' && b.tier === 'organization'));
+
+  for (;;) {
+    const domainOptions = Object.entries(DEPARTMENT_LABELS).map(([domain, label]) => {
+      const count = inDomain(domain).length;
+      return {
+        value: domain,
+        label,
+        hint: domain === 'contributor' ? CONTRIBUTOR_GUIDANCE : domain === 'universal' ? 'meta-skills baseline + full suite' : domain === 'organization' ? 'cross-functional teams with prerequisites' : `${count} specialized team${count > 1 ? 's' : ''}`,
+      };
+    });
+    domainOptions.push({ value: '__search__', label: 'Search by name / keyword...', hint: 'custom keyword search' });
+
+    const domain = await select({ message: 'Department', options: domainOptions });
+    if (isCancel(domain) || typeof domain !== 'string') return undefined;
+
+    if (domain === '__search__') {
+      const query = await text({ message: 'Enter keyword to search:', placeholder: 'e.g. mobile, playwright, react, backend, agency' });
+      if (isCancel(query) || typeof query !== 'string') return undefined;
+      if (!query.trim()) continue;
+
+      const found = await registry.find(query.trim());
+      const matches: Array<{ value: string; label: string; hint?: string }> = [
+        ...found.bundles.map((b: BundleDefinition) => ({ value: b.name, label: `[Bundle] ${bundleTitle(b.name)}${unavailableBundleBadge(b)}`, hint: b.description })),
+        ...found.agents.map((a: string) => ({ value: a.replace(/\.md$/, ''), label: `[Agent] ${a}`, hint: 'autonomous agent' })),
+        ...found.skills.map((skill: string) => ({ value: skill, label: `[Skill] ${skill}`, hint: 'specialized skill' })),
+        ...found.workflows.map((w: string) => ({ value: w.replace(/\.md$/, ''), label: `[Workflow] ${w}`, hint: 'guided workflow' })),
+      ];
+      if (matches.length === 0) {
+        note(`No items found matching "${query}".`, 'Search Results');
+        continue;
+      }
+      matches.push({ value: '__back__', label: 'Back to the departments' });
+      const match = await select({ message: `Search Results for "${query}":`, options: matches });
+      if (isCancel(match) || typeof match !== 'string') return undefined;
+      if (match !== '__back__') return match;
+      continue;
+    }
+
+    const domainBundles = inDomain(domain);
+    // universal-orchestration and universal-skills first, then base Bundles, then the others by name.
+    const rank = (b: BundleDefinition): number =>
+      b.name === 'universal-orchestration' ? 0 : b.name === 'universal-skills' ? 1 : b.parentBundle ? 3 : 2;
+    const sorted = [...domainBundles].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    const base = sorted.find(b => b.domain?.toLowerCase() !== 'contributor' && !b.parentBundle && b.name !== 'full' && b.tier !== 'organization' && b.name !== 'universal-skills' && b.name !== 'universal-orchestration');
+    const others = sorted.filter(b => b !== base);
+
+    const options: Array<{ value: string; label: string; hint?: string }> = [];
+    if (base) options.push({ value: base.name, label: `${bundleTitle(base.name)}${statusBadge(base)}`, hint: 'base team, start here' });
+    others.forEach((b, index) => {
+      const mark = !base && others.length === 1 ? '' : index === others.length - 1 ? '└── ' : '├── ';
+      options.push({ value: b.name, label: `${mark}${bundleTitle(b.name)}${statusBadge(b)}`, hint: BUNDLE_DISPLAY_NAMES[b.name]?.summary ?? b.description });
+    });
+    // Only ordinary department domains offer a batch install.
+    if (canInstallEntireDomain(domain, domainBundles.length)) {
+      options.push({ value: `__all_domain__:${domain}`, label: `All ${domainBundles.length} Bundles of this department` });
+    }
+    options.push({ value: '__back__', label: 'Back to the departments' });
+
+    const chosen = await select({ message: 'Which Bundle?', options });
+    if (isCancel(chosen) || typeof chosen !== 'string') return undefined;
+    if (chosen === '__back__') continue;
+    return chosen.startsWith('__all_domain__:') ? `domain:${chosen.slice('__all_domain__:'.length)}` : chosen;
+  }
 }
 
 /**
@@ -291,89 +597,6 @@ export function formatWrappedList(
   }
 
   return lines;
-}
-
-export interface InstallationSummaryOptions {
-  bundleName: string;
-  scope: string;
-  method: string;
-  hosts: string[];
-  agents: string[];
-  skills: string[];
-  targetDirs: string[];
-  projections?: ProjectionInfo[];
-}
-
-export function formatInstallationSummary(options: InstallationSummaryOptions): string {
-  const { bundleName, scope, method, hosts, agents, skills, targetDirs, projections } = options;
-  const limit = getTerminalContentWidth();
-
-  const lines: string[] = [
-    `Bundle: ${bundleName}`,
-    `Scope: ${scope}`,
-    `Method: ${method}`,
-    `Targets: ${hosts.join(', ')}`,
-  ];
-
-  // Agents
-  if (agents.length === 0) {
-    lines.push(`Agents: None`);
-  } else {
-    const inlineAgents = `Agents (${agents.length}): ${agents.join(', ')}`;
-    if (inlineAgents.length <= limit) {
-      lines.push(inlineAgents);
-    } else {
-      lines.push(`Agents (${agents.length}):`);
-      lines.push(...formatWrappedList(agents, '  ', limit));
-    }
-  }
-
-  // Skills
-  if (skills.length === 0) {
-    lines.push(`Skills: None`);
-  } else {
-    const inlineSkills = `Skills (${skills.length}): ${skills.join(', ')}`;
-    if (inlineSkills.length <= limit) {
-      lines.push(inlineSkills);
-    } else {
-      lines.push(`Skills (${skills.length}):`);
-      lines.push(...formatWrappedList(skills, '  ', limit));
-    }
-  }
-
-  // Target Directories
-  if (targetDirs.length === 0) {
-    lines.push('Target Directories: None');
-  } else if (targetDirs.length === 1) {
-    const singleDirLine = `Target Directories: ${targetDirs[0]}`;
-    if (singleDirLine.length <= limit) {
-      lines.push(singleDirLine);
-    } else {
-      lines.push('Target Directories:');
-      lines.push(`  ${targetDirs[0]}`);
-    }
-  } else {
-    lines.push(`Target Directories (${targetDirs.length}):`);
-    for (const dir of targetDirs) {
-      lines.push(`  ${dir}`);
-    }
-  }
-
-  // Projections summary
-  if (projections && projections.length > 0) {
-    const byHost = new Map<string, number>();
-    for (const p of projections) {
-      byHost.set(p.host, (byHost.get(p.host) ?? 0) + 1);
-    }
-    const hostSummaries: string[] = [];
-    for (const [host, count] of byHost) {
-      const label = HOST_REGISTRY[host]?.label ?? host;
-      hostSummaries.push(`${label} (${count} file${count > 1 ? 's' : ''})`);
-    }
-    lines.push(`Harness Files: ${hostSummaries.join(', ')}`);
-  }
-
-  return lines.join('\n');
 }
 
 export function renderProjections(projections: ProjectionInfo[]): string {
@@ -688,9 +911,9 @@ cli
   .option('--start', START_OPTION_HELP)
   .option('--dry-run', 'Simulate installation without writing files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
-    intro(pc.cyan('Agents Universe — AI Agent Ecosystem'));
+    intro(pc.cyan('Add a Bundle'));
 
-    let identifier = targetIdentifier;
+    let identifier = targetIdentifier ? await realName(targetIdentifier) : undefined;
     let scope: InstallScope = options.global ? 'global' : 'project';
     let method: InstallMethod = options.copy ? 'copy' : 'symlink';
     const askedTarget = requestedIds(options.target);
@@ -718,90 +941,23 @@ cli
     }
     const fanout: string[] = Array.from(new Set([...flagPlan.fanout, ...gated.fanout]));
 
-    // Interactive Wizard when running interactively without flags
-    const isInteractive = process.stdout.isTTY && !options.yes;
+    const isInteractive = mayAsk(options.yes);
 
-    if (isInteractive && !options.global && !options.copy && !options.symlink && askedTarget.length === 0) {
-      // There is one harness to choose, so the line-up is shown and not asked.
-      note(harnessLineupNote(), 'Harnesses');
-
-      // Step 1: Scope Selection with Clear Guidance
-      const scopeSelection = await select({
-        message: '1. Select Installation Scope:',
-        options: [
-          {
-            value: 'project',
-            label: 'Project Scope (Recommended)',
-            hint: 'Workspace directory; tracked in Git & shared with team via lockfile',
-          },
-          {
-            value: 'global',
-            label: 'Global Scope (-g / --global)',
-            hint: 'User home folder; available in all your projects',
-          },
-        ],
-      });
-
-      if (typeof scopeSelection === 'string') {
-        scope = scopeSelection as InstallScope;
-      }
-
-      // Step 2: Installation Method
-      const methodSelection = await select({
-        message: '2. Select Installation Method:',
-        options: [
-          {
-            value: 'symlink',
-            label: 'Symlink Mode (Recommended)',
-            hint: 'Single source of truth; package updates reflect instantly',
-          },
-          {
-            value: 'copy',
-            label: 'Copy Mode',
-            hint: 'Independent standalone files; supports offline isolated modifications',
-          },
-        ],
-      });
-
-      if (typeof methodSelection === 'string') {
-        method = methodSelection as InstallMethod;
-      }
-    }
-
-    if (askedTarget.length === 0 && !gated.fanout.includes(DEFAULT_TARGET)) {
-      await refuseSecondInstall(scope, `agents add ${identifier ?? '<identifier>'}`);
-    }
-
-    // Plan 023 A (owner D2) — plain-session guard consent: an explicit flag wins; otherwise an
-    // interactive Claude-lane install asks once (default yes) unless a decision is already recorded.
+    // Plan 023 A (owner D2) — plain-session guard consent: an explicit flag wins; otherwise the one question of an interactive
+    // Claude-lane install includes it (default yes) unless a decision is already recorded.
     // Non-interactive runs never write the user's settings file without the explicit flag.
-    let sessionGuard: 'project' | 'local' | 'user' | false | undefined;
+    let flagGuard: 'project' | 'local' | 'user' | false | undefined;
     if (options.sessionGuard === false) {
-      sessionGuard = false;
+      flagGuard = false;
     } else if (options.sessionGuard === true || options.sessionGuard === '') {
-      sessionGuard = 'project';
+      flagGuard = 'project';
     } else if (typeof options.sessionGuard === 'string') {
       const where = options.sessionGuard.trim().toLowerCase();
       if (where !== 'project' && where !== 'local' && where !== 'user') {
         note(`--session-guard accepts project, local or user (got "${options.sessionGuard}").`, 'Invalid option');
         process.exit(1);
       }
-      sessionGuard = where;
-    } else if (isInteractive && fanout.includes('claude')) {
-      const recordedLockfile = lockfilePathIn(resolveStateDir(scope));
-      const recorded = await fs.readJson(recordedLockfile).catch(() => null);
-      if (!recorded?.sessionGuard) {
-        // ADR 0036 — for a native Tier-2 bundle the question says why it matters: a teammate gets no frontmatter hook, only this guard.
-        const askedBundle = identifier ? await registry.getBundle(identifier).catch(() => null) : null;
-        const answer = await confirm(
-          sessionGuardPrompt({
-            scope,
-            tier: askedBundle?.tier,
-            nativeLane: explicitNativeFlag(process.argv) ?? recorded?.nativeLane ?? (await claudeInstalls(scope)).length === 0,
-          })
-        );
-        if (typeof answer === 'boolean') sessionGuard = answer ? (scope === 'global' ? 'user' : 'project') : false;
-      }
+      flagGuard = where;
     }
 
     // Plan 024 S4 (owner E2/E4) — opt-in command-permission preset: flag only, never a prompt and
@@ -820,203 +976,14 @@ cli
       permissionPreset = tier;
     }
 
-    // Step 3: Two-Stage Hierarchical Department & Bundle Selection
     if (!identifier) {
-      const bundles = await registry.listBundles();
-
-      const domainMeta: Record<string, { label: string; icon: string }> = {
-        universal: { label: 'Universal Autonomous Department', icon: '🌐 ' },
-        engineering: { label: 'Software Engineering & Delivery', icon: '🛠️ ' },
-        architecture: { label: 'System Architecture & SRE', icon: '🏛️ ' },
-        design: { label: 'Product Design & UI/UX', icon: '🎨 ' },
-        marketing: { label: 'Growth & Marketing Operations', icon: '📈 ' },
-        security: { label: 'Security Operations', icon: '🔒 ' },
-        research: { label: 'Deep Technical Research', icon: '🔬 ' },
-        business: { label: 'Business Strategy & Economics', icon: '💼 ' },
-        organization: { label: 'Organization Bundles (Cross-Functional)', icon: '🏢 ' },
-        contributor: { label: CONTRIBUTOR_LABEL, icon: '🧰 ' },
-      };
-
-      let selectedBundle: string | undefined;
-
-      while (!selectedBundle) {
-        // Stage 4a: Department Domain Selection
-        const domainOptions = Object.entries(domainMeta).map(([domainKey, meta]) => {
-          const count = bundles.filter(b => (b.domain === domainKey || (domainKey === 'organization' && b.tier === 'organization'))).length;
-          return {
-            value: domainKey,
-            label: `${meta.icon} ${meta.label}`,
-            hint: domainKey === 'contributor' ? CONTRIBUTOR_GUIDANCE : domainKey === 'universal' ? 'meta-skills baseline + full suite' : domainKey === 'organization' ? 'cross-functional teams with prerequisites' : `${count} specialized team${count > 1 ? 's' : ''}`,
-          };
-        });
-
-        domainOptions.push({
-          value: '__search__',
-          label: '🔍 Search by name / keyword...',
-          hint: 'custom keyword search',
-        });
-
-        const selectedDomain = await select({
-          message: '3. Select Department Domain / Category:',
-          options: domainOptions,
-        });
-
-        if (typeof selectedDomain !== 'string') {
-          outro(pc.yellow('Installation cancelled.'));
-          return;
-        }
-
-        if (selectedDomain === '__search__') {
-          const searchQuery = await text({
-            message: 'Enter keyword to search:',
-            placeholder: 'e.g. mobile, playwright, react, backend, agency',
-          });
-
-          if (typeof searchQuery !== 'string' || !searchQuery.trim()) {
-            continue;
-          }
-
-          const searchResults = await registry.find(searchQuery.trim());
-          const matchOptions: Array<{ value: string; label: string; hint?: string }> = [
-            ...searchResults.bundles.map((b: BundleDefinition) => ({
-              value: b.name,
-              label: `[Bundle] ${BUNDLE_DISPLAY_NAMES[b.name]?.title || b.name} (${b.name})${unavailableBundleBadge(b)}`,
-              hint: b.description,
-            })),
-            ...searchResults.agents.map((a: string) => ({
-              value: a.replace(/\.md$/, ''),
-              label: `[Agent] ${a}`,
-              hint: 'autonomous agent',
-            })),
-            ...searchResults.skills.map((s: string) => ({
-              value: s,
-              label: `[Skill] ${s}`,
-              hint: 'specialized skill',
-            })),
-            ...searchResults.workflows.map((w: string) => ({
-              value: w.replace(/\.md$/, ''),
-              label: `[Workflow] ${w}`,
-              hint: 'guided workflow',
-            })),
-            {
-              value: '__back__',
-              label: '🔙 Back to Department Selection',
-              hint: '',
-            },
-          ];
-
-          if (matchOptions.length === 1) {
-            note(`No items found matching "${searchQuery}".`, 'Search Results');
-            continue;
-          }
-
-          const chosenMatch = await select({
-            message: `Search Results for "${searchQuery}":`,
-            options: matchOptions,
-          });
-
-          if (typeof chosenMatch === 'string' && chosenMatch !== '__back__') {
-            selectedBundle = chosenMatch;
-            break;
-          }
-          continue;
-        }
-
-        const domainBundles = bundles.filter(b => b.domain === selectedDomain || (selectedDomain === 'organization' && b.tier === 'organization'));
-
-        // Stage 4b: Sub-Team Selection inside Selected Domain
-        const subTeamOptions: Array<{ value: string; label: string; hint?: string }> = [];
-
-        // Only ordinary department domains offer a batch install.
-        if (canInstallEntireDomain(selectedDomain, domainBundles.length)) {
-          subTeamOptions.push({
-            value: `__all_domain__:${selectedDomain}`,
-            label: `🌟 Install Entire ${domainMeta[selectedDomain]?.label || selectedDomain} (${domainBundles.length} Bundles)`,
-            hint: 'installs all sub-teams under this department',
-          });
-        }
-
-        // Sort so Essentials/universal-skills are always at the top
-        const sortedBundles = [...domainBundles].sort((a, b) => {
-          if (a.name === 'universal-orchestration') return -1;
-          if (b.name === 'universal-orchestration') return 1;
-          if (a.name === 'universal-skills') return -1;
-          if (b.name === 'universal-skills') return 1;
-          if (!a.parentBundle && b.parentBundle) return -1;
-          if (a.parentBundle && !b.parentBundle) return 1;
-          return a.name.localeCompare(b.name);
-        });
-
-        sortedBundles.forEach((b, idx) => {
-          const isLast = idx === sortedBundles.length - 1;
-          const branch = sortedBundles.length > 1 ? (isLast ? '└── ' : '├── ') : '';
-          const meta = BUNDLE_DISPLAY_NAMES[b.name];
-          const isEssentials = b.domain?.toLowerCase() !== 'contributor' && !b.parentBundle && b.name !== 'full' && b.tier !== 'organization' && b.name !== 'universal-skills' && b.name !== 'universal-orchestration';
-          const title = meta ? meta.title : b.name;
-
-          let statusBadge = '';
-          if (b.name === 'universal-skills') statusBadge = pc.green(' ⭐ [Recommended Baseline]');
-          else if (b.status === 'under-construction') statusBadge = pc.yellow(' 🚧 [Under Construction]');
-          else if (b.status === 'needs-audit') statusBadge = pc.magenta(' ⚠️ [Needs Audit]');
-          else if (b.status === 'experimental') statusBadge = pc.cyan(' [Experimental]');
-          else if (b.status === 'deprecated') statusBadge = pc.red(' [Deprecated]');
-          if (isEmptyContributorBundle(b)) statusBadge += pc.yellow(' [Unavailable]');
-
-          const labelText = isEssentials ? `Essentials: ${title}${statusBadge}` : `${title}${statusBadge}`;
-          const summary = meta ? meta.summary : b.description;
-          subTeamOptions.push({
-            value: b.name,
-            label: `${branch}📦 ${labelText} (${b.name})`,
-            hint: summary,
-          });
-        });
-
-        subTeamOptions.push({
-          value: '__back__',
-          label: '🔙 Back to Department Selection',
-          hint: '',
-        });
-
-        const chosenSubTeam = await select({
-          message: `Select Package / Team Bundle to install in ${domainMeta[selectedDomain]?.label || selectedDomain}:`,
-          options: subTeamOptions,
-        });
-
-        if (typeof chosenSubTeam !== 'string') {
-          outro(pc.yellow('Installation cancelled.'));
-          return;
-        }
-
-        if (chosenSubTeam === '__back__') {
-          continue;
-        }
-
-        if (chosenSubTeam.startsWith('__all_domain__:')) {
-          const dName = chosenSubTeam.replace('__all_domain__:', '');
-          const dTitle = domainMeta[dName]?.label || dName;
-          const proceed = await confirm({
-            message: `⚠️  You are about to install ALL ${domainBundles.length} sub-teams under "${dTitle}". Proceed?`,
-            initialValue: true,
-          });
-
-          if (!proceed || typeof proceed !== 'boolean') {
-            continue;
-          }
-
-          selectedBundle = `domain:${dName}`;
-          break;
-        }
-
-        selectedBundle = chosenSubTeam;
-        break;
+      if (!isInteractive) stop('Name the Bundle to install, for example: agents add software-engineering\nAll Bundles: agents list');
+      log.message(pc.dim(harnessLineupNote()));
+      identifier = await pickIdentifier();
+      if (!identifier) {
+        cancelled();
+        return;
       }
-
-      identifier = selectedBundle;
-    }
-
-    if (!identifier) {
-      outro(pc.yellow('No package specified.'));
-      return;
     }
 
     const targetBundleDef = await registry.getBundle(identifier);
@@ -1030,73 +997,62 @@ cli
     // 1. Under Construction Gate Evaluation
     if (targetBundleDef && targetBundleDef.status === 'under-construction') {
       if (isInteractive) {
-        note(
-          underConstructionNotice(targetBundleDef),
-          '🚧 Under Construction Gate'
-        );
+        note(underConstructionNotice(targetBundleDef), 'Under Construction Gate');
 
         const underConstructionChoice = await select({
           message: pc.yellow(`"${targetBundleDef.name}" is currently under construction. How would you like to proceed?`),
           options: [
-            {
-              value: 'abort',
-              label: '🛑 Abort installation (Recommended)',
-              hint: 'return without modifying workspace files',
-            },
-            {
-              value: 'allow',
-              label: '⚠️  Install in-development draft anyway (--allow-under-construction)',
-              hint: 'proceed with in-progress placeholder assets',
-            },
+            { value: 'abort', label: 'Abort installation (Recommended)', hint: 'return without modifying workspace files' },
+            { value: 'allow', label: 'Install in-development draft anyway (--allow-under-construction)', hint: 'proceed with in-progress placeholder assets' },
           ],
         });
 
-        if (underConstructionChoice === 'abort' || typeof underConstructionChoice !== 'string') {
+        if (isCancel(underConstructionChoice) || typeof underConstructionChoice !== 'string') {
+          cancelled();
+          return;
+        }
+        if (underConstructionChoice === 'abort') {
           outro(pc.yellow(`Installation cancelled. "${targetBundleDef.name}" is under construction.`));
           return;
         }
-      } else {
-        // Headless / Non-interactive
-        if (!options.allowUnderConstruction && !options.force) {
-          outro(
-            pc.red(
-              `Error: Cannot install "${targetBundleDef.name}" — this bundle is currently under construction.\n` +
-              `To bypass this gate and install draft assets anyway, pass: --allow-under-construction or --force`
-            )
-          );
-          process.exit(1);
-        }
+      } else if (!options.allowUnderConstruction && !options.force) {
+        outro(
+          pc.red(
+            `Error: Cannot install "${targetBundleDef.name}" — this bundle is currently under construction.\n` +
+            `To bypass this gate and install draft assets anyway, pass: --allow-under-construction or --force`
+          )
+        );
+        process.exit(1);
       }
     }
 
-    // 2. Prerequisite Gate Evaluation & Informative Visibility
+    // 2. Prerequisite Gate Evaluation: it sets the mode; what is missing is said with the result (a dry run shows the whole panel).
     let executionMode: ExecutionMode = (options.mode as ExecutionMode) || 'operational';
+    let missing: PrerequisiteItemCheck[] = [];
 
     if (targetBundleDef && (targetBundleDef.prerequisites || targetBundleDef.tier === 'organization')) {
       const checker = new PrerequisiteChecker();
       const prereqEval = await checker.evaluate(targetBundleDef, { cwd: process.cwd(), targetHosts: installTargetHostKeys(hosts, fanout) });
 
       if (prereqEval.hasPrerequisites) {
-        const checkLines: string[] = [];
-        for (const item of prereqEval.items) checkLines.push(prerequisiteLine(item));
-
-        note(
-          checkLines.join('\n'),
-          `Prerequisite Evaluation: ${targetBundleDef.name} (${targetBundleDef.tier === 'organization' ? 'Organization Bundle' : 'Prerequisites Required'})`
-        );
-
-        if (prereqEval.allSatisfied) {
-          executionMode = (options.mode as ExecutionMode) || 'operational';
-          note(pc.green('All prerequisites are satisfied! Running in Fully Operational Mode.'), 'Prerequisites Ready');
-        } else {
-          executionMode = (options.mode as ExecutionMode) || 'limited-operational';
+        missing = prereqEval.items.filter(item => !item.satisfied && !item.optional);
+        if (!prereqEval.allSatisfied) executionMode = (options.mode as ExecutionMode) || 'limited-operational';
+        if (options.dryRun) {
           note(
-            pc.cyan(
-              '⚡ Adaptive Tooling: Limited Operational / Brainstorming Mode ready.\n' +
-              'Your Lead Orchestrator will automatically detect active tools and guide in-session configuration seamlessly.'
-            ),
-            'Operational Envelope'
+            prereqEval.items.map(prerequisiteLine).join('\n'),
+            `Prerequisite Evaluation: ${targetBundleDef.name} (${targetBundleDef.tier === 'organization' ? 'Organization Bundle' : 'Prerequisites Required'})`
           );
+          if (prereqEval.allSatisfied) {
+            note(pc.green('All prerequisites are satisfied! Running in Fully Operational Mode.'), 'Prerequisites Ready');
+          } else {
+            note(
+              pc.cyan(
+                'Adaptive Tooling: Limited Operational / Brainstorming Mode ready.\n' +
+                'Your Lead Orchestrator will automatically detect active tools and guide in-session configuration seamlessly.'
+              ),
+              'Operational Envelope'
+            );
+          }
         }
       }
     }
@@ -1109,36 +1065,118 @@ cli
       pluginLane: options.plugin === true,
     });
     const storeShape = targetPlan.storeShape;
+    /** Such an install always copies, so there is no method to choose. */
+    const storeLess = (where: InstallScope): boolean =>
+      storeShape === 'sidecar' && isSidecarDir(resolveStateDir(where, undefined, { preferShape: 'sidecar' }));
+
+    const nativeFlag = explicitNativeFlag(process.argv);
+    const claude = fanout.includes(DEFAULT_TARGET);
+    const asking = isInteractive && !options.dryRun;
+    // A name the registry does not know gets the error of the install, not a question.
+    const known = asking && await registry.resolve(identifier).then(() => true, () => false);
+    const what = identifier.startsWith('domain:')
+      ? `all ${(await registry.getBundlesByDomain(identifier.slice('domain:'.length))).length} Bundles of ${bundleTitle(identifier)}`
+      : bundleTitle(identifier);
+
+    let guardAnswer = true;
+    let sessionGuard: 'project' | 'local' | 'user' | false | undefined;
+    /** The guard that a real run in this terminal would add: the plan of a dry run does not hold its files. */
+    let unplannedGuard: 'project' | 'local' | 'user' | undefined;
+    // Read whatever the target: a recorded Claude Code install is written too, and it keeps its method.
+    let claudeBefore: RecordedInstall[] = [];
+    for (;;) {
+      if (askedTarget.length === 0 && !gated.fanout.includes(DEFAULT_TARGET)) {
+        await refuseSecondInstall(scope, `agents add ${identifier}`);
+      }
+      claudeBefore = await claudeInstalls(scope);
+      // Whatever the target: a recorded Claude Code install is written too, so the flag would switch a part of it.
+      await refuseMixedInstall(claudeBefore, nativeFlag, identifier, scope);
+
+      const recorded = await fs.readJson(lockfilePathIn(resolveStateDir(scope))).catch(() => null);
+      const guardOpen = flagGuard === undefined && claude && !recorded?.sessionGuard;
+      sessionGuard = flagGuard;
+      unplannedGuard = flagGuard || (isInteractive && guardOpen ? (scope === 'global' ? 'user' : 'project') : undefined);
+      if (asking && guardOpen) sessionGuard = guardAnswer ? (scope === 'global' ? 'user' : 'project') : false;
+      if (!known) break;
+
+      const nativeLane: boolean = nativeFlag ?? recorded?.nativeLane ?? claudeBefore.length === 0;
+      if (guardOpen && guardAnswer) {
+        log.message(wrapText(sessionGuardStatement({ scope, tier: targetBundleDef?.tier, nativeLane }), screenWidth(), '').join('\n'));
+      }
+      const answer = await select({
+        message: `Install ${what} in ${scope === 'global' ? 'your home folder' : 'this project'}?`,
+        options: [
+          { value: 'install', label: 'Install' },
+          { value: 'settings', label: 'Change settings (home folder, session guard)' },
+          { value: 'cancel', label: 'Cancel, change nothing' },
+        ],
+      });
+      if (isCancel(answer) || (answer !== 'install' && answer !== 'settings')) {
+        cancelled();
+        return;
+      }
+      if (answer === 'install') break;
+
+      const place = await select({
+        message: 'Where?',
+        initialValue: scope,
+        options: [
+          { value: 'project', label: 'This project', hint: 'tracked in Git and shared with the team' },
+          { value: 'global', label: 'Your home folder', hint: 'available in all your projects' },
+        ],
+      });
+      if (isCancel(place)) {
+        cancelled();
+        return;
+      }
+      scope = place as InstallScope;
+      if (!storeLess(scope)) {
+        const how = await select({
+          message: 'Link or copy the files?',
+          initialValue: method,
+          options: [
+            { value: 'symlink', label: 'Symlink', hint: 'one source; package updates show at once' },
+            { value: 'copy', label: 'Copy', hint: 'independent files that work offline' },
+          ],
+        });
+        if (isCancel(how)) {
+          cancelled();
+          return;
+        }
+        method = how as InstallMethod;
+      }
+      const recordedThere = await fs.readJson(lockfilePathIn(resolveStateDir(scope))).catch(() => null);
+      if (flagGuard === undefined && claude && !recordedThere?.sessionGuard) {
+        const guard = await confirm({ message: 'Add the session guard?', initialValue: true });
+        if (isCancel(guard)) {
+          cancelled();
+          return;
+        }
+        guardAnswer = guard === true;
+      }
+    }
+
     // Plan 032 close-out — a .agents/ store that no target asked for is a folder, not Antigravity: also the library of --canonical-store and
     // of --plugin. A library added to an install that already counts Antigravity takes nothing from it: what it records stays.
     // An install for Claude Code alone says nothing about a store that is there.
     const antigravityHere = targetPlan.addedCanonicalStore
       && (await recordedInstalls(scope)).some(lock => recordedHostIds(lock).includes('agents'));
     const implicitStore = storeShape === 'sidecar' || antigravityHere ? undefined : targetPlan.addedCanonicalStore;
-    if (storeShape === 'sidecar' && !options.dryRun && isSidecarDir(resolveStateDir(scope, undefined, { preferShape: 'sidecar' }))) {
-      note(
-        'Claude only: no .agents/ main library is created. The install\n' +
-          'state is kept in the hidden .claude/.agents-universe/ folder\n' +
-          '(machine-owned, do not edit). Add --canonical-store to keep .agents/.',
-        'Claude-only install'
-      );
-    }
 
-    // Read whatever the target: a recorded Claude Code install is written too, and it keeps its method.
-    const claudeBefore = await claudeInstalls(scope);
-    const nativeFlag = explicitNativeFlag(process.argv);
-    // Whatever the target: a recorded Claude Code install is written too, so the flag would switch a part of it.
-    await refuseMixedInstall(claudeBefore, nativeFlag, identifier, scope);
-    if (nativeFlag === undefined && fanout.includes(DEFAULT_TARGET) && claudeBefore.some(lock => lock.nativeLane === undefined)) {
-      note(`This Claude Code install uses translated copies, so this bundle does too.\n\`agents update${scope === 'global' ? ' -g' : ''}\` moves it to the native package.`, 'Translated copies');
+    const notes: string[] = [];
+    if (nativeFlag === undefined && claude && claudeBefore.some(lock => lock.nativeLane === undefined)) {
+      const translated = `This Claude Code install uses translated copies, so this bundle does too.\n\`agents update${scope === 'global' ? ' -g' : ''}\` moves it to the native package.`;
+      if (options.dryRun) note(translated, 'Translated copies');
+      else notes.push(translated);
     }
 
     const s = spinner();
     s.start(`Resolving "${identifier}"...`);
 
     const backups = new BackupRun();
+    const chosen = identifier;
     try {
-      const result = await backups.run(() => installer.install(identifier, {
+      const result = await backups.run(() => installer.install(chosen, {
         scope,
         method,
         hosts,
@@ -1165,78 +1203,28 @@ cli
         dryRun: options.dryRun,
       }));
 
-      s.stop(`Resolved assets for "${identifier}"`);
-
       if (options.dryRun) {
+        s.stop(`Resolved assets for "${identifier}"`);
         if (result.projections.length > 0) {
           note(renderProjections(result.projections), 'File Plan (dry run)');
+        }
+        if (unplannedGuard && claude) {
+          const root = workspaceRootOf(result.targetDirs[0]!);
+          const settings = resolveSessionGuardFile(unplannedGuard, root);
+          const files = [settings, sessionGuardScriptPath(settings)].map(file => displaySessionGuardPath(file, root)).join(' and ');
+          log.message(wrapText(
+            `Not in the plan above: the session guard, in ${files}. ` +
+              (flagGuard ? 'You asked for it with --session-guard.' : 'The install question adds it by default; with -y it is not added.'),
+            screenWidth(), '').join('\n'));
         }
         closeWithSaved(backups, pc.yellow(`[DRY RUN] Would install ${result.installed.agents.length} agents, ${result.installed.skills.length} skills to ${result.targetDirs.join(', ')}`));
         return;
       }
 
-      note(
-        formatInstallationSummary({
-          bundleName: result.installed.targetBundle || 'Single Item',
-          scope,
-          method: result.method,
-          hosts: Array.from(new Set([...selectedHosts, ...fanout])),
-          agents: result.installed.agents,
-          skills: result.installed.skills,
-          targetDirs: result.targetDirs,
-          projections: result.projections,
-        }),
-        'Installation Success'
-      );
-
-      if (result.projections.length > 0) {
-        note(renderProjections(result.projections), 'Installed Files');
-      }
-
-      const bundles = result.installed.targetBundle || identifier;
-      await printNativeNotes(result.projections, bundles ? [bundles] : [], result.targetDirs, scope === 'global', !!sessionGuard);
-
-      // Plan 032 Phase 8 — skill folders left as links are not listed by agy 1.2.16: say so once, with the way out.
-      const linkedSkills = new Set<string>();
-      for (const dir of result.targetDirs) for (const name of await listLinkedSkills(path.join(dir, 'skills'))) linkedSkills.add(name);
-      const linkedAdvice = linkedSkillAdvice([...linkedSkills], result.installed.targetBundle);
-      if (linkedAdvice) note(wrapText(linkedAdvice, 68, '').join('\n'), 'Skills installed as links');
-
-      // Set the expectation up front when the main library is all there is for Antigravity.
-      if (!options.dryRun && selectedHosts.includes('agents') && result.projections.length === 0) {
-        note(
-          pc.yellow(
-            `Tip: Antigravity reads the main library (.agents/, its skills in .agents/skills/) directly.\n` +
-              `For Claude Code run: ` +
-              `agents update ${identifier} --fanout ${DEFAULT_TARGET}`
-          ),
-          'One library'
-        );
-      }
-
-      if (!options.dryRun && targetBundleDef?.tier === 'organization') {
-        note(
-          pc.cyan(
-            '💡 In-Session MCP Setup: Your Lead Orchestrator will automatically check\n' +
-            'your runtime tools and guide configuration of live browser automation,\n' +
-            'design tokens, or cloud APIs on demand.'
-          ),
-          'Adaptive Tooling'
-        );
-      }
-
-      // Owner Gate-7 finding (2026-09-25): hosts discover skills at session start, so tell the
-      // operator how THIS session can pick up what was just installed (docs/host-skill-reload.md).
-      if (!options.dryRun) {
-        note(
-          pc.yellow(
-            skillReloadNote(selectedHosts)
-          ),
-          'Pick up new skills'
-        );
-      }
-
-      closeWithSaved(backups, pc.green(`✔ Installed "${identifier}" successfully!`));
+      const screen = await installScreen({ identifier: chosen, scope, targets: Array.from(new Set([...selectedHosts, ...fanout])), result, missing, notes });
+      s.stop(screen.heading);
+      log.message(screen.lines.join('\n'));
+      closeWithSaved(backups, screen.closing);
     } catch (err: any) {
       s.stop(pc.red('Failed resolution'));
       closeWithSaved(backups, pc.red(`Error: ${err.message}`));
@@ -1258,9 +1246,9 @@ cli
     // `agents` is the state folder, so it covers an install for Claude Code.
     const removeTarget = knownTargets(options.target) ?? ['agents'];
 
-    let identifier = targetIdentifier;
+    let identifier = targetIdentifier ? await realName(targetIdentifier) : undefined;
     let selectedRecord: InstalledPackageRecord | undefined;
-    const isInteractive = process.stdout.isTTY && !options.yes;
+    const isInteractive = mayAsk(options.yes);
 
     if (!identifier) {
       const inventory = await scanner.scan({
@@ -1268,27 +1256,25 @@ cli
         target: removeTarget,
       });
 
-      if (inventory.records.length === 0) {
-        outro(pc.yellow('No installed packages found in project or global configuration.'));
-        return;
+      if (!isInteractive) {
+        stop(`Error: name what to remove, for example: agents remove ${inventory.records[0]?.name ?? 'software-engineering'}${options.global ? ' -g' : ''}`);
       }
 
-      if (!isInteractive) {
-        outro(pc.red('Package identifier required in non-interactive mode. Usage: agents remove <identifier>'));
+      if (inventory.records.length === 0) {
+        outro(pc.yellow('No installed packages found in project or global configuration.'));
         return;
       }
 
       const itemOptions = inventory.records.map(record => {
         const meta = BUNDLE_DISPLAY_NAMES[record.name];
         const title = meta?.title || record.title || record.name;
-        const icon = record.type === 'bundle' ? '📦' : record.type === 'skill' ? '⚡' : '🤖';
         const typeLabel = record.type !== 'bundle' ? `[${record.type}] ` : '';
         const badge = pc.cyan(record.displayLocation);
         const versionTag = pc.dim(`(v${record.installedVersion})`);
 
         return {
           value: record.id,
-          label: `${icon} ${typeLabel}${title} ${badge} ${versionTag}`,
+          label: `${typeLabel}${title} ${badge} ${versionTag}`,
           hint: `${record.fileCount} file${record.fileCount > 1 ? 's' : ''} — ${record.description || record.name}`,
         };
       });
@@ -1298,8 +1284,8 @@ cli
         options: itemOptions,
       });
 
-      if (typeof selectedId !== 'string') {
-        outro(pc.yellow('Removal cancelled.'));
+      if (isCancel(selectedId) || typeof selectedId !== 'string') {
+        cancelled();
         return;
       }
 
@@ -1311,23 +1297,62 @@ cli
       }
     }
 
+    const removed = identifier;
+    const uninstallOptions = {
+      scope: selectedRecord?.scope || (options.global ? 'global' as const : 'project' as const),
+      global: options.global,
+      // A typed -t stays: it is what says which harness may lose the bundle.
+      target: selectedRecord && !options.target ? [selectedRecord.host] : removeTarget,
+      targetDir: selectedRecord?.targetDir,
+      yes: options.yes,
+      force: options.force,
+      followLinks: options.followLinks,
+    };
+
+    const refuse = async (run: BackupRun, err: any): Promise<never> => {
+      if (err instanceof NotInstalledError) {
+        const here = await installedItems(uninstallOptions.scope);
+        // With -t the install can be there, in another folder than the one asked for.
+        if (!here.all.includes(removed)) await failOnName('remove', targetIdentifier ?? removed, removed, here.bundles, uninstallOptions.scope === 'global');
+      }
+      closeWithSaved(run, pc.red(`Error: ${err.message}`));
+      process.exit(1);
+    };
+
+    // What would happen is shown before the question: a dry run of the same removal.
+    if (isInteractive && !options.dryRun) {
+      const plan = new BackupRun();
+      let planned: Awaited<ReturnType<UninstallEngine['uninstall']>>;
+      try {
+        planned = await plan.run(() => uninstaller.uninstall(removed, { ...uninstallOptions, dryRun: true }));
+      } catch (err: any) {
+        return await refuse(plan, err);
+      }
+      const screen = renderRemovePlan({
+        title: bundleTitle(removed),
+        scope: uninstallOptions.scope,
+        deleted: planned.removed.length,
+        kept: planned.kept.length,
+        owners: planned.retainedOwners.map(bundleTitle),
+        edited: savedPaths(plan),
+        listAll: `agents remove ${removed}${uninstallOptions.scope === 'global' ? ' -g' : ''} --dry-run`,
+        width: screenWidth(),
+        color: pc.isColorSupported,
+      });
+      log.message(screen.lines.join('\n'));
+      const sure = await confirm({ message: screen.question, initialValue: false });
+      if (isCancel(sure) || sure !== true) {
+        cancelled();
+        return;
+      }
+    }
+
     const s = spinner();
     s.start(`Removing "${identifier}"...`);
 
     const backups = new BackupRun();
-    const removed = identifier;
     try {
-      const result = await backups.run(() => uninstaller.uninstall(removed, {
-        scope: selectedRecord?.scope || (options.global ? 'global' : 'project'),
-        global: options.global,
-        // A typed -t stays: it is what says which harness may lose the bundle.
-        target: selectedRecord && !options.target ? [selectedRecord.host] : removeTarget,
-        targetDir: selectedRecord?.targetDir,
-        yes: options.yes,
-        force: options.force,
-        followLinks: options.followLinks,
-        dryRun: options.dryRun,
-      }));
+      const result = await backups.run(() => uninstaller.uninstall(removed, { ...uninstallOptions, dryRun: options.dryRun }));
 
       s.stop(`Uninstall processed`);
 
@@ -1366,8 +1391,7 @@ cli
       ));
     } catch (err: any) {
       s.stop(pc.red('Uninstall failed'));
-      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
-      process.exit(1);
+      await refuse(backups, err);
     }
   });
 
@@ -1405,14 +1429,16 @@ cli
       updateSessionGuard = where;
     }
 
+    const identifier = targetIdentifier ? await realName(targetIdentifier) : undefined;
+
     // --fanout passes the same gate as in `add`; `-t` only says where to look.
     const askedFanout = requestedIds(options.fanout);
     const updateFanout: string[] | undefined = options.fanout === undefined
       ? undefined
-      : gateHarnesses({ fanout: askedFanout }, { allowTba: options.allowTbaHosts === true, identifier: targetIdentifier }).fanout;
+      : gateHarnesses({ fanout: askedFanout }, { allowTba: options.allowTbaHosts === true, identifier }).fanout;
     if (updateFanout?.length === 0) stop(`Error: nothing was changed. --fanout names no harness. Use --fanout ${DEFAULT_TARGET}.`);
     const updateTarget = knownTargets(options.target);
-    if (options.start) stop(startRefusal(targetIdentifier));
+    if (options.start) stop(startRefusal(identifier));
 
     const s = spinner();
     s.start('Checking installed package inventory & upstream drift...');
@@ -1424,6 +1450,27 @@ cli
 
     s.stop('Inventory discovery complete');
 
+    // A name that is not installed is an error; the session guard step keeps its own answer.
+    if (identifier && updateSessionGuard === undefined) {
+      const scopes: InstallScope[] = options.global ? ['global'] : ['project', 'global'];
+      const records = report.items.map(item => item.record);
+      const isInstalled = records.some(record => record.name === identifier || record.id === identifier)
+        || (await installedItems(...scopes)).all.includes(identifier);
+      if (isInstalled && !records.some(record => record.name === identifier || record.id === identifier)) {
+        const holders = await holdersOf(identifier, scopes);
+        if (holders.length > 0) {
+          log.message([
+            ...wrapText(`${identifier} is part of ${[...new Set(holders.map(holder => bundleTitle(holder.name)))].join(', ')} and is updated with it.`, screenWidth(), ''),
+            ...holders.map(holder => `Update the Bundle: agents update ${holder.name}${holder.scope === 'global' ? ' -g' : ''}`),
+          ].join('\n'));
+          stop('Error: nothing was changed.');
+        }
+      }
+      if (!isInstalled) {
+        await failOnName('update', targetIdentifier!, identifier, [...new Set(records.map(record => record.name))], options.global === true);
+      }
+    }
+
     if (report.totalCount === 0) {
       if (updateSessionGuard !== undefined && !options.dryRun) {
         outro(pc.red('No installed packages found in project or global configuration. The session guard was not changed.'));
@@ -1434,11 +1481,11 @@ cli
       return;
     }
 
-    const isInteractive = process.stdout.isTTY && !options.yes && !options.all;
+    const isInteractive = mayAsk(options.yes) && !options.all;
     let targetsToUpdate: string[] | '__all__' = [];
 
-    if (targetIdentifier) {
-      targetsToUpdate = [targetIdentifier];
+    if (identifier) {
+      targetsToUpdate = [identifier];
     } else if (options.all || options.yes || !isInteractive || explicitNativeFlag(process.argv) !== undefined) {
       // A switch of method reaches a whole install, so it is not offered as a choice of packages.
       targetsToUpdate = '__all__';
@@ -1499,7 +1546,7 @@ cli
         options: menuOptions,
       });
 
-      if (typeof action !== 'string') {
+      if (isCancel(action) || typeof action !== 'string') {
         outro(pc.yellow('Update cancelled.'));
         return;
       }
@@ -1542,23 +1589,49 @@ cli
       }
     }
 
+    const updateOptions = {
+      global: options.global,
+      target: updateTarget,
+      leaveHosts: RETIRED_HOSTS,
+      claudeNativeLane: explicitNativeFlag(process.argv),
+      moveToNative: true,
+      force: options.force,
+      fanout: updateFanout,
+      sessionGuard: updateSessionGuard,
+      followLinks: options.followLinks,
+    };
+
+    // Edited files that would be replaced are named before the question: a dry run of the same update.
+    if (isInteractive && !options.dryRun) {
+      const plan = new BackupRun();
+      try {
+        await plan.run(() => updater.update(targetsToUpdate, { ...updateOptions, dryRun: true }));
+      } catch (err: any) {
+        closeWithSaved(plan, pc.red(`Error: ${String(err.message).replace('Nothing would be changed (dry run)', 'Nothing was changed')}`));
+        process.exit(1);
+      }
+      if (plan.saved.length > 0) {
+        const screen = renderUpdatePlan({
+          edited: savedPaths(plan),
+          listAll: `agents update${identifier ? ` ${identifier}` : ''}${options.global ? ' -g' : ''} --dry-run`,
+          width: screenWidth(),
+          color: pc.isColorSupported,
+        });
+        log.message(screen.lines.join('\n'));
+        const sure = await confirm({ message: screen.question, initialValue: false });
+        if (isCancel(sure) || sure !== true) {
+          cancelled();
+          return;
+        }
+      }
+    }
+
     const updateSpinner = spinner();
     updateSpinner.start('Updating packages...');
 
     const backups = new BackupRun();
     try {
-      const result = await backups.run(() => updater.update(targetsToUpdate, {
-        global: options.global,
-        target: updateTarget,
-        leaveHosts: RETIRED_HOSTS,
-        claudeNativeLane: explicitNativeFlag(process.argv),
-        moveToNative: true,
-        force: options.force,
-        dryRun: options.dryRun,
-        fanout: updateFanout,
-        sessionGuard: updateSessionGuard,
-        followLinks: options.followLinks,
-      }));
+      const result = await backups.run(() => updater.update(targetsToUpdate, { ...updateOptions, dryRun: options.dryRun }));
 
       updateSpinner.stop('Update completed');
 
@@ -1569,7 +1642,7 @@ cli
           note(pc.yellow(result.sessionGuardNotes.join('\n')), 'Session guard');
         } else {
           closeWithSaved(backups, pc.red(
-            (targetIdentifier ? `No installed package matches "${targetIdentifier}" in the scope this command addresses. ` : 'No installed package was found in the scope this command addresses. ') +
+            (identifier ? `No installed package matches "${identifier}" in the scope this command addresses. ` : 'No installed package was found in the scope this command addresses. ') +
               'The session guard was not changed.'
           ));
           process.exitCode = 1;
@@ -1636,14 +1709,14 @@ cli
             'One library'
           );
         }
-        const updatedList = result.updated
-          .map(u => `  ✔ ${pc.bold(u.name)} ${pc.cyan(u.displayLocation)} ${pc.green(`(v${u.installedVersion})`)}`)
-          .join('\n');
-        note(updatedList, 'Updated Packages');
-
-        if (result.projections && result.projections.length > 0) {
-          note(renderProjections(result.projections), 'Updated Files');
-        }
+        const screen = renderUpdateResult({
+          items: result.updated.map(u => ({ title: bundleTitle(u.name), version: u.installedVersion, scope: u.scope })),
+          files: countByFolder((result.projections ?? []).map(projection => projection.path.replace(/\\/g, '/'))),
+          notes: [...new Set((result.projections ?? []).flatMap(projection => projection.warnings))],
+          width: screenWidth(),
+          color: pc.isColorSupported,
+        });
+        log.message([screen.heading, '', ...screen.lines].join('\n'));
 
         // An install that came to the native package now needs to hear what a new one hears.
         if (result.movedToNative?.length || explicitNativeFlag(process.argv) === true) {
@@ -1674,18 +1747,6 @@ cli
       process.exit(1);
     }
   });
-
-/** How a running session picks up new skills. The Antigravity lines only when that was installed. */
-function skillReloadNote(selected: readonly string[]): string {
-  return [
-    'New skills are discovered at session start. To pick them up now:',
-    '  Claude Code ..... user types /reload-skills (#58733)',
-    ...(selected.includes('agents') || selected.includes('gemini')
-      ? ['  Antigravity CLI . user types /skills reload', '  Antigravity App . restart the app, or use @<skill_name>']
-      : []),
-    'Slash commands only fire when YOU type them; agents can read the file.',
-  ].join('\n');
-}
 
 /** One line of a prerequisite panel. An unmet optional extra (Plan 035 N1) is dim and never red: the install gate does not count it. */
 function prerequisiteLine(item: PrerequisiteItemCheck): string {
@@ -2045,7 +2106,7 @@ function renderFullCatalogTree(bundles: BundleDefinition[]): void {
   outro(pc.cyan('\nRun "agents add <bundle>" or select interactively to install.'));
 }
 
-async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back_bundle__' | '__back_dept__' | '__exit__'> {
+async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back_bundle__' | '__back_dept__' | '__exit__' | '__cancelled__'> {
   const treeOutput = renderBundleDetailTree(bundle);
   console.log(`\n${pc.bold(pc.cyan('┌── 📋 Bundle Detail: ' + pc.green(bundle.name) + ' ' + '─'.repeat(Math.max(2, 40 - bundle.name.length))))}`);
   console.log(treeOutput);
@@ -2103,7 +2164,11 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
         ],
       });
 
-      if (underConstructionChoice === 'abort' || typeof underConstructionChoice !== 'string') {
+      if (typeof underConstructionChoice !== 'string') {
+        cancelled();
+        return '__cancelled__';
+      }
+      if (underConstructionChoice === 'abort') {
         outro(pc.yellow(`Installation cancelled. "${bundle.name}" is under construction.`));
         return '__back_bundle__';
       }
@@ -2111,6 +2176,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
 
     // 2. Prerequisite Gate Evaluation
     let executionMode: ExecutionMode = 'operational';
+    let missing: PrerequisiteItemCheck[] = [];
     // The install targets are worked out once, here, as the install then receives them (`agents` is always one of them, and Claude Code
     // is a fan-out host), and the panel evaluates exactly those hosts.
     await refuseSecondInstall('project', `agents add ${bundle.name}`);
@@ -2121,6 +2187,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
       const prereqEval = await checker.evaluate(bundle, { cwd: process.cwd(), targetHosts: installTargetHostKeys(installHosts, installFanout) });
 
       if (prereqEval.hasPrerequisites) {
+        missing = prereqEval.items.filter(item => !item.satisfied && !item.optional);
         const checkLines: string[] = [];
         for (const item of prereqEval.items) checkLines.push(prerequisiteLine(item));
 
@@ -2151,7 +2218,11 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
             ],
           });
 
-          if (gateChoice === 'abort' || typeof gateChoice !== 'string') {
+          if (typeof gateChoice !== 'string') {
+            cancelled();
+            return '__cancelled__';
+          }
+          if (gateChoice === 'abort') {
             outro(pc.yellow('Installation aborted. Please configure required MCPs and environment variables, then retry.'));
             return '__back_bundle__';
           }
@@ -2183,37 +2254,16 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
         leaveHosts: RETIRED_HOSTS,
         claudeNativeDefault,
         mode: executionMode,
-        method: 'symlink',
+        method: 'copy',
       }));
 
-      installSpinner.stop(pc.green(`✔ Successfully installed ${bundle.name}!`));
-      // Owner Gate-7 finding (2026-09-25): skills are discovered at session start.
-      note(
-        pc.yellow(
-          skillReloadNote([DEFAULT_TARGET])
-        ),
-        'Pick up new skills'
-      );
-      note(
-        formatInstallationSummary({
-          bundleName: result.installed.targetBundle || bundle.name,
-          scope: 'project',
-          method: result.method,
-          hosts: [DEFAULT_TARGET],
-          agents: result.installed.agents,
-          skills: result.installed.skills,
-          targetDirs: result.targetDirs,
-          projections: result.projections,
-        }),
-        'Installation Success'
-      );
-      if (result.projections.length > 0) {
-        note(renderProjections(result.projections), 'Installed Files');
-      }
-      closeWithSaved(backups, pc.green(`✨ Installation of "${bundle.name}" complete!`));
+      const screen = await installScreen({ identifier: bundle.name, scope: 'project', targets: [DEFAULT_TARGET], result, missing });
+      installSpinner.stop(screen.heading);
+      log.message(screen.lines.join('\n'));
+      closeWithSaved(backups, screen.closing);
     } catch (err: any) {
       installSpinner.stop(pc.red('Installation failed'));
-      if (err instanceof BackupError) process.exitCode = 1;
+      process.exitCode = 1;
       closeWithSaved(backups, pc.red(`Error: ${err.message}`));
     }
     return '__exit__';
@@ -2240,7 +2290,7 @@ cli
       return;
     }
 
-    const isInteractive = process.stdout.isTTY && !options.tree && !options.all;
+    const isInteractive = mayAsk(false) && !options.tree && !options.all;
 
     if (!isInteractive) {
       renderFullCatalogTree(bundles);
@@ -2310,7 +2360,11 @@ cli
             placeholder: 'e.g. mobile, playwright, react, backend, seo',
           });
 
-          if (typeof query !== 'string' || !query.trim()) {
+          if (typeof query !== 'string') {
+            outro(pc.cyan('Catalog explorer closed.'));
+            return;
+          }
+          if (!query.trim()) {
             continue;
           }
 
@@ -2343,11 +2397,16 @@ cli
             options: searchOptions,
           });
 
-          if (typeof chosen === 'string' && chosen.startsWith('bundle:')) {
+          if (typeof chosen !== 'string') {
+            outro(pc.cyan('Catalog explorer closed.'));
+            return;
+          }
+          if (chosen.startsWith('bundle:')) {
             const bundleName = chosen.replace(/^bundle:/, '');
             const b = await registry.getBundle(bundleName);
             if (b) {
               const action = await handleBundleDetailView(b);
+              if (action === '__cancelled__') return;
               if (action === '__exit__') {
                 outro(pc.cyan('Catalog explorer closed.'));
                 return;
@@ -2423,6 +2482,7 @@ cli
 
       // Stage 3: Render Open Tree View & Handle Action
       const action = await handleBundleDetailView(bundle);
+      if (action === '__cancelled__') return;
       if (action === '__exit__') {
         outro(pc.cyan('Catalog explorer closed.'));
         return;
@@ -2495,7 +2555,7 @@ cli
       console.log(pc.yellow(`\nNo matching items found for "${q}". Try searching without filters or using "agents list".`));
     }
 
-    if (options.interactive && totalCount > 0) {
+    if (options.interactive && totalCount > 0 && mayAsk(false)) {
       const items: Array<{ value: string; label: string }> = [
         ...results.bundles.map((b: BundleDefinition) => ({ value: b.name, label: `[Bundle] ${b.name}${unavailableBundleBadge(b)} — ${b.description}` })),
         ...results.agents.map((a: string) => ({ value: a.replace(/\.md$/, ''), label: `[Agent] ${a}` })),
@@ -2521,7 +2581,7 @@ cli
           closeWithSaved(backups, pc.green(`✔ Successfully installed "${selected}"!`));
         } catch (err: any) {
           s.stop(pc.red('Installation failed'));
-          if (err instanceof BackupError) process.exitCode = 1;
+          process.exitCode = 1;
           closeWithSaved(backups, pc.red(`Error: ${err.message}`));
         }
         return;
@@ -2543,21 +2603,22 @@ cli
   .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .action(async (options: any) => {
     intro(pc.cyan('Agents Universe - Initialize Workspace'));
+    const bundle = await realName(String(options.bundle));
     const askedTarget = requestedIds(options.target);
-    const gated = gateHarnesses({ target: askedTarget.length > 0 ? askedTarget : undefined }, { allowTba: options.allowTbaHosts === true, identifier: options.bundle });
+    const gated = gateHarnesses({ target: askedTarget.length > 0 ? askedTarget : undefined }, { allowTba: options.allowTbaHosts === true, identifier: bundle });
     if (askedTarget.length === 0) {
-      await refuseSecondInstall('project', options.bundle === 'software-engineering' ? 'agents init' : `agents init --bundle ${options.bundle}`);
+      await refuseSecondInstall('project', bundle === 'software-engineering' ? 'agents init' : `agents init --bundle ${bundle}`);
     }
     const initPlan = planInstallTargets(askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET]);
     const claudeBefore = await claudeInstalls('project');
     const nativeFlag = explicitNativeFlag(process.argv);
-    await refuseMixedInstall(claudeBefore, nativeFlag, options.bundle, 'project');
+    await refuseMixedInstall(claudeBefore, nativeFlag, bundle, 'project');
     const s = spinner();
-    s.start(`Initializing workspace with bundle "${options.bundle}"...`);
+    s.start(`Initializing workspace with bundle "${bundle}"...`);
 
     const backups = new BackupRun();
     try {
-      const result = await backups.run(() => installer.install(options.bundle, {
+      const result = await backups.run(() => installer.install(bundle, {
         scope: 'project',
         symlink: options.symlink,
         copy: options.copy,
@@ -2570,8 +2631,10 @@ cli
         claudeNativeDefault: claudeBefore.length === 0,
         followLinks: options.followLinks,
       }));
-      s.stop(`Initialized ${result.targetDirs.join(', ')}`);
-      closeWithSaved(backups, pc.green(`✔ Initialized workspace with "${options.bundle}" bundle!`));
+      const screen = await installScreen({ identifier: bundle, scope: 'project', targets: askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET], result });
+      s.stop(screen.heading);
+      log.message(screen.lines.join('\n'));
+      closeWithSaved(backups, screen.closing);
     } catch (err: any) {
       s.stop(pc.red('Initialization failed'));
       closeWithSaved(backups, pc.red(`Error: ${err.message}`));
@@ -2590,8 +2653,14 @@ cli
   .option('--teams', 'Force the experimental agent-teams scaffold on (claude host only). Default: ON for organization-tier (Tier 2) bundles, OFF for domain-tier (Tier 1) bundles — pass --no-teams to opt out. Ephemeral env only, nothing persisted')
   .option('--plugin', 'Pass --plugin-dir with the bundle plugin root (claude host only)')
   .option('--dry-run', 'Print activation resolution and argv summary without launching')
-  .action(async (bundle: string, prompt?: string, options: any = {}) => {
+  .action(async (typed: string, prompt?: string, options: any = {}) => {
     intro(pc.cyan('Agents Universe — Runtime Activation'));
+
+    const bundle = await realName(typed);
+    const installed = await installedItems('project', 'global');
+    if (bundle !== 'agent-factory' && !installed.all.includes(bundle) && !await registry.resolve(bundle).then(() => true, () => false)) {
+      await failOnName('start', typed, bundle, installed.bundles, options.global === true);
+    }
 
     try {
       // ADR 0018 / Plan 016 (Step 6) + Plan 029 (Step 3): an explicit --host wins; otherwise inherit
@@ -2956,11 +3025,17 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
   });
 
   const recordedFanout = resolution.lockfile.fanout || [];
+  const noLead = await missingLead(bundle, resolution);
 
   if (options.dryRun) {
     note(renderClaudeActivationPlan(plan, probeReport, recordedFanout, teamsPosture), 'Claude Activation Plan (dry run)');
     if (plan.cmdShimRefusal) {
       // The real start refuses this plan (cmd-shim.ts): the dry run ends the way the real start would.
+      outro(pc.red('Dry run: the real start would be refused. No processes launched.'));
+      process.exit(1);
+    }
+    if (noLead) {
+      log.message(noLead);
       outro(pc.red('Dry run: the real start would be refused. No processes launched.'));
       process.exit(1);
     }
@@ -3016,17 +3091,10 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
   // `resolveInstallation` accepts either a recorded claude fanout OR the host-neutral manifest, and
   // the manifest of an earlier install of a retired harness passes the gate too. Fail loudly here
   // rather than spawning a session whose `--agent` target does not exist.
-  const coordinatorRel = resolution.nativeFactoryMain?.installed ?? `.claude/agents/${ClaudeLauncher.resolveCoordinatorName(bundleDef?.orchestrator)}.md`;
-  if (!await fs.pathExists(path.join(resolution.workspace, coordinatorRel))) {
-    outro(
-      pc.red(
-        `Claude projection "${coordinatorRel}" was not found in ${resolution.workspace}.\n` +
-        `Run 'agents update ${bundle} --fanout claude' before starting an --agent session.`
-      )
-    );
+  if (noLead) {
+    outro(pc.red(noLead));
     process.exit(1);
   }
-
 
   await launcher.launch(plan);
   outro(pc.green(`✔ Claude Code session finished.`));
@@ -3085,6 +3153,83 @@ cli.help(sections => sections.map(section => ({ ...section, body: section.body.s
   .replace(/(--no-native .*?) \(default: true\)/g, '$1') })));
 cli.version(ownPackageVersion());
 
+/** True when this file is the program that was started; tests import it. */
+function startedAsProgram(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  const real = (file: string): string => {
+    const resolved = realpathSync(file);
+    return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  };
+  try {
+    return real(entry) === real(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+/** The installed Bundles that `agents start` can open, in the order of the record. */
+async function startableBundles(scope: InstallScope): Promise<string[]> {
+  const startable: string[] = [];
+  for (const lock of await recordedInstalls(scope)) {
+    const ids = recordedHostIds(lock);
+    const antigravity = ids.length > 0 && ids.every(id => isKnownHost(id) && HOST_REGISTRY[id].profile === 'antigravity');
+    for (const name of lock.installed?.bundles ?? []) {
+      if (antigravity || (ids.includes(DEFAULT_TARGET) && await startsInClaude(name, scope))) startable.push(name);
+    }
+  }
+  return startable;
+}
+
+/** `agents` alone: what is installed here and what to run. */
+async function showFirstScreen(): Promise<void> {
+  const bundles = await registry.listBundles();
+  const atHome = path.resolve(process.cwd()) === path.resolve(os.homedir());
+  const project = atHome ? [] : (await installedItems('project')).bundles;
+  const home = (await installedItems('global')).bundles;
+  const startIn = async (scope: InstallScope): Promise<string | undefined> => {
+    const [name] = await startableBundles(scope);
+    return name ? `agents start ${name}${scope === 'global' ? ' -g' : ''}` : undefined;
+  };
+  console.log(renderFirstScreen({
+    version: ownPackageVersion(),
+    bundleCount: bundles.filter(b => b.domain !== 'contributor' && b.status !== 'under-construction').length,
+    project: project.map(bundleTitle),
+    home: home.map(bundleTitle),
+    start: (atHome ? undefined : await startIn('project')) ?? await startIn('global'),
+    width: Math.min(Math.max(process.stdout.columns || 80, 40), 100),
+    color: pc.isColorSupported,
+  }).join('\n'));
+}
+
+/** The words a mistyped command can be corrected to: the commands for people, not the `*-check` ones. */
+const userCommands = (): string[] =>
+  cli.commands.filter(command => !command.name.endsWith('-check')).flatMap(command => [command.name, ...command.aliasNames]);
+
+/** The first screen, the short answers to a mistyped command or option, and no stack trace for any error. */
+async function runCommandLine(): Promise<void> {
+  const fail = (lines: readonly string[]): void => {
+    console.error(lines.join('\n'));
+    process.exitCode = 1;
+  };
+  try {
+    cli.parse(process.argv, { run: false });
+    if (cli.matchedCommand) {
+      await cli.runMatchedCommand();
+      return;
+    }
+    if (cli.options.help || cli.options.version) return;
+    const typed = process.argv.slice(2);
+    const word = cli.args[0];
+    if (typed.length === 0) await showFirstScreen();
+    else if (word !== undefined) fail(unknownCommandLines(String(word), userCommands()));
+    else fail(usageErrorLines(`Unknown option \`${typed[0]!.split('=')[0]}\``, undefined, [...await startableBundles('project'), ...await startableBundles('global')]));
+  } catch (err: any) {
+    if (err?.name === 'CACError') fail(usageErrorLines(err.message, cli.matchedCommand?.name, [...await startableBundles('project'), ...await startableBundles('global')]));
+    else fail([`Error: ${err?.message ?? err}`]);
+  }
+}
+
 /**
  * The read-only check commands whose every misuse is answered with their own JSON usage result and exit 2. Each maps to the
  * function that builds that result from a list of problems.
@@ -3111,7 +3256,8 @@ function parseCommandLine(): void {
   const first = process.argv[2];
   const usageResult = first === undefined || first.startsWith('-') ? undefined : JSON_USAGE_COMMANDS.get(first);
   if (usageResult === undefined) {
-    cli.parse();
+    if (startedAsProgram()) void runCommandLine();
+    else cli.parse();
     return;
   }
   // Option names are validated on the raw arguments before CAC sees them: CAC handles `--help` and `--version` itself during

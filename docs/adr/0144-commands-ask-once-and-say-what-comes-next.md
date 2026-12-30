@@ -1,0 +1,46 @@
+# ADR 0144: Commands ask once, before they write, and end with the next step
+
+- **Status**: Proposed, 2026-12-30.
+- **Governs**: the terminal screens and questions of `agents`, `agents add`, `agents init`, `agents list` (its install), `agents update`, `agents remove`, `agents start` and `agents doctor`.
+- **Builds on**: [ADR 0142](0142-edited-files-are-saved-before-they-are-replaced-or-deleted.md), [ADR 0141](0141-claude-code-is-the-pilot-harness.md), [ADR 0022](0022-canonical-store-optional-installs.md).
+
+## Context
+
+A study of the terminal screens found these faults, each one seen in a simulated terminal:
+
+- Ctrl+C at the scope, method and session-guard questions of `agents add` did not cancel. The install went on with the default answer.
+- `agents remove` deleted a whole install without a question, also right after a choice from its menu.
+- The result of `agents add software-engineering` was about 300 lines long, that of `digital-agency` about 2,500. `agents start` was not named in it.
+- `agents add` asked for the method (symlink or copy) where the answer changed nothing: the store-less install for Claude Code always holds copies.
+- `agents` alone and a mistyped command printed nothing and ended with exit code 0. An unknown option printed a stack trace.
+- A short name of a Bundle worked in `add` and not in `update` and `start`. `agents update not-a-bundle` said that everything was up to date.
+
+The maintainer chose the proposal "Clearer screens" together with the repair of these faults.
+
+## Decision
+
+1. **One question before an install.** `agents add` asks for the department and the Bundle, then once: install, change settings, or cancel. The home folder and the session guard are under "change settings". What the session guard blocks, and the settings file it is written to, is said before the question, because "install" agrees to it.
+2. **The method is asked only where it has an effect.** The result never names a method that was not used.
+3. **Cancel is cancel.** Ctrl+C or Esc at any question of these commands ends the command, and nothing was written.
+4. **`remove` asks before it deletes.** The question names the Bundle, the number of files, what stays because another Bundle needs it, and the edited files that are saved first. The default answer is no.
+5. **`update` asks only when it would replace a file that the user edited.** It names the files and says that a copy is saved. The default answer is no. With no such file it asks nothing.
+6. **`-y` skips every question.** So does `--all` for `update`. A run without a terminal, where the input or the output is not one, never asks: a script behaves as before. `--force` does not skip a question.
+7. **What a question says is taken from a dry run of the same command,** so a question and the command cannot disagree about which files are edited. What the command would refuse, the dry run refuses too: a Bundle that is not installed, and in `remove` an edited file that needs `--force`. The refusal comes before the question, and before the first file is deleted.
+8. **A result is one short screen**: what was installed, the next command, what is optional. `agents start` is named only where the role it opens is there, and `agents start --dry-run` makes the same check. The full list of files is in `agents add <name> --dry-run`, with one line for the session guard that the question adds. Warnings are never shortened away. The list of saved files keeps its place directly above the closing line (ADR 0142, point 9).
+9. **One set of names.** `add`, `init`, `update`, `remove` and `start` understand the same names. A name that is installed under exactly that text wins over a short name. Every printed command holds the real name of the Bundle. An unknown name, and a Bundle that is not installed, is an error with exit code 1. So is `agents update` of an item that only a Bundle holds: the error names the Bundle and its command.
+10. **Misuse gets a sentence, the right command and exit code 1**: an unknown command, an unknown option, a missing argument, a missing name in a run without a terminal. `agents` alone shows a first screen and ends with exit code 0.
+11. **`agents doctor` shows missing MCP servers as one optional line.** They no longer count as something that needs attention, because the roles work without them. The commands to add them are in `agents doctor --host claude`.
+
+### How the question of `update` fits ADR 0142
+
+ADR 0142 rejected two answers to an edited file: to refuse the update, and to merge. It did not weigh a question. The question changes neither point: saying yes, `-y`, `--all` and a script all do what ADR 0142 decided, which is to save the file and then replace it. Saying no changes nothing at all. The saved copy protects the text. The question protects the moment: an instruction the user relies on does not stop working without them knowing.
+
+`add` over an existing install does not ask about edited files. It still saves them and lists them. Its one question is already asked, and its wording would have to depend on a second look at the disk.
+
+## Consequences and limits
+
+- `remove` and, in a terminal, `update` read the install twice. In the tests on Windows a dry run took less than a second.
+- A dry run does not list the saves of a few rare cases (see the limits of ADR 0142). In those cases `update` replaces the file without a question. The file is still saved and listed.
+- A script that called `agents remove` or `agents update` with a wrong name, or `agents remove` with no name, and relied on exit code 0 now gets 1.
+- `agents remove <name>` typed in a terminal needs one more key press. `-y` keeps the old way.
+- An install that is not a Bundle (a single Skill, a whole department) leaves its Skills in the install record, where Claude Code does not see them. This was so before. The result now says it and names the Bundle to add. The install itself is not repaired here.

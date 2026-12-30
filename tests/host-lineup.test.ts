@@ -6,7 +6,8 @@ import fs from 'fs-extra';
 
 const prompts = vi.hoisted(() => ({
   intro: vi.fn(), outro: vi.fn(), note: vi.fn(),
-  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), success: vi.fn() },
+  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), success: vi.fn(), message: vi.fn() },
+  isCancel: (value: unknown) => typeof value === 'symbol',
   select: vi.fn(), multiselect: vi.fn(), confirm: vi.fn(), text: vi.fn(),
   spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
 }));
@@ -317,6 +318,7 @@ describe('help texts', () => {
 
 describe('the wizard', () => {
   const stdoutTty = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY');
+  const stdinTty = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
   const savedHome = process.env.HOME;
 
   beforeEach(async () => {
@@ -324,6 +326,7 @@ describe('the wizard', () => {
     process.env.HOME = home;
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     Object.defineProperty(process.stdout, 'isTTY', { configurable: true, value: true });
+    Object.defineProperty(process.stdin, 'isTTY', { configurable: true, value: true });
     await fs.ensureDir(path.join(dir, '.cline'));
     process.chdir(dir);
   });
@@ -333,19 +336,21 @@ describe('the wizard', () => {
     process.env.HOME = savedHome;
     if (stdoutTty) Object.defineProperty(process.stdout, 'isTTY', stdoutTty);
     else Reflect.deleteProperty(process.stdout, 'isTTY');
+    if (stdinTty) Object.defineProperty(process.stdin, 'isTTY', stdinTty);
+    else Reflect.deleteProperty(process.stdin, 'isTTY');
   });
 
-  it('shows the line-up, asks for no harness and numbers the steps from 1', async () => {
-    prompts.select.mockResolvedValueOnce('project').mockResolvedValueOnce('copy').mockResolvedValue(Symbol('cancel'));
+  it('shows the line-up, asks for no harness and starts with the department', async () => {
+    prompts.select.mockResolvedValue(Symbol('cancel'));
     cli.parse([process.execPath, 'agents', 'add'], { run: false });
     await cli.runMatchedCommand();
 
     expect(prompts.multiselect).not.toHaveBeenCalled();
-    const notes = prompts.note.mock.calls.map(call => strip(String(call[0]))).join('\n');
-    expect(notes).toContain('Claude Code (pilot)');
-    expect(notes).toContain('Codex → Antigravity → OpenCode → Grok');
-    expect(notes).not.toMatch(/cline/i);
+    const said = prompts.log.message.mock.calls.map(call => strip(String(call[0]))).join('\n');
+    expect(said).toContain('Claude Code (pilot)');
+    expect(said).toContain('Codex → Antigravity → OpenCode → Grok');
+    expect(said).not.toMatch(/cline/i);
     const messages = prompts.select.mock.calls.map(call => (call[0] as { message: string }).message);
-    expect(messages.map(m => m.slice(0, 2))).toEqual(['1.', '2.', '3.']);
+    expect(messages).toEqual(['Department']);
   });
 });

@@ -7,7 +7,6 @@ import { heldTools } from './helpers/held-tools.js';
 import { recordCline } from './helpers/cline-install.js';
 import {
   formatWrappedList,
-  formatInstallationSummary,
   wrapText,
   getTerminalContentWidth,
 } from '../dist/cli.js';
@@ -640,7 +639,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
       cwd: e2eDir,
       encoding: 'utf8',
     });
-    expect(addStdout).toContain('Installed "software-engineering" successfully');
+    expect(addStdout).toContain('✔ Software Engineering Team is installed.');
 
     expect(await fs.pathExists(path.join(e2eDir, '.agents', 'agents-universe.json'))).toBe(true);
 
@@ -659,7 +658,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
       cwd: e2eDir,
       encoding: 'utf8',
     });
-    expect(stdout).toContain('Installed "product-design" successfully');
+    expect(stdout).toContain('✔ Product Design Team is installed.');
 
     const lockfile = await fs.readJson(path.join(e2eDir, '.agents', 'agents-universe.json'));
     expect(lockfile.method).toBe('copy');
@@ -784,8 +783,8 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
       encoding: 'utf8',
     });
     expect(stdout).toContain('Successfully processed update');
-    expect(stdout).toContain('Updated Files');
-    expect(stdout).toContain('+ claude');
+    expect(stdout).toContain('Updated in this project');
+    expect(stdout).toMatch(/Files +\d+ in .*\.claude\//);
 
     const claudeProj = path.join(e2eDir, '.claude', 'agents', 'orchestrator-engineering.md');
     expect(await fs.pathExists(claudeProj)).toBe(true);
@@ -801,8 +800,8 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
       encoding: 'utf8',
     });
     expect(stdout2).toContain('Successfully processed update');
-    expect(stdout2).toContain('Updated Files');
-    expect(stdout2).toContain('+ claude');
+    expect(stdout2).toContain('Updated in this project');
+    expect(stdout2).toMatch(/Files +\d+ in .*\.claude\//);
   });
 
   it('refuses -t cline: it is no longer supported and nothing is written', async () => {
@@ -963,67 +962,16 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     }
   });
 
-  it('formatInstallationSummary prevents line overflow and formats counts & projections cleanly', () => {
-    const summary = formatInstallationSummary({
-      bundleName: 'software-engineering',
-      scope: 'project',
-      method: 'symlink',
-      hosts: ['agents'],
-      agents: [
-        'subagent-backend-architect',
-        'subagent-code-reviewer',
-        'subagent-frontend-architect',
-        'subagent-repo-index',
-      ],
-      skills: [
-        'diagnosing-bugs',
-        'git-guardrails',
-        'grill-me',
-        'grill-with-docs',
-        'handoff',
-        'managing-git-worktrees',
-        'managing-pull-requests',
-        'managing-worktrees',
-        'node-cli',
-        'npm-monorepo',
-        'package-json-scripts',
-        'preparing-for-code-review',
-        'receiving-code-review',
-        'resolving-git-conflicts',
-        'subagent-delegation',
-        'to-spec',
-        'to-tickets',
-      ],
-      targetDirs: ['c:\\github\\agents-universe\\.agents'],
-      projections: [
-        { host: 'cline', path: '.clinerules', warnings: [] },
-        { host: 'cline', path: '.roomodes', warnings: [] },
-      ],
-    });
-
-    expect(summary).toContain('Bundle: software-engineering');
-    expect(summary).toContain('Agents (4):');
-    expect(summary).toContain('Skills (17):');
-    expect(summary).toContain('Target Directories: c:\\github\\agents-universe\\.agents');
-    expect(summary).toMatch(/Harness Files: Cline.*\(2 files\)/);
-
-    // Crucial check: NO line in the entire summary exceeds 72 characters!
-    const lines = summary.split('\n');
-    for (const line of lines) {
-      expect(line.length).toBeLessThanOrEqual(72);
-    }
-  });
-
-  it('agents add renders clean Installation Success note without line overflow', async () => {
+  it('agents add renders the result screen without line overflow', async () => {
     const stdout = execSync(`node "${cliPath}" add software-engineering -y --copy`, {
       cwd: e2eDir,
       encoding: 'utf8',
     });
 
-    expect(stdout).toContain('Installation Success');
-    expect(stdout).toContain('Skills (');
-    expect(stdout).toContain('Agents (');
-    expect(stdout).toContain('Target Directories');
+    expect(stdout).toContain('Installed in this project');
+    expect(stdout).toContain('Skills');
+    expect(stdout).toContain('Team');
+    expect(stdout).toMatch(/Files +\d+ in \.claude\//);
 
     // Split into lines and check that no line in stdout exceeds 95 characters
     const lines = stdout.split(/\r?\n/);

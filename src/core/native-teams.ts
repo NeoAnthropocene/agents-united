@@ -29,22 +29,11 @@ export function nativeTeamNote(input: TeamNoteInput): string | undefined {
   );
 }
 
-/** The consent question for the settings-level guard (default yes), with the teammate reason added for a native Tier-2 install. */
-export function sessionGuardPrompt(input: { scope: InstallScope; tier: BundleTier | undefined; nativeLane: boolean }): { message: string; initialValue: true } {
+/** Said before the install question of `add`, when the answer to it also adds the settings-level guard. */
+export function sessionGuardStatement(input: { scope: InstallScope; tier: BundleTier | undefined; nativeLane: boolean }): string {
   const where = input.scope === 'global' ? '~/.claude/settings.json' : '.claude/settings.json';
-  if (input.nativeLane && input.tier === 'organization') {
-    return {
-      message:
-        `Add the settings-level guard? It is the only guard a teammate of this agent team gets (a role's own hook does not reach a teammate): ` +
-        `it blocks git push --force, .env writes and vercel --prod via ${where}.`,
-      initialValue: true,
-    };
-  }
-  return {
-    message:
-      input.scope === 'global'
-        ? 'Also guard plain Claude sessions on this machine? (blocks git push --force, .env writes and vercel --prod in ~/.claude/settings.json)'
-        : 'Also guard plain Claude sessions in this repo? (blocks git push --force, .env writes and vercel --prod via .claude/settings.json)',
-    initialValue: true,
-  };
+  const reason = input.nativeLane && input.tier === 'organization'
+    ? " It is the only guard a teammate of this agent team gets (a role's own hook does not reach a teammate)."
+    : '';
+  return `The session guard is added too: it blocks git push --force, .env writes and vercel --prod in plain Claude sessions, via ${where}.${reason}`;
 }

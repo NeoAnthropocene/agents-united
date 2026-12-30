@@ -19,7 +19,7 @@ import { SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, saveTreeBe
 import { planCarryOverSaves } from './carry-over.js';
 import { claudeAllowEntries, removePermissionPreset } from './permission-preset.js';
 import { isSidecarDir, resolveStateDir, workspaceRootOf } from './state-dir.js';
-import type { UninstallOptions, LockfileManifest, LockfileAsset, InstallScope, AgentHost } from './types.js';
+import type { UninstallOptions, LockfileManifest, LockfileAsset, LockfileProjection, InstallScope, AgentHost } from './types.js';
 import { assetOwners } from './types.js';
 import { assertClaudeFactoryRemoval } from './claude-factory-binding.js';
 
@@ -38,6 +38,14 @@ function forgetRetiredHarnesses(lockfile: LockfileManifest): void {
       delete lanes[host];
       if (Object.keys(lanes).length === 0) delete lockfile.nativeLanes;
     }
+  }
+}
+
+/** The name matches nothing in the installs that were looked at. */
+export class NotInstalledError extends Error {
+  constructor(identifier: string) {
+    super(`No installed assets found matching "${identifier}".`);
+    this.name = 'NotInstalledError';
   }
 }
 
@@ -186,6 +194,16 @@ export class UninstallEngine {
   private async assertStoreRemovable(targetDir: string, relPath: string, recordedHash?: string): Promise<void> {
     if (await this.skillLinkOf(targetDir, relPath)) return;
     await this.assertRemovable(workspaceRootOf(targetDir), path.join(targetDir, relPath), relPath, [recordedHash]);
+  }
+
+  /** Without `--force` an edited file of the state dir stops the removal. */
+  private async refuseEditedStoreFile(targetDir: string, relPath: string, record: LockfileAsset): Promise<void> {
+    const file = path.join(targetDir, relPath);
+    if (!await fs.pathExists(file)) return;
+    await this.assertStoreRemovable(targetDir, relPath, record.hash);
+    if (await linkAtItem(workspaceRootOf(targetDir), file) || (record.method === 'symlink' && !await isPlainFile(targetDir, relPath))) return;
+    const hash = await this.calculateHash(file).catch(() => undefined);
+    if (hash && hash !== record.hash) throw new Error(`File ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
   }
 
   private async safeRemove(links: Links, targetDir: string, relPath: string, recordedHash?: string): Promise<void> {
@@ -347,8 +365,53 @@ export class UninstallEngine {
           Object.values(lockfile.files).some(m => assetOwners(m).includes(bundleName)) ||
           Object.values(lockfile.projections || {}).some(p => (p.owners ?? []).includes(bundleName));
         if (lockfile.installed.bundles.includes(bundleName) || ownsSomething) {
+          const workspaceRoot = workspaceRootOf(targetDir);
+          /** The survivors that keep a bundle-derived file (see the Universal Coverage Rule below). */
+          const coverOf = async (projRelPath: string, proj: LockfileProjection): Promise<string[]> => {
+            const declaringMatch = /^\.agents\/plugins\/([^/]+)\//.exec(projRelPath);
+            const derivedCoordination = Boolean(declaringMatch)
+              || proj.kind === 'rule' || proj.kind === 'team-manifest' || proj.kind === 'plugin-manifest'
+              // Plan 032 Phase 8 — a native-only file (no canonical asset) is bundle-derived coordination too.
+              || proj.kind === 'plugin' || proj.kind === 'hook' || (proj.kind === 'skill' && !proj.canonical);
+            const covering = derivedCoordination
+              ? await survivingCoverage({ declaringBundle: declaringMatch ? declaringMatch[1] : bundleName }, bundleName)
+              : [];
+            return RETIRED_HOSTS.includes(proj.host) ? covering.filter(hadCopies) : covering;
+          };
+          // An edited file that the removal below would refuse stops it here: before the first file goes, and in a dry run too.
+          const refuseEdited = async (): Promise<void> => {
+            if (options.force) return;
+            const gone = new Set<string>();
+            const there = async (file: string): Promise<boolean> => await fs.pathExists(file) && !(await linkAtItem(workspaceRoot, file));
+            for (const [relPath, proj] of Object.entries(lockfile.projections ?? {})) {
+              const owners = projectionOwners(relPath, proj);
+              if (!owners.includes(bundleName) || owners.some(owner => owner !== bundleName)) continue;
+              if ((await coverOf(relPath, proj)).length > 0) continue;
+              gone.add(relPath);
+              const file = path.join(workspaceRoot, relPath);
+              if (!await there(file)) continue;
+              await this.assertRemovable(workspaceRoot, file, relPath, [proj.hash]);
+              const ours = proj.managedMarker
+                ? await this.isManagedProjection(file, relPath === 'AGENTS.md')
+                : await this.calculateHash(file).catch(() => proj.hash) === proj.hash;
+              if (!ours) throw new Error(`Projection ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
+            }
+            for (const [relPath, meta] of Object.entries(lockfile.files)) {
+              const owners = assetOwners(meta);
+              if (!owners.includes(bundleName) || owners.some(owner => owner !== bundleName)) continue;
+              for (const projection of meta.projectedTo ?? []) {
+                const file = path.join(workspaceRoot, projection);
+                if (gone.has(projection) || !await there(file)) continue;
+                const hash = lockfile.projections?.[projection]?.hash;
+                await this.assertRemovable(workspaceRoot, file, projection, [hash]);
+                if (!await this.isManagedProjection(file, projection === 'AGENTS.md', hash)) {
+                  throw new Error(`Projection ${projection} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
+                }
+              }
+              await this.refuseEditedStoreFile(targetDir, relPath, meta);
+            }
+          };
           if (!options.dryRun) {
-            const workspaceRoot = workspaceRootOf(targetDir);
             // The leads before anything is removed: the shared user team guard says which of them stay.
             const leadsBefore = Object.keys(await installedLeadTeams(workspaceRoot, lockfile));
 
@@ -360,7 +423,7 @@ export class UninstallEngine {
               ? Object.entries(lockfile.projections).filter(([p, v]) => projectionOwners(p, v).includes(bundleName)).length
               : 0;
             if (ownedFiles.length === 0 && ownedProjections === 0) {
-              throw new Error(`No installed assets found matching "${bundleName}".`);
+              throw new NotInstalledError(bundleName);
             }
 
             // A retired definition cannot be re-resolved after a partial removal. Check every
@@ -414,6 +477,8 @@ export class UninstallEngine {
               if (await fs.pathExists(path.join(targetDir, relPath))) await this.assertStoreRemovable(targetDir, relPath, meta.hash);
             }
 
+            await refuseEdited();
+
             // Clean up compound projections using owner refcounting
             if (lockfile.projections) {
               for (const [projRelPath, proj] of Object.entries(lockfile.projections)) {
@@ -429,15 +494,7 @@ export class UninstallEngine {
                     // DECLARES A SUPERSET of the bundle — a domain that contains it. That is
                     // exactly the reported case: `remove software-engineering` under a standing
                     // `domain:engineering` must delete nothing.
-                    const declaringMatch = /^\.agents\/plugins\/([^/]+)\//.exec(projRelPath);
-                    const derivedCoordination = Boolean(declaringMatch)
-                      || proj.kind === 'rule' || proj.kind === 'team-manifest' || proj.kind === 'plugin-manifest'
-                      // Plan 032 Phase 8 — a native-only file (no canonical asset) is bundle-derived coordination too.
-                      || proj.kind === 'plugin' || proj.kind === 'hook' || (proj.kind === 'skill' && !proj.canonical);
-                    let covering = derivedCoordination
-                      ? await survivingCoverage({ declaringBundle: declaringMatch ? declaringMatch[1] : bundleName }, bundleName)
-                      : [];
-                    if (RETIRED_HOSTS.includes(proj.host)) covering = covering.filter(hadCopies);
+                    const covering = await coverOf(projRelPath, proj);
                     if (covering.length > 0) {
                       proj.owners = covering;
                       keptFiles.push(projRelPath);
@@ -675,6 +732,7 @@ export class UninstallEngine {
               if ((await fs.readdir(claudeDir).catch(() => ['keep'])).length === 0) await fs.remove(claudeDir);
             }
           } else {
+            await refuseEdited();
             // Dry run: report the same refcount outcome the real pass would produce, without
             // mutating anything — "would remove 84" when every asset is co-owned is a lie.
             for (const [relPath, m] of Object.entries(lockfile.files)) {
@@ -713,10 +771,13 @@ export class UninstallEngine {
             && itemTargetRelPaths.includes((proj.canonical ?? '').replace(/^\.agents\//, '')))
           .map(([relPath]) => relPath);
 
-        if (!options.dryRun) {
-          for (const relPath of itemTargetRelPaths) {
+        // Checked before the first file goes, and in a dry run too.
+        for (const relPath of itemTargetRelPaths) {
+          if (options.force) {
             if (await fs.pathExists(path.join(targetDir, relPath))) await this.assertStoreRemovable(targetDir, relPath, lockfile.files[relPath]?.hash);
-          }
+          } else await this.refuseEditedStoreFile(targetDir, relPath, lockfile.files[relPath]!);
+        }
+        if (!options.dryRun) {
           if (copies.length > 0) {
             await this.removeProjections(links, workspaceRootOf(targetDir), copies, options.force, lockfile.projections);
             for (const relPath of copies) delete lockfile.projections![relPath];
@@ -759,8 +820,8 @@ export class UninstallEngine {
     // "Nothing deleted" is not "nothing found": a removal whose assets are all co-owned legitimately
     // deletes nothing and keeps every record for the remaining owners. Only a removal that matched
     // no records at all is an error.
-    if (totalRemoved.length === 0 && totalKept.length === 0 && totalStale.length === 0 && !options.dryRun) {
-      throw new Error(`No installed assets found matching "${identifier}".`);
+    if (totalRemoved.length === 0 && totalKept.length === 0 && totalStale.length === 0) {
+      throw new NotInstalledError(identifier);
     }
 
     return {

@@ -76,7 +76,7 @@ agents add
 
 For a team project, add it as a dev dependency instead (`npm install -D agents-universe`) so everyone shares the same lockfile.
 
-The wizard shows the harness line-up, goes on with Claude Code, and asks for scope and department. To skip the questions, name the bundle. Claude Code is the default target:
+The wizard shows the harness line-up, goes on with Claude Code, and asks for the department, then the Bundle, then one question, "Install <Bundle> in this project?", with Install, Change settings (home folder, session guard) and Cancel. To skip every question, name the Bundle and add `-y`. Claude Code is the default target:
 
 ```bash
 # Software engineering team for Claude Code, from the native package
@@ -383,7 +383,7 @@ Operational playbooks for modern cloud, AI, and edge infrastructure ship as skil
 
 ## 💻 CLI Reference
 
-Every command also runs as `npx agents-universe <command>`. Add `--dry-run` to `add`, `remove`, `update`, and `start` to preview without changing anything.
+Every command also runs as `npx agents-universe <command>`. Add `--dry-run` to `add`, `remove`, `update`, and `start` to preview without changing anything. `agents` alone shows a short first screen: what is installed and what to run next. `update` and `start` understand the same short names as `add`; an unknown name is an error with exit code 1.
 
 | Command | What it does |
 | :--- | :--- |
@@ -408,7 +408,7 @@ agents add                                      # interactive wizard
 agents add software-engineering                 # one bundle, by name or alias, for Claude Code
 agents add domain:engineering                   # a whole department
 agents add frontend-engineering -g              # global scope (your home folder)
-agents add qa-automation --copy                 # standalone copies instead of symlinks
+agents add qa-automation --copy                 # standalone copies, not links
 agents add full -y                              # the end-user suite, no prompts
 agents add software-engineering --no-native     # translated copies, the earlier method
 agents add software-engineering --canonical-store   # also keep the .agents/ main library
@@ -420,7 +420,7 @@ agents add software-engineering --copy --dry-run
 | Option | Meaning |
 | :--- | :--- |
 | `-g, --global` | Install into your home folder (`~/.claude/`, or `~/.agents/` when there is a main library) instead of the project |
-| `-s, --symlink` | Link to the central registry cache (default) |
+| `-s, --symlink` | Link to the central registry cache (default). An install for Claude Code always holds copies, so the wizard does not ask for a method |
 | `--copy` | Independent standalone copies you can edit offline |
 | `-t, --target <hosts>` | Harness to set up. Default: `claude`. A TBA harness and `cline` are refused; a name that is not a harness is an error when nothing valid is left, and a warning otherwise |
 | `--fanout <hosts>` | Also write the files for these harnesses. Today that is `claude`, for example to add Claude Code files to an older install |
@@ -463,7 +463,7 @@ agents find security --json
 
 ### `agents update [bundle]`
 
-Detects upstream version drift and offers a batch or per-bundle update. It writes over edits in managed `.claude/` files and [saves your version first](#your-own-changes); [held files](#your-own-changes) make it skip the bundle. A Claude Code install with no recorded choice moves to the native package when the whole install is updated and nothing is held, and says so; `agents update --no-native` keeps translated copies. The move changes some Skills into dynamic workflows ([Existing installs](#existing-installs)).
+Detects upstream version drift and offers a batch or per-bundle update. It writes over edits in managed `.claude/` files and [saves your version first](#your-own-changes); [held files](#your-own-changes) make it skip the bundle. It asks before it replaces files that you edited; `-y` or `--all` skips the question, and a run without a terminal does not ask. A Claude Code install with no recorded choice moves to the native package when the whole install is updated and nothing is held, and says so; `agents update --no-native` keeps translated copies. The move changes some Skills into dynamic workflows ([Existing installs](#existing-installs)).
 
 Without `-g`, `update` reaches the installs in this project and also an install in your home folder. With `-g` it reaches only the home folder. `--session-guard` and `--no-session-guard` change only the scope you address.
 
@@ -479,7 +479,7 @@ agents update --dry-run
 
 ### `agents remove [bundle]`
 
-Lists installed packages with their scope (project or global) and removes only what Agents Universe installed, including managed files you edited: your version is [saved first](#your-own-changes). A bundle shared with another installed bundle keeps the files the other one still needs.
+Lists installed packages with their scope (project or global) and removes only what Agents Universe installed, including managed files you edited: your version is [saved first](#your-own-changes). A bundle shared with another installed bundle keeps the files the other one still needs. It asks before it deletes; `-y` skips the question, and a run without a terminal does not ask.
 
 ```bash
 agents remove                              # interactive

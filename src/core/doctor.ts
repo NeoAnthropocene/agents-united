@@ -8,6 +8,7 @@ import { HostProjector } from './projector.js';
 import { FORMER_LOCKFILE, FORMER_NAME, carriesManagedMarker } from './former-name.js';
 import { ClaudeCapabilityProbe, claudeBelowFloorMessage } from './claude-capabilities.js';
 import { ClaudeProjector } from './claude-projector.js';
+import { ClaudeLauncher } from './claude-launcher.js';
 import { CLAUDE_SHIM_HOST, cmdShimRefusalFor } from './cmd-shim.js';
 import { AntigravityProjector } from './antigravity-projector.js';
 import { RegistryResolver, loadTranslationLedger } from './registry.js';
@@ -135,7 +136,8 @@ export interface InstallOverview {
   hosts: string[];
   folders: string[];
   mainLibrary: boolean;
-  bundles: { name: string; lead?: string; newer?: string }[];
+  /** `starts: false`: the role that `agents start` opens in Claude Code is not there. */
+  bundles: { name: string; lead?: string; newer?: string; starts?: false }[];
   method?: string;
   nativeLane?: boolean;
   files?: { total: number; ok: number; compared: boolean };
@@ -452,6 +454,17 @@ export class DoctorEngine {
       warnings.push(message);
     }
     return { declared: declared.length, missing: unconfigured.length };
+  }
+
+  /** The count of the doctor's MCP row, for the screen after an install. `stateDir` holds the lockfile. */
+  public static async mcpSetup(stateDir: string, host: string): Promise<{ declared: number; missing: number }> {
+    const none = { declared: 0, missing: 0 };
+    if (!MCP_AUDIT_HOSTS.has(host)) return none;
+    const subPaths = AgentHostAdapter.getSubPaths(stateDir);
+    const manifest = await fs.readJson(subPaths.lockfile).catch(() => undefined) as LockfileManifest | undefined;
+    if (!manifest) return none;
+    const optionalExtras = await DoctorEngine.optionalMcpExtras(manifest.installed?.bundles ?? []);
+    return DoctorEngine.auditMcpServers(host, workspaceRootOf(stateDir), subPaths.agentsDir, [], optionalExtras);
   }
 
   public static async runDoctor(targetDir?: string, host?: string, options: DoctorOptions = {}): Promise<HealthReport> {
@@ -1319,9 +1332,12 @@ export class DoctorEngine {
         .filter(([relPath, proj]) => proj.kind === 'role' && proj.owners?.includes(name) && path.posix.basename(relPath).startsWith('orchestrator-'))
         .map(([relPath]) => DoctorEngine.roleName(relPath));
       const lead = definition?.orchestrator?.replace(/\.md$/, '') ?? (new Set(leadRoles).size === 1 ? leadRoles[0] : undefined);
+      const starts = !hosts.includes('claude') || name === 'agent-factory'
+        || await fs.pathExists(path.join(root, ClaudeLauncher.coordinatorFile(definition?.orchestrator)));
       bundles.push({
         name,
         ...(lead ? { lead } : {}),
+        ...(starts ? {} : { starts: false as const }),
         ...(installed && definition && installed !== current ? { newer: current } : {}),
       });
     }

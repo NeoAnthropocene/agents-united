@@ -4,7 +4,8 @@ import fs from 'fs-extra';
 
 const prompts = vi.hoisted(() => ({
   intro: vi.fn(), outro: vi.fn(), note: vi.fn(),
-  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), success: vi.fn() },
+  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), success: vi.fn(), message: vi.fn() },
+  isCancel: (value: unknown) => typeof value === 'symbol',
   select: vi.fn(), multiselect: vi.fn(), confirm: vi.fn(), text: vi.fn(),
   spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
 }));
@@ -24,6 +25,7 @@ interface SelectPrompt {
 const originalCwd = process.cwd();
 const workspace = path.resolve(originalCwd, 'scratch/test-cli-contributor-wizards');
 const stdoutTty = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY');
+const stdinTty = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
 let terminalLines: string[];
 
 async function runCommand(...args: string[]): Promise<void> {
@@ -50,6 +52,7 @@ describe('Contributor CLI wizards', () => {
     await fs.emptyDir(workspace);
     process.chdir(workspace);
     Object.defineProperty(process.stdout, 'isTTY', { configurable: true, value: true });
+    Object.defineProperty(process.stdin, 'isTTY', { configurable: true, value: true });
   });
 
   afterEach(async () => {
@@ -57,6 +60,8 @@ describe('Contributor CLI wizards', () => {
     vi.restoreAllMocks();
     if (stdoutTty) Object.defineProperty(process.stdout, 'isTTY', stdoutTty);
     else Reflect.deleteProperty(process.stdout, 'isTTY');
+    if (stdinTty) Object.defineProperty(process.stdin, 'isTTY', stdinTty);
+    else Reflect.deleteProperty(process.stdin, 'isTTY');
     await fs.remove(workspace);
   });
 

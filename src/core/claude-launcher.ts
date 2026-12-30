@@ -142,6 +142,11 @@ export class ClaudeLauncher {
     return ClaudeProjector.stripSubagentPrefix(path.basename(file));
   }
 
+  /** The role file, from the workspace root, that a session opens with `--agent`. Without it there is nothing to start. */
+  public static coordinatorFile(orchestrator?: string, factoryMain?: ClaudeFactoryMainSelection): string {
+    return factoryMain?.installed ?? `.claude/agents/${ClaudeLauncher.resolveCoordinatorName(orchestrator)}.md`;
+  }
+
   /**
    * Resolve an installed bundle for Claude Code activation.
    * same global→project fallback, same `.agents/agents-universe.json` lockfile path, same error text.
