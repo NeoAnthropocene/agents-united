@@ -199,7 +199,7 @@ The move turns some Skills into [dynamic workflows](https://code.claude.com/docs
 
 `add` and `update` never drop a harness that an install records. Only `remove` does.
 
-**Antigravity, Grok, OpenCode or Codex.** Grok is the former Cursor: the id `cursor` and the folder `.cursor/` stay. `agents update`, `agents doctor`, `agents start` (where a launcher exists, as for Antigravity) and `agents remove` keep working without a switch. `agents update <bundle> --fanout claude` adds the Claude Code files. You cannot add a new TBA install. `agents add` without `-t` in a folder whose record names only TBA harnesses does not start a second Claude Code install: it stops and shows both commands (`-t claude`, or `--allow-tba-hosts` with the recorded target).
+**Antigravity, Grok, OpenCode or Codex.** Grok is the former Cursor: the id `cursor` and the folder `.cursor/` stay. `-t grok` and `-t cursor` mean the same. `agents update`, `agents doctor`, `agents start` (where a launcher exists, as for Antigravity) and `agents remove` keep working without a switch. `agents update <bundle> --fanout claude` adds the Claude Code files. You cannot add a new TBA install. `agents add` without `-t` in a folder whose record names only TBA harnesses does not start a second Claude Code install: it stops and shows both commands (`-t claude`, or `--allow-tba-hosts` with the recorded target).
 
 **Cline.** Cline is no longer supported. An old install can do this:
 
