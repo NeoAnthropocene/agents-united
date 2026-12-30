@@ -8,9 +8,7 @@ import { HostProjector } from './projector.js';
 import { FORMER_LOCKFILE, FORMER_NAME, carriesManagedMarker } from './former-name.js';
 import { ClaudeCapabilityProbe, claudeBelowFloorMessage } from './claude-capabilities.js';
 import { ClaudeProjector } from './claude-projector.js';
-import { ClineCapabilityProbe } from './cline-capabilities.js';
-import { CLAUDE_SHIM_HOST, CLINE_SHIM_HOST, cmdShimRefusalFor } from './cmd-shim.js';
-import { ClineProjector } from './cline-projector.js';
+import { CLAUDE_SHIM_HOST, cmdShimRefusalFor } from './cmd-shim.js';
 import { AntigravityProjector } from './antigravity-projector.js';
 import { RegistryResolver, loadTranslationLedger } from './registry.js';
 import { HOST_REGISTRY, isKnownHost, recordedHostIds, retiredMessage } from './hosts.js';
@@ -21,7 +19,7 @@ import { ANTIGRAVITY_GUARD_SCRIPT, ANTIGRAVITY_HOOKS_FILE, ANTIGRAVITY_HOOK_NAME
 import { inspectAntigravityMcp, loadMcpCatalog } from './antigravity-mcp.js';
 import { declaredServerNames } from './mcp-declarations.js';
 import { optionalMcpNames } from './prerequisites.js';
-import { inspectAntigravityNativeAgent, inspectClineNativeAgent, inspectNativeAgent, nativeGuardProblem } from './native-guard.js';
+import { inspectAntigravityNativeAgent, inspectNativeAgent, nativeGuardProblem } from './native-guard.js';
 import { GUARD_ON_FAILURE_MIN_VERSION, NATIVE_GUARD_FILES, type NativeGuardKind } from './guard.js';
 import { installedClaudeWorkflows, userSettingsFile, workflowsDisabledBy } from './native-workflows.js';
 import { assetOwners } from './types.js';
@@ -33,7 +31,6 @@ import { linkedSkillAdvice, listLinkedSkills } from './skill-links.js';
 import type {
   BundleDefinition,
   ClaudeCapabilityReport,
-  ClineCapabilityReport,
   AgentHost,
   InstallScope,
   LockfileManifest,
@@ -93,7 +90,6 @@ export interface HealthReport {
   agentsCount: number;
   skillsCount: number;
   workflowsCount: number;
-  clineCapability?: ClineCapabilityReport;
   claudeCapability?: ClaudeCapabilityReport;
   /** Plan 023 A — plain-session guard state; absent when no decision was ever recorded. */
   sessionGuard?: 'wired' | 'missing' | 'modified' | 'outdated' | 'skipped-invalid' | 'off' | 'script-missing' | 'script-outdated' | 'script-modified';
@@ -156,7 +152,7 @@ export interface InstallOverview {
 }
 
 export interface DoctorOptions {
-  /** The `agents doctor` screen: audit every harness the install records, say one thing about Cline, and collect the overview. */
+  /** The `agents doctor` screen: audit every harness the install records, and collect the overview. */
   screen?: boolean;
 }
 
@@ -176,16 +172,16 @@ const MISSING_SCRIPT_EFFECT: Record<NativeGuardKind, string> = {
   team: `The team guard blocks when its hook cannot run (onFailure "block", Claude Code ${GUARD_ON_FAILURE_MIN_VERSION} or later), so the lead cannot start any agent or workflow until the file is restored; below ${GUARD_ON_FAILURE_MIN_VERSION} the behaviour with this field is unverified (without it, the team limit would not hold).`,
 };
 
-const DECLARED_DELTA_HOSTS = new Set(['claude', 'antigravity', 'cline']);
+const DECLARED_DELTA_HOSTS = new Set(['claude', 'antigravity']);
 
-/** The only hosts that own a content-derived compound lane: Cline (ADR 0013), Claude (ADR 0018). */
-type CompoundLaneHost = 'cline' | 'claude' | 'antigravity';
+/** The hosts that own a content-derived compound lane: Claude (ADR 0018) and Antigravity. */
+type CompoundLaneHost = 'claude' | 'antigravity';
 
 /**
  * Plan 029 A3 — the hosts whose MCP configuration surface `agents doctor --host <h>` audits.
  * `agents` is deliberately absent: the canonical store configures no MCP servers itself.
  */
-const MCP_AUDIT_HOSTS: ReadonlySet<string> = new Set(['claude', 'antigravity', 'cline']);
+const MCP_AUDIT_HOSTS: ReadonlySet<string> = new Set(['claude', 'antigravity']);
 
 /**
  * Plan 029 A3 — the McpLocationRegistry host key each audited host's config is discovered under.
@@ -195,7 +191,6 @@ const MCP_AUDIT_HOSTS: ReadonlySet<string> = new Set(['claude', 'antigravity', '
 const MCP_LOCATION_HOST: Record<string, string> = {
   claude: 'claude',
   antigravity: 'gemini',
-  cline: 'cline',
 };
 
 /** A projection that now serves the same canonical at a different path. */
@@ -223,7 +218,7 @@ export class DoctorEngine {
   }
 
   private static isCompoundLaneHost(host: string | undefined): host is CompoundLaneHost {
-    return host === 'cline' || host === 'claude' || host === 'antigravity';
+    return host === 'claude' || host === 'antigravity';
   }
 
   /**
@@ -246,7 +241,7 @@ export class DoctorEngine {
    * instead of a user-deletion report.
    *
    * Covers the renames that keep the canonical key: the ADR 0016 workflow slug rename
-   * (`.cline/workflows/implement-feature-or-fix.md` → `…/workflow-implement.md`) and the
+   * (`…/workflows/implement-feature-or-fix.md` → `…/workflow-implement.md`) and the
    * ADR 0018 prefix strip (`.claude/agents/subagent-<role>.md` → `.claude/agents/<role>.md`).
    * The lookup is by the exact canonical key, so a rename that also changed the key (the
    * `generative_ui` → `generative-ui` skill: `skills/generative_ui/SKILL.md` became
@@ -272,7 +267,7 @@ export class DoctorEngine {
   ): Promise<SupersedingProjection | null> {
     if (!canonical || !missingHost) return null;
     for (const [projRelPath, proj] of Object.entries(manifest.projections ?? {})) {
-      if (projRelPath === projPath) continue;
+      if (projRelPath === projPath || proj.host === 'cline') continue;
       if (proj.canonical !== canonical) continue;
       if (!await fs.pathExists(path.join(workspaceRoot, projRelPath))) continue;
       const rendered = await currentPaths(missingHost);
@@ -289,8 +284,7 @@ export class DoctorEngine {
    */
   private static async currentProjectionPaths(
     manifest: LockfileManifest,
-    host: string,
-    workspaceRoot: string
+    host: string
   ): Promise<ReadonlySet<string> | null> {
     if (!DoctorEngine.isCompoundLaneHost(host)) return null;
     const owners = new Set<string>();
@@ -304,7 +298,6 @@ export class DoctorEngine {
       host,
       host === 'claude' ? manifest.nativeLane === true : manifest.nativeLanes?.[host] === true,
       manifest.scope ?? 'project',
-      workspaceRoot,
       failedOwners
     );
     return rendered && failedOwners.length === 0 ? new Set(rendered.keys()) : null;
@@ -319,9 +312,8 @@ export class DoctorEngine {
    * guessed).
    *
    * ADR 0018 decision 11 — the renderer is dispatched by the *recorded projection's* host.
-   * Cline entries are diffed against `ClineProjector` output and Claude entries against
-   * `ClaudeProjector` output; nothing else is comparable, and the Cline path is unchanged
-   * because it renders exactly what it rendered before.
+   * Claude entries are diffed against `ClaudeProjector` output and Antigravity entries
+   * against `AntigravityProjector` output; nothing else is comparable.
    *
    * Two variants are produced per path on purpose: the coordinator rule and team manifest
    * legitimately render either with or without the installed-bundle addon exclusions
@@ -329,10 +321,8 @@ export class DoctorEngine {
    * projection is fresh, which keeps the check false-positive free while still catching
    * content that matches neither.
    *
-   * The Cline render is given the scope the install recorded and the directory it is rooted at, because both change what is written:
-   * a global install names `~/.agents/...` in its coordinator rule and the absolute path of a workflow skill's supporting files
-   * (ADR 0016 decision 6 amendment). Rendering every install as `project` made a global one look outdated; the same holds for
-   * the Claude render, whose global roles name their guard scripts under the home folder. The Antigravity render needs neither.
+   * The Claude render is given the scope the install recorded, because it changes what is written: global roles name their guard
+   * scripts under the home folder. The Antigravity render does not need it.
    *
    * `failedOwners`, when given, receives each owner whose render threw: the returned map then lacks that owner's paths.
    */
@@ -342,7 +332,6 @@ export class DoctorEngine {
     host: CompoundLaneHost,
     nativeLane = false,
     scope: InstallScope = 'project',
-    workspaceRoot?: string,
     failedOwners?: string[]
   ): Promise<Map<string, string[]> | null> {
     if (owners.size === 0) return null;
@@ -367,16 +356,6 @@ export class DoctorEngine {
         for (const excludeAddons of [undefined, installedBundles]) {
           const artifacts = host === 'antigravity'
             ? (await AntigravityProjector.plan(resolved, registryDir)).artifacts
-            : host === 'cline'
-            ? await ClineProjector.planCompoundProjection(
-                bundleDef,
-                scope,
-                resolved,
-                registryDir,
-                excludeAddons,
-                nativeLane,
-                workspaceRoot
-              )
             : await ClaudeProjector.planCompoundProjection(
                 bundleDef,
                 scope,
@@ -499,7 +478,6 @@ export class DoctorEngine {
     let skillsCount = 0;
     let workflowsCount = 0;
     let manifest: LockfileManifest | undefined;
-    let clineCapability: ClineCapabilityReport | undefined;
     let claudeCapability: ClaudeCapabilityReport | undefined;
     let isInitialized = false;
 
@@ -594,12 +572,12 @@ export class DoctorEngine {
       }
     }
 
-    // The harnesses to audit: the asked one, and on the screen with none asked every harness the install records. Cline is never audited there.
+    // The harnesses to audit: the asked one, and on the screen with none asked every harness the install records. Cline is never audited:
+    // one warning says what to do about it, and nothing else can repair its copies.
     const audits = new Set<string>(
-      !screen ? (host ? [host] : []) : (host ? [auditId(host)] : recorded.map(auditId)).filter(id => id !== 'cline')
+      (!screen ? (host ? [host] : []) : (host ? [auditId(host)] : recorded.map(auditId))).filter(id => id !== 'cline')
     );
-    // Only the screen leaves Cline's copies alone: one warning says what to do, and nothing else can repair them.
-    const skipped = (projectionHost: string | undefined): boolean => screen && projectionHost === 'cline';
+    const skipped = (projectionHost: string | undefined): boolean => projectionHost === 'cline';
 
     // Projection checks: verify each recorded `projectedTo` and `projections` path
     if (manifest) {
@@ -624,7 +602,7 @@ export class DoctorEngine {
         let pending = renderedByHost.get(host);
         if (!pending) {
           // A renderer that throws is as unavailable as one that cannot render: null, so the path stays missing.
-          pending = DoctorEngine.currentProjectionPaths(manifest, host, workspaceRoot).catch(() => null);
+          pending = DoctorEngine.currentProjectionPaths(manifest, host).catch(() => null);
           renderedByHost.set(host, pending);
         }
         return pending;
@@ -652,7 +630,7 @@ export class DoctorEngine {
                 projPath,
                 tag(
                   `Stale projection ${projPath} for canonical ${relPath} (superseded by ${superseding.relPath}).` +
-                  (fix ? (superseding.host === 'cline' ? ` Run: ${fix} (Cline is no longer supported).` : ` Run: ${fix} to reconcile.`) : ''),
+                  (fix ? ` Run: ${fix} to reconcile.` : ''),
                   { kind: 'stale', item: projPath, fix }
                 )
               );
@@ -667,16 +645,16 @@ export class DoctorEngine {
           }
           const managed = await this.isManagedProjection(absProjection, projPath === 'AGENTS.md', manifest.projections?.[projPath]?.hash);
           if (!managed) {
-            pushProjectionWarning(projPath, tag(`user-modified projection ${projPath}`, { kind: 'edited', item: projPath, fix: projHost === 'cline' ? `agents remove ${owner} --force${g}` : `agents update --force${g}` }));
+            pushProjectionWarning(projPath, tag(`user-modified projection ${projPath}`, { kind: 'edited', item: projPath, fix: `agents update --force${g}` }));
           }
         }
       }
 
-      // 2. Check compound projections (ADR 0013 Cline lane, ADR 0018 Claude lane).
+      // 2. Check compound projections (ADR 0018 Claude lane).
       //    Same stale-vs-missing classification as §1: a recorded path whose canonical is
       //    now served by a different, existing path is a rename this CLI can self-heal —
       //    e.g. `.claude/agents/subagent-<role>.md` after the ADR 0018 decision 2 prefix
-      //    strip — and must never be reported as a missing file, nor under Cline's name.
+      //    strip — and must never be reported as a missing file.
       if (manifest.projections) {
         for (const [projRelPath, proj] of Object.entries(manifest.projections)) {
           if (skipped(proj.host)) continue;
@@ -689,7 +667,7 @@ export class DoctorEngine {
                 projRelPath,
                 tag(
                   `Stale projection ${projRelPath} for canonical ${proj.canonical} (superseded by ${superseding.relPath}).` +
-                  (fix ? (superseding.host === 'cline' ? ` Run: ${fix} (Cline is no longer supported).` : ` Run: ${fix} to reconcile.`) : ''),
+                  (fix ? ` Run: ${fix} to reconcile.` : ''),
                   { kind: 'stale', item: projRelPath, fix }
                 )
               );
@@ -705,7 +683,7 @@ export class DoctorEngine {
           if (proj.managedMarker) {
             const managed = await this.isManagedProjection(absPath, projRelPath === 'AGENTS.md', proj.hash);
             if (!managed) {
-              pushProjectionWarning(projRelPath, tag(`user-modified projection ${projRelPath}`, { kind: 'edited', item: projRelPath, fix: proj.host === 'cline' ? `agents remove ${proj.owners[0]} --force${g}` : `agents update --force${g}` }));
+              pushProjectionWarning(projRelPath, tag(`user-modified projection ${projRelPath}`, { kind: 'edited', item: projRelPath, fix: `agents update --force${g}` }));
             }
           }
         }
@@ -719,9 +697,8 @@ export class DoctorEngine {
       //
       //     ADR 0018 decision 11 — variants are rendered PER HOST and a recorded
       //     projection is only ever diffed against its own host's renderer. Comparing a
-      //     `.claude/**` entry against Cline variants (or vice versa) is meaningless: it
-      //     made the Claude freshness check inert and risked reporting every Cline entry
-      //     as outdated purely because Claude variants existed.
+      //     `.claude/**` entry against another host's variants is meaningless: it made the
+      //     Claude freshness check inert.
       if (manifest.projections && manifest.installed) {
         const ownersByHost = new Map<CompoundLaneHost, Set<string>>();
         for (const proj of Object.values(manifest.projections)) {
@@ -738,8 +715,7 @@ export class DoctorEngine {
             manifest.installed.bundles ?? [],
             projHost,
             projHost === 'claude' ? manifest.nativeLane === true : manifest.nativeLanes?.[projHost] === true,
-            manifest.scope ?? 'project',
-            workspaceRoot
+            manifest.scope ?? 'project'
           );
           if (variants) variantsByHost.set(projHost, variants);
         }
@@ -751,7 +727,7 @@ export class DoctorEngine {
             // `--native` restores an Antigravity package; beside a Claude Code install on translated copies it would switch that one too.
             const agFlag = recorded.includes('claude') && manifest.nativeLane !== true ? '' : ' --native';
             const restore = (owner: string): string => projHost === 'antigravity' ? `agents update ${owner}${agFlag}${g}`
-              : projHost === 'cline' ? `agents remove ${owner}${g}` : `agents update ${owner} --fanout ${projHost}${g}`;
+              : `agents update ${owner} --fanout ${projHost}${g}`;
             const expectedVariants = variantsByHost.get(projHost);
             if (!expectedVariants) continue; // registry unavailable for this host — never guess
             const absPath = path.join(workspaceRoot, projRelPath);
@@ -805,6 +781,7 @@ export class DoctorEngine {
       // 3a. Projection owned by a bundle absent from installed.bundles
       if (manifest.projections) {
         for (const [projRelPath, proj] of Object.entries(manifest.projections)) {
+          if (skipped(proj.host)) continue;
           for (const owner of proj.owners) {
             if (!installedBundles.includes(owner)) {
               warnings.push(`Projection ${projRelPath} is owned by bundle "${owner}" which is not in installed.bundles.`);
@@ -1014,18 +991,8 @@ export class DoctorEngine {
       if (result.declared > 0) mcp.push({ host: audited, ...result });
     }
 
-    // Host-specific checks (e.g. --host cline, --host claude)
-    if (!screen && host === 'cline') {
-      const probe = new ClineCapabilityProbe();
-      clineCapability = await probe.probe();
-      if (!clineCapability.installed) {
-        warnings.push('Cline executable was not detected on PATH or via CLINE_BIN_PATH.');
-      } else if (clineCapability.command) {
-        // Found, but only as a cmd.exe shim bridge: the real start refuses it (cmd-shim.ts).
-        const refusal = cmdShimRefusalFor(CLINE_SHIM_HOST, clineCapability.command.executable, clineCapability.command.prefixArgs);
-        if (refusal) warnings.push(refusal);
-      }
-    } else if (screen || host === 'claude') {
+    // Host-specific checks (e.g. --host claude)
+    if (screen || host === 'claude') {
       // ADR 0018 decision 11 / Plan 016 decision 12 — read-only probe: `--version` and
       // `--help` only, never `claude agents --json` (daemon) and never headless `-p`.
       const probe = new ClaudeCapabilityProbe();
@@ -1106,49 +1073,6 @@ export class DoctorEngine {
             `Dynamic workflows are turned off (${why}), so ${workflows.map(name => `/${name}`).join(', ')} do not exist in Claude Code.` +
             ` Turn workflows back on` + (fix ? `, or run: ${fix} to get the skills back.` : '.'), { fix }
           ));
-        }
-      }
-    }
-
-    // Plan 032 Phase 8 — the same two safety properties for the Cline native lane, whichever host the doctor was asked about,
-    // because both are recorded in the lockfile: a native role that can run commands or edit files needs the guard plugin, and a
-    // native skill is not in effect when a copy of the same name in `.agents/skills` shadows it (observed: `.agents/skills` wins).
-    if (!screen && manifest?.nativeLanes?.cline === true) {
-      const workspaceRoot = workspaceRootOf(root);
-      const projections = Object.entries(manifest.projections ?? {}).filter(([, proj]) => proj.host === 'cline');
-      const guardPlugins = projections.filter(([, proj]) => proj.kind === 'plugin').map(([relPath]) => relPath);
-      const guardPresent = guardPlugins.length > 0 && (await Promise.all(guardPlugins.map(relPath => fs.pathExists(path.join(workspaceRoot, relPath))))).every(Boolean);
-      for (const [relPath, proj] of projections) {
-        const role = proj.kind === 'role' ? /^\.cline\/agents\/([a-z0-9-]+)\.yml$/.exec(relPath) : null;
-        if (role) {
-          const abs = path.join(workspaceRoot, relPath);
-          if (!await fs.pathExists(abs)) continue; // missing is reported above
-          const text = await fs.readFile(abs, 'utf8');
-          if (!text.includes('profile: cline-native')) continue;
-          if (inspectClineNativeAgent(text).holdsWriter && !guardPresent) {
-            const owner = proj.owners[0];
-            warnings.push(
-              `Native agent ${role[1]} can run commands or edit files, but its guard plugin (.cline/plugins/agents-universe-guard.js) is missing.` +
-              (owner ? ` Cline is no longer supported: remove this install with agents remove ${owner}${g}.` : '')
-            );
-          }
-        }
-        // Plan 032 close-out — a native workflow and a generic skill of the same name both answer `/<name>`, and the skill wins (observed on Cline 3.0.68).
-        const workflow = proj.kind === 'workflow' ? /^\.cline\/workflows\/([a-z0-9-]+)\.md$/.exec(relPath) : null;
-        if (workflow && await fs.pathExists(path.join(workspaceRoot, '.agents', 'skills', workflow[1], 'SKILL.md'))) {
-          const text = await fs.readFile(path.join(workspaceRoot, relPath), 'utf8').catch(() => '');
-          if (text.includes('profile: cline-native')) {
-            warnings.push(
-              `Native workflow /${workflow[1]} is shadowed: the skill .agents/skills/${workflow[1]} answers the command instead (observed on Cline 3.0.68: a skill wins).` +
-              ' The store is shared with Antigravity, so it was kept; install without Antigravity as a target to leave it out, or delete it by hand.'
-            );
-          }
-        }
-        const skill = proj.kind === 'skill' ? /^\.cline\/skills\/([a-z0-9-]+)\/SKILL\.md$/.exec(relPath) : null;
-        if (skill && await fs.pathExists(path.join(workspaceRoot, '.agents', 'skills', skill[1], 'SKILL.md'))) {
-          warnings.push(
-            `Skill .agents/skills/${skill[1]} shadows .cline/skills/${skill[1]}: Cline loads the .agents copy first (observed on CLI 3.0.68), so the native skill is not in effect. Rename or remove the .agents copy.`
-          );
         }
       }
     }
@@ -1236,15 +1160,15 @@ export class DoctorEngine {
 
     let overview: InstallOverview | undefined;
     let findings: DoctorFinding[] | undefined;
+    const installedBundles = manifest?.installed?.bundles ?? [];
+    const files = screen && manifest ? await DoctorEngine.checkInstalledFiles(manifest, root, warnings, meta, g) : undefined;
+    // One warning for Cline, however many of its copies there are. It is no issue and never changes the exit code.
+    if (recorded.includes('cline')) {
+      const names = installedBundles.length > 0 ? installedBundles : ['<identifier>'];
+      const message = `${retiredMessage('cline', names[0], g)}\nIts files are left as they are: nothing updates them, and its files and guards are no longer checked.`;
+      warnings.push(tag(message, { kind: 'retired', fix: names.map(name => `agents remove ${name}${g}`).join('\n') }));
+    }
     if (screen) {
-      const installedBundles = manifest?.installed?.bundles ?? [];
-      const files = manifest ? await DoctorEngine.checkInstalledFiles(manifest, root, warnings, meta, g) : undefined;
-      // One warning for Cline, however many of its copies there are. It is no issue: the files still work until Cline stops.
-      if (recorded.includes('cline')) {
-        const names = installedBundles.length > 0 ? installedBundles : ['<identifier>'];
-        const message = `${retiredMessage('cline', names[0], g)}\nIts files are left as they are: nothing updates them, and its files and guards are no longer checked.`;
-        warnings.push(tag(message, { kind: 'retired', fix: names.map(name => `agents remove ${name}${g}`).join('\n') }));
-      }
       const record = lockfileExists ? await fs.readJson(subPaths.lockfile).catch(() => undefined) as LockfileManifest | undefined : undefined;
       overview = await DoctorEngine.describeInstall(root, record, recorded);
       Object.assign(overview, { definitions, mcp, roleGuards, files, audited: [...audits] });
@@ -1267,7 +1191,6 @@ export class DoctorEngine {
       skillsCount,
       workflowsCount,
       permissionPreset,
-      clineCapability,
       claudeCapability,
       sessionGuard,
       sessionGuardCommands,
@@ -1309,7 +1232,7 @@ export class DoctorEngine {
       if (files.length > 0) held.set(bundle, files.map(file => file.path));
     }
     for (const finding of findings) {
-      if (!finding.kind || !repairable.has(finding.kind) || !finding.item || finding.fix?.startsWith('agents remove')) continue;
+      if (!finding.kind || !repairable.has(finding.kind) || !finding.item) continue;
       const projection = manifest.projections?.[finding.item];
       const record = manifest.files[finding.item] ?? Object.values(manifest.files).find(file => file.projectedTo?.includes(finding.item!));
       // Only an installed bundle can be named to update: a record keeps the name of the bundle that wrote it, also after its removal.
@@ -1332,10 +1255,9 @@ export class DoctorEngine {
     return path.posix.basename(file.replace(/\\/g, '/')).replace(/\.(md|yml)$/, '').replace(/^subagent-/, '');
   }
 
-  /** The command that writes a copy again; for Cline, whose copies nothing writes any more, the one that removes the install. */
+  /** The command that writes a copy again. */
   private static repairCommand(owner: string | undefined, host: string | undefined, g: string): string | undefined {
     if (!owner) return undefined;
-    if (host === 'cline') return `agents remove ${owner}${g}`;
     // Only the harness that is available can be named to --fanout; every recorded one is inherited without it.
     return host === 'claude' ? `agents update ${owner} --fanout claude${g}` : `agents update ${owner}${g}`;
   }

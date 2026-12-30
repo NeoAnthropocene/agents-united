@@ -31,7 +31,7 @@ function isServerMap(value: unknown): value is Record<string, any> {
 
 export interface McpLocationDescriptor {
   id: string;
-  host: AgentHost | 'gemini' | 'cline' | 'claude' | 'cursor' | 'opencode' | 'windsurf' | 'zed' | 'custom';
+  host: AgentHost | 'gemini' | 'claude' | 'cursor' | 'opencode' | 'windsurf' | 'zed' | 'custom';
   category: McpClientCategory;
   label: string;
   resolvePath: (cwd: string, homeDir: string, appData: string) => string;
@@ -101,62 +101,10 @@ export class McpLocationRegistry {
       resolvePath: (_, __, appData) => path.join(appData, 'gemini', 'config', 'mcp_config.json'),
     },
 
-    // --- Cline CLI & VS Code Extension ---
-    {
-      id: 'cline-cli-settings',
-      host: 'cline',
-      category: 'cli',
-      label: 'Cline CLI MCP Settings',
-      resolvePath: (_, home) => path.join(home, '.cline', 'data', 'settings', 'cline_mcp_settings.json'),
-      isPrimary: true,
-    },
-    {
-      id: 'cline-extension-settings',
-      host: 'cline',
-      category: 'extension',
-      label: 'Cline VS Code Extension Global Settings',
-      resolvePath: (_, __, appData) => path.join(appData, 'Code', 'User', 'globalStorage', 'saoudrizwan.claude-dev', 'settings', 'cline_mcp_settings.json'),
-    },
-    {
-      id: 'cline-insiders-extension-settings',
-      host: 'cline',
-      category: 'extension',
-      label: 'Cline VS Code Insiders Extension Settings',
-      resolvePath: (_, __, appData) => path.join(appData, 'Code - Insiders', 'User', 'globalStorage', 'saoudrizwan.claude-dev', 'settings', 'cline_mcp_settings.json'),
-    },
-    {
-      id: 'cline-legacy-settings',
-      host: 'cline',
-      category: 'cli',
-      label: 'Cline Home Legacy Settings',
-      resolvePath: (_, home) => path.join(home, '.cline', 'settings', 'cline_mcp_settings.json'),
-    },
-    {
-      id: 'cline-home-flat',
-      host: 'cline',
-      category: 'cli',
-      label: 'Cline Home Flat Settings',
-      resolvePath: (_, home) => path.join(home, 'cline_mcp_settings.json'),
-    },
-    {
-      id: 'cline-workspace-flat',
-      host: 'cline',
-      category: 'workspace',
-      label: 'Cline Workspace Settings',
-      resolvePath: (cwd) => path.join(cwd, 'cline_mcp_settings.json'),
-    },
-    {
-      id: 'cline-workspace-dot',
-      host: 'cline',
-      category: 'workspace',
-      label: 'Cline Workspace .cline/mcp.json',
-      resolvePath: (cwd) => path.join(cwd, '.cline', 'mcp.json'),
-    },
-
     // --- Roo Code Extension ---
     {
       id: 'roo-code-extension-settings',
-      host: 'cline',
+      host: 'custom',
       category: 'extension',
       label: 'Roo Code VS Code Extension Settings',
       resolvePath: (_, __, appData) => path.join(appData, 'Code', 'User', 'globalStorage', 'rooveterinaryinc.roo-cline', 'settings', 'cline_mcp_settings.json'),
