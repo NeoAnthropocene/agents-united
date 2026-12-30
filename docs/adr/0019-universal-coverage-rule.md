@@ -1,6 +1,9 @@
 # ADR 0019 — Universal Coverage Rule for Asset Survival
 
-**Status:** Accepted · **Date:** 2026-09-22 · **Scope:** install/remove lifecycle (all hosts)
+**Status:** Accepted, amended by [ADR 0145](0145-departments-and-single-items-reach-claude-code-as-bundles-do.md) (2026-12-30) · **Date:** 2026-09-22 · **Scope:** install/remove lifecycle (all hosts)
+
+> **Amendment.** "The parent-only surface dies with the parent" no longer holds while an add-on Bundle of that parent is installed: the add-on keeps
+> every file its own install writes. This is what the third consequence below already promised. Who owns a file at install time is unchanged.
 
 ## Context
 

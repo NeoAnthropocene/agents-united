@@ -4,6 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { DoctorEngine } from '../src/core/doctor.js';
+import { mcpEntryHash } from '../src/core/antigravity-mcp.js';
+import { itemName } from '../src/core/single-items.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
@@ -75,6 +77,44 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await fs.remove(root);
+});
+
+describe('a name is recorded as the registry writes it', () => {
+  it.each(['Git-Guardrails', 'GIT-GUARDRAILS', 'git-guardrails/', 'git-guardrails\\', './git-guardrails', 'Backend-Architect', 'subagent-Backend-Architect', 'Test',
+    '../skills/git-guardrails', '../agents/subagent-backend-architect', 'Software-Engineering', '.', '', 'README.md'])('%j is not a name', async typed => {
+    await expect(registry.resolve(typed)).rejects.toThrow(/not found in registry/);
+    await add('git-guardrails');
+    const before = await lockOf();
+    await expect(add(typed)).rejects.toThrow(/not found in registry/);
+    expect(await lockOf()).toEqual(before);
+    await expect(remove(typed)).rejects.toThrow();
+    expect(await has('.claude/skills/git-guardrails/SKILL.md')).toBe(true);
+  });
+
+  it('the exact and the short names still work', async () => {
+    for (const [typed, name] of [['git-guardrails', 'git-guardrails'], ['test', 'workflow-test'], ['backend-architect', 'subagent-backend-architect'],
+      ['subagent-backend-architect.md', 'subagent-backend-architect'], ['domain:Design', undefined]] as const) {
+      expect(name ? itemName(await registry.resolve(typed)) : (await registry.resolve(typed)).targetBundle, typed).toBe(name ?? 'domain:design');
+    }
+  });
+});
+
+describe('an MCP server that an earlier version wired for a single agent', () => {
+  it.each([['item:subagent-backend-architect', 0], ['software-engineering', 1]])('%s: goes with its last owner', async (_, bundles) => {
+    if (bundles) await add('software-engineering');
+    await add('backend-architect');
+    const file = path.join(root, '.agents/mcp_config.json');
+    const entry = { command: 'npx', args: ['-y', 'example'] };
+    await fs.outputJson(file, { mcpServers: { example: entry, own: { command: 'mine' } } });
+    const lock = await lockOf();
+    for (const record of [...Object.values(lock.files), ...Object.values(lock.projections!)]) record.owners = record.owners?.filter(owner => !owner.startsWith('item:'));
+    delete lock.installed.items;
+    if (!bundles) for (const record of Object.values(lock.files)) delete record.bundle;
+    lock.antigravityMcp = { file: '.agents/mcp_config.json', createdFile: false, createdKey: false, servers: { example: { entryHash: mcpEntryHash(entry), owners: ['unbundled'] } } };
+    await writeLock(lock);
+    await remove(bundles ? 'software-engineering' : 'backend-architect');
+    expect(Object.keys((await fs.readJson(file)).mcpServers)).toEqual(['own']);
+  });
 });
 
 describe('an item that the registry no longer has', () => {
@@ -164,11 +204,11 @@ describe('a department', () => {
 describe('a single item', () => {
   it.each([
     ['git-guardrails', 'software-engineering', '.claude/skills/git-guardrails/SKILL.md'],
-    ['test', 'software-engineering', '.claude/skills/workflow-test/SKILL.md'],
+    ['test', 'software-engineering', '.claude/workflows/workflow-test.js', '.claude/skills/workflow-test/SKILL.md'],
     ['subagent-backend-architect', 'software-engineering', '.claude/agents/backend-architect.md'],
     ['orchestrator-design', 'product-design', '.claude/agents/orchestrator-design.md'],
-    ['subagent-motion-designer', 'marketing-media-production', '.claude/agents/agency-motion-designer.md'],
-  ])('%s has the form it has in %s', async (item, bundle, file) => {
+    ['subagent-motion-designer', 'marketing-media-production', '.claude/agents/agency-motion-designer.md', '.claude/agents/motion-designer.md'],
+  ])('%s has the form it has in %s', async (item, bundle, file, translated = file) => {
     for (const native of [true, false]) {
       const alone = path.join(root, `alone-${native}`);
       const inside = path.join(root, `inside-${native}`);
@@ -176,8 +216,8 @@ describe('a single item', () => {
       await add(bundle, inside, { native });
       const own = await seen(alone);
       const all = await seen(inside);
-      expect(Object.keys(own).length).toBeGreaterThan(0);
-      if (native && all[file]) expect(Object.keys(own)).toContain(file);
+      expect(Object.keys(own)).toContain(native ? file : translated);
+      expect(Object.keys(all)).toContain(native ? file : translated);
       for (const [rel, hash] of Object.entries(own)) expect(all[rel], rel).toBe(hash);
       expect(await findings(alone)).toEqual([]);
     }

@@ -121,6 +121,14 @@ export class RegistryResolver {
     return (await this.membersOf(name.slice('domain:'.length))).find(bundle => bundle.orchestrator);
   }
 
+  /**
+   * Whether a registry folder has an entry of exactly this name. The listing is asked and not the path: on Windows and macOS a path in
+   * another letter case, or with a slash at its end, leads to the same file, and one item would get two names in the lockfile (ADR 0145).
+   */
+  private async lists(folder: 'agents' | 'skills' | 'workflows', name: string): Promise<boolean> {
+    return (await fs.readdir(path.join(this.registryDir, folder)).catch(() => [] as string[])).includes(name);
+  }
+
   public async resolve(identifier: string): Promise<ResolvedAssets> {
     // Check if identifier refers to an entire department domain (e.g. "domain:engineering")
     if (identifier.startsWith('domain:')) {
@@ -209,10 +217,10 @@ export class RegistryResolver {
     }
 
     // Check if identifier refers to a specific single item (agent, skill, or workflow)
-    const agentPath = path.join(this.registryDir, 'agents', identifier.endsWith('.md') ? identifier : `${identifier}.md`);
-    if (await fs.pathExists(agentPath)) {
+    const agentFile = identifier.endsWith('.md') ? identifier : `${identifier}.md`;
+    if (await this.lists('agents', agentFile)) {
       return {
-        agents: [path.basename(agentPath)],
+        agents: [agentFile],
         skills: [],
         workflows: [],
         rules: [],
@@ -220,16 +228,14 @@ export class RegistryResolver {
     }
 
     const sanitizedSkillId = identifier.replace(/\.md$/, '').replace(/--/g, '-');
-    const skillPath = path.join(this.registryDir, 'skills', identifier);
-    const sanitizedSkillPath = path.join(this.registryDir, 'skills', sanitizedSkillId);
-    if (await fs.pathExists(skillPath)) {
+    if (await this.lists('skills', identifier)) {
       return {
         agents: [],
         skills: [identifier],
         workflows: [],
         rules: [],
       };
-    } else if (await fs.pathExists(sanitizedSkillPath)) {
+    } else if (await this.lists('skills', sanitizedSkillId)) {
       return {
         agents: [],
         skills: [sanitizedSkillId],
@@ -239,10 +245,9 @@ export class RegistryResolver {
     }
 
     // Short names come after every exact one: a workflow without "workflow-", an agent without "subagent-".
-    const workflowSkillPath = path.join(this.registryDir, 'skills', `workflow-${sanitizedSkillId}`);
-    const isWorkflow = await fs.pathExists(workflowSkillPath);
+    const isWorkflow = await this.lists('skills', `workflow-${sanitizedSkillId}`);
     const subagentFile = `subagent-${identifier.replace(/\.md$/, '')}.md`;
-    if (await fs.pathExists(path.join(this.registryDir, 'agents', subagentFile))) {
+    if (await this.lists('agents', subagentFile)) {
       if (isWorkflow) {
         throw new AmbiguousNameError(identifier, [subagentFile.replace(/\.md$/, ''), `workflow-${sanitizedSkillId}`]);
       }
@@ -264,12 +269,11 @@ export class RegistryResolver {
 
     // Legacy fallback check for standalone workflow file if present
     const workflowFileName = identifier.startsWith('workflow-') ? `${identifier}.md` : `workflow-${identifier}.md`;
-    const workflowPath = path.join(this.registryDir, 'workflows', workflowFileName);
-    if (await fs.pathExists(workflowPath)) {
+    if (await this.lists('workflows', workflowFileName)) {
       return {
         agents: [],
         skills: [],
-        workflows: [path.basename(workflowPath)],
+        workflows: [workflowFileName],
         rules: [],
       };
     }

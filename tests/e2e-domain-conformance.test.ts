@@ -208,7 +208,7 @@ describe('007 — Cross-domain generalization of the lifecycle conformance suite
 
           // ---- B. Removal matrix ----
 
-          itm('B1: removing essentials first leaves addon assets alive', async () => {
+          itm('B1: removing essentials first leaves the addon whole (ADR 0145)', async () => {
             const addonEntry = entry(addon);
             await h.installBoth(addon, 'essentials-first');
             await h.uninstallBundle(dom.essentials);
@@ -219,10 +219,10 @@ describe('007 — Cross-domain generalization of the lifecycle conformance suite
               expect(await fs.pathExists(path.join(testWorkspace, rel))).toBe(true);
             }
             for (const rel of h.canonicalEssentialsOnly(addon)) {
-              expect(await fs.pathExists(path.join(h.agentsDir, rel))).toBe(false);
+              expect(await fs.pathExists(path.join(h.agentsDir, rel))).toBe(true);
             }
             for (const rel of h.projEssentialsOnly(addon)) {
-              expect(await fs.pathExists(path.join(testWorkspace, rel))).toBe(false);
+              expect(await fs.pathExists(path.join(testWorkspace, rel))).toBe(true);
             }
             expect(await collectEmptyDirs(path.join(testWorkspace, '.claude'))).toEqual([]);
           });

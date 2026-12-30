@@ -773,12 +773,12 @@ export class DoctorEngine {
         }
       }
 
-      // 2c. ADR 0145: files that an earlier version put in the library and never wrote for Claude Code.
+      // 2c. ADR 0145: files of the plan that no record names.
       if (recorded.includes('claude') && !skipped('claude')) {
-        for (const { name, count } of await this.neverWritten(manifest)) {
+        for (const { name, count } of await this.notInstalled(manifest)) {
           const fix = `agents update${g}`;
           const one = count === 1;
-          warnings.push(tag(`${count} ${one ? 'file' : 'files'} of ${name} ${one ? 'was' : 'were'} never written for Claude Code, so it cannot use ${one ? 'it' : 'them'}. Run: ${fix}`, { kind: 'unwritten', item: name, fix }));
+          warnings.push(tag(`${count} ${one ? 'file' : 'files'} of ${name} ${one ? 'is' : 'are'} not installed for Claude Code, so it cannot use ${one ? 'it' : 'them'}. Run: ${fix}`, { kind: 'unwritten', item: name, fix }));
         }
       }
 
@@ -1267,20 +1267,19 @@ export class DoctorEngine {
   }
 
   /**
-   * The departments and single items with library files that no copy for Claude Code was ever recorded for. A file that was written and that
-   * the user then took out still has its record, so it is not one of these.
+   * The Bundles, departments and single items that lack files for Claude Code which their own install writes and that no record names: an
+   * earlier version never wrote them, or took them out with another Bundle. A file that the user took out still has its record.
    */
-  private static async neverWritten(manifest: LockfileManifest): Promise<{ name: string; count: number }[]> {
+  private static async notInstalled(manifest: LockfileManifest): Promise<{ name: string; count: number }[]> {
     const registry = new RegistryResolver();
-    const written = new Set(Object.values(manifest.projections ?? {}).filter(record => record.host === 'claude')
-      .flatMap(record => record.canonical?.replace(/^\.agents\//, '') ?? []));
+    const projections = manifest.projections ?? {};
+    // A role can have a copy under a former name: that copy counts.
+    const written = new Set(Object.values(projections).filter(record => record.host === 'claude').flatMap(record => record.canonical?.replace(/^\.agents\//, '') ?? []));
     const found: { name: string; count: number }[] = [];
-    const names = [...(manifest.installed?.bundles ?? []).filter(name => name.startsWith('domain:')), ...(manifest.installed?.items ?? []).map(itemOwner)];
-    for (const name of names) {
+    for (const name of [...(manifest.installed?.bundles ?? []), ...(manifest.installed?.items ?? []).map(itemOwner)]) {
       const plan = await planClaudeFor(registry, name, { scope: manifest.scope ?? 'project', registryDir: registry.getRegistryDir(), nativeLane: manifest.nativeLane === true })
         .catch(() => undefined);
-      const count = plan?.artifacts.filter(({ canonical, relPath }) => canonical && manifest.files[canonical]
-        && !written.has(canonical) && !manifest.projections?.[relPath]).length ?? 0;
+      const count = plan?.artifacts.filter(({ canonical, relPath }) => !projections[relPath] && !(canonical && written.has(canonical))).length ?? 0;
       if (count > 0) found.push({ name: ownerName(name), count });
     }
     return found;

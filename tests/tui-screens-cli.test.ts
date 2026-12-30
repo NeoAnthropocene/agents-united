@@ -145,6 +145,16 @@ describe('a department and a single item reach Claude Code', () => {
   });
 });
 
+describe('a name that is spelled in another way', () => {
+  it.each([['add', 'Git-Guardrails', 'git-guardrails'], ['add', 'git-guardrails/', 'git-guardrails'], ['add', 'Backend-Architect', 'subagent-backend-architect'],
+    ['add', 'Software-Engineering', 'software-engineering'], ['remove', 'Git-Guardrails', 'git-guardrails'], ['update', 'GIT-GUARDRAILS\\', 'git-guardrails'], ['start', 'Software-Engineering/', 'software-engineering']])('%s %s suggests %s', async (command, typed, name) => {
+    const res = agents(command, typed, ...(command === 'start' || command === 'update' ? [] : ['-y']));
+    expect(res.status, res.all).toBe(1);
+    expect(res.stdout).toContain(`Did you mean: ${name}`);
+    expect(await fs.readdir(workspace)).toEqual([]);
+  });
+});
+
 describe('a single item and the Bundle that brings it', () => {
   it.each([[['--dry-run']], [['-y']]])('remove names the Bundle and changes nothing %j', async flags => {
     agents('add', 'software-engineering', '-y');

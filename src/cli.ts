@@ -201,14 +201,20 @@ async function installedItems(...scopes: InstallScope[]): Promise<{ bundles: str
   return { bundles: [...new Set(bundles)], items: [...new Set(items)], all: [...new Set([...bundles, ...others, ...others.map(name => name.replace(/\.md$/, ''))])] };
 }
 
+/** The full name nearest to a typed one; short names and aliases count, letter case and a slash at the end do not. */
+async function suggestedName(typed: string): Promise<string | undefined> {
+  const all = await registry.find('');
+  const items = [...all.agents, ...all.skills, ...all.workflows].map(entry => entry.replace(/\.md$/, ''));
+  const short = new Map(items.map(name => [name.replace(/^(subagent|workflow)-/, ''), name]));
+  const near = closest(typed.replace(/[\\/]+$/, ''), [...all.bundles.flatMap(b => [b.name, ...(b.aliases ?? [])]), ...items, ...short.keys()]);
+  return near && ((await registry.getBundle(near))?.name ?? (items.includes(near) ? near : short.get(near)));
+}
+
 /** `update`, `start` and `remove` with a name that is not installed, or that nothing has: say which, and end with exit code 1. */
 async function failOnName(command: 'update' | 'start' | 'remove', typed: string, name: string, installed: readonly string[], global: boolean): Promise<never> {
   const there = (await installedItems(global ? 'project' : 'global')).all.includes(name);
   const known = there || await registry.resolve(name).then(() => true, () => false);
-  const all = known ? null : await registry.find('');
-  const names = all ? [...all.bundles.map(b => b.name), ...[...all.agents, ...all.skills, ...all.workflows].map(entry => entry.replace(/\.md$/, ''))] : [];
-  const near = closest(typed, [...names, ...(all?.bundles ?? []).flatMap(b => b.aliases ?? [])]);
-  const suggestion = near && ((await registry.getBundle(near))?.name ?? near);
+  const suggestion = known ? undefined : await suggestedName(typed);
   const elsewhere = there ? `agents ${command} ${name}${global ? '' : ' -g'}` : undefined;
   log.message(nameErrorLines({ typed, name, known, installed, suggestion, global, elsewhere, removing: command === 'remove' }).join('\n'));
   stop(`Error: nothing was ${command === 'start' ? 'started' : 'changed'}.`);
@@ -1238,6 +1244,9 @@ cli
       closeWithSaved(backups, screen.closing);
     } catch (err: any) {
       s.stop(pc.red('Failed resolution'));
+      const unknown = identifier !== undefined && await registry.resolve(identifier).then(() => false, () => true);
+      const suggestion = unknown ? await suggestedName(identifier!) : undefined;
+      if (suggestion) log.message(`Did you mean: ${suggestion}`);
       closeWithSaved(backups, pc.red(`Error: ${err.message}`));
       process.exit(1);
     }

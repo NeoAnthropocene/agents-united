@@ -1,5 +1,5 @@
-import type { LockfileAsset, LockfileManifest, ResolvedAssets } from './types.js';
-import { assetOwners, mergeAssetOwners } from './types.js';
+import type { LockfileManifest, ResolvedAssets } from './types.js';
+import { assetOwners } from './types.js';
 
 /**
  * ADR 0145: an agent, Skill or workflow that was added on its own is an owner in the lockfile, as a Bundle is. `installed.items` lists it by
@@ -28,20 +28,6 @@ export function ownerOf(resolved: ResolvedAssets): string {
   return resolved.targetBundle ?? itemOwner(itemName(resolved));
 }
 
-const isBundle = (owner: string): boolean => itemOf(owner) === undefined && !owner.startsWith('domain:');
-
-/**
- * The owners of a library file after `owner` wrote it. An add-on Bundle has the files of its parent without owning them: only `bundle` in
- * the record names it. A department or a single item must not push that claim aside, in either order, or its removal would take the
- * file from the add-on.
- */
-export function ownersAfter(existing: LockfileAsset | undefined, owner: string, declares: boolean): string[] {
-  if (!isBundle(owner)) return mergeAssetOwners(existing, owner);
-  const owners = existing?.owners ?? [];
-  const joins = declares || (owners.length > 0 && !owners.some(isBundle));
-  return joins ? [...new Set([...owners, owner])] : owners;
-}
-
 /** Whether anything is installed: a Bundle, a department or a single item. */
 export function holdsNothing(lockfile: LockfileManifest): boolean {
   return lockfile.installed.bundles.length === 0 && !lockfile.installed.items?.length;
@@ -68,7 +54,8 @@ export function adoptOldItems(lockfile: LockfileManifest): void {
     record.owners = [itemOwner(name)];
     adopted.set(key.replace(/^\.agents\//, ''), name);
   }
-  if (adopted.size === 0 && !Object.values(lockfile.projections ?? {}).some(record => record.owners?.includes(FORMER_OWNER))) return;
+  const servers = Object.values(lockfile.antigravityMcp?.servers ?? {}).filter(server => server.owners.includes(FORMER_OWNER));
+  if (adopted.size === 0 && servers.length === 0 && !Object.values(lockfile.projections ?? {}).some(record => record.owners?.includes(FORMER_OWNER))) return;
 
   const names = [...new Set(adopted.values())];
   const roles = new Set<string>();
@@ -85,5 +72,9 @@ export function adoptOldItems(lockfile: LockfileManifest): void {
   // A guard script has no source of its own: it stays as long as one of these items does.
   const holders = [...new Set([...names, ...roles])];
   for (const [, record] of own) if (!record.canonical) record.owners = holders.map(itemOwner);
+  // An MCP server follows the single agents: which of them asks for it is not recorded, and the next install or update of each says. With
+  // none left, the agent is part of a Bundle now, and so is the server.
+  const agents = [...new Set([...[...adopted].filter(([key]) => key.startsWith('agents/')).map(([, name]) => name), ...roles])].map(itemOwner);
+  for (const server of servers) server.owners = [...new Set([...server.owners.filter(owner => owner !== FORMER_OWNER), ...agents])];
   if (holders.length > 0) lockfile.installed.items = [...new Set([...(lockfile.installed.items ?? []), ...holders])];
 }

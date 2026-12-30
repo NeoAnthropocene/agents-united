@@ -161,6 +161,25 @@ export class UninstallEngine {
    * The folder to remove from for one asked harness. A harness that the state folder records is removed there, and only when nothing
    * else is recorded with it: removing a bundle from that record removes it from all of them.
    */
+  /**
+   * ADR 0145: before `leaving` goes, every installed Bundle that needs one of its files is written down as an owner of it. A Bundle needs
+   * what its own install writes, also what it has from its parent Bundle and does not own (ADR 0019). It is read from the registry and not
+   * from the owner lists, so the order of the installs and the age of the lockfile change nothing.
+   */
+  private async handOver(lockfile: LockfileManifest, leaving: string): Promise<void> {
+    for (const name of lockfile.installed.bundles) {
+      if (name === leaving) continue;
+      const needs = await this.registry.resolve(name).catch(() => undefined);
+      if (needs?.targetBundle !== name) continue; // no longer in the registry: its owner entries are all there is
+      const folders = new Map<string, readonly string[]>([['agents', needs.agents], ['skills', needs.skills], ['workflows', needs.workflows]]);
+      for (const [key, record] of Object.entries(lockfile.files)) {
+        const owners = assetOwners(record);
+        const [folder, item] = key.split('/');
+        if (owners.includes(leaving) && !owners.includes(name) && folders.get(folder!)?.includes(item!)) record.owners = [...owners, name];
+      }
+    }
+  }
+
   private async removalDir(host: AgentHost, asked: readonly AgentHost[], scope: InstallScope, identifier: string, targetDir?: string): Promise<string> {
     // Plan 023 B (ADR 0022) — the `agents` host's directory is the discovered state dir: the
     // `.agents/` store or the store-less `.claude/.agents-universe/` sidecar.
@@ -385,6 +404,7 @@ export class UninstallEngine {
           if (holders.length > 0) throw new HeldByBundleError(item, holders);
         }
         if (lockfile.installed.bundles.includes(bundleName) || ownsSomething) {
+          await this.handOver(lockfile, bundleName);
           const workspaceRoot = workspaceRootOf(targetDir);
           /** The survivors that keep a bundle-derived file (see the Universal Coverage Rule below). */
           const coverOf = async (projRelPath: string, proj: LockfileProjection): Promise<string[]> => {
@@ -629,8 +649,7 @@ export class UninstallEngine {
             if (lockfile.bundleVersions) {
               delete lockfile.bundleVersions[itemOf(bundleName) ?? bundleName];
             }
-            // Survival set: only entries still declared by a surviving bundle stay on the
-            // roster (declared asset sets, not the removed bundle's resolved superset).
+            // Survival set: the roster keeps what a surviving bundle declares, and what still has an owner.
             const surviving = lockfile.installed.bundles.filter(b => b !== bundleName);
             const survival = new Set<string>();
             for (const b of surviving) {
@@ -649,7 +668,7 @@ export class UninstallEngine {
               (bdef.workflows || []).forEach(w => survival.add(`workflows/${w}`));
             }
             for (const [relPath, record] of Object.entries(lockfile.files)) {
-              if (assetOwners(record).some(owner => itemOf(owner) !== undefined)) survival.add(relPath);
+              if (assetOwners(record).length > 0) survival.add(relPath);
             }
             lockfile.installed.agents = lockfile.installed.agents.filter(a => survival.has(`agents/${a}`));
             lockfile.installed.skills = lockfile.installed.skills.filter(s => survival.has(`skills/${s}/SKILL.md`));

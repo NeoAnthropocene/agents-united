@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
 import { planClaude } from './claude-plan.js';
-import { adoptOldItems, itemName, ownerOf, ownersAfter } from './single-items.js';
+import { adoptOldItems, itemName, ownerOf } from './single-items.js';
 import { assertBundleHostAvailability, normalizeAvailabilityHost } from './bundle-host-availability.js';
 import { assertClaudeSkillBindings, isBoundFactorySkill } from './claude-skill-binding.js';
 import { assertClaudeContractTaskTargets } from './claude-contract-binding.js';
@@ -2097,6 +2097,7 @@ export class InstallEngine {
         for (const file of resolved.workflows) declared.add(`workflows/${file}`);
       }
       const declaresAsset = (assetKey: string): boolean => declared.has(assetKey);
+      const ownersAfter = (owners: readonly string[] = [], declares: boolean): string[] => (declares ? [...new Set([...owners, owner])] : [...owners]);
 
       // Plan 032 Phase 8 / ADR 0031 — the Antigravity native lane works on the canonical store, so it runs before the store copies below.
       let nativePlan: AntigravityNativePlan | undefined;
@@ -2169,7 +2170,7 @@ export class InstallEngine {
         // Preserve projection tracking and co-ownership across re-installs;
         // applyFanout re-records the current fan-out below (deduplicated).
         const existing = lockfile.files[relPath];
-        const owners = ownersAfter(existing, owner, declaresAsset(`agents/${agentFile}`));
+        const owners = ownersAfter(existing?.owners, declaresAsset(`agents/${agentFile}`));
         lockfile.files[relPath] = {
           hash,
           bundle: existing?.bundle ?? resolved.targetBundle,
@@ -2244,7 +2245,7 @@ export class InstallEngine {
           }
           const relPath = this.toPosix(path.relative(targetDir, path.join(subPaths.skillsDir, skillName, 'SKILL.md')));
           const existing = lockfile.files[relPath];
-          const owners = ownersAfter(existing, owner, declaresAsset(`skills/${skillName}/SKILL.md`));
+          const owners = ownersAfter(existing?.owners, declaresAsset(`skills/${skillName}/SKILL.md`));
           lockfile.files[relPath] = {
             hash,
             bundle: existing?.bundle ?? resolved.targetBundle,
@@ -2296,7 +2297,7 @@ export class InstallEngine {
             // Only what the registry's version brings is ours to record: a later removal leaves the user's own files.
             if (!(await fs.pathExists(path.join(src, path.relative(dest, abs))))) continue;
             const existingSide = lockfile.files[sideRel];
-            const sideOwners = ownersAfter(existingSide, owner, declaresAsset(`skills/${skillName}/SKILL.md`));
+            const sideOwners = ownersAfter(existingSide?.owners, declaresAsset(`skills/${skillName}/SKILL.md`));
             lockfile.files[sideRel] = {
               hash: await this.calculateHash(abs),
               bundle: existingSide?.bundle ?? resolved.targetBundle,
@@ -2328,7 +2329,7 @@ export class InstallEngine {
         const hash = await this.calculateHash(src);
         const relPath = this.toPosix(path.relative(targetDir, dest));
         const existing = lockfile.files[relPath];
-        const owners = ownersAfter(existing, owner, declaresAsset(`workflows/${workflowFile}`));
+        const owners = ownersAfter(existing?.owners, declaresAsset(`workflows/${workflowFile}`));
         lockfile.files[relPath] = {
           hash,
           bundle: existing?.bundle ?? resolved.targetBundle,
