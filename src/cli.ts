@@ -1,6 +1,6 @@
 import { cac } from 'cac';
 import pc from 'picocolors';
-import { intro, outro, spinner, note, log, select, multiselect, confirm, text, isCancel } from '@clack/prompts';
+import { intro, outro, spinner, note, log, select as clackSelect, multiselect as clackMultiselect, confirm, text, isCancel } from '@clack/prompts';
 import fs from 'fs-extra';
 import { realpathSync } from 'node:fs';
 import os from 'node:os';
@@ -61,6 +61,9 @@ function closeWithSaved(backups: BackupRun, closing: string): void {
   if (lines.length > 0) console.log(`\n${lines.join('\n')}`);
   outro(closing);
 }
+/** Our lists without clack's line of key help: a short list says enough by itself. */
+const select: typeof clackSelect = options => clackSelect({ ...options, showInstructions: false });
+const multiselect: typeof clackMultiselect = options => clackMultiselect({ ...options, showInstructions: false });
 /** The end of a command that failed. What stood in the way before the first write is listed above the closing line. */
 function closeWithError(backups: BackupRun, error: any): void {
   if (!(error instanceof InTheWayError)) return closeWithSaved(backups, pc.red(`Error: ${error.message}`));
