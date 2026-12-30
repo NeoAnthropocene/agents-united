@@ -15,7 +15,7 @@ Agents Universe is the package manager for **expert AI agent teams**. Install a 
 
 | Harness | Status | Where the team lands |
 | :--- | :--- | :--- |
-| **Claude Code** | ✅ Pilot: the only harness you can choose | `.claude/agents/`, `.claude/skills/`, `.claude/rules/` |
+| **Claude Code** | ✅ Pilot: the only harness you can choose. Native package by default | `.claude/agents/`, `.claude/skills/`, `.claude/rules/` |
 | **Codex** | 🗓 TBA, next (1) | |
 | **Antigravity** | 🗓 TBA (2) | |
 | **OpenCode** | 🗓 TBA (3) | |
@@ -32,7 +32,7 @@ TBA means "to be announced". No date is given or promised. Cline is no longer su
 
 | | |
 | :--- | :--- |
-| **🧩 Built for your harness** | Every AI agent harness has its own tools, hooks, plugin format and orchestration primitives. Agents Universe builds a **native package from each vendor's own documentation** ([ADR 0025](./docs/adr/0025-native-host-packages-and-host-docs-library.md)), one harness at a time. Claude Code is first ([ADR 0141](./docs/adr/0141-claude-code-is-the-pilot-harness.md)). |
+| **🧩 Built for your harness** | Every AI agent harness has its own tools, hooks, plugin format and orchestration primitives. Agents Universe keeps **one golden base** (agents, Skills, workflows, rules and the Contract Floor) and makes a **native package per harness** from it, written from that vendor's own documentation ([ADR 0025](./docs/adr/0025-native-host-packages-and-host-docs-library.md)). Claude Code is first ([ADR 0141](./docs/adr/0141-claude-code-is-the-pilot-harness.md)). |
 | **🕸️ Graph-engineered teams** | Orchestrator → specialist **delegation graphs**: a planning dialogue, a written delegation map, parallel fan-out, one structured hand-back per specialist, a single synthesis point and verification gates. Multi-agent orchestration you can read, audit and rerun. |
 | **🪶 Context engineering by default** | Every department installs as a lean **Essentials** bundle. When the work needs more, the orchestrator names the exact addon and offers to install it, so your context window carries only what the project needs. |
 | **🛡️ Guardrails that don't move** | A locked **Contract Floor** (identity, scope, output contract, safety) that every native package must keep word for word, on top of built-in git guardrails, secret scanning and test-first discipline. |
@@ -79,11 +79,8 @@ For a team project, add it as a dev dependency instead (`npm install -D agents-u
 The wizard shows the harness line-up, goes on with Claude Code, and asks for scope and department. To skip the questions, name the bundle. Claude Code is the default target:
 
 ```bash
-# Software engineering team for Claude Code (translated copies)
+# Software engineering team for Claude Code, from the native package
 agents add software-engineering -y
-
-# The same team with the native Claude Code files
-agents add software-engineering --native -y
 ```
 
 ### 2. Start working with it
@@ -139,21 +136,29 @@ orchestrator-marketing: "This needs the SEO & Content Marketing team.
 
 You keep a small context footprint, the orchestrator picks the right addon, and addons install into the same scope as the Essentials bundle they extend.
 
-### Where the files go
+### One golden base, a native package per harness
+
+The registry holds one **golden base**: the agents, Skills, workflows, rules and the Contract Floor. From it, each harness gets a **native package** of its own. Claude Code has the first one. Codex, Antigravity, OpenCode and Grok come next, in this order.
+
+On Claude Code an install has native roles, workflows and guards; Skills and rules come from the shared base, with a header in the Claude Code form. This is the default, and `agents add` needs no flag for it.
+
+**Translated copies** are the earlier method: a role file of the base is rewritten into the harness's format. They are kept only during the transition, behind `--no-native`, and are due for removal when the harness list has moved to native packages.
 
 > [!NOTE]
-> **Where this is heading.** Translation is being replaced by *creation*: a shared Contract Floor plus a **native package per harness**, authored from each vendor's documentation and installed by plain copying — no LLM runs on your machine. The rollout is incremental, and Claude Code is the pilot harness: it has the engineering team and `digital-agency` as authored native packages, among others. The repository also holds engineering native files for Antigravity and Cline from earlier work; neither is offered today. There are 78 native Claude agent sources (1 universal-orchestration, 2 ai-ml-engineering, 3 mobile-development, 2 backend-distributed-systems, 2 qa-automation, 1 secops-cloud-security, 1 secops-application-security, 1 secops-compliance-grc, 2 business-operations-legal, 1 market-intelligence, 1 financial-modeling, 2 deep-research-analytics, 1 lifecycle-email, 1 product-led-growth, 1 paid-acquisition, 1 seo-content-marketing, 1 finops-cost, 1 database-administrator, 1 cloud-infrastructure, 1 sysops-sre, 3 design-research-testing, 2 design-systems-ops, 9 engineering and architecture, 2 business, 3 research, 6 growth-marketing, 2 security, 4 product-design including the design lead, Chris with 12 agency specialists including the optional 3D specialist Arda, and a workspace-only contributor main plus six workers). Factory invocation remains unverified. The native lane is **opt-in** (`agents add software-engineering --native` or `agents add digital-agency --native`); roles without a native artifact retain projection. The engineering pilot was checked in interactive sessions on Claude Code 2.1.288, the Cline CLI 3.0.68 and the Antigravity CLI `agy` 1.2.16, on Windows; the VS Code and IDE surfaces, macOS and Linux were not exercised ([observations](./host-library)). The new Motion/Sound roles have authored-contract, isolated Windows project-scope copy/lifecycle, and bounded headless relay/render evidence on Claude Code 2.1.308. Real-team/frontmatter-hook parity, end-user `full` Bundle installation, global scope, other platforms and live media providers remain **unverified**. The completed implementation and exact verification scope are recorded in [Plan 037](./plans/037-agency-motion-sound.md). This section describes the installation model. Design: [ADR 0025](./docs/adr/0025-native-host-packages-and-host-docs-library.md), [Plan 032](./plans/032-native-host-packages.md).
+> **Where the rollout stands.** Native files are authored in this repository and installed by plain copying — no LLM runs on your machine. The rollout is incremental, and Claude Code is the pilot harness: it has the engineering team and `digital-agency` as authored native packages, among others. The repository also holds engineering native files for Antigravity and Cline from earlier work; neither is offered today. There are 78 native Claude agent sources (1 universal-orchestration, 2 ai-ml-engineering, 3 mobile-development, 2 backend-distributed-systems, 2 qa-automation, 1 secops-cloud-security, 1 secops-application-security, 1 secops-compliance-grc, 2 business-operations-legal, 1 market-intelligence, 1 financial-modeling, 2 deep-research-analytics, 1 lifecycle-email, 1 product-led-growth, 1 paid-acquisition, 1 seo-content-marketing, 1 finops-cost, 1 database-administrator, 1 cloud-infrastructure, 1 sysops-sre, 3 design-research-testing, 2 design-systems-ops, 9 engineering and architecture, 2 business, 3 research, 6 growth-marketing, 2 security, 4 product-design including the design lead, Chris with 12 agency specialists including the optional 3D specialist Arda, and a workspace-only contributor main plus six workers). Factory invocation remains unverified. The native package is the **default for Claude Code**; a role without a native file gets a translated copy. The engineering pilot was checked in interactive sessions on Claude Code 2.1.288, the Cline CLI 3.0.68 and the Antigravity CLI `agy` 1.2.16, on Windows; the VS Code and IDE surfaces, macOS and Linux were not exercised ([observations](./host-library)). The new Motion/Sound roles have authored-contract, isolated Windows project-scope copy/lifecycle, and bounded headless relay/render evidence on Claude Code 2.1.308. Real-team/frontmatter-hook parity, end-user `full` Bundle installation, global scope, other platforms and live media providers remain **unverified**. The completed implementation and exact verification scope are recorded in [Plan 037](./plans/037-agency-motion-sound.md). This section describes the installation model. Design: [ADR 0025](./docs/adr/0025-native-host-packages-and-host-docs-library.md), [Plan 032](./plans/032-native-host-packages.md).
+
+### Where the files go
 
 A default install is for Claude Code only. It writes `.claude/` and keeps its state in the hidden `.claude/.agents-universe/` folder ([ADR 0022](./docs/adr/0022-canonical-store-optional-installs.md)). You do not get a second folder to look after.
 
-- **`.agents/` is an optional main library.** Add `--canonical-store` (or `--plugin`) to keep it. It is a folder, not a harness. When it exists, edit the files there: `agents update` rewrites the Claude Code copies.
+- **`.agents/` is an optional main library.** Add `--canonical-store` (or `--plugin`) to keep it. It is a folder, not a harness.
 - Managed files are real **copies** (never symlinks) that start with a managed marker, so `update`, `remove`, and `doctor` only touch files Agents Universe owns:
 
   ```html
-  <!-- managed-by: agents-universe | profile: claude-code | canonical: <source file> | do not edit -->
+  <!-- managed-by: agents-universe | profile: claude-native | ... | do not edit -->
   ```
 
-Features that cannot cross over one-to-one are **declared, not faked**. Every gap is recorded as `mapped`, `approximated`, `degraded`, or `unsupported` in `registry/translation-ledger.json`, and `agents doctor` prints the entries for your install. The research behind the comparison is in the [Host Primitive Matrix](./docs/host-primitive-matrix.md).
+Features of the base that a harness cannot take over one-to-one are **declared, not faked**. Every gap is recorded as `mapped`, `approximated`, `degraded`, or `unsupported` in `registry/translation-ledger.json`, and `agents doctor` prints the entries for your install. The research behind the comparison is in the [Host Primitive Matrix](./docs/host-primitive-matrix.md).
 
 ### Orchestrators plan, specialists do
 
@@ -176,7 +181,7 @@ Agents Universe calls the tool that runs the agent loop an **AI agent harness**.
 | :--- | :--- |
 | Agents in `.claude/agents/`, skills in `.claude/skills/` (including each skill's `references/` and `scripts/` folders), rules in `.claude/rules/`, and a guard hook | `agents start <bundle>` (also `--bg`, `--teams`, `--plugin`) |
 
-Without `--native` these files are translated copies. With `--native` they are the files written for Claude Code, where a role has one.
+An install uses the native package: native roles, workflows and guards, with Skills and rules from the shared base. `--no-native` keeps the earlier translated copies during the transition.
 
 ### TBA harnesses
 
@@ -185,6 +190,8 @@ Codex, Antigravity, OpenCode and Grok come next, in this order. Cursor and Kimi 
 Contributors who develop the next harnesses can pass `--allow-tba-hosts` to `add`, `init` or `update`. It is unsupported. It lets through the TBA harnesses that already have install code; Grok and Kimi have none.
 
 ### Existing installs
+
+**Claude Code with translated copies** (an install made before the native default, with no recorded choice). `agents update` moves it to the native package and says so in one line. To stay on translated copies, pass `--no-native`; the choice is recorded. Files you edited are protected as in every update. `agents add` of a further bundle into such an install keeps the present method, so that no install is mixed, and says that `agents update` moves it.
 
 **Antigravity, Cursor, OpenCode or Codex.** `agents update`, `agents doctor`, `agents start` (where a launcher exists, as for Antigravity) and `agents remove` keep working without a switch. You cannot add a new one. `agents add` without `-t` in a folder whose record names only TBA harnesses does not start a second Claude Code install: it stops and shows both commands (`-t claude`, or `--allow-tba-hosts` with the recorded target).
 
@@ -203,7 +210,7 @@ Contributors who develop the next harnesses can pass `--allow-tba-hosts` to `add
 > [!NOTE]
 > **Antigravity CLI, for existing installs.** In owner probes on `agy` 1.2.13, `--agent <name>` did not load agents from the workspace in either folder layout ([Plan 031](./plans/031-antigravity-agent-discovery-spike.md)). The route that was seen to work is the desktop app: open the workspace and @-mention the orchestrator file in `.agents/agents/`. `agents start --host antigravity` prints that route when `agy` is missing.
 
-Frontmatter fields of the canonical role files (`hooks:`, `permissionMode:`, `commandExecutionPolicy:`, and similar) do not all carry over to every harness. Translated agents can degrade to "system prompt plus tool list", and the ledger records each difference.
+Frontmatter fields of the canonical role files (`hooks:`, `permissionMode:`, `commandExecutionPolicy:`, and similar) do not all carry over to every harness. A translated copy can degrade to "system prompt plus tool list", and the ledger records each difference.
 
 ---
 
@@ -345,7 +352,7 @@ Every command also runs as `npx agents-universe <command>`. Add `--dry-run` to `
 | [`agents add [bundle]`](#agents-add-bundle) | Install a bundle, agent, skill, or department (wizard when run bare) |
 | [`agents list`](#agents-list-and-agents-find) | Show every bundle as a tree (`--json` for machines) |
 | [`agents find [query]`](#agents-list-and-agents-find) | Search bundles, agents, skills, and workflows |
-| [`agents update [bundle]`](#agents-update-bundle) | Update installed packages and re-sync translated copies |
+| [`agents update [bundle]`](#agents-update-bundle) | Update installed packages and their harness files |
 | [`agents remove [bundle]`](#agents-remove-bundle) | Uninstall safely, touching only managed files |
 | [`agents start <bundle> [prompt]`](#agents-start-bundle-prompt) | Launch a team's orchestrator in Claude Code |
 | [`agents doctor`](#agents-doctor) | Show what is installed, the harness line-up, the checks and the next step |
@@ -365,7 +372,7 @@ agents add domain:engineering                   # a whole department
 agents add frontend-engineering -g              # global scope (your home folder)
 agents add qa-automation --copy                 # standalone copies instead of symlinks
 agents add full -y                              # the end-user suite, no prompts
-agents add software-engineering --native        # the native Claude Code files
+agents add software-engineering --no-native     # translated copies, the earlier method
 agents add software-engineering --canonical-store   # also keep the .agents/ main library
 agents add software-engineering --copy --dry-run
 ```
@@ -378,7 +385,7 @@ agents add software-engineering --copy --dry-run
 | `-s, --symlink` | Link to the central registry cache (default) |
 | `--copy` | Independent standalone copies you can edit offline |
 | `-t, --target <hosts>` | Harness to set up. Default: `claude`. A TBA harness and `cline` are refused; a name that is not a harness is an error when nothing valid is left, and a warning otherwise |
-| `--fanout <hosts>` | Also write translated copies for these harnesses. Today that is `claude`, for example to add Claude Code files to an older install |
+| `--fanout <hosts>` | Also write the files for these harnesses. Today that is `claude`, for example to add Claude Code files to an older install |
 | `--allow-tba-hosts` | For contributors who develop the next harnesses. Unsupported. Lets through a TBA harness that already has install code. Never brings Cline back |
 | `--canonical-store` | Also keep the `.agents/` main library (by default a Claude Code install has none) |
 
@@ -389,7 +396,7 @@ agents add software-engineering --copy --dry-run
 | `--session-guard[=project\|local\|user]` / `--no-session-guard` | Also guard plain Claude sessions with managed hook entries that run a script file, `.claude/hooks/agents-universe-session-guard.js` beside the settings file (`~/.claude/hooks/...` for the user file). Default location: `.claude/settings.json`. Existing settings are preserved, and invalid JSON is never rewritten. `agents update --all --no-session-guard` removes the entries and the script file again (nothing else in the settings file changes; an entry or a script you edited is left and reported) and `agents update --all --session-guard` puts them back. Both reach only the install of the scope the command addresses (the current project without `--global`, the global install with it), and the output names the lockfile it changed and the ones it left. In the user file, the leads' team limit can stay after a removal (see the shared settings file under [Safety](#-safety--guardrails)) |
 | `--permission-preset[=verify\|build]` / `--no-permission-preset` | Opt-in pre-approval of a small fixed command set in `.claude/settings.local.json`. Never implied by `-y`. `build` also allows `npm install/run/test`, which executes project code |
 | `--plugin` / `--no-plugin` | Also emit the distribution-only Claude plugin package for `claude --plugin-dir` |
-| `--native` / `--no-native` | Your choice, recorded in the lockfile and kept by `agents update`: install the committed native Claude Code files instead of translated copies. There are 70 end-user native agents (one universal-orchestration role (the universal orchestrator), two ai-ml-engineering roles (the AI model architect and the ML platform engineer), three mobile-development roles (the iOS architect, the Android architect and the cross-platform specialist), two backend-distributed-systems roles (the data engineer and the distributed systems architect), two qa-automation roles (the e2e tester and the engineering QA automation lead), one cloud-security-architect role, one appsec-penetration-tester role, one compliance-grc-specialist role, two business-operations-legal roles (the legal contract analyst and the operations strategist), one market-intelligence-analyst role, one financial-analyst role, two deep-research-analytics roles, one lifecycle-email-specialist role, one plg-strategist role, one paid-acquisition-specialist role, one seo-content-marketing role (the SEO specialist), one finops-cost-engineer role, one database-administrator role, one cloud-infrastructure-architect role, one sysops-sre-lead role, three design-research-testing roles, two design-systems-ops roles, nine engineering and architecture roles, two business roles, the research lead and two research specialists, six growth-marketing agents, two security roles, four product-design roles with the design lead joining the three specialists, plus Chris and eleven agency specialists), the separate workspace-only factory coordinator and six workers when that contributor Bundle is selected, and the dynamic workflows (`workflow-review`, `workflow-implement`, `workflow-test`) in `.claude/workflows/` in place of the skills of the same name. Anything without a native file keeps its translated copy. What the flag does for an existing Antigravity install is recorded in ADR [0031](./docs/adr/0031-antigravity-native-install-lane.md) to [0033](./docs/adr/0033-antigravity-skills-installed-as-copies.md) |
+| `--native` / `--no-native` | The native package is the default for Claude Code, so `--native` is not needed. `--no-native` installs translated copies, the earlier method, and is kept only during the transition. Either choice is recorded in the lockfile and kept by later commands. The package has 70 end-user native agents (one universal-orchestration role (the universal orchestrator), two ai-ml-engineering roles (the AI model architect and the ML platform engineer), three mobile-development roles (the iOS architect, the Android architect and the cross-platform specialist), two backend-distributed-systems roles (the data engineer and the distributed systems architect), two qa-automation roles (the e2e tester and the engineering QA automation lead), one cloud-security-architect role, one appsec-penetration-tester role, one compliance-grc-specialist role, two business-operations-legal roles (the legal contract analyst and the operations strategist), one market-intelligence-analyst role, one financial-analyst role, two deep-research-analytics roles, one lifecycle-email-specialist role, one plg-strategist role, one paid-acquisition-specialist role, one seo-content-marketing role (the SEO specialist), one finops-cost-engineer role, one database-administrator role, one cloud-infrastructure-architect role, one sysops-sre-lead role, three design-research-testing roles, two design-systems-ops roles, nine engineering and architecture roles, two business roles, the research lead and two research specialists, six growth-marketing agents, two security roles, four product-design roles with the design lead joining the three specialists, plus Chris and eleven agency specialists), the separate workspace-only factory coordinator and six workers when that contributor Bundle is selected, and the dynamic workflows (`workflow-review`, `workflow-implement`, `workflow-test`) in `.claude/workflows/` in place of the skills of the same name. Skills and rules come from the shared base. A role without a native file gets a translated copy. What the flag does for an existing Antigravity install is recorded in ADR [0031](./docs/adr/0031-antigravity-native-install-lane.md) to [0033](./docs/adr/0033-antigravity-skills-installed-as-copies.md) |
 
 **Safety and control**
 
@@ -418,12 +425,13 @@ agents find security --json
 
 ### `agents update [bundle]`
 
-Detects upstream version drift, offers a batch or per-bundle update, and never overwrites your edits unless you pass `--force`.
+Detects upstream version drift, offers a batch or per-bundle update, and never overwrites your edits unless you pass `--force`. A Claude Code install with no recorded choice moves to the native package, in one line of output; `--no-native` keeps translated copies.
 
 ```bash
 agents update                                            # interactive
 agents update --all -y                                   # everything
-agents update software-engineering --fanout claude      # also (re)write the Claude Code copies
+agents update software-engineering --fanout claude      # also (re)write the Claude Code files
+agents update --all --no-native                         # stay on translated copies
 agents update --dry-run
 ```
 
@@ -533,7 +541,7 @@ Sound can select a lower processing peak for codec headroom while retaining the 
 | `maxPlanningRounds` | 2 | Orchestrator and council cycles per task |
 | `maxPeerExchangesPerPair` | 2 | Directed questions per specialist pair |
 | `summaryWordCap` | 150 | Words per Scope-of-Work statement |
-| `maxIterations` | 8 | Turn cap (`maxTurns`) on the lead's translated Claude Code role file |
+| `maxIterations` | 8 | Turn cap (`maxTurns`) on the lead's role file in a translated (`--no-native`) install |
 
 Execution then flows through a four-tier assembly line, so technical and creative work cross-check each other:
 
@@ -573,7 +581,7 @@ Keep the fixture in place while you work; the CLI tests rely on it (`tests/prere
 Agents Universe never installs or configures MCP servers for you, and never writes credentials into projected files. Roles list the servers they use by name, and the harness's own MCP configuration supplies the connection.
 
 - **Every orchestrator** declares `context7`, `firecrawl`, and `github`. Engineering, architecture, and security specialists that need current vendor docs also get `context7`, and the security specialists get `github`.
-- **On Claude Code**, projected roles carry these servers in their `mcpServers:` frontmatter, so they can call the tools despite each role's explicit `tools:` list.
+- **On Claude Code**, the native specialist roles name their servers in their `tools:` line, and the leads have no such line, so they can see every server you connected ([ADR 0112](./docs/adr/0112-the-leads-see-every-connected-server.md)). Translated copies carry the servers in `mcpServers:` frontmatter.
 - **`agents doctor --host <host>`**, and plain `agents doctor`, warns about each declared server your harness has not configured and prints the matching command: `claude mcp add ...` for Claude Code, `agy mcp add ...` (or the address or entry, for a hosted server) for an existing Antigravity install. A server that an installed bundle lists as an optional extra (`optional: true`, as `digital-agency` does for `markitdown` and `stitch`) is not warned about.
 - **The `mcp-setup` skill** (in `universal-skills`) walks an orchestrator through configuring a server with you.
 

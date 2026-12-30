@@ -29,6 +29,10 @@ Next, in this order:
 
 After those, without an order: Cursor and Kimi / Moonshot (Kimi has no code; its `.kimi/` layout is unverified, and Plan 017 Step 0's docs spike is the entry point).
 
+Open, the last step, after the harness list has moved to native packages:
+
+- [ ] Remove the translated copies and `--no-native`. A native package per harness, made from one golden base, is then the only method.
+
 Open, a second job:
 
 - [ ] Delete the code of the retired Cline harness: projector, launcher, native package, host docs library, MCP locations, text in Skills and the Cline route of the host agent router.

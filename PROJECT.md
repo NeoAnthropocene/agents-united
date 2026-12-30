@@ -32,7 +32,7 @@ The universal package manager for AI agents. Curated teams of orchestrators, sub
 
 `add`, `init` and `update --fanout` refuse a TBA or retired harness and write nothing. `--allow-tba-hosts` is for contributors, unsupported, and never brings Cline back. Existing installs of TBA harnesses keep working with `update`, `doctor`, `start` (where a launcher exists) and `remove`.
 
-**Native-authoring clarification, 2026-10-12:** the projection/store description below remains the legacy installation model during migration. Under ADR 0025, `registry/core/` is the shared host-neutral Contract Floor and `registry/hosts/<host>/` contains the committed native implementations. Host-native artifacts evolve independently above that floor; authoring drafts stay outside managed install outputs. See [the confirmed working method](./docs/agent-factory-foundation.md#working-method--maintainer-clarification-2026-10-12) for source responsibilities, native rule/skill treatment, pending host-package versioning and legacy retirement conditions.
+**Native-authoring clarification, 2026-10-12:** the translated-copy description is the earlier installation model, still used by `--no-native` and by the lanes of the other harnesses during the transition. Under ADR 0025, `registry/core/` is the shared host-neutral Contract Floor and `registry/hosts/<host>/` contains the committed native implementations. Host-native artifacts evolve independently above that floor; authoring drafts stay outside managed install outputs. See [the confirmed working method](./docs/agent-factory-foundation.md#working-method--maintainer-clarification-2026-10-12) for source responsibilities, native rule/skill treatment, pending host-package versioning and legacy retirement conditions.
 
 AI agent harnesses read different folder structures and frontmatter dialects. These are the ones the code has a projection for:
 - **Anthropic Claude Code**: Reads `./.claude/agents/` with `tools: [...]` frontmatter.
@@ -43,9 +43,9 @@ AI agent harnesses read different folder structures and frontmatter dialects. Th
 - **Cline** (retired, code still present): the projection of [ADR 0013](./docs/adr/0013-cline-native-discovery-projection.md).
 
 **Agents Universe** handles this as follows:
-1. **A default install is for Claude Code.** It writes `.claude/` and keeps its state in `.claude/.agents-universe/` (ADR 0022).
+1. **A default install is for Claude Code, from the native package** ([ADR 0141](./docs/adr/0141-claude-code-is-the-pilot-harness.md)). Roles, workflows and guards are native; Skills and rules come from the shared base. It writes `.claude/` and keeps its state in `.claude/.agents-universe/` (ADR 0022). The goal is one golden base and a native package per harness.
 2. **Canonical Store (`.agents/`)**: the optional **main library** (`--canonical-store`, `--plugin`, or an older install). It is a folder, not a harness.
-3. **Deterministic Host Projections**: machine-managed copies written to harness-specific loader directories, tracked in the lockfile (`agents-universe.json`), stamped with managed markers, refcounted across bundles, and kept in sync via `agents update`.
+3. **Deterministic Host Projections** (translated copies, the earlier method, kept during the transition; for Claude Code behind `--no-native`): machine-managed copies written to harness-specific loader directories, tracked in the lockfile (`agents-universe.json`), stamped with managed markers, refcounted across bundles, and kept in sync via `agents update`.
 
 ### 1.2 Essentials-First Philosophy & Dynamic Auto-Installation
 Projects start **lean**. Installing a department domain installs only the **Essentials bundle** (Lead Orchestrator + core sub-agents + foundational skills). When a task exceeds the installed capability:
@@ -297,13 +297,13 @@ The ecosystem catalog maintains **62 canonical agents** (9 Lead/Prime/Organizati
 
 ## 6. Host Projection & Runtime Activation Engine
 
-This chapter describes what the code does. What is offered to users is the line-up in section 1.1: only Claude Code. The Antigravity, Cursor, OpenCode and Codex lanes serve existing installs and contributors. The Cline parts describe code of a retired harness, which is still present.
+This chapter describes what the code does. What is offered to users is the line-up in section 1.1: only Claude Code, where the native package is the default. The projection pipeline below is the earlier method (translated copies) and also writes the shared Skills and rules of a native install. The Antigravity, Cursor, OpenCode and Codex lanes serve existing installs and contributors. The Cline parts describe code of a retired harness, which is still present.
 
 ### 6.1 Projection Pipeline
-When a contributor runs `agents add <bundle> --allow-tba-hosts -t agents --fanout claude,codex` (a user runs `agents add <bundle>`, which writes `.claude/`):
+When a contributor runs `agents add <bundle> --allow-tba-hosts -t agents --fanout claude,codex` (a user runs `agents add <bundle>`, which writes the native Claude Code package into `.claude/`):
 1. **Canonical Deployment**: Files are installed into `.agents/` (or global `~/.agents/`) via symlink or copy, when the install has a main library.
 2. **Translation Matrix**:
-   - `claude`: Translates frontmatter to Claude Code dialect (`tools`, `model`), strips Antigravity execution keys.
+   - `claude` (with `--no-native`, or for a role without a native file): Translates frontmatter to Claude Code dialect (`tools`, `model`), strips Antigravity execution keys.
    - `cursor`: Generates Cursor agent definitions and `.cursor/rules/*.mdc`.
    - `cline` (retired; no new install): Emits the **ADR 0013 dual-lane projection** (Agent Plugin package `plugin.json` + native discovery: configured agents, rules, slugified workflows; skills activate natively from `.agents/skills/`).
    - `opencode`: Translates to OpenCode agent dialect in `.opencode/agent/`.
@@ -554,7 +554,7 @@ Helpers import the installed sibling `audiovisual-review` resources and require 
 # 1. Interactive wizard (shows the line-up, goes on with Claude Code)
 agents add
 
-# 2. Direct bundle installation for Claude Code, the default target
+# 2. Direct bundle installation for Claude Code, native package by default
 agents add software-engineering -y
 
 # 3. Whole department installation
