@@ -265,3 +265,12 @@ describe('required MCP servers that were not found', () => {
     expect(count(2)).toBe(1);
   });
 });
+
+describe('the command that turns the guard on', () => {
+  it.each([57, 77])('stands whole on a line at width %i', width => {
+    const { lines } = result({ guard: { state: 'off', reach: 'project' }, width });
+    const line = lines.find(entry => entry.includes('agents update software-engineering --session-guard'));
+    expect(line, lines.join('\n')).toBeDefined();
+    expect(line!.length).toBeLessThanOrEqual(width);
+  });
+});

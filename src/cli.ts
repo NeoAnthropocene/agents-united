@@ -202,7 +202,9 @@ async function failOnName(typed: string, name: string, installed: readonly strin
   const known = await registry.resolve(name).then(() => true, () => false);
   const all = known ? null : await registry.find('');
   const names = all ? [...all.bundles.map(b => b.name), ...[...all.agents, ...all.skills, ...all.workflows].map(entry => entry.replace(/\.md$/, ''))] : [];
-  console.log(nameErrorLines({ typed, name, known, installed, suggestion: known ? undefined : closest(typed, names), global }).join('\n'));
+  const near = closest(typed, [...names, ...(all?.bundles ?? []).flatMap(b => b.aliases ?? [])]);
+  const suggestion = near && ((await registry.getBundle(near))?.name ?? near);
+  console.log(nameErrorLines({ typed, name, known, installed, suggestion, global }).join('\n'));
   process.exit(1);
 }
 
@@ -332,7 +334,7 @@ async function installScreen(input: {
     width: screenWidth(),
     color: pc.isColorSupported,
   });
-  const closing = unseen > 0 ? pc.yellow(`⚠ ${title} is installed, but Claude Code cannot use its ${unseen === 1 ? 'Skill' : 'Skills'}.`) : pc.green(`✔ ${title} is installed.`);
+  const closing = unseen > 0 ? pc.yellow(`⚠ ${title} is installed without its ${unseen === 1 ? 'Skill' : 'Skills'}.`) : pc.green(`✔ ${title} is installed.`);
   return { heading, lines, closing };
 }
 

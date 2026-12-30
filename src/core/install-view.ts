@@ -133,7 +133,9 @@ function summary(input: InstallResultInput): string[] {
   out.push(...filesField(input.files, width));
   if (input.guard) {
     const { value, command } = guardValue(input, input.guard);
-    out.push(...field('Guard', value, width, command ? [command] : []));
+    // A command too long for the value column starts further left, so that it stays whole.
+    if (command && LABEL + command.length > width) out.push(...field('Guard', value.slice(0, -command.length).trimEnd(), width), `  ${command}`);
+    else out.push(...field('Guard', value, width, command ? [command] : []));
   }
   if (input.agentTeam) out.push(...field('', 'It runs as an Agent Team: the session guard is the only guard its teammates get.', width));
   return out;

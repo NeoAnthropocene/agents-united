@@ -138,6 +138,12 @@ describe('update and start with a name that is not there', () => {
     expect(res.stdout).toContain('Installed here: software-engineering');
   });
 
+  it('a mistyped short name leads to the real name of its Bundle', () => {
+    const res = agents('start', 'desing', '--dry-run');
+    expect(res.status).toBe(1);
+    expect(res.all).toContain('Did you mean: product-design');
+  });
+
   it('start of an unknown name', () => {
     const res = agents('start', 'software-enginering', '--dry-run');
     expect(res.status, res.all).toBe(1);
