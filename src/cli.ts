@@ -170,6 +170,23 @@ async function refuseSecondInstall(scope: InstallScope, command: string): Promis
   );
 }
 
+const NATIVE_HELP = 'Claude Code: install the native package (native roles, workflows and guards; Skills and rules from the shared base). The default for a new install, so it is not needed';
+const NO_NATIVE_HELP = 'Claude Code: use translated copies instead, the previous method. Recorded, so later commands keep it';
+
+/** Where the Claude Code installs of a scope stand: none yet (a new one is native), and what is recorded. */
+async function claudeInstalls(scope: InstallScope): Promise<RecordedInstall[]> {
+  return (await recordedInstalls(scope)).filter(lock => recordedHostIds(lock).includes(DEFAULT_TARGET));
+}
+
+/** `add` cannot switch part of an install: the other bundles would keep the old method. Re-adding the only bundle can. */
+function refuseMixedInstall(installs: readonly RecordedInstall[], flag: boolean | undefined, identifier: string): void {
+  if (flag === undefined) return;
+  const mixes = installs.some(lock => flag !== (lock.nativeLane === true) && (lock.installed?.bundles ?? []).some(bundle => bundle !== identifier));
+  if (mixes) {
+    stop(`Error: nothing was changed. --${flag ? '' : 'no-'}native would leave this install mixed. Switch all of it: agents update --${flag ? '' : 'no-'}native`);
+  }
+}
+
 export function canInstallEntireDomain(domain: string, bundleCount: number): boolean {
   return bundleCount > 1 && !['organization', 'universal', 'contributor'].includes(domain.toLowerCase());
 }
@@ -624,8 +641,8 @@ cli
   .option('--fanout <hosts>', `Also make translated copies for these harnesses. Only ${DEFAULT_TARGET} is available; the others are TBA`)
   .option(ALLOW_TBA_FLAG, ALLOW_TBA_HELP)
   .option('--plugin', 'Claude lane only: also emit the distribution-only plugin package (.agents/plugins/<bundle>/.claude-plugin/plugin.json + agents/) for `claude --plugin-dir`. Adds nothing when --fanout claude is absent; never the behavioural source. Sticky: the opt-in is recorded in the lockfile, so `agents update` keeps it. Use --no-plugin to turn it back off.')
-  .option('--native', 'Claude Code: install the committed native files (registry/hosts/claude/: agents, workflows and rules) instead of translated copies of the canonical assets. Anything without a native file keeps the translated copy. Sticky: recorded in the lockfile, so `agents update` keeps it. Use --no-native to turn it back off.')
-  .option('--no-native', 'Turn a recorded --native choice back off (legacy projections return).')
+  .option('--native', NATIVE_HELP)
+  .option('--no-native', NO_NATIVE_HELP)
   .option('--canonical-store', 'Keep the .agents/ main library (by default an install for Claude Code is store-less: its state lives in the hidden .claude/.agents-universe/ folder, ADR 0022)')
   .option('--session-guard [where]', 'Claude lane only: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-universe-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
   .option('--permission-preset [tier]', 'Opt-in only, never implied by -y: pre-approve a small, fixed set of commands in .claude/settings.local.json (never the shared/committed settings.json) so background specialists are not refused command approval outside auto mode. tier = verify (default: git status/diff/log, npx tsc/vitest/eslint) | build (adds npm install/run/test — executes project code, request explicitly). Never includes git commit/push, rm, curl/wget, or any deploy/publish command. Workspace-scoped only (ignored for --global). Sticky; --no-permission-preset turns it off. Claude Code only.')
@@ -747,7 +764,7 @@ cli
           sessionGuardPrompt({
             scope,
             tier: askedBundle?.tier,
-            nativeLane: explicitNativeFlag(process.argv) === true || recorded?.nativeLane === true,
+            nativeLane: explicitNativeFlag(process.argv) ?? recorded?.nativeLane ?? (await claudeInstalls(scope)).length === 0,
           })
         );
         if (typeof answer === 'boolean') sessionGuard = answer ? (scope === 'global' ? 'user' : 'project') : false;
@@ -1071,6 +1088,13 @@ cli
       );
     }
 
+    const claudeBefore = fanout.includes(DEFAULT_TARGET) ? await claudeInstalls(scope) : [];
+    const nativeFlag = explicitNativeFlag(process.argv);
+    if (fanout.includes(DEFAULT_TARGET)) refuseMixedInstall(claudeBefore, nativeFlag, identifier);
+    if (nativeFlag === undefined && claudeBefore.some(lock => lock.nativeLane === undefined)) {
+      note('This Claude Code install uses translated copies, so this bundle does too.\n`agents update` moves it to the native package.', 'Translated copies');
+    }
+
     const s = spinner();
     s.start(`Resolving "${identifier}"...`);
 
@@ -1086,7 +1110,8 @@ cli
         pluginLane: typeof options.plugin === 'boolean' ? options.plugin : undefined,
         // Plan 032 Phase 7 — opt-in native-package lane; same sticky semantics as the plugin lane.
         // Read from the arguments: with `--no-native` defined, the parsed `options.native` is `true` even when the user typed nothing.
-        nativeLane: explicitNativeFlag(process.argv),
+        nativeLane: nativeFlag,
+        claudeNativeDefault: claudeBefore.length === 0,
         implicitStore,
         leaveHosts: RETIRED_HOSTS,
         sessionGuard,
@@ -1329,6 +1354,8 @@ cli
   .option('-t, --target <hosts>', 'Only update the installs in these install folders (default: all recorded)')
   .option('--fanout <hosts>', `Also make translated copies for these harnesses during update. Only ${DEFAULT_TARGET} is available; the others are TBA`)
   .option(ALLOW_TBA_FLAG, ALLOW_TBA_HELP)
+  .option('--native', 'Claude Code: switch the whole install to the native package')
+  .option('--no-native', 'Claude Code: switch the whole install back to translated copies, the previous method. Recorded')
   .option('-a, --all', 'Update all installed packages without prompting')
   .option('-y, --yes', 'Skip confirmation prompts')
   .option('-f, --force', 'Force overwrite user modified files')
@@ -1498,6 +1525,8 @@ cli
         global: options.global,
         target: updateTarget,
         leaveHosts: RETIRED_HOSTS,
+        claudeNativeLane: explicitNativeFlag(process.argv),
+        moveToNative: true,
         force: options.force,
         dryRun: options.dryRun,
         fanout: updateFanout,
@@ -1523,6 +1552,22 @@ cli
       }
 
       if (updateSessionGuard && !options.dryRun) note(wrapText(TEAM_LIMIT_NOTE, 68, '').join('\n'), 'Session guard');
+
+      const flags = options.global ? ' -g' : '';
+      if (result.movedToNative && result.movedToNative.length > 0) {
+        note(
+          `Claude Code ${options.dryRun ? 'would move' : 'moved'} to the native package (native roles, workflows and guards; Skills and\n` +
+            `rules from the shared base). To stay with translated copies: agents update${flags} --no-native`,
+          'Native package'
+        );
+      }
+      if (result.heldFromNative && result.heldFromNative.length > 0) {
+        note(
+          `Claude Code stays on translated copies: ${result.heldFromNative.join(' ')}\n` +
+            `The native package is used once all of the install updates: agents update${flags}`,
+          'Translated copies'
+        );
+      }
 
       if (result.left && result.left.length > 0) {
         note(
@@ -2097,6 +2142,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
         fanout: installFanout,
         storeShape,
         leaveHosts: RETIRED_HOSTS,
+        claudeNativeDefault: (await claudeInstalls('project')).length === 0,
         mode: executionMode,
         method: 'symlink',
       });
@@ -2428,7 +2474,8 @@ cli
         try {
           await refuseSecondInstall('project', `agents add ${selected}`);
           const { hosts, fanout, storeShape } = planInstallTargets([DEFAULT_TARGET]);
-          await installer.install(selected, { scope: 'project', hosts, fanout, storeShape, leaveHosts: RETIRED_HOSTS });
+          const claudeNativeDefault = (await claudeInstalls('project')).length === 0;
+          await installer.install(selected, { scope: 'project', hosts, fanout, storeShape, leaveHosts: RETIRED_HOSTS, claudeNativeDefault });
           s.stop(`Installed ${selected}`);
           outro(pc.green(`✔ Successfully installed "${selected}"!`));
         } catch (err: any) {
@@ -2449,6 +2496,8 @@ cli
   .option('--copy', 'Use standalone copies')
   .option('-t, --target <hosts>', TARGET_OPTION_HELP)
   .option(ALLOW_TBA_FLAG, ALLOW_TBA_HELP)
+  .option('--native', NATIVE_HELP)
+  .option('--no-native', NO_NATIVE_HELP)
   .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .action(async (options: any) => {
     intro(pc.cyan('Agents Universe - Initialize Workspace'));
@@ -2457,11 +2506,14 @@ cli
     if (askedTarget.length === 0) {
       await refuseSecondInstall('project', options.bundle === 'software-engineering' ? 'agents init' : `agents init --bundle ${options.bundle}`);
     }
+    const initPlan = planInstallTargets(askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET]);
+    const claudeBefore = initPlan.fanout.includes(DEFAULT_TARGET) ? await claudeInstalls('project') : [];
+    const nativeFlag = explicitNativeFlag(process.argv);
+    if (initPlan.fanout.includes(DEFAULT_TARGET)) refuseMixedInstall(claudeBefore, nativeFlag, options.bundle);
     const s = spinner();
     s.start(`Initializing workspace with bundle "${options.bundle}"...`);
 
     try {
-      const initPlan = planInstallTargets(askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET]);
       const result = await installer.install(options.bundle, {
         scope: 'project',
         symlink: options.symlink,
@@ -2471,6 +2523,8 @@ cli
         storeShape: initPlan.storeShape,
         implicitStore: initPlan.storeShape === 'sidecar' ? undefined : initPlan.addedCanonicalStore,
         leaveHosts: RETIRED_HOSTS,
+        nativeLane: nativeFlag,
+        claudeNativeDefault: claudeBefore.length === 0,
         followLinks: options.followLinks,
       });
       s.stop(`Initialized ${result.targetDirs.join(', ')}`);
@@ -3186,7 +3240,9 @@ export function renderClaudeActivationPlan(
 
 // Options that only the ended Cline lane read (`--start` of add and update, `--headless` and `--team` of start): still parsed, so that
 // they can be answered, and left out of the help.
-cli.help(sections => sections.map(section => ({ ...section, body: section.body.split('\n').filter(line => !/^\s*--(start|headless|team)\s/.test(line)).join('\n') })));
+cli.help(sections => sections.map(section => ({ ...section, body: section.body.split('\n').filter(line => !/^\s*--(start|headless|team)\s/.test(line)).join('\n')
+  // A `--no-…` option has no default of its own: the CLI reads what was typed (`explicitNativeFlag`).
+  .replace(/(--no-native .*?) \(default: true\)/g, '$1') })));
 cli.version(ownPackageVersion());
 
 /**

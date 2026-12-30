@@ -113,6 +113,70 @@ export class UpdateEngine {
     return '';
   }
 
+  /** Why an update would leave this record alone: a copy or a projection that the user changed. `--force` overwrites both. */
+  private async modifiedByUser(record: InstalledPackageRecord, lockfile: LockfileManifest, options: UpdateOptions, leaveHosts: string[]): Promise<string | undefined> {
+    if (options.force || !lockfile.files) return undefined;
+    // A symlink-mode install can still hold copies (the Antigravity native lane copies its skills): those are checked file by file,
+    // and a file recorded as a symlink is never compared (its bytes follow the registry).
+    const copyMode = record.method === 'copy';
+    for (const [relPath, assetMeta] of Object.entries(lockfile.files)) {
+      if (!copyMode && assetMeta.method !== 'copy') continue;
+      if (assetMeta.bundle === record.name || relPath.includes(record.name)) {
+        const fullPath = path.join(record.targetDir, relPath);
+        if (await fs.pathExists(fullPath)) {
+          const currentHash = await this.calculateHash(fullPath).catch(() => null);
+          if (currentHash && currentHash !== assetMeta.hash) return `User modifications detected in ${relPath}. Use --force to overwrite.`;
+        }
+      }
+    }
+    // Projection-aware guard (plan 007 M5): a stale projection whose managed marker was manually removed counts as user-modified and
+    // is never clobbered without --force.
+    const stale = await this.staleProjection(record, lockfile, leaveHosts);
+    return stale ? `User modifications detected in projection ${stale}. Use --force to overwrite.` : undefined;
+  }
+
+  /**
+   * What `update` does about the Claude Code method, per state folder. A switch reaches a whole install or nothing, so that no
+   * install is left half native: `--native` / `--no-native` with only part of it named is an error, and an install with no recorded
+   * choice moves to the native package only when every record of it is updated.
+   */
+  private async nativeChoices(
+    records: InstalledPackageRecord[],
+    all: InstalledPackageRecord[],
+    options: UpdateOptions,
+    leaveHosts: string[],
+  ): Promise<{ defaults: Set<string>; moved: string[]; held: string[] }> {
+    const choices = { defaults: new Set<string>(), moved: [] as string[], held: [] as string[] };
+    for (const dir of new Set(records.map(record => record.targetDir))) {
+      const lock: LockfileManifest | null = await fs.readJson(lockfilePathIn(dir)).catch(() => null);
+      if (!lock) continue;
+      const mine = records.filter(record => record.targetDir === dir);
+      const whole = all.filter(record => record.targetDir === dir).every(record => mine.includes(record));
+      const hasClaude = (lock.fanout ?? []).includes('claude') || Object.values(lock.projections ?? {}).some(p => p.host === 'claude');
+      const flag = options.claudeNativeLane;
+      if (flag !== undefined) {
+        if (hasClaude && !whole && flag !== (lock.nativeLane === true)) {
+          throw new Error(`--${flag ? '' : 'no-'}native switches the whole install. Run it without a bundle name: agents update --${flag ? '' : 'no-'}native`);
+        }
+        continue;
+      }
+      if (!options.moveToNative || lock.nativeLane !== undefined) continue;
+      if (!hasClaude) {
+        choices.defaults.add(dir); // Claude Code is new here, so there is nothing to mix
+        continue;
+      }
+      let reason = whole ? undefined : 'only part of it was named';
+      for (const record of mine) reason ??= await this.modifiedByUser(record, lock, options, leaveHosts);
+      if (reason) {
+        choices.held.push(reason);
+      } else {
+        choices.defaults.add(dir);
+        choices.moved.push(...mine.map(record => record.name));
+      }
+    }
+    return choices;
+  }
+
   /** Plan 016 Step 4 — the canonical asset whose dialect name changed (ADR 0016 pattern). */
   private static readonly LEGACY_GENERATIVE_UI_CANONICAL = 'skills/generative_ui/SKILL.md';
   private static readonly LEGACY_GENERATIVE_UI_PATH = /(^|\/)generative_ui\/SKILL\.md$/;
@@ -362,6 +426,11 @@ export class UpdateEngine {
       }
     }
 
+    const native = await this.nativeChoices(recordsToUpdate, inventory.records, options, leaveHosts);
+    const nativeOptions = (dir: string): { claudeNativeLane?: boolean; claudeNativeDefault?: boolean } =>
+      ({ claudeNativeLane: options.claudeNativeLane, claudeNativeDefault: native.defaults.has(dir) });
+    const nativeReport = { movedToNative: native.moved, heldFromNative: native.held };
+
     // Preflight the entire requested update before any legacy migration can remove files
     // or write state. Reinstall uses exactly these sticky host/native choices.
     if (!options.dryRun) {
@@ -370,7 +439,7 @@ export class UpdateEngine {
         await this.installer.install(record.name, {
           scope: record.scope, method: record.method, hosts: [record.host],
           targetDir: record.targetDir, fanout: options.fanout, dryRun: true,
-          force: options.force, followLinks: options.followLinks, leaveHosts,
+          force: options.force, followLinks: options.followLinks, leaveHosts, ...nativeOptions(record.targetDir),
         });
       }
     }
@@ -390,6 +459,7 @@ export class UpdateEngine {
             force: options.force,
             followLinks: options.followLinks,
             leaveHosts,
+            ...nativeOptions(record.targetDir),
             sessionGuard: options.sessionGuard === true ? 'project' : options.sessionGuard,
           });
           if (dryResult.projections) {
@@ -404,6 +474,7 @@ export class UpdateEngine {
         dryRun: true,
         projections: this.deduplicateProjections(dryProjections),
         left: [...left],
+        ...nativeReport,
       };
     }
 
@@ -420,50 +491,10 @@ export class UpdateEngine {
 
       const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
 
-      // Check for user modifications in copy mode. A symlink-mode install can still hold copies (the Antigravity native lane copies its skills):
-      // those are checked file by file, and a file recorded as a symlink is never compared (its bytes follow the registry).
-      const copyMode = record.method === 'copy';
-      const holdsCopies = copyMode || Object.values(lockfile.files ?? {}).some(meta => meta.method === 'copy');
-      if (holdsCopies && !options.force && lockfile.files) {
-        let hasConflict = false;
-        let conflictRelPath = '';
-
-        for (const [relPath, assetMeta] of Object.entries(lockfile.files)) {
-          if (!copyMode && assetMeta.method !== 'copy') continue;
-          if (assetMeta.bundle === record.name || relPath.includes(record.name)) {
-            const fullPath = path.join(record.targetDir, relPath);
-            if (await fs.pathExists(fullPath)) {
-              const currentHash = await this.calculateHash(fullPath).catch(() => null);
-              if (currentHash && currentHash !== assetMeta.hash) {
-                hasConflict = true;
-                conflictRelPath = relPath;
-                break;
-              }
-            }
-          }
-        }
-
-        if (hasConflict) {
-          skipped.push({
-            record,
-            reason: `User modifications detected in ${conflictRelPath}. Use --force to overwrite.`,
-          });
-          continue;
-        }
-      }
-
-      // Projection-aware guard (plan 007 M5): a stale projection whose managed
-      // marker was manually removed counts as user-modified and is never clobbered
-      // without --force — it lands in `skipped`.
-      if (!options.force && lockfile.files) {
-        const stale = await this.staleProjection(record, lockfile, leaveHosts);
-        if (stale) {
-          skipped.push({
-            record,
-            reason: `User modifications detected in projection ${stale}. Use --force to overwrite.`,
-          });
-          continue;
-        }
+      const reason = await this.modifiedByUser(record, lockfile, options, leaveHosts);
+      if (reason) {
+        skipped.push({ record, reason });
+        continue;
       }
 
       // Plan 016 Step 4 (ADR 0016 pattern) — silent migration of the legacy
@@ -494,6 +525,7 @@ export class UpdateEngine {
         keepEdited: !options.force,
         followLinks: options.followLinks,
         leaveHosts,
+        ...nativeOptions(record.targetDir),
       });
 
       if (installResult.projections) {
@@ -530,6 +562,7 @@ export class UpdateEngine {
       dryRun: false,
       projections: this.deduplicateProjections(collectedProjections),
       left: [...left],
+      ...nativeReport,
       ...(sessionGuardNotes ? { sessionGuardNotes, sessionGuardChanged: sessionGuardChanged ?? 0 } : {}),
     };
 

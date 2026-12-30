@@ -90,7 +90,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     { label: 'Antigravity target with force', flags: ['-t', 'agents', '--allow-tba-hosts', '--force'] },
     { label: 'Antigravity target with both overrides', flags: ['-t', 'agents', '--allow-tba-hosts', '--allow-under-construction', '--force'] },
     { label: 'Antigravity target in dry-run mode', flags: ['-t', 'agents', '--allow-tba-hosts', '--dry-run', '--allow-under-construction', '--force'] },
-    { label: 'Claude without the native lane', flags: ['-t', 'claude', '--allow-under-construction', '--force'] },
+    { label: 'Claude without the native lane', flags: ['-t', 'claude', '--no-native', '--allow-under-construction', '--force'] },
     { label: 'Claude global scope', flags: ['-t', 'claude', '--native', '--global', '--allow-under-construction', '--force'] },
     { label: 'Cline native target', flags: ['-t', 'cline', '--native', '--allow-under-construction', '--force'], says: /no longer supported/ },
     { label: 'mixed Claude and Cline targets', flags: ['-t', 'claude,cline', '--native', '--allow-under-construction', '--force'], says: /no longer supported/ },

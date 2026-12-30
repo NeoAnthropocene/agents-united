@@ -206,6 +206,7 @@ export interface RecordedInstall {
   fanout?: readonly string[];
   projections?: Record<string, { host?: string }>;
   implicitStore?: boolean;
+  nativeLane?: boolean;
   storeShape?: string;
   installed?: { bundles?: readonly string[]; agents?: readonly string[]; skills?: readonly string[] };
 }

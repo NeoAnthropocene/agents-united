@@ -580,6 +580,10 @@ export interface UpdateOptions {
   sessionGuard?: 'project' | 'local' | 'user' | boolean;
   /** Harnesses whose copies this run leaves as they are; their record stays. */
   leaveHosts?: string[];
+  /** `--native` / `--no-native` of `update`: Claude Code only, and for a whole install. */
+  claudeNativeLane?: boolean;
+  /** Move a Claude Code install with no recorded choice to the native package. */
+  moveToNative?: boolean;
 }
 
 export interface UpdateCheckItem {
@@ -614,6 +618,10 @@ export interface UpdateResult {
   sessionGuardChanged?: number;
   /** Bundles whose install holds copies of a harness that was left as it is (`leaveHosts`). */
   left?: string[];
+  /** Bundles whose Claude Code install had no recorded choice and now uses the native package (`moveToNative`). */
+  movedToNative?: string[];
+  /** Why such an install stayed on translated copies instead. */
+  heldFromNative?: string[];
 }
 
 /** What one session guard step did to a lockfile and its settings file (installer-internal; `applySessionGuardChoice` turns it into notes). */
@@ -708,6 +716,10 @@ export interface InstallOptions {
   storeShape?: 'store' | 'sidecar';
   /** Harnesses whose copies this run leaves as they are; their record stays. */
   leaveHosts?: string[];
+  /** `--native` / `--no-native` for Claude Code alone; unset follows `nativeLane`, then the record. */
+  claudeNativeLane?: boolean;
+  /** What a Claude Code install with no recorded choice and no flag gets. The commands set it; the engine alone installs translated copies. */
+  claudeNativeDefault?: boolean;
 }
 
 export interface ProjectionInfo {

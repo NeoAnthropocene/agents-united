@@ -562,12 +562,14 @@ export class InstallEngine {
   /**
    * Plan 032 Phase 7 — resolve the effective native-lane opt-in. Same stickiness as the plugin lane: an explicit
    * `InstallOptions.nativeLane` wins (`--native` / `--no-native`), an unset flag inherits the recorded choice, so
-   * `agents update` cannot silently swap the native agents back for legacy projections.
+   * `agents update` cannot silently swap the native agents back for legacy projections. For Claude Code a `false` is recorded too, and
+   * `claudeNativeDefault` answers only where nothing is recorded.
    */
   private static effectiveNativeLane(options: InstallOptions, lockfile?: LockfileManifest | null, host: 'claude' | 'cline' | 'antigravity' = 'claude'): boolean {
+    if (host === 'claude' && typeof options.claudeNativeLane === 'boolean') return options.claudeNativeLane;
     if (typeof options.nativeLane === 'boolean') return options.nativeLane;
     // ADR 0026 decision 6 — the choice is recorded per host: Claude in the long-standing `nativeLane`, the others in `nativeLanes`.
-    if (host === 'claude') return lockfile?.nativeLane === true;
+    if (host === 'claude') return lockfile?.nativeLane ?? options.claudeNativeDefault === true;
     return lockfile?.nativeLanes?.[host] === true;
   }
 
@@ -1582,8 +1584,8 @@ export class InstallEngine {
       }
       if (nativeLane) {
         lockfile.nativeLane = true;
-      } else if (options.nativeLane === false) {
-        delete lockfile.nativeLane;
+      } else if ((options.claudeNativeLane ?? options.nativeLane) === false) {
+        lockfile.nativeLane = false;
       }
     }
 
@@ -1995,7 +1997,7 @@ export class InstallEngine {
     if (options.dryRun) {
       let effectiveDryFanout = fanoutHosts;
       let effectiveDryPluginLane = options.pluginLane === true;
-      let effectiveDryNativeLane = options.nativeLane === true;
+      let effectiveDryNativeLane = false;
       let effectiveDryNativeClineLane = options.nativeLane === true;
       let effectiveDryNativeAntigravityLane = options.nativeLane === true;
       let dryLockfile: LockfileManifest | null = null;
@@ -2011,9 +2013,7 @@ export class InstallEngine {
         if (options.pluginLane === undefined && lockfile?.pluginLane === true) {
           effectiveDryPluginLane = true;
         }
-        if (options.nativeLane === undefined && lockfile?.nativeLane === true) {
-          effectiveDryNativeLane = true;
-        }
+        effectiveDryNativeLane = InstallEngine.effectiveNativeLane(options, lockfile, 'claude');
         if (options.nativeLane === undefined && lockfile?.nativeLanes?.cline === true) {
           effectiveDryNativeClineLane = true;
         }
