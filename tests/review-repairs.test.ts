@@ -10,7 +10,8 @@ import fs from 'fs-extra';
 
 const prompts = vi.hoisted(() => ({
   intro: vi.fn(), outro: vi.fn(), note: vi.fn(),
-  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), success: vi.fn() },
+  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), success: vi.fn(), message: vi.fn() },
+  isCancel: (value: unknown) => typeof value === 'symbol',
   select: vi.fn(), multiselect: vi.fn(), confirm: vi.fn(), text: vi.fn(),
   spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
 }));
@@ -345,9 +346,11 @@ describe('10: remove -t claude on a shared record', () => {
     await engine(BUNDLE, { fanout: ['claude', 'cursor'] });
     const before = await snapshot();
     const tty = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY');
+    const stdin = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
     const savedHome = process.env.HOME;
     process.env.HOME = home;
     Object.defineProperty(process.stdout, 'isTTY', { configurable: true, value: true });
+    Object.defineProperty(process.stdin, 'isTTY', { configurable: true, value: true });
     vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
     prompts.outro.mockClear();
     prompts.select.mockImplementation(async (input: any) => input.options[0].value);
@@ -359,6 +362,8 @@ describe('10: remove -t claude on a shared record', () => {
       process.env.HOME = savedHome;
       if (tty) Object.defineProperty(process.stdout, 'isTTY', tty);
       else Reflect.deleteProperty(process.stdout, 'isTTY');
+      if (stdin) Object.defineProperty(process.stdin, 'isTTY', stdin);
+      else Reflect.deleteProperty(process.stdin, 'isTTY');
       vi.restoreAllMocks();
     }
     expect(prompts.outro.mock.calls.map(call => strip(String(call[0]))).join('\n')).toContain('Nothing was removed');

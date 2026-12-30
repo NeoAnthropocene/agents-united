@@ -514,8 +514,11 @@ Helpers import the installed sibling `audiovisual-review` resources and require 
 
 ### 8.1 Core Commands
 ```bash
-# 1. Interactive wizard (shows the line-up, goes on with Claude Code)
+# 1. Interactive wizard (shows the line-up, goes on with Claude Code; department, Bundle, one question)
 agents add
+
+# `agents` alone: a short first screen
+agents
 
 # 2. Direct bundle installation for Claude Code, native package by default
 agents add software-engineering -y
@@ -529,10 +532,10 @@ agents list
 # 5. Search by keyword or type
 agents find playwright -i
 
-# 6. Scope-aware uninstallation (shows only active packages)
+# 6. Scope-aware uninstallation (shows only active packages; asks before it deletes, unless -y or no terminal)
 agents remove software-engineering -y
 
-# 7. Interactive update engine with upstream drift detection
+# 7. Interactive update engine with upstream drift detection (asks before it replaces edited files, unless -y or no terminal)
 agents update --all -y
 
 # 8. Start an installed team in Claude Code

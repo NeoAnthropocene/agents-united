@@ -3,7 +3,7 @@ import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
-import { nativeTeamNote, sessionGuardPrompt } from '../src/core/native-teams.js';
+import { nativeTeamNote, sessionGuardStatement } from '../src/core/native-teams.js';
 
 /**
  * Plan 032 close-out follow-up (2), slice 2 (ADR 0036) — a teammate is not guarded by the frontmatter hook of the definition it reuses.
@@ -40,25 +40,21 @@ describe('nativeTeamNote (printed after a native Tier-2 install)', () => {
   });
 });
 
-describe('sessionGuardPrompt (the consent question, default yes)', () => {
-  it('keeps the existing question for a Tier-1 install, in both scopes', () => {
-    expect(sessionGuardPrompt({ scope: 'project', tier: 'domain', nativeLane: true })).toEqual({
-      message: 'Also guard plain Claude sessions in this repo? (blocks git push --force, .env writes and vercel --prod via .claude/settings.json)',
-      initialValue: true,
-    });
-    expect(sessionGuardPrompt({ scope: 'global', tier: undefined, nativeLane: false }).message).toMatch(/~\/\.claude\/settings\.json/);
+describe('sessionGuardStatement (said before the install question, whose answer adds the guard)', () => {
+  it('names what is blocked and the settings file, in both scopes', () => {
+    const project = sessionGuardStatement({ scope: 'project', tier: 'domain', nativeLane: true });
+    expect(project).toMatch(/git push --force, \.env writes and vercel --prod/);
+    expect(project).toMatch(/via \.claude\/settings\.json/);
+    expect(project).not.toMatch(/teammate/i);
+    expect(sessionGuardStatement({ scope: 'global', tier: undefined, nativeLane: false })).toMatch(/~\/\.claude\/settings\.json/);
   });
 
-  it('adds, for a native Tier-2 install, that this is the only guard a teammate gets, and still defaults to yes', () => {
-    const prompt = sessionGuardPrompt({ scope: 'project', tier: 'organization', nativeLane: true });
-    expect(prompt.initialValue).toBe(true);
-    expect(prompt.message).toMatch(/teammate/i);
-    expect(prompt.message).toMatch(/\.claude\/settings\.json/);
-    expect(prompt.message).toMatch(/git push --force/);
+  it('adds, for a native Tier-2 install, that this is the only guard a teammate gets', () => {
+    expect(sessionGuardStatement({ scope: 'project', tier: 'organization', nativeLane: true })).toMatch(/only guard a teammate/i);
   });
 
   it('does not add it for a Tier-2 install without the native lane (the roles are legacy projections there)', () => {
-    expect(sessionGuardPrompt({ scope: 'project', tier: 'organization', nativeLane: false }).message).not.toMatch(/teammate/i);
+    expect(sessionGuardStatement({ scope: 'project', tier: 'organization', nativeLane: false })).not.toMatch(/teammate/i);
   });
 });
 

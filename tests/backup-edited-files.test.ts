@@ -479,8 +479,8 @@ describe('the list of saved files stands directly above the closing line, where 
 
   it.each<[string, string[], string]>([
     ['update --all', ['update', '--all', '-y'], 'Successfully processed update'],
-    ['add again', ['add', BUNDLE, '-y', '--copy'], `Installed "${BUNDLE}" successfully`],
-    ['init again', ['init', '--copy'], 'Initialized workspace'],
+    ['add again', ['add', BUNDLE, '-y', '--copy'], 'Software Engineering Team is installed.'],
+    ['init again', ['init', '--copy'], 'Software Engineering Team is installed.'],
     ['remove', ['remove', BUNDLE, '-y'], `Removed "${BUNDLE}"`],
     ['a dry run of update', ['update', '--all', '-y', '--dry-run'], '[DRY RUN] Would update'],
     ['a dry run of add', ['add', BUNDLE, '-y', '--copy', '--dry-run'], '[DRY RUN] Would install'],

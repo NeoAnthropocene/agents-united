@@ -46,20 +46,23 @@ afterEach(async () => {
 });
 
 describe('agents doctor', () => {
-  it('a fresh install: what is installed, and the warnings that --host claude shows', () => {
+  it('a fresh install: healthy, one row for the MCP servers, and --host claude shows the commands', () => {
     expect(here('add', BUNDLE, '-y').status).toBe(0);
     const plain = here('doctor');
     expect(plain.status, plain.output).toBe(0);
     expect(plain.output).toContain('software-engineering (5 agents');
     expect(plain.output).toContain('native package');
     expect(plain.output).toMatch(/(\d+) of \1 unchanged/);
-    expect(plain.output).toContain('claude mcp add');
-    expect(plain.output).toMatch(/things? needs? your attention/);
-    expect(plain.output).not.toContain('healthy');
+    expect(plain.output).not.toContain('claude mcp add');
+    expect(plain.output).toContain('See them: agents doctor --host claude');
+    expect(plain.output).toContain('Everything that was checked is healthy.');
     expect(plain.output).not.toMatch(/projected|Declared Deltas|canonical store/);
     const asked = here('doctor', '--host', 'claude');
-    const count = (text: string) => /(\d+) MCP servers? not set up/.exec(text)?.[1];
-    expect(count(asked.output)).toBe(count(plain.output));
+    expect(asked.status, asked.output).toBe(0);
+    expect(asked.output).toContain('claude mcp add');
+    expect(asked.output).toMatch(/things? needs? your attention/);
+    const [, set, declared] = /MCP servers\s+(\d+) of (\d+) set up, optional/.exec(plain.output)!;
+    expect(Number(/(\d+) MCP servers? not set up/.exec(asked.output)![1])).toBe(Number(declared) - Number(set));
   });
 
   it('a deleted file is named with a command that restores it', async () => {
@@ -77,8 +80,9 @@ describe('agents doctor', () => {
     const atHome = run(home, 'doctor').output;
     expect(atHome).toContain('home folder (');
     expect(atHome).toContain(`agents start ${BUNDLE} -g`);
-    expect(atHome).toContain('--scope user');
-    expect(atHome).not.toContain('--scope project');
+    const commands = run(home, 'doctor', '--host', 'claude').output;
+    expect(commands).toContain('--scope user');
+    expect(commands).not.toContain('--scope project');
     // A fresh home install is not called outdated: the freshness check renders it as a home install.
     expect(atHome).not.toContain('older than this release');
     expect(here('doctor').output).toMatch(/home folder has an install/);
@@ -149,7 +153,9 @@ describe('-t claude with the .agents/ library (--canonical-store, --plugin)', ()
     expect(doctor).toContain('main library .agents/');
     expect(doctor).not.toContain('Antigravity  ');
     expect(doctor).not.toContain('installed here');
-    expect(doctor.match(/MCP servers? not set up for/g)).toHaveLength(1);
+    expect(doctor.match(/MCP servers\s+\d+ of \d+ set up/g)).toHaveLength(1);
+    expect(doctor).not.toContain('MCP (');
+    expect(here('doctor', '--host', 'claude').output.match(/MCP servers? not set up for/g)).toHaveLength(1);
     expect(here('start', BUNDLE, '--dry-run').output).toContain('.claude/agents/');
     // A second bundle and an update keep it that way.
     expect(here('add', 'universal-skills', '-y').status).toBe(0);

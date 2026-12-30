@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'fs-extra';
 import { renderDoctor, type DoctorViewInput } from '../src/core/doctor-view.js';
-import type { HealthReport, InstallOverview } from '../src/core/doctor.js';
+import { DoctorEngine, type HealthReport, type InstallOverview } from '../src/core/doctor.js';
 import type { ClaudeCapabilityReport } from '../src/core/types.js';
 
 /** The doctor screen as a pure function: a report in, lines out. */
@@ -165,6 +168,50 @@ describe('the doctor screen', () => {
     expect(text({ declaredDeltas, overview: overview({ nativeLane: undefined }) })).toContain('Where Claude Code works differently');
   });
 
+  describe('MCP servers', () => {
+    const servers = ['context7', 'github'].map(name => ({
+      severity: 'warning' as const, message: `MCP server "${name}" is declared but not configured for --host claude. Add it with: claude mcp add ${name}`,
+      kind: 'mcp' as const, item: name, fix: `claude mcp add ${name}`,
+    }));
+    const missing = { findings: servers, warnings: servers.map(f => f.message), overview: overview({ mcp: [{ host: 'claude', declared: 6, missing: 6 }] }) };
+
+    it('without --host: one quiet row with the way to the commands, and the install stays healthy', () => {
+      const out = text(missing);
+      expect(out).toMatch(/^ {2}- MCP servers {11}0 of 6 set up, optional\n {26}See them: agents doctor --host claude$/m);
+      expect(out).not.toContain('claude mcp add');
+      expect(out).not.toContain('not set up for');
+      expect(out).not.toContain('What needs attention');
+      expect(out.split('\n').at(-1)).toBe('✔ Everything that was checked is healthy.');
+    });
+
+    it('with --host: the commands, and they count in the verdict', () => {
+      const out = text(missing, { requestedHost: 'claude' });
+      expect(out).toContain('2 MCP servers not set up for Claude Code');
+      expect(out).toContain('claude mcp add context7');
+      expect(out).toContain('claude mcp add github');
+      expect(out).toMatch(/- MCP servers {11}0 of 6 set up, optional/);
+      expect(out).not.toContain('See them:');
+      expect(out.split('\n').at(-1)).toBe('⚠ 1 thing needs your attention.');
+    });
+
+    it('all set up: a check mark and nothing to see', () => {
+      const out = text({ overview: overview({ mcp: [{ host: 'claude', declared: 6, missing: 0 }] }) });
+      expect(out).toMatch(/✔ MCP servers {11}6 of 6 set up$/m);
+      expect(out).not.toContain('See them:');
+    });
+
+    it('keeps the command whole in a narrow window', () => {
+      expect(text(missing, { width: 40 })).toContain('See them: agents doctor --host claude');
+    });
+  });
+
+  it('a listed Repair command without an issue: the next step is to run it', () => {
+    const findings = [{ severity: 'warning' as const, message: 'm', kind: 'missing' as const, item: 'a.md', fix: 'agents update b' }];
+    const out = text({ findings });
+    expect(out).toContain('Next step\n  Run the repair above, then: agents doctor');
+    expect(out).not.toContain('agents start');
+  });
+
   it('keeps 80 columns, but for a command or a path that cannot break', () => {
     const long = 'A sentence that goes on and on about what is wrong with this install, far past the width of a terminal window of eighty columns.';
     const out = screen({
@@ -174,5 +221,39 @@ describe('the doctor screen', () => {
       overview: overview({ homeBundles: ['software-engineering', 'digital-agency'], mcp: [{ host: 'claude', declared: 6, missing: 6 }] }),
     }, { requestedHost: 'claude' });
     expect(out.filter(line => line.length > 80 && !/claude mcp add/.test(line))).toEqual([]);
+  });
+});
+
+describe('DoctorEngine.mcpSetup', () => {
+  let dir = '';
+  const state = (): string => path.join(dir, '.agents');
+  const lockfile = (): Promise<void> => fs.writeJson(path.join(state(), 'agents-universe.json'), { installed: { bundles: [] } });
+
+  beforeEach(async () => {
+    dir = await fs.mkdtemp(path.join(os.tmpdir(), 'au-mcp-setup-'));
+    // An empty home: the developer's own MCP configuration never counts.
+    for (const key of ['HOME', 'USERPROFILE', 'APPDATA']) vi.stubEnv(key, path.join(dir, 'home'));
+    await fs.outputFile(path.join(state(), 'agents', 'role.md'), '---\nname: role\nmcpServers:\n  - context7\n  - github\n---\n');
+  });
+
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await fs.remove(dir);
+  });
+
+  it('counts the declared and the missing servers of the install', async () => {
+    await lockfile();
+    expect(await DoctorEngine.mcpSetup(state(), 'claude')).toEqual({ declared: 2, missing: 2 });
+    await fs.writeJson(path.join(dir, '.mcp.json'), { mcpServers: { github: { command: 'x' } } });
+    expect(await DoctorEngine.mcpSetup(state(), 'claude')).toEqual({ declared: 2, missing: 1 });
+  });
+
+  it('a missing or unreadable lockfile, or a harness that is not audited: zeros', async () => {
+    const zeros = { declared: 0, missing: 0 };
+    expect(await DoctorEngine.mcpSetup(state(), 'claude')).toEqual(zeros);
+    await fs.writeFile(path.join(state(), 'agents-universe.json'), 'not json');
+    expect(await DoctorEngine.mcpSetup(state(), 'claude')).toEqual(zeros);
+    await lockfile();
+    expect(await DoctorEngine.mcpSetup(state(), 'codex')).toEqual(zeros);
   });
 });

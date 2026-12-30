@@ -646,7 +646,7 @@ The target visibility and location where assets are installed:
 - **Global Scope** (`-g`, `--global`): Stored in the user home directory (`~/.agents/`, `~/.gemini/config/`, `~/.claude/`), available across every workspace on the machine.
 
 **Installation Method**:
-The mechanism used to link or replicate files into target directories:
+The mechanism used to link or replicate files into target directories. An install for Claude Code always holds copies, so `agents add` does not ask for the method there:
 - **Symlink Mode** (`-s`, `--symlink`, Recommended): Creates symbolic links (or directory junctions on Windows) to a canonical registry cache. Serves as a single source of truth; package updates reflect instantly without file duplication. With the Antigravity **Native Lane** on, skills are copied instead (ADR 0033), because agy 1.2.16 did not list a skill folder that is a link.
 - **Copy Mode** (`--copy`): Creates independent physical copies of all asset files in the destination directory, enabling local modifications and offline isolated edits. A skill's **Maintainer-only Skill Folder** (`evals/`) is the one thing it leaves out.
 

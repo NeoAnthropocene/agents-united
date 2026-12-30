@@ -454,6 +454,17 @@ export class DoctorEngine {
     return { declared: declared.length, missing: unconfigured.length };
   }
 
+  /** The count of the doctor's MCP row, for the screen after an install. `stateDir` holds the lockfile. */
+  public static async mcpSetup(stateDir: string, host: string): Promise<{ declared: number; missing: number }> {
+    const none = { declared: 0, missing: 0 };
+    if (!MCP_AUDIT_HOSTS.has(host)) return none;
+    const subPaths = AgentHostAdapter.getSubPaths(stateDir);
+    const manifest = await fs.readJson(subPaths.lockfile).catch(() => undefined) as LockfileManifest | undefined;
+    if (!manifest) return none;
+    const optionalExtras = await DoctorEngine.optionalMcpExtras(manifest.installed?.bundles ?? []);
+    return DoctorEngine.auditMcpServers(host, workspaceRootOf(stateDir), subPaths.agentsDir, [], optionalExtras);
+  }
+
   public static async runDoctor(targetDir?: string, host?: string, options: DoctorOptions = {}): Promise<HealthReport> {
     const screen = options.screen === true;
     const meta = new Map<string, Partial<DoctorFinding>>();
