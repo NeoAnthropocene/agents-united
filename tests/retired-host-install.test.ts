@@ -2,6 +2,7 @@
  * A retired harness (`RETIRED_HOSTS`): no engine writes a file of its, an update leaves its copies and records as they are, and a
  * removal takes them out from the lockfile records alone.
  */
+import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
@@ -261,5 +262,92 @@ describe('after the removal of the bundle that had the Cline copies', () => {
 
     await remove(install, other);
     await expectNoCline(install);
+  });
+});
+
+describe('a domain that was added for another harness, and one that had Cline copies', () => {
+  const DOMAIN = 'domain:engineering';
+  const remove = (install: Install, bundle: string) => new UninstallEngine().uninstall(bundle, { targetDir: storeOf(install) });
+  const clineCopies = async (install: Install): Promise<string[]> =>
+    (await paths(install.base)).filter(file => file.startsWith('.cline/') || file.startsWith('.agents/plugins/'));
+
+  it('added for Claude Code, it keeps no Cline copy of the removed bundle', async () => {
+    const install = await clineInstall(ROOT, 'only');
+    await new InstallEngine(new RegistryResolver()).install(DOMAIN, {
+      scope: 'project', method: 'copy', hosts: ['agents'], fanout: ['claude'], allowMissingPrereqs: true, targetDir: storeOf(install),
+    });
+    await remove(install, CLINE_BUNDLE);
+    expect(await clineCopies(install)).toEqual([]);
+    expect((await lockOf(install)).fanout).toEqual(['claude']);
+  });
+
+  it('keeps the copies its record names it for, and loses them with its own removal', async () => {
+    const install = await clineInstall(ROOT, 'only');
+    const shared = '.cline/rules/git-guardrails.md';
+    const lock = await lockOf(install);
+    lock.installed.bundles.push(DOMAIN);
+    lock.projections![shared]!.owners.push(DOMAIN);
+    lock.files['rules/git-guardrails.md']!.owners!.push(DOMAIN);
+    await fs.writeJson(path.join(storeOf(install), 'agents-universe.json'), lock);
+
+    await remove(install, CLINE_BUNDLE);
+    // The domain had Cline copies and contains the bundle, so it keeps them (ADR 0019).
+    expect(await clineCopies(install)).toContain(shared);
+    expect((await lockOf(install)).fanout).toContain('cline');
+    await remove(install, DOMAIN);
+    expect(await clineCopies(install)).toEqual([]);
+    expect((await lockOf(install)).fanout).not.toContain('cline');
+  });
+});
+
+describe('a Cline copy of an agent that was added on its own', () => {
+  const AGENT = 'subagent-data-engineer';
+  const STORE = `agents/${AGENT}.md`;
+  const COPY = '.cline/agents/data-engineer.yml';
+  const TEXT = '---\nname: data-engineer\n---\n<!-- managed-by: agents-universe | profile: cline -->\nBody\n';
+  const remove = (install: Install, identifier: string) => new UninstallEngine().uninstall(identifier, { targetDir: storeOf(install) });
+  const sha = (text: string) => `sha256:${crypto.createHash('sha256').update(text).digest('hex')}`;
+
+  /** The records an earlier release wrote for `agents add <agent>`: no bundle and no owner. */
+  async function withAgent(install: Install): Promise<void> {
+    const lock = await lockOf(install);
+    lock.installed.agents.push(`${AGENT}.md`);
+    lock.files[STORE] = { hash: sha('store'), owners: [], method: 'copy', installedAt: '2026-12-30T00:00:00.000Z', projectedTo: [COPY] };
+    lock.projections = {
+      ...lock.projections,
+      [COPY]: { host: 'cline', kind: 'role', canonical: `.agents/${STORE}`, owners: [], hash: sha(TEXT), installedAt: '2026-12-30T00:00:00.000Z', managedMarker: true },
+    };
+    await fs.writeJson(path.join(storeOf(install), 'agents-universe.json'), lock);
+    await fs.outputFile(path.join(storeOf(install), STORE), 'store');
+    await fs.outputFile(path.join(install.base, COPY), TEXT);
+  }
+
+  it('stays when a bundle that never had it is removed, and goes with its own removal', async () => {
+    const install = await clineInstall(ROOT, 'only');
+    await withAgent(install);
+    await remove(install, CLINE_BUNDLE);
+    expect(await fs.pathExists(path.join(install.base, COPY))).toBe(true);
+    expect((await lockOf(install)).fanout).toContain('cline');
+
+    await remove(install, AGENT);
+    expect(await fs.pathExists(path.join(install.base, '.cline'))).toBe(false);
+    const lock = await lockOf(install);
+    expect(lock.projections?.[COPY]).toBeUndefined();
+    expect(lock.files[STORE]).toBeUndefined();
+    expect(lock.installed.agents).toEqual([]);
+    expect(lock.fanout).not.toContain('cline');
+    expect(lock.nativeLanes?.cline).toBeUndefined();
+    const report = await DoctorEngine.runDoctor(storeOf(install));
+    expect([...report.issues, ...report.warnings].join('\n')).not.toMatch(/missing|cline/i);
+  });
+
+  it('is saved first when it was edited', async () => {
+    const install = await clineInstall(ROOT, 'only');
+    await withAgent(install);
+    await fs.appendFile(path.join(install.base, COPY), '# mine\n');
+    await remove(install, AGENT);
+    expect(await fs.pathExists(path.join(install.base, COPY))).toBe(false);
+    const saved = await tree(path.join(install.ws, '.agents-universe-backup'));
+    expect([...saved].find(([file]) => file.endsWith(COPY))?.[1]).toContain('# mine');
   });
 });

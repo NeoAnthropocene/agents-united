@@ -248,26 +248,30 @@ export class UninstallEngine {
       // owners do not keep them alive.
       //
       // A retired harness's records are never written again, so only what they held then counts, not who owns the canonical
-      // now. Each bundle installed for it wrote its own package: an owner without one was added for another harness.
+      // now. Each bundle installed for it wrote its own package; a domain has none, so only a record naming it shows it.
       const homeOf = (projRelPath: string): string | undefined => /^\.agents\/plugins\/([^/]+)\//.exec(projRelPath)?.[1];
-      const retiredBundles = new Set(Object.entries(lockfile.projections ?? {})
-        .filter(([, record]) => RETIRED_HOSTS.includes(record.host))
-        .flatMap(([relPath]) => homeOf(relPath) ?? []));
-      const hadCopies = (id: string): boolean => retiredBundles.size === 0 || retiredBundles.has(id) || id.startsWith('domain:');
+      const retiredRecords = Object.entries(lockfile.projections ?? {}).filter(([, record]) => RETIRED_HOSTS.includes(record.host));
+      const retiredBundles = new Set(retiredRecords.flatMap(([relPath]) => homeOf(relPath) ?? []));
+      const namedThen = new Set(retiredRecords.flatMap(([, record]) => record.owners ?? []));
+      const hadCopies = (id: string): boolean => retiredBundles.size === 0 || retiredBundles.has(id) || (id.startsWith('domain:') && namedThen.has(id));
+      const storeRecord = (canonical = ''): LockfileAsset | undefined => lockfile.files[canonical] ?? lockfile.files[canonical.replace(/^\.agents\//, '')];
       const projectionOwners = (projRelPath: string, proj: { host?: string; owners?: string[]; canonical?: string }): string[] => {
         const own = proj.owners ?? [];
         const home = homeOf(projRelPath);
         if (RETIRED_HOSTS.includes(proj.host ?? '')) {
           if (home) return own.length > 0 ? own : [home];
+          const record = storeRecord(proj.canonical);
+          if (own.length === 0) {
+            // With no owner of its own it follows the canonical: none for an item added on its own, which therefore stays
+            // until that item is removed. With the canonical gone, it goes with the last bundle.
+            return (record ? assetOwners(record) : lockfile.installed.bundles).filter(hadCopies);
+          }
           const then = own.filter(hadCopies);
           const owners = then.length > 0 ? then : lockfile.installed.bundles.filter(id => retiredBundles.has(id));
           if (owners.length > 0) return owners;
-          if (!lockfile.files[proj.canonical ?? '']) return [...lockfile.installed.bundles];
         }
         if (home) return own;
-        const canonical = proj.canonical ?? '';
-        const rec = lockfile.files[canonical] ?? lockfile.files[canonical.replace(/^\.agents\//, '')];
-        return Array.from(new Set([...own, ...assetOwners(rec)]));
+        return Array.from(new Set([...own, ...assetOwners(storeRecord(proj.canonical))]));
       };
 
       /**
@@ -703,9 +707,20 @@ export class UninstallEngine {
         // Item removal mode
         const itemTargetRelPaths = Object.keys(lockfile.files).filter(p => p.includes(identifier));
 
+        // A retired harness's copies of the item go with it: nothing would reach them afterwards.
+        const copies = Object.entries(lockfile.projections ?? {})
+          .filter(([, proj]) => RETIRED_HOSTS.includes(proj.host) && (proj.owners ?? []).length === 0
+            && itemTargetRelPaths.includes((proj.canonical ?? '').replace(/^\.agents\//, '')))
+          .map(([relPath]) => relPath);
+
         if (!options.dryRun) {
           for (const relPath of itemTargetRelPaths) {
             if (await fs.pathExists(path.join(targetDir, relPath))) await this.assertStoreRemovable(targetDir, relPath, lockfile.files[relPath]?.hash);
+          }
+          if (copies.length > 0) {
+            await this.removeProjections(links, workspaceRootOf(targetDir), copies, options.force, lockfile.projections);
+            for (const relPath of copies) delete lockfile.projections![relPath];
+            removedFiles.push(...copies);
           }
           for (const relPath of itemTargetRelPaths) {
             const fullPath = path.join(targetDir, relPath);
@@ -723,10 +738,15 @@ export class UninstallEngine {
             }
             delete lockfile.files[relPath];
           }
+          if (copies.length > 0) {
+            lockfile.installed.agents = lockfile.installed.agents.filter(file => !itemTargetRelPaths.includes(`agents/${file}`));
+            forgetRetiredHarnesses(lockfile);
+          }
 
           await writeLockfileAt(subPaths.lockfile, lockfile, links);
         } else {
-          removedFiles.push(...itemTargetRelPaths);
+          removedFiles.push(...itemTargetRelPaths, ...copies);
+          if (planningSaves()) for (const relPath of copies) await this.planProjectionSave(targetDir, relPath, lockfile, options.force);
           if (planningSaves()) for (const relPath of itemTargetRelPaths) await this.planStoreSave(targetDir, relPath, lockfile.files[relPath]!, options.force);
         }
       }
