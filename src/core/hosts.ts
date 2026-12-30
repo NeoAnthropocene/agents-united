@@ -162,8 +162,17 @@ export function harnessLineupNote(): string {
 }
 
 /** The sentence for a harness that is no longer supported. */
-export function retiredMessage(id: string, identifier = '<identifier>'): string {
-  return `${id.charAt(0).toUpperCase()}${id.slice(1)} is no longer supported.\nAn existing install can be removed with: agents remove ${identifier}`;
+export function retiredMessage(id: string, identifier = '<identifier>', flag = ''): string {
+  return `${id.charAt(0).toUpperCase()}${id.slice(1)} is no longer supported.\nAn existing install can be removed with: agents remove ${identifier}${flag}\n` +
+    `That removes ${identifier} for every harness of the same install.`;
+}
+
+/** The command that puts a bundle back for the harnesses that lose it when it is removed; nothing when the record holds no other one. */
+export function addBackCommand(identifier: string, recorded: readonly string[], flag = ''): string | undefined {
+  const others = recorded.filter(id => harnessFor(id));
+  if (others.length === 0) return undefined;
+  const tba = others.some(id => harnessFor(id)!.status === 'tba');
+  return `agents add ${identifier} -t ${others.join(',')}${tba ? ` ${ALLOW_TBA_FLAG}` : ''}${flag}`;
 }
 
 /**
@@ -172,14 +181,14 @@ export function retiredMessage(id: string, identifier = '<identifier>'): string 
  */
 export function checkHarnessIds(
   ids: readonly string[],
-  opts: { allowTba?: boolean; identifier?: string } = {},
+  opts: { allowTba?: boolean; identifier?: string; flag?: string } = {},
 ): { valid: string[]; unknown: string[]; refusals: string[] } {
   const valid: string[] = [];
   const unknown: string[] = [];
   const refusals = new Set<string>();
   for (const id of new Set(ids)) {
     if (isKnownHost(id) && HOST_REGISTRY[id].status === 'retired') {
-      refusals.add(retiredMessage(id, opts.identifier));
+      refusals.add(retiredMessage(id, opts.identifier, opts.flag));
       continue;
     }
     const harness = harnessFor(id);

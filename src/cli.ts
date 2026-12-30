@@ -16,10 +16,10 @@ import type { FactoryCheckResult } from './core/types.js';
 import { isSidecarDir, lockfilePathIn, resolveStateDir } from './core/state-dir.js';
 import { AgentHostAdapter } from './core/adapter.js';
 import { UninstallEngine } from './core/uninstaller.js';
-import { InventoryScanner } from './core/inventory.js';
+import { InventoryScanner, homeReachSentence } from './core/inventory.js';
 import { UpdateEngine } from './core/updater.js';
 import { DoctorEngine } from './core/doctor.js';
-import { announcedOnly, claudeDiagnosticsToShow, claudeShimRefusal, renderDoctor, sessionGuardCommandLines, sessionGuardStateLabel } from './core/doctor-view.js';
+import { claudeDiagnosticsToShow, claudeShimRefusal, renderDoctor, sessionGuardCommandLines, sessionGuardStateLabel } from './core/doctor-view.js';
 export { claudeDiagnosticsToShow, sessionGuardCommandLines, sessionGuardStateLabel };
 import { ClaudeLauncher } from './core/claude-launcher.js';
 import type { ClaudeActivationPlan } from './core/claude-launcher.js';
@@ -33,7 +33,7 @@ import { explicitNativeFlag } from './core/native-flag.js';
 import { linkedSkillAdvice, listLinkedSkills } from './core/skill-links.js';
 import { nativeWorkflowNote } from './core/native-workflows.js';
 import { nativeTeamNote, sessionGuardPrompt } from './core/native-teams.js';
-import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, harnessLineupNote, recordedHostIds, retiredMessage, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET } from './core/hosts.js';
+import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, harnessLineupNote, recordedHostIds, retiredMessage, addBackCommand, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET } from './core/hosts.js';
 import type { RecordedInstall } from './core/hosts.js';
 import type { InstallScope, InstallMethod, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport } from './core/types.js';
 import { isEmptyContributorBundle } from './core/types.js';
@@ -103,7 +103,7 @@ function stop(message: string): never {
  */
 function gateHarnesses(
   asked: { target?: string[]; fanout?: string[] },
-  opts: { allowTba?: boolean; identifier?: string },
+  opts: { allowTba?: boolean; identifier?: string; flag?: string },
 ): { target: string[]; fanout: string[] } {
   const target = checkHarnessIds(asked.target ?? [], opts);
   const fanout = checkHarnessIds(asked.fanout ?? [], opts);
@@ -154,9 +154,10 @@ async function refuseSecondInstall(scope: InstallScope, command: string): Promis
     const bundles = Array.from(new Set(locks.filter(lock => recordedHostIds(lock).length > 0).flatMap(lock => lock.installed?.bundles ?? [])));
     stop(
       `Error: nothing was changed. The install recorded here is for Cline only, and Cline is no longer supported.\n` +
-        `No second install for Claude Code was started. To install for Claude Code, and to remove the old install:\n` +
-        `  ${command}${flag} -t ${DEFAULT_TARGET}\n` +
-        (bundles.length > 0 ? bundles : ['<identifier>']).map(bundle => `  agents remove ${bundle}${flag}`).join('\n')
+        `No second install for Claude Code was started. First remove the old install, which removes each bundle for every harness of that install:\n` +
+        (bundles.length > 0 ? bundles : ['<identifier>']).map(bundle => `  agents remove ${bundle}${flag}`).join('\n') +
+        `\nThen install for Claude Code:\n` +
+        `  ${command}${flag} -t ${DEFAULT_TARGET}`
     );
   }
   const ids = tbaOnlyHostIds(locks);
@@ -170,6 +171,27 @@ async function refuseSecondInstall(scope: InstallScope, command: string): Promis
   );
 }
 
+/** What a user of the native package has to know after `add` or after a move to it: dynamic workflows, and the guard of an Agent Team. */
+async function printNativeNotes(projections: readonly ProjectionInfo[], bundles: string[], targetDirs: string[], global: boolean, askedGuard: boolean): Promise<void> {
+  // Plan 032 close-out — the native Claude lane swaps three skills for dynamic workflows, which Pro keeps off until switched on.
+  const workflowNote = nativeWorkflowNote(projections, global);
+  if (workflowNote) {
+    const reach = await homeReachSentence(global ? 'global' : 'project');
+    note(wrapText(`${workflowNote}${reach ? `\n${reach.trim()}` : ''}`, 68, '').join('\n'), 'Dynamic workflows');
+  }
+  if (!projections.some(p => p.host === 'claude')) return;
+  const lockfiles = await Promise.all(targetDirs.map(dir => fs.readJson(lockfilePathIn(dir)).catch(() => null)));
+  const lock = lockfiles.find(entry => entry !== null) as { nativeLane?: boolean; sessionGuard?: Record<string, unknown> } | undefined;
+  const guarded = lock?.sessionGuard !== undefined && !('off' in lock.sessionGuard);
+  // ADR 0036 — a native Tier-2 bundle runs as an Agent Team, and only the settings-level guard protects a teammate.
+  for (const bundle of new Set(bundles)) {
+    const definition = await registry.getBundle(bundle).catch(() => null);
+    const teamNote = nativeTeamNote({ bundle, tier: definition?.tier, nativeLane: lock?.nativeLane === true, sessionGuard: guarded });
+    if (teamNote) note(wrapText(teamNote, 68, '').join('\n'), 'Agent Team');
+  }
+  if (askedGuard && guarded) note(wrapText(TEAM_LIMIT_NOTE, 68, '').join('\n'), 'Session guard');
+}
+
 const NATIVE_HELP = 'Claude Code: install the native package (native roles, workflows and guards; Skills and rules from the shared base). The default for a new install, so it is not needed';
 const NO_NATIVE_HELP = 'Claude Code: use translated copies instead, the previous method. Recorded, so later commands keep it';
 
@@ -179,11 +201,11 @@ async function claudeInstalls(scope: InstallScope): Promise<RecordedInstall[]> {
 }
 
 /** `add` cannot switch part of an install: the other bundles would keep the old method. Re-adding the only bundle can. */
-function refuseMixedInstall(installs: readonly RecordedInstall[], flag: boolean | undefined, identifier: string, scope: InstallScope): void {
+async function refuseMixedInstall(installs: readonly RecordedInstall[], flag: boolean | undefined, identifier: string, scope: InstallScope): Promise<void> {
   if (flag === undefined) return;
   const mixes = installs.some(lock => flag !== (lock.nativeLane === true) && (lock.installed?.bundles ?? []).some(bundle => bundle !== identifier));
   if (mixes) {
-    stop(`Error: nothing was changed. --${flag ? '' : 'no-'}native would leave this install mixed. Switch all of it: agents update --${flag ? '' : 'no-'}native${scope === 'global' ? ' -g' : ''}`);
+    stop(`Error: nothing was changed. --${flag ? '' : 'no-'}native would leave this install mixed. Switch all of it: agents update --${flag ? '' : 'no-'}native${scope === 'global' ? ' -g' : ''}${await homeReachSentence(scope)}`);
   }
 }
 
@@ -664,7 +686,7 @@ cli
     const askedFanout = requestedIds(options.fanout);
     const gated = gateHarnesses(
       { target: askedTarget.length > 0 ? askedTarget : undefined, fanout: askedFanout },
-      { allowTba: options.allowTbaHosts === true, identifier },
+      { allowTba: options.allowTbaHosts === true, identifier, flag: options.global ? ' -g' : '' },
     );
     if (options.start) stop(startRefusal(identifier));
 
@@ -1091,10 +1113,11 @@ cli
       );
     }
 
-    const claudeBefore = fanout.includes(DEFAULT_TARGET) ? await claudeInstalls(scope) : [];
+    // Read whatever the target: a recorded Claude Code install is written too, and it keeps its method.
+    const claudeBefore = await claudeInstalls(scope);
     const nativeFlag = explicitNativeFlag(process.argv);
-    if (fanout.includes(DEFAULT_TARGET)) refuseMixedInstall(claudeBefore, nativeFlag, identifier, scope);
-    if (nativeFlag === undefined && claudeBefore.some(lock => lock.nativeLane === undefined)) {
+    if (fanout.includes(DEFAULT_TARGET)) await refuseMixedInstall(claudeBefore, nativeFlag, identifier, scope);
+    if (nativeFlag === undefined && fanout.includes(DEFAULT_TARGET) && claudeBefore.some(lock => lock.nativeLane === undefined)) {
       note(`This Claude Code install uses translated copies, so this bundle does too.\n\`agents update${scope === 'global' ? ' -g' : ''}\` moves it to the native package.`, 'Translated copies');
     }
 
@@ -1116,6 +1139,7 @@ cli
         nativeLane: nativeFlag,
         claudeNativeDefault: claudeBefore.length === 0,
         implicitStore,
+        canonicalStore: options.canonicalStore === true,
         leaveHosts: RETIRED_HOSTS,
         sessionGuard,
         permissionPreset,
@@ -1156,27 +1180,8 @@ cli
         note(renderProjections(result.projections), 'Installed Files');
       }
 
-      // Plan 032 close-out — the native Claude lane swaps three skills for dynamic workflows, which Pro keeps off until switched on.
-      const workflowNote = nativeWorkflowNote(result.projections, scope === 'global');
-      if (workflowNote) note(wrapText(workflowNote, 68, '').join('\n'), 'Dynamic workflows');
-
-      // ADR 0036 — a native Tier-2 bundle runs as an Agent Team, and only the settings-level guard protects a teammate.
-      if (result.projections.some(p => p.host === 'claude')) {
-        const installedBundle = result.installed.targetBundle || identifier;
-        const teamDefinition = installedBundle ? await registry.getBundle(installedBundle).catch(() => null) : null;
-        const lockfiles = await Promise.all(result.targetDirs.map(dir => fs.readJson(lockfilePathIn(dir)).catch(() => null)));
-        const lock = lockfiles.find(entry => entry !== null) as { nativeLane?: boolean; sessionGuard?: Record<string, unknown> } | undefined;
-        const teamNote = installedBundle
-          ? nativeTeamNote({
-              bundle: installedBundle,
-              tier: teamDefinition?.tier,
-              nativeLane: lock?.nativeLane === true,
-              sessionGuard: lock?.sessionGuard !== undefined && !('off' in lock.sessionGuard),
-            })
-          : undefined;
-        if (teamNote) note(wrapText(teamNote, 68, '').join('\n'), 'Agent Team');
-        if (sessionGuard && lock?.sessionGuard !== undefined && !('off' in lock.sessionGuard)) note(wrapText(TEAM_LIMIT_NOTE, 68, '').join('\n'), 'Session guard');
-      }
+      const bundles = result.installed.targetBundle || identifier;
+      await printNativeNotes(result.projections, bundles ? [bundles] : [], result.targetDirs, scope === 'global', !!sessionGuard);
 
       // Plan 032 Phase 8 — skill folders left as links are not listed by agy 1.2.16: say so once, with the way out.
       const linkedSkills = new Set<string>();
@@ -1300,7 +1305,8 @@ cli
       const result = await uninstaller.uninstall(identifier, {
         scope: selectedRecord?.scope || (options.global ? 'global' : 'project'),
         global: options.global,
-        target: selectedRecord ? [selectedRecord.host] : removeTarget,
+        // A typed -t stays: it is what says which harness may lose the bundle.
+        target: selectedRecord && !options.target ? [selectedRecord.host] : removeTarget,
         targetDir: selectedRecord?.targetDir,
         yes: options.yes,
         force: options.force,
@@ -1559,9 +1565,11 @@ cli
 
       const flags = options.global ? ' -g' : '';
       if (result.movedToNative && result.movedToNative.length > 0) {
+        const reach = await homeReachSentence(options.global ? 'global' : 'project');
         note(
           `Claude Code ${options.dryRun ? 'would move' : 'moved'} to the native package (native roles, workflows and guards; Skills and\n` +
-            `rules from the shared base). To stay with translated copies: agents update${flags} --no-native`,
+            `rules from the shared base). To stay with translated copies: agents update${flags} --no-native` +
+            (reach ? `\n${reach.trim()}` : ''),
           'Native package'
         );
       }
@@ -1575,10 +1583,15 @@ cli
 
       if (result.left && result.left.length > 0) {
         note(
-          result.left.map(name =>
-            `Cline is no longer supported. Its copies of ${name} ${options.dryRun ? 'would be' : 'were'} left as they are.\n` +
-            `Remove that install with: agents remove ${name}${options.global ? ' -g' : ''}`
-          ).join('\n'),
+          result.left.map(name => {
+            const beside = result.leftBeside?.[name];
+            const g = beside?.scope === 'global' || options.global ? ' -g' : '';
+            const back = addBackCommand(name, beside?.others ?? [], g);
+            return `Cline is no longer supported. Its copies of ${name} ${options.dryRun ? 'would be' : 'were'} left as they are.\n` +
+              `Remove that install with: agents remove ${name}${g}\n` +
+              `That removes ${name} for every harness of the same install.` +
+              (back ? `\nThen put it back with: ${back}` : '');
+          }).join('\n'),
           'No longer supported'
         );
       }
@@ -1615,6 +1628,11 @@ cli
 
         if (result.projections && result.projections.length > 0) {
           note(renderProjections(result.projections), 'Updated Files');
+        }
+
+        // An install that came to the native package now needs to hear what a new one hears.
+        if (result.movedToNative?.length || explicitNativeFlag(process.argv) === true) {
+          await printNativeNotes(result.projections ?? [], result.updated.map(u => u.name), result.updated.map(u => u.targetDir), options.global === true, updateSessionGuard !== undefined && updateSessionGuard !== false);
         }
       }
 
@@ -2511,9 +2529,9 @@ cli
       await refuseSecondInstall('project', options.bundle === 'software-engineering' ? 'agents init' : `agents init --bundle ${options.bundle}`);
     }
     const initPlan = planInstallTargets(askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET]);
-    const claudeBefore = initPlan.fanout.includes(DEFAULT_TARGET) ? await claudeInstalls('project') : [];
+    const claudeBefore = await claudeInstalls('project');
     const nativeFlag = explicitNativeFlag(process.argv);
-    if (initPlan.fanout.includes(DEFAULT_TARGET)) refuseMixedInstall(claudeBefore, nativeFlag, options.bundle, 'project');
+    if (initPlan.fanout.includes(DEFAULT_TARGET)) await refuseMixedInstall(claudeBefore, nativeFlag, options.bundle, 'project');
     const s = spinner();
     s.start(`Initializing workspace with bundle "${options.bundle}"...`);
 
@@ -2568,7 +2586,7 @@ cli
         return;
       }
       if (effectiveHost === 'cline') {
-        stop(`Error: ${retiredMessage('cline', bundle)}${options.global ? ' -g' : ''}`);
+        stop(`Error: ${retiredMessage('cline', bundle, options.global ? ' -g' : '')}`);
       }
       note(
         pc.yellow(
@@ -2603,10 +2621,7 @@ cli
       requestedHost: requested,
     });
     console.log(lines.join('\n'));
-    // A harness that is only announced was not audited, so there is nothing to fail on.
-    // Cline where nothing of it is recorded was not audited either.
-    const unrecordedRetired = requested !== undefined && RETIRED_HOSTS.includes(requested) && !report.overview!.hosts.includes(requested);
-    if (!report.valid && !unrecordedRetired && !announcedOnly(requested, report.overview!.hosts)) process.exitCode = 1;
+    if (!report.valid) process.exitCode = 1;
   });
 
 /**

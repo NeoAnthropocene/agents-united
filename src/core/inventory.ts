@@ -37,6 +37,16 @@ export async function recordingStateDir(
   return recorded.includes(host) ? { dir, others: recorded.filter(id => id !== host), lock } : undefined;
 }
 
+/**
+ * `update` without -g also reaches an install in the home folder: the sentence that says so, beside a printed command that would reach a
+ * Claude Code install there; else nothing.
+ */
+export async function homeReachSentence(scope: InstallScope | undefined, cwd: string = process.cwd()): Promise<string> {
+  if (scope === 'global' || path.resolve(cwd) === path.resolve(os.homedir())) return '';
+  const lock: RecordedInstall | null = await fs.readJson(lockfilePathIn(resolveStateDir('global'))).catch(() => null);
+  return lock && recordedHostIds(lock).includes('claude') ? ' Without -g this command also reaches the install in your home folder.' : '';
+}
+
 export class InventoryScanner {
   private registry: RegistryResolver;
 

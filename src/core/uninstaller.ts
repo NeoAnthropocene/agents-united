@@ -164,8 +164,13 @@ export class UninstallEngine {
     if (!shared) return AgentHostAdapter.resolveHostDir(scope, host, targetDir);
     const others = shared.others.filter(id => !(asked as readonly string[]).includes(id));
     const installed = shared.lock.installed;
-    const holdsIt = !!installed?.bundles?.includes(identifier) || [...(installed?.skills ?? []), ...(installed?.agents ?? [])].some(item => item.includes(identifier));
-    if (others.length > 0 && holdsIt) {
+    // An alias names its bundle; a Skill or an agent is named exactly.
+    const resolved = await this.registry.resolve(identifier).catch(() => null);
+    const holdsIt = !!installed?.bundles?.includes(resolved?.targetBundle ?? identifier)
+      || [...(installed?.skills ?? []), ...(installed?.agents ?? [])].some(item => item.replace(/\.md$/, '') === identifier.replace(/\.md$/, ''));
+    // What is not installed is not looked for in a shared record: a part of a name would take files that the others use.
+    if (others.length > 0 && !holdsIt) return AgentHostAdapter.resolveHostDir(scope, host, targetDir);
+    if (others.length > 0) {
       const names = others.map(id => (id === 'agents' ? 'the .agents/ library' : harnessFor(id)?.name ?? `${id.charAt(0).toUpperCase()}${id.slice(1)}`));
       const g = scope === 'global' ? ' -g' : '';
       throw new Error(
@@ -630,6 +635,11 @@ export class UninstallEngine {
               const outcome = await removePermissionPreset(presetFile, preset.entries.filter(entry => ours.has(entry)), { createdFile: preset.createdFile });
               if (outcome === 'removed' || outcome === 'deleted-file') removedFiles.push(preset.file);
               delete lockfile.permissionPreset;
+            }
+
+            // A record nobody owns, of a file that is gone, is nothing: left behind it would still say that the install is for that harness.
+            for (const [relPath, proj] of Object.entries(lockfile.projections ?? {})) {
+              if ((proj.owners ?? []).length === 0 && !await fs.pathExists(path.join(workspaceRoot, relPath))) delete lockfile.projections![relPath];
             }
 
             await writeLockfileAt(subPaths.lockfile, lockfile, links);
