@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BackupRun } from '../src/core/backup.js';
+import { InstallEngine } from '../src/core/installer.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import { UpdateEngine } from '../src/core/updater.js';
 import { EARLIER_SESSION_SCRIPTS } from '../src/core/session-guard.js';
@@ -197,29 +198,54 @@ describe('a command that stops at a failed save can be run again', () => {
     for (const rel of older) expect(await read(rel)).not.toContain('an older line');
   });
 
-  it('a release with new files in it, run again after a failed save', async () => {
+  /** A copy of the registry, and a command on this folder with it: stopped by a failing save, then run again. */
+  async function newRelease(change: (registry: string) => Promise<void>, command: 'update' | 'add' = 'update') {
     const registry = path.join(root, 'registry');
     await fs.copy(path.resolve('registry'), registry);
-    const engine = new UpdateEngine(new RegistryResolver(registry));
+    await change(registry);
+    const resolver = new RegistryResolver(registry);
+    const run = async (): Promise<{ skipped?: unknown[]; projections?: { warnings: string[] }[] }> => command === 'update'
+      ? new UpdateEngine(resolver).update('__all__', { cwd: dir, scope: 'project' })
+      : new InstallEngine(resolver).install(BUNDLE, { scope: 'project', method: 'copy', hosts: ['agents'], fanout: ['claude'], nativeLane: false, targetDir: path.join(dir, '.claude/.agents-universe') });
+    return async () => {
+      const write = fs.writeFile.bind(fs) as (...args: unknown[]) => Promise<void>;
+      vi.spyOn(fs, 'writeFile').mockImplementation((async (file: string, ...rest: unknown[]) => {
+        if (String(file).includes(BACKUP) && !String(file).endsWith('.gitignore')) throw new Error('no space left on device');
+        return write(file, ...rest);
+      }) as never);
+      await expect(run()).rejects.toThrow('no space left on device');
+      vi.restoreAllMocks();
+      return new BackupRun().run(run);
+    };
+  }
+
+  it.each(['update', 'add'] as const)('a release with a new file in a Skill, stopped after it was written: %s runs again', async command => {
     add('--no-native');
-    for (const name of await fs.readdir(path.join(registry, 'agents'))) await fs.appendFile(path.join(registry, 'agents', name), '\nA new shipped line.\n');
-    const skill = (await fs.readdir(path.join(dir, '.claude/skills'))).sort()[0]!;
-    await fs.outputFile(path.join(registry, 'skills', skill, 'references', 'zz-new.md'), 'new in this release\n');
-    const roles = (await fs.readdir(path.join(dir, '.claude/agents'))).sort();
-    const mine = await edit(`.claude/agents/${roles.at(-1)}`);
-    const write = fs.writeFile.bind(fs) as (...args: unknown[]) => Promise<void>;
-    vi.spyOn(fs, 'writeFile').mockImplementation((async (file: string, ...rest: unknown[]) => {
-      if (String(file).includes(BACKUP) && !String(file).endsWith('.gitignore')) throw new Error('no space left on device');
-      return write(file, ...rest);
-    }) as never);
-    const update = () => engine.update('__all__', { cwd: dir, scope: 'project' });
-    await expect(update()).rejects.toThrow('no space left on device');
-    vi.restoreAllMocks();
-    const backups = new BackupRun();
-    const result = await backups.run(update);
-    expect(result.skipped).toEqual([]);
-    expect(await read(`.claude/skills/${skill}/references/zz-new.md`)).toBe('new in this release\n');
+    const skills = Object.keys((await fs.readJson(path.join(dir, SIDECAR))).projections)
+      .filter(rel => rel.startsWith('.claude/skills/') && rel.endsWith('/SKILL.md'));
+    const first = path.posix.dirname(skills[0]!);
+    const added = `${first}/references/zz-new.md`;
+    const stopThenRun = await newRelease(registry => fs.outputFile(path.join(registry, 'skills', path.posix.basename(first), 'references', 'zz-new.md'), 'new in this release\n'), command);
+    // A Skill written after the one with the new file, so that the run stops with that file written and not recorded.
+    const mine = await edit(skills.at(-1)!);
+    const result = await stopThenRun();
+    expect(result.skipped ?? []).toEqual([]);
+    expect(await read(added)).toBe('new in this release\n');
     expect((await copies()).map(copy => copy.text)).toEqual([mine]);
+  });
+
+  it('a release with a new Skill that is rewritten for the main library, stopped after it was written, runs again', async () => {
+    add('-t', 'claude,agents', '--allow-tba-hosts', '--no-native');
+    const stopThenRun = await newRelease(async registry => {
+      await fs.outputFile(path.join(registry, 'skills', 'zz-new', 'SKILL.md'), '---\nname: zz-new\ndescription: Use when new.\ninvocation: user-only\n---\n\n# New\n');
+      const manifest = await fs.readJson(path.join(registry, 'bundles.json'));
+      manifest.bundles[BUNDLE].skills.push('zz-new');
+      await fs.writeJson(path.join(registry, 'bundles.json'), manifest, { spaces: 2 });
+    });
+    await edit(ROLE);
+    const result = await stopThenRun();
+    expect(result.skipped).toEqual([]);
+    expect((result.projections ?? []).flatMap(projection => projection.warnings).filter(line => line.includes('User modifications'))).toEqual([]);
   });
 
   it('an edit of the user is still held after a command that stopped at it', async () => {
