@@ -9,7 +9,7 @@ import { heldTools } from './helpers/held-tools.js';
 
 /**
  * ADR 0073, the pilot: the Claude-native digital-agency lead collects the machine facts once at Step 0 (the `system-specs` Skill) and every
- * brief carries the sheet's path with one rule. No core change: the lead's floor and the Antigravity lane is untouched.
+ * brief carries the sheet's path with one rule. No core change: the lead's floor and the Antigravity lane are untouched.
  * Concepts are pinned with short patterns; only the rule clauses that must mean the same in the lead and in the Skill are compared with the
  * Skill's own text, read here.
  */

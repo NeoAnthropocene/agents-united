@@ -106,7 +106,7 @@ describe('a lead does not assume git', () => {
     expect(text).not.toContain(IMPLEMENT_OLD);
   });
 
-  it('a text check for `git init`: no Markdown under the Claude host or the skills, names it except the one approved step', () => {
+  it('a text check for `git init`: no Markdown under the Claude host or the skills names it except the one approved step', () => {
     // The approved step is exempted once in each listed lead; nothing else matched when this check was widened.
     // The workflow-git guard is exempted once in that skill.
     const approved = new Map<string, string>([
