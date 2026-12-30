@@ -35,7 +35,7 @@ body:
         - "Google Antigravity, Desktop App (TBA, existing install)"
         - "Google Antigravity CLI (TBA, existing install)"
         - "OpenCode (TBA)"
-        - "Cursor (TBA)"
+        - "Grok, formerly Cursor (TBA)"
         - "CLI Engine Only (npx agents-universe / global)"
         - "Multiple Hosts / Projections Fanout (--fanout)"
         - "Other"

@@ -33,7 +33,7 @@ import { explicitNativeFlag } from './core/native-flag.js';
 import { linkedSkillAdvice, listLinkedSkills } from './core/skill-links.js';
 import { nativeWorkflowNote } from './core/native-workflows.js';
 import { nativeTeamNote, sessionGuardPrompt } from './core/native-teams.js';
-import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, harnessLineupNote, recordedHostIds, retiredMessage, addBackCommand, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET } from './core/hosts.js';
+import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, fullName, asHostId, harnessLineupNote, recordedHostIds, retiredMessage, addBackCommand, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET } from './core/hosts.js';
 import type { RecordedInstall } from './core/hosts.js';
 import type { InstallScope, InstallMethod, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport } from './core/types.js';
 import { isEmptyContributorBundle } from './core/types.js';
@@ -85,7 +85,8 @@ const START_OPTION_HELP = 'No longer supported';
 function requestedIds(value: unknown): string[] {
   if (value === undefined || value === null) return [];
   const raw: string[] = Array.isArray(value) ? value.map(String) : splitHostList(String(value));
-  return raw.map(h => h.trim().toLowerCase()).filter(Boolean);
+  // `grok` is what the line-up calls the id `cursor`.
+  return raw.map(h => asHostId(h.trim().toLowerCase())).filter(Boolean);
 }
 
 function startRefusal(bundle: string | undefined): string {
@@ -162,7 +163,7 @@ async function refuseSecondInstall(scope: InstallScope, command: string): Promis
   }
   const ids = tbaOnlyHostIds(locks);
   if (ids.length === 0) return;
-  const names = Array.from(new Set(ids.map(id => harnessFor(id)?.name ?? id))).join(', ');
+  const names = Array.from(new Set(ids.map(id => { const row = harnessFor(id); return row ? fullName(row) : id; }))).join(', ');
   stop(
     `Error: nothing was changed. The install recorded here is for ${names} only, which is TBA.\n` +
       `No second install for Claude Code was started. Choose one:\n` +
@@ -2607,7 +2608,7 @@ cli
   .option('--host <host>', 'Check one harness only (e.g. claude); default: every harness of the install')
   .action(async (options: any = {}) => {
     intro(pc.cyan('🩺 Agents Universe — Health Doctor'));
-    const requested = typeof options.host === 'string' ? options.host.trim().toLowerCase() : undefined;
+    const requested = typeof options.host === 'string' ? asHostId(options.host.trim().toLowerCase()) : undefined;
     if (requested !== undefined && !isKnownHost(requested) && !harnessFor(requested)) {
       const valid = [...new Set([DEFAULT_TARGET, ...KNOWN_HOST_IDS.filter(id => !RETIRED_HOSTS.includes(id)), 'antigravity', 'grok', 'kimi'])];
       stop(`Error: unknown harness "${requested}". Valid ids: ${valid.join(', ')}.`);

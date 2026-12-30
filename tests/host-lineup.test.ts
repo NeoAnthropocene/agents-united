@@ -65,8 +65,12 @@ describe('the line-up', () => {
   it('names Claude Code as the pilot and the others as TBA in order', () => {
     expect(HARNESS_LINEUP.map(h => [h.name, h.status, h.order])).toEqual([
       ['Claude Code', 'pilot', undefined], ['Codex', 'tba', 1], ['Antigravity', 'tba', 2], ['OpenCode', 'tba', 3],
-      ['Grok', 'tba', 4], ['Cursor', 'tba', undefined], ['Kimi', 'tba', undefined],
+      ['Grok', 'tba', 4], ['Kimi', 'tba', undefined],
     ]);
+    // Cursor and Grok are one harness: the id and the folder stay `cursor`, the row is Grok's.
+    expect(HARNESS_LINEUP.find(h => h.name === 'Grok')!.ids).toEqual(['cursor']);
+    expect(HOST_REGISTRY.cursor.label).toBe('Grok, formerly Cursor (📁 .cursor/)');
+    expect(HOST_REGISTRY.cursor.projectDir).toBe('.cursor');
     expect(HOST_REGISTRY.cline.status).toBe('retired');
     expect(HOST_REGISTRY.claude.status).toBe('pilot');
   });
@@ -112,9 +116,39 @@ describe('a TBA or retired harness is refused', () => {
   it('--allow-tba-hosts lets a TBA harness with code through, not one without', async () => {
     expect(run('add', BUNDLE, '-t', 'agents', '--allow-tba-hosts', '-y', '--copy').status).toBe(0);
     expect(await has('.agents/agents-universe.json')).toBe(true);
-    const grok = run('add', BUNDLE, '-t', 'grok', '--allow-tba-hosts', '-y');
-    expect(grok.status).toBe(1);
-    expect(grok.output).toContain('no code');
+    const kimi = run('add', BUNDLE, '-t', 'kimi', '--allow-tba-hosts', '-y');
+    expect(kimi.status).toBe(1);
+    expect(kimi.output).toContain('no code');
+  });
+
+  it.each(['cursor', 'grok'])('add -t %s is refused as Grok, with the former name once', async id => {
+    const res = run('add', BUNDLE, '-t', id, '-y');
+    expect(res.status).toBe(1);
+    expect(res.output.match(/Grok \(formerly Cursor\)/g)).toHaveLength(1);
+    expect(res.output).toContain('number 4');
+    expect(await tree()).toEqual([]);
+  });
+
+  // Without -t the default target, Claude Code, comes with a fan-out.
+  it.each([['-t', ['cursor']], ['--fanout', ['claude', 'cursor']]])('%s grok with the switch installs into .cursor/ and records cursor', async (flag, recorded) => {
+    expect(run('add', BUNDLE, flag, 'grok', '--allow-tba-hosts', '-y', '--copy').status).toBe(0);
+    expect(await has('.cursor/agents/orchestrator-engineering.md')).toBe(true);
+    expect([...(await read('.agents/agents-universe.json')).fanout].sort()).toEqual(recorded);
+  });
+
+  it('grok names the row also for doctor --host, update -t and remove -t', async () => {
+    const announced = run('doctor', '--host', 'grok');
+    expect(announced.status).toBe(0);
+    expect(announced.output).toContain('Grok (formerly Cursor) is TBA');
+    await engineInstallHere({ hosts: ['agents'], fanout: ['cursor'], implicitStore: true });
+    const installed = run('doctor', '--host', 'grok');
+    expect(installed.status, installed.output).toBe(0);
+    expect(installed.output).toMatch(/For\s+Grok \(formerly Cursor\)/);
+    expect(installed.output.match(/formerly Cursor/g)).toHaveLength(1);
+    expect(installed.output).toMatch(/- Grok\s+TBA · installed here/);
+    expect(run('update', BUNDLE, '-t', 'grok', '-y').status).toBe(0);
+    expect(run('remove', BUNDLE, '-t', 'grok', '-y').status).toBe(0);
+    expect(await has('.cursor/agents/orchestrator-engineering.md')).toBe(false);
   });
 
   it.each(['add', 'update'])('--start on %s is refused before anything is written', async command => {

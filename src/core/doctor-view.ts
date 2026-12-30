@@ -5,7 +5,7 @@
 import pc from 'picocolors';
 import { CLAUDE_SHIM_HOST, cmdShimRefusalFor } from './cmd-shim.js';
 import type { DoctorFinding, FindingKind, HealthReport, InstallOverview } from './doctor.js';
-import { addBackCommand, DEFAULT_TARGET, HARNESS_LINEUP, harnessFor, type Harness } from './hosts.js';
+import { addBackCommand, DEFAULT_TARGET, fullName, HARNESS_LINEUP, harnessFor, type Harness } from './hosts.js';
 import type { ClaudeCapabilityReport, TranslationLedgerEntry } from './types.js';
 
 export interface DoctorViewInput {
@@ -131,7 +131,8 @@ function infoSection(input: DoctorViewInput, overview: InstallOverview, c: Color
   const where = [...overview.folders, ...(overview.mainLibrary ? ['main library .agents/'] : [])].join(' · ');
   out.push(...field('Install', where ? `${place} · ${where}` : place, width));
   // A retired harness is on no list: the warning below names it.
-  const listed = Array.from(new Set(overview.hosts.filter(id => harnessFor(id)).map(harnessName)));
+  // This line is where an install is named, so a former name is said here and nowhere else on the screen.
+  const listed = Array.from(new Set(overview.hosts.filter(id => harnessFor(id)).map(id => fullName(harnessFor(id)!))));
   if (listed.length > 0) out.push(...field('For', listed.join(', '), width));
   const counts = `${plural(report.agentsCount, 'agent')}, ${plural(report.skillsCount, 'skill')}, of these ${plural(report.workflowsCount, 'workflow skill')}`;
   if (overview.bundles.length === 1) {
@@ -454,7 +455,7 @@ export function renderDoctor(input: DoctorViewInput): string[] {
   const announced = announcedOnly(input.requestedHost, overview.hosts);
   if (announced) {
     const place = announced.order === undefined ? '' : ` It is number ${announced.order} in the order of coming harnesses.`;
-    return only(`${announced.name} is TBA: it is not available yet.${place} Nothing of it is installed here, so there is nothing to check.`);
+    return only(`${fullName(announced)} is TBA: it is not available yet.${place} Nothing of it is installed here, so there is nothing to check.`);
   }
   const list = entries(input.report.findings ?? []);
   if (overview.installed) out.push(...checkSection(input, overview, c), '');

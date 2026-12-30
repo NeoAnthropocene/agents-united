@@ -20,7 +20,7 @@ Agents Universe is the package manager for **expert AI agent teams**. Install a 
 | **Antigravity** | 🗓 TBA (2) | |
 | **OpenCode** | 🗓 TBA (3) | |
 | **Grok** | 🗓 TBA (4) | |
-| **Cursor**, **Kimi** | 🗓 TBA, after the four above, in no order | |
+| **Kimi** | 🗓 TBA, after the four above | |
 
 TBA means "to be announced". No date is given or promised. Cline is no longer supported. If you already have an Antigravity or Cline install, see [Existing installs](#existing-installs).
 
@@ -185,9 +185,9 @@ An install uses the native package: native roles, workflows and guards, with Ski
 
 ### TBA harnesses
 
-Codex, Antigravity, OpenCode and Grok come next, in this order. Cursor and Kimi follow, in no order. `add`, `init` and `update --fanout` refuse them: the command exits with code 1, writes nothing, and names what works today (`-t claude`).
+Codex, Antigravity, OpenCode and Grok come next, in this order. Kimi follows. `add`, `init` and `update --fanout` refuse them: the command exits with code 1, writes nothing, and names what works today (`-t claude`).
 
-Contributors who develop the next harnesses can pass `--allow-tba-hosts` to `add`, `init` or `update`. It is unsupported. It lets through the TBA harnesses that already have install code; Grok and Kimi have none.
+Contributors who develop the next harnesses can pass `--allow-tba-hosts` to `add`, `init` or `update`. It is unsupported. It lets through the TBA harnesses that already have install code; Kimi has none.
 
 ### Existing installs
 
@@ -199,7 +199,7 @@ The move turns some Skills into [dynamic workflows](https://code.claude.com/docs
 
 `add` and `update` never drop a harness that an install records. Only `remove` does.
 
-**Antigravity, Cursor, OpenCode or Codex.** `agents update`, `agents doctor`, `agents start` (where a launcher exists, as for Antigravity) and `agents remove` keep working without a switch. `agents update <bundle> --fanout claude` adds the Claude Code files. You cannot add a new TBA install. `agents add` without `-t` in a folder whose record names only TBA harnesses does not start a second Claude Code install: it stops and shows both commands (`-t claude`, or `--allow-tba-hosts` with the recorded target).
+**Antigravity, Grok, OpenCode or Codex.** Grok is the former Cursor: the id `cursor` and the folder `.cursor/` stay. `-t grok` and `-t cursor` mean the same. `agents update`, `agents doctor`, `agents start` (where a launcher exists, as for Antigravity) and `agents remove` keep working without a switch. `agents update <bundle> --fanout claude` adds the Claude Code files. You cannot add a new TBA install. `agents add` without `-t` in a folder whose record names only TBA harnesses does not start a second Claude Code install: it stops and shows both commands (`-t claude`, or `--allow-tba-hosts` with the recorded target).
 
 **Cline.** Cline is no longer supported. An old install can do this:
 
@@ -220,7 +220,7 @@ Two things are **held**: a changed file in the `.agents/` main library, and a ma
 `agents start` picks the harness from your lockfile when it can. Pass `--host claude|antigravity` to choose.
 
 > [!IMPORTANT]
-> **Tested environments.** The pilot, **Claude Code**, has been checked by hand (guards, delegation, and the Windows PowerShell paths). Earlier work also checked the **Google Antigravity** desktop app and CLI and **Cline**; that does not make either one a choice today. Cursor, OpenCode, and Codex projections exist in the code and are unverified. Feedback and issue reports are welcome.
+> **Tested environments.** The pilot, **Claude Code**, has been checked by hand (guards, delegation, and the Windows PowerShell paths). Earlier work also checked the **Google Antigravity** desktop app and CLI and **Cline**; that does not make either one a choice today. Grok (`.cursor/`), OpenCode, and Codex projections exist in the code and are unverified. Feedback and issue reports are welcome.
 
 > [!NOTE]
 > **Antigravity CLI, for existing installs.** In owner probes on `agy` 1.2.13, `--agent <name>` did not load agents from the workspace in either folder layout ([Plan 031](./plans/031-antigravity-agent-discovery-spike.md)). The route that was seen to work is the desktop app: open the workspace and @-mention the orchestrator file in `.agents/agents/`. `agents start --host antigravity` prints that route when `agy` is missing.
@@ -508,7 +508,7 @@ Harnesses
   ✔ Claude Code   pilot · 2.1.358 found
                   plugins: yes · Agent Teams (experimental): yes · subagent
                   hand-off: yes
-  - TBA           Codex → Antigravity → OpenCode → Grok · later: Cursor, Kimi
+  - TBA           Codex → Antigravity → OpenCode → Grok · later: Kimi
 
 Checks
   ✔ Installed files       207 of 207 unchanged
