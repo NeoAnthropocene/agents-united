@@ -19,11 +19,11 @@ import { UninstallEngine } from './core/uninstaller.js';
 import { InventoryScanner } from './core/inventory.js';
 import { UpdateEngine } from './core/updater.js';
 import { DoctorEngine } from './core/doctor.js';
-import type { HealthReport } from './core/doctor.js';
+import { announcedOnly, claudeDiagnosticsToShow, claudeShimRefusal, renderDoctor, sessionGuardCommandLines, sessionGuardStateLabel } from './core/doctor-view.js';
+export { claudeDiagnosticsToShow, sessionGuardCommandLines, sessionGuardStateLabel };
 import { ClaudeLauncher } from './core/claude-launcher.js';
 import type { ClaudeActivationPlan } from './core/claude-launcher.js';
 import { ClaudeCapabilityProbe } from './core/claude-capabilities.js';
-import { CLAUDE_SHIM_HOST, CLINE_SHIM_HOST, cmdShimRefusalFor } from './core/cmd-shim.js';
 import { AntigravityLauncher } from './core/antigravity-launcher.js';
 import type { AntigravityActivationPlan } from './core/antigravity-launcher.js';
 import { AntigravityCapabilityProbe } from './core/antigravity-capabilities.js';
@@ -35,7 +35,7 @@ import { nativeWorkflowNote } from './core/native-workflows.js';
 import { nativeTeamNote, sessionGuardPrompt } from './core/native-teams.js';
 import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, harnessLineupNote, recordedHostIds, retiredMessage, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET } from './core/hosts.js';
 import type { RecordedInstall } from './core/hosts.js';
-import type { InstallScope, InstallMethod, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport, ClineCapabilityReport } from './core/types.js';
+import type { InstallScope, InstallMethod, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport } from './core/types.js';
 import { isEmptyContributorBundle } from './core/types.js';
 
 export const cli = cac('agents-universe');
@@ -63,8 +63,8 @@ export function underConstructionNotice(bundle: BundleDefinition): string {
       + '`author-contract` prepares a shared definition/contract pair; `factory-realizer` prepares one Claude agent draft.\n'
       + '`factory-evaluator` gives an independent read-only review of a draft; `factory-sync` plans host-update syncs, read-only.\n'
       + 'Development of this repository: the factory lead with builder, author, triager, code review and research workers.\n'
-      + 'First delivery: Claude Code CLI in a workspace with --native. Use:\n'
-      + 'agents add agent-factory -t claude --native --allow-under-construction --copy -y\n'
+      + 'First delivery: Claude Code CLI. Use:\n'
+      + 'agents add agent-factory -t claude --allow-under-construction --copy -y\n'
       + 'Validation requires a reviewed source checkout and Node.js 24+. Local work ends with a draft; live invocation remains unverified.';
   }
   return heading
@@ -337,7 +337,7 @@ export function formatInstallationSummary(options: InstallationSummaryOptions): 
       const label = HOST_REGISTRY[host]?.label ?? host;
       hostSummaries.push(`${label} (${count} file${count > 1 ? 's' : ''})`);
     }
-    lines.push(`Projections: ${hostSummaries.join(', ')}`);
+    lines.push(`Harness Files: ${hostSummaries.join(', ')}`);
   }
 
   return lines.join('\n');
@@ -638,7 +638,7 @@ cli
   .option('-s, --symlink', 'Create symbolic links to central registry cache (default / recommended)')
   .option('--copy', 'Create independent standalone copies of asset files')
   .option('-t, --target <hosts>', TARGET_OPTION_HELP)
-  .option('--fanout <hosts>', `Also make translated copies for these harnesses. Only ${DEFAULT_TARGET} is available; the others are TBA`)
+  .option('--fanout <hosts>', `Also install the files for these harnesses. Only ${DEFAULT_TARGET} is available; the others are TBA`)
   .option(ALLOW_TBA_FLAG, ALLOW_TBA_HELP)
   .option('--plugin', 'Claude lane only: also emit the distribution-only plugin package (.agents/plugins/<bundle>/.claude-plugin/plugin.json + agents/) for `claude --plugin-dir`. Adds nothing when --fanout claude is absent; never the behavioural source. Sticky: the opt-in is recorded in the lockfile, so `agents update` keeps it. Use --no-plugin to turn it back off.')
   .option('--native', NATIVE_HELP)
@@ -679,7 +679,7 @@ cli
     if (flagPlan.addedCanonicalStore) {
       note(
         'Added .agents/ — the main library your assistants share.\n' +
-          'Each assistant you picked gets its own translated copy. Edit only .agents/.',
+          'Each assistant you picked gets its own files. Edit only .agents/.',
         'Main library'
       );
     }
@@ -1130,7 +1130,7 @@ cli
       if (options.dryRun) {
         outro(pc.yellow(`[DRY RUN] Would install ${result.installed.agents.length} agents, ${result.installed.skills.length} skills to ${result.targetDirs.join(', ')}`));
         if (result.projections.length > 0) {
-          note(renderProjections(result.projections), 'Projection Plan (dry run)');
+          note(renderProjections(result.projections), 'File Plan (dry run)');
         }
         return;
       }
@@ -1150,7 +1150,7 @@ cli
       );
 
       if (result.projections.length > 0) {
-        note(renderProjections(result.projections), 'Installed Projections');
+        note(renderProjections(result.projections), 'Installed Files');
       }
 
       // Plan 032 close-out — the native Claude lane swaps three skills for dynamic workflows, which Pro keeps off until switched on.
@@ -1352,7 +1352,7 @@ cli
   .alias('upgrade')
   .option('-g, --global', 'Update global packages in home directory')
   .option('-t, --target <hosts>', 'Only update the installs in these install folders (default: all recorded)')
-  .option('--fanout <hosts>', `Also make translated copies for these harnesses during update. Only ${DEFAULT_TARGET} is available; the others are TBA`)
+  .option('--fanout <hosts>', `Also install the files for these harnesses during update. Only ${DEFAULT_TARGET} is available; the others are TBA`)
   .option(ALLOW_TBA_FLAG, ALLOW_TBA_HELP)
   .option('--native', 'Claude Code: switch the whole install to the native package')
   .option('--no-native', 'Claude Code: switch the whole install back to translated copies, the previous method. Recorded')
@@ -1423,7 +1423,7 @@ cli
       if (report.scannedLocations && report.scannedLocations.length > 0) {
         for (const loc of report.scannedLocations) {
           const scopeLabel = loc.scope === 'project' ? 'Project' : 'Global';
-          const fanoutStr = loc.fanout.length > 0 ? ` ${pc.magenta(`(projections: ${loc.fanout.join(', ')})`)}` : '';
+          const fanoutStr = loc.fanout.length > 0 ? ` ${pc.magenta(`(harnesses: ${loc.fanout.join(', ')})`)}` : '';
           locationLines.push(`  • ${scopeLabel} (${loc.displayLocation}): ${pc.bold(loc.packageCount)} package${loc.packageCount !== 1 ? 's' : ''}${fanoutStr}`);
         }
       } else {
@@ -1437,7 +1437,7 @@ cli
 
       const allDetectedFanouts = Array.from(new Set(report.items.flatMap(i => i.record.fanout || [])));
       const fanoutSummary = allDetectedFanouts.length > 0
-        ? `\nActive Projections: ${allDetectedFanouts.map(h => `${pc.cyan(h)} (./.${h}/)`).join(', ')}`
+        ? `\nHarnesses: ${allDetectedFanouts.map(h => `${pc.cyan(h)} (./.${h}/)`).join(', ')}`
         : '';
 
       const statusMessage =
@@ -1582,7 +1582,7 @@ cli
       if (options.dryRun) {
         outro(pc.yellow(`[DRY RUN] Would update ${result.updated.length} packages in ${result.targetDirs.join(', ')}`));
         if (result.projections && result.projections.length > 0) {
-          note(renderProjections(result.projections), 'Projection Plan (dry run)');
+          note(renderProjections(result.projections), 'File Plan (dry run)');
         }
         return;
       }
@@ -1599,7 +1599,7 @@ cli
         if (unprojected.length > 0) {
           note(
             pc.yellow(
-              `Tip: no translated copies for Claude Code yet: agents update ${unprojected[0]} --fanout ${DEFAULT_TARGET}`
+              `Tip: no files for Claude Code yet: agents update ${unprojected[0]} --fanout ${DEFAULT_TARGET}`
             ),
             'One library'
           );
@@ -1610,7 +1610,7 @@ cli
         note(updatedList, 'Updated Packages');
 
         if (result.projections && result.projections.length > 0) {
-          note(renderProjections(result.projections), 'Updated Projections');
+          note(renderProjections(result.projections), 'Updated Files');
         }
       }
 
@@ -2169,7 +2169,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
         'Installation Success'
       );
       if (result.projections.length > 0) {
-        note(renderProjections(result.projections), 'Installed Projections');
+        note(renderProjections(result.projections), 'Installed Files');
       }
       outro(pc.green(`✨ Installation of "${bundle.name}" complete!`));
     } catch (err: any) {
@@ -2581,116 +2581,26 @@ cli
   });
 
 cli
-  .command('doctor', 'Verify health of installed agents, frontmatter schemas, and hooks')
-  .option('--host <host>', 'Audit one harness (e.g. claude)')
+  .command('doctor', 'Show what is installed, for which harness, and check it')
+  .option('--host <host>', 'Check one harness only (e.g. claude); default: every harness of the install')
   .action(async (options: any = {}) => {
     intro(pc.cyan('🩺 Agents Universe — Health Doctor'));
-    const report = await DoctorEngine.runDoctor(undefined, options.host);
-
-    if (!report.isInitialized || (report.agentsCount === 0 && report.skillsCount === 0 && report.workflowsCount === 0 && report.issues.length === 0)) {
-      console.log(`  ${pc.bold('📦 Status:')}   ${pc.yellow('No agents or bundles installed in this workspace.')}`);
-      console.log(`  ${pc.bold('📍 Location:')} ${pc.dim(report.targetDir)}\n`);
-
-      console.log(pc.bold(pc.cyan('💡 Get Started:')));
-      console.log(`  👉 ${pc.bold('agents add')}                      Launch the interactive installation wizard`);
-      console.log(`  👉 ${pc.bold('agents add software-engineering')} Install the engineering essentials team`);
-      const bundleCount = (await registry.listBundles()).length;
-      console.log(`  👉 ${pc.bold('agents list')}                     Browse all ${bundleCount} bundles by department\n`);
-
-      if (report.clineCapability) {
-        console.log(pc.bold(pc.cyan('Cline Runtime & Native Discovery Audit:')));
-        console.log(`  Installed: ${describeClineInstalled(report.clineCapability)}`);
-        if (report.clineCapability.version) {
-          console.log(`  Version: ${report.clineCapability.version}`);
-        }
-        console.log(`  Named Teams: ${describeClineNamedTeams(report.clineCapability)}\n`);
-      }
-
-      if (report.claudeCapability) {
-        // The issues are listed below, so the block leaves out a diagnostic that is also an issue (the floor message prints once).
-        renderClaudeCapabilityBlock(report.claudeCapability, report.issues);
-        console.log();
-      }
-
-      // This branch also covers a lockfile that cannot be read. Its issues are printed here, and the exit code is 1 exactly when there are any.
-      if (report.issues.length > 0) {
-        console.log(pc.red(pc.bold('❌ Issues Found:')));
-        report.issues.forEach(i => console.log(`  ✖ ${i}`));
-        console.log();
-      }
-
-      if (report.warnings.length > 0) {
-        console.log(pc.yellow(pc.bold('⚠️  Warnings:')));
-        report.warnings.forEach(w => console.log(`  ⚠ ${w}`));
-        console.log();
-      }
-
-      printDeclaredDeltas(report, options.host);
-
-      if (!report.valid) {
-        outro(pc.red('✖ Doctor found issues in workspace configuration.'));
-        process.exitCode = 1;
-        return;
-      }
-      outro(pc.blue('✨ Workspace is ready for initialization.'));
-      return;
+    const requested = typeof options.host === 'string' ? options.host.trim().toLowerCase() : undefined;
+    if (requested !== undefined && !isKnownHost(requested) && !harnessFor(requested)) {
+      const valid = [...new Set([DEFAULT_TARGET, ...KNOWN_HOST_IDS.filter(id => !RETIRED_HOSTS.includes(id)), 'antigravity', 'grok', 'kimi'])];
+      stop(`Error: unknown harness "${requested}". Valid ids: ${valid.join(', ')}.`);
     }
-
-    console.log(`  🤖 Installed Agents:    ${pc.bold(report.agentsCount.toString())}`);
-    console.log(`  ⚡ Installed Skills:    ${pc.bold(report.skillsCount.toString())}`);
-    console.log(`  🔄 Installed Workflow Skills: ${pc.bold(report.workflowsCount.toString())}\n`);
-    // Plan 023 A — plain-session guard state (only when a decision was ever recorded).
-    if (report.sessionGuard) {
-      console.log(`  🛡  Session Guard:      ${sessionGuardStateLabel(report.sessionGuard)}`);
-      for (const line of sessionGuardCommandLines(report.sessionGuardCommands)) console.log(pc.bold(line));
-      console.log();
-    }
-    // Plan 024 S4 — command-permission preset state (only when a decision was ever recorded).
-    if (report.permissionPreset) {
-      const label: Record<string, string> = {
-        wired: pc.green('✔ Wired (npm test/tsc/vitest/eslint pre-approved)'),
-        off: pc.dim('Off (declined)'),
-        missing: pc.yellow('✖ Missing or partially removed — run agents update'),
-        'skipped-invalid': pc.yellow('⚠ Not wired — settings.local.json is not valid JSON (see warning)'),
-      };
-      console.log(`  🔑 Permission Preset:   ${label[report.permissionPreset]}\n`);
-    }
-
-    if (report.clineCapability) {
-      console.log(pc.bold(pc.cyan('Cline Runtime & Native Discovery Audit:')));
-      console.log(`  Installed: ${describeClineInstalled(report.clineCapability)}`);
-      if (report.clineCapability.version) {
-        console.log(`  Version: ${report.clineCapability.version}`);
-      }
-      console.log(`  Named Teams: ${describeClineNamedTeams(report.clineCapability)}`);
-      console.log(`  Configured Agents: ${report.agentsCount} active natively in any Cline session ("agents start" = optional team-session launcher)\n`);
-    }
-
-    if (report.claudeCapability) {
-      renderClaudeCapabilityBlock(report.claudeCapability, report.issues);
-      console.log(`  Configured Agents: ${report.agentsCount} projected into .claude/agents/ ("agents start <bundle> --host claude" = optional launcher)\n`);
-    }
-
-    if (report.issues.length > 0) {
-      console.log(pc.red(pc.bold('❌ Issues Found:')));
-      report.issues.forEach(i => console.log(`  ✖ ${i}`));
-      console.log();
-    }
-
-    if (report.warnings.length > 0) {
-      console.log(pc.yellow(pc.bold('⚠️  Warnings:')));
-      report.warnings.forEach(w => console.log(`  ⚠ ${w}`));
-      console.log();
-    }
-
-    printDeclaredDeltas(report, options.host);
-
-    if (report.valid && report.issues.length === 0) {
-      outro(pc.green('✔ All installed agents and frontmatter schemas are healthy!'));
-    } else {
-      outro(pc.red('✖ Doctor found issues in workspace configuration.'));
-      process.exit(1);
-    }
+    const report = await DoctorEngine.runDoctor(undefined, requested, { screen: true });
+    const lines = renderDoctor({
+      report,
+      version: ownPackageVersion(),
+      width: Math.min(Math.max(process.stdout.columns || 80, 40), 100),
+      color: pc.isColorSupported,
+      requestedHost: requested,
+    });
+    console.log(lines.join('\n'));
+    // A harness that is only announced was not audited, so there is nothing to fail on.
+    if (!report.valid && !announcedOnly(requested, report.overview!.hosts)) process.exitCode = 1;
   });
 
 /**
@@ -2999,6 +2909,7 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
     teams: teamsActive,
     pluginDir,
     manifestAvailable,
+    hasCanonicalStore: resolution.lockfile.storeShape !== 'sidecar',
   });
 
   const recordedFanout = resolution.lockfile.fanout || [];
@@ -3078,125 +2989,11 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
   outro(pc.green(`✔ Claude Code session finished.`));
 }
 
-/**
- * Shared Claude capability block for `agents doctor`.
- *
- * `cli.ts` prints this twice — once on the empty-workspace early exit and once in the main report — and the
- * duplication already drifted once (a capability line landed in one branch only). Both call sites share this
- * renderer so a new capability is reported everywhere.
- */
-function renderClaudeCapabilityBlock(capability: ClaudeCapabilityReport, issues: string[]): void {
-  console.log(pc.bold(pc.cyan('Claude Code Runtime & Native Discovery Audit:')));
-  const refusal = claudeShimRefusal(capability);
-  console.log(`  Installed: ${capability.installed ? (refusal ? pc.yellow('✔ Detected, but cannot be started (cmd.exe shim)') : pc.green('✔ Detected')) : pc.yellow('✖ Not Found')}`);
-  if (capability.version) {
-    console.log(`  Version: ${capability.version}`);
-  }
-  if (refusal) {
-    // Nothing was run, so nothing is known: not "unsupported", and not a version floor that was missed.
-    const unknown = pc.yellow('? Unknown (the version could not be read because the shim cannot be started)');
-    console.log(`  Plugin Support (--plugin-dir): ${unknown}`);
-    console.log(`  Agent Teams (experimental): ${unknown}`);
-    console.log(`  Subagent hand-off (SubagentHandback): ${unknown}`);
-  } else {
-    console.log(`  Plugin Support (--plugin-dir): ${capability.pluginSupport ? pc.green('✔ Supported') : pc.yellow('✖ Unsupported')}`);
-    console.log(`  Agent Teams (experimental): ${capability.agentTeamsExperimental ? pc.green('✔ Supported') : pc.yellow('✖ Unsupported')}`);
-    console.log(`  Subagent hand-off (SubagentHandback): ${capability.subagentHandback ? pc.green('✔ Supported') : pc.yellow('✖ Needs v2.1.271+ (auto mode)')}`);
-  }
-  if (capability.profile) {
-    console.log(`  Host profile: ${capability.profile.profileId} (minimum ${capability.profile.minVersion})`);
-  }
-  for (const diagnostic of claudeDiagnosticsToShow(capability, issues)) console.log(`  ${pc.yellow('•')} ${diagnostic}`);
-}
-
-/**
- * The probe diagnostics the doctor prints in the capability block. The refusal text is printed once, among the doctor warnings,
- * and the below-floor message once, among the doctor issues; neither is repeated as a diagnostic.
- */
-export function claudeDiagnosticsToShow(capability: ClaudeCapabilityReport, issues: string[]): string[] {
-  const refusal = claudeShimRefusal(capability);
-  return capability.diagnostics.filter(diagnostic => diagnostic !== refusal && !issues.includes(diagnostic));
-}
-
-/** The doctor's one-line state of the session guard, including the three states of its script file (ADR 0068, addendum of 2026-11-18). */
-export function sessionGuardStateLabel(state: string): string {
-  const label: Record<string, string> = {
-    wired: pc.green('✔ Wired (plain Claude sessions guarded)'),
-    off: pc.dim('Off (declined)'),
-    missing: pc.yellow('✖ Missing (see the warning below for the command that restores it)'),
-    modified: pc.yellow('⚠ Edited by hand — left as-is'),
-    outdated: pc.yellow('⚠ Outdated — run agents update'),
-    'skipped-invalid': pc.yellow('⚠ Not wired — settings file is not valid JSON (see warning)'),
-    'script-missing': pc.red('✖ Script file missing — shell and file-write calls are blocked (see the commands below)'),
-    'script-outdated': pc.yellow('⚠ Script file is an earlier text — run agents update'),
-    'script-modified': pc.yellow('⚠ Script file edited by hand — left as-is'),
-  };
-  return label[state] ?? state;
-}
-
-/**
- * The two doctor lines of the session-guard section: the commands that repair the install and remove the guard, to be run in the
- * user's own terminal (while the guard blocks, the session's shell calls are blocked too). Empty when no guard is recorded.
- */
-export function sessionGuardCommandLines(commands: { repair: string; remove: string; folder?: string; manual?: string; restore?: string } | undefined): string[] {
-  if (!commands) return [];
-  const lines = [`     Repair the install:   ${commands.repair}`, `     Remove the guard:     ${commands.remove}`];
-  // A guard in the user settings file recorded by a project install is found only from that project's folder.
-  if (commands.folder !== undefined) lines.push(`     Run them in:          ${commands.folder} (the project that installed this guard)`);
-  // A guard absent from the shared user settings file is put back on purpose, not by a plain update.
-  if (commands.restore !== undefined) lines.push(`     Restore it:           ${commands.restore}`);
-  // The route that needs no working CLI.
-  if (commands.manual !== undefined) lines.push(`     ${commands.manual}`);
-  return lines;
-}
-
-/** The refusal text when Claude Code was found only as a cmd.exe shim bridge (cmd-shim.ts), else undefined. */
-function claudeShimRefusal(capability: ClaudeCapabilityReport): string | undefined {
-  return capability.installed && capability.command
-    ? cmdShimRefusalFor(CLAUDE_SHIM_HOST, capability.command.executable, capability.command.prefixArgs)
-    : undefined;
-}
-
 /** `agents add --start` and the install wizard: the install is done; a refused start ends with the same text and exit as `agents start`. */
 function stopWhenStartRefused(refusal: string | undefined, bundleName: string | undefined): void {
   if (!refusal) return;
   outro(pc.red(`"${bundleName}" was installed successfully, but the start was refused. ${refusal}`));
   process.exit(1);
-}
-
-/** The Installed line of the Cline doctor block: found, found but not startable, or not found. */
-function describeClineInstalled(capability: ClineCapabilityReport): string {
-  if (!capability.installed) return pc.yellow('✖ Not Found');
-  return clineShimRefusal(capability) ? pc.yellow('✔ Detected, but cannot be started (cmd.exe shim; the version could not be read)') : pc.green('✔ Detected');
-}
-
-/** The refusal text when Cline was found only as a cmd.exe shim bridge (cmd-shim.ts), else undefined. */
-function clineShimRefusal(capability: ClineCapabilityReport): string | undefined {
-  return capability.installed && capability.command
-    ? cmdShimRefusalFor(CLINE_SHIM_HOST, capability.command.executable, capability.command.prefixArgs)
-    : undefined;
-}
-
-/** The Named Teams line of the Cline doctor block: for a refused bridge nothing was probed, so it is unknown, not unsupported. */
-function describeClineNamedTeams(capability: ClineCapabilityReport): string {
-  if (clineShimRefusal(capability)) return pc.yellow('? Unknown (the version could not be read because the shim cannot be started)');
-  return capability.namedTeams ? pc.green('✔ Supported') : pc.yellow('✖ Unsupported (Adaptive fallback)');
-}
-
-/**
- * Plan 026 Objective 3 — print the Declared-Delta Registry section for `agents doctor --host
- * <h>`: what this host does not carry over from the canonical roster, in plain words, sourced
- * from `registry/translation-ledger.json` (docs/host-primitive-matrix.md is its prose form).
- * A silent `undefined` (no `--host`, or a host the registry has no entries for) prints nothing.
- */
-function printDeclaredDeltas(report: HealthReport, host: string | undefined): void {
-  if (!report.declaredDeltas || report.declaredDeltas.length === 0) return;
-  console.log(pc.bold(pc.cyan(`Declared Deltas for --host ${host} (docs/host-primitive-matrix.md):`)));
-  for (const delta of report.declaredDeltas) {
-    const tag = delta.disposition === 'unsupported' ? pc.red('unsupported') : pc.yellow('degraded');
-    console.log(`  • ${pc.bold(delta.feature)} (${tag}): ${delta.rationale}`);
-  }
-  console.log();
 }
 
 /** Render the `--dry-run` Claude plan: one argv element per line so each flag/value pair is unambiguous. */

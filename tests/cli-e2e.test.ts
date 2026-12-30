@@ -679,7 +679,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
       { cwd: e2eDir, encoding: 'utf8' }
     );
     expect(stdout).toContain('[DRY RUN]');
-    expect(stdout).toContain('Projection');
+    expect(stdout).toContain('File Plan');
     expect(stdout).toContain('claude');
     expect(stdout).toContain('.claude/');
     // dry-run must not write anything anywhere
@@ -792,7 +792,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
       encoding: 'utf8',
     });
     expect(stdout).toContain('Successfully processed update');
-    expect(stdout).toContain('Updated Projections');
+    expect(stdout).toContain('Updated Files');
     expect(stdout).toContain('+ claude');
 
     const claudeProj = path.join(e2eDir, '.claude', 'agents', 'orchestrator-engineering.md');
@@ -803,13 +803,13 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     const lockfile = await fs.readJson(path.join(e2eDir, '.agents', 'agents-universe.json'));
     expect(lockfile.fanout).toContain('claude');
 
-    // Subsequent update without flags inherits fanout from lockfile and prints Updated Projections
+    // Subsequent update without flags inherits fanout from lockfile and prints Updated Files
     const stdout2 = execSync(`node "${cliPath}" update software-engineering -y`, {
       cwd: e2eDir,
       encoding: 'utf8',
     });
     expect(stdout2).toContain('Successfully processed update');
-    expect(stdout2).toContain('Updated Projections');
+    expect(stdout2).toContain('Updated Files');
     expect(stdout2).toContain('+ claude');
   });
 
@@ -869,7 +869,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
   it('should run doctor health check', () => {
     execSync(`node "${cliPath}" add software-engineering -y`, { cwd: e2eDir, encoding: 'utf8' });
     const stdout = execSync(`node "${cliPath}" doctor`, { cwd: e2eDir, encoding: 'utf8' });
-    expect(stdout).toContain('Installed Agents');
+    expect(stdout).toMatch(/software-engineering \(\d+ agents, \d+ skills/);
   });
 
   it('should detect existing agent hosts in workspace correctly', async () => {
@@ -935,7 +935,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(await fs.readdir(e2eDir)).toEqual([]);
   });
 
-  it('runs doctor --host cline reporting Cline runtime audit', async () => {
+  it('runs doctor --host cline saying that Cline is no longer supported', async () => {
     await clineInstall();
 
     const stdout = execSync(`node "${cliPath}" doctor --host cline`, {
@@ -943,9 +943,10 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
       encoding: 'utf8',
     });
 
-    expect(stdout).toContain('Installed Agents');
-    expect(stdout).toContain('Cline Runtime & Native Discovery Audit:');
-    expect(stdout).toContain('Configured Agents:');
+    expect(stdout).toMatch(/\d+ agents, \d+ skills/);
+    expect(stdout).toContain('Cline is no longer supported');
+    expect(stdout).toContain('agents remove software-engineering');
+    expect(stdout).not.toContain('Cline Runtime');
   });
 
   it('formatWrappedList wraps long lists cleanly without exceeding maxLineLen', () => {
@@ -1035,7 +1036,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     expect(summary).toContain('Agents (4):');
     expect(summary).toContain('Skills (17):');
     expect(summary).toContain('Target Directories: c:\\github\\agents-universe\\.agents');
-    expect(summary).toMatch(/Projections: Cline.*\(2 files\)/);
+    expect(summary).toMatch(/Harness Files: Cline.*\(2 files\)/);
 
     // Crucial check: NO line in the entire summary exceeds 72 characters!
     const lines = summary.split('\n');
