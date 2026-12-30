@@ -3,6 +3,8 @@
 ## Status
 Accepted
 
+Amended by [ADR 0143](0143-cline-is-removed-from-the-code.md): the Cline code is removed.
+
 > Accepted 2026-08-27 alongside the implementation of Plan 011: Migrate Cline Projection to Native Plugins (v4.0.0+).
 
 ## Context

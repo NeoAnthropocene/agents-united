@@ -5,6 +5,7 @@
   Implemented in slices by `plans/032-native-host-packages.md`, Phase 8.
   **Amended (2026-10-02) by ADR 0028:** decision 3's gaps (a named role with its own tools, model and effort) and the claim that
   Cline has no file-defined agent are wrong. ADR 0013 already records Cline configured agents; decision 3 is superseded.
+- **Amended by:** [ADR 0143](0143-cline-is-removed-from-the-code.md) (the Cline code is removed).
 - **Context**: Phase 8 of plan 032 brings Cline, then Antigravity, to the native-package model that
   Claude Code now has (agents, skills, hooks, three dynamic workflows, the `--native` lane, real-session
   verification). `registry/hosts/` holds only `claude`; `host-library/cline` and `host-library/antigravity`
@@ -13,25 +14,25 @@
   - **Subagents are built in and read-only.** The model decides when to spawn them with `use_subagents`;
     they can read, search, list and run read-only commands, and cannot edit, use the browser or MCP servers,
     or nest. No page in the library describes a way to define one's own subagent (tools, model, prompt).
-    ([subagents](../../host-library/cline/pages/agent/subagents.md)) **Unverified, not absent:** the config
+    ([subagents](https://github.com/NeoAnthropocene/agents-universe/blob/c8dc6262bed3d54fe35d6cba2ecb971d75ecf064/host-library/cline/pages/agent/subagents.md)) **Unverified, not absent:** the config
     layout lists `agents/` ("agent definitions") and the CLI reference lists `.cline/agents.yaml`, but no
     page in the library gives their format, so whether Cline has file-defined agents is open, not settled.
-    ([config](../../host-library/cline/pages/settings/config.md),
-    [cli-reference](../../host-library/cline/pages/settings/cli-reference.md))
+    ([config](https://github.com/NeoAnthropocene/agents-universe/blob/c8dc6262bed3d54fe35d6cba2ecb971d75ecf064/host-library/cline/pages/settings/config.md),
+    [cli-reference](https://github.com/NeoAnthropocene/agents-universe/blob/c8dc6262bed3d54fe35d6cba2ecb971d75ecf064/host-library/cline/pages/settings/cli-reference.md))
   - **Agent teams** (a coordinator that spawns teammates with a role and a task through tools) work in the
     CLI, the SDK and Kanban, **not in the VS Code or JetBrains extensions**.
-    ([agent-teams](../../host-library/cline/pages/orchestration/agent-teams.md),
-    [multi-agent-teams](../../host-library/cline/pages/orchestration/multi-agent-teams.md))
+    ([agent-teams](https://github.com/NeoAnthropocene/agents-universe/blob/c8dc6262bed3d54fe35d6cba2ecb971d75ecf064/host-library/cline/pages/orchestration/agent-teams.md),
+    [multi-agent-teams](https://github.com/NeoAnthropocene/agents-universe/blob/c8dc6262bed3d54fe35d6cba2ecb971d75ecf064/host-library/cline/pages/orchestration/multi-agent-teams.md))
   - **Hooks are documented as SDK plugins**, which are code; a hook handler can block dangerous tool calls
     (stage `tool_call_before`, `fail_closed` for policy hooks). The Hooks page itself only points to the
     SDK plugins page, and **plugins apply to the Cline SDK, CLI and Kanban, not to the VS Code and JetBrains
-    extensions.** ([hooks](../../host-library/cline/pages/hook/hooks.md),
-    [plugins](../../host-library/cline/pages/plugin/plugins.md),
-    [sdk-plugins](../../host-library/cline/pages/plugin/sdk-plugins.md)) Separately, the config layout lists a
+    extensions.** ([hooks](https://github.com/NeoAnthropocene/agents-universe/blob/c8dc6262bed3d54fe35d6cba2ecb971d75ecf064/host-library/cline/pages/hook/hooks.md),
+    [plugins](https://github.com/NeoAnthropocene/agents-universe/blob/c8dc6262bed3d54fe35d6cba2ecb971d75ecf064/host-library/cline/pages/plugin/plugins.md),
+    [sdk-plugins](https://github.com/NeoAnthropocene/agents-universe/blob/c8dc6262bed3d54fe35d6cba2ecb971d75ecf064/host-library/cline/pages/plugin/sdk-plugins.md)) Separately, the config layout lists a
     `hooks/` directory and the CLI has `--hooks-dir` and `cline hook` (a payload from stdin), whose format
     no page in the library describes.
   - **Skills, rules and slash commands are files.**
-    ([skills](../../host-library/cline/pages/skill/skills.md), [commands](../../host-library/cline/pages/command/using-commands.md))
+    ([skills](https://github.com/NeoAnthropocene/agents-universe/blob/c8dc6262bed3d54fe35d6cba2ecb971d75ecf064/host-library/cline/pages/skill/skills.md), [commands](https://github.com/NeoAnthropocene/agents-universe/blob/c8dc6262bed3d54fe35d6cba2ecb971d75ecf064/host-library/cline/pages/command/using-commands.md))
 - **Decision**:
   1. **Sequence and slicing.** Cline first, Antigravity as a peer afterwards, one PR per slice and per host,
      in the order Claude followed: host guides, then profile and tool policy, then the native package, then

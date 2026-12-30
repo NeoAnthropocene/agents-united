@@ -4,6 +4,7 @@
   Amends ADR 0026 decisions 3 and 5; ADR 0026 decisions 1, 2, 4, 6 and 7 stand.
   **Amended (2026-10-02) by ADR 0028:** decision 3 (named roles "listed, effect unverified", ship nothing) and the premise of
   decision 4 (read-only needs the guard) are superseded; decisions 1, 2, 5 and 6 stand.
+- **Amended by:** [ADR 0143](0143-cline-is-removed-from-the-code.md) (the Cline code is removed).
 - **Context**: ADR 0026 was written from the vendor docs snapshots alone, and the first version of it overstated what
   Cline lacks (corrected in #91). Real headless sessions of the installed CLI (3.0.68, provider `cline`, about 0.09 USD
   of credits) and the build's own tables then showed the docs and the build disagree in places that shape the package.
