@@ -320,12 +320,19 @@ describe('9: every server the registry names', () => {
 });
 
 describe('10: remove -t claude on a shared record', () => {
-  it('takes an alias for its bundle, and no part of a name for a name', async () => {
-    await engine(BUNDLE, { fanout: ['claude', 'cursor'] });
+  // `sys-arch` is no part of any installed name, so only resolving the alias can find its bundle.
+  it('takes an alias for its bundle', async () => {
+    await engine('system-architecture', { fanout: ['claude', 'cursor'] });
     const before = await snapshot();
-    const alias = here('remove', 'engineering', '-t', 'claude', '-y');
+    const alias = here('remove', 'sys-arch', '-t', 'claude', '-y');
     expect(alias.status, alias.output).toBe(1);
     expect(alias.words).toContain('Nothing was removed');
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it('takes no part of a name for a name', async () => {
+    await engine(BUNDLE, { fanout: ['claude', 'cursor'] });
+    const before = await snapshot();
     const part = here('remove', 'tdd', '-t', 'claude', '-y');
     if (part.status === 0) expect(part.words).not.toContain('deleted');
     expect(await snapshot()).toEqual(before);
