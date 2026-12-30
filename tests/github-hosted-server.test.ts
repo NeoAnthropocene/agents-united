@@ -42,7 +42,6 @@ describe("GitHub's hosted server", () => {
     ['claude', ['claude mcp add --scope local --transport http github https://api.githubcopilot.com/mcp/ --header "Authorization: Bearer <your-token>"', 'github@claude-plugins-official', 'GITHUB_PERSONAL_ACCESS_TOKEN']],
     ['antigravity', ['~/.gemini/config/mcp_config.json', '"serverUrl": "https://api.githubcopilot.com/mcp/"', '"Authorization": "Bearer <your-token>"']],
     ['cursor', ['~/.cursor/mcp.json', '"url": "https://api.githubcopilot.com/mcp/"', '"Authorization": "Bearer <your-token>"']],
-    ['cline', ['"url": "https://api.githubcopilot.com/mcp/"', '"type": "streamableHttp"', '"Authorization": "Bearer <your-token>"']],
     ['codex', ['https://api.githubcopilot.com/mcp/']],
   ])('prints what to do on %s, with the token left to the user', (host, parts) => {
     const text = mcpAddCommand(host, 'github', '/work/project');
@@ -57,8 +56,10 @@ describe("GitHub's hosted server", () => {
       { cwd: dir, targetHosts: ['claude', 'agents', 'cursor', 'cline'] },
     );
     const item = evaluation.items[0]!;
+    // A retired harness that a caller still names is no target.
+    expect(`${item.missingInHosts} ${item.details}`).not.toMatch(/cline/i);
     // The machine's own user files may hold a github server; only the missing hosts are told anything.
-    for (const [label, host] of [['Claude Code', 'claude'], ['Google Antigravity', 'antigravity'], ['Cursor', 'cursor'], ['Cline', 'cline']] as const) {
+    for (const [label, host] of [['Claude Code', 'claude'], ['Google Antigravity', 'antigravity'], ['Cursor', 'cursor']] as const) {
       if (item.missingInHosts!.includes(label)) expect(item.details, host).toContain(mcpAddCommand(host, 'github', dir));
     }
   });

@@ -79,21 +79,6 @@ describe('PrerequisiteChecker & Organization Bundles', () => {
     expect(check.host).toBe('cursor');
   });
 
-  it('should detect MCP when configured in cline_mcp_settings.json', async () => {
-    await fs.writeJson(path.join(testWorkspace, 'cline_mcp_settings.json'), {
-      mcpServers: {
-        'custom-cline-mcp': {
-          command: 'npx',
-          args: ['-y', 'custom-cline-mcp'],
-        },
-      },
-    });
-
-    const check = await PrerequisiteChecker.isMcpConfigured('custom-cline-mcp', testWorkspace);
-    expect(check.configured).toBe(true);
-    expect(check.host).toBe('cline');
-  });
-
   it('should detect environment variable in process.env and local .env.local', async () => {
     // Custom env
     const check1 = await PrerequisiteChecker.isEnvVarSet('TEST_API_TOKEN', testWorkspace, {
@@ -196,9 +181,6 @@ describe('PrerequisiteChecker & Organization Bundles', () => {
   it('should resolve primary write path for hosts in McpLocationRegistry', () => {
     const geminiPath = McpLocationRegistry.getPrimaryWritePath('gemini', testWorkspace);
     expect(geminiPath).toContain('mcp_config.json');
-
-    const clinePath = McpLocationRegistry.getPrimaryWritePath('cline', testWorkspace);
-    expect(clinePath).toContain('cline_mcp_settings.json');
 
     const cursorPath = McpLocationRegistry.getPrimaryWritePath('cursor', testWorkspace);
     expect(cursorPath).toContain('.cursor');

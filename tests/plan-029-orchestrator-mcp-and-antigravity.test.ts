@@ -8,7 +8,6 @@ import fs from 'fs-extra';
 import yaml from 'yaml';
 
 import { ClaudeProjector } from '../src/core/claude-projector.js';
-import { ClineProjector } from '../src/core/cline-projector.js';
 import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { McpLocationRegistry } from '../src/core/mcp-locations.js';
@@ -27,7 +26,7 @@ import { GOLDEN_ROOT } from './helpers/golden.js';
  *            (plus an `mcp__<server>` tool grant) — with the owner's Option B ruling for the
  *            read-only (`permissionMode: plan`) roles: pinned exact `mcp__github__<read-only tool>`
  *            names, never the bare server-level `mcp__github` grant (Risk R1);
- *   Group 3  Risk R4 — no credential ever reaches a projected artifact (Claude lane, Cline lane,
+ *   Group 3  Risk R4 — no credential ever reaches a projected artifact (Claude lane,
  *            the Antigravity/canonical store, and the golden trees); servers are name-only;
  *   Group 4  `agents doctor --host <h>` warns for each declared-but-unconfigured server, printing
  *            that host's own add command, and never installs or writes anything;
@@ -301,18 +300,14 @@ describe('Plan 029 Group 2 — Claude projection exposes declared servers (Objec
     expect(violations).toEqual([]);
   });
 
-  it('registry/translation-ledger.json records claude/mcpServers as carried and cline as unsupported', () => {
+  it('registry/translation-ledger.json records claude/mcpServers as carried', () => {
     const entries = loadTranslationLedger();
     const claude = entries.find(entry => entry.feature === 'mcpServers' && entry.host === 'claude');
-    const cline = entries.find(entry => entry.feature === 'mcpServers' && entry.host === 'cline');
 
     expect(claude, 'the ledger must declare mcpServers for claude').toBeDefined();
     expect(['mapped', 'approximated'], 'claude/mcpServers needs a carried disposition')
       .toContain(claude!.disposition);
     expect(claude!.rationale.trim().length).toBeGreaterThan(0);
-
-    // Step 0(b): Cline Configured Agents inherit no session MCP tools, so this stays unsupported.
-    expect(cline?.disposition).toBe('unsupported');
   });
 });
 
@@ -426,11 +421,6 @@ function collectProjectedArtifacts(): ScannedArtifact[] {
       label: `.claude/agents/${file}`,
       text: ClaudeProjector.renderRole(content, canonicalRel).content,
     });
-    // Cline lane.
-    artifacts.push({
-      label: `.cline/agents/${file}`,
-      text: ClineProjector.renderConfiguredAgent(content, canonicalRel),
-    });
     // Antigravity lane — Antigravity reads the canonical store natively.
     artifacts.push({ label: `registry/${canonicalRel}`, text: content });
   }
@@ -443,10 +433,6 @@ function collectProjectedArtifacts(): ScannedArtifact[] {
     artifacts.push({
       label: `.claude/${canonicalRel}`,
       text: ClaudeProjector.renderSkill(content, canonicalRel).content,
-    });
-    artifacts.push({
-      label: `.cline/skills/${dir}/SKILL.md`,
-      text: ClineProjector.renderSkillMd(content, canonicalRel),
     });
     artifacts.push({ label: `registry/${canonicalRel}`, text: content });
   }
@@ -468,8 +454,8 @@ describe('Plan 029 Group 3 — Risk R4: no credentials in any projected artifact
     const lanes = new Set(artifacts.map(artifact => artifact.label.split('/')[0]));
     expect(
       [...lanes].sort(),
-      'the scan must cover the Claude lane, the Cline lane, the Antigravity/canonical store and the goldens'
-    ).toEqual(expect.arrayContaining(['.claude', '.cline', 'registry', 'tests']));
+      'the scan must cover the Claude lane, the Antigravity/canonical store and the goldens'
+    ).toEqual(expect.arrayContaining(['.claude', 'registry', 'tests']));
     expect(artifacts.length, 'a lane silently scanned nothing').toBeGreaterThan(100);
   });
 
@@ -666,13 +652,6 @@ describe('Plan 029 Group 4 — doctor declared-but-unconfigured MCP warnings (Ob
     const text = reportText(report);
     expect(text).toMatch(/context7/);
     expect(text, "doctor must print antigravity's own add command").toMatch(/agy mcp add/);
-  });
-
-  it('prints the Cline settings path when the Cline host has no server configured', async () => {
-    const report = await DoctorEngine.runDoctor(agentsDir, 'cline');
-    const text = reportText(report);
-    expect(text).toMatch(/context7/);
-    expect(text, "doctor must point at Cline's settings file").toMatch(/cline_mcp_settings\.json/);
   });
 
   it('prints the host add command through the CLI (`agents doctor --host claude`)', () => {

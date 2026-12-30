@@ -18,7 +18,7 @@ describe('DoctorEngine', () => {
   beforeEach(async () => {
     // Every suite whose workspace lives under `scratch/` causes the projection lanes to write
     // SIBLING dirs at the `scratch/` root (e.g. `scratch/.agents/plugins/<bundle>/**` from the
-    // Cline lane), so a concurrently running suite can be mid-write when this cleanup runs.
+    // fanout lanes), so a concurrently running suite can be mid-write when this cleanup runs.
     // A bounded immediate re-attempt absorbs that race (note: passing retry options through to
     // `fs-extra`'s `remove` hangs in this environment, so the retry lives here instead).
     const removeWithRetry = async (target: string): Promise<void> => {
@@ -32,11 +32,10 @@ describe('DoctorEngine', () => {
       }
     };
     await removeWithRetry(tempDir);
-    // The Cline lane additionally writes `.agents/plugins/**` and `.cline/**`, and every
-    // lane has its own dir — leaving any behind makes the next install refuse to overwrite
+    // Every lane has its own dir — leaving any behind makes the next install refuse to overwrite
     // an unmanaged projection, so all of them are cleaned for test isolation.
     const scratchRoot = path.dirname(tempDir);
-    for (const sibling of ['.claude', '.cline', '.agents', '.opencode', '.cursor', '.gemini']) {
+    for (const sibling of ['.claude', '.agents', '.opencode', '.cursor', '.gemini']) {
       await removeWithRetry(path.join(scratchRoot, sibling));
     }
     await fs.ensureDir(tempDir);
@@ -126,7 +125,6 @@ describe('DoctorEngine', () => {
     expect(report.valid).toBe(true);
     expect(report.issues).toEqual([]);
     expect(report.warnings.filter(w => w.includes('Missing projection'))).toEqual([]);
-    expect(report.warnings.filter(w => w.includes('Missing Cline projection'))).toEqual([]);
     expect(report.warnings.filter(w => w.includes('user-modified projection'))).toEqual([]);
     expect(report.warnings.filter(w => w.includes('is not in installed.bundles'))).toEqual([]);
     expect(report.warnings.filter(w => w.includes('owns zero file records'))).toEqual([]);
@@ -166,7 +164,7 @@ describe('DoctorEngine', () => {
     const LEGACY = '.claude/agents/orchestrator-engineering-legacy.md';
     const CURRENT = '.claude/agents/orchestrator-engineering.md';
 
-    /** Materialise the `projections` record the cline lane would write for a path.
+    /** Materialise the `projections` record a lane would write for a path.
      *  The claude lane records `projectedTo` but leaves `manifest.projections`
      *  empty, so the superseding record has to be injected to model the registry. */
     const injectProjection = async (
@@ -266,20 +264,15 @@ describe('DoctorEngine', () => {
       expect(report.warnings.some(w => w.includes('Stale projection'))).toBe(false);
     });
 
-    // Verbatim Plan 015 §5.7 scenario: the ADR 0016 workflow-slug rename, on the
-    // built-in cline lane that records `projections` natively (no injection).
-    it('classifies a legacy ADR 0016 workflow slug as stale (built-in cline lane)', async () => {
-      await installer.install('software-engineering', {
-        targetDir: tempDir,
-        method: 'copy',
-        fanout: ['cline'],
-      });
+    // Verbatim Plan 015 §5.7 scenario: the ADR 0016 workflow-slug rename, on a lane that records `projections` natively (no injection).
+    it('classifies a legacy ADR 0016 workflow slug as stale (native Claude lane)', async () => {
+      await installer.install('software-engineering', { targetDir: tempDir, method: 'copy', fanout: ['claude'], nativeLane: true });
 
       const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
       const wfCanonical = 'skills/workflow-implement/SKILL.md';
-      const legacySlug = '.cline/workflows/implement-feature-or-fix.md';
-      const currentSlug = '.cline/workflows/workflow-implement.md';
+      const legacySlug = '.claude/workflows/implement-feature-or-fix.js';
+      const currentSlug = '.claude/workflows/workflow-implement.js';
 
       expect(lockfile.files[wfCanonical].projectedTo).toContain(currentSlug);
       expect(lockfile.projections?.[currentSlug].canonical).toBe(wfCanonical);
@@ -296,9 +289,7 @@ describe('DoctorEngine', () => {
       expect(stale[0]).toContain(`Stale projection ${legacySlug}`);
       expect(stale[0]).toContain(`for canonical ${wfCanonical}`);
       expect(stale[0]).toContain('(superseded by ');
-      expect(stale[0]).toContain(
-        'Run: agents remove software-engineering (Cline is no longer supported).'
-      );
+      expect(stale[0]).toContain('Run: agents update software-engineering --fanout claude to reconcile.');
       expect(
         report.warnings.filter(w => w.includes('Missing projection') && w.includes(legacySlug))
       ).toEqual([]);
@@ -334,17 +325,17 @@ describe('DoctorEngine', () => {
 
     // The missing path is judged by ITS OWN host's renderer. A survivor of the same canonical that belongs to another host says nothing about
     // whether the missing path is still current.
-    it('asks the missing path\'s own host renderer, not the survivor\'s: a deleted current Claude copy stays missing though a Cline survivor exists', async () => {
+    it('asks the missing path\'s own host renderer, not the survivor\'s: a deleted current Claude copy stays missing though an Antigravity survivor exists', async () => {
       await installer.install('agent-factory', { targetDir: tempDir, method: 'copy', hosts: ['claude'], nativeLane: true });
       const scratchRoot = path.dirname(tempDir);
       const gone = '.claude/skills/author-skill/references/skill-attribution.md';
-      const survivor = '.cline/rules/survivor-of-the-same-canonical.md';
+      const survivor = '.agents/rules/survivor-of-the-same-canonical.md';
       const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
       const record = lockfile.projections![gone]!;
       expect(record.host).toBe('claude');
       await fs.outputFile(path.join(scratchRoot, survivor), 'survivor\n');
-      lockfile.projections![survivor] = { ...record, host: 'cline' };
+      lockfile.projections![survivor] = { ...record, host: 'antigravity' };
       await fs.writeJson(lockfilePath, lockfile);
       await fs.remove(path.join(scratchRoot, gone));
 
@@ -361,13 +352,13 @@ describe('DoctorEngine', () => {
     it('reports a missing path as missing when its own renderer is unavailable, though another projection of the canonical exists', async () => {
       await installer.install('agent-factory', { targetDir: tempDir, method: 'copy', hosts: ['claude'], nativeLane: true });
       const scratchRoot = path.dirname(tempDir);
-      const gone = '.cline/rules/renamed-away.md';
+      const gone = '.agents/rules/renamed-away.md';
       const survivor = '.claude/skills/author-skill/references/skill-attribution.md';
       const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
       const record = lockfile.projections![survivor]!;
       expect(await fs.pathExists(path.join(scratchRoot, survivor))).toBe(true);
-      lockfile.projections![gone] = { ...record, host: 'cline', owners: [] };
+      lockfile.projections![gone] = { ...record, host: 'antigravity', owners: [] };
       await fs.writeJson(lockfilePath, lockfile);
 
       const report = await DoctorEngine.runDoctor(tempDir);
@@ -438,13 +429,13 @@ describe('DoctorEngine', () => {
 
   // ADR 0017 — renderer-backed projection freshness (drift + stale render).
   describe('renderer-backed projection freshness (ADR 0017)', () => {
-    const clineRule = '.cline/rules/agents-universe-software-engineering.md';
+    const claudeRole = '.claude/agents/code-reviewer.md';
     const bundleName = 'software-engineering';
 
     it('reports content drift when a managed projection was edited after installation', async () => {
-      await installer.install(bundleName, { targetDir: tempDir, method: 'copy', fanout: ['cline'] });
+      await installer.install(bundleName, { targetDir: tempDir, method: 'copy', fanout: ['claude'], nativeLane: true });
 
-      const projAbs = path.join(path.dirname(tempDir), clineRule);
+      const projAbs = path.join(path.dirname(tempDir), claudeRole);
       expect(await fs.pathExists(projAbs)).toBe(true);
 
       const original = await fs.readFile(projAbs, 'utf8');
@@ -455,16 +446,16 @@ describe('DoctorEngine', () => {
       const drift = report.warnings.filter(w => w.includes('Content drift'));
 
       expect(drift).toHaveLength(1);
-      expect(drift[0]).toContain(clineRule);
-      expect(drift[0]).toContain('agents remove software-engineering');
+      expect(drift[0]).toContain(claudeRole);
+      expect(drift[0]).toContain('agents update software-engineering --fanout claude');
       // Attribution: an edited file must not also be reported as an outdated render.
       expect(report.warnings.filter(w => w.includes('Outdated projection'))).toEqual([]);
     });
 
     it('reports an outdated projection when the recorded hash matches but the current render differs', async () => {
-      await installer.install(bundleName, { targetDir: tempDir, method: 'copy', fanout: ['cline'] });
+      await installer.install(bundleName, { targetDir: tempDir, method: 'copy', fanout: ['claude'], nativeLane: true });
 
-      const projAbs = path.join(path.dirname(tempDir), clineRule);
+      const projAbs = path.join(path.dirname(tempDir), claudeRole);
       const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const { createHash } = await import('node:crypto');
       const sha256 = (value: string): string =>
@@ -474,25 +465,25 @@ describe('DoctorEngine', () => {
       // from the current render, while the recorded hash matches what is on disk — so
       // the drift check cannot see it either.
       const staleContent =
-        '<!-- managed-by: agents-universe | profile: cline | canonical: rules/agents-universe-software-engineering.md | do not edit -->\n\n# Legacy coordinator rule\n';
+        '<!-- managed-by: agents-universe | profile: claude-native | canonical: agents/subagent-code-reviewer.md | do not edit -->\n\n# Legacy role\n';
       await fs.writeFile(projAbs, staleContent, 'utf8');
 
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
-      lockfile.projections![clineRule].hash = sha256(staleContent);
+      lockfile.projections![claudeRole].hash = sha256(staleContent);
       await fs.writeJson(lockfilePath, lockfile);
 
       const report = await DoctorEngine.runDoctor(tempDir);
       const outdated = report.warnings.filter(w => w.includes('Outdated projection'));
 
       expect(outdated).toHaveLength(1);
-      expect(outdated[0]).toContain(clineRule);
-      expect(outdated[0]).toContain('Run: agents remove software-engineering');
+      expect(outdated[0]).toContain(claudeRole);
+      expect(outdated[0]).toContain('Run: agents update software-engineering --fanout claude');
       expect(report.warnings.filter(w => w.includes('Content drift'))).toEqual([]);
       expect(report.warnings.filter(w => w.includes('Missing projection'))).toEqual([]);
     });
 
     it('reports no freshness warnings for a freshly projected workspace (no false positives)', async () => {
-      await installer.install(bundleName, { targetDir: tempDir, method: 'copy', fanout: ['cline'] });
+      await installer.install(bundleName, { targetDir: tempDir, method: 'copy', fanout: ['claude'], nativeLane: true });
 
       const report = await DoctorEngine.runDoctor(tempDir);
 
@@ -502,11 +493,11 @@ describe('DoctorEngine', () => {
     });
 
     it('skips the drift comparison for legacy projection records without a hash', async () => {
-      await installer.install(bundleName, { targetDir: tempDir, method: 'copy', fanout: ['cline'] });
+      await installer.install(bundleName, { targetDir: tempDir, method: 'copy', fanout: ['claude'], nativeLane: true });
 
       const lockfilePath = path.join(tempDir, 'agents-universe.json');
       const lockfile = await fs.readJson(lockfilePath) as LockfileManifest;
-      delete (lockfile.projections![clineRule] as { hash?: string }).hash;
+      delete (lockfile.projections![claudeRole] as { hash?: string }).hash;
       await fs.writeJson(lockfilePath, lockfile);
 
       const report = await DoctorEngine.runDoctor(tempDir);
@@ -516,16 +507,16 @@ describe('DoctorEngine', () => {
     });
 
     it('keeps compound-lane roles intact through a domain pseudo-bundle fanout (regression)', async () => {
-      await installer.install(bundleName, { targetDir: tempDir, method: 'copy', fanout: ['cline'] });
+      await installer.install(bundleName, { targetDir: tempDir, method: 'copy', fanout: ['claude'], nativeLane: true });
 
-      const roleAbs = path.join(path.dirname(tempDir), '.cline', 'agents', 'backend-architect.yml');
+      const roleAbs = path.join(path.dirname(tempDir), '.claude', 'agents', 'backend-architect.md');
       const before = await fs.readFile(roleAbs, 'utf8');
 
-      // `domain:engineering` cannot resolve to a bundle definition, so its Cline fanout
+      // `domain:engineering` cannot resolve to a bundle definition, so its compound fanout
       // used to fall through to the generic lane and overwrite compound-owned roles with
       // a different renderer's output — leaving the recorded hash stale, so doctor then
       // reported permanent content drift after every `update --all`.
-      await installer.install('domain:engineering', { targetDir: tempDir, method: 'copy', fanout: ['cline'] });
+      await installer.install('domain:engineering', { targetDir: tempDir, method: 'copy', fanout: ['claude'], nativeLane: true });
 
       expect(await fs.readFile(roleAbs, 'utf8')).toBe(before);
 

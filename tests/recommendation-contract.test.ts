@@ -1,11 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import path from 'node:path';
 import fs from 'fs-extra';
-import YAML from 'yaml';
 import { RegistryResolver } from '../src/core/registry.js';
-import { InstallEngine } from '../src/core/installer.js';
-import { UninstallEngine } from '../src/core/uninstaller.js';
-import { ClineProjector } from '../src/core/cline-projector.js';
 import type { BundleDefinition } from '../src/core/types.js';
 import { contributorCatalogFixture } from './helpers/contributor-catalog.js';
 
@@ -93,11 +89,6 @@ function matrixAddonNames(rows: MatrixRow[]): string[] {
 }
 
 /** The "Recommended Addon Policy" list rendered into a coordinator rule. */
-function ruleAddonList(ruleContent: string): string[] {
-  const match = ruleContent.match(/capabilities from:\s*(.*?),\s*explain the capability/);
-  if (!match) return [];
-  return match[1].split(',').map(s => s.trim().replace(/`/g, '')).filter(Boolean);
-}
 describe('Part 1 — Recommendation contract (Cross-Bundle Dynamic Recommendation Protocol)', () => {
   it('rejects ordinary recommendations to a contributor bundle alias', async () => {
     const fixture = await contributorCatalogFixture(manifest => {
@@ -194,45 +185,6 @@ describe('Part 1 — Recommendation contract (Cross-Bundle Dynamic Recommendatio
     });
   });
 
-  describe('R4 — projected cline artifacts mirror the registry recommendation list', () => {
-    const testWorkspace = path.resolve(process.cwd(), 'scratch/test-recommendation-r4');
-    const agentsDir = path.join(testWorkspace, '.agents');
-
-    beforeEach(async () => {
-      await fs.remove(testWorkspace);
-      await fs.ensureDir(testWorkspace);
-    });
-
-    afterEach(async () => {
-      await fs.remove(testWorkspace);
-    });
-
-    it('installed coordinator rule + team manifest recommendedAddons equal the registry list', async () => {
-      const installer = new InstallEngine();
-      await installer.install('software-engineering', {
-        targetDir: agentsDir,
-        method: 'copy',
-        fanout: ['cline'],
-      });
-
-      const bundle = (await resolver.getBundle('software-engineering'))!;
-      const registryAddons = bundle.recommendedAddons ?? [];
-
-      const rulePath = path.join(testWorkspace, '.cline', 'rules', 'agents-universe-software-engineering.md');
-      const manifestPath = path.join(testWorkspace, '.agents', 'plugins', 'software-engineering', 'agents-universe', 'teams', 'software-engineering.yaml');
-      expect(await fs.pathExists(rulePath)).toBe(true);
-      expect(await fs.pathExists(manifestPath)).toBe(true);
-
-      const ruleContent = await fs.readFile(rulePath, 'utf8');
-      const manifestContent = await fs.readFile(manifestPath, 'utf8');
-      const manifest = YAML.parse(manifestContent) as { bundle?: string; recommendedAddons: string[] };
-
-      expect(ruleAddonList(ruleContent)).toEqual(registryAddons);
-      expect(manifest.bundle).toBe('software-engineering');
-      expect(manifest.recommendedAddons).toEqual(registryAddons);
-    });
-  });
-
   describe('R5 — generalization over every essentials orchestrator with a detection matrix', () => {
     const cases: Array<{ file: string; bundle: string }> = [
       { file: 'orchestrator-engineering.md', bundle: 'software-engineering' },
@@ -276,59 +228,5 @@ describe('Part 1 — Recommendation contract (Cross-Bundle Dynamic Recommendatio
       // Report which orchestrators were skipped so the harness stays transparent.
       console.log(`[recommendation-contract] skipped equality contract for: ${skipped.join(', ') || '(none)'}`);
     });
-  });
-});
-
-describe('Part 2 — installed-addon freshness (parent rule + manifest stop recommending installed addons)', () => {
-  const testWorkspace = path.resolve(process.cwd(), 'scratch/test-recommendation-freshness');
-  const agentsDir = path.join(testWorkspace, '.agents');
-  const parentRulePath = path.join(testWorkspace, '.cline', 'rules', 'agents-universe-software-engineering.md');
-  const parentManifestPath = path.join(testWorkspace, '.agents', 'plugins', 'software-engineering', 'agents-universe', 'teams', 'software-engineering.yaml');
-
-  async function readParentState(): Promise<{ ruleAddons: string[]; manifestAddons: string[] }> {
-    const ruleContent = await fs.readFile(parentRulePath, 'utf8');
-    const manifest = YAML.parse(await fs.readFile(parentManifestPath, 'utf8')) as { recommendedAddons: string[] };
-    return { ruleAddons: ruleAddonList(ruleContent), manifestAddons: manifest.recommendedAddons };
-  }
-
-  beforeEach(async () => {
-    await fs.remove(testWorkspace);
-    await fs.ensureDir(testWorkspace);
-  });
-
-  afterEach(async () => {
-    await fs.remove(testWorkspace);
-  });
-
-  it('F1: installing an addon drops it from the parent rule + manifest recommendedAddons', async () => {
-    const installer = new InstallEngine();
-    await installer.install('software-engineering', { targetDir: agentsDir, method: 'copy', fanout: ['cline'] });
-    await installer.install('devops-engineering', { targetDir: agentsDir, method: 'copy', fanout: ['cline'] });
-
-    const bundle = (await resolver.getBundle('software-engineering'))!;
-    const expected = (bundle.recommendedAddons ?? []).filter(a => a !== 'devops-engineering');
-
-    const { ruleAddons, manifestAddons } = await readParentState();
-    expect(ruleAddons).toEqual(expected);
-    expect(manifestAddons).toEqual(expected);
-    expect(manifestAddons).toHaveLength(5);
-    expect(manifestAddons).not.toContain('devops-engineering');
-  });
-
-  it('F2: removing the addon restores it in the parent rule + manifest recommendedAddons', async () => {
-    const installer = new InstallEngine();
-    await installer.install('software-engineering', { targetDir: agentsDir, method: 'copy', fanout: ['cline'] });
-    await installer.install('devops-engineering', { targetDir: agentsDir, method: 'copy', fanout: ['cline'] });
-
-    const uninstaller = new UninstallEngine();
-    await uninstaller.uninstall('devops-engineering', { targetDir: agentsDir });
-
-    const bundle = (await resolver.getBundle('software-engineering'))!;
-    const registryAddons = bundle.recommendedAddons ?? [];
-
-    const { ruleAddons, manifestAddons } = await readParentState();
-    expect(ruleAddons).toEqual(registryAddons);
-    expect(manifestAddons).toEqual(registryAddons);
-    expect(manifestAddons).toContain('devops-engineering');
   });
 });
