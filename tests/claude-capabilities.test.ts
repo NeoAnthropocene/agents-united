@@ -9,7 +9,7 @@ import type { ProcessRunner } from '../src/core/types.js';
 /**
  * Plan 016 Step 6 — ClaudeCapabilityProbe (read-only probe surface, ADR 0018 decisions 11 + 12).
  *
- * Mocked-ProcessRunner style copied verbatim from tests/cline-capabilities.test.ts:
+ * Mocked-ProcessRunner style:
  * an injected `ProcessRunner` plus an injected `resolveExecutable`, so no real `claude`
  * binary is ever spawned.
  */

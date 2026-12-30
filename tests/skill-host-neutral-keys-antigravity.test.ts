@@ -270,7 +270,7 @@ describe('renderSkillFallback', () => {
 
 describe('companionPathRule', () => {
   it('renders the Antigravity companion rule with trigger: glob, quoted comma-separated globs, and managed marker', () => {
-    const rule = companionPathRule(NAME, ['infra/**', 'app/*.ts'], 'antigravity');
+    const rule = companionPathRule(NAME, ['infra/**', 'app/*.ts']);
     expect(rule.relPath).toBe(`rules/skill-${NAME}-activation.md`);
     expect(rule.content).toBe(
       [
@@ -361,7 +361,7 @@ describe('InstallEngine store skill fallback and Antigravity companion rule', ()
 
     const agyRuleRel = `rules/skill-${NAME}-activation.md`;
     const agyRuleFile = path.join(agentsDir, agyRuleRel);
-    const expectedAgyRule = companionPathRule(NAME, ALL_KEYS.activation.paths, 'antigravity').content;
+    const expectedAgyRule = companionPathRule(NAME, ALL_KEYS.activation.paths).content;
     expect(fs.readFileSync(agyRuleFile, 'utf8')).toBe(expectedAgyRule);
 
     const lockfile = JSON.parse(fs.readFileSync(path.join(agentsDir, 'agents-universe.json'), 'utf8')) as {
@@ -539,7 +539,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     expect(fs.existsSync(path.join(agentsDir, 'skills', NAME, 'SKILL.md'))).toBe(false);
 
     await installer.install('test-bundle', { ...options, force: true });
-    const expected = companionPathRule(NAME, ALL_KEYS.activation.paths, 'antigravity').content;
+    const expected = companionPathRule(NAME, ALL_KEYS.activation.paths).content;
     expect(fs.readFileSync(rulePath, 'utf8')).toBe(expected);
     expect(readLock(agentsDir).files[RULE_REL].hash).toBe(sha256Hex(Buffer.from(expected, 'utf8')));
   });
@@ -566,7 +566,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     await installer.install('test-bundle', { ...options, force: true });
     expect(fs.lstatSync(rulePath).isSymbolicLink()).toBe(false);
     expect(fs.readFileSync(rulePath, 'utf8')).toBe(
-      companionPathRule(NAME, ALL_KEYS.activation.paths, 'antigravity').content,
+      companionPathRule(NAME, ALL_KEYS.activation.paths).content,
     );
     expect(fs.readFileSync(externalFile, 'utf8')).toBe('# External target\n');
   });

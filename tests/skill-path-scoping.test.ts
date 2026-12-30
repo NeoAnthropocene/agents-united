@@ -101,7 +101,7 @@ describe.each(Object.entries(BATCH))('path scoping of %s (KEY-5)', (name, globs)
     expect(body.replace(/^<!-- managed-by: agents-universe[^\n]*-->\n/, '').trim()).toBe(split(raw).body.trim());
   });
 
-  it('gives Cline and Antigravity the Host note and a companion rule naming the same globs', () => {
+  it('gives Antigravity the Host note and a companion rule naming the same globs', () => {
     const { content, features } = renderSkillFallback(read(name), canonical);
     expect(features).toEqual(['activation.paths']);
     expect(content).toContain('## Host notes');
@@ -109,11 +109,8 @@ describe.each(Object.entries(BATCH))('path scoping of %s (KEY-5)', (name, globs)
     // The note names the globs in order, each in backticks: compare the exact list, so a glob that is a prefix of another cannot hide a missing one.
     const noteLine = content.split('\n').find(line => line.includes(`\`${globs[0]}\``))!;
     expect([...noteLine.matchAll(/`([^`]+)`/g)].map(m => m[1]).filter(g => globs.includes(g) || /[*]/.test(g))).toEqual(globs);
-    const cline = companionPathRule(name, globs, 'cline');
-    expect(cline.relPath).toBe(`.cline/rules/skill-${name}-activation.md`);
-    expect(YAML.parse(/^---\n([\s\S]*?)\n---/.exec(cline.content)![1])).toEqual({ paths: globs });
-    // The path is relative to the store; the installer writes it under `.agents/` (pinned in tests/skill-host-neutral-keys-cline-antigravity.test.ts).
-    const antigravity = companionPathRule(name, globs, 'antigravity');
+    // The path is relative to the store; the installer writes it under `.agents/` (pinned in tests/skill-host-neutral-keys-antigravity.test.ts).
+    const antigravity = companionPathRule(name, globs);
     expect(antigravity.relPath).toBe(`rules/skill-${name}-activation.md`);
     expect(YAML.parse(/^---\n([\s\S]*?)\n---/.exec(antigravity.content)![1])).toEqual({ trigger: 'glob', globs: globs.join(',') });
   });
@@ -130,7 +127,7 @@ describe('a glob cannot break the Antigravity globs line (KEY-5)', () => {
   it('serialises a brace without a comma, a double quote or an apostrophe as a YAML string that parses back unchanged (how a Host parses it is unverified)', () => {
     const odd = ['**/*.{tf}', 'docs/"quoted"/*.md', "it's/*.md"];
     for (const glob of odd) expect(validateSkillKeys({ activation: { paths: [glob] } }), glob).toEqual([]);
-    const rule = companionPathRule('x', odd, 'antigravity');
+    const rule = companionPathRule('x', odd);
     expect((YAML.parse(/^---\n([\s\S]*?)\n---/.exec(rule.content)![1]) as { globs: string }).globs).toBe(odd.join(','));
   });
 });

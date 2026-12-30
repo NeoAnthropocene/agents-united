@@ -8,7 +8,7 @@ import type { ClaudeCapabilityReport } from '../src/core/types.js';
 /**
  * Plan 016 Step 6 — ClaudeLauncher.
  *
- * Mirrors tests/cline-launcher.test.ts: the capability report is injected, so no `claude`
+ * The capability report is injected, so no `claude`
  * process is ever spawned and every assertion is deterministic. The argv discipline is the
  * point of this suite — each value must be its own array element with `shell: false`.
  */

@@ -40,7 +40,6 @@ export const FORBIDDEN_TOKEN_CORPUS: readonly string[] = [
   'Nested Subagent Delegation',
   'Host Routing',
   'language_server',
-  'Cline & CLI',
 ];
 
 const VALID_DISPOSITIONS: ReadonlySet<string> = new Set(['mapped', 'approximated', 'degraded', 'unsupported']);

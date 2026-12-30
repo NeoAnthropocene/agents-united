@@ -5,7 +5,7 @@
  * every new host section (Plan 019 maintenance note).
  */
 export const RESIDUE_PATTERNS_BY_HOST: Record<string, readonly RegExp[]> = {
-  claude: [/Nested Subagent Delegation/, /Host Routing/, /language_server/, /Cline & CLI/],
+  claude: [/Nested Subagent Delegation/, /Host Routing/, /language_server/],
 };
 
 /**

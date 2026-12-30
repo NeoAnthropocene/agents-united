@@ -6,7 +6,7 @@
  *     <!-- agents-universe:host-end -->
  *
  * Each marker is a whole line (a sentence that quotes one is prose). `hostSections(body, host)` keeps the inner text of the sections of `host` and drops their two marker lines, and removes
- * every other section whole, markers included. It is the only place that reads the markers, and every reader of a canonical agent body applies it (the Claude, Cline and generic
+ * every other section whole, markers included. It is the only place that reads the markers, and every reader of a canonical agent body applies it (the Claude and generic
  * projectors, the store copy of the install, the canonical checks of the factory). It also refuses a body that is not well formed, so a reader that sees a half-marked section fails and
  * does not leak the text of another host. Only `antigravity` is a host name for now: another name is refused here and in the registry test, not dropped.
  */

@@ -206,7 +206,7 @@ export class InstallEngine {
     const marker = antigravityCompanionMarker(skillName);
 
     if (activationPaths && activationPaths.length > 0) {
-      const companion = companionPathRule(skillName, activationPaths, 'antigravity');
+      const companion = companionPathRule(skillName, activationPaths);
       const dest = path.join(targetDir, companion.relPath);
       const stat = await fs.lstat(dest).catch(() => null);
       if (!stat) return { action: 'write', companion, dest, unlinkFirst: false };
@@ -245,7 +245,7 @@ export class InstallEngine {
       return { action: 'write', companion, dest, unlinkFirst: false };
     }
 
-    const staleRel = companionPathRule(skillName, [], 'antigravity').relPath;
+    const staleRel = companionPathRule(skillName, []).relPath;
     const staleRecord = lockfile.files[staleRel];
     if (!staleRecord) return { action: 'none' };
     const staleDest = path.join(targetDir, staleRel);

@@ -33,8 +33,8 @@ import yaml from 'yaml';
  *         grep_search, find_by_name, list_dir, ask_question, invoke_subagent, define_subagent,
  *         manage_subagents, send_message, schedule, manage_task, search_web, read_url_content,
  *         generate_image) + the 3 command tokens (team_command, deep_planning_command,
- *         interview_command) + the 4 Plan-019 residue patterns as literal strings
- *         ("Nested Subagent Delegation", "Host Routing", "language_server", "Cline & CLI").
+ *         interview_command) + the 3 Plan-019 residue patterns as literal strings
+ *         ("Nested Subagent Delegation", "Host Routing", "language_server").
  *     - scanCoreForHostTokens(text: string): string[]
  *         [] = clean; otherwise the matched corpus entries.
  *     - validateCoreSchema(core: unknown): SemanticCore
@@ -144,7 +144,6 @@ const EXPECTED_CORPUS = [
   'Nested Subagent Delegation',
   'Host Routing',
   'language_server',
-  'Cline & CLI',
 ] as const;
 
 const VALID_DISPOSITIONS: DeltaDisposition[] = ['mapped', 'approximated', 'degraded', 'unsupported'];

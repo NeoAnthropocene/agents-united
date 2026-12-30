@@ -241,6 +241,7 @@ describe('002 — SE&D Essentials+addon lifecycle conformance (red baseline at 7
       agentTeamsExperimental: false,
       subagentHandback: true,
       command: { executable: 'claude', prefixArgs: [], source: 'path-executable' },
+      diagnostics: [],
     };
 
     it.each(ADDONS)('C1: %s — both bundles resolve and produce a dry activation plan', async (addon) => {

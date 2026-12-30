@@ -511,7 +511,6 @@ export class ClaudeProjector {
 
   /** The residue phrases the safety net replaces in prose, and what each becomes. */
   private static readonly RESIDUE_PHRASE_SCRUBS: ReadonlyArray<readonly [RegExp, string]> = [
-    [/Cline & CLI/g, 'other hosts'],
     [/language_server(\.exe)?/g, 'the runtime'],
     [/Nested Subagent Delegation/g, 'peer delegation'],
     [/Host Routing/g, 'host delegation'],

@@ -89,7 +89,7 @@ export const EARLIER_GUARD_SCRIPTS: readonly string[] = [
 
 /**
  * The four regex literals of the three rules every lane carries: a forced push, `vercel --prod`, and a `.env` write (by path, and by redirect).
- * They are the patterns of `EARLIER_GUARD_SCRIPTS[2]`, which the Cline plugin and the Antigravity hook copy, and they stay byte for byte in the
+ * They are the patterns of `EARLIER_GUARD_SCRIPTS[2]`, which the Antigravity hook copies, and they stay byte for byte in the
  * current script. The destructive shell rules of ADR 0074 are Claude-only until the other lanes are ported; the drift tests of the three lanes
  * compare each file against this constant.
  */

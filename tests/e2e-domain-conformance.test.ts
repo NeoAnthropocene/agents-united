@@ -42,6 +42,7 @@ const fakeProbeReport: ClaudeCapabilityReport = {
   agentTeamsExperimental: false,
   subagentHandback: true,
   command: { executable: 'claude', prefixArgs: [], source: 'path-executable' },
+  diagnostics: [],
 };
 
 const DOMAINS = deriveDomains();

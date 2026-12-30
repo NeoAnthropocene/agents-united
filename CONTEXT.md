@@ -361,8 +361,7 @@ _Avoid_: Unenforced warning lists, silent feature drops, per-host prose explanat
 - **Projection Overlay**: declarative per-agent (optionally per-tier × per-host) field/section
   replacement in the catalog. Precedence: overlay > dialect default > canonical.
 - **Section-Residue Lint**: CI-blocking check that projected bodies carry no foreign-host
-  section patterns (`Nested Subagent Delegation`, `Host Routing`, `language_server`, `Cline &
-  CLI`) and no raw canonical tool tokens outside code fences.
+  section patterns (`Nested Subagent Delegation`, `Host Routing`, `language_server`) and no raw canonical tool tokens outside code fences.
 - **Golden Snapshot**: committed byte-exact expected projection (`tests/golden/claude/**`),
   regenerated only via a maintainer `UPDATE_GOLDEN=1` run with a PR-reviewed diff.
 

@@ -247,45 +247,6 @@ export interface PlannedProjectionArtifact {
   ownedByBundle?: boolean;
 }
 
-export interface ClineTeamManifest {
-  schemaVersion: 1;
-  bundle: string;
-  scope: InstallScope;
-  coordinator: { name: string; canonicalPath: string };
-  roles: Array<{ name: string; canonicalPath: string }>;
-  skills: string[];
-  /** @deprecated ADR 0016: Workflows are unified into `skills`. Preserved for backward compatibility. */
-  workflows?: string[];
-  recommendedAddons: string[];
-  activation: {
-    preferred: 'named-team';
-    fallbacks: Array<'adaptive-session' | 'single-orchestrator'>;
-  };
-  /** ADR 0014 — present when the bundle opts into the Planning Dialogue Loop. */
-  planningLoop?: PlanningLoopConfig;
-  /** ADR 0014 — persona → role pairs rendered from `BundleDefinition.personaAliases`. */
-  personas?: Array<{ persona: string; role: string }>;
-}
-
-export type ResolvedClineCommand =
-  | { executable: string; prefixArgs: string[]; source: 'env-binary' }
-  | { executable: string; prefixArgs: string[]; source: 'node-wrapper' }
-  | { executable: string; prefixArgs: string[]; source: 'path-executable' };
-
-export type ClineActivationStrategy =
-  | 'named-team'
-  | 'adaptive-session'
-  | 'single-orchestrator';
-
-export interface ClineCapabilityReport {
-  installed: boolean;
-  version?: string;
-  command?: ResolvedClineCommand;
-  namedTeams: boolean;
-  rolePresetConsumer: 'detected' | 'not-detected' | 'unknown';
-  diagnostics: string[];
-}
-
 export type ResolvedClaudeCommand = {
   executable: string;
   prefixArgs: string[];

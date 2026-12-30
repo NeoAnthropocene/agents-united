@@ -166,7 +166,7 @@ export function checkSkillLayout(skillsRoot: string, name: string, policy: keyof
   const description = plainText(meta.description ?? '').replace(/\s+/g, ' ').trim();
   const whenToUse = plainText(meta.when_to_use ?? '').replace(/\s+/g, ' ').trim();
   if (!/^Use when /.test(description)) errors.push(`${name}: description must lead with the key use case ("Use when ...")`);
-  // `when_to_use` is Claude-only and not recorded for Antigravity or Cline (tests/native-antigravity-skills.test.ts), so the trigger
+  // `when_to_use` is Claude-only and not recorded for Antigravity (tests/native-antigravity-skills.test.ts), so the trigger
   // phrases and the "skip it when" go into the description until a host guide says the key is safe on every host.
   if (whenToUse !== '') errors.push(`${name}: do not use when_to_use yet; put the trigger phrases in the description`);
   if (description.length > DESCRIPTION_MAX_CHARS) errors.push(`${name}: description is ${description.length} characters (cap ${DESCRIPTION_MAX_CHARS}, the Antigravity limit; the Claude listing cap is ${LISTING_MAX_CHARS})`);
