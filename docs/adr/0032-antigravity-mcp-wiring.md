@@ -56,11 +56,13 @@ First use: `FIRECRAWL_MCP_LIBRARY_SKILLS=false`, because without it the Firecraw
 
 - Gain: `apify`, `figma` and `firecrawl` are written without any key; every local server that is written has a tested version.
 - A hosted server's tool set can change without a review, and the user must sign in.
-- Figma on Antigravity is not confirmed: its guide says that other editors and tools with Streamable HTTP can connect, and does not name Antigravity.
-- agy 1.6.5 honoured `disabledTools` on a workspace `serverUrl` entry (one session). On a stdio entry or in the global file it is not established (`disabled` was once ignored in a workspace file).
-- Which entry wins when the global and the workspace file hold the same name is unknown; point 4 avoids writing the second one. It does not see the same service under another name, or act on a recorded entry that is still in the workspace file.
+- Figma's guide says that other editors and tools with Streamable HTTP can connect, and does not name Antigravity; agy 1.6.6 connected after a sign-in (2026-12-30).
+- agy 1.6.5 honoured `disabledTools` on a workspace `serverUrl` entry (one session). agy 1.6.6 honoured it on a stdio entry too. In the global file it is not established (`disabled` was once ignored in a workspace file).
+- When the global and the workspace file hold the same name, agy 1.6.6 used the global entry (two sessions, 2026-12-30), so the entry that point 4 leaves out would have had no effect. Point 4 does not see the same service under another name, or act on a recorded entry that is still in the workspace file.
 - Point 3 of Addendum 2 no longer covers `figma` and `firecrawl`, which are written again. A `figma` or `firecrawl` entry of the first form (`disabled: true`, on `dev` for one day, 2026-10-03, in no release tag) is replaced by the hosted form and stays switched off until the user switches it on. There is no migration code for that.
 
 **Tried, with entries typed by hand:** two local Firecrawl entries on agy 1.6.4 (`host-library/antigravity/observations/2026-12-29-agy-1.6.4-firecrawl-switch.md`), and hosted entries on agy 1.6.5 (`host-library/antigravity/observations/2026-12-29-agy-1.6.5-hosted-servers.md`): Context7 connected, and `apify`, `figma` and `firecrawl` are not tested, sign-in needed (no tools, no message).
 
-**Not tried:** no sign-in, no tool call, no entry that the installer wrote or printed, and the Firecrawl tool name on the hosted server.
+**Tried on 2026-12-30**, agy 1.6.6 (`host-library/antigravity/observations/2026-12-30-agy-1.6.6-hosted-sign-in-and-same-name.md`): a sign-in to `apify`, `figma` and `firecrawl`, after which all three showed their tools; `firecrawl_save_skill`, the tool's name on the hosted server, left out by the packaged entry; entries that the installer wrote for the `digital-agency` Bundle, `figma` included; and one tool call each on Context7 and Apify.
+
+**Not tried:** a tool call on `figma` or `firecrawl`, the installer's own `apify` and `firecrawl` entries, and an entry that the installer only prints.
