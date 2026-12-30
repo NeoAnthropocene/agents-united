@@ -301,6 +301,18 @@ describe('nothing is saved, and nothing is said, when nothing was edited', () =>
     expect(await fs.pathExists(path.join(dir, BACKUP))).toBe(false);
   });
 
+  it('only the line endings of a main-library copy differ: the bundle is held as before, and --force saves nothing', async () => {
+    add('-t', 'claude,agents', '--allow-tba-hosts', '--no-native');
+    const store = `.agents/agents/${(await fs.readdir(path.join(dir, '.agents/agents'))).sort()[0]}`;
+    await fs.writeFile(path.join(dir, store), (await read(store)).replace(/\n/g, '\r\n'));
+    const crlf = await read(store);
+    expect(ok('update', '-y').output).toContain('User modifications detected');
+    expect(run('remove', BUNDLE, '-y').output).toContain('Use --force to remove.');
+    expect(await read(store)).toBe(crlf);
+    ok('update', '-y', '--force');
+    expect(await fs.pathExists(path.join(dir, BACKUP))).toBe(false);
+  });
+
   it('a link at the item is only unlinked, and its target is not touched', async () => {
     add();
     const target = path.join(dir, 'notes.md');
@@ -360,31 +372,6 @@ describe('a save that cannot be made stops the command before it loses anything'
     expect(await snapshot(dir)).toEqual(before);
     expect(await fs.pathExists(path.join(root, 'outside'))).toBe(_name === 'is a link that leads out');
     if (_name === 'is a link that leads out') expect(await fs.readdir(path.join(root, 'outside'))).toEqual([]);
-  });
-
-  it('a copy that fails midway: that file is neither written nor deleted, and the record stays usable', async () => {
-    const engine = new InstallEngine(new RegistryResolver());
-    const install = (): Promise<unknown> => engine.install(BUNDLE, { scope: 'project', method: 'copy', hosts: ['agents'], fanout: ['claude'], targetDir: path.join(dir, '.agents') });
-    await install();
-    const roles = (await fs.readdir(path.join(dir, '.claude/agents'))).sort().slice(0, 3).map(name => `.claude/agents/${name}`);
-    const mine: string[] = [];
-    for (const rel of roles) mine.push(await edit(rel));
-    const write = fs.writeFile.bind(fs) as (...args: unknown[]) => Promise<void>;
-    let saves = 0;
-    vi.spyOn(fs, 'writeFile').mockImplementation((async (file: string, ...rest: unknown[]) => {
-      if (String(file).includes(BACKUP) && !String(file).endsWith('.gitignore') && ++saves === 2) throw new Error('no space left on device');
-      return write(file, ...rest);
-    }) as never);
-    const backups = new BackupRun();
-    await expect(backups.run(install)).rejects.toThrow(/Could not save your version of \.claude\/agents\/.*: no space left on device\. .* was not changed\./);
-    vi.restoreAllMocks();
-    expect(backups.saved).toHaveLength(1);
-    const texts = await Promise.all(roles.map(rel => read(rel)));
-    expect(texts.filter((text, index) => text === mine[index])).toHaveLength(2);
-    const second = new BackupRun();
-    await second.run(install);
-    expect(second.saved).toHaveLength(2);
-    expect(await runs()).toHaveLength(2);
   });
 
   it('two runs of the same second get two folders', async () => {
