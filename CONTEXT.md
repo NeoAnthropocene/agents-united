@@ -321,7 +321,7 @@ The install lane of the committed native files (Plan 032 Phase 7). For Claude Co
 _Avoid_: Calling it a renderer (nothing is generated at install time, and no LLM runs on the user's machine), saying that everything in it is native, assuming it is the default for harnesses other than Claude Code
 
 **Implicit Store**:
-The `.agents/` store when it exists only because another host needed it (Cline, the Claude plugin lane) and Antigravity was not asked for (`-t agents`, the default, or `--canonical-store`). Recorded in the lockfile as `implicitStore` (ADR 0034). An implicit store gets no Antigravity native lane, and a native Cline lane leaves the three generic workflow skills out of it so they cannot shadow the native Cline workflows.
+The `.agents/` store when it exists as a folder for another choice and Antigravity was not asked for: the library of `--canonical-store` or `--plugin` with Claude Code, or of a Cline install (retired). Recorded in the lockfile as `implicitStore` (ADR 0034, amended by ADR 0141). It is not recorded when the command targets Antigravity (`-t agents`, a TBA harness, needs `--allow-tba-hosts`), or when a library is added where the workspace already counts Antigravity. A later Claude-only command leaves the record as it is. An implicit store gets no Antigravity native lane, and a native Cline lane leaves the three generic workflow skills out of it so they cannot shadow the native Cline workflows.
 _Avoid_: Calling it the sidecar (that is the store-less Claude state folder), assuming a Cline install is an Antigravity install
 
 **Claude Agent-Teams Scaffold (experimental)**:
