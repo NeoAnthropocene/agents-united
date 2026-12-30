@@ -35,6 +35,12 @@ import YAML from 'yaml';
 import type { BundleDefinition, InstallOptions, LockfileManifest, ResolvedAssets, InstallScope, InstallMethod, AgentHost, PlannedProjectionArtifact, ProjectionInfo, SessionGuardChoiceResult, SessionGuardStep } from './types.js';
 import { assetOwners, mergeAssetOwners } from './types.js';
 
+/** Does the link at `link` lead to `source` itself? By device and file number, so the spelling of the link's text does not matter. */
+async function leadsTo(link: string, source: string): Promise<boolean> {
+  const [there, ours] = await Promise.all([link, source].map(file => fs.stat(file, { bigint: true }).catch(() => null)));
+  return !!there && !!ours && there.dev === ours.dev && there.ino === ours.ino;
+}
+
 export class InstallEngine {
   private registry: RegistryResolver;
 
@@ -118,9 +124,13 @@ export class InstallEngine {
       }
     }
 
-    // A link at our item is only unlinked, never written through: it may lead into another program's registry, or nowhere.
+    // A link at our item is never written through: it may lead into another program's registry, or nowhere. One that already leads
+    // to the source is kept (a system that refuses links could not make it again); any other is only unlinked.
     // (`assertLinksAreOurs` has already refused a link of the user's.)
-    if ((await fs.lstat(dest).catch(() => null))?.isSymbolicLink()) await fs.unlink(dest);
+    if ((await fs.lstat(dest).catch(() => null))?.isSymbolicLink()) {
+      if (method === 'symlink' && !force && await leadsTo(dest, src)) return 'symlink';
+      await fs.unlink(dest);
+    }
 
     if (method === 'symlink') {
       try {
@@ -164,26 +174,34 @@ export class InstallEngine {
       // What the Antigravity native lane replaces is not written to the store.
       const native = targetDir === stateDir && InstallEngine.effectiveNativeLane(options, lockfile, 'antigravity') && !InstallEngine.effectiveImplicitStore(options, lockfile)
         ? await AntigravityProjector.plan(resolved, registryDir) : undefined;
+      // Nor is the legacy entrypoint rule, once a native rule is installed.
+      const omitted = native && (native.coveredRules.size > 0 || InstallEngine.hasAntigravityRule(lockfile)) ? ANTIGRAVITY_LEGACY_ENTRYPOINT_RULE : undefined;
       const items = [
         ...resolved.agents.filter(file => !native?.coveredAgents.has(file)).map(file => ['agents', file, subPaths.agentsDir] as const),
         ...resolved.skills.map(name => ['skills', name, subPaths.skillsDir] as const),
         ...resolved.workflows.map(file => ['workflows', file, subPaths.workflowsDir] as const),
-        ...resolved.rules.filter(file => !native?.coveredRules.has(file) && !native?.omittedRules.has(file)).map(file => ['rules', file, subPaths.rulesDir] as const),
+        ...resolved.rules.filter(file => !native?.coveredRules.has(file) && file !== omitted).map(file => ['rules', file, subPaths.rulesDir] as const),
       ];
       for (const [kind, name, dir] of items) {
         const dest = path.join(dir, name);
         if (!(await fs.lstat(dest).catch(() => null))?.isSymbolicLink()) continue;
         const key = this.toPosix(path.relative(targetDir, dest));
         if (recorded.some(record => record === key || (kind === 'skills' && record.startsWith(`${key}/`)))) continue;
-        const [there, ours] = await Promise.all([dest, path.join(registryDir, kind, name)].map(file => fs.stat(file, { bigint: true }).catch(() => null)));
+        const src = path.join(registryDir, kind, name);
         // With no source nothing is written there.
-        if (!ours || (there && there.dev === ours.dev && there.ino === ours.ino)) continue;
+        if (!(await fs.pathExists(src)) || await leadsTo(dest, src)) continue;
         found.push(this.toPosix(path.relative(workspaceRootOf(targetDir), dest)));
       }
     }
     if (found.length === 0) return;
     const named = found.map(file => `${file} is a link that is not managed by agents-universe.`).join(' ');
-    throw new Error(`${named} Use --force to replace ${found.length > 1 ? 'them' : 'it'} (what a link leads to is not touched). Nothing was changed.`);
+    const them = found.length > 1 ? 'them' : 'it';
+    throw new Error(`${named} To replace ${them}, run the command again with --force (from a menu or \`agents init\`, run \`agents add <name> --force\`). What a link leads to is not touched. Nothing was changed.`);
+  }
+
+  /** Is a native Antigravity rule installed, by any bundle? The legacy entrypoint rule is then left out of the store (ADR 0031 addendum). */
+  private static hasAntigravityRule(lockfile: LockfileManifest): boolean {
+    return Object.values(lockfile.projections ?? {}).some(proj => proj.host === 'antigravity' && proj.kind === 'rule');
   }
 
   /** Every file a copy of `src` wrote below `dest`. */
@@ -727,7 +745,8 @@ export class InstallEngine {
       const record = lockfile.files[storeKey];
       if (!record) continue;
       const dest = path.join(storeDir, storeKey);
-      if (await fs.pathExists(dest)) {
+      // Not `pathExists`: our link whose registry is gone must go with its record.
+      if (await fs.lstat(dest).catch(() => null)) {
         if (!options.force && record.method !== 'symlink') {
           const current = await this.calculateHash(dest).catch(() => null);
           if (current && record.hash && current !== record.hash) {
@@ -745,7 +764,7 @@ export class InstallEngine {
 
     // ADR 0031 addendum — while any native rule is installed (any bundle), the legacy entrypoint rule is left out of the store: agy reads it as well,
     // so the same policy would reach the agent twice. It is judged on the lockfile, so a second bundle cannot bring it back.
-    if (enabled && Object.values(lockfile.projections ?? {}).some(proj => proj.host === 'antigravity' && proj.kind === 'rule')) {
+    if (enabled && InstallEngine.hasAntigravityRule(lockfile)) {
       plan.omittedRules.add(ANTIGRAVITY_LEGACY_ENTRYPOINT_RULE);
       await this.dropLegacyEntrypointRule(storeDir, lockfile, options.force, projections, links);
     }

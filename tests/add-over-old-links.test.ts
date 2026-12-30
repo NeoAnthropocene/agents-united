@@ -17,8 +17,10 @@ isolateHome();
 
 const SKILL = 'skills/shared-skill';
 const AGENT = 'agents/shared-agent.md';
+/** The native role of this agent has another file name: `agents/helper.md`. */
+const PREFIXED = 'agents/subagent-helper.md';
 const LINKED = [SKILL, AGENT, 'rules/shared-rule.md'];
-const REFUSED = /is a link that is not managed by agents-universe.*--force.*Nothing was changed/s;
+const REFUSED = /is a link that is not managed by agents-universe.*--force.*from a menu or `agents init`, run `agents add <name> --force`.*Nothing was changed/s;
 
 let tmp: string;
 let ws: string;
@@ -33,16 +35,21 @@ async function registry(name: string, version = '1.0.0'): Promise<string> {
   await fs.outputJson(path.join(dir, 'bundles.json'), {
     version: 1,
     bundles: {
-      first: bundle('first', ['shared-agent.md'], ['shared-skill']),
-      second: bundle('second', ['shared-agent.md'], ['shared-skill']),
+      first: bundle('first', ['shared-agent.md', 'subagent-helper.md'], ['shared-skill']),
+      second: bundle('second', ['shared-agent.md', 'subagent-helper.md'], ['shared-skill']),
       'no-skills': bundle('no-skills', ['shared-agent.md'], []),
     },
   });
   await fs.outputFile(path.join(dir, AGENT), `---\nname: shared-agent\ndescription: shared\n---\n${name}\n`);
+  await fs.outputFile(path.join(dir, PREFIXED), `---\nname: helper\ndescription: helper\n---\n${name}\n`);
+  await fs.outputFile(path.join(dir, 'hosts', 'antigravity', 'agents', 'helper.md'), `---\nname: helper\ndescription: helper\n---\n${name}\n`);
   await fs.outputFile(path.join(dir, SKILL, 'SKILL.md'), `---\nname: shared-skill\ndescription: shared\n---\n${name}\n`);
   await fs.outputFile(path.join(dir, SKILL, 'references', 'more.md'), `${name}\n`);
   await fs.outputFile(path.join(dir, 'rules', 'shared-rule.md'), `${name}\n`);
   await fs.outputFile(path.join(dir, 'rules', 'GEMINI.md'), `${name}\n`);
+  // The native Antigravity package replaces this agent and this rule in the store.
+  await fs.outputFile(path.join(dir, 'hosts', 'antigravity', 'agents', 'shared-agent.md'), `---\nname: shared-agent\ndescription: shared\n---\n${name}\n`);
+  await fs.outputFile(path.join(dir, 'hosts', 'antigravity', 'rules', 'shared-rule.md'), `---\ntrigger: always_on\n---\n${name}\n`);
   await fs.copy(path.resolve('registry', 'hosts', 'antigravity', 'mcp'), path.join(dir, 'hosts', 'antigravity', 'mcp'));
   return dir;
 }
@@ -136,6 +143,30 @@ describe('add over the links of another registry', () => {
     for (const rel of LINKED) await expectLinkTo(c, rel);
   });
 
+  it('keeps a healthy link where the system refuses links, and records it as one', async () => {
+    const a = await registry('a');
+    await add(a, 'first');
+    vi.spyOn(fs, 'ensureSymlink').mockRejectedValue(Object.assign(new Error('EPERM'), { code: 'EPERM' }));
+
+    await add(a, 'second');
+
+    for (const rel of LINKED) await expectLinkTo(a, rel);
+    expect((await lock()).files[AGENT]?.method).toBe('symlink');
+  });
+
+  it('removes our dangling link where a native file replaces it, so that the lane can be turned off again', async () => {
+    const a = await registry('a');
+    await add(a, 'first');
+    await fs.remove(a);
+    const b = await registry('b');
+
+    await add(b, 'second', { nativeLane: true });
+    await expect(fs.lstat(at(PREFIXED))).rejects.toThrow();
+
+    await add(b, 'second', { nativeLane: false });
+    await expectLinkTo(b, PREFIXED);
+  });
+
   it('copies in place of our link where the system refuses links, and leaves the old registry', async () => {
     const a = await registry('a');
     await add(a, 'first');
@@ -203,6 +234,16 @@ describe('add over a link that we have no record of', () => {
     await add(a, 'first');
     for (const rel of LINKED) await expectLinkTo(a, rel);
     expect((await lock()).files[AGENT]?.method).toBe('symlink');
+  });
+
+  it('is left alone at the rule that the native lane does not write, on the first add and after', async () => {
+    const a = await registry('a');
+    const rule = 'rules/GEMINI.md';
+    const there = await theirs(rule);
+    await add(a, 'first', { nativeLane: true });
+    await add(a, 'second');
+    expect(await fs.readlink(at(rule))).toBe(there);
+    expect(await fs.readFile(there, 'utf8')).toBe('mine\n');
   });
 
   it('does not stop an update, which replaces it as before', async () => {
