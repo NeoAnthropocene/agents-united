@@ -21,7 +21,7 @@ import { ANTIGRAVITY_HOOK_NAME, hookEntryHash, readHooksFile, writeHooksFile } f
 import {
   SESSION_GUARD_SCRIPT_NAME, hashHandler, hashSessionGuardScript, isKnownSessionScript, readSettingsFile, sessionGuardHandler, isForeignGuardFile, sessionGuardScriptContent, variantOfFile, writeSettingsFile,
 } from './session-guard.js';
-import { SAVED_FIRST, backupsMoved, backupsWrote, saveBeforeChange } from './backup.js';
+import { SAVED_FIRST, backupsCarry, backupsMoved, saveBeforeChange } from './backup.js';
 import { assertInside, type Links } from './containment.js';
 import { SESSION_TEAM_GUARD_NAME, mapOf, sessionTeamGuardHandler } from './session-team-guard.js';
 import { assertLockfileUsable, currentPath } from './lockfile-check.js';
@@ -223,7 +223,7 @@ async function moveGuards(root: string, lock: LockfileManifest): Promise<void> {
       if (names.includes(true)) continue;
       // A script of the user's own making (moved with --force) is saved before its former file goes.
       const ours = script.current === SESSION_GUARD_SCRIPT_NAME ? isKnownSessionScript(text) : mapOf(currentSpelling(text)) !== undefined;
-      if (!ours) await saveBeforeChange(formerFile, currentSpelling(text));
+      if (!ours) await saveBeforeChange(formerFile);
       await fs.remove(formerFile);
     }
   }
@@ -360,28 +360,20 @@ async function apply(root: string, lock: LockfileManifest): Promise<void> {
       continue;
     }
     const there = await read(to);
-    if (there && sha(there) === move.is) {
-      backupsWrote(to);
-      continue;
-    }
     const bytes = await read(from);
-    // Changed or gone since the plan was made: it stays as it is.
-    if (!bytes || sha(bytes) !== move.was) continue;
-    // Under --force an edited file is rewritten, or its new place written over: saved first.
-    await saveBeforeChange(from, convert(bytes));
-    await saveBeforeChange(to, convert(bytes));
+    const unchanged = bytes !== undefined && sha(bytes) === move.was;
+    // A text of the user's is saved before it is written or its former file removed, also when a stopped move is finished.
+    if (unchanged) await backupsCarry(from, to, convert(bytes));
+    // Already there, or the source changed or gone since the plan was made: nothing is written.
+    if ((there && sha(there) === move.is) || !unchanged) continue;
     await writeWhole(to, convert(bytes));
-    backupsWrote(to);
   }
   await moveGuards(root, lock);
   await moveAntigravityHook(root, lock);
   for (const move of moves) {
     if (move.to === move.from || move.link) continue;
     const bytes = await read(path.join(root, move.from));
-    if (bytes && sha(bytes) === move.was) {
-      await saveBeforeChange(path.join(root, move.from), convert(bytes));
-      await fs.remove(path.join(root, move.from));
-    }
+    if (bytes && sha(bytes) === move.was) await fs.remove(path.join(root, move.from));
   }
 }
 
@@ -408,17 +400,24 @@ export async function assertStateDirUsable(stateDir: string, options: { replaceG
   await readStateLockfile(stateDir, options);
 }
 
-/** A dry run's list of what a move with --force would rewrite of the user's edits. Without --force an edit stops the move. */
+/**
+ * A dry run's list of the edited files that a move would save: of the move that --force starts, or of one that stopped and is to be
+ * finished. Without --force an edit stops a move before it starts.
+ */
 export async function planCarryOverSaves(stateDir: string, force: boolean): Promise<void> {
   const dir = currentStateDir(stateDir);
   const formerDir = formerStateDir(dir);
   const formerLockFile = path.join(formerDir, FORMER_LOCKFILE);
-  if (!force || await fs.pathExists(path.join(dir, LOCKFILE)) || !(await fs.pathExists(formerLockFile))) return;
   const root = workspaceRootOf(dir);
-  const lock = await plan(formerDir, dir, await fs.readJson(formerLockFile), true);
+  let lock: LockfileManifest | null = await fs.readJson(path.join(dir, LOCKFILE)).catch(() => null);
+  if (!lock?.carryOver) {
+    if (!force || await fs.pathExists(path.join(dir, LOCKFILE)) || !(await fs.pathExists(formerLockFile))) return;
+    lock = await plan(formerDir, dir, await fs.readJson(formerLockFile), true);
+  }
   for (const move of lock.carryOver!.moves) {
-    const bytes = move.link ? undefined : await read(path.join(root, move.from));
-    if (bytes) await saveBeforeChange(path.join(root, move.from), convert(bytes));
+    const from = path.join(root, move.from);
+    const bytes = move.link ? undefined : await read(from);
+    if (bytes && sha(bytes) === move.was) await backupsCarry(from, path.join(root, move.to), convert(bytes));
   }
 }
 

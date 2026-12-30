@@ -10,7 +10,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import crypto from 'node:crypto';
 import { constants } from 'node:fs';
-import { access, realpath } from 'node:fs/promises';
+import { access } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
@@ -55,6 +55,7 @@ export class BackupRun {
   private readonly roots = new Set<string>();
   private readonly hashes = new Map<string, Set<string>>();
   private readonly handled = new Set<string>();
+  private readonly written = new Set<string>();
   private readonly folders = new Map<string, string>();
 
   /** Run `work` with this run: every save it makes is listed in `saved`, also when it throws. */
@@ -89,6 +90,17 @@ export class BackupRun {
     if (guard) note(path.dirname(path.resolve(root, guard.file)), `hooks/${FORMER_SESSION_GUARD_SCRIPT_NAME}`, guard.scriptHash);
   }
 
+  /** Before `from` is moved onto `to`: a text at `to` that was recorded for `from` is ours too. */
+  public alsoRecorded(from: string, to: string): void {
+    const source = fold(from);
+    const target = fold(to);
+    for (const [key, hashes] of [...this.hashes]) {
+      if (key !== source && !key.startsWith(`${source}${path.sep}`)) continue;
+      const other = target + key.slice(source.length);
+      this.hashes.set(other, new Set([...(this.hashes.get(other) ?? []), ...hashes]));
+    }
+  }
+
   /** What was recorded and looked at below `from` now holds for `to`: an install that moves takes its records along. */
   public moved(from: string, to: string): void {
     const source = fold(from);
@@ -98,15 +110,55 @@ export class BackupRun {
       const next = below(key);
       if (next !== undefined) this.hashes.set(next, hashes);
     }
+    // What was looked at below the target is replaced by what comes: it says nothing about the bytes that arrive.
+    for (const key of [...this.handled]) if (below(key) === undefined && (key === target || key.startsWith(`${target}${path.sep}`))) this.handled.delete(key);
     for (const key of [...this.handled]) {
       const next = below(key);
       if (next !== undefined) this.handled.add(next);
     }
   }
 
-  /** This file now holds what the run wrote. */
+  /** What is at this file now needs no further copy: the run is about to write it over with its own text. */
   public wrote(file: string): void {
     this.handled.add(fold(file));
+  }
+
+  /** The run wrote the shipped text into this file: a command that stops later records what the file holds now. */
+  public noteWrite(file: string): void {
+    this.written.add(fold(file));
+  }
+
+  /** The run wrote a text there that may be the user's, so it is not to be recorded as ours. */
+  public forgetWrite(file: string): void {
+    this.written.delete(fold(file));
+  }
+
+  public hasWritten(file: string): boolean {
+    return this.written.has(fold(file));
+  }
+
+  /**
+   * Call before the move of a former install takes `from` to `to`, which then holds `next` (`to` is `from` for a file that is rewritten
+   * in place). A text of the user's stays theirs when it moves: it is saved here, once, under the path they know it by. Only a recorded
+   * hash shows that a moved text is ours.
+   */
+  public async carry(from: string, to: string, next: Buffer): Promise<void> {
+    const source = fold(from);
+    const target = fold(to);
+    if (!(await fs.lstat(from).catch(() => null))?.isFile()) return;
+    const bytes = await fs.readFile(from);
+    if (source !== target) await this.save(to, next);
+    const recorded = this.hashes.get(source);
+    if (recorded?.has(sha(bytes)) === true || recorded?.has(sha(withLf(bytes))) === true) {
+      this.hashes.set(target, new Set([...(this.hashes.get(target) ?? []), sha(next)]));
+      this.handled.delete(target);
+    } else if (recorded !== undefined || !withLf(bytes).equals(withLf(next))) {
+      await this.save(from);
+      this.handled.add(target);
+    } else {
+      // No record and no change: nobody knows whose text it is, so whatever replaces it next judges it anew.
+      this.handled.delete(target);
+    }
   }
 
   /** The root a file is saved under: the closest one this run works in, else the home folder (a guard in the user settings). */
@@ -151,9 +203,12 @@ export class BackupRun {
     if (!this.dryRun) {
       try {
         copy = `${BACKUP_DIR}/${await this.folderFor(root)}/${shown}`;
-        const target = path.join(root, ...copy.split('/'));
-        await fs.ensureDir(path.dirname(target));
-        await fs.writeFile(target, bytes, { flag: 'wx' });
+        await fs.ensureDir(path.dirname(path.join(root, ...copy.split('/'))));
+        // A move can bring a second text of the user's to a path that was already saved: both are kept.
+        for (let number = 2; this.saved.some(entry => entry.root === root && entry.copy === copy); number += 1) {
+          copy = `${BACKUP_DIR}/${this.folders.get(root)}/${shown}.${number}`;
+        }
+        await fs.writeFile(path.join(root, ...copy.split('/')), bytes, { flag: 'wx' });
       } catch (error) {
         throw new BackupError(`Could not save your version of ${shown} to ${copy}: ${reasonOf(error)}. ${shown} was not changed.`);
       }
@@ -192,11 +247,8 @@ async function assertBackupFolder(root: string): Promise<void> {
   const refuse = (why: string): never => {
     throw new BackupError(`${folder} ${why}. Edited files are saved there before they are replaced or deleted, so nothing was changed. Move it away and run the command again.`);
   };
-  if (stat.isSymbolicLink()) {
-    const real = await realpath(folder).catch(() => undefined);
-    const base = await realpath(root);
-    if (real === undefined || !(real === base || isBelow(base, real))) refuse('is a link that leads outside the folder of this install, or nowhere');
-  }
+  // Wherever it leads: its .gitignore would hide what is there, and the state folder is deleted with the last Bundle.
+  if (stat.isSymbolicLink()) refuse('is a link');
   if (!(await fs.stat(folder).catch(() => null))?.isDirectory()) refuse('is not a folder');
   await access(folder, constants.W_OK | constants.X_OK).catch(() => refuse('cannot be written'));
 }
@@ -256,5 +308,10 @@ export async function saveTreeBeforeChange(
   else if (removing) await saveBeforeChange(target);
 }
 
+export const backupsAlsoRecorded = (from: string, to: string): void => storage.getStore()?.alsoRecorded(from, to);
 export const backupsMoved = (from: string, to: string): void => storage.getStore()?.moved(from, to);
 export const backupsWrote = (file: string): void => storage.getStore()?.wrote(file);
+export const backupsCarry = async (from: string, to: string, next: Buffer): Promise<void> => storage.getStore()?.carry(from, to, next);
+export const noteWrite = (file: string): void => storage.getStore()?.noteWrite(file);
+export const forgetWrite = (file: string): void => storage.getStore()?.forgetWrite(file);
+export const hasWritten = (file: string): boolean => storage.getStore()?.hasWritten(file) === true;
