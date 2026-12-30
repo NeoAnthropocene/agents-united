@@ -93,12 +93,14 @@ export class UpdateEngine {
    * Returns the first user-modified projection path belonging to a record, or '' when
    * every recorded projection still carries the managed marker.
    */
-  private async staleProjection(record: InstalledPackageRecord, lockfile: LockfileManifest): Promise<string> {
+  private async staleProjection(record: InstalledPackageRecord, lockfile: LockfileManifest, leaveHosts: string[] = []): Promise<string> {
     const workspaceRoot = workspaceRootOf(record.targetDir);
     for (const assetMeta of Object.values(lockfile.files)) {
       if (assetMeta.bundle !== record.name) continue;
       if (!assetMeta.projectedTo || assetMeta.projectedTo.length === 0) continue;
       for (const projPath of assetMeta.projectedTo) {
+        // What is left alone is not overwritten, so an edit there holds nothing back.
+        if (leaveHosts.includes(lockfile.projections?.[projPath]?.host ?? '')) continue;
         const absProjection = path.join(workspaceRoot, projPath);
         if (await canBeRead(absProjection)) {
           const managed = await this.isManagedProjection(absProjection, projPath === 'AGENTS.md', lockfile.projections?.[projPath]?.hash);
@@ -152,7 +154,8 @@ export class UpdateEngine {
    */
   private async migrateLegacyGenerativeUiProjections(
     links: Links,
-    lockfile: LockfileManifest
+    lockfile: LockfileManifest,
+    leaveHosts: string[] = []
   ): Promise<string[]> {
     const workspaceRoot = links.root;
     const projections = lockfile.projections;
@@ -165,7 +168,7 @@ export class UpdateEngine {
       const posixPath = projRelPath.replace(/\\/g, '/');
       const isLegacy = proj.canonical === UpdateEngine.LEGACY_GENERATIVE_UI_CANONICAL
         || UpdateEngine.LEGACY_GENERATIVE_UI_PATH.test(posixPath);
-      if (!isLegacy) continue;
+      if (!isLegacy || leaveHosts.includes(proj.host)) continue;
       // Already the normalized path (a re-projection landed first): nothing to migrate.
       if (posixPath.includes(`/${normalized}/`)) continue;
 
@@ -312,7 +315,16 @@ export class UpdateEngine {
     }
 
     const skippedHeld = inventory.records.filter(r => wanted(r) && held.has(r.targetDir)).map(record => ({ record, reason: held.get(record.targetDir)! }));
-    const recordsToUpdate: InstalledPackageRecord[] = inventory.records.filter(r => wanted(r) && !held.has(r.targetDir));
+    const leaveHosts = options.leaveHosts ?? [];
+    const found = inventory.records.filter(r => wanted(r) && !held.has(r.targetDir));
+    // A harness that is left alone: an install of its own is not touched, and its copies inside another install are not written.
+    const left = new Set<string>();
+    for (const record of found) {
+      const lock: LockfileManifest | null = await fs.readJson(lockfilePathIn(record.targetDir)).catch(() => null);
+      const holds = [record.host, ...(lock?.fanout ?? []), ...Object.values(lock?.projections ?? {}).map(p => p.host)];
+      if (holds.some(host => leaveHosts.includes(host))) left.add(record.name);
+    }
+    const recordsToUpdate: InstalledPackageRecord[] = found.filter(r => !leaveHosts.includes(r.host));
 
     if (recordsToUpdate.length === 0) {
       return {
@@ -321,6 +333,7 @@ export class UpdateEngine {
         targetDirs: inventory.targetDirs,
         dryRun: options.dryRun || false,
         projections: [],
+        left: [...left],
         ...(options.sessionGuard !== undefined && !options.dryRun ? { sessionGuardNotes: [], sessionGuardChanged: 0 } : {}),
       };
     }
@@ -357,7 +370,7 @@ export class UpdateEngine {
         await this.installer.install(record.name, {
           scope: record.scope, method: record.method, hosts: [record.host],
           targetDir: record.targetDir, fanout: options.fanout, dryRun: true,
-          force: options.force, followLinks: options.followLinks,
+          force: options.force, followLinks: options.followLinks, leaveHosts,
         });
       }
     }
@@ -376,6 +389,7 @@ export class UpdateEngine {
             dryRun: true,
             force: options.force,
             followLinks: options.followLinks,
+            leaveHosts,
             sessionGuard: options.sessionGuard === true ? 'project' : options.sessionGuard,
           });
           if (dryResult.projections) {
@@ -389,6 +403,7 @@ export class UpdateEngine {
         targetDirs: inventory.targetDirs,
         dryRun: true,
         projections: this.deduplicateProjections(dryProjections),
+        left: [...left],
       };
     }
 
@@ -441,7 +456,7 @@ export class UpdateEngine {
       // marker was manually removed counts as user-modified and is never clobbered
       // without --force — it lands in `skipped`.
       if (!options.force && lockfile.files) {
-        const stale = await this.staleProjection(record, lockfile);
+        const stale = await this.staleProjection(record, lockfile, leaveHosts);
         if (stale) {
           skipped.push({
             record,
@@ -459,7 +474,8 @@ export class UpdateEngine {
       // a fresh install can never have recorded the legacy path.
       const migratedGenerativeUi = await this.migrateLegacyGenerativeUiProjections(
         linksFor(record.targetDir, record.scope, options.followLinks),
-        lockfile
+        lockfile,
+        leaveHosts
       );
       const migratedGenerativeUiStore = await this.migrateLegacyGenerativeUiStore(record.targetDir, lockfile, linksFor(record.targetDir, record.scope, options.followLinks));
       if (migratedGenerativeUi.length > 0 || migratedGenerativeUiStore) {
@@ -477,6 +493,7 @@ export class UpdateEngine {
         force: true, // force overwrite since we passed collision check above
         keepEdited: !options.force,
         followLinks: options.followLinks,
+        leaveHosts,
       });
 
       if (installResult.projections) {
@@ -512,6 +529,7 @@ export class UpdateEngine {
       targetDirs: inventory.targetDirs,
       dryRun: false,
       projections: this.deduplicateProjections(collectedProjections),
+      left: [...left],
       ...(sessionGuardNotes ? { sessionGuardNotes, sessionGuardChanged: sessionGuardChanged ?? 0 } : {}),
     };
 

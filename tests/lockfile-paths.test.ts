@@ -596,7 +596,7 @@ it('init takes --follow-links, and stops without it', async () => {
   await fs.ensureDir(home);
   await fs.ensureDir(store);
   const there = await linkOutside('.agents/skills');
-  const init = (...more: string[]) => spawnSync(process.execPath, [path.resolve('dist/cli.js'), 'init', '--copy', ...more], {
+  const init = (...more: string[]) => spawnSync(process.execPath, [path.resolve('dist/cli.js'), 'init', '-t', 'agents', '--allow-tba-hosts', '--copy', ...more], {
     cwd: ws, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home, CI: 'true' }, timeout: 60_000,
   });
   const state = await snapshot();

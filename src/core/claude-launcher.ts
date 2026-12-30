@@ -294,8 +294,7 @@ export class ClaudeLauncher {
     const manifestInstruction = manifestAvailable === false
       ? `Read your coordinator role definition at "${coordinatorRel}" before acting. Specialist roles are ` +
         `discoverable by name and description from the projected definitions in "${homePrefix}.claude/agents/" ` +
-        `(the host-neutral team manifest is not present in this workspace yet - it is written by a ` +
-        `\`--fanout cline\` install).`
+        `(there is no host-neutral team manifest in this workspace).`
       : `Read the Team Manifest at "${manifestRel}" and your coordinator role definition at "${coordinatorRel}" before acting.`;
 
     // Observed on 2.1.292 (Plan 035 N2, live test 1): a lead that was asked to introduce its coordinator role followed that user-turn

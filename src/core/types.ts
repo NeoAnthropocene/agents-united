@@ -578,6 +578,8 @@ export interface UpdateOptions {
    * command addresses (project without `global`, global with it); a lockfile of the other scope is left as it was and the notes say so.
    */
   sessionGuard?: 'project' | 'local' | 'user' | boolean;
+  /** Harnesses whose copies this run leaves as they are; their record stays. */
+  leaveHosts?: string[];
 }
 
 export interface UpdateCheckItem {
@@ -610,6 +612,8 @@ export interface UpdateResult {
   sessionGuardNotes?: string[];
   /** How many lockfiles the session guard step changed (0 when it matched nothing); absent when it did not run. */
   sessionGuardChanged?: number;
+  /** Bundles whose install holds copies of a harness that was left as it is (`leaveHosts`). */
+  left?: string[];
 }
 
 /** What one session guard step did to a lockfile and its settings file (installer-internal; `applySessionGuardChoice` turns it into notes). */
@@ -702,6 +706,8 @@ export interface InstallOptions {
    * existing sidecar into `.agents/`. Omitted ⇒ discover (existing store > existing sidecar > store).
    */
   storeShape?: 'store' | 'sidecar';
+  /** Harnesses whose copies this run leaves as they are; their record stays. */
+  leaveHosts?: string[];
 }
 
 export interface ProjectionInfo {
