@@ -222,6 +222,7 @@ describe('6: the agent-factory stays refused with the .agents/ library', () => {
     const res = here('add', 'agent-factory', '-t', 'claude', flag, '--allow-under-construction', '--copy', '-y');
     expect(res.status, res.output).toBe(1);
     expect(res.words).toMatch(/unavailable/);
+    if (flag === '--canonical-store') expect(res.words).toContain('Leave out --canonical-store.');
     expect(await fs.readdir(dir)).toEqual([]);
   });
 });
@@ -272,7 +273,8 @@ describe('7: the doctor offers --force only for what an update holds', () => {
     ok('add', BUNDLE, '-g', '-y', '--copy');
     ok('add', BUNDLE, '-y', '--copy');
     ok('add', SECOND, '-y', '--copy');
-    expect(here('update', BUNDLE, '--no-native', '-y').words).toContain(sentence);
+    // The sentence stands on its own line, so the command before it can be copied as it is.
+    expect(here('update', BUNDLE, '--no-native', '-y').output).toMatch(/agents update --no-native\n\W*Without -g/);
     await makeOwn(ROLE);
     expect(ok('doctor').words).toContain(sentence);
     expect(run(home, 'doctor').words).not.toContain(sentence);

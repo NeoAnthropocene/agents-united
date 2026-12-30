@@ -44,7 +44,7 @@ export async function recordingStateDir(
 export async function homeReachSentence(scope: InstallScope | undefined, cwd: string = process.cwd()): Promise<string> {
   if (scope === 'global' || path.resolve(cwd) === path.resolve(os.homedir())) return '';
   const lock: RecordedInstall | null = await fs.readJson(lockfilePathIn(resolveStateDir('global'))).catch(() => null);
-  return lock && recordedHostIds(lock).includes('claude') ? ' Without -g this command also reaches the install in your home folder.' : '';
+  return lock && recordedHostIds(lock).includes('claude') ? '\nWithout -g this command also reaches the install in your home folder.' : '';
 }
 
 export class InventoryScanner {

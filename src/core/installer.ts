@@ -1931,8 +1931,6 @@ export class InstallEngine {
         .filter(host => isKnownHost(host) && HOST_REGISTRY[host]?.projectionCapable && !options.leaveHosts?.includes(host));
       const targets = [...hosts.filter(host => host !== 'agents'), ...effectiveFanout];
       if (hosts.includes('agents') && !isSidecarDir(stateDir) && !InstallEngine.effectiveImplicitStore(options, lock)) targets.push('agents');
-      // A library that was asked for is a place a restricted bundle does not go (ADR 0141), whatever harness it counts as.
-      if (options.canonicalStore) targets.push('agents');
       // A raw requested alias is still a user-facing target even when it has no projector.
       if (options.fanout !== undefined) targets.push(...options.fanout);
       if (options.target !== undefined) {
@@ -1946,6 +1944,10 @@ export class InstallEngine {
       };
       const hint = (lock.fanout ?? []).includes('claude') && !native('claude')
         ? ` This Claude Code install uses translated copies. Switch it first with: agents update --native${scope === 'global' ? ' -g' : ''}` : '';
+      // A restricted bundle does not go into the `.agents/` library (ADR 0141), also where the library stands for no harness.
+      if (options.canonicalStore && restricted.length > 0) {
+        throw new Error(`Bundle "${restricted[0].name}" is unavailable with the .agents/ library. Leave out --canonical-store.`);
+      }
       for (const bundle of restricted) assertBundleHostAvailability(bundle, [...new Set(targets)], scope, native, hint);
       if (resolved.skills.includes('author-contract') && InstallEngine.effectivePluginLane(options, lock)) {
         throw new Error('Claude author-contract plugin distribution is unavailable; select the workspace native lane without --plugin.');
