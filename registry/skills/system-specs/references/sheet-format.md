@@ -1,6 +1,6 @@
 # Sheet format
 
-`scripts/specs.mjs` writes schema 4 using the fields below, in the order shown.
+`scripts/specs.mjs` writes schema 5 using the fields below, in the order shown.
 
 ## Files
 - `.agents-universe/system-specs.md`: the short, human-readable sheet (target under 2,500 characters).
@@ -12,7 +12,7 @@
 ## Fields (JSON)
 | Field | Meaning |
 |---|---|
-| `schemaVersion` | The format version, `4`. A sheet with another version is never reused. |
+| `schemaVersion` | The format version, `5`. A sheet with another version is never reused; a schema 3 or 4 sheet can still be read, with the tools it recorded. |
 | `collectedAt` | UTC time of collection, `YYYY-MM-DDTHH:MM:SSZ`. |
 | `os.family` | `windows`, `linux`, `macos` or `other`. |
 | `os.environment` | The same, or `wsl` when Linux runs inside Windows Subsystem for Linux. |
@@ -31,7 +31,7 @@
 | `freeDiskGiB` | Free space of the volume that holds the working folder, rounded; `null` when unreadable or zero. |
 | `shells[]` | `{ name, status, version }` for pwsh, powershell (Windows), bash, zsh, cmd (Windows). On Windows a `bash` found under System32 is the WSL launcher: it is not run and is listed as `bash (WSL launcher)`; a `bash` under a Git or MSYS folder is listed as `bash (Git Bash/MSYS)`. No path is printed. |
 | `tools[]` | `{ name, status, version }` for the fixed tool table in `scripts/specs.mjs` (`PROBES`). |
-| `comfyui` | `{ status, via, version }`. `status` is `found`, `not found` or `not determined`. A hit has `via` `folder`, `named folder`, `desktop app` or `comfy-cli`. Only a `folder` or `named folder` hit can have a digits-and-dots `version`. `named folder` is a folder the user named (see ComfyUI detection); the schema stays 4, and a reader that does not know a `via` value refuses the sheet. Unavailable details are `null`. |
+| `comfyui` | `{ status, via, version }`. `status` is `found`, `not found` or `not determined`. A hit has `via` `folder`, `named folder`, `desktop app` or `comfy-cli`. Only a `folder` or `named folder` hit can have a digits-and-dots `version`. `named folder` is a folder the user named (see ComfyUI detection); the field needs no schema change, and a reader that does not know a `via` value refuses the sheet. Unavailable details are `null`. |
 | `addendum` | `null` or `{ by, measuredAt, fields }`. `fields` lists the distinct allowlisted field names merged from the last specialist measurement that filled an unknown value. |
 | `fingerprint` | `{ hash, parts }`: one 8-character hash per probed tool, per shell (`shell pwsh`, ...), for the ordered absolute PATH entries (`PATH`), `os release`, `architecture` and `memory`, and one SHA-256 over all parts (it must equal the hash of `parts`, else the sheet is not valid). Hashes only, never a path (see `check` below). |
 
@@ -56,14 +56,14 @@
 All hardware commands share the collector's time budget and use fixed argument arrays.
 
 ## Tool table
-node, npm, pnpm, yarn, bun, deno, python, pip, uv, git, gh, docker, docker compose, podman, kubectl, helm, terraform, az, aws, gcloud, vercel, supabase, java, dotnet, go, rustc, cargo, ruby, php, ffmpeg, claude, codex, cline, agy, fluidsynth, chromium, cmake, c compiler. The four probes appended by schema 4 use `--version` when they run a command. A new probe changes the fingerprint key list and requires a schema bump and a new key-list pin in the test.
+node, npm, pnpm, yarn, bun, deno, python, pip, uv, git, gh, docker, docker compose, podman, kubectl, helm, terraform, az, aws, gcloud, vercel, supabase, java, dotnet, go, rustc, cargo, ruby, php, ffmpeg, claude, codex, agy, fluidsynth, chromium, cmake, c compiler. The four probes appended by schema 4 use `--version` when they run a command. A new probe changes the fingerprint key list and requires a schema bump and a new key-list pin in the test.
 
 - Chromium tries `chromium`, `chromium-browser`, `google-chrome` and `google-chrome-stable` on PATH. On macOS it then tries the binaries inside `/Applications/Chromium.app` and `/Applications/Google Chrome.app`.
 - On Windows the browser probe checks Chrome under `ProgramFiles`, `ProgramFiles(x86)` and `LocalAppData`, then Edge under `ProgramFiles(x86)` and `ProgramFiles`. It takes the first browser executable found, with its highest numeric four-part sibling version directory if available. It never launches a browser. Its fingerprint part uses the same executable candidates.
 - The C compiler probe tries `cc`, `gcc` and `clang`. Discovery of MSVC `cl` outside a developer prompt is outside this probe.
 
 Command probes use fixed argument arrays with no shell string, searching the absolute entries of PATH or using a fixed absolute executable path. Output is capped at 64 KB. Timeouts are normally five seconds, or twelve for slow cloud CLIs, within the shared collection budget. On timeout the runner ends the process tree.
-- Host command lines (`agy`, `cline`, `claude`, `codex`) are run with a version flag only. A host command that opens a window would be a defect of that host; they were seen to behave on one Windows machine and were not tried on others.
+- Host command lines (`agy`, `claude`, `codex`) are run with a version flag only. A host command that opens a window would be a defect of that host; they were seen to behave on one Windows machine and were not tried on others.
 - pnpm and yarn may be Corepack shims. The probes run with `COREPACK_ENABLE_NETWORK=0`, which the Corepack documentation (github.com/nodejs/corepack, configuration) says blocks every network fetch, so a shim that is not cached fails and the tool reads `not determined` instead of downloading anything. `COREPACK_ENABLE_DOWNLOAD_PROMPT=0` would only hide the download URL, so it is not used. Not verified live: no Corepack shim was present on the machine where this was written.
 - macOS developer-tools stub handling is **unverified** on a Mac. The script asks `xcode-select -p` once. If developer tools are absent, `/usr/bin` stubs for git, python, pip, cc, gcc and clang count as absent and are skipped. For java it first asks `/usr/libexec/java_home` and discards its output.
 
@@ -97,7 +97,7 @@ A sheet is valid when the JSON has exactly the keys above, statuses from the enu
 
 The fingerprint key list is tied to the schema number. `check` on schema 3 exits 1 with `another format, run collect`. `collect` replaces schema 3 and reports `replaced a schema 3 sheet`. A higher schema is never overwritten and exits 2.
 
-`readSheet(parsed)` returns `{ schema: 4, sheet }` for a valid current sheet. It validates a schema 3 sheet using the old key sets and `FINGERPRINT_KEYS_V3`, then returns `{ schema: 3, sheet }` with a renderable schema-4-shaped view. The view keeps `schemaVersion: 3` (so its Markdown says `schema 3`, and it never validates as a current sheet), keeps the old fingerprint and derives unified memory from the stored OS and architecture. Flags, free memory, GPU drivers and addendum metadata are `null`. GPU kind, each backend, the four new tools and ComfyUI are `not determined`. `readSheet` returns `null` for unsupported or invalid input. Use `validateSheet` to validate a current sheet for reuse.
+`readSheet(parsed)` returns `{ schema: 5, sheet }` for a valid current sheet. Schema 3 and 4 also listed the `cline` program. A schema 4 sheet is validated with `FINGERPRINT_KEYS_V4` and returned as `{ schema: 4, sheet }`, unchanged. A schema 3 sheet is validated with the old key sets and `FINGERPRINT_KEYS_V3`, then returned as `{ schema: 3, sheet }` with a renderable view in the current shape. The view keeps `schemaVersion: 3` (so its Markdown says `schema 3`, and it never validates as a current sheet), keeps the old fingerprint and derives unified memory from the stored OS and architecture. Flags, free memory, GPU drivers and addendum metadata are `null`. GPU kind, each backend, the four new tools and ComfyUI are `not determined`. `readSheet` returns `null` for unsupported or invalid input. Use `validateSheet` to validate a current sheet for reuse.
 
 ## Specialist addendum
 

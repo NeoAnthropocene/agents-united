@@ -43,12 +43,12 @@ function derived(dir, name, change) {
 
 // ------------------------------------------------------------------------------------------------ fixtures
 
-test('every fixture sheet is accepted by system-specs readSheet as schema 4 and holds no private value', () => {
+test('every fixture sheet is accepted by system-specs readSheet as schema 5 and holds no private value', () => {
   for (const name of [...CLASSES, 'intel-mac-16', 'unknown-memory']) {
     const text = fs.readFileSync(sheetPath(name), 'utf8');
     const read = specs.readSheet(JSON.parse(text));
     assert.ok(read, name);
-    assert.equal(read.schema, 4, name);
+    assert.equal(read.schema, 5, name);
     assert.doesNotMatch(text, LEAK, name);
   }
 });
