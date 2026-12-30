@@ -363,8 +363,9 @@ function problemSection(list: readonly Entry[], input: DoctorViewInput, c: Color
     if (entry.items.length > shown.length) out.push(`    and ${entry.items.length - shown.length} more (agents doctor --host ${listing} lists all)`);
     for (const fix of entry.fix?.split('\n') ?? []) out.push(`    ${entry.remove ? 'Remove it' : 'Repair'}: ${fix}`);
     if (entry.writes) {
-      out.push(...wrap(`agents update leaves this bundle as it is while a file of it is edited. ${SAVED_FIRST} --force writes the shipped text over:`, width, '    '));
+      out.push(...wrap('agents update leaves this bundle as it is while a file of it is edited. --force writes the shipped text over:', width, '    '));
       for (const file of entry.writes) out.push(`      ${file}`);
+      out.push(...wrap(SAVED_FIRST, width, '    '));
     }
     const whole = entry.fix ?? entry.what;
     if (/--(?:force|no-native|native)\b/.test(whole) && overview.scope === 'project' && overview.homeClaude) {
