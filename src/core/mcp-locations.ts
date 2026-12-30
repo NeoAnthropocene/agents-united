@@ -162,12 +162,12 @@ export class McpLocationRegistry {
       resolvePath: (_, __, appData) => path.join(appData, 'Code', 'User', 'globalStorage', 'rooveterinaryinc.roo-cline', 'settings', 'cline_mcp_settings.json'),
     },
 
-    // --- Cursor IDE / CLI ---
+    // --- Grok, formerly Cursor (IDE and CLI) ---
     {
       id: 'cursor-workspace',
       host: 'cursor',
       category: 'workspace',
-      label: 'Cursor Workspace Config',
+      label: 'Grok (formerly Cursor) Workspace Config',
       resolvePath: (cwd) => path.join(cwd, '.cursor', 'mcp.json'),
       isPrimary: true,
     },
@@ -175,7 +175,7 @@ export class McpLocationRegistry {
       id: 'cursor-global',
       host: 'cursor',
       category: 'desktop',
-      label: 'Cursor Global User Config',
+      label: 'Grok (formerly Cursor) Global User Config',
       resolvePath: (_, home) => path.join(home, '.cursor', 'mcp.json'),
     },
 

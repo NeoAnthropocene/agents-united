@@ -61,7 +61,7 @@ export const HOST_REGISTRY: Record<string, HostDefinition> = {
   },
   cursor: {
     id: 'cursor',
-    label: 'Cursor IDE (📁 .cursor/)',
+    label: 'Grok, formerly Cursor (📁 .cursor/)',
     projectDir: '.cursor',
     globalDirSegments: ['.cursor'],
     agentsSubdir: 'agents',
@@ -129,6 +129,8 @@ export interface Harness {
   status: 'pilot' | 'tba';
   /** Place in the order in which the next harnesses come. */
   order?: number;
+  /** The name it had before, said once where a person may look for it under that name. */
+  formerly?: string;
 }
 
 export const HARNESS_LINEUP: readonly Harness[] = [
@@ -136,8 +138,8 @@ export const HARNESS_LINEUP: readonly Harness[] = [
   { name: 'Codex', ids: ['codex'], status: 'tba', order: 1 },
   { name: 'Antigravity', ids: ['agents', 'gemini'], status: 'tba', order: 2 },
   { name: 'OpenCode', ids: ['opencode'], status: 'tba', order: 3 },
-  { name: 'Grok', ids: [], status: 'tba', order: 4 },
-  { name: 'Cursor', ids: ['cursor'], status: 'tba' },
+  // Cursor and Grok are one harness; the id `cursor` and the folder `.cursor/` stay, which the desktop app still reads.
+  { name: 'Grok', ids: ['cursor'], status: 'tba', order: 4, formerly: 'Cursor' },
   { name: 'Kimi', ids: [], status: 'tba' },
 ];
 
@@ -147,6 +149,15 @@ export const ALLOW_TBA_FLAG = '--allow-tba-hosts';
 /** The row of a host id, or of a row name such as `grok` or `antigravity`. */
 export function harnessFor(id: string): Harness | undefined {
   return HARNESS_LINEUP.find(h => h.ids.includes(id) || h.name.toLowerCase() === id);
+}
+
+/** A row's name, with the former one where it had one. */
+export const fullName = (harness: Harness): string => (harness.formerly ? `${harness.name} (formerly ${harness.formerly})` : harness.name);
+
+/** A row name as typed (`grok`) read as its id, where the row has exactly one; anything else is left as it is. */
+export function asHostId(word: string): string {
+  const harness = harnessFor(word);
+  return harness?.ids.length === 1 ? harness.ids[0]! : word;
 }
 
 /** The TBA rows in one line: the ordered ones first, then the rest. */
@@ -204,7 +215,7 @@ export function checkHarnessIds(
     const reach = !opts.allowTba ? '' : harness.ids.length === 0
       ? `\n${ALLOW_TBA_FLAG} does not reach it: it has no code yet.`
       : `\nIts ids are ${harness.ids.join(' and ')}.`;
-    refusals.add(`${harness.name} is TBA: it is not available yet${place}.\nWhat works today: Claude Code (-t ${DEFAULT_TARGET}).${reach}`);
+    refusals.add(`${fullName(harness)} is TBA: it is not available yet${place}.\nWhat works today: Claude Code (-t ${DEFAULT_TARGET}).${reach}`);
   }
   return { valid, unknown, refusals: [...refusals] };
 }

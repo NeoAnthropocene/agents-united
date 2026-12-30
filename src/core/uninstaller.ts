@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
-import { harnessFor, isKnownHost } from './hosts.js';
+import { fullName, harnessFor, isKnownHost } from './hosts.js';
 import { recordingStateDir } from './inventory.js';
 import { HostProjector } from './projector.js';
 import { carriesManagedMarker } from './former-name.js';
@@ -171,7 +171,7 @@ export class UninstallEngine {
     // What is not installed is not looked for in a shared record: a part of a name would take files that the others use.
     if (others.length > 0 && !holdsIt) return AgentHostAdapter.resolveHostDir(scope, host, targetDir);
     if (others.length > 0) {
-      const names = others.map(id => (id === 'agents' ? 'the .agents/ library' : harnessFor(id)?.name ?? `${id.charAt(0).toUpperCase()}${id.slice(1)}`));
+      const names = others.map(id => (id === 'agents' ? 'the .agents/ library' : (harnessFor(id) ? fullName(harnessFor(id)!) : `${id.charAt(0).toUpperCase()}${id.slice(1)}`)));
       const g = scope === 'global' ? ' -g' : '';
       throw new Error(
         `Nothing was removed. One record holds this install for ${host} and for ${[...new Set(names)].join(', ')}, so -t ${asked.join(',')} ` +

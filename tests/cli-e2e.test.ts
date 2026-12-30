@@ -757,7 +757,7 @@ describe('CLI End-to-End Suite (dist/cli.js)', () => {
     ], { cwd: e2eDir, encoding: 'utf8' });
     const output = (res.stdout || '') + (res.stderr || '');
     expect(res.status).toBe(1);
-    expect(output).toContain('Cursor is TBA');
+    expect(output).toContain('Grok (formerly Cursor) is TBA');
   });
 
   it('refuses TBA --fanout hosts on update with a non-zero exit', () => {
