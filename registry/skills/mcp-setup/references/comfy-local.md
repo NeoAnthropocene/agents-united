@@ -110,24 +110,6 @@ COMFY_NO_TELEMETRY = "1"
 
 `startup_timeout_sec` is raised because the first start fetches the packages and the server probes the machine once at start; `tool_timeout_sec` because a generation can take minutes. Each tool call asks for approval. A non-interactive `codex exec` refuses every call that needs approval, so a scripted run approves the read-only tools one by one (`[mcp_servers.comfy-mcp.tools.server_info]` with `approval_mode = "approve"`), never the whole server.
 
-### Cline
-
-Cline has no per-tool deny for MCP: a server's tools are all offered, and `autoApprove` lists the ones that run without asking. So the entry keeps `autoApprove` empty and every call asks; the user refuses any call to `partner_generate`, `auth_login`, `download_model`, `download`, `install_node`, `install_comfyui`, `update_comfyui` or `switch_comfyui_version`, and the lead never makes one. The entry goes under `mcpServers` in Cline's MCP settings file (the CLI's is `~/.cline/data/settings/cline_mcp_settings.json`; the IDE extensions open theirs from the MCP Servers panel); the user adds it, or the `cline mcp add` wizard fills it:
-
-```json
-{
-  "mcpServers": {
-    "comfy-mcp": {
-      "command": "uvx",
-      "args": ["--from", "comfy-mcp==0.14.0", "--with", "comfy-cli==1.33.0", "comfy-mcp"],
-      "env": { "DO_NOT_TRACK": "1", "COMFY_NO_TELEMETRY": "1" },
-      "disabled": false,
-      "autoApprove": []
-    }
-  }
-}
-```
-
 ### Antigravity
 
 Antigravity reads one `mcpServers` object from `mcp_config.json`: the user's `~/.gemini/config/mcp_config.json`, or the workspace's `.agents/mcp_config.json`, which is meant to be committed (so no `COMFY_BIN` or `COMFY_PROJECT` path goes in it). After a yes the lead merges this entry into the workspace file and keeps the user's servers:
@@ -211,7 +193,6 @@ One Windows 11 machine with a 16 GB NVIDIA card and a running ComfyUI 0.48.2 (a 
 
 - **A plain MCP client** (the Python `mcp` package, no AI host): 41 tools listed. The machine snapshot was in the server's instructions. `server_info` gave the ComfyUI version, `http://127.0.0.1:8188`, the graphics card and the workspace (taken from `COMFY_PROJECT`, no `comfy set-default`); comfy-cli's tracking setting stayed unset. `search_templates` with "ideogram" gave 14 templates. `run_workflow` refused a Z-Image workflow whose text encoder file was not installed, naming the node, the file and the closest installed names, before anything was queued. With the installed file, the run finished in 9.9 s, and `fetch_outputs` copied the 1,031,046-byte image to the folder asked for.
 - **Codex 0.172.0**, with the table above given as `-c` overrides to `codex exec` (no config file written): the model saw 34 tools, and none of the seven denied ones. With approval needed, the calls were refused, as the host says. With `approval_mode = "approve"` on `server_info` and `search_templates` only, both ran and gave the same version, address, card and 14 templates.
-- **Cline CLI 3.0.76**, with the entry above in a scratch settings file named by `CLINE_MCP_SETTINGS_PATH`, `autoApprove` set to those two read-only tools for the run, and a free model: both calls ran and gave the same answers.
 
 In a second pilot in a scratch virtual environment with `comfy-cli` 1.29.0, `comfy-mcp` 0.11.0 and both telemetry opt-outs set, a plain MCP client listed 41 tools, `server_info` returned the `COMFY_PROJECT` workspace, `run_workflow` ran the Z-Image Turbo API workflow with the same prompt and seed from ComfyUI's cache in 0.54 s, and `fetch_outputs` copied the 1,031,046-byte image.
 
@@ -230,5 +211,5 @@ The diff from 0.12.0 to 0.14.0 was read by pattern (process starts, network addr
 ## Not verified
 
 - Claude Code: no tool was called, and the deny rules come from the Claude Code docs.
-- Codex, Cline and Antigravity with the one-line form; Cursor and Claude Desktop Chat at all (their blocks come from Comfy's page). Antigravity was not run in any pilot (the host's weekly allowance was nearly used up); `disabledTools` comes from its docs, and an earlier probe saw `disabled` not honoured in a workspace file, so whether `disabledTools` is honoured there is open.
-- `comfy set-default`, `COMFY_PROJECT` with the one-line form, the Cline IDE extensions, `cline mcp add`, a project `.codex/config.toml`, a Mac or Linux machine, and the ComfyUI desktop app or portable package.
+- Codex and Antigravity with the one-line form; Cursor and Claude Desktop Chat at all (their blocks come from Comfy's page). Antigravity was not run in any pilot (the host's weekly allowance was nearly used up); `disabledTools` comes from its docs, and an earlier probe saw `disabled` not honoured in a workspace file, so whether `disabledTools` is honoured there is open.
+- `comfy set-default`, `COMFY_PROJECT` with the one-line form, a project `.codex/config.toml`, a Mac or Linux machine, and the ComfyUI desktop app or portable package.
