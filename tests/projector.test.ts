@@ -146,7 +146,9 @@ describe('HostProjector.projectAgent (profile-specific key sets)', () => {
       ).toBe(true);
     });
   }
+});
 
+describe('HostProjector.projectAgent (errors)', () => {
   it('throws ProjectionError carrying the canonical file name when no frontmatter exists', () => {
     try {
       HostProjector.projectAgent('no frontmatter here at all', 'claude-code', CANONICAL_PATH);

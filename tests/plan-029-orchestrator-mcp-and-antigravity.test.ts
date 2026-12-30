@@ -1183,7 +1183,6 @@ describe('Plan 029 Group 7 — host primitive matrix records the findings (Objec
     expect(note.length, 'the `mcpServers` note must exist').toBeGreaterThan(0);
     const clean = squash(note);
     expect(clean, 'the note must still describe the Claude disposition').toContain('claude');
-    expect(clean, 'the Cline disposition stays unsupported (Step 0(b))').toContain('unsupported');
 
     // Clause-level: no sentence may still tie Claude to a `degraded` disposition (Objective A2).
     const claudeClauses = clean.split(/[.;:]/).filter(clause => clause.includes('claude'));

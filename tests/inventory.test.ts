@@ -133,7 +133,7 @@ describe('InventoryScanner (TDD)', () => {
       scope: 'project',
       hosts: ['agents'],
       method: 'copy',
-      fanout: ['cline'],
+      fanout: ['claude'],
     });
 
     const inv = await scanner.scan({
@@ -144,14 +144,14 @@ describe('InventoryScanner (TDD)', () => {
     });
 
     expect(inv.bundles).toHaveLength(1);
-    expect(inv.bundles[0].fanout).toEqual(['cline']);
-    expect(inv.bundles[0].displayLocation).toContain('+ cline');
+    expect(inv.bundles[0].fanout).toEqual(['claude']);
+    expect(inv.bundles[0].displayLocation).toContain('+ claude');
     expect(inv.scannedScopes).toContain('project');
     expect(inv.scannedLocations).toBeDefined();
     expect(inv.scannedLocations?.length).toBeGreaterThan(0);
     const loc = inv.scannedLocations?.find(l => l.scope === 'project');
     expect(loc?.packageCount).toBe(1);
-    expect(loc?.fanout).toContain('cline');
+    expect(loc?.fanout).toContain('claude');
   });
 });
 
