@@ -527,7 +527,7 @@ Next step
 ⚠ 1 thing needs your attention.
 ```
 
-`agents doctor --host claude` also shows "Where Claude Code works differently", the features of the base that are not available or are limited on Claude Code.
+`agents doctor --host claude` also shows how Claude Code compares with the shared base roles: the features of the base that are not available or are limited there.
 
 - Every value comes from the lockfile or a real check. A value that is not recorded is left out or says "not recorded". A check that did not run says "not checked".
 - Each missing MCP server is listed with the command that adds it. No secret is printed.
