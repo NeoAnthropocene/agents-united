@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..');
 const DEFAULT_ROOT = path.join(os.tmpdir(), 'agents-universe-stock-sourcer-test');
-const HOSTS = ['claude', 'cline', 'antigravity', 'codex'];
+const HOSTS = ['claude', 'antigravity', 'codex'];
 const SKILLS_TO_COPY = ['commercial-stock-sourcer', 'image-creation', 'color-theory'];
 
 const SHARED_BRIEF_HEADER = `# Creative Brief — Hearth Roasters Stock Sourcing
@@ -69,26 +69,6 @@ const HOST_BRIEFS = {
      - Step 1b: Pass the discovered URL(s) to fetch-stock: \`node scripts/fetch-stock.mjs --url "<found_url>" --output ./assets/stock-candidates\`.
      - *(Fallback if web search is not enabled or discovered URLs 404: run \`node scripts/fetch-stock.mjs --query "ceramic coffee dripper kettle cafe" --type photo --orientation landscape --limit 5 --output ./assets/stock-candidates\`)*
    - Target Output: \`assets/stock/coffee-dripper.jpg\` + sidecar \`assets/stock/coffee-dripper.jpg.provenance.json\`
-`,
-
-  cline: `${SHARED_BRIEF_HEADER}
-### Campaign Assets to Source (Complete Both 2):
-
-1. **Coffee Cup Mascot Icon (API Sourcing - Vector/Illustration):**
-   - Query: \`"coffee cup vector icon minimal"\`
-   - Type: \`illustration\`
-   - Orientation: \`square\`
-   - Command: \`node scripts/fetch-stock.mjs --query "coffee cup vector icon minimal" --type illustration --orientation square --limit 5 --output ./assets/stock-candidates\`
-   - Target Output: \`assets/stock/coffee-mascot.webp\` (or \`.png\` / \`.jpg\` / \`.svg\`) + sidecar \`assets/stock/coffee-mascot.<ext>.provenance.json\`
-   - Format Note: WebP format is modern, web-ready, and fully accepted; do not attempt to convert WebP to JPG.
-
-2. **Barista Crafting Latte Art (API Sourcing - Action Photo):**
-   - Query: \`"barista pouring latte art espresso"\`
-   - Type: \`photo\`
-   - Orientation: \`landscape\`
-   - Subject Guidance: Action shot of steamed milk pouring into rich espresso crema forming latte art. Rich warm espresso tones (\`#231F1D\`) and clean negative space. Zero commercial logos.
-   - Command: \`node scripts/fetch-stock.mjs --query "barista pouring latte art espresso" --type photo --orientation landscape --limit 5 --output ./assets/stock-candidates\`
-   - Target Output: \`assets/stock/barista-latte.jpg\` + sidecar \`assets/stock/barista-latte.jpg.provenance.json\`
 `,
 
   antigravity: `${SHARED_BRIEF_HEADER}
@@ -234,14 +214,6 @@ UNSPLASH_ACCESS_KEY=your_unsplash_access_key_here
       path.join(REPO_ROOT, 'registry', 'hosts', 'claude', 'agents', 'agency-creative-designer.md'),
       path.join(agentsDir, 'agency-creative-designer.md'),
     );
-  } else if (host === 'cline') {
-    const skillsDir = path.join(ws, '.cline', 'skills');
-    fs.mkdirSync(skillsDir, { recursive: true });
-    for (const s of SKILLS_TO_COPY) copySkillDir(s, skillsDir);
-    fs.copyFileSync(
-      path.join(REPO_ROOT, 'registry', 'agents', 'subagent-marketing-creative-designer.md'),
-      path.join(ws, '.clinerules'),
-    );
   } else if (host === 'antigravity') {
     const skillsDir = path.join(ws, '.agents', 'skills');
     const agentsDir = path.join(ws, '.agents', 'agents');
@@ -307,19 +279,16 @@ function main() {
     }
   }
 
-  process.stdout.write(`\nPrepared 4 isolated host workspaces under: ${rootDir}\n\n`);
+  process.stdout.write(`\nPrepared 3 isolated host workspaces under: ${rootDir}\n\n`);
   process.stdout.write(`=== Maintainer Live-Host CLI Commands (docs/live-test-protocol.md) ===\n`);
   process.stdout.write(
     `1. Claude Code:\n   cd "${path.join(rootDir, 'claude')}" ; claude -p "Read BRIEF.md and execute the stock sourcing task using commercial-stock-sourcer." --model sonnet --effort low --max-budget-usd 0.80 --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Skill"\n`,
   );
   process.stdout.write(
-    `2. Cline CLI:\n   cd "${path.join(rootDir, 'cline')}" ; cline -y "Read BRIEF.md and execute the stock sourcing task using commercial-stock-sourcer."\n`,
+    `2. Antigravity CLI:\n   cd "${path.join(rootDir, 'antigravity')}" ; agy chat -m "Read BRIEF.md and execute the stock sourcing task using commercial-stock-sourcer."\n`,
   );
   process.stdout.write(
-    `3. Antigravity CLI:\n   cd "${path.join(rootDir, 'antigravity')}" ; agy chat -m "Read BRIEF.md and execute the stock sourcing task using commercial-stock-sourcer."\n`,
-  );
-  process.stdout.write(
-    `4. Codex CLI:\n   cd "${path.join(rootDir, 'codex')}" ; codex exec -s danger-full-access --skip-git-repo-check "Read BRIEF.md and execute the stock sourcing task using commercial-stock-sourcer."\n`,
+    `3. Codex CLI:\n   cd "${path.join(rootDir, 'codex')}" ; codex exec -s danger-full-access --skip-git-repo-check "Read BRIEF.md and execute the stock sourcing task using commercial-stock-sourcer."\n`,
   );
 }
 

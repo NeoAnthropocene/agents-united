@@ -5,7 +5,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 const DEFAULT_ROOT = path.join(os.tmpdir(), 'agents-universe-stock-sourcer-test');
-const HOSTS = ['claude', 'cline', 'antigravity', 'codex'];
+const HOSTS = ['claude', 'antigravity', 'codex'];
 
 function evaluateHostWorkspace(rootDir, host) {
   const ws = path.join(rootDir, host);
