@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RegistryResolver } from './core/registry.js';
 import { ownPackageVersion } from './core/package-version.js';
-import { BackupError, BackupRun } from './core/backup.js';
+import { BackupRun } from './core/backup.js';
 import { savedFilesLines } from './core/backup-view.js';
 import { InstallEngine } from './core/installer.js';
 import { checkFactoryArtifact } from './core/factory-check.js';
@@ -22,7 +22,7 @@ import { isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from '
 import { renderInstallResult, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
 import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
 import { AgentHostAdapter } from './core/adapter.js';
-import { UninstallEngine } from './core/uninstaller.js';
+import { NotInstalledError, UninstallEngine } from './core/uninstaller.js';
 import { InventoryScanner, homeReachSentence } from './core/inventory.js';
 import { UpdateEngine } from './core/updater.js';
 import { DoctorEngine } from './core/doctor.js';
@@ -39,11 +39,12 @@ import { McpLocationRegistry } from './core/mcp-locations.js';
 import { explicitNativeFlag } from './core/native-flag.js';
 import { linkedSkillAdvice, listLinkedSkills } from './core/skill-links.js';
 import { installedClaudeWorkflows, nativeWorkflowNote } from './core/native-workflows.js';
+import { displaySessionGuardPath, resolveSessionGuardFile, sessionGuardScriptPath } from './core/session-guard.js';
 import { nativeTeamNote, sessionGuardStatement } from './core/native-teams.js';
 import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, fullName, asHostId, harnessLineupNote, recordedHostIds, retiredMessage, addBackCommand, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET, RETIRED_HOSTS } from './core/hosts.js';
 import type { RecordedInstall } from './core/hosts.js';
 import type { InstallScope, InstallMethod, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport, ResolvedAssets, LockfileManifest } from './core/types.js';
-import { isEmptyContributorBundle } from './core/types.js';
+import { assetOwners, isEmptyContributorBundle } from './core/types.js';
 
 export const cli = cac('agents-universe');
 const registry = new RegistryResolver();
@@ -197,21 +198,61 @@ async function installedItems(...scopes: InstallScope[]): Promise<{ bundles: str
   return { bundles: [...new Set(bundles)], all: [...new Set([...bundles, ...others, ...others.map(name => name.replace(/\.md$/, ''))])] };
 }
 
-/** `update` and `start` with a name that is not installed, or that nothing has: say which, and end with exit code 1. */
-async function failOnName(typed: string, name: string, installed: readonly string[], global: boolean): Promise<never> {
-  const known = await registry.resolve(name).then(() => true, () => false);
+/** `update`, `start` and `remove` with a name that is not installed, or that nothing has: say which, and end with exit code 1. */
+async function failOnName(command: 'update' | 'start' | 'remove', typed: string, name: string, installed: readonly string[], global: boolean): Promise<never> {
+  const there = (await installedItems(global ? 'project' : 'global')).all.includes(name);
+  const known = there || await registry.resolve(name).then(() => true, () => false);
   const all = known ? null : await registry.find('');
   const names = all ? [...all.bundles.map(b => b.name), ...[...all.agents, ...all.skills, ...all.workflows].map(entry => entry.replace(/\.md$/, ''))] : [];
   const near = closest(typed, [...names, ...(all?.bundles ?? []).flatMap(b => b.aliases ?? [])]);
   const suggestion = near && ((await registry.getBundle(near))?.name ?? near);
-  console.log(nameErrorLines({ typed, name, known, installed, suggestion, global }).join('\n'));
-  process.exit(1);
+  const elsewhere = there ? `agents ${command} ${name}${global ? '' : ' -g'}` : undefined;
+  log.message(nameErrorLines({ typed, name, known, installed, suggestion, global, elsewhere, removing: command === 'remove' }).join('\n'));
+  stop(`Error: nothing was ${command === 'start' ? 'started' : 'changed'}.`);
 }
 
 /** An alias becomes the real name of the Bundle; a name that is itself recorded as installed stays. */
 async function realName(typed: string): Promise<string> {
   if ((await installedItems('project', 'global')).bundles.includes(typed)) return typed;
   return (await registry.getBundle(typed).catch(() => null))?.name ?? typed;
+}
+
+/** The installed Bundles that hold an agent, Skill, rule or workflow, with the place of each. */
+async function holdersOf(item: string, scopes: readonly InstallScope[]): Promise<{ name: string; scope: InstallScope }[]> {
+  const holders = new Map<string, { name: string; scope: InstallScope }>();
+  for (const scope of scopes) {
+    for (const lock of await recordedInstalls(scope) as Partial<LockfileManifest>[]) {
+      for (const [file, record] of Object.entries(lock.files ?? {})) {
+        if (file.split('/')[1]?.replace(/\.md$/, '') !== item.replace(/\.md$/, '')) continue;
+        for (const name of assetOwners(record)) if (lock.installed?.bundles?.includes(name)) holders.set(`${scope}:${name}`, { name, scope });
+      }
+    }
+  }
+  return [...holders.values()];
+}
+
+/** Why Claude Code has nothing to open for this install, or undefined when the lead's file is there. */
+async function missingLead(bundle: string, resolution: Awaited<ReturnType<ClaudeLauncher['resolveInstallation']>>): Promise<string | undefined> {
+  const orchestrator = bundle === 'agent-factory' ? undefined : (await registry.getBundle(bundle))?.orchestrator;
+  const file = ClaudeLauncher.coordinatorFile(orchestrator, resolution.nativeFactoryMain);
+  if (await fs.pathExists(path.join(resolution.workspace, file))) return undefined;
+  if (orchestrator || resolution.nativeFactoryMain) {
+    return `Claude projection "${file}" was not found in ${resolution.workspace}.\n` +
+      `Run 'agents update ${bundle} --fanout claude' before starting an --agent session.`;
+  }
+  const members = bundle.startsWith('domain:') ? await registry.getBundlesByDomain(bundle.slice('domain:'.length)) : [];
+  const other = members.find(member => member.orchestrator)?.name ?? 'software-engineering';
+  return `"${bundle}" has no lead that agents start can open.\n` +
+    `Add a Bundle that has one: agents add ${other}${resolution.scope === 'global' ? ' -g' : ''}`;
+}
+
+/** Whether `agents start` of this install would find its lead in Claude Code. */
+async function startsInClaude(bundle: string, scope: InstallScope): Promise<boolean> {
+  try {
+    return await missingLead(bundle, await new ClaudeLauncher().resolveInstallation(bundle, { global: scope === 'global', cwd: process.cwd() })) === undefined;
+  } catch {
+    return false;
+  }
 }
 
 function bundleTitle(name: string): string {
@@ -280,9 +321,9 @@ async function installScreen(input: {
   const userWide = scope === 'global' || (written !== undefined && path.isAbsolute(written.file));
   const guard = written || claude ? { state: written ? 'on' as const : 'off' as const, reach: userWide ? 'home' as const : 'project' as const } : undefined;
 
-  const startable = kind !== 'item' && (claude || targets.every(id => isKnownHost(id) && HOST_REGISTRY[id].profile === 'antigravity'));
-  const workflows = installedClaudeWorkflows(result.projections).length;
-  const reach = workflows > 0 && scope === 'global' ? (await homeReachSentence(scope)).trim() : '';
+  const startable = kind !== 'item' && (claude ? await startsInClaude(identifier, scope) : targets.every(id => isKnownHost(id) && HOST_REGISTRY[id].profile === 'antigravity'));
+  const workflows = installedClaudeWorkflows(result.projections);
+  const reach = workflows.length > 0 && scope === 'global' ? (await homeReachSentence(scope)).trim() : '';
   const linked = new Set<string>();
   for (const dir of result.targetDirs) for (const name of await listLinkedSkills(path.join(dir, 'skills'))) linked.add(name);
 
@@ -1039,6 +1080,8 @@ cli
 
     let guardAnswer = true;
     let sessionGuard: 'project' | 'local' | 'user' | false | undefined;
+    /** The guard that a real run in this terminal would add: the plan of a dry run does not hold its files. */
+    let unplannedGuard: 'project' | 'local' | 'user' | undefined;
     // Read whatever the target: a recorded Claude Code install is written too, and it keeps its method.
     let claudeBefore: RecordedInstall[] = [];
     for (;;) {
@@ -1052,6 +1095,7 @@ cli
       const recorded = await fs.readJson(lockfilePathIn(resolveStateDir(scope))).catch(() => null);
       const guardOpen = flagGuard === undefined && claude && !recorded?.sessionGuard;
       sessionGuard = flagGuard;
+      unplannedGuard = flagGuard || (isInteractive && guardOpen ? (scope === 'global' ? 'user' : 'project') : undefined);
       if (asking && guardOpen) sessionGuard = guardAnswer ? (scope === 'global' ? 'user' : 'project') : false;
       if (!known) break;
 
@@ -1164,6 +1208,15 @@ cli
         if (result.projections.length > 0) {
           note(renderProjections(result.projections), 'File Plan (dry run)');
         }
+        if (unplannedGuard && claude) {
+          const root = workspaceRootOf(result.targetDirs[0]!);
+          const settings = resolveSessionGuardFile(unplannedGuard, root);
+          const files = [settings, sessionGuardScriptPath(settings)].map(file => displaySessionGuardPath(file, root)).join(' and ');
+          log.message(wrapText(
+            `Not in the plan above: the session guard, in ${files}. ` +
+              (flagGuard ? 'You asked for it with --session-guard.' : 'The install question adds it by default; with -y it is not added.'),
+            screenWidth(), '').join('\n'));
+        }
         closeWithSaved(backups, pc.yellow(`[DRY RUN] Would install ${result.installed.agents.length} agents, ${result.installed.skills.length} skills to ${result.targetDirs.join(', ')}`));
         return;
       }
@@ -1256,6 +1309,16 @@ cli
       followLinks: options.followLinks,
     };
 
+    const refuse = async (run: BackupRun, err: any): Promise<never> => {
+      if (err instanceof NotInstalledError) {
+        const here = await installedItems(uninstallOptions.scope);
+        // With -t the install can be there, in another folder than the one asked for.
+        if (!here.all.includes(removed)) await failOnName('remove', targetIdentifier ?? removed, removed, here.bundles, uninstallOptions.scope === 'global');
+      }
+      closeWithSaved(run, pc.red(`Error: ${err.message}`));
+      process.exit(1);
+    };
+
     // What would happen is shown before the question: a dry run of the same removal.
     if (isInteractive && !options.dryRun) {
       const plan = new BackupRun();
@@ -1263,9 +1326,7 @@ cli
       try {
         planned = await plan.run(() => uninstaller.uninstall(removed, { ...uninstallOptions, dryRun: true }));
       } catch (err: any) {
-        closeWithSaved(plan, pc.red(`Error: ${err.message}`));
-        process.exit(1);
-        return;
+        return await refuse(plan, err);
       }
       const screen = renderRemovePlan({
         title: bundleTitle(removed),
@@ -1330,8 +1391,7 @@ cli
       ));
     } catch (err: any) {
       s.stop(pc.red('Uninstall failed'));
-      closeWithSaved(backups, pc.red(`Error: ${err.message}`));
-      process.exit(1);
+      await refuse(backups, err);
     }
   });
 
@@ -1396,8 +1456,18 @@ cli
       const records = report.items.map(item => item.record);
       const isInstalled = records.some(record => record.name === identifier || record.id === identifier)
         || (await installedItems(...scopes)).all.includes(identifier);
+      if (isInstalled && !records.some(record => record.name === identifier || record.id === identifier)) {
+        const holders = await holdersOf(identifier, scopes);
+        if (holders.length > 0) {
+          log.message([
+            ...wrapText(`${identifier} is part of ${[...new Set(holders.map(holder => bundleTitle(holder.name)))].join(', ')} and is updated with it.`, screenWidth(), ''),
+            ...holders.map(holder => `Update the Bundle: agents update ${holder.name}${holder.scope === 'global' ? ' -g' : ''}`),
+          ].join('\n'));
+          stop('Error: nothing was changed.');
+        }
+      }
       if (!isInstalled) {
-        await failOnName(targetIdentifier!, identifier, [...new Set(records.map(record => record.name))], options.global === true);
+        await failOnName('update', targetIdentifier!, identifier, [...new Set(records.map(record => record.name))], options.global === true);
       }
     }
 
@@ -2036,7 +2106,7 @@ function renderFullCatalogTree(bundles: BundleDefinition[]): void {
   outro(pc.cyan('\nRun "agents add <bundle>" or select interactively to install.'));
 }
 
-async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back_bundle__' | '__back_dept__' | '__exit__'> {
+async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back_bundle__' | '__back_dept__' | '__exit__' | '__cancelled__'> {
   const treeOutput = renderBundleDetailTree(bundle);
   console.log(`\n${pc.bold(pc.cyan('┌── 📋 Bundle Detail: ' + pc.green(bundle.name) + ' ' + '─'.repeat(Math.max(2, 40 - bundle.name.length))))}`);
   console.log(treeOutput);
@@ -2094,7 +2164,11 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
         ],
       });
 
-      if (underConstructionChoice === 'abort' || typeof underConstructionChoice !== 'string') {
+      if (typeof underConstructionChoice !== 'string') {
+        cancelled();
+        return '__cancelled__';
+      }
+      if (underConstructionChoice === 'abort') {
         outro(pc.yellow(`Installation cancelled. "${bundle.name}" is under construction.`));
         return '__back_bundle__';
       }
@@ -2144,7 +2218,11 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
             ],
           });
 
-          if (gateChoice === 'abort' || typeof gateChoice !== 'string') {
+          if (typeof gateChoice !== 'string') {
+            cancelled();
+            return '__cancelled__';
+          }
+          if (gateChoice === 'abort') {
             outro(pc.yellow('Installation aborted. Please configure required MCPs and environment variables, then retry.'));
             return '__back_bundle__';
           }
@@ -2185,7 +2263,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
       closeWithSaved(backups, screen.closing);
     } catch (err: any) {
       installSpinner.stop(pc.red('Installation failed'));
-      if (err instanceof BackupError) process.exitCode = 1;
+      process.exitCode = 1;
       closeWithSaved(backups, pc.red(`Error: ${err.message}`));
     }
     return '__exit__';
@@ -2212,7 +2290,7 @@ cli
       return;
     }
 
-    const isInteractive = process.stdout.isTTY && !options.tree && !options.all;
+    const isInteractive = mayAsk(false) && !options.tree && !options.all;
 
     if (!isInteractive) {
       renderFullCatalogTree(bundles);
@@ -2282,7 +2360,11 @@ cli
             placeholder: 'e.g. mobile, playwright, react, backend, seo',
           });
 
-          if (typeof query !== 'string' || !query.trim()) {
+          if (typeof query !== 'string') {
+            outro(pc.cyan('Catalog explorer closed.'));
+            return;
+          }
+          if (!query.trim()) {
             continue;
           }
 
@@ -2315,11 +2397,16 @@ cli
             options: searchOptions,
           });
 
-          if (typeof chosen === 'string' && chosen.startsWith('bundle:')) {
+          if (typeof chosen !== 'string') {
+            outro(pc.cyan('Catalog explorer closed.'));
+            return;
+          }
+          if (chosen.startsWith('bundle:')) {
             const bundleName = chosen.replace(/^bundle:/, '');
             const b = await registry.getBundle(bundleName);
             if (b) {
               const action = await handleBundleDetailView(b);
+              if (action === '__cancelled__') return;
               if (action === '__exit__') {
                 outro(pc.cyan('Catalog explorer closed.'));
                 return;
@@ -2395,6 +2482,7 @@ cli
 
       // Stage 3: Render Open Tree View & Handle Action
       const action = await handleBundleDetailView(bundle);
+      if (action === '__cancelled__') return;
       if (action === '__exit__') {
         outro(pc.cyan('Catalog explorer closed.'));
         return;
@@ -2467,7 +2555,7 @@ cli
       console.log(pc.yellow(`\nNo matching items found for "${q}". Try searching without filters or using "agents list".`));
     }
 
-    if (options.interactive && totalCount > 0) {
+    if (options.interactive && totalCount > 0 && mayAsk(false)) {
       const items: Array<{ value: string; label: string }> = [
         ...results.bundles.map((b: BundleDefinition) => ({ value: b.name, label: `[Bundle] ${b.name}${unavailableBundleBadge(b)} — ${b.description}` })),
         ...results.agents.map((a: string) => ({ value: a.replace(/\.md$/, ''), label: `[Agent] ${a}` })),
@@ -2493,7 +2581,7 @@ cli
           closeWithSaved(backups, pc.green(`✔ Successfully installed "${selected}"!`));
         } catch (err: any) {
           s.stop(pc.red('Installation failed'));
-          if (err instanceof BackupError) process.exitCode = 1;
+          process.exitCode = 1;
           closeWithSaved(backups, pc.red(`Error: ${err.message}`));
         }
         return;
@@ -2571,7 +2659,7 @@ cli
     const bundle = await realName(typed);
     const installed = await installedItems('project', 'global');
     if (bundle !== 'agent-factory' && !installed.all.includes(bundle) && !await registry.resolve(bundle).then(() => true, () => false)) {
-      await failOnName(typed, bundle, installed.bundles, options.global === true);
+      await failOnName('start', typed, bundle, installed.bundles, options.global === true);
     }
 
     try {
@@ -2937,11 +3025,17 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
   });
 
   const recordedFanout = resolution.lockfile.fanout || [];
+  const noLead = await missingLead(bundle, resolution);
 
   if (options.dryRun) {
     note(renderClaudeActivationPlan(plan, probeReport, recordedFanout, teamsPosture), 'Claude Activation Plan (dry run)');
     if (plan.cmdShimRefusal) {
       // The real start refuses this plan (cmd-shim.ts): the dry run ends the way the real start would.
+      outro(pc.red('Dry run: the real start would be refused. No processes launched.'));
+      process.exit(1);
+    }
+    if (noLead) {
+      log.message(noLead);
       outro(pc.red('Dry run: the real start would be refused. No processes launched.'));
       process.exit(1);
     }
@@ -2997,17 +3091,10 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
   // `resolveInstallation` accepts either a recorded claude fanout OR the host-neutral manifest, and
   // the manifest of an earlier install of a retired harness passes the gate too. Fail loudly here
   // rather than spawning a session whose `--agent` target does not exist.
-  const coordinatorRel = resolution.nativeFactoryMain?.installed ?? `.claude/agents/${ClaudeLauncher.resolveCoordinatorName(bundleDef?.orchestrator)}.md`;
-  if (!await fs.pathExists(path.join(resolution.workspace, coordinatorRel))) {
-    outro(
-      pc.red(
-        `Claude projection "${coordinatorRel}" was not found in ${resolution.workspace}.\n` +
-        `Run 'agents update ${bundle} --fanout claude' before starting an --agent session.`
-      )
-    );
+  if (noLead) {
+    outro(pc.red(noLead));
     process.exit(1);
   }
-
 
   await launcher.launch(plan);
   outro(pc.green(`✔ Claude Code session finished.`));
@@ -3081,8 +3168,17 @@ function startedAsProgram(): boolean {
   }
 }
 
-async function installedBundleNames(): Promise<string[]> {
-  return (await installedItems('project', 'global')).bundles;
+/** The installed Bundles that `agents start` can open, in the order of the record. */
+async function startableBundles(scope: InstallScope): Promise<string[]> {
+  const startable: string[] = [];
+  for (const lock of await recordedInstalls(scope)) {
+    const ids = recordedHostIds(lock);
+    const antigravity = ids.length > 0 && ids.every(id => isKnownHost(id) && HOST_REGISTRY[id].profile === 'antigravity');
+    for (const name of lock.installed?.bundles ?? []) {
+      if (antigravity || (ids.includes(DEFAULT_TARGET) && await startsInClaude(name, scope))) startable.push(name);
+    }
+  }
+  return startable;
 }
 
 /** `agents` alone: what is installed here and what to run. */
@@ -3091,13 +3187,8 @@ async function showFirstScreen(): Promise<void> {
   const atHome = path.resolve(process.cwd()) === path.resolve(os.homedir());
   const project = atHome ? [] : (await installedItems('project')).bundles;
   const home = (await installedItems('global')).bundles;
-  const startable = async (scope: InstallScope, names: string[]): Promise<string | undefined> => {
-    const locks = await recordedInstalls(scope);
-    const lock = locks.find(entry => {
-      const ids = recordedHostIds(entry);
-      return ids.includes(DEFAULT_TARGET) || (ids.length > 0 && ids.every(id => isKnownHost(id) && HOST_REGISTRY[id].profile === 'antigravity'));
-    });
-    const name = names.find(entry => lock?.installed?.bundles?.includes(entry));
+  const startIn = async (scope: InstallScope): Promise<string | undefined> => {
+    const [name] = await startableBundles(scope);
     return name ? `agents start ${name}${scope === 'global' ? ' -g' : ''}` : undefined;
   };
   console.log(renderFirstScreen({
@@ -3105,7 +3196,7 @@ async function showFirstScreen(): Promise<void> {
     bundleCount: bundles.filter(b => b.domain !== 'contributor' && b.status !== 'under-construction').length,
     project: project.map(bundleTitle),
     home: home.map(bundleTitle),
-    start: await startable('project', project) ?? await startable('global', home),
+    start: (atHome ? undefined : await startIn('project')) ?? await startIn('global'),
     width: Math.min(Math.max(process.stdout.columns || 80, 40), 100),
     color: pc.isColorSupported,
   }).join('\n'));
@@ -3132,9 +3223,9 @@ async function runCommandLine(): Promise<void> {
     const word = cli.args[0];
     if (typed.length === 0) await showFirstScreen();
     else if (word !== undefined) fail(unknownCommandLines(String(word), userCommands()));
-    else fail(usageErrorLines(`Unknown option \`${typed[0]!.split('=')[0]}\``, undefined, await installedBundleNames()));
+    else fail(usageErrorLines(`Unknown option \`${typed[0]!.split('=')[0]}\``, undefined, [...await startableBundles('project'), ...await startableBundles('global')]));
   } catch (err: any) {
-    if (err?.name === 'CACError') fail(usageErrorLines(err.message, cli.matchedCommand?.name, await installedBundleNames()));
+    if (err?.name === 'CACError') fail(usageErrorLines(err.message, cli.matchedCommand?.name, [...await startableBundles('project'), ...await startableBundles('global')]));
     else fail([`Error: ${err?.message ?? err}`]);
   }
 }

@@ -29,7 +29,8 @@ export interface InstallResultInput {
   mcpMissing: number;
   /** Names of required things not found. */
   missing?: readonly string[];
-  dynamicWorkflows: number;
+  /** Names of the installed dynamic workflows. */
+  dynamicWorkflows: readonly string[];
   /** Paragraphs, shown last under "Good to know". */
   notes: readonly string[];
   width: number;
@@ -166,9 +167,14 @@ function optional(input: InstallResultInput): string[] {
     // The count above already names the command.
     if (mcpMissing === 0) out.push(...flow('MCP servers: agents doctor --host claude', width, '', '', ['agents doctor --host claude']));
   }
-  if (dynamicWorkflows > 0) {
-    const needs = dynamicWorkflows === 1 ? 'needs' : 'need';
-    out.push(...flow(`${plural(dynamicWorkflows, 'workflow')} ${needs} "Dynamic workflows" turned on in Claude Code: /config`, width));
+  if (dynamicWorkflows.length > 0) {
+    const one = dynamicWorkflows.length === 1;
+    // A switch reaches a whole install, so the command names no Bundle.
+    const back = `agents update --no-native${input.scope === 'global' ? ' -g' : ''}`;
+    out.push(...flow(
+      `${and(dynamicWorkflows.map(name => `/${name}`))} ${one ? 'exists' : 'exist'} only while "Dynamic workflows" is on in Claude Code. ` +
+      `Claude Pro starts with it off: turn it on in /config. Until then ${one ? 'this command is' : 'these commands are'} missing. ` +
+      `To have ${one ? 'it as a Skill' : 'them as Skills'} instead: ${back}`, width, '', '', [back]));
   }
   return out.length > 0 ? [pc.createColors(input.color).bold('Optional'), ...out] : [];
 }

@@ -126,7 +126,7 @@ describe('usage errors', () => {
       'agents start needs the name of a Bundle.', 'Run: agents start software-engineering',
     ]);
     expect(usageErrorLines(message, undefined, [])).toEqual([
-      'agents start needs the name of a Bundle.', 'Nothing is installed here yet. Run: agents add',
+      'agents start needs the name of a Bundle.', 'Nothing here can be started yet. Run: agents add',
     ]);
   });
 

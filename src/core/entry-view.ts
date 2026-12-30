@@ -116,7 +116,7 @@ export function usageErrorLines(message: string, command: string | undefined, in
   if (/^missing required args for command `start\b/.test(message)) {
     return [
       'agents start needs the name of a Bundle.',
-      installed.length ? `Run: agents start ${installed[0]}` : 'Nothing is installed here yet. Run: agents add',
+      installed.length ? `Run: agents start ${installed[0]}` : 'Nothing here can be started yet. Run: agents add',
     ];
   }
 
@@ -138,6 +138,10 @@ export function nameErrorLines(input: {
   installed: readonly string[];
   suggestion?: string;
   global: boolean;
+  /** The full command that reaches it, when it is installed only in the other place. */
+  elsewhere?: string;
+  /** `remove`: to install it is no answer. */
+  removing?: boolean;
 }): string[] {
   if (!input.known) {
     const argument = /^[\w:.@/-]+$/.test(input.typed) ? input.typed : JSON.stringify(input.typed);
@@ -149,7 +153,8 @@ export function nameErrorLines(input: {
   }
   return [
     `${input.name} is not installed in ${input.global ? 'your home folder' : 'this project'}.`,
-    `Install it: agents add ${input.name}${input.global ? ' -g' : ''}`,
+    ...(input.elsewhere ? [`It is installed in ${input.global ? 'this project' : 'your home folder'}: ${input.elsewhere}`]
+      : input.removing ? [] : [`Install it: agents add ${input.name}${input.global ? ' -g' : ''}`]),
     ...(input.installed.length ? [`Installed here: ${input.installed.join(', ')}`] : []),
   ];
 }

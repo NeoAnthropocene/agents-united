@@ -17,6 +17,7 @@ vi.mock('@clack/prompts', () => prompts);
 
 import { cli } from '../src/cli.js';
 import { InstallEngine } from '../src/core/installer.js';
+import { UninstallEngine } from '../src/core/uninstaller.js';
 
 /** The questions of add, remove and update: one question, a cancel that changes nothing, and none without a terminal. */
 
@@ -148,6 +149,8 @@ describe('add: the questions', () => {
     const said = printed(prompts.log.message).replace(/\s+/g, ' ');
     expect(said).toContain('git push --force');
     expect(said).toContain('.claude/settings.json');
+    const statement = prompts.log.message.mock.calls.findIndex(call => String(call[0]).includes('git push --force'));
+    expect(prompts.log.message.mock.invocationCallOrder[statement]!).toBeLessThan(prompts.select.mock.invocationCallOrder[0]!);
     expect(install.mock.calls[0]![1]!.sessionGuard).toBe('project');
     expect(prompts.confirm).not.toHaveBeenCalled();
     expect(printed(prompts.log.message)).toContain('Next step');
@@ -190,7 +193,94 @@ describe('add: the questions', () => {
   });
 });
 
+describe('add --dry-run and the session guard', () => {
+  const said = (): string => [printed(prompts.log.message), ...prompts.note.mock.calls.map(call => strip(String(call[0])))].join(' ').replace(/\s+/g, ' ');
+  const files = ['.claude/settings.json', '.claude/hooks/agents-universe-session-guard.js'];
+
+  it('names the two files that the question adds', async () => {
+    await runCommand('add', 'software-engineering', '--dry-run');
+    for (const file of files) expect(said()).toContain(file);
+    expect(said()).toContain('-y');
+    expect(await fs.readdir(workspace)).toEqual([]);
+  });
+
+  it('names them for the flag, also without a terminal', async () => {
+    terminal(false);
+    await runCommand('add', 'software-engineering', '--dry-run', '--session-guard');
+    for (const file of files) expect(said()).toContain(file);
+  });
+
+  it.each([[['-y']], [['--no-session-guard']]])('is silent where no guard is added %j', async flags => {
+    await runCommand('add', 'software-engineering', '--dry-run', ...flags);
+    expect(said()).not.toContain(files[1]);
+  });
+});
+
+describe('list and find', () => {
+  it.each<[string, unknown[], unknown[], number]>([
+    ['the search text', ['__search__'], [CANCEL], 1],
+    ['the search results', ['__search__', CANCEL], ['engineering'], 2],
+    ['under construction', ['contributor', 'agent-factory', 'install', CANCEL], [], 4],
+    ['the prerequisites', ['organization', 'digital-agency', 'install', CANCEL], [], 4],
+  ])('list: a cancel at %s ends the command', async (_name, choices, words, questions) => {
+    const install = vi.spyOn(InstallEngine.prototype, 'install');
+    answers(...choices);
+    for (const word of words) prompts.text.mockResolvedValueOnce(word);
+
+    await runCommand('list');
+
+    expect(prompts.select).toHaveBeenCalledTimes(questions);
+    expect(prompts.outro).toHaveBeenCalledTimes(1);
+    expect(install).not.toHaveBeenCalled();
+    expect(await fs.readdir(workspace)).toEqual([]);
+  });
+
+  it.each([['list', []], ['find', ['git-guardrails', '-i']]] as [string, string[]][])('%s asks nothing when stdin is no terminal', async (command, args) => {
+    terminal(false);
+    await runCommand(command, ...args);
+    expect(prompts.select).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['list', [], ['engineering', 'software-engineering', 'install', 'force']],
+    ['find', ['git-guardrails', '-i'], ['git-guardrails']],
+  ] as [string, string[], string[]][])('%s: an install that fails ends with exit code 1', async (command, args, choices) => {
+    vi.spyOn(InstallEngine.prototype, 'install').mockRejectedValue(new Error('no room'));
+    answers(...choices);
+    const before = process.exitCode;
+    try {
+      process.exitCode = undefined;
+      await runCommand(command, ...args);
+      expect(printed(prompts.outro)).toContain('Error: no room');
+      expect(process.exitCode).toBe(1);
+    } finally {
+      process.exitCode = before;
+    }
+  });
+});
+
 describe('remove', () => {
+  it.each<[string, () => Promise<string>]>([
+    ['what is not installed', async () => 'product-design'],
+    ['an edited file of the main library', async () => {
+      await runCommand('add', 'universal-skills', '--canonical-store', '--copy', '-y');
+      const skills = path.join(workspace, '.agents/skills');
+      const folder = path.join(skills, (await fs.readdir(skills))[0]!);
+      expect((await fs.lstat(folder)).isSymbolicLink()).toBe(false);
+      await fs.appendFile(path.join(folder, 'SKILL.md'), '\nmine\n');
+      return 'universal-skills';
+    }],
+  ])('%s: the error comes before any question', async (_name, prepare) => {
+    const name = await prepare();
+    const uninstall = vi.spyOn(UninstallEngine.prototype, 'uninstall');
+    vi.spyOn(process, 'exit').mockImplementation(code => { throw new Error(`exit ${code}`); });
+
+    await expect(runCommand('remove', name)).rejects.toThrow('exit 1');
+
+    expect(prompts.confirm).not.toHaveBeenCalled();
+    expect(uninstall.mock.calls.every(call => call[1]?.dryRun === true)).toBe(true);
+  });
+
   it('shows the plan and keeps everything on No', async () => {
     await installed();
     prompts.confirm.mockResolvedValueOnce(false);

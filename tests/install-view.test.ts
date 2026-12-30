@@ -10,13 +10,13 @@ const full: InstallResultInput = {
   title: 'Software Engineering Team', name: 'software-engineering', kind: 'bundle', scope: 'project',
   lead: 'orchestrator-engineering', team: ['backend-architect', 'frontend-architect', 'code-reviewer', 'repo-index'],
   skills: 41, workflowSkills: 9, files: [{ folder: '.claude/', count: 207 }], guard: { state: 'on', reach: 'project' },
-  start: 'agents start software-engineering', reload: ['/reload-skills'], mcpMissing: 6, dynamicWorkflows: 3, notes: [],
+  start: 'agents start software-engineering', reload: ['/reload-skills'], mcpMissing: 6, dynamicWorkflows: ['workflow-build', 'workflow-diagnose', 'workflow-test'], notes: [],
   width: 77, color: false,
 };
 
 const bare: InstallResultInput = {
   title: 'x', name: 'tdd', kind: 'item', scope: 'project', team: [], skills: 0, workflowSkills: 0, files: [],
-  reload: [], mcpMissing: 0, dynamicWorkflows: 0, notes: [], width: 77, color: false,
+  reload: [], mcpMissing: 0, dynamicWorkflows: [], notes: [], width: 77, color: false,
 };
 
 const result = (changes: Partial<InstallResultInput> = {}) => renderInstallResult({ ...full, ...changes });
@@ -69,7 +69,10 @@ describe('the result of add', () => {
       'Optional',
       '6 MCP servers give some roles more tools.',
       'See them: agents doctor --host claude',
-      '3 workflows need "Dynamic workflows" turned on in Claude Code: /config',
+      '/workflow-build, /workflow-diagnose and /workflow-test exist only while',
+      '"Dynamic workflows" is on in Claude Code. Claude Pro starts with it off: turn',
+      'it on in /config. Until then these commands are missing. To have them as',
+      'Skills instead: agents update --no-native',
     ]);
   });
 
@@ -90,15 +93,15 @@ describe('the result of add', () => {
   it('sections without content are left out', () => {
     const { lines } = renderInstallResult(bare);
     expect(lines).toEqual(['tdd']);
-    const some = result({ mcpMissing: 0, dynamicWorkflows: 0, start: undefined, reload: [] }).lines;
+    const some = result({ mcpMissing: 0, dynamicWorkflows: [], start: undefined, reload: [] }).lines;
     wellFormed(some);
     expect(some.join('\n')).not.toMatch(/Next step|Optional|Good to know/);
   });
 
   it('one and many', () => {
-    const one = text({ mcpMissing: 1, dynamicWorkflows: 1, skills: 1, workflowSkills: 1, files: [{ folder: '.claude/', count: 1 }] });
+    const one = text({ mcpMissing: 1, dynamicWorkflows: ['workflow-build'], skills: 1, workflowSkills: 1, files: [{ folder: '.claude/', count: 1 }] });
     expect(one).toContain('1 MCP server gives some roles more tools.');
-    expect(one).toContain('1 workflow needs "Dynamic workflows"');
+    expect(flat(one.split('\n'))).toContain('/workflow-build exists only while');
     expect(one).toContain('Skills    1, of these 1 workflow skill\n');
     expect(one).toContain('Files     1 in .claude/');
     const two = text({ workflowSkills: 0, files: [{ folder: '.claude/', count: 2 }, { folder: '.agents/', count: 3 }] });
@@ -272,5 +275,18 @@ describe('the command that turns the guard on', () => {
     const line = lines.find(entry => entry.includes('agents update software-engineering --session-guard'));
     expect(line, lines.join('\n')).toBeDefined();
     expect(line!.length).toBeLessThanOrEqual(width);
+  });
+});
+
+describe('dynamic workflows', () => {
+  it.each([57, 77, 97])('names them, what is missing without the switch, and the way back, at width %i', width => {
+    const { lines } = result({ width });
+    const words = flat(lines);
+    for (const name of ['/workflow-build', '/workflow-diagnose', '/workflow-test']) expect(words).toContain(name);
+    expect(words).toContain('"Dynamic workflows"');
+    expect(words).toContain('/config');
+    expect(words).toContain('Until then these commands are missing.');
+    expect(lines.some(line => line.includes('agents update --no-native'))).toBe(true);
+    expect(flat(result({ width, scope: 'global' }).lines)).toContain('agents update --no-native -g');
   });
 });

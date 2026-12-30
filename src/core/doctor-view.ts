@@ -422,10 +422,11 @@ function nextSection(input: DoctorViewInput, overview: InstallOverview, list: re
   if (retiredOnly) return [...out, '  Remove the old install with the command above, then:', `  agents add ${bundle?.name ?? '<bundle>'} -t ${DEFAULT_TARGET}${g}`];
   if (list.some(entry => entry.fix && !entry.remove)) return [...out, '  Run the repair above, then: agents doctor'];
   const startable = overview.hosts.some(id => id === DEFAULT_TARGET || id === 'agents' || id === 'gemini');
-  if (!startable || !bundle) return [...out, '  Open this folder in your harness: the files are installed.'];
+  const start = overview.bundles.find(entry => entry.starts !== false);
+  if (!startable || !start) return [...out, '  Open this folder in your harness: the files are installed.'];
   // `agents start` picks Cline for a record that holds it without Claude Code, and refuses: name the harness that does start.
   const host = overview.hosts.includes('cline') && !overview.hosts.includes(DEFAULT_TARGET) ? ' --host antigravity' : '';
-  out.push(`  agents start ${bundle.name}${g}${host}`);
+  out.push(`  agents start ${start.name}${g}${host}`);
   if (overview.hosts.includes(DEFAULT_TARGET)) {
     out.push(...wrap('or run claude in this folder: the roles and skills are already there.', input.width, '  '));
   }
