@@ -8,7 +8,7 @@ reviewedAgainst: "Documentation fetched 2026-11-06; runtime unverified"
 
 Distilled from the snapshots in `host-library/antigravity/pages/`. Primary source: [skills](../pages/skill/skills.md). Supporting sources: [plugins](../pages/plugin/plugins.md), [SDK tools](../pages/tools/sdk-tools.md).
 
-Native output lands in `registry/hosts/antigravity/skills/<skill>/` (Plan 032, Phase 8) only where a skill needs host-specific text; portable skills are installed as written from `registry/skills/` (the Cline lane made the same call, ADR 0029).
+Native output lands in `registry/hosts/antigravity/skills/<skill>/` (Plan 032, Phase 8) only where a skill needs host-specific text; portable skills are installed as written from `registry/skills/`.
 
 ## Rules
 
@@ -35,7 +35,7 @@ Native output lands in `registry/hosts/antigravity/skills/<skill>/` (Plan 032, P
 
 - **Skill size and description limits require separate verification.** The current skill page does not establish a limit; the held web changelog reports a CLI plugin-validation warning for bodies over 24 KB, which has not been tested locally.
 - **Only `name` and `description` are documented.** The registry's skills also carry `metadata:` and, for some, the Claude-only `disable-slash-command`; neither has a documented meaning here, so a native package says which keys it relied on being ignored (unverified on the CLI).
-- **`.agents/skills/` is the canonical store of this repository and also a lane Cline reads** (and, observed, one that wins over `.cline/skills/`, ADR 0028), so a skill installed here is seen by both hosts; names must not collide across lanes.
+- **`.agents/skills/` is the canonical store of this repository**, so a skill installed here can be seen by more than one host; names must not collide across lanes.
 - **Two registry names are not clean for this host** (recorded in the profile as `skillNames`, unverified): `generative_ui` keeps its underscore in the `.agents/skills/` copy although the docs ask for lowercase with hyphens, and `grill-me` is also a built-in slash command. `tests/native-antigravity-skills.test.ts` pins both as the only exceptions and reads the built-in names from the snapshots.
-- The docs say `name` defaults to the folder name, while Cline requires it to equal the folder name; a portable skill keeps both equal.
+- The docs say `name` defaults to the folder name; a portable skill keeps both equal.
 - **Observed, not documented: a skill folder installed as a link is not listed.** On agy 1.2.16 (Windows, headless) real-folder skills were listed, including a copy of a registry skill with its `metadata:`, multi-line description and `disable-slash-command`, while the same skills installed as NTFS junctions (the default `agents add` method) were not (`observations/2026-10-03-agy-1.2.16-probes.md`). The native lane therefore installs its skills as real copies (ADR 0033; an explicit `--copy` has the same effect), and the doctor warns when a link install is left without the lane; a real session listed the 36 skills of a `--native` install (`observations/2026-10-03-agy-1.2.16-lane-skill-copies.md`). POSIX symlinks and file symlinks were not tried.

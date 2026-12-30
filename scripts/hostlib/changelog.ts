@@ -2,7 +2,7 @@
  * Plan 032 — changelog parsing for the changelog-first host-update workflow.
  *
  * Supported shapes (all newest-first):
- * - flat:      `## 2.1.285` (Claude Code), `## [4.1.22]` (Cline, Keep-a-Changelog);
+ * - flat:      `## 2.1.285` (Claude Code), `## [4.1.22]` (Keep-a-Changelog);
  * - sectioned: `## Antigravity CLI` product sections containing
  *              `### [v2.18.1](/releases?…)` version headings, each optionally followed by a
  *              title heading (`### Manage & Install plugins in AGY`).

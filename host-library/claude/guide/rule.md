@@ -44,5 +44,5 @@ A rule is a Markdown file under `.claude/rules/` that Claude Code loads as instr
 - The projector skips a rule over the 200-line `maxRuleLines` budget (ADR 0018 decision 5) without a message when no bound Skill claims it; `agents rule-check` fails such a rule at authoring time. The host's own limits above are separate: the 200 lines is the host's recommendation, the budget is the projector's ceiling.
 - The projector drops a section whose heading names another host's routing and rewrites a few phrases; `rule-check` reports each so the author can rename the heading.
 - Host entry-point names (`CLAUDE.md`, `CLAUDE.local.md`, `GEMINI.md`, `AGENTS.md`, `CURSOR.md`) are never rules; the projectors skip them.
-- Cline gets a copy of the canonical rule with the managed marker in `.cline/rules/`. Antigravity does not read a canonical rule without front matter and a valid `trigger` (see `host-library/antigravity/guide/rule.md`); that conflict is left to the Antigravity factory stage.
+- Antigravity does not read a canonical rule without front matter and a valid `trigger` (see `host-library/antigravity/guide/rule.md`); that conflict is left to the Antigravity factory stage.
 - Nothing in this guide was observed in a live Claude Code session by this repository; the page snapshots are the only evidence.
