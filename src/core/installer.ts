@@ -118,6 +118,10 @@ export class InstallEngine {
       }
     }
 
+    // A link at our item is only unlinked, never written through: it may lead into another program's registry, or nowhere.
+    // (`assertLinksAreOurs` has already refused a link of the user's.)
+    if ((await fs.lstat(dest).catch(() => null))?.isSymbolicLink()) await fs.unlink(dest);
+
     if (method === 'symlink') {
       try {
         const stat = await fs.stat(src);
@@ -132,13 +136,54 @@ export class InstallEngine {
       }
     }
 
-    // A copy never goes through a link: a link here points into the registry, so copying onto it would write the registry (fs-extra refuses it as the same file).
-    if ((await fs.lstat(dest).catch(() => null))?.isSymbolicLink()) await fs.unlink(dest);
     // Nor through a link inside a Skill's folder: the folder is our item.
     await this.unlinkLinksBelow(dest, src);
     await fs.copy(src, dest, { overwrite: true, filter });
     await this.noteCopied(src, dest, filter);
     return 'copy';
+  }
+
+  /**
+   * A link at an item of the store that the lockfile has no record of is the user's, and stops the install before its first write.
+   * A recorded one is ours, or stands in the place of our item (ADR 0140, point 5); one that already leads to the registry is what we
+   * would write.
+   */
+  private async assertLinksAreOurs(
+    stateDir: string,
+    targetDirs: string[],
+    resolved: ResolvedAssets,
+    registryDir: string,
+    options: InstallOptions,
+  ): Promise<void> {
+    const found: string[] = [];
+    for (const targetDir of targetDirs) {
+      if (isSidecarDir(targetDir)) continue;
+      const subPaths = AgentHostAdapter.getSubPaths(targetDir);
+      const lockfile = await this.readDeliveryLockfile(targetDir);
+      const recorded = Object.keys(lockfile.files).map(key => this.toPosix(key));
+      // What the Antigravity native lane replaces is not written to the store.
+      const native = targetDir === stateDir && InstallEngine.effectiveNativeLane(options, lockfile, 'antigravity') && !InstallEngine.effectiveImplicitStore(options, lockfile)
+        ? await AntigravityProjector.plan(resolved, registryDir) : undefined;
+      const items = [
+        ...resolved.agents.filter(file => !native?.coveredAgents.has(file)).map(file => ['agents', file, subPaths.agentsDir] as const),
+        ...resolved.skills.map(name => ['skills', name, subPaths.skillsDir] as const),
+        ...resolved.workflows.map(file => ['workflows', file, subPaths.workflowsDir] as const),
+        ...resolved.rules.filter(file => !native?.coveredRules.has(file) && !native?.omittedRules.has(file)).map(file => ['rules', file, subPaths.rulesDir] as const),
+      ];
+      for (const [kind, name, dir] of items) {
+        const dest = path.join(dir, name);
+        if (!(await fs.lstat(dest).catch(() => null))?.isSymbolicLink()) continue;
+        const key = this.toPosix(path.relative(targetDir, dest));
+        if (recorded.some(record => record === key || (kind === 'skills' && record.startsWith(`${key}/`)))) continue;
+        const [there, ours] = await Promise.all([dest, path.join(registryDir, kind, name)].map(file => fs.stat(file, { bigint: true }).catch(() => null)));
+        // With no source nothing is written there.
+        if (!ours || (there && there.dev === ours.dev && there.ino === ours.ino)) continue;
+        found.push(this.toPosix(path.relative(workspaceRootOf(targetDir), dest)));
+      }
+    }
+    if (found.length === 0) return;
+    const named = found.map(file => `${file} is a link that is not managed by agents-universe.`).join(' ');
+    throw new Error(`${named} Use --force to replace ${found.length > 1 ? 'them' : 'it'} (what a link leads to is not touched). Nothing was changed.`);
   }
 
   /** Every file a copy of `src` wrote below `dest`. */
@@ -2074,6 +2119,8 @@ export class InstallEngine {
     // Resolve all required delivery choices from state without changing it. This must precede
     // sidecar upgrades, migrations, directory creation and lockfile writes, including dry-run.
     await this.assertDeliveryAvailable(identifier, resolved, options, scope, hosts, stateDir, targetDirs, fanoutHosts);
+    // An update writes over what stands where its items belong, so only an install asks about links.
+    if (method === 'symlink' && !options.force && !options.keepEdited) await this.assertLinksAreOurs(stateDir, targetDirs, resolved, registryDir, options);
     // The backup folder is checked, and the recorded hashes are read, before the first write.
     for (const dir of readFrom) await attachBackups(dir);
 

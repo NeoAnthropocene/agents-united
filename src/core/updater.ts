@@ -447,7 +447,7 @@ export class UpdateEngine {
         await this.installer.install(record.name, {
           scope: record.scope, method: record.method, hosts: [record.host],
           targetDir: record.targetDir, fanout: options.fanout, dryRun: true,
-          force: options.force, followLinks: options.followLinks, leaveHosts, ...nativeOptions(record.targetDir),
+          force: options.force, keepEdited: !options.force, followLinks: options.followLinks, leaveHosts, ...nativeOptions(record.targetDir),
         });
       }
     }
