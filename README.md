@@ -11,7 +11,7 @@
 
 ### Expert AI agent teams for Claude Code, the pilot harness.
 
-Agents Universe is the package manager for **expert AI agent teams**. Install a curated team once — **orchestrators** (team leads), **sub-agents** (specialists), **skills** (runbooks and playbooks) and **guardrails** — and run it in **Claude Code**, the pilot **AI agent harness** (the tool that runs the agent loop). More harnesses are on the list below. Each team is wired as a **delegation graph**: the lead plans with you, specialists work in parallel, and nothing ships until it has been verified.
+Agents Universe is a catalogue of **expert AI agent teams, curated by AI engineers**, and the package manager that installs them. Install a team once — **orchestrators** (team leads), **sub-agents** (specialists), **skills** (runbooks and playbooks) and **guardrails** — and run it in **Claude Code**, the pilot **AI agent harness** (the tool that runs the agent loop). More harnesses are on the list below. Each team is wired as a **delegation graph**: the lead plans with you, specialists work in parallel, and nothing ships until it has been verified.
 
 | Harness | Status | Where the team lands |
 | :--- | :--- | :--- |

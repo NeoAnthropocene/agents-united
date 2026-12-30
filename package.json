@@ -1,7 +1,7 @@
 {
   "name": "agents-universe",
   "version": "0.15.0",
-  "description": "The universal package manager for AI agents.",
+  "description": "Expert agent teams for your harness, curated by AI engineers. Each team brings a lead, specialists, skills and guardrails.",
   "main": "./dist/cli.js",
   "bin": {
     "agents-universe": "./dist/cli.js",
