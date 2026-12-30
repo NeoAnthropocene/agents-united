@@ -4,6 +4,7 @@ import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
 import { KNOWN_HOST_IDS, recordedHostIds, type RecordedInstall } from './hosts.js';
+import { adoptOldItems, itemOwner } from './single-items.js';
 import { lockfilePathIn, resolveStateDir } from './state-dir.js';
 import type {
   InventoryOptions,
@@ -158,6 +159,7 @@ export class InventoryScanner {
         continue;
       }
 
+      adoptOldItems(lockfile);
       const lockfileFanout = lockfile.fanout || [];
       const displayLocation = InventoryScanner.formatDisplayLocation(item.scope, item.host, item.dir, lockfileFanout);
 
@@ -252,10 +254,37 @@ export class InventoryScanner {
         bundleRecords.push(record);
       }
 
-      // 2. Process Standalone Skills
+      // 2. Process single items (ADR 0145): their own records, also when a Bundle brings the same files.
+      const items = lockfile.installed?.items ?? [];
+      for (const name of items) {
+        const type = (await this.registry.resolve(name).catch(() => null))?.agents.length ? 'agent' : 'skill';
+        locSummary.packageCount++;
+        const record: InstalledPackageRecord = {
+          id: `${type}:${name}@${item.scope}:${item.host}`,
+          name,
+          type,
+          scope: item.scope,
+          host: item.host,
+          targetDir: item.dir,
+          displayLocation,
+          installedVersion: '1.0.0',
+          upstreamVersion: '1.0.0',
+          driftStatus: 'up-to-date',
+          method: lockfile.method || 'symlink',
+          fileCount: Object.values(lockfile.files ?? {}).filter(file => file.owners?.includes(itemOwner(name))).length,
+          title: name,
+          description: `Standalone ${type} (${name})`,
+          fanout: lockfileFanout,
+          projections: lockfileFanout,
+        };
+        allRecords.push(record);
+        standaloneRecords.push(record);
+      }
+
+      // 3. What a lockfile lists without an owner to go by: Skills
       const installedSkills = lockfile.installed?.skills || [];
       for (const skillName of installedSkills) {
-        if (bundleOwnedSkills.has(skillName)) continue;
+        if (bundleOwnedSkills.has(skillName) || items.includes(skillName)) continue;
 
         locSummary.packageCount++;
 
@@ -282,11 +311,12 @@ export class InventoryScanner {
         standaloneRecords.push(record);
       }
 
-      // 3. Process Standalone Agents
+      // ... and agents
       const installedAgents = lockfile.installed?.agents || [];
       for (const agentFile of installedAgents) {
         if (bundleOwnedAgents.has(agentFile)) continue;
         const agentName = agentFile.replace(/\.md$/, '');
+        if (items.includes(agentName)) continue;
 
         locSummary.packageCount++;
 

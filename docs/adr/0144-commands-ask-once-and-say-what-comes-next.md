@@ -43,4 +43,4 @@ ADR 0142 rejected two answers to an edited file: to refuse the update, and to me
 - A dry run does not list the saves of a few rare cases (see the limits of ADR 0142). In those cases `update` replaces the file without a question. The file is still saved and listed.
 - A script that called `agents remove` or `agents update` with a wrong name, or `agents remove` with no name, and relied on exit code 0 now gets 1.
 - `agents remove <name>` typed in a terminal needs one more key press. `-y` keeps the old way.
-- An install that is not a Bundle (a single Skill, a whole department) leaves its Skills in the install record, where Claude Code does not see them. This was so before. The result now says it and names the Bundle to add. The install itself is not repaired here.
+- An install that is not a Bundle (a single Skill, a whole department) left its Skills in the install record, where Claude Code does not see them. [ADR 0145](0145-departments-and-single-items-reach-claude-code-as-bundles-do.md) repairs this.

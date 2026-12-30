@@ -8,6 +8,7 @@ import fs from 'fs-extra';
 import { carriesManagedMarker } from './former-name.js';
 import { HostProjector } from './projector.js';
 import { canBeRead } from './recorded-removal.js';
+import { itemOwner } from './single-items.js';
 import { workspaceRootOf } from './state-dir.js';
 import { assetOwners, type LockfileManifest } from './types.js';
 
@@ -35,7 +36,7 @@ export async function isManagedCopy(absPath: string, isAgentsMd: boolean, record
  * record with no owner is a single item (`agents add <skill>`), which is found by its own folder or file name.
  */
 function belongsTo(owners: readonly string[], relPath: string, name: string): boolean {
-  if (owners.length > 0) return owners.includes(name);
+  if (owners.length > 0) return owners.includes(name) || owners.includes(itemOwner(name));
   return relPath.split('/').some(part => part === name || part === `${name}.md`);
 }
 

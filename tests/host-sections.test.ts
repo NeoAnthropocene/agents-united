@@ -288,7 +288,7 @@ describe('a rendered store copy is guarded like any copy (ADR 0079, review of ro
     // Both are guarded like the agent copy: tests/skill-host-neutral-keys-antigravity.test.ts, "the rendered store files of a key-using
     // Skill are guarded like the rendered agent copy (ADR 0079)" (re-install, agents update, uninstall, doctor, link-to-copy and back).
     expect(writes.sort()).toEqual([
-      "'AGENTS.md'", 'artifact.relPath', 'artifact.relPath', 'companionPlan.companion.relPath', 'file',
+      "'AGENTS.md'", 'artifact.relPath', 'companionPlan.companion.relPath', 'file',
       'path.basename(scriptTarget)', 'path.relative(targetDir, dest)', 'path.relative(targetDir, destSkillFile)', 'path.relative(targetDir, targetSkillFile)', 'projPath',
     ]);
   });
@@ -443,8 +443,8 @@ describe('every write helper of the installer is accounted for (ADR 0079, last f
       symlink: count('symlink'),
       writeJson: count('writeJson'),
       outputJson: count('outputJson'),
-    }).toEqual({ writeOwnFile: 8, writeStateFile: 1, writeLockfileAt: 4, writeFile: 1, outputFile: 0, appendFile: 0, copy: 3, copyFile: 0, move: 1, ensureSymlink: 1, symlink: 0, writeJson: 0, outputJson: 0 });
-    // writeOwnFile (never through a link at the item): managed projections and the Codex bridge (five), the legacy workflow migration,
+    }).toEqual({ writeOwnFile: 7, writeStateFile: 1, writeLockfileAt: 4, writeFile: 1, outputFile: 0, appendFile: 0, copy: 3, copyFile: 0, move: 1, ensureSymlink: 1, symlink: 0, writeJson: 0, outputJson: 0 });
+    // writeOwnFile (never through a link at the item): managed projections and the Codex bridge (four), the legacy workflow migration,
     // the rendered store copy of an agent, and the two rendered store files of a Skill that uses the host-neutral keys (ADR 0087 decision 6, Plan 053 KEY-2),
     // both written by the store skill loop: the rendered `.agents/skills/<name>/SKILL.md` (destSkillFile), behind assertSkillCopyUnmodified, its record
     // holding the hash of the rendered bytes; and the Antigravity companion rule `.agents/rules/skill-<name>-activation.md`, behind planAntigravityCompanion

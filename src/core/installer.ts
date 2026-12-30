@@ -2,6 +2,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
+import { planClaude } from './claude-plan.js';
+import { adoptOldItems, itemName, ownerOf } from './single-items.js';
 import { assertBundleHostAvailability, normalizeAvailabilityHost } from './bundle-host-availability.js';
 import { assertClaudeSkillBindings, isBoundFactorySkill } from './claude-skill-binding.js';
 import { assertClaudeContractTaskTargets } from './claude-contract-binding.js';
@@ -33,7 +35,7 @@ import { hasSessionTeamGuardEntry, installedLeadTeams, removeSessionGuards, sync
 import { mergePermissionPreset, SUPPORTED_PERMISSION_PRESET_HOSTS } from './permission-preset.js';
 import YAML from 'yaml';
 import type { BundleDefinition, InstallOptions, LockfileManifest, ResolvedAssets, InstallScope, InstallMethod, AgentHost, PlannedProjectionArtifact, ProjectionInfo, SessionGuardChoiceResult, SessionGuardStep } from './types.js';
-import { assetOwners, mergeAssetOwners } from './types.js';
+import { assetOwners } from './types.js';
 
 /** Does the link at `link` lead to `source` itself? By device and file number, so the spelling of the link's text does not matter. */
 async function leadsTo(link: string, source: string): Promise<boolean> {
@@ -503,7 +505,8 @@ export class InstallEngine {
             delete lockfile.projections[projRelPath];
           }
           if (proj.canonical) {
-            this.removeProjectedTo(lockfile, proj.canonical, projRelPath);
+            // An earlier version spelled the library file of a department or a single item with `.agents/` in front.
+            this.removeProjectedTo(lockfile, proj.canonical.replace(/^\.agents\//, ''), projRelPath);
           }
         }
       }
@@ -1393,26 +1396,6 @@ export class InstallEngine {
     projections.push({ host: 'claude', path: recordedFile, warnings });
   }
 
-  /**
-   * The Claude Code projection plan of a bundle.
-   */
-  private static async planCompoundArtifacts(
-    bundleDef: BundleDefinition,
-    scope: InstallScope,
-    resolved: ResolvedAssets,
-    registryDir: string,
-    pluginLane: boolean,
-    nativeLane = false
-  ): Promise<PlannedProjectionArtifact[]> {
-    const artifacts = await ClaudeProjector.planCompoundProjection(bundleDef, scope, resolved, registryDir, undefined, nativeLane);
-    if (pluginLane) {
-      // Distribution-only extras (ADR 0018 decision 12): deployed and tracked through the same
-      // lane, but never recorded as a `projectedTo` target (`distributionOnly` artifacts).
-      artifacts.push(...await ClaudeProjector.planPluginLane(bundleDef, resolved, registryDir, nativeLane));
-    }
-    return artifacts;
-  }
-
   // ADR 0016: Silent auto-migration of legacy .agents/workflows/*.md into
   // .agents/skills/workflow-<name>/SKILL.md, synchronizing lockfiles and pruning empty dirs.
   public async migrateLegacyWorkspaceWorkflows(targetDir: string, lockfile?: LockfileManifest, links: Links = { root: workspaceRootOf(targetDir), follow: false }): Promise<number> {
@@ -1542,21 +1525,9 @@ export class InstallEngine {
       }
 
       if (host === 'claude') {
-        const bundleDef = resolved.targetBundle ? await this.registry.getBundle(resolved.targetBundle) : undefined;
-        if (bundleDef) {
-          const artifacts = await InstallEngine.planCompoundArtifacts(
-            bundleDef,
-            scope,
-            resolved,
-            registryDir,
-            pluginLane,
-            nativeLanes.claude === true
-          );
-          for (const artifact of artifacts) {
-            infos.push({ host, path: artifact.relPath, kind: artifact.kind, warnings: [] });
-          }
-          continue;
-        }
+        const { artifacts } = await planClaude(this.registry, resolved, { scope, registryDir, pluginLane, nativeLane: nativeLanes.claude === true });
+        for (const artifact of artifacts) infos.push({ host, path: artifact.relPath, kind: artifact.kind, warnings: [] });
+        continue;
       }
 
       const base = resolveHostProjectDir(host, root);
@@ -1571,43 +1542,10 @@ export class InstallEngine {
     return infos;
   }
 
-  /** The copy of one role for a harness without a bundle definition to plan from. */
-  private async renderFallbackRole(host: AgentHost, agentFile: string, resolved: ResolvedAssets, registryDir: string, nativeLane: boolean, scope: InstallScope) {
-      const content = await fs.readFile(path.join(registryDir, 'agents', agentFile), 'utf8');
-      const canonicalRel = this.canonicalRelAgent(agentFile);
-      // ADR 0018: the Claude dialect renderer is the only correct writer for `.claude/agents/`.
-      // This fallback runs whenever a fanout cannot resolve a bundle definition — the `domain:*`
-      // pseudo-entries (registry.ts resolves them to `targetBundle: 'domain:<name>'`, which is not
-      // in bundles.json), addon identifiers, and bundles absent from the registry. The legacy
-      // generic projector only knows the small TOOL_NAME_MAP, so it dropped `invoke_subagent` and
-      // `send_message` outright; a coordinator projected that way had NO `Agent` tool at all and
-      // could not delegate. Rendering through the dialect keeps the tool vocabulary, the frontmatter
-      // translation and the ledger dispositions identical to the compound lane's.
-      // A coordinator projected without a bundle definition still needs a real allowlist: `Agent`
-      // with no parentheses grants *any* subagent, which is not the bound ADR 0018 decision 3
-      // describes. The peer roster of this projection run is the best available bound — exactly the
-      // specialists this run made available in this workspace.
-      const isCoordinatorRole = /^\s*type:\s*orchestrator\s*$/m.test(content)
-        || /^\s*mainAgent:\s*true\s*$/m.test(content);
-      const peerRoles = resolved.agents
-        .filter(f => f !== agentFile)
-        .map(f => ClaudeProjector.stripSubagentPrefix(f.replace(/\.md$/i, '')));
-      const nativeRoleName = ClaudeProjector.stripSubagentPrefix(agentFile.replace(/.md$/i, ''));
-      const nativeContent = host === 'claude' && nativeLane
-        ? ClaudeProjector.nativeRoleContent(registryDir, nativeRoleName, canonicalRel, scope === 'global' ? 'inline' : 'file')
-        : undefined;
-      const res = host === 'claude'
-        ? (nativeContent !== undefined
-            ? { content: nativeContent, warnings: [] as string[] }
-            : ClaudeProjector.renderRole(content, canonicalRel, {
-                allowlist: isCoordinatorRole ? peerRoles : undefined,
-              }))
-        : HostProjector.projectAgent(content, HOST_REGISTRY[host].profile, canonicalRel);
-      // ADR 0018: the compound lane names Claude's roles without the canonical `subagent-` prefix, so
-      // the unbundled fallback must use the same names (`.claude/agents/<role>.md`).
-      const strippedRoleName = agentFile.replace(/\.md$/i, '').replace(/^subagent-/, '');
-      const projName = host === 'claude' ? `${strippedRoleName}.md` : agentFile;
-    return { canonicalRel, res, projName, nativeContent, nativeRoleName };
+  /** The copy of one role for a harness other than Claude Code. */
+  private async renderOtherRole(host: string, agentFile: string, registryDir: string): Promise<{ content: string; warnings: string[] }> {
+    const content = await fs.readFile(path.join(registryDir, 'agents', agentFile), 'utf8');
+    return HostProjector.projectAgent(content, HOST_REGISTRY[host].profile, this.canonicalRelAgent(agentFile));
   }
 
   /**
@@ -1665,7 +1603,7 @@ export class InstallEngine {
     const root = workspaceRootOf(stateDir);
     const force = options.force === true;
     const userForce = InstallEngine.userForce(options);
-    const bundleName = resolved.targetBundle;
+    const owner = ownerOf(resolved);
     const read = (file: string): Promise<Buffer> => fs.readFile(file);
     const unmanaged = async (file: string): Promise<boolean> => !force && await canBeRead(file) && !HostProjector.hasManagedMarker(await fs.readFile(file, 'utf8'));
     const nativePlan = antigravity ? await AntigravityProjector.plan(resolved, registryDir) : undefined;
@@ -1709,10 +1647,11 @@ export class InstallEngine {
     }
 
     const lockfile = await this.readDeliveryLockfile(stateDir);
+    adoptOldItems(lockfile);
     const planCompound = async (host: string, artifacts: readonly PlannedProjectionArtifact[]): Promise<void> => {
       const planned = new Set(artifacts.map(artifact => artifact.relPath));
       for (const [relPath, proj] of Object.entries(lockfile.projections ?? {})) {
-        if (proj.host !== host || planned.has(relPath) || !proj.owners.includes(bundleName ?? 'unbundled') || proj.owners.length > 1) continue;
+        if (proj.host !== host || planned.has(relPath) || !proj.owners.includes(owner) || proj.owners.length > 1) continue;
         const file = path.join(root, relPath);
         if (userForce || await isProvenOurs(file, relPath, [proj.hash])) await saveBeforeChange(file);
       }
@@ -1732,27 +1671,15 @@ export class InstallEngine {
         if (!await unmanaged(bridge)) await saveBeforeChange(bridge, this.codexBridge(resolved));
         continue;
       }
-      const bundleDef = host === 'claude' && bundleName ? await this.registry.getBundle(bundleName) : undefined;
-      if (bundleDef) {
-        await planCompound(host, await InstallEngine.planCompoundArtifacts(
-          bundleDef, scope, resolved, registryDir, pluginLane, nativeLanes.claude === true,
-        ));
+      if (host === 'claude') {
+        await planCompound(host, (await planClaude(this.registry, resolved, { scope, registryDir, pluginLane, nativeLane: nativeLanes.claude === true })).artifacts);
         continue;
       }
       const base = resolveHostProjectDir(host, root);
       const subdir = HOST_REGISTRY[host].agentsSubdir ?? 'agents';
-      const nativeRoleNames: string[] = [];
       for (const agentFile of resolved.agents) {
-        const { res, projName, nativeContent, nativeRoleName } = await this.renderFallbackRole(host as AgentHost, agentFile, resolved, registryDir, nativeLanes.claude === true, scope);
-        if (nativeContent !== undefined) nativeRoleNames.push(nativeRoleName);
-        const dest = path.join(base, subdir, projName);
-        if (!await unmanaged(dest)) await saveBeforeChange(dest, res.content);
-      }
-      if (host === 'claude' && nativeLanes.claude === true && scope !== 'global') {
-        for (const artifact of ClaudeProjector.nativeGuardArtifacts(registryDir, ClaudeProjector.nativeGuardKinds(registryDir, nativeRoleNames))) {
-          const dest = path.join(root, artifact.relPath);
-          if (!await unmanaged(dest)) await saveBeforeChange(dest, artifact.content ?? '');
-        }
+        const dest = path.join(base, subdir, agentFile);
+        if (!await unmanaged(dest)) await saveBeforeChange(dest, (await this.renderOtherRole(host, agentFile, registryDir)).content);
       }
     }
   }
@@ -1820,135 +1747,34 @@ export class InstallEngine {
       }
 
       if (host === 'claude') {
-        const bundleDef = resolved.targetBundle ? await this.registry.getBundle(resolved.targetBundle) : undefined;
-        if (bundleDef) {
-          // Declared Asset Set of this bundle (its own bundles.json fields, NOT the
-          // inherited/resolved superset). Projections for inherited artifacts are not
-          // owned by this bundle — only those it actually declares (plus its own
-          // coordinator rule and team manifest).
-          const declared = new Set<string>();
-          if (bundleDef.orchestrator) declared.add(`agents/${bundleDef.orchestrator}`);
-          (bundleDef.agents || []).forEach(a => declared.add(`agents/${a}`));
-          (bundleDef.skills || []).forEach(s => declared.add(`skills/${s}/SKILL.md`));
-          (bundleDef.workflows || []).forEach(w => declared.add(`workflows/${w}`));
-
-          // ADR 0018 - the per-host plan is the only host-specific input; pruning,
-          // refcounting, deployment and reconcile are shared via applyCompoundLane.
-          const artifacts = await InstallEngine.planCompoundArtifacts(
-            bundleDef,
-            scope,
-            resolved,
-            registryDir,
-            pluginLane,
-            nativeLane
-          );
-
-          await this.applyCompoundLane(host, bundleDef.name, artifacts, {
-            root,
-            lockfile,
-            declared,
-            projections,
-            now,
-            force: options.force,
-            userForce: InstallEngine.userForce(options),
-            links,
-          });
-          continue;
-        }
+        // The per-host plan is the only host-specific input: pruning, owners, writing and the reconcile are shared (ADR 0018, ADR 0145).
+        const { artifacts, declared } = await planClaude(this.registry, resolved, { scope, registryDir, pluginLane, nativeLane });
+        await this.applyCompoundLane(host, ownerOf(resolved), artifacts, {
+          root,
+          lockfile,
+          declared,
+          projections,
+          now,
+          force: options.force,
+          userForce: InstallEngine.userForce(options),
+          links,
+        });
+        continue;
       }
 
       const base = resolveHostProjectDir(host, root);
       const subdir = HOST_REGISTRY[host].agentsSubdir ?? 'agents';
-      const nativeRoleNames: string[] = [];
       for (const agentFile of resolved.agents) {
-        const { canonicalRel, res, projName, nativeContent, nativeRoleName } = await this.renderFallbackRole(host as AgentHost, agentFile, resolved, registryDir, nativeLane, scope);
-        if (nativeContent !== undefined) nativeRoleNames.push(nativeRoleName);
-        const dest = path.join(base, subdir, projName);
+        const rendered = await this.renderOtherRole(host, agentFile, registryDir);
+        const dest = path.join(base, subdir, agentFile);
         const projPath = this.toPosix(path.relative(root, dest));
-
-        // ADR 0017 / ADR 0018: a COMPOUND-lane role is authoritative and must never be replaced by
-        // this fallback. Ownership is read from the recorded canonical: the compound planner stores
-        // the store-relative `agents/<file>`, while this fallback stores the `.agents/`-prefixed form
-        // (`canonicalRelAgent`). The earlier broad guard — "any role entry exists" — also froze roles
-        // that THIS fallback had written with the legacy projector, which made the degradation
-        // permanent: re-projection skipped them forever, so a `domain:*` install could never be
-        // repaired.
-        const existingRoleProj = lockfile.projections?.[projPath];
-        if (existingRoleProj?.kind === 'role') {
-          const compoundOwned = !(existingRoleProj.canonical ?? '').startsWith('.agents/');
-          if (host === 'claude' && compoundOwned) {
-            continue;
-          }
+        if (await canBeRead(dest) && !options.force && !HostProjector.hasManagedMarker(await fs.readFile(dest, 'utf8'))) {
+          throw new Error(`Projection target ${projPath} already exists and is not managed by agents-universe. Use --force to overwrite. ${SAVED_FIRST}`);
         }
-
-        if (await canBeRead(dest) && !options.force) {
-          const existing = await fs.readFile(dest, 'utf8');
-          if (!HostProjector.hasManagedMarker(existing)) {
-            throw new Error(
-              `Projection target ${this.toPosix(path.relative(root, dest))} already exists and is not managed by agents-universe. Use --force to overwrite. ${SAVED_FIRST}`
-            );
-          }
-          // Ours (managed marker present): deterministic content — regenerate silently.
-        }
-        await writeOwnFile(root, projPath, res.content, links);
-        if (host !== 'claude') this.recordWritten(lockfile, projPath, res.content);
-        // `ClaudeRenderResult` reports translation losses through its ledger, not a warnings array.
-        projections.push({
-          host,
-          path: projPath,
-          kind: 'role',
-          warnings: 'warnings' in res ? res.warnings : [],
-        });
+        await writeOwnFile(root, projPath, rendered.content, links);
+        this.recordWritten(lockfile, projPath, rendered.content);
+        projections.push({ host, path: projPath, kind: 'role', warnings: rendered.warnings });
         this.recordProjectedTo(lockfile, this.lockRel('agents', agentFile), projPath);
-
-        // ADR 0017 / ADR 0018: record a projection entry with a matching hash for anything
-        // this fallback writes, so the freshness check never reports phantom drift and the
-        // bookkeeping stays consistent with the compound lane. Host value comes from the
-        // loop variable.
-        if (host === 'claude') {
-          lockfile.projections = lockfile.projections || {};
-          // Projection ownership is refcounted: a projection shared with an earlier install must
-          // keep that owner too. Replacing the list silently drops the first bundle's claim, after
-          // which its removal strands or deletes a projection another bundle still needs.
-          const existingProj = lockfile.projections[projPath];
-          // Same sharing rule as the compound lane: a projection of a shared canonical is shared.
-          // The fallback records canonicals as `.agents/<sub>/<file>` while the files map uses
-          // `<sub>/<file>` — resolve both spellings.
-          const canonicalRecord = lockfile.files[canonicalRel] ?? lockfile.files[canonicalRel.replace(/^\.agents\//, '')];
-          lockfile.projections[projPath] = {
-            host,
-            kind: 'role',
-            canonical: canonicalRel,
-            owners: mergeAssetOwners(existingProj, resolved.targetBundle ?? undefined)
-              .concat(canonicalRecord?.owners ?? [])
-              .filter((o, i, arr) => arr.indexOf(o) === i),
-            hash: await this.calculateHash(dest),
-            installedAt: existingProj?.installedAt ?? new Date().toISOString(),
-            managedMarker: true,
-          };
-        }
-      }
-
-      // The guard scripts the native roles name travel with them, as in the compound lane (project scope only: see `nativeRoleContent`).
-      if (host === 'claude' && nativeLane && scope !== 'global') {
-        for (const artifact of ClaudeProjector.nativeGuardArtifacts(registryDir, ClaudeProjector.nativeGuardKinds(registryDir, nativeRoleNames))) {
-          const dest = path.join(root, artifact.relPath);
-          if (await canBeRead(dest) && !options.force && !HostProjector.hasManagedMarker(await fs.readFile(dest, 'utf8'))) {
-            throw new Error(`Projection target ${artifact.relPath} already exists and is not managed by agents-universe. Use --force to overwrite. ${SAVED_FIRST}`);
-          }
-          await writeOwnFile(root, artifact.relPath, artifact.content ?? '', links);
-          projections.push({ host, path: artifact.relPath, kind: 'hook', warnings: [] });
-          lockfile.projections = lockfile.projections || {};
-          const existingProj = lockfile.projections[artifact.relPath];
-          lockfile.projections[artifact.relPath] = {
-            host,
-            kind: 'hook',
-            owners: mergeAssetOwners(existingProj, resolved.targetBundle ?? undefined),
-            hash: await this.calculateHash(dest),
-            installedAt: existingProj?.installedAt ?? new Date().toISOString(),
-            managedMarker: true,
-          };
-        }
       }
     }
   }
@@ -1969,7 +1795,7 @@ export class InstallEngine {
    * only `remove` does. A record with nothing installed holds no harness to keep, and never a retired one.
    */
   private static keptFanout(lockfile: LockfileManifest | null | undefined, options: InstallOptions, asked: readonly string[]): string[] {
-    const holds = !!(lockfile?.installed?.bundles?.length || lockfile?.installed?.agents?.length || lockfile?.installed?.skills?.length);
+    const holds = !!(lockfile?.installed?.bundles?.length || lockfile?.installed?.agents?.length || lockfile?.installed?.skills?.length || lockfile?.installed?.items?.length);
     const recorded = (lockfile?.fanout ?? []).filter(host => holds || !options.leaveHosts?.includes(host));
     if (options.fanout === undefined) return [...recorded];
     return [...new Set([...(holds ? recorded : []), ...asked])];
@@ -1991,7 +1817,7 @@ export class InstallEngine {
     const selected = await this.registry.getBundle(resolved.targetBundle ?? identifier);
     if (selected) add(selected);
     else if (resolved.targetBundle?.startsWith('domain:')) {
-      definitions.filter(bundle => bundle.domain?.toLowerCase() === resolved.targetBundle!.slice(7)).forEach(add);
+      definitions.filter(bundle => bundle.domain?.toLowerCase() === resolved.targetBundle!.slice(7) && bundle.status !== 'under-construction').forEach(add);
     } else {
       // A direct item cannot bypass its exclusive owner's delivery requirements. Shared
       // ordinary assets remain available independently of a contributor declaration.
@@ -2226,6 +2052,7 @@ export class InstallEngine {
 
       const lockfile = await this.readLockfile(subPaths.lockfile);
       await this.migrateLegacyWorkspaceWorkflows(targetDir, lockfile, links);
+      adoptOldItems(lockfile);
       lockfile.scope = scope;
       lockfile.method = iterMethod;
       // Plan 023 B — record the shape only on a sidecar; a store-backed lockfile keeps its exact shape.
@@ -2263,7 +2090,14 @@ export class InstallEngine {
           (bundleDef.workflows || []).forEach(w => declared.add(`workflows/${w}`));
         }
       }
-      const declaresAsset = (assetKey: string): boolean => !hasDeclaredRoster || declared.has(assetKey);
+      const owner = ownerOf(resolved);
+      if (!hasDeclaredRoster) {
+        for (const file of resolved.agents) declared.add(`agents/${file}`);
+        for (const name of resolved.skills) declared.add(`skills/${name}/SKILL.md`);
+        for (const file of resolved.workflows) declared.add(`workflows/${file}`);
+      }
+      const declaresAsset = (assetKey: string): boolean => declared.has(assetKey);
+      const ownersAfter = (owners: readonly string[] = [], declares: boolean): string[] => (declares ? [...new Set([...owners, owner])] : [...owners]);
 
       // Plan 032 Phase 8 / ADR 0031 — the Antigravity native lane works on the canonical store, so it runs before the store copies below.
       let nativePlan: AntigravityNativePlan | undefined;
@@ -2292,7 +2126,7 @@ export class InstallEngine {
           lockfile,
           resolved,
           registryDir,
-          bundleName: resolved.targetBundle ?? 'unbundled',
+          bundleName: owner,
           declared,
           declaredAgentFiles: resolved.agents.filter(agentFile => declaresAsset(`agents/${agentFile}`)),
           options,
@@ -2336,10 +2170,7 @@ export class InstallEngine {
         // Preserve projection tracking and co-ownership across re-installs;
         // applyFanout re-records the current fan-out below (deduplicated).
         const existing = lockfile.files[relPath];
-        const existingOwners = existing?.owners ?? [];
-        const owners = resolved.targetBundle && declaresAsset(`agents/${agentFile}`)
-          ? Array.from(new Set([...existingOwners, resolved.targetBundle]))
-          : existingOwners;
+        const owners = ownersAfter(existing?.owners, declaresAsset(`agents/${agentFile}`));
         lockfile.files[relPath] = {
           hash,
           bundle: existing?.bundle ?? resolved.targetBundle,
@@ -2414,10 +2245,7 @@ export class InstallEngine {
           }
           const relPath = this.toPosix(path.relative(targetDir, path.join(subPaths.skillsDir, skillName, 'SKILL.md')));
           const existing = lockfile.files[relPath];
-          const existingOwners = existing?.owners ?? [];
-          const owners = resolved.targetBundle && declaresAsset(`skills/${skillName}/SKILL.md`)
-            ? Array.from(new Set([...existingOwners, resolved.targetBundle]))
-            : existingOwners;
+          const owners = ownersAfter(existing?.owners, declaresAsset(`skills/${skillName}/SKILL.md`));
           lockfile.files[relPath] = {
             hash,
             bundle: existing?.bundle ?? resolved.targetBundle,
@@ -2440,9 +2268,7 @@ export class InstallEngine {
           const ruleHash = 'sha256:' + crypto.createHash('sha256').update(Buffer.from(companionPlan.companion.content, 'utf8')).digest('hex');
           const existingRule = lockfile.files[companionPlan.companion.relPath];
           const existingRuleOwners = existingRule?.owners ?? [];
-          const ruleOwners = resolved.targetBundle
-            ? Array.from(new Set([...existingRuleOwners, resolved.targetBundle]))
-            : existingRuleOwners;
+          const ruleOwners = Array.from(new Set([...existingRuleOwners, owner]));
           lockfile.files[companionPlan.companion.relPath] = {
             hash: ruleHash,
             bundle: existingRule?.bundle ?? resolved.targetBundle,
@@ -2471,10 +2297,7 @@ export class InstallEngine {
             // Only what the registry's version brings is ours to record: a later removal leaves the user's own files.
             if (!(await fs.pathExists(path.join(src, path.relative(dest, abs))))) continue;
             const existingSide = lockfile.files[sideRel];
-            const existingSideOwners = existingSide?.owners ?? [];
-            const sideOwners = resolved.targetBundle && declaresAsset(`skills/${skillName}/SKILL.md`)
-              ? Array.from(new Set([...existingSideOwners, resolved.targetBundle]))
-              : existingSideOwners;
+            const sideOwners = ownersAfter(existingSide?.owners, declaresAsset(`skills/${skillName}/SKILL.md`));
             lockfile.files[sideRel] = {
               hash: await this.calculateHash(abs),
               bundle: existingSide?.bundle ?? resolved.targetBundle,
@@ -2506,10 +2329,7 @@ export class InstallEngine {
         const hash = await this.calculateHash(src);
         const relPath = this.toPosix(path.relative(targetDir, dest));
         const existing = lockfile.files[relPath];
-        const existingOwners = existing?.owners ?? [];
-        const owners = resolved.targetBundle && declaresAsset(`workflows/${workflowFile}`)
-          ? Array.from(new Set([...existingOwners, resolved.targetBundle]))
-          : existingOwners;
+        const owners = ownersAfter(existing?.owners, declaresAsset(`workflows/${workflowFile}`));
         lockfile.files[relPath] = {
           hash,
           bundle: existing?.bundle ?? resolved.targetBundle,
@@ -2540,9 +2360,7 @@ export class InstallEngine {
           const existingOwners = existing?.owners ?? [];
           // Rule files are bundle-derived coordination artifacts, not members of the
           // declared asset set: every installing bundle always owns the rule it deploys.
-          const owners = resolved.targetBundle
-            ? Array.from(new Set([...existingOwners, resolved.targetBundle]))
-            : existingOwners;
+          const owners = Array.from(new Set([...existingOwners, owner]));
           lockfile.files[relPath] = {
             hash,
             bundle: existing?.bundle ?? resolved.targetBundle,
@@ -2567,6 +2385,8 @@ export class InstallEngine {
           lockfile.bundleModes = lockfile.bundleModes || {};
           lockfile.bundleModes[resolved.targetBundle] = options.mode;
         }
+      } else {
+        lockfile.installed.items = [...new Set([...(lockfile.installed.items ?? []), itemName(resolved)])];
       }
 
       // Fan-out canonical `.agents/` assets into selected runtimes (only when this

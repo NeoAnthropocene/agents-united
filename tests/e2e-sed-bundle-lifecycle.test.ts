@@ -150,7 +150,7 @@ describe('002 — SE&D Essentials+addon lifecycle conformance (red baseline at 7
   });
 
   describe('B. Removal matrix (per addon)', () => {
-    it.each(ADDONS)('B1: %s — removing essentials first leaves addon-declared assets alive', async (addon) => {
+    it.each(ADDONS)('B1: %s — removing essentials first leaves the addon whole', async (addon) => {
       const addonEntry = entry(addon);
       await installBoth(addon, 'essentials-first');
       await uninstallBundle(ESSENTIALS);
@@ -164,13 +164,12 @@ describe('002 — SE&D Essentials+addon lifecycle conformance (red baseline at 7
         expect(await fs.pathExists(path.join(testWorkspace, rel)), `${rel} survives`).toBe(true);
       }
 
-      // Parent-only canonical files are gone.
+      // What the addon has from its parent stays with it (ADR 0145).
       for (const rel of essentialsOnlyOf(addonEntry)) {
-        expect(await fs.pathExists(path.join(agentsDir, rel)), `.agents/${rel} removed`).toBe(false);
+        expect(await fs.pathExists(path.join(agentsDir, rel)), `.agents/${rel} survives`).toBe(true);
       }
-      // Parent-only projections are gone.
       for (const rel of projectionsEssentialsOnly(addonEntry)) {
-        expect(await fs.pathExists(path.join(testWorkspace, rel)), `${rel} removed`).toBe(false);
+        expect(await fs.pathExists(path.join(testWorkspace, rel)), `${rel} survives`).toBe(true);
       }
 
       // No empty dirs are left behind.

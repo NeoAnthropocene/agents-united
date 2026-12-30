@@ -6,7 +6,9 @@ import { realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RegistryResolver } from './core/registry.js';
+import { AmbiguousNameError, RegistryResolver } from './core/registry.js';
+import { unsupportedSkillNames } from './core/host-profile.js';
+import { itemName } from './core/single-items.js';
 import { ownPackageVersion } from './core/package-version.js';
 import { BackupRun } from './core/backup.js';
 import { savedFilesLines } from './core/backup-view.js';
@@ -22,7 +24,7 @@ import { isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from '
 import { renderInstallResult, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
 import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
 import { AgentHostAdapter } from './core/adapter.js';
-import { NotInstalledError, UninstallEngine } from './core/uninstaller.js';
+import { HeldByBundleError, NotInstalledError, UninstallEngine } from './core/uninstaller.js';
 import { InventoryScanner, homeReachSentence } from './core/inventory.js';
 import { UpdateEngine } from './core/updater.js';
 import { DoctorEngine } from './core/doctor.js';
@@ -191,30 +193,40 @@ function screenWidth(): number {
 }
 
 /** Everything the lockfiles of these scopes record as installed. */
-async function installedItems(...scopes: InstallScope[]): Promise<{ bundles: string[]; all: string[] }> {
+async function installedItems(...scopes: InstallScope[]): Promise<{ bundles: string[]; items: string[]; all: string[] }> {
   const locks = (await Promise.all(scopes.map(recordedInstalls))).flat();
   const bundles = locks.flatMap(lock => lock.installed?.bundles ?? []);
-  const others = locks.flatMap(lock => [...(lock.installed?.agents ?? []), ...(lock.installed?.skills ?? [])]);
-  return { bundles: [...new Set(bundles)], all: [...new Set([...bundles, ...others, ...others.map(name => name.replace(/\.md$/, ''))])] };
+  const others = locks.flatMap(lock => [...(lock.installed?.agents ?? []), ...(lock.installed?.skills ?? []), ...(lock.installed?.items ?? [])]);
+  const items = locks.flatMap(lock => lock.installed?.items ?? []);
+  return { bundles: [...new Set(bundles)], items: [...new Set(items)], all: [...new Set([...bundles, ...others, ...others.map(name => name.replace(/\.md$/, ''))])] };
+}
+
+/** The full name nearest to a typed one; short names and aliases count, letter case and a slash at the end do not. */
+async function suggestedName(typed: string): Promise<string | undefined> {
+  const all = await registry.find('');
+  const items = [...all.agents, ...all.skills, ...all.workflows].map(entry => entry.replace(/\.md$/, ''));
+  const short = new Map(items.map(name => [name.replace(/^(subagent|workflow)-/, ''), name]));
+  const near = closest(typed.replace(/[\\/]+$/, ''), [...all.bundles.flatMap(b => [b.name, ...(b.aliases ?? [])]), ...items, ...short.keys()]);
+  return near && ((await registry.getBundle(near))?.name ?? (items.includes(near) ? near : short.get(near)));
 }
 
 /** `update`, `start` and `remove` with a name that is not installed, or that nothing has: say which, and end with exit code 1. */
 async function failOnName(command: 'update' | 'start' | 'remove', typed: string, name: string, installed: readonly string[], global: boolean): Promise<never> {
   const there = (await installedItems(global ? 'project' : 'global')).all.includes(name);
   const known = there || await registry.resolve(name).then(() => true, () => false);
-  const all = known ? null : await registry.find('');
-  const names = all ? [...all.bundles.map(b => b.name), ...[...all.agents, ...all.skills, ...all.workflows].map(entry => entry.replace(/\.md$/, ''))] : [];
-  const near = closest(typed, [...names, ...(all?.bundles ?? []).flatMap(b => b.aliases ?? [])]);
-  const suggestion = near && ((await registry.getBundle(near))?.name ?? near);
+  const suggestion = known ? undefined : await suggestedName(typed);
   const elsewhere = there ? `agents ${command} ${name}${global ? '' : ' -g'}` : undefined;
   log.message(nameErrorLines({ typed, name, known, installed, suggestion, global, elsewhere, removing: command === 'remove' }).join('\n'));
   stop(`Error: nothing was ${command === 'start' ? 'started' : 'changed'}.`);
 }
 
-/** An alias becomes the real name of the Bundle; a name that is itself recorded as installed stays. */
+/** An alias becomes the real name of the Bundle, and a short name the full one of the item; a name that is itself recorded as installed stays. */
 async function realName(typed: string): Promise<string> {
   if ((await installedItems('project', 'global')).bundles.includes(typed)) return typed;
-  return (await registry.getBundle(typed).catch(() => null))?.name ?? typed;
+  const bundle = await registry.getBundle(typed).catch(() => null);
+  if (bundle) return bundle.name;
+  const item = await registry.resolve(typed).catch(error => (error instanceof AmbiguousNameError ? stop(`Error: ${error.message}`) : null));
+  return item && !item.targetBundle ? itemName(item) : typed;
 }
 
 /** The installed Bundles that hold an agent, Skill, rule or workflow, with the place of each. */
@@ -231,19 +243,26 @@ async function holdersOf(item: string, scopes: readonly InstallScope[]): Promise
   return [...holders.values()];
 }
 
+/** `update` and `remove` of an item that is there only because a Bundle brings it: names the Bundle and its command. */
+function failOnHeldItem(command: 'update' | 'remove', item: string, holders: readonly { name: string; scope: InstallScope }[]): never {
+  log.message([
+    ...wrapText(`${item} is part of ${[...new Set(holders.map(holder => bundleTitle(holder.name)))].join(', ')} and is ${command}d with it.`, screenWidth(), ''),
+    ...holders.map(holder => `${command === 'update' ? 'Update' : 'Remove'} the Bundle: agents ${command} ${holder.name}${holder.scope === 'global' ? ' -g' : ''}`),
+  ].join('\n'));
+  return stop('Error: nothing was changed.');
+}
+
 /** Why Claude Code has nothing to open for this install, or undefined when the lead's file is there. */
 async function missingLead(bundle: string, resolution: Awaited<ReturnType<ClaudeLauncher['resolveInstallation']>>): Promise<string | undefined> {
-  const orchestrator = bundle === 'agent-factory' ? undefined : (await registry.getBundle(bundle))?.orchestrator;
+  const orchestrator = bundle === 'agent-factory' ? undefined : (await registry.leadingBundle(bundle))?.orchestrator;
   const file = ClaudeLauncher.coordinatorFile(orchestrator, resolution.nativeFactoryMain);
   if (await fs.pathExists(path.join(resolution.workspace, file))) return undefined;
   if (orchestrator || resolution.nativeFactoryMain) {
     return `Claude projection "${file}" was not found in ${resolution.workspace}.\n` +
       `Run 'agents update ${bundle} --fanout claude' before starting an --agent session.`;
   }
-  const members = bundle.startsWith('domain:') ? await registry.getBundlesByDomain(bundle.slice('domain:'.length)) : [];
-  const other = members.find(member => member.orchestrator)?.name ?? 'software-engineering';
   return `"${bundle}" has no lead that agents start can open.\n` +
-    `Add a Bundle that has one: agents add ${other}${resolution.scope === 'global' ? ' -g' : ''}`;
+    `Add a Bundle that has one: agents add software-engineering${resolution.scope === 'global' ? ' -g' : ''}`;
 }
 
 /** Whether `agents start` of this install would find its lead in Claude Code. */
@@ -302,13 +321,14 @@ async function installScreen(input: {
   const domain = identifier.startsWith('domain:') ? identifier.slice('domain:'.length) : undefined;
   const bundle = domain ? null : await registry.getBundle(identifier).catch(() => null);
   const kind = domain ? 'department' : bundle ? 'bundle' : 'item';
-  const members = domain ? await registry.getBundlesByDomain(domain) : bundle ? [bundle] : [];
+  const members = domain ? await registry.membersOf(domain) : bundle ? [bundle] : [];
   const title = kind === 'item' ? identifier : bundleTitle(bundle?.name ?? identifier);
   const claude = targets.includes(DEFAULT_TARGET);
 
   const short = (name: string): string => name.replace(/\.md$/, '').replace(/^subagent-/, '');
   const agents = [...new Set(installed.agents.map(short))];
-  const lead = bundle?.orchestrator && agents.includes(short(bundle.orchestrator)) ? short(bundle.orchestrator) : undefined;
+  const leader = (await registry.leadingBundle(identifier).catch(() => undefined))?.orchestrator;
+  const lead = leader && agents.includes(short(leader)) ? short(leader) : undefined;
   const skills = [...new Set(installed.skills)];
 
   const files = result.projections.map(projection => projection.path.replace(/\\/g, '/'));
@@ -327,15 +347,12 @@ async function installScreen(input: {
   const linked = new Set<string>();
   for (const dir of result.targetDirs) for (const name of await listLinkedSkills(path.join(dir, 'skills'))) linked.add(name);
 
-  // Skills reach Claude Code only as files in its folder; an install that is no Bundle leaves them in the install record.
-  const unseen = claude && skills.length > 0 && !files.some(file => file.startsWith('.claude/skills/')) ? skills.length : 0;
-  const holder = members[0] ?? (unseen > 0 ? (await registry.listBundles()).find(candidate => candidate.domain !== 'contributor' && candidate.skills?.includes(skills[0])) : undefined);
+  // A Bundle leaves such a Skill out without a word; alone it is the whole install.
+  const unsupported = kind === 'item' && claude && skills.some(skill => unsupportedSkillNames(registry.getRegistryDir(), DEFAULT_TARGET).has(skill));
 
   const notes = [
-    unseen > 0
-      ? `Claude Code cannot use ${unseen === 1 ? 'the Skill' : `the ${unseen} Skills`} of this install: Skills are written to .claude/skills/ only for a Bundle.`
-        + (holder ? ` ${domain ? 'Add the Bundles one by one, for example' : 'Add a Bundle that has it'}: agents add ${holder.name}${flag}` : '')
-      : undefined,
+    unsupported ? 'Claude Code has no way to run this Skill, so no copy was written for it.' : undefined,
+    installed.leftOut ? `Left out: ${installed.leftOut.join(', ')}, which is under construction.` : undefined,
     ...result.projections.flatMap(projection => projection.warnings),
     linkedSkillAdvice([...linked], installed.targetBundle),
     targets.includes('agents') && result.projections.length === 0
@@ -360,14 +377,14 @@ async function installScreen(input: {
     lead,
     team: kind === 'bundle' ? agents.filter(name => name !== lead) : [],
     bundles: domain ? members.map(member => bundleTitle(member.name)) : undefined,
-    skills: skills.length - unseen,
-    workflowSkills: unseen > 0 ? 0 : skills.filter(skill => skill.startsWith('workflow-')).length,
+    skills: unsupported ? 0 : skills.length,
+    workflowSkills: skills.filter(skill => skill.startsWith('workflow-')).length,
     files: countByFolder(files),
     guard,
     agentTeam: claude && state?.lock?.nativeLane === true && members.some(member => member.tier === 'organization'),
-    // A department is started by its own name: a single Bundle of it is not recorded as installed.
+    // A department is started by its own name, and opens the lead of its first Bundle.
     start: startable ? `agents start ${identifier}${flag}` : undefined,
-    reload: claude && unseen === 0 ? ['/reload-skills'] : [],
+    reload: claude && !unsupported ? ['/reload-skills'] : [],
     mcpMissing,
     missing: missing.map(item => item.name),
     dynamicWorkflows: workflows,
@@ -375,7 +392,7 @@ async function installScreen(input: {
     width: screenWidth(),
     color: pc.isColorSupported,
   });
-  const closing = unseen > 0 ? pc.yellow(`⚠ ${title} is installed without its ${unseen === 1 ? 'Skill' : 'Skills'}.`) : pc.green(`✔ ${title} is installed.`);
+  const closing = unsupported ? pc.yellow(`⚠ ${title} is installed, but Claude Code does not support it.`) : pc.green(`✔ ${title} is installed.`);
   return { heading, lines, closing };
 }
 
@@ -520,7 +537,7 @@ async function claudeInstalls(scope: InstallScope): Promise<RecordedInstall[]> {
 /** `add` cannot switch part of an install: the other bundles would keep the old method. Re-adding the only bundle can. */
 async function refuseMixedInstall(installs: readonly RecordedInstall[], flag: boolean | undefined, identifier: string, scope: InstallScope): Promise<void> {
   if (flag === undefined) return;
-  const mixes = installs.some(lock => flag !== (lock.nativeLane === true) && (lock.installed?.bundles ?? []).some(bundle => bundle !== identifier));
+  const mixes = installs.some(lock => flag !== (lock.nativeLane === true) && [...(lock.installed?.bundles ?? []), ...(lock.installed?.items ?? [])].some(name => name !== identifier));
   if (mixes) {
     stop(`Error: nothing was changed. --${flag ? '' : 'no-'}native would leave this install mixed. Switch all of it: agents update --${flag ? '' : 'no-'}native${scope === 'global' ? ' -g' : ''}${await homeReachSentence(scope)}`);
   }
@@ -1075,7 +1092,7 @@ cli
     // A name the registry does not know gets the error of the install, not a question.
     const known = asking && await registry.resolve(identifier).then(() => true, () => false);
     const what = identifier.startsWith('domain:')
-      ? `all ${(await registry.getBundlesByDomain(identifier.slice('domain:'.length))).length} Bundles of ${bundleTitle(identifier)}`
+      ? `all ${(await registry.membersOf(identifier.slice('domain:'.length))).length} Bundles of ${bundleTitle(identifier)}`
       : bundleTitle(identifier);
 
     let guardAnswer = true;
@@ -1227,6 +1244,9 @@ cli
       closeWithSaved(backups, screen.closing);
     } catch (err: any) {
       s.stop(pc.red('Failed resolution'));
+      const unknown = identifier !== undefined && await registry.resolve(identifier).then(() => false, () => true);
+      const suggestion = unknown ? await suggestedName(identifier!) : undefined;
+      if (suggestion) log.message(`Did you mean: ${suggestion}`);
       closeWithSaved(backups, pc.red(`Error: ${err.message}`));
       process.exit(1);
     }
@@ -1310,6 +1330,7 @@ cli
     };
 
     const refuse = async (run: BackupRun, err: any): Promise<never> => {
+      if (err instanceof HeldByBundleError) failOnHeldItem('remove', err.item, err.bundles.map(name => ({ name, scope: uninstallOptions.scope })));
       if (err instanceof NotInstalledError) {
         const here = await installedItems(uninstallOptions.scope);
         // With -t the install can be there, in another folder than the one asked for.
@@ -1459,11 +1480,7 @@ cli
       if (isInstalled && !records.some(record => record.name === identifier || record.id === identifier)) {
         const holders = await holdersOf(identifier, scopes);
         if (holders.length > 0) {
-          log.message([
-            ...wrapText(`${identifier} is part of ${[...new Set(holders.map(holder => bundleTitle(holder.name)))].join(', ')} and is updated with it.`, screenWidth(), ''),
-            ...holders.map(holder => `Update the Bundle: agents update ${holder.name}${holder.scope === 'global' ? ' -g' : ''}`),
-          ].join('\n'));
-          stop('Error: nothing was changed.');
+          failOnHeldItem('update', identifier, holders);
         }
       }
       if (!isInstalled) {
@@ -2797,7 +2814,7 @@ async function runAntigravityStart(bundle: string, prompt: string | undefined, o
     cwd: process.cwd(),
   });
 
-  const bundleDef = await registry.getBundle(bundle);
+  const bundleDef = await registry.leadingBundle(bundle);
   // The canonical coordinator file the `--agent` value names and the desktop route @-mentions.
   const coordinatorName = AntigravityLauncher.resolveCoordinatorName(bundleDef?.orchestrator);
   const coordinatorRel = path.posix.join('.agents', 'agents', `${coordinatorName}.md`);
@@ -2991,7 +3008,7 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
     process.exit(1);
   }
 
-  const bundleDef = factory ? undefined : await registry.getBundle(bundle);
+  const bundleDef = factory ? undefined : await registry.leadingBundle(bundle);
   // Tier-aware Agent-Teams posture: an organization-tier (Tier 2) bundle runs with Agent Teams logic by
   // default, a domain-tier (Tier 1) bundle keeps the ordinary parallel-subagent model unless `--teams`,
   // and an explicit `--no-teams` always wins (Plan 016 decision 14).
@@ -3004,7 +3021,7 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
   // `--plugin` points Claude at the bundle's plugin root. The path is workspace-relative because the session
   // is spawned with `cwd: workspace`; Step 7 emits the plugin manifest inside it.
   const pluginDir = options.plugin
-    ? path.join('.agents', 'plugins', bundle).split(path.sep).join('/')
+    ? path.join('.agents', 'plugins', bundleDef?.name ?? bundle).split(path.sep).join('/')
     : undefined;
 
   const plan = launcher.planActivation({
@@ -3026,6 +3043,9 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
 
   const recordedFanout = resolution.lockfile.fanout || [];
   const noLead = await missingLead(bundle, resolution);
+  if (!noLead && bundle.startsWith('domain:') && bundleDef?.orchestrator) {
+    log.message(`Opens ${ClaudeLauncher.resolveCoordinatorName(bundleDef.orchestrator)}, the lead of this department.`);
+  }
 
   if (options.dryRun) {
     note(renderClaudeActivationPlan(plan, probeReport, recordedFanout, teamsPosture), 'Claude Activation Plan (dry run)');
@@ -3185,8 +3205,12 @@ async function startableBundles(scope: InstallScope): Promise<string[]> {
 async function showFirstScreen(): Promise<void> {
   const bundles = await registry.listBundles();
   const atHome = path.resolve(process.cwd()) === path.resolve(os.homedir());
-  const project = atHome ? [] : (await installedItems('project')).bundles;
-  const home = (await installedItems('global')).bundles;
+  const namesIn = async (scope: InstallScope): Promise<string[]> => {
+    const { bundles: teams, items } = await installedItems(scope);
+    return [...teams, ...items];
+  };
+  const project = atHome ? [] : await namesIn('project');
+  const home = await namesIn('global');
   const startIn = async (scope: InstallScope): Promise<string | undefined> => {
     const [name] = await startableBundles(scope);
     return name ? `agents start ${name}${scope === 'global' ? ' -g' : ''}` : undefined;

@@ -44,6 +44,11 @@ describe('agents alone', () => {
     expect(await fs.readdir(workspace)).toEqual([]);
   });
 
+  it('names a single item too', () => {
+    agents('add', 'git-guardrails', '-y');
+    expect(agents().stdout).toMatch(/This project\s+git-guardrails/);
+  });
+
   it('names the installed Bundle and how to start it', () => {
     expect(agents('add', 'software-engineering', '-y').status).toBe(0);
     const res = agents();
@@ -103,21 +108,77 @@ describe('the result of add and init', () => {
   });
 });
 
-describe('Skills that Claude Code cannot see', () => {
-  // Without a Bundle definition the installer writes Skills to the install record only.
+describe('a department and a single item reach Claude Code', () => {
   it.each([
-    ['a single Skill', 'git-guardrails', /the Skill of this install/, /agents add software-engineering/],
-    ['a whole department', 'domain:engineering', /the \d+ Skills of this install/, /one by one, for example: agents add software-engineering/],
-  ])('%s: the result says so instead of a success', async (_what, name, sentence, way) => {
+    ['git-guardrails', '.claude/skills/git-guardrails/SKILL.md', 'git-guardrails'],
+    ['backend-architect', '.claude/agents/backend-architect.md', 'subagent-backend-architect'],
+    ['domain:design', '.claude/skills/design-handoff-spec/SKILL.md', 'Design'],
+  ])('%s: the result is a success and the file is there', async (name, file, title) => {
     const res = agents('add', name, '-y');
     expect(res.status, res.all).toBe(0);
+    expect(res.stdout).toMatch(new RegExp(`✔ [^✔]*${title}[^✔]* is installed\\.`));
+    expect(res.all).not.toContain('is installed without');
+    expect(await fs.pathExists(path.join(workspace, file))).toBe(true);
+  });
+
+  it('a Skill that Claude Code does not support says so instead', () => {
+    const res = agents('add', 'generative-ui', '-y');
+    expect(res.status, res.all).toBe(0);
     const words = res.all.replace(/[\s│]+/g, ' ');
-    expect(await fs.pathExists(path.join(workspace, '.claude', 'skills'))).toBe(false);
-    expect(words).toMatch(sentence);
-    expect(words).toMatch(way);
-    expect(words).not.toMatch(/✔ [^✔]* is installed\./);
+    expect(words).toContain('⚠ generative-ui is installed, but Claude Code does not support it.');
     expect(words).not.toContain('/reload-skills');
-    expect(words).not.toMatch(/Skills \d+/);
+  });
+
+  it('says which Bundle a department leaves out, and why', () => {
+    const res = agents('add', 'domain:organization', '-y');
+    expect(res.status, res.all).toBe(0);
+    expect(res.all.replace(/[\s│]+/g, ' ')).toContain('Left out: mock-organization-under-construction, which is under construction.');
+  });
+
+  it('works for the home folder as for a project', async () => {
+    expect(agents('add', 'git-guardrails', '-y', '-g').status).toBe(0);
+    const file = path.join(home, '.claude/skills/git-guardrails/SKILL.md');
+    expect(await fs.pathExists(file)).toBe(true);
+    expect(agents('update', 'git-guardrails', '-g').status).toBe(0);
+    expect(agents('remove', 'git-guardrails', '-g', '-y').status).toBe(0);
+    expect(await fs.pathExists(file)).toBe(false);
+  });
+});
+
+describe('a name that is spelled in another way', () => {
+  it.each([['add', 'Git-Guardrails', 'git-guardrails'], ['add', 'git-guardrails/', 'git-guardrails'], ['add', 'Backend-Architect', 'subagent-backend-architect'],
+    ['add', 'Software-Engineering', 'software-engineering'], ['remove', 'Git-Guardrails', 'git-guardrails'], ['update', 'GIT-GUARDRAILS\\', 'git-guardrails'], ['start', 'Software-Engineering/', 'software-engineering']])('%s %s suggests %s', async (command, typed, name) => {
+    const res = agents(command, typed, ...(command === 'start' || command === 'update' ? [] : ['-y']));
+    expect(res.status, res.all).toBe(1);
+    expect(res.stdout).toContain(`Did you mean: ${name}`);
+    expect(await fs.readdir(workspace)).toEqual([]);
+  });
+});
+
+describe('a single item and the Bundle that brings it', () => {
+  it.each([[['--dry-run']], [['-y']]])('remove names the Bundle and changes nothing %j', async flags => {
+    agents('add', 'software-engineering', '-y');
+    const res = agents('remove', 'backend-architect', ...flags);
+    expect(res.status, res.all).toBe(1);
+    expect(res.stdout).toContain('subagent-backend-architect is part of Software Engineering Team');
+    expect(res.stdout).toContain('agents remove software-engineering');
+    expect(res.stdout.trimEnd().split('\n').at(-1)).toMatch(/^└ {2}Error: nothing was changed\.$/);
+    expect(await fs.pathExists(path.join(workspace, '.claude/agents/backend-architect.md'))).toBe(true);
+  });
+
+  it('add does not mix the native package and translated copies', () => {
+    agents('add', 'git-guardrails', '-y');
+    const res = agents('add', 'handoff', '--no-native', '-y');
+    expect(res.status, res.all).toBe(1);
+    expect(res.all).toContain('would leave this install mixed');
+    expect(agents('add', 'git-guardrails', '--no-native', '-y').status).toBe(0);
+  });
+
+  it('update works for an item that was also added on its own', () => {
+    agents('add', 'software-engineering', '-y');
+    agents('add', 'git-guardrails', '-y');
+    const res = agents('update', 'git-guardrails');
+    expect(res.status, res.all).toBe(0);
   });
 });
 
@@ -160,20 +221,26 @@ describe('remove of an edited file of the main library', () => {
 });
 
 describe('the start command is printed only where it works', () => {
-  it.each([['domain:design'], ['universal-skills']])('%s: no start in the result, the first screen or doctor, and start refuses', name => {
+  it.each([['git-guardrails'], ['universal-skills']])('%s: no start in the result, the first screen or doctor, and start refuses', name => {
     const added = agents('add', name, '-y');
     expect(added.status, added.all).toBe(0);
     for (const res of [added, agents(), agents('doctor')]) expect(res.all).not.toContain(`agents start ${name}`);
     for (const flags of [['--dry-run'], []]) {
       const res = agents('start', name, '--host', 'claude', ...flags);
       expect(res.status, res.all).toBe(1);
-      if (flags.length > 0) expect(res.all.replace(/[\s│└]+/g, ' ')).toMatch(/has no lead .*agents add /);
+      if (flags.length > 0 && name === 'universal-skills') expect(res.all.replace(/[\s│└]+/g, ' ')).toMatch(/has no lead .*agents add /);
     }
   });
 
-  it('a department whose lead is there keeps it, and its dry run is good', () => {
-    expect(agents('add', 'domain:engineering', '-y').stdout).toContain('agents start domain:engineering');
-    expect(agents('start', 'domain:engineering', '--dry-run').status).toBe(0);
+  it.each([['engineering', 'orchestrator-engineering'], ['design', 'orchestrator-design'], ['architecture', 'orchestrator-system-architecture']])('domain:%s opens %s, and the screens say so', (name, lead) => {
+    const added = agents('add', `domain:${name}`, '-y');
+    expect(added.stdout).toContain(`agents start domain:${name}`);
+    expect(added.stdout).toMatch(new RegExp(`Lead +${lead}`));
+    for (const res of [agents(), agents('doctor')]) expect(res.all).toContain(`agents start domain:${name}`);
+    const start = agents('start', `domain:${name}`, '--dry-run');
+    expect(start.status, start.all).toBe(0);
+    expect(start.stdout).toContain(`Opens ${lead}, the lead of this department.`);
+    expect(start.stdout).toContain(`--agent ${lead}`);
   });
 });
 
