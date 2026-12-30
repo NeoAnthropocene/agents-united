@@ -195,7 +195,7 @@ Contributors who develop the next harnesses can pass `--allow-tba-hosts` to `add
 
 The move turns some Skills into [dynamic workflows](https://code.claude.com/docs/en/workflows) of the same name: `/workflow-implement`, `/workflow-review` and `/workflow-test` (and `/workflow-follow-pins` in `agent-factory`). They exist only while Claude Code has dynamic workflows turned on. On Claude Pro that is off until you switch on the "Dynamic workflows" row in `/config`. Without them these commands are missing; `agents update --no-native` brings the Skills back. `agents add` of a further bundle into such an install keeps translated copies, so that no install is mixed, and says that `agents update` moves it.
 
-`--native` and `--no-native` switch a whole install (`agents update --native`), and the choice is recorded. A switch is all or nothing: a switch that names one bundle of several is refused, and with a [held](#your-own-changes) file nothing is changed and the command names the file.
+`--native` and `--no-native` switch a whole install (`agents update --native`), and the choice is recorded. A switch is all or nothing: a switch that names one bundle of several is refused, and with a [held](#your-own-changes) file nothing is changed and the command names the file. On `add` and `init` these flags are refused when they would switch only part of a recorded Claude Code install.
 
 `add` and `update` never drop a harness that an install records. Only `remove` does.
 
@@ -215,7 +215,7 @@ The files that Agents Universe writes are managed. **`agents update` writes over
 
 To keep a change of your own, put it in a file under a name of your own: `CLAUDE.md`, your own rule in `.claude/rules/`, or your own agent or Skill (copy a managed one, give it a new name and delete the marker line). `update` and `remove` leave these files alone.
 
-Two things are **held**: a changed file in the `.agents/` main library, and a managed file whose marker line you removed. `agents update` then skips that bundle, and `agents remove` refuses; `--force` writes over or deletes the file.
+Two things are **held**: a changed file in the `.agents/` main library, and a managed file whose marker line you removed. `agents update` then skips every bundle that uses the file, and `agents remove` refuses; `--force` writes over or deletes the file.
 
 `agents start` picks the harness from your lockfile when it can. Pass `--host claude|antigravity` to choose.
 
