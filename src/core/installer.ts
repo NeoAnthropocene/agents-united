@@ -27,9 +27,9 @@ import { isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, workspaceRo
 import { assertStateDirUsable, carryOver, currentStateDir, planCarryOverSaves } from './carry-over.js';
 import { assertInside, linksFor, linksOut, type Links } from './containment.js';
 import { assertStaysInside } from './preflight.js';
-import { canBeRead, isPlainFile, isProvenOurs, removeEmptyProjectionDirs, removeRecorded, unlinkAtItem, whyKept, writeLockfileAt, writeOwnFile } from './recorded-removal.js';
+import { canBeRead, isPlainFile, isProvenOurs, removeEmptyProjectionDirs, removeRecorded, unlinkAtItem, whyKept, writeLockfileAt, writeOwnFile, writeStateFile } from './recorded-removal.js';
 import { FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
-import { SAVED_FIRST, attachBackups, backupsMoved, backupsWrote, planningSaves, saveBeforeChange, saveTreeBeforeChange, withBackups } from './backup.js';
+import { SAVED_FIRST, attachBackups, backupsAlsoRecorded, backupsMoved, backupsWrote, forgetWrite, hasWritten, noteWrite, planningSaves, saveBeforeChange, saveTreeBeforeChange, withBackups } from './backup.js';
 import { displaySessionGuardPath, sessionGuardScriptUsedBy, inspectSessionGuard, inspectSessionGuardScript, mergeSessionGuard, sameSessionGuardFile, undoSessionGuardScript, sameSessionGuardPath, sessionGuardEntriesKind, resolveSessionGuardFile, sessionGuardRestoreCommand, isForeignGuardFile, sessionGuardScriptLeftNote, sessionGuardScriptPath, variantOfRecordedFile, sessionGuardSnippet } from './session-guard.js';
 import { hasSessionTeamGuardEntry, installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
 import { mergePermissionPreset, SUPPORTED_PERMISSION_PRESET_HOSTS } from './permission-preset.js';
@@ -129,6 +129,7 @@ export class InstallEngine {
       } catch {
         // Fallback to copy if OS restricts symlinks
         await fs.copy(src, dest, { overwrite: true, filter });
+        await this.noteCopied(src, dest, filter);
         return 'copy';
       }
     }
@@ -138,7 +139,15 @@ export class InstallEngine {
     // Nor through a link inside a Skill's folder: the folder is our item.
     await this.unlinkLinksBelow(dest, src);
     await fs.copy(src, dest, { overwrite: true, filter });
+    await this.noteCopied(src, dest, filter);
     return 'copy';
+  }
+
+  /** Every file a copy of `src` wrote below `dest`. */
+  private async noteCopied(src: string, dest: string, filter?: (srcPath: string) => boolean): Promise<void> {
+    if (filter && !filter(src)) return;
+    if (!(await fs.stat(src)).isDirectory()) return noteWrite(dest);
+    for (const entry of await fs.readdir(src)) await this.noteCopied(path.join(src, entry), path.join(dest, entry), filter);
   }
 
   /** Unlinks the links below `dir` that stand where `src` has something to write. Any other link there is the user's and is not written through. */
@@ -453,7 +462,9 @@ export class InstallEngine {
       const dest = path.join(root, artifact.relPath);
       if (await fs.pathExists(dest) && !force) {
         const existing = await fs.readFile(dest, 'utf8').catch(() => null);
-        if (existing !== null) {
+        // A file that already holds what would be written is not in the way (a run that stopped may have written it and not recorded it).
+        const next = artifact.content ?? (artifact.sourceFilePath ? await fs.readFile(artifact.sourceFilePath, 'utf8') : undefined);
+        if (existing !== null && existing !== next) {
           if (artifact.managedMarker && !HostProjector.hasManagedMarker(existing)) {
             throw new Error(
               `Projection target ${artifact.relPath} already exists and is not managed by agents-universe. Use --force to overwrite. ${SAVED_FIRST}`
@@ -476,6 +487,7 @@ export class InstallEngine {
         await saveBeforeChange(dest, await fs.readFile(artifact.sourceFilePath));
         await fs.ensureDir(path.dirname(dest));
         await fs.copy(artifact.sourceFilePath, dest, { overwrite: true });
+        noteWrite(dest);
       }
 
       const deployedHash = await this.calculateHash(dest);
@@ -671,7 +683,12 @@ export class InstallEngine {
           continue;
         }
         const hash = await this.calculateHash(file);
-        const ours = brought?.isFile() === true && await this.calculateHash(shipped) === hash;
+        let ours = brought?.isFile() === true && await this.calculateHash(shipped) === hash;
+        // A SKILL.md is written with the text a harness without the fields reads, which a run that stopped may have left unrecorded.
+        if (!ours && within === 'SKILL.md' && brought?.isFile() === true) {
+          const rendered = renderSkillFallback(await fs.readFile(shipped, 'utf8'), this.toPosix(path.relative(storeDir, file)));
+          ours = `sha256:${crypto.createHash('sha256').update(rendered.content, 'utf8').digest('hex')}` === hash;
+        }
         const record = lockfile.files[relPath];
         if (record) {
           if (!ours && record.hash && record.hash !== hash) found.held = relPath;
@@ -952,6 +969,7 @@ export class InstallEngine {
     await fs.ensureDir(stateDir);
     // What a move replaces is saved before the first move.
     for (const rel of moves) {
+      backupsAlsoRecorded(path.join(sidecar, rel), path.join(stateDir, rel));
       if (rel !== 'agents-universe.json') await saveTreeBeforeChange(path.join(stateDir, rel), { from: path.join(sidecar, rel), removing: true });
     }
     for (const rel of moves) {
@@ -1083,7 +1101,7 @@ export class InstallEngine {
         // The merge may have renewed an earlier text of ours in the script: put it back as it was.
         if (scriptBefore !== undefined) {
           const now = await fs.readFile(scriptTarget).catch(() => undefined);
-          if (now === undefined || !now.equals(scriptBefore)) await writeOwnFile(path.dirname(scriptTarget), path.basename(scriptTarget), scriptBefore.toString('utf8'), links);
+          if (now === undefined || !now.equals(scriptBefore)) await writeStateFile(path.dirname(scriptTarget), path.basename(scriptTarget), scriptBefore.toString('utf8'), links);
         }
       } catch (error) {
         notRestored ??= `the script file ${this.sessionGuardScriptLabel(recordedFile, workspaceRoot)}: ${error instanceof Error ? error.message : String(error)}`;
@@ -1448,6 +1466,7 @@ export class InstallEngine {
               } catch {}
             }
             await writeOwnFile(targetDir, path.relative(targetDir, targetSkillFile), skillContent, links);
+            if (!unedited) forgetWrite(targetSkillFile);
           }
           // The Skill was already there, so this text has no other copy: it goes only when it is what we installed.
           if (!written && !unedited) continue;
@@ -1596,6 +1615,28 @@ export class InstallEngine {
     return { canonicalRel, res, projName, nativeContent, nativeRoleName };
   }
 
+  /**
+   * After an install that stopped: the recorded hash of each recorded file that it had already written says what the file holds now,
+   * or the next run would take our own text for an edit of the user's. Nothing else in the record changes.
+   */
+  private async recordRewritten(targetDir: string, links: Links): Promise<void> {
+    const lockPath = AgentHostAdapter.getSubPaths(targetDir).lockfile;
+    const lockfile: LockfileManifest | null = await fs.readJson(lockPath).catch(() => null);
+    if (!lockfile) return;
+    const root = workspaceRootOf(targetDir);
+    let changed = false;
+    const current = async (file: string, hash: string | undefined): Promise<string | undefined> => {
+      if (!hash || !hasWritten(file)) return hash;
+      const now = await this.calculateHash(file).catch(() => hash);
+      changed ||= now !== hash;
+      return now;
+    };
+    for (const [key, record] of Object.entries(lockfile.files ?? {})) record.hash = (await current(path.join(targetDir, key), record.hash))!;
+    for (const [key, record] of Object.entries(lockfile.projections ?? {})) record.hash = (await current(path.join(root, key), record.hash))!;
+    for (const [key, hash] of Object.entries(lockfile.writtenHashes ?? {})) lockfile.writtenHashes![key] = (await current(path.join(root, key), hash))!;
+    if (changed) await writeLockfileAt(lockPath, lockfile, links);
+  }
+
   /** A file we write that gets no record of its own: its hash tells an edited file from ours the next time it is written. */
   private recordWritten(lockfile: LockfileManifest, relPath: string, content: string): void {
     lockfile.writtenHashes = { ...lockfile.writtenHashes, [relPath]: `sha256:${crypto.createHash('sha256').update(content, 'utf8').digest('hex')}` };
@@ -1637,10 +1678,11 @@ export class InstallEngine {
     for (const targetDir of targetDirs) {
       const subPaths = AgentHostAdapter.getSubPaths(targetDir);
       const lockfile = await this.readDeliveryLockfile(targetDir);
-      /** An edit that stops the real run without `--force`. */
+      /** An edit that stops the real run without `--force`. An update writes over a file of the user's that stands in place of a link. */
       const refused = async (file: string): Promise<boolean> => {
-        const hash = lockfile.files[this.toPosix(path.relative(targetDir, file))]?.hash;
-        return !force && !!hash && await canBeRead(file) && await this.calculateHash(file) !== hash;
+        const record = lockfile.files[this.toPosix(path.relative(targetDir, file))];
+        if (force || (options.keepEdited && record?.method !== 'copy')) return false;
+        return !!record?.hash && await canBeRead(file) && await this.calculateHash(file) !== record.hash;
       };
       for (const agentFile of resolved.agents) {
         if (nativePlan?.coveredAgents.has(agentFile)) continue;
@@ -1655,6 +1697,8 @@ export class InstallEngine {
         const copied = Object.keys(lockfile.files).filter(key => key.startsWith(`skills/${skillName}/`) && lockfile.files[key].method === 'copy');
         let held = false;
         for (const key of copied) held ||= await refused(path.join(targetDir, key));
+        // As the real update reads the folder: one that holds work of the user's is left whole.
+        if (!held && options.keepEdited && (await fs.lstat(dest).catch(() => null))?.isDirectory()) held = (await this.reviewSkillFolder(targetDir, dest, src, lockfile)).held !== undefined;
         if (!held) await saveTreeBeforeChange(dest, { from: src, removing: userForce, filter: from => !isMaintainerOnlySkillPath(path.relative(src, from)) });
       }
       for (const [dir, folder, files] of [[subPaths.workflowsDir, 'workflows', resolved.workflows], [subPaths.rulesDir, 'rules', resolved.rules]] as const) {
@@ -1702,10 +1746,18 @@ export class InstallEngine {
       }
       const base = resolveHostProjectDir(host, root);
       const subdir = HOST_REGISTRY[host].agentsSubdir ?? 'agents';
+      const nativeRoleNames: string[] = [];
       for (const agentFile of resolved.agents) {
-        const { res, projName } = await this.renderFallbackRole(host as AgentHost, agentFile, resolved, registryDir, nativeLanes.claude === true, scope);
+        const { res, projName, nativeContent, nativeRoleName } = await this.renderFallbackRole(host as AgentHost, agentFile, resolved, registryDir, nativeLanes.claude === true, scope);
+        if (nativeContent !== undefined) nativeRoleNames.push(nativeRoleName);
         const dest = path.join(base, subdir, projName);
         if (!await unmanaged(dest)) await saveBeforeChange(dest, res.content);
+      }
+      if (host === 'claude' && nativeLanes.claude === true && scope !== 'global') {
+        for (const artifact of ClaudeProjector.nativeGuardArtifacts(registryDir, ClaudeProjector.nativeGuardKinds(registryDir, nativeRoleNames))) {
+          const dest = path.join(root, artifact.relPath);
+          if (!await unmanaged(dest)) await saveBeforeChange(dest, artifact.content ?? '');
+        }
       }
     }
   }
@@ -2217,6 +2269,7 @@ export class InstallEngine {
     // state-dir-relative, `projections` root-relative). Crash-safe: the next run finishes it.
     if (hasCanonicalAgents) await InstallEngine.upgradeSidecarToStore(stateDir, links);
 
+    try {
     for (const targetDir of targetDirs) {
       const subPaths = AgentHostAdapter.getSubPaths(targetDir);
       // The sidecar is an immutable snapshot: always copies, never symlinks into the registry.
@@ -2596,6 +2649,11 @@ export class InstallEngine {
       }
 
       await writeLockfileAt(subPaths.lockfile, lockfile, links);
+    }
+    } catch (error) {
+      // What stopped the command is reported; a record that cannot be written now is left as it was.
+      for (const targetDir of targetDirs) await this.recordRewritten(targetDir, links).catch(() => undefined);
+      throw error;
     }
 
     return { installed: resolved, targetDirs, dryRun: false, method, projections };

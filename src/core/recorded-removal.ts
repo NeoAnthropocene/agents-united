@@ -8,7 +8,7 @@ import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { assertInside, isBelow, itemStart, linkAtItem, type Links } from './containment.js';
-import { saveBeforeChange } from './backup.js';
+import { noteWrite, saveBeforeChange } from './backup.js';
 export { linkAtItem } from './containment.js';
 import { carriesManagedMarker } from './former-name.js';
 import { HostProjector } from './projector.js';
@@ -99,6 +99,7 @@ export async function writeOwnFile(base: string, relPath: string, content: strin
   await saveBeforeChange(file, content);
   await fs.ensureDir(path.dirname(file));
   await fs.writeFile(file, content, 'utf8');
+  noteWrite(file);
 }
 
 /**

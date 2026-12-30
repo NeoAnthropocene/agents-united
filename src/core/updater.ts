@@ -468,6 +468,7 @@ export class UpdateEngine {
             fanout: options.fanout,
             dryRun: true,
             force: options.force,
+            keepEdited: !options.force,
             followLinks: options.followLinks,
             leaveHosts,
             ...nativeOptions(record.targetDir),

@@ -670,14 +670,17 @@ export class UninstallEngine {
               if ((proj.owners ?? []).length === 0 && !await fs.pathExists(path.join(workspaceRoot, relPath))) delete lockfile.projections![relPath];
             }
 
+            // The store-less sidecar goes with the last Bundle, and with it whatever else is in it: saved before the record says that
+            // the Bundle is gone, so that a save that fails leaves a removal that can be run again.
+            const emptied = isSidecarDir(targetDir) && lockfile.installed.bundles.length === 0;
+            if (emptied) await saveTreeBeforeChange(targetDir, { removing: true, skip: file => file === subPaths.lockfile });
+
             await writeLockfileAt(subPaths.lockfile, lockfile, links);
 
             // Plan 023 B (ADR 0022) — the store-less sidecar is pure machine state: once the last
             // bundle is gone it is deleted outright, and an emptied `.claude/` goes with it (the
             // store-backed `.agents/` keeps its historical behavior: the lockfile stays).
-            if (isSidecarDir(targetDir) && lockfile.installed.bundles.length === 0) {
-              // Whatever else is in the folder goes with it.
-              await saveTreeBeforeChange(targetDir, { removing: true, skip: file => file === subPaths.lockfile });
+            if (emptied) {
               await fs.remove(targetDir);
               const claudeDir = path.dirname(targetDir);
               if ((await fs.readdir(claudeDir).catch(() => ['keep'])).length === 0) await fs.remove(claudeDir);
@@ -703,6 +706,11 @@ export class UninstallEngine {
               (remaining.length === 0 ? removedFiles : keptFiles).push(projRelPath);
               remaining.forEach(o => retainedOwners.add(o));
               if (planningSaves() && remaining.length === 0) await this.planProjectionSave(targetDir, projRelPath, lockfile, options.force);
+            }
+            // What no record names in the sidecar goes with the last Bundle.
+            if (planningSaves() && isSidecarDir(targetDir) && lockfile.installed.bundles.every(name => name === bundleName)) {
+              const recorded = new Set(Object.keys(lockfile.files).map(key => path.join(targetDir, key)));
+              await saveTreeBeforeChange(targetDir, { removing: true, skip: file => file === subPaths.lockfile || recorded.has(file) });
             }
             if (planningSaves()) await this.refreshParentCoordination(bundleName, workspaceRootOf(targetDir), lockfile, scope, links);
           }
