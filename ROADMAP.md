@@ -181,7 +181,7 @@ To protect the user experience and prevent broken runtime executions, Organizati
 ```bash
 npm run build && npm test
 agents list # Shows distinct Organization Bundles section and status badges
-agents add digital-agency -y --dry-run # Blocked by Under-Construction Gate
+agents add digital-agency -y --dry-run # Previews the install (the bundle left the under-construction state)
 agents add digital-agency --allow-under-construction --mode brainstorming --dry-run # Passes
 ```
 

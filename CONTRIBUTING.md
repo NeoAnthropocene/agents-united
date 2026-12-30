@@ -111,7 +111,7 @@ Then run the same test file without `UPDATE_NATIVE` and check that it passes.
 The `agent-factory` Bundle is the contributor toolkit for authoring artifacts in this repository: Skills, shared definition and contract pairs, Claude agent drafts, Bundle proposals and host-update plans. It also compares the results with and without one Skill ([`skill-host-eval`](./registry/skills/skill-host-eval/SKILL.md), [ADR 0128](./docs/adr/0128-compare-results-with-and-without-a-skill.md)): ask the lead, which says how many sessions this uses on your own account and waits for your yes; its check is the Skill's verdict script. Ask the lead "Which Skills do we miss?" to get at most four rows ordered by recorded evidence, or "none"; it changes nothing, and you choose ([ADR 0130](./docs/adr/0130-which-skills-are-missing-starts-from-recorded-failures.md)). The Bundle is under construction and installs for the Claude Code CLI, workspace scope, native lane only:
 
 ```bash
-agents add agent-factory -t claude --native --allow-under-construction --copy --session-guard local -y
+agents add agent-factory -t claude --allow-under-construction --copy --session-guard local -y
 ```
 
 `--session-guard local` writes the guards into `.claude/settings.local.json`, which Git ignores here. Without it, nothing limits which workers the lead can start with `claude -p` or in a folder you have not trusted ([ADR 0112](./docs/adr/0112-the-leads-see-every-connected-server.md)). Do not use `project` in this repository: it would change the tracked `.claude/settings.json`.

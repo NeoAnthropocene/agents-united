@@ -24,8 +24,10 @@ The native files were opt-in (`--native`). Without the flag a Claude Code instal
 6. **Existing installs keep working.** For an existing Antigravity, Cursor, OpenCode or Codex install, `update`, `doctor`, `start` (where a launcher exists) and `remove` work without the switch. For an existing Cline install, `remove` works completely, `update` leaves the Cline copies as they are and prints the remove command, `start` refuses, and `doctor` warns.
 7. **`.agents/` stays.** It is a folder for the main library (`--canonical-store`, `--plugin`), not a harness.
 8. **The goal is one golden base and a native package per harness**, and no translated copies. The golden base is the registry agents, Skills, workflows, rules and the Contract Floor.
-9. **The native package is the default for Claude Code.** A new install by `add` or `init` uses it and records it. An existing install with no recorded choice is moved by `agents update`, which says so in one line; files the user edited are protected as in every update. `add` of a further bundle into such an install keeps its present method, so that no install is mixed. `--no-native` stays during the transition as the old method and is recorded. `--native` stays valid and is no longer needed. The default does not switch on the native lane of another harness.
-10. **`agents doctor` opens with an Info section** (version, install folder, bundles, team lead, file kind) and then lists the harnesses: the pilot, and the TBA ones in order. A value that is not recorded is not invented.
+9. **The native package is the default for Claude Code.** A new install by `add` or `init` uses it and records it. An existing install with no recorded choice is moved by `agents update` only when the whole install is updated and nothing in it is held; otherwise all of it stays translated, and the command says why. `--native` and `--no-native` switch a whole install and are recorded; naming one bundle of several is refused. `add` of a further bundle into such an install keeps its present method, so that no install is mixed. `--no-native` stays during the transition as the old method and is recorded. `--native` stays valid and is no longer needed. The default does not switch on the native lane of another harness.
+10. **`agent-factory` is the one bundle that refuses forms**: it installs natively in a project only, so `--global`, `--plugin` and `--canonical-store` are refused.
+11. **`add --start` and `update --start` are refused** and name `agents start`. `remove -t claude` and `update -t claude` work; where one record holds the install for Claude Code and another harness, they refuse and name the command without `-t`.
+12. **`agents doctor` opens with an Info section** (version, install folder, bundles, team lead, file kind) and then lists the harnesses: the pilot, and the TBA ones in order. A value that is not recorded is not invented.
 
 ## Consequences
 
@@ -38,6 +40,8 @@ The native files were opt-in (`--native`). Without the flag a Claude Code instal
 
 ## Open
 
+- **Edits are overwritten.** An edit in a `.claude/` file that keeps its managed marker is written over by `agents update`, also without `--force`, and deleted by `agents remove`. Only a changed main-library copy, or a file whose marker was removed, is held back.
+- **The translation ledger's Claude entries** (`registry/translation-ledger.json`) describe translated copies, not the native package.
 - **Cline's code is still there**: projector, launcher, native package, host docs library, MCP locations, text in Skills and the Cline route of the host router. Deleting it is a second job.
 - The native packages of the next harnesses.
 - The removal of the translated copies and `--no-native`: the last step, after the harness list. No date is set.

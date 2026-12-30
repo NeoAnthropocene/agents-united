@@ -152,13 +152,13 @@ On Claude Code an install has native roles, workflows and guards; Skills and rul
 A default install is for Claude Code only. It writes `.claude/` and keeps its state in the hidden `.claude/.agents-universe/` folder ([ADR 0022](./docs/adr/0022-canonical-store-optional-installs.md)). You do not get a second folder to look after.
 
 - **`.agents/` is an optional main library.** Add `--canonical-store` (or `--plugin`) to keep it. It is a folder, not a harness.
-- Managed files are real **copies** (never symlinks) that start with a managed marker, so `update`, `remove`, and `doctor` only touch files Agents Universe owns:
+- Managed files are real **copies** (never symlinks) that start with a managed marker, so `update`, `remove`, and `doctor` only touch files Agents Universe owns (see [Your own changes](#your-own-changes)):
 
   ```html
-  <!-- managed-by: agents-universe | profile: claude-native | ... | do not edit -->
+  <!-- managed-by: agents-universe | profile: claude-native | canonical: <source> | source: sha256:<hash> | do not edit -->
   ```
 
-Features of the base that a harness cannot take over one-to-one are **declared, not faked**. Every gap is recorded as `mapped`, `approximated`, `degraded`, or `unsupported` in `registry/translation-ledger.json`, and `agents doctor` prints the entries for your install. The research behind the comparison is in the [Host Primitive Matrix](./docs/host-primitive-matrix.md).
+Features of the base that a harness cannot take over one-to-one are **declared, not faked**. Every gap is recorded as `mapped`, `approximated`, `degraded`, or `unsupported` in `registry/translation-ledger.json`, and `agents doctor --host claude` prints the entries for your install. The research behind the comparison is in the [Host Primitive Matrix](./docs/host-primitive-matrix.md).
 
 ### Orchestrators plan, specialists do
 
@@ -191,16 +191,27 @@ Contributors who develop the next harnesses can pass `--allow-tba-hosts` to `add
 
 ### Existing installs
 
-**Claude Code with translated copies** (an install made before the native default, with no recorded choice). `agents update` moves it to the native package and says so in one line. To stay on translated copies, pass `--no-native`; the choice is recorded. Files you edited are protected as in every update. `agents add` of a further bundle into such an install keeps the present method, so that no install is mixed, and says that `agents update` moves it.
+**Claude Code with translated copies** (an install made before the native default, with no recorded choice). `agents update` moves it to the native package and says so. It does this only when the whole install is updated and no file in it is [held](#your-own-changes); otherwise all of it stays translated and the command says why. `agents add` of a further bundle into such an install keeps translated copies, so that no install is mixed, and says that `agents update` moves it.
 
-**Antigravity, Cursor, OpenCode or Codex.** `agents update`, `agents doctor`, `agents start` (where a launcher exists, as for Antigravity) and `agents remove` keep working without a switch. You cannot add a new one. `agents add` without `-t` in a folder whose record names only TBA harnesses does not start a second Claude Code install: it stops and shows both commands (`-t claude`, or `--allow-tba-hosts` with the recorded target).
+`--native` and `--no-native` switch a whole install (`agents update --native`), and the choice is recorded. A switch that names one bundle of several is refused.
 
-**Cline.** We removed Cline by our decision. News reports say that its paid services end on 15 January 2027 after Replit bought it and that the open-source tool goes on; its own page could not be read.
+**Antigravity, Cursor, OpenCode or Codex.** `agents update`, `agents doctor`, `agents start` (where a launcher exists, as for Antigravity) and `agents remove` keep working without a switch. `agents update <bundle> --fanout claude` adds the Claude Code files. You cannot add a new TBA install. `agents add` without `-t` in a folder whose record names only TBA harnesses does not start a second Claude Code install: it stops and shows both commands (`-t claude`, or `--allow-tba-hosts` with the recorded target).
 
-- `agents remove <bundle>` removes a Cline install completely.
+**Cline.** Cline is no longer supported. An old install can do this:
+
+- `agents remove <bundle>` removes a Cline install completely (the whole bundle).
 - `agents update` leaves the Cline copies as they are, says so with the remove command, and refreshes every other recorded harness.
 - `agents start` for Cline refuses, `-t cline` and `--fanout cline` are refused, and no switch brings Cline back.
+- `agents add` without `-t` in a folder whose record is for Cline only stops and names both commands.
 - To go on with Claude Code, run `agents add <bundle> -t claude`.
+
+### Your own changes
+
+The files that Agents Universe writes are managed. **`agents update` writes over an edit in a `.claude/` file that still has its managed marker, also without `--force`, and `agents remove` deletes that file.** `agents doctor` names such a file before you update.
+
+To keep a change of your own, put it in a file under a name of your own: `CLAUDE.md`, your own rule in `.claude/rules/`, or your own agent or Skill (copy a managed one, give it a new name and delete the marker line). `update` and `remove` leave these files alone.
+
+Two things are **held**: a changed file in the `.agents/` main library, and a managed file whose marker line you removed. `agents update` then skips that bundle, and `agents remove` refuses; `--force` writes over or deletes the file.
 
 `agents start` picks the harness from your lockfile when it can. Pass `--host claude|antigravity` to choose.
 
@@ -396,7 +407,7 @@ agents add software-engineering --copy --dry-run
 | `--session-guard[=project\|local\|user]` / `--no-session-guard` | Also guard plain Claude sessions with managed hook entries that run a script file, `.claude/hooks/agents-universe-session-guard.js` beside the settings file (`~/.claude/hooks/...` for the user file). Default location: `.claude/settings.json`. Existing settings are preserved, and invalid JSON is never rewritten. `agents update --all --no-session-guard` removes the entries and the script file again (nothing else in the settings file changes; an entry or a script you edited is left and reported) and `agents update --all --session-guard` puts them back. Both reach only the install of the scope the command addresses (the current project without `--global`, the global install with it), and the output names the lockfile it changed and the ones it left. In the user file, the leads' team limit can stay after a removal (see the shared settings file under [Safety](#-safety--guardrails)) |
 | `--permission-preset[=verify\|build]` / `--no-permission-preset` | Opt-in pre-approval of a small fixed command set in `.claude/settings.local.json`. Never implied by `-y`. `build` also allows `npm install/run/test`, which executes project code |
 | `--plugin` / `--no-plugin` | Also emit the distribution-only Claude plugin package for `claude --plugin-dir` |
-| `--native` / `--no-native` | The native package is the default for Claude Code, so `--native` is not needed. `--no-native` installs translated copies, the earlier method, and is kept only during the transition. Either choice is recorded in the lockfile and kept by later commands. The package has 70 end-user native agents (one universal-orchestration role (the universal orchestrator), two ai-ml-engineering roles (the AI model architect and the ML platform engineer), three mobile-development roles (the iOS architect, the Android architect and the cross-platform specialist), two backend-distributed-systems roles (the data engineer and the distributed systems architect), two qa-automation roles (the e2e tester and the engineering QA automation lead), one cloud-security-architect role, one appsec-penetration-tester role, one compliance-grc-specialist role, two business-operations-legal roles (the legal contract analyst and the operations strategist), one market-intelligence-analyst role, one financial-analyst role, two deep-research-analytics roles, one lifecycle-email-specialist role, one plg-strategist role, one paid-acquisition-specialist role, one seo-content-marketing role (the SEO specialist), one finops-cost-engineer role, one database-administrator role, one cloud-infrastructure-architect role, one sysops-sre-lead role, three design-research-testing roles, two design-systems-ops roles, nine engineering and architecture roles, two business roles, the research lead and two research specialists, six growth-marketing agents, two security roles, four product-design roles with the design lead joining the three specialists, plus Chris and eleven agency specialists), the separate workspace-only factory coordinator and six workers when that contributor Bundle is selected, and the dynamic workflows (`workflow-review`, `workflow-implement`, `workflow-test`) in `.claude/workflows/` in place of the skills of the same name. Skills and rules come from the shared base. A role without a native file gets a translated copy. What the flag does for an existing Antigravity install is recorded in ADR [0031](./docs/adr/0031-antigravity-native-install-lane.md) to [0033](./docs/adr/0033-antigravity-skills-installed-as-copies.md) |
+| `--native` / `--no-native` | The native package is the default for Claude Code, so `--native` is not needed. `--no-native` installs translated copies, the earlier method, and is kept only during the transition. Either choice switches a whole install and is recorded in the lockfile. The package has 70 end-user native agents (one universal-orchestration role (the universal orchestrator), two ai-ml-engineering roles (the AI model architect and the ML platform engineer), three mobile-development roles (the iOS architect, the Android architect and the cross-platform specialist), two backend-distributed-systems roles (the data engineer and the distributed systems architect), two qa-automation roles (the e2e tester and the engineering QA automation lead), one cloud-security-architect role, one appsec-penetration-tester role, one compliance-grc-specialist role, two business-operations-legal roles (the legal contract analyst and the operations strategist), one market-intelligence-analyst role, one financial-analyst role, two deep-research-analytics roles, one lifecycle-email-specialist role, one plg-strategist role, one paid-acquisition-specialist role, one seo-content-marketing role (the SEO specialist), one finops-cost-engineer role, one database-administrator role, one cloud-infrastructure-architect role, one sysops-sre-lead role, three design-research-testing roles, two design-systems-ops roles, nine engineering and architecture roles, two business roles, the research lead and two research specialists, six growth-marketing agents, two security roles, four product-design roles with the design lead joining the three specialists, plus Chris and eleven agency specialists), the separate workspace-only factory coordinator and six workers when that contributor Bundle is selected, and the dynamic workflows (`workflow-review`, `workflow-implement`, `workflow-test`) in `.claude/workflows/` in place of the skills of the same name. Skills and rules come from the shared base. A role without a native file gets a translated copy. What the flag does for an existing Antigravity install is recorded in ADR [0031](./docs/adr/0031-antigravity-native-install-lane.md) to [0033](./docs/adr/0033-antigravity-skills-installed-as-copies.md) |
 
 **Safety and control**
 
@@ -406,7 +417,7 @@ agents add software-engineering --copy --dry-run
 | `--allow-missing-prereqs` | Install even if MCP servers or packages a bundle expects are missing |
 | `--allow-under-construction` | Bypass the gate on bundles still under construction |
 | `-y, --yes` | Skip confirmation prompts |
-| `-f, --force` | Overwrite files you have modified |
+| `-f, --force` | Write over [held files](#your-own-changes) |
 | `--follow-links` | Follow folder links of yours that lead outside the project, for example a linked `.claude`. Without it, `add`, `update` and `remove` stop and name the link. Not needed with `--global` |
 | `--dry-run` | Preview without writing |
 
@@ -425,7 +436,9 @@ agents find security --json
 
 ### `agents update [bundle]`
 
-Detects upstream version drift, offers a batch or per-bundle update, and never overwrites your edits unless you pass `--force`. A Claude Code install with no recorded choice moves to the native package, in one line of output; `--no-native` keeps translated copies.
+Detects upstream version drift and offers a batch or per-bundle update. It writes over edits in managed `.claude/` files; [held files](#your-own-changes) make it skip the bundle. A Claude Code install with no recorded choice moves to the native package when the whole install is updated and nothing is held, and says so; `agents update --no-native` keeps translated copies.
+
+`-t claude` limits the command to the Claude Code install. Where one record holds the install for Claude Code and another harness, it refuses and names the command without `-t`; the same holds for `agents remove`. `--start` is no longer supported on `add` or `update`; run `agents start <bundle>`.
 
 ```bash
 agents update                                            # interactive
@@ -437,7 +450,7 @@ agents update --dry-run
 
 ### `agents remove [bundle]`
 
-Lists installed packages with their scope (project or global) and removes only what Agents Universe installed. A bundle shared with another installed bundle keeps the files the other one still needs.
+Lists installed packages with their scope (project or global) and removes only what Agents Universe installed, including managed files you edited (see [Your own changes](#your-own-changes)). A bundle shared with another installed bundle keeps the files the other one still needs.
 
 ```bash
 agents remove                              # interactive
@@ -463,38 +476,66 @@ agents start software-engineering --host claude --dry-run     # print the resolv
 | `--bg` | Claude Code | Run the session in the background |
 | `--teams` / `--no-teams` | Claude Code | Force the experimental Agent Teams scaffold on or off. Default: on for organization bundles, off for domain bundles. Set for the spawned process only, never saved |
 | `--plugin` | Claude Code | Pass `--plugin-dir` with the bundle's plugin root |
+| `--allow-addons` | all | Allow addon installs that the lead recommends, for this session |
 
 For an Antigravity install, the `agy` binary is found on `PATH` or through `AGY_BIN_PATH`. Sessions are launched from an argument array with no shell, so prompt text is never word-split or expanded.
 
 ### `agents doctor`
 
-Shows what is installed here and checks it. It audits every harness that the install records. The screen has this order: Info, Harnesses, Checks, details of what is wrong, the differences of the harness (short), Next step.
+Shows what is installed here and checks it. It audits every harness that the install records. The screen has these parts: Info, Harnesses, Checks, What needs attention, Next step.
 
-This is a sketch of the layout, not recorded output:
+Real output after `agents add software-engineering -y` in an empty project, shortened at the marked line:
 
 ```text
 ⓘ Info
-  Version     agents-universe <version>
+  Version     agents-universe 0.15.0
   Install     this project · .claude/
-  Bundles     software-engineering (<n> agents, <n> skills, of these <n> workflow skills)
+  For         Claude Code
+  Bundles     software-engineering (5 agents, 41 skills, of these 9 workflow
+              skills)
   Team lead   orchestrator-engineering
-  Files       native package or translated copies; linked or copied; date when recorded
+  Files       native package · copied
+              native roles, workflows and guards; Skills and rules from the
+              shared base
+
 Harnesses
-  ✅ Claude Code   pilot · <version> found
-  🗓 TBA           Codex → Antigravity → OpenCode → Grok · later: Cursor, Kimi
+  ✔ Claude Code   pilot · 2.1.358 found
+                  plugins: yes · Agent Teams (experimental): yes · subagent
+                  hand-off: yes
+  - TBA           Codex → Antigravity → OpenCode → Grok · later: Cursor, Kimi
+
 Checks
-  ✔ Installed files     <n> of <n> unchanged
-  ✔ Guards              ...
-  ⚠ MCP servers         <n> of <n> not set up
+  ✔ Installed files       207 of 207 unchanged
+  ✔ Agent definitions     5 files well formed
+  ✔ Role guards           in place in the 5 roles
+  ✔ Claude Code version   2.1.358, minimum 2.1.295
+  ⚠ MCP servers           6 of 6 not set up
+
+What needs attention
+  ⚠ 6 MCP servers not set up for Claude Code
+    The roles that use them work with fewer tools. Add the ones you want;
+    agents-universe never writes a credential. Where asked, sign in through
+    /mcp. Put your own token or key in place of <...>.
+    apify
+      claude mcp add --scope project --transport http apify https://mcp.apify.com
+    [... shortened: the other five servers ...]
+
 Next step
   agents start software-engineering
+  or run claude in this folder: the roles and skills are already there.
+
+⚠ 1 thing needs your attention.
 ```
 
+`agents doctor --host claude` also shows "Where Claude Code works differently", the features of the base that are not available or are limited on Claude Code.
+
 - Every value comes from the lockfile or a real check. A value that is not recorded is left out or says "not recorded". A check that did not run says "not checked".
-- MCP servers get one line each, with the command that adds them. No secret is printed.
+- Each missing MCP server is listed with the command that adds it. No secret is printed.
 - Issues give exit code 1. Warnings alone give exit code 0, and the last line says how many things need attention. Only a run with neither reads as healthy. In a folder where nothing is installed, issues also give exit code 1 (for example a lockfile it cannot read).
 - `agents doctor` reports an error when the installed Claude Code is older than 2.1.295. Below that version the guards cannot block when they fail to run. Installs and starts still work.
 - A recorded Cline install gives one warning, "no longer supported", with the remove command. It does not change the exit code.
+
+A `--canonical-store` install counts as a Claude Code install: `.agents/` is a folder, not a harness.
 
 `--host <id>` limits the audit to one harness. An unknown id is an error (exit code 1) that lists the valid ids. A TBA harness that is not installed here says TBA and exits 0 without an audit. A TBA harness that is installed is audited.
 
@@ -603,7 +644,7 @@ Safety is layered: policies that every role follows, plus a hook that enforces t
 
 - It needs Claude Code 2.1.295 or later, the supported floor: its handler carries `onFailure: "block"`, so a guard that fails to run blocks the call. `agents doctor --host claude` reports an error below that version; installs and starts still work.
 - A role's own guard is a hook in the role's file. It runs when the role works as a subagent or as the main session of `claude --agent <role>`. It does not run for an Agent Teams teammate (a teammate does not run its own role file's guard), and for a project install it does not run until you have trusted that exact folder, which a headless `claude -p` run never does (a role installed globally, in `~/.claude/agents`, does not need that step). Add `--session-guard` at install time to cover those cases and plain `claude` sessions too: it writes the guard into your settings, and settings hooks run for teammates, in `claude -p`, and in plain sessions.
-- If the session guard cannot do its work (for example its script fails or its input is unreadable), it blocks the call and its message names two commands. Run them in your own terminal, because the session's shell calls are blocked: `agents update --all` repairs the install, `agents update --all --no-session-guard` removes the session guard. The message of a guard in `~/.claude/settings.json` names both possibilities, because that file is shared: the commands with `--global` (a global install recorded the guard), and the same commands without it, run from the project's folder (a project install recorded it, with `--session-guard user` at project scope). `agents doctor` shows the commands of the lockfile it reads and names the folder of a project-recorded guard. The two commands do less than their labels in five cases: (1) the repair command skips a package whose files you edited by hand (and says so; the removal command still removes the guard then); (2) a guard entry you edited by hand is left in place and reported by both; (3) a settings file that is not valid JSON is never rewritten; (4) a script file that is not ours (edited by hand, or a path that is a folder or cannot be read) is never wired or removed: the repair command writes nothing and renews nothing until you delete or restore it, and the removal command leaves that file and says so; (5) a move to another settings file (`--session-guard <where>`) writes the target first and is refused, with the earlier file, its script and the record left exactly as they were, unless the target then holds both current entries and a script that is ours (a script that is not ours, a settings file that is not valid JSON or is a folder, a write that fails, or entries of ours edited by hand there each refuse it, and the output says which). The one exception to "exactly as they were": a script file that was missing and that the earlier file's entries run is re-created, and the output says so. If the strip of the earlier file then fails, the record goes to the target and the output names the file that still holds entries of ours. The session guard's two failure messages (unreadable input, and an exception in the script) and `agents doctor` therefore also give the route that needs no working CLI; an ordinary block message, such as the one for a forced push, does not. The route: delete by hand the hook entries that run `agents-universe-session-guard.js` from `.claude/settings.json` or `.claude/settings.local.json` of the project, or from `settings.json` in the `.claude` folder of your home directory, and then delete that script file in the `hooks` folder beside the settings file (the failure messages inside the script and `agents doctor` say the same thing; `agents doctor` names the exact files). A project and a local settings file in the same `.claude` folder share that one script, so the command that removes the guard from one of them keeps the script while the other still runs it, and says so. Deleting a project-file entry by hand leaves the lockfile saying the guard is on, so the next plain `agents update` writes it back; to keep it off, run the removal command or record it off. A hook whose `node` cannot be started, a timeout and a killed process print no message of this kind (the Host prints only its own notice, and `agents` itself needs Node). The same holds when the script file is missing: `node` cannot load it, Claude Code blocks every guarded call because the hook is set to block when it fails, and no way-out message is printed, because the message lives in the missing file. That is the price of a short notice (see the next point). `agents doctor` reports the state `script-missing` and shows the two commands; run them in your own terminal.
+- If the session guard cannot do its work (for example its script fails or its input is unreadable), it blocks the call and its message names two commands. Run them in your own terminal, because the session's shell calls are blocked: `agents update --all` repairs the install, `agents update --all --no-session-guard` removes the session guard. The message of a guard in `~/.claude/settings.json` names both possibilities, because that file is shared: the commands with `--global` (a global install recorded the guard), and the same commands without it, run from the project's folder (a project install recorded it, with `--session-guard user` at project scope). `agents doctor` shows the commands of the lockfile it reads and names the folder of a project-recorded guard. The two commands do less than their labels in five cases: (1) the repair command skips a package that has a [held file](#your-own-changes) (and says so; the removal command still removes the guard then); (2) a guard entry you edited by hand is left in place and reported by both; (3) a settings file that is not valid JSON is never rewritten; (4) a script file that is not ours (edited by hand, or a path that is a folder or cannot be read) is never wired or removed: the repair command writes nothing and renews nothing until you delete or restore it, and the removal command leaves that file and says so; (5) a move to another settings file (`--session-guard <where>`) writes the target first and is refused, with the earlier file, its script and the record left exactly as they were, unless the target then holds both current entries and a script that is ours (a script that is not ours, a settings file that is not valid JSON or is a folder, a write that fails, or entries of ours edited by hand there each refuse it, and the output says which). The one exception to "exactly as they were": a script file that was missing and that the earlier file's entries run is re-created, and the output says so. If the strip of the earlier file then fails, the record goes to the target and the output names the file that still holds entries of ours. The session guard's two failure messages (unreadable input, and an exception in the script) and `agents doctor` therefore also give the route that needs no working CLI; an ordinary block message, such as the one for a forced push, does not. The route: delete by hand the hook entries that run `agents-universe-session-guard.js` from `.claude/settings.json` or `.claude/settings.local.json` of the project, or from `settings.json` in the `.claude` folder of your home directory, and then delete that script file in the `hooks` folder beside the settings file (the failure messages inside the script and `agents doctor` say the same thing; `agents doctor` names the exact files). A project and a local settings file in the same `.claude` folder share that one script, so the command that removes the guard from one of them keeps the script while the other still runs it, and says so. Deleting a project-file entry by hand leaves the lockfile saying the guard is on, so the next plain `agents update` writes it back; to keep it off, run the removal command or record it off. A hook whose `node` cannot be started, a timeout and a killed process print no message of this kind (the Host prints only its own notice, and `agents` itself needs Node). The same holds when the script file is missing: `node` cannot load it, Claude Code blocks every guarded call because the hook is set to block when it fails, and no way-out message is printed, because the message lives in the missing file. That is the price of a short notice (see the next point). `agents doctor` reports the state `script-missing` and shows the two commands; run them in your own terminal.
 - The session guard's script is a file, not text inside the settings entry. Claude Code prints a hook's whole command line in front of every refusal, so an inline `node -e <script>` put about 2,000 characters of source, including the words of the failure message, in front of every ordinary block. The entries now run `node .claude/hooks/agents-universe-session-guard.js` (written `${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-session-guard.js` in a project or local settings file; the user settings file carries the absolute path under your home folder, because a user-level hook has no placeholder for it), so the notice shows a short path. The file is managed: `agents update` re-creates it when it is missing and renews it when it holds an earlier text of ours; one you edited is left and reported, and `agents doctor` shows `script-modified`. `agents update --all --no-session-guard` and an uninstall of the last bundle remove it with the entries. A guard written by an earlier version (the inline form) shows as outdated in `agents doctor`, and `agents update` renews it where it stands. If a project commits `.claude/settings.json` with the session guard, commit `.claude/hooks/agents-universe-session-guard.js` with it. With `--session-guard local` the script is in the same `.claude/hooks/` folder, which git does not ignore although `.claude/settings.local.json` usually is: commit the script and a teammate who opens the project without the local settings is unaffected (the entries are not there, so nothing runs it), or ignore it and it stays on your machine; either way the script alone guards nothing. A script file that you edited, or a path that is a folder or cannot be read, is never wired: `agents update` writes no entry and converts none until you delete or restore the file, says so, and `agents doctor` shows `script-modified`. If the home folder changes, the entry in `~/.claude/settings.json` shows as outdated and `agents update` renews it.
 - `~/.claude/settings.json` is shared by the global install and every project that records a guard there. The session guard has no reference count. A plain `agents update` or install never re-creates a guard that is entirely absent from it, because a way out may have removed it on purpose; `agents doctor` reports it as missing and names the command that puts it back (`agents update --all --session-guard user`, with `--global` for the global install), and an explicit `--session-guard` writes it. A guard that is present but outdated is renewed, and a missing guard in a project or local settings file is restored by a plain update.
 - The leads' team limit (written with `--session-guard`; it holds each lead to its team) is shared in that file too. It records who uses which lead, in `~/.claude/hooks/agents-universe-session-team-guard.owners.json`. An install gives up only its own leads, and the limit goes with the last one. A lead stays while another install uses it, also one in a project folder you deleted or moved by hand. It also stays when nothing says who uses it: an earlier version wrote it (only a build from the development branch, before this record existed; no release up to 0.15.0 writes the limit), the owners file was deleted, or it was installed while the script was edited by hand. The whole limit stays when its script was edited by hand, when `settings.json` or the owners file cannot be read, or when the script is missing and may still be needed. An entry you edited is left as it is, also after the last lead. A missing script can make Claude Code refuse every `Agent`, `Task` and `Workflow` call: run `agents update --all --session-guard user` (with `--global` for the global install) from an install that uses the limit. To remove a leftover, when no install needs it: delete the hook entry that runs `agents-universe-session-team-guard.js` from `~/.claude/settings.json`, then delete that script and the owners file in `~/.claude/hooks/`. This removes the limit of every lead; an install that still needs it writes it again with the same command.
@@ -631,7 +672,7 @@ The lead of the under-construction `agent-factory` Domain Bundle develops this r
 The under-construction `agent-factory` Domain Bundle contains `author-skill` for one complete skill folder, `author-contract` for a shared definition/contract pair, `author-rule` for one canonical rule and its bundle entry, `author-workflow` for one native Claude workflow for an existing Skill, and the bounded `factory-realizer` worker with its required `realize-artifact` runbook. The realizer prepares one Claude agent draft from a supplied shared pair and checked job. The read-only factory-evaluator with its required evaluate-artifact runbook supplies a separately checked opinion protocol for shared pairs, Skills, Claude agents, rules and workflows. The read-only `factory-sync` worker with its required `sync-host` runbook supplies read-only host-update sync planning: the coordinator starts it and runs its checker before and after. The local candidate also includes the proposal-only `author-bundle` Skill for Domain and Organization templates; P6 and the bounded P7 coordinator have passed their offline gates. The read-only `repo-doctor` Skill (ADR 0080) reports whether this repository is consistent, each finding with evidence and a proposed fix, and changes nothing but its git-ignored report. `skill-host-eval` (ADR 0128) runs the same small tasks with and without one Skill on Claude Code and says whether it made a difference. `live-try` (ADR 0135) installs the changed Bundle into an empty project, starts real sessions with a user's own request after a yes to their number, and reports what the records show; actual Host behavior and the complete Claude stage remain unverified. This delivery is **Claude Code CLI, workspace scope, native lane**:
 
 ```bash
-agents add agent-factory -t claude --native --allow-under-construction --copy --session-guard local -y
+agents add agent-factory -t claude --allow-under-construction --copy --session-guard local -y
 ```
 
 Invoke `/author-skill` with the complete task record: intended user/role, target host/surface, local or upstream intent, absolute source/output roots, references, constraints and evidence budget. The native entry forks Claude's built-in `general-purpose` role and explicitly reads its installed attribution rule before inspecting external sources or writing a draft. The rule is loaded on demand from the skill's references. Validator commands require an explicitly selected reviewed source checkout and Node.js 24+; those checkout tools are not installed with the skill. Local intent ends with a reviewable draft; upstream intent prepares contribution evidence for `dev`.
@@ -646,7 +687,7 @@ For shared pair authoring, `/author-contract` uses the built-in foreground `gene
 
 For retrospective Claude evidence, the package also ships `agents-session-report <absolute-lead.jsonl> --host claude [--json]` and its checked `trim` route. It reuses the current reader with explicit record scope and independent input/output pins. See [the reader guide](./docs/session-report.md) for limits, partial records and sharing review. It starts no live session and supplies no evaluator or process-liveness proof.
 
-Other hosts, global scope and the non-native lane are unavailable for this bundle; `--force` and `--allow-under-construction` do not bypass those delivery gates. Loading and file integrity are checked offline; actual Claude invocation and behavior remain **unverified** pending a separately authorized host session. Explore the toolkit with `agents list`, `agents list --json` or `agents find agent-factory`. Direct `agents add domain:contributor` is refused. Contributor tools stay out of `full`, ordinary department installs and ordinary recommendations ([ADR 0050](./docs/adr/0050-contributor-catalog-boundary.md), [ADR 0052](./docs/adr/0052-slice-3-attribution-first-skill-and-delivery-gates.md)).
+It installs only as the native package in a project: other harnesses, `--global`, `--plugin`, `--canonical-store` and `--no-native` are refused. `--force` and `--allow-under-construction` do not bypass those delivery gates. Loading and file integrity are checked offline; actual Claude invocation and behavior remain **unverified** pending a separately authorized host session. Explore the toolkit with `agents list`, `agents list --json` or `agents find agent-factory`. Direct `agents add domain:contributor` is refused. Contributor tools stay out of `full`, ordinary department installs and ordinary recommendations ([ADR 0050](./docs/adr/0050-contributor-catalog-boundary.md), [ADR 0052](./docs/adr/0052-slice-3-attribution-first-skill-and-delivery-gates.md)).
 
 Contributions are welcome. The short version:
 
