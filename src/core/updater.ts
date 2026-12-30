@@ -385,7 +385,7 @@ export class UpdateEngine {
         dryRun: options.dryRun || false,
         projections: [],
         left: [...left],
-      leftBeside,
+        leftBeside,
         ...(options.sessionGuard !== undefined && !options.dryRun ? { sessionGuardNotes: [], sessionGuardChanged: 0 } : {}),
       };
     }
@@ -462,7 +462,7 @@ export class UpdateEngine {
         dryRun: true,
         projections: this.deduplicateProjections(dryProjections),
         left: [...left],
-      leftBeside,
+        leftBeside,
         ...nativeReport,
       };
     }
