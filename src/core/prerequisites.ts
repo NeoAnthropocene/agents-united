@@ -317,7 +317,7 @@ export class PrerequisiteChecker {
           gemini: 'Google Antigravity',
           agents: 'Google Antigravity',
           cline: 'Cline',
-          cursor: 'Cursor',
+          cursor: 'Grok (formerly Cursor)',
           claude: 'Claude Code',
           opencode: 'OpenCode',
           windsurf: 'Windsurf',
