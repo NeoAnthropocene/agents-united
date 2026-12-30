@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mapOf } from '../src/core/session-team-guard.js';
 import { TEAM_GUARD_MATCHER } from '../src/core/team-guard.js';
 import { UpdateEngine } from '../src/core/updater.js';
-import { add, ADD_ARGS, BUNDLE, cli, emptyInstall, FORMER, formerInstall, formerLeft, paths, tree, type Install, type Kind } from './helpers/former-name.js';
+import { add, ADD_ARGS, BUNDLE, cli, emptyInstall, finishClineUpdate, FORMER, formerInstall, formerLeft, paths, tree, type Install, type Kind } from './helpers/former-name.js';
 
 const ROOT = path.join(os.tmpdir(), `agents-universe-carry-over-${process.pid}`);
 const KINDS: Kind[] = ['claude', 'cline', 'agy', 'global'];
@@ -25,7 +25,7 @@ afterEach(async () => {
 /** A fresh install under the new name, made with the options of the old one. */
 async function freshInstall(name: string, kind: Kind): Promise<Install> {
   const install = await emptyInstall(at(name), kind);
-  expect(add(install, kind).status).toBe(0);
+  expect((await add(install, kind)).status).toBe(0);
   return install;
 }
 
@@ -62,9 +62,11 @@ describe.each(KINDS)('an old %s install', (kind) => {
     expect(cli(install, ['update', '--all', '--dry-run', ...install.scope]).status).toBe(0);
     expect(cli(install, ['remove', BUNDLE, '--dry-run', ...install.scope]).status).toBe(0);
     expect(cli(install, ['list']).status).toBe(0);
-    expect(cli(install, ['add', 'universal-skills', '-y', '--copy', '--dry-run', '--allow-missing-prereqs', ...ADD_ARGS[kind]]).status).toBe(0);
+    // A Cline install is no longer added to or started: both are refused, and like every read they change nothing.
+    const ended = kind === 'cline' ? 1 : 0;
+    expect(cli(install, ['add', 'universal-skills', '-y', '--copy', '--dry-run', '--allow-missing-prereqs', ...ADD_ARGS[kind]]).status).toBe(ended);
     const start = cli(install, ['start', BUNDLE, '--dry-run', ...install.scope]);
-    expect(start.status, start.text).toBe(0);
+    expect(start.status, start.text).toBe(ended);
     if (kind !== 'agy') expect(start.text).not.toContain('not projected');
 
     const after = await tree(install.root);
@@ -81,6 +83,10 @@ describe.each(KINDS)('an old %s install', (kind) => {
     const update = cli(install, ['update', '--all', ...install.scope]);
     expect(update.text).not.toMatch(/Error:/);
     expect(update.status).toBe(0);
+    if (kind === 'cline') {
+      expect(update.text).toContain('Cline is no longer supported');
+      await finishClineUpdate(install);
+    }
     expect(await formerLeft(install.root)).toEqual([]);
     expect(await fs.pathExists(path.join(install.base, '.claude/.agents-united'))).toBe(false);
     expect(await paths(install.root)).toEqual(await paths(fresh.root));
@@ -149,7 +155,7 @@ describe('the update menu', () => {
 describe('a bundle added to an old install', () => {
   it.each(['claude', 'cline'] as Kind[])('moves the %s install first', async (kind) => {
     const install = await formerInstall(at('old'), kind);
-    const added = add(install, kind, 'universal-skills');
+    const added = await add(install, kind, 'universal-skills');
     expect(added.text).not.toMatch(/Error:/);
     expect(added.status).toBe(0);
     expect(await formerLeft(install.root)).toEqual([]);

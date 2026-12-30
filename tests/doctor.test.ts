@@ -261,7 +261,7 @@ describe('DoctorEngine', () => {
 
       expect(missing).toHaveLength(1);
       expect(missing[0]).toBe(
-        `Missing projection ${CURRENT} for canonical ${CANONICAL}. Re-run: agents add ... --fanout`
+        `Missing projection ${CURRENT} for canonical ${CANONICAL}. Run: agents update software-engineering --fanout claude`
       );
       expect(report.warnings.some(w => w.includes('Stale projection'))).toBe(false);
     });
@@ -297,7 +297,7 @@ describe('DoctorEngine', () => {
       expect(stale[0]).toContain(`for canonical ${wfCanonical}`);
       expect(stale[0]).toContain('(superseded by ');
       expect(stale[0]).toContain(
-        'Run: agents update software-engineering --fanout cline to reconcile.'
+        'Run: agents remove software-engineering (Cline is no longer supported).'
       );
       expect(
         report.warnings.filter(w => w.includes('Missing projection') && w.includes(legacySlug))
@@ -456,7 +456,7 @@ describe('DoctorEngine', () => {
 
       expect(drift).toHaveLength(1);
       expect(drift[0]).toContain(clineRule);
-      expect(drift[0]).toContain('agents update');
+      expect(drift[0]).toContain('agents remove software-engineering');
       // Attribution: an edited file must not also be reported as an outdated render.
       expect(report.warnings.filter(w => w.includes('Outdated projection'))).toEqual([]);
     });
@@ -486,7 +486,7 @@ describe('DoctorEngine', () => {
 
       expect(outdated).toHaveLength(1);
       expect(outdated[0]).toContain(clineRule);
-      expect(outdated[0]).toContain('Run: agents update software-engineering --fanout cline');
+      expect(outdated[0]).toContain('Run: agents remove software-engineering');
       expect(report.warnings.filter(w => w.includes('Content drift'))).toEqual([]);
       expect(report.warnings.filter(w => w.includes('Missing projection'))).toEqual([]);
     });

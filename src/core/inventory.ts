@@ -3,7 +3,7 @@ import os from 'node:os';
 import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
-import { KNOWN_HOST_IDS } from './hosts.js';
+import { KNOWN_HOST_IDS, recordedHostIds, type RecordedInstall } from './hosts.js';
 import { lockfilePathIn, resolveStateDir } from './state-dir.js';
 import type {
   InventoryOptions,
@@ -15,6 +15,27 @@ import type {
   VersionDriftStatus,
   ScannedLocationSummary,
 } from './types.js';
+
+/**
+ * Where `-t <harness>` leads when the harness has no lockfile in a folder of its own: its copies are then recorded by the state folder
+ * (`.claude/.agents-universe/` or `.agents/`), as every install for Claude Code is. `others` are the harnesses that record shares.
+ */
+export async function recordingStateDir(
+  scope: InstallScope,
+  host: AgentHost,
+  opts: { cwd?: string; targetDir?: string } = {},
+): Promise<{ dir: string; others: string[]; lock: RecordedInstall } | undefined> {
+  if (host === 'agents') return undefined;
+  const own = opts.targetDir ?? (scope === 'global'
+    ? AgentHostAdapter.resolveHostDir(scope, host)
+    : path.resolve(opts.cwd ?? process.cwd(), AgentHostAdapter.resolveHostDir(scope, host)));
+  const dir = resolveStateDir(scope, opts.targetDir, { cwd: opts.cwd });
+  if (path.resolve(own) !== path.resolve(dir) && await fs.pathExists(lockfilePathIn(own))) return undefined;
+  const lock: RecordedInstall | null = await fs.readJson(lockfilePathIn(dir)).catch(() => null);
+  if (!lock) return undefined;
+  const recorded = recordedHostIds(lock);
+  return recorded.includes(host) ? { dir, others: recorded.filter(id => id !== host), lock } : undefined;
+}
 
 export class InventoryScanner {
   private registry: RegistryResolver;
@@ -74,14 +95,15 @@ export class InventoryScanner {
       });
     } else {
       for (const scope of scopes) {
-        for (const host of hosts) {
+        for (const asked of hosts) {
+          const host: AgentHost = options.target && await recordingStateDir(scope, asked, { cwd }) ? 'agents' : asked;
           // Plan 023 B (ADR 0022) — the `agents` host's directory is the discovered state dir (the
           // `.agents/` store or the store-less `.claude/.agents-universe/` sidecar), so a sidecar
           // install is listed under host `agents` and `update` re-installs into it.
           const dir = host === 'agents'
             ? resolveStateDir(scope, undefined, { cwd })
             : AgentHostAdapter.resolveHostDir(scope, host);
-          candidateDirs.push({ dir, scope, host });
+          if (!candidateDirs.some(item => item.dir === dir && item.scope === scope)) candidateDirs.push({ dir, scope, host });
         }
       }
     }

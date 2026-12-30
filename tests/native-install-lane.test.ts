@@ -769,11 +769,11 @@ describe('native install lane (agents add --native)', () => {
     expect((await fs.readJson(lockPath)).nativeLane).toBe(true);
   });
 
-  it('can be turned off explicitly: the legacy projection returns and the record is dropped', async () => {
+  it('can be turned off explicitly: the legacy projection returns and the choice is recorded', async () => {
     await install(true);
     await install(false, { force: true });
     expect(await fs.readFile(claudeAgent('code-reviewer'), 'utf8')).toContain('profile: claude |');
-    expect((await fs.readJson(lockPath)).nativeLane).toBeUndefined();
+    expect((await fs.readJson(lockPath)).nativeLane).toBe(false);
   });
 
   it('a dry run reports the same projection paths and writes nothing', async () => {

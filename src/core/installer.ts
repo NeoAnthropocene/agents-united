@@ -562,12 +562,14 @@ export class InstallEngine {
   /**
    * Plan 032 Phase 7 — resolve the effective native-lane opt-in. Same stickiness as the plugin lane: an explicit
    * `InstallOptions.nativeLane` wins (`--native` / `--no-native`), an unset flag inherits the recorded choice, so
-   * `agents update` cannot silently swap the native agents back for legacy projections.
+   * `agents update` cannot silently swap the native agents back for legacy projections. For Claude Code a `false` is recorded too, and
+   * `claudeNativeDefault` answers only where nothing is recorded.
    */
   private static effectiveNativeLane(options: InstallOptions, lockfile?: LockfileManifest | null, host: 'claude' | 'cline' | 'antigravity' = 'claude'): boolean {
+    if (host === 'claude' && typeof options.claudeNativeLane === 'boolean') return options.claudeNativeLane;
     if (typeof options.nativeLane === 'boolean') return options.nativeLane;
     // ADR 0026 decision 6 — the choice is recorded per host: Claude in the long-standing `nativeLane`, the others in `nativeLanes`.
-    if (host === 'claude') return lockfile?.nativeLane === true;
+    if (host === 'claude') return lockfile?.nativeLane ?? options.claudeNativeDefault === true;
     return lockfile?.nativeLanes?.[host] === true;
   }
 
@@ -1582,8 +1584,8 @@ export class InstallEngine {
       }
       if (nativeLane) {
         lockfile.nativeLane = true;
-      } else if (options.nativeLane === false) {
-        delete lockfile.nativeLane;
+      } else if ((options.claudeNativeLane ?? options.nativeLane) === false) {
+        lockfile.nativeLane = false;
       }
     }
 
@@ -1915,7 +1917,7 @@ export class InstallEngine {
     for (const targetDir of new Set([stateDir, ...targetDirs])) {
       const lock = await this.readDeliveryLockfile(targetDir);
       const effectiveFanout = (options.fanout !== undefined ? fanoutHosts : lock.fanout ?? [])
-        .filter(host => isKnownHost(host) && HOST_REGISTRY[host]?.projectionCapable);
+        .filter(host => isKnownHost(host) && HOST_REGISTRY[host]?.projectionCapable && !options.leaveHosts?.includes(host));
       const targets = [...hosts.filter(host => host !== 'agents'), ...effectiveFanout];
       if (hosts.includes('agents') && !isSidecarDir(stateDir) && !InstallEngine.effectiveImplicitStore(options, lock)) targets.push('agents');
       // A raw requested alias is still a user-facing target even when it has no projector.
@@ -1995,7 +1997,7 @@ export class InstallEngine {
     if (options.dryRun) {
       let effectiveDryFanout = fanoutHosts;
       let effectiveDryPluginLane = options.pluginLane === true;
-      let effectiveDryNativeLane = options.nativeLane === true;
+      let effectiveDryNativeLane = false;
       let effectiveDryNativeClineLane = options.nativeLane === true;
       let effectiveDryNativeAntigravityLane = options.nativeLane === true;
       let dryLockfile: LockfileManifest | null = null;
@@ -2011,9 +2013,7 @@ export class InstallEngine {
         if (options.pluginLane === undefined && lockfile?.pluginLane === true) {
           effectiveDryPluginLane = true;
         }
-        if (options.nativeLane === undefined && lockfile?.nativeLane === true) {
-          effectiveDryNativeLane = true;
-        }
+        effectiveDryNativeLane = InstallEngine.effectiveNativeLane(options, lockfile, 'claude');
         if (options.nativeLane === undefined && lockfile?.nativeLanes?.cline === true) {
           effectiveDryNativeClineLane = true;
         }
@@ -2021,6 +2021,7 @@ export class InstallEngine {
           effectiveDryNativeAntigravityLane = true;
         }
       }
+      effectiveDryFanout = effectiveDryFanout.filter(h => !options.leaveHosts?.includes(h));
       const projections = hasCanonicalAgents
         ? await this.buildProjections(effectiveDryFanout, resolved, registryDir, scope, stateDir, effectiveDryPluginLane, { claude: effectiveDryNativeLane, cline: effectiveDryNativeClineLane })
         : [];
@@ -2077,8 +2078,11 @@ export class InstallEngine {
       // Fan-out resolution: an explicit --fanout wins and is persisted to the lockfile;
       // otherwise the fan-out recorded at the original install is inherited, so
       // `agents update` / plain re-install regenerate projections without the flag.
-      const effectiveFanout = (options.fanout !== undefined ? fanoutHosts : (lockfile.fanout ?? []))
+      // A harness that is left alone stays recorded, also when an explicit fan-out names others.
+      const left = (lockfile.fanout ?? []).filter(h => options.leaveHosts?.includes(h));
+      const effectiveFanout = Array.from(new Set([...(options.fanout !== undefined ? fanoutHosts : (lockfile.fanout ?? [])), ...left]))
         .filter(h => isKnownHost(h) && HOST_REGISTRY[h]?.projectionCapable);
+      const writtenFanout = effectiveFanout.filter(h => !options.leaveHosts?.includes(h));
       if (options.fanout !== undefined) {
         lockfile.fanout = effectiveFanout;
       }
@@ -2411,8 +2415,8 @@ export class InstallEngine {
       // Fan-out canonical `.agents/` assets into selected runtimes (only when this
       // iteration is the canonical agents store AND a fan-out is in effect — either
       // passed explicitly or inherited from the lockfile).
-      if (hasCanonicalAgents && effectiveFanout.length > 0 && path.resolve(targetDir) === path.resolve(agentsTarget)) {
-        await this.applyFanout(effectiveFanout, resolved, registryDir, scope, targetDir, lockfile, options, projections);
+      if (hasCanonicalAgents && writtenFanout.length > 0 && path.resolve(targetDir) === path.resolve(agentsTarget)) {
+        await this.applyFanout(writtenFanout, resolved, registryDir, scope, targetDir, lockfile, options, projections);
       }
 
       // Plan 023 A — plain-session guard, Claude lane only (same canonical-store iteration).

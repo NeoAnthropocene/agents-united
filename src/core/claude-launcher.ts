@@ -94,6 +94,8 @@ export interface PlanClaudeActivationOptions {
    * manifest instruction is used.
    */
   manifestAvailable?: boolean;
+  /** True when the install has the `.agents/` library; absent ⇒ the prompt does not mention one. */
+  hasCanonicalStore?: boolean;
 }
 
 export interface ResolveClaudeInstallationOptions {
@@ -232,6 +234,7 @@ export class ClaudeLauncher {
       teams,
       pluginDir,
       manifestAvailable,
+      hasCanonicalStore,
     } = options;
 
     const command = report.command || {
@@ -261,10 +264,13 @@ export class ClaudeLauncher {
       ? 'Addon auto-installation is pre-authorized for this session.'
       : `Before installing any recommended addon, explain the requirement to the user and request explicit confirmation to run: agents add <addon> -t claude ${scope === 'global' ? '-g ' : ''}-y.`;
 
+    // An install for Claude Code alone has no `.agents/` library (ADR 0022), so the prompt names one only when the caller found it.
     const deploymentNoteText =
       `Deployment note: this bundle is already projected natively for this workspace - roles in "${homePrefix}.claude/agents/", ` +
-      `skills in "${homePrefix}.claude/skills/" and rules in "${homePrefix}.claude/rules/". The single source of truth stays the ` +
-      `canonical store under "${homePrefix}.agents/" (ADR 0018): read the projections, edit the canonical files, never the copies.`;
+      `skills in "${homePrefix}.claude/skills/" and rules in "${homePrefix}.claude/rules/". ` +
+      (hasCanonicalStore
+        ? `The single source of truth stays the canonical store under "${homePrefix}.agents/" (ADR 0018): read the projections, edit the canonical files, never the copies.`
+        : 'These are managed files that `agents update` writes: read them, never edit them.');
 
     // Ordinary Claude sessions delegate by description; a `--agent` session runs this coordinator's own
     // projected definition on the main thread, which is the only way the real `Agent(...)` allowlist
@@ -294,8 +300,7 @@ export class ClaudeLauncher {
     const manifestInstruction = manifestAvailable === false
       ? `Read your coordinator role definition at "${coordinatorRel}" before acting. Specialist roles are ` +
         `discoverable by name and description from the projected definitions in "${homePrefix}.claude/agents/" ` +
-        `(the host-neutral team manifest is not present in this workspace yet - it is written by a ` +
-        `\`--fanout cline\` install).`
+        `(there is no host-neutral team manifest in this workspace).`
       : `Read the Team Manifest at "${manifestRel}" and your coordinator role definition at "${coordinatorRel}" before acting.`;
 
     // Observed on 2.1.292 (Plan 035 N2, live test 1): a lead that was asked to introduce its coordinator role followed that user-turn

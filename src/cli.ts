@@ -13,18 +13,17 @@ import { bundleCheckExitCode, bundleCheckUsageResult, runBundleCheck } from './c
 import { ruleCheckExitCode, ruleCheckUsageResult, runRuleCheck } from './core/rule-check.js';
 import { runWorkflowCheck, workflowCheckExitCode, workflowCheckUsageResult } from './core/workflow-check.js';
 import type { FactoryCheckResult } from './core/types.js';
-import { lockfilePathIn, resolveStateDir } from './core/state-dir.js';
+import { isSidecarDir, lockfilePathIn, resolveStateDir } from './core/state-dir.js';
+import { AgentHostAdapter } from './core/adapter.js';
 import { UninstallEngine } from './core/uninstaller.js';
 import { InventoryScanner } from './core/inventory.js';
 import { UpdateEngine } from './core/updater.js';
 import { DoctorEngine } from './core/doctor.js';
-import type { HealthReport } from './core/doctor.js';
-import { ClineLauncher } from './core/cline-launcher.js';
-import { ClineCapabilityProbe } from './core/cline-capabilities.js';
+import { announcedOnly, claudeDiagnosticsToShow, claudeShimRefusal, renderDoctor, sessionGuardCommandLines, sessionGuardStateLabel } from './core/doctor-view.js';
+export { claudeDiagnosticsToShow, sessionGuardCommandLines, sessionGuardStateLabel };
 import { ClaudeLauncher } from './core/claude-launcher.js';
 import type { ClaudeActivationPlan } from './core/claude-launcher.js';
 import { ClaudeCapabilityProbe } from './core/claude-capabilities.js';
-import { CLAUDE_SHIM_HOST, CLINE_SHIM_HOST, cmdShimRefusalFor } from './core/cmd-shim.js';
 import { AntigravityLauncher } from './core/antigravity-launcher.js';
 import type { AntigravityActivationPlan } from './core/antigravity-launcher.js';
 import { AntigravityCapabilityProbe } from './core/antigravity-capabilities.js';
@@ -34,8 +33,9 @@ import { explicitNativeFlag } from './core/native-flag.js';
 import { linkedSkillAdvice, listLinkedSkills } from './core/skill-links.js';
 import { nativeWorkflowNote } from './core/native-workflows.js';
 import { nativeTeamNote, sessionGuardPrompt } from './core/native-teams.js';
-import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, hostAvailabilityNotice, SUPPORTED_HOST_IDS, splitHostList } from './core/hosts.js';
-import type { InstallScope, InstallMethod, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport, ClineCapabilityReport } from './core/types.js';
+import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, harnessLineupNote, recordedHostIds, retiredMessage, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET } from './core/hosts.js';
+import type { RecordedInstall } from './core/hosts.js';
+import type { InstallScope, InstallMethod, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport } from './core/types.js';
 import { isEmptyContributorBundle } from './core/types.js';
 
 export const cli = cac('agents-universe');
@@ -63,8 +63,8 @@ export function underConstructionNotice(bundle: BundleDefinition): string {
       + '`author-contract` prepares a shared definition/contract pair; `factory-realizer` prepares one Claude agent draft.\n'
       + '`factory-evaluator` gives an independent read-only review of a draft; `factory-sync` plans host-update syncs, read-only.\n'
       + 'Development of this repository: the factory lead with builder, author, triager, code review and research workers.\n'
-      + 'First delivery: Claude Code CLI in a workspace with --native. Use:\n'
-      + 'agents add agent-factory -t claude --native --allow-under-construction --copy -y\n'
+      + 'First delivery: Claude Code CLI. Use:\n'
+      + 'agents add agent-factory -t claude --allow-under-construction --copy -y\n'
       + 'Validation requires a reviewed source checkout and Node.js 24+. Local work ends with a draft; live invocation remains unverified.';
   }
   return heading
@@ -73,6 +73,118 @@ export function underConstructionNotice(bundle: BundleDefinition): string {
     + '• Lead Orchestrator with Firecrawl & GitHub MCP tool calling\n'
     + '• Full-stack web, design & SEO delivery workflows\n'
     + '• Dual Execution Modes (Operational / Brainstorming)';
+}
+
+/** Harnesses whose copies no command writes again; `remove` takes them away. */
+const RETIRED_HOSTS = Object.values(HOST_REGISTRY).filter(h => h.status === 'retired').map(h => h.id);
+const TARGET_OPTION_HELP = `Harness to set up (default: ${DEFAULT_TARGET}). Only ${DEFAULT_TARGET} (Claude Code, the pilot harness) is available; the others are TBA`;
+const ALLOW_TBA_HELP = 'For contributors building the next harnesses: allow a TBA harness that has code. Unsupported';
+const START_OPTION_HELP = 'No longer supported';
+
+/** The host ids of a `--target` or `--fanout` value, lower case. */
+function requestedIds(value: unknown): string[] {
+  if (value === undefined || value === null) return [];
+  const raw: string[] = Array.isArray(value) ? value.map(String) : splitHostList(String(value));
+  return raw.map(h => h.trim().toLowerCase()).filter(Boolean);
+}
+
+function startRefusal(bundle: string | undefined): string {
+  return `Error: nothing was changed. --start is no longer supported: install first, then run: agents start ${bundle ?? '<bundle>'}`;
+}
+
+function stop(message: string): never {
+  outro(pc.red(message));
+  process.exit(1);
+}
+
+/**
+ * The one gate of `add`, `init` and `update`, before anything is written: a TBA or retired harness is refused, and an unknown id is an
+ * error when nothing valid is left beside it, else a warning.
+ */
+function gateHarnesses(
+  asked: { target?: string[]; fanout?: string[] },
+  opts: { allowTba?: boolean; identifier?: string },
+): { target: string[]; fanout: string[] } {
+  const target = checkHarnessIds(asked.target ?? [], opts);
+  const fanout = checkHarnessIds(asked.fanout ?? [], opts);
+  const refusals = Array.from(new Set([...target.refusals, ...fanout.refusals]));
+  if (refusals.length > 0) stop(`Error: nothing was changed.\n${refusals.join('\n')}`);
+
+  const projectable = fanout.valid.filter(h => isKnownHost(h) && HOST_REGISTRY[h].projectionCapable);
+  const invalidFanout = [...fanout.unknown, ...fanout.valid.filter(h => !projectable.includes(h))];
+  const unknown = Array.from(new Set([...target.unknown, ...invalidFanout]));
+  if (unknown.length > 0) {
+    const askedSomething = (asked.target?.length ?? 0) > 0 || (asked.target === undefined && (asked.fanout?.length ?? 0) > 0);
+    if (askedSomething && target.valid.length === 0 && projectable.length === 0) {
+      stop(`Error: unknown host id(s): ${unknown.join(', ')}. Use -t ${DEFAULT_TARGET}.`);
+    }
+    if (target.unknown.length > 0) note(`Ignoring unknown host id(s): ${target.unknown.join(', ')}`, 'Invalid target');
+    if (invalidFanout.length > 0) note(`Ignoring invalid fanout host id(s): ${invalidFanout.join(', ')}`, 'Invalid fanout');
+  }
+  return { target: target.valid, fanout: projectable };
+}
+
+/** The ids of a `-t` value that only says where to look (`remove`, `update`): a harness that is TBA or retired is a place too. */
+function knownTargets(value: unknown): string[] | undefined {
+  const ids = requestedIds(value);
+  if (ids.length === 0) return undefined;
+  const unknown = ids.filter(id => !isKnownHost(id));
+  const known = ids.filter(isKnownHost);
+  if (known.length === 0) stop(`Error: unknown host id(s): ${unknown.join(', ')}. Valid ids: ${KNOWN_HOST_IDS.join(', ')}.`);
+  if (unknown.length > 0) note(`Ignoring unknown host id(s): ${unknown.join(', ')}`, 'Invalid target');
+  return known;
+}
+
+/** The lockfiles of one scope: the state folder and the folder of each harness that is installed into directly. */
+async function recordedInstalls(scope: InstallScope): Promise<RecordedInstall[]> {
+  const dirs = new Set([resolveStateDir(scope), ...KNOWN_HOST_IDS.filter(h => h !== 'agents').map(h => AgentHostAdapter.resolveHostDir(scope, h as AgentHost))]);
+  const locks = await Promise.all(Array.from(dirs, dir => fs.readJson(lockfilePathIn(dir)).catch(() => null)));
+  return locks.filter((lock): lock is RecordedInstall => lock !== null && typeof lock === 'object');
+}
+
+/**
+ * With no `-t`, an install that is only for TBA harnesses, or only for Cline, is not joined by a second one for Claude Code without
+ * being asked.
+ */
+async function refuseSecondInstall(scope: InstallScope, command: string): Promise<void> {
+  const locks = await recordedInstalls(scope);
+  const flag = scope === 'global' ? ' -g' : '';
+  const recorded = Array.from(new Set(locks.flatMap(recordedHostIds)));
+  if (recorded.length > 0 && recorded.every(id => RETIRED_HOSTS.includes(id))) {
+    const bundles = Array.from(new Set(locks.filter(lock => recordedHostIds(lock).length > 0).flatMap(lock => lock.installed?.bundles ?? [])));
+    stop(
+      `Error: nothing was changed. The install recorded here is for Cline only, and Cline is no longer supported.\n` +
+        `No second install for Claude Code was started. To install for Claude Code, and to remove the old install:\n` +
+        `  ${command}${flag} -t ${DEFAULT_TARGET}\n` +
+        (bundles.length > 0 ? bundles : ['<identifier>']).map(bundle => `  agents remove ${bundle}${flag}`).join('\n')
+    );
+  }
+  const ids = tbaOnlyHostIds(locks);
+  if (ids.length === 0) return;
+  const names = Array.from(new Set(ids.map(id => harnessFor(id)?.name ?? id))).join(', ');
+  stop(
+    `Error: nothing was changed. The install recorded here is for ${names} only, which is TBA.\n` +
+      `No second install for Claude Code was started. Choose one:\n` +
+      `  ${command}${flag} -t ${DEFAULT_TARGET}\n` +
+      `  ${command}${flag} -t ${ids.join(',')} ${ALLOW_TBA_FLAG}`
+  );
+}
+
+const NATIVE_HELP = 'Claude Code: install the native package (native roles, workflows and guards; Skills and rules from the shared base). The default for a new install, so it is not needed';
+const NO_NATIVE_HELP = 'Claude Code: use translated copies instead, the previous method. Recorded, so later commands keep it';
+
+/** Where the Claude Code installs of a scope stand: none yet (a new one is native), and what is recorded. */
+async function claudeInstalls(scope: InstallScope): Promise<RecordedInstall[]> {
+  return (await recordedInstalls(scope)).filter(lock => recordedHostIds(lock).includes(DEFAULT_TARGET));
+}
+
+/** `add` cannot switch part of an install: the other bundles would keep the old method. Re-adding the only bundle can. */
+function refuseMixedInstall(installs: readonly RecordedInstall[], flag: boolean | undefined, identifier: string): void {
+  if (flag === undefined) return;
+  const mixes = installs.some(lock => flag !== (lock.nativeLane === true) && (lock.installed?.bundles ?? []).some(bundle => bundle !== identifier));
+  if (mixes) {
+    stop(`Error: nothing was changed. --${flag ? '' : 'no-'}native would leave this install mixed. Switch all of it: agents update --${flag ? '' : 'no-'}native`);
+  }
 }
 
 export function canInstallEntireDomain(domain: string, bundleCount: number): boolean {
@@ -225,7 +337,7 @@ export function formatInstallationSummary(options: InstallationSummaryOptions): 
       const label = HOST_REGISTRY[host]?.label ?? host;
       hostSummaries.push(`${label} (${count} file${count > 1 ? 's' : ''})`);
     }
-    lines.push(`Projections: ${hostSummaries.join(', ')}`);
+    lines.push(`Harness Files: ${hostSummaries.join(', ')}`);
   }
 
   return lines.join('\n');
@@ -522,24 +634,25 @@ cli
 
 cli
   .command('add [identifier]', 'Add a bundle, agent, skill, or workflow to project or global configuration')
-  .option('-g, --global', 'Install globally into home directory (~/.agents/)')
+  .option('-g, --global', 'Install into your home folder instead of this project')
   .option('-s, --symlink', 'Create symbolic links to central registry cache (default / recommended)')
   .option('--copy', 'Create independent standalone copies of asset files')
-  .option('-t, --target <hosts>', 'Which assistants to set up (agents = main library; claude, cursor, cline, opencode, codex get translated copies)', { default: 'agents' })
-  .option('--fanout <hosts>', 'Also make translated copies for these assistants: claude, cline. Under Development hosts (cursor, opencode, codex) are refused')
+  .option('-t, --target <hosts>', TARGET_OPTION_HELP)
+  .option('--fanout <hosts>', `Also install the files for these harnesses. Only ${DEFAULT_TARGET} is available; the others are TBA`)
+  .option(ALLOW_TBA_FLAG, ALLOW_TBA_HELP)
   .option('--plugin', 'Claude lane only: also emit the distribution-only plugin package (.agents/plugins/<bundle>/.claude-plugin/plugin.json + agents/) for `claude --plugin-dir`. Adds nothing when --fanout claude is absent; never the behavioural source. Sticky: the opt-in is recorded in the lockfile, so `agents update` keeps it. Use --no-plugin to turn it back off.')
-  .option('--native', 'Claude, Cline and Antigravity lanes: install the committed native files (registry/hosts/<host>/: agents, workflows, rules and, for Cline, the orchestrator rule and skill and the guard plugin) instead of projecting them from the canonical assets; for Antigravity the native agents and rules replace the copies in the .agents/ main library (the legacy GEMINI.md, which repeats the rules, is left out), and the guard hook is installed in .agents/hooks/ and registered by merging one key into .agents/hooks.json (your own hooks stay); the MCP servers its agents declare are merged into .agents/mcp_config.json (your own servers stay, no credential is written, a server that needs one is not written but printed for you to add); the skills in .agents/skills/ are installed as real copies, not links (agy 1.2.16 does not list a skill folder that is a link). The Antigravity files in .agents/ are written only when Antigravity is a target (the default `-t agents`, or --canonical-store); a Cline- or plugin-only install keeps .agents/ for Cline and leaves out the three generic skills (workflow-implement, workflow-review, workflow-test) that a skill-named command would otherwise let shadow the native Cline workflows. Anything without a native file keeps the legacy projection. Recorded per host. Sticky: recorded in the lockfile, so `agents update` keeps it. Use --no-native to turn it back off.')
-  .option('--no-native', 'Turn a recorded --native choice back off (legacy projections return).')
-  .option('--canonical-store', 'Keep the .agents/ main library even for a Claude-only install (by default a Claude-only install is store-less: its state lives in the hidden .claude/.agents-universe/ folder, ADR 0022)')
+  .option('--native', NATIVE_HELP)
+  .option('--no-native', NO_NATIVE_HELP)
+  .option('--canonical-store', 'Keep the .agents/ main library (by default an install for Claude Code is store-less: its state lives in the hidden .claude/.agents-universe/ folder, ADR 0022)')
   .option('--session-guard [where]', 'Claude lane only: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-universe-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
-  .option('--permission-preset [tier]', 'Opt-in only, never implied by -y: pre-approve a small, fixed set of commands in .claude/settings.local.json (never the shared/committed settings.json) so background specialists are not refused command approval outside auto mode. tier = verify (default: git status/diff/log, npx tsc/vitest/eslint) | build (adds npm install/run/test — executes project code, request explicitly). Never includes git commit/push, rm, curl/wget, or any deploy/publish command. Workspace-scoped only (ignored for --global). Sticky; --no-permission-preset turns it off. Claude only today; other hosts report "not supported yet".')
+  .option('--permission-preset [tier]', 'Opt-in only, never implied by -y: pre-approve a small, fixed set of commands in .claude/settings.local.json (never the shared/committed settings.json) so background specialists are not refused command approval outside auto mode. tier = verify (default: git status/diff/log, npx tsc/vitest/eslint) | build (adds npm install/run/test — executes project code, request explicitly). Never includes git commit/push, rm, curl/wget, or any deploy/publish command. Workspace-scoped only (ignored for --global). Sticky; --no-permission-preset turns it off. Claude Code only.')
   .option('--mode <mode>', 'Execution mode for organization bundles (operational | brainstorming)', { default: 'operational' })
   .option('--allow-missing-prereqs', 'Proceed with installation even if some prerequisites are missing')
   .option('--allow-under-construction', 'Allow installation of bundles marked as under construction')
   .option('-y, --yes', 'Skip confirmation prompts')
   .option('-f, --force', 'Force overwrite user modified files')
   .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
-  .option('--start', 'Start the installed team in Cline immediately after setup')
+  .option('--start', START_OPTION_HELP)
   .option('--dry-run', 'Simulate installation without writing files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
     intro(pc.cyan('Agents Universe — AI Agent Ecosystem'));
@@ -547,123 +660,41 @@ cli
     let identifier = targetIdentifier;
     let scope: InstallScope = options.global ? 'global' : 'project';
     let method: InstallMethod = options.copy ? 'copy' : 'symlink';
-    let hosts: AgentHost[] = options.target
-      ? (Array.isArray(options.target) ? options.target : splitHostList(String(options.target))).map(
-          (h: string) => h.trim().toLowerCase()
-        )
-      : ['agents'];
-    // Warn + drop unknown host ids instead of silently casting them to a type.
-    const unknownHosts = hosts.filter(h => !isKnownHost(h));
-    if (unknownHosts.length > 0) {
-      note(`Ignoring unknown host id(s): ${unknownHosts.join(', ')}`, 'Invalid target');
-      hosts = hosts.filter(isKnownHost);
-      if (hosts.length === 0) hosts = ['agents'];
-    }
+    const askedTarget = requestedIds(options.target);
+    const askedFanout = requestedIds(options.fanout);
+    const gated = gateHarnesses(
+      { target: askedTarget.length > 0 ? askedTarget : undefined, fanout: askedFanout },
+      { allowTba: options.allowTbaHosts === true, identifier },
+    );
+    if (options.start) stop(startRefusal(identifier));
 
     // Turn the target list into a plan: the main library (.agents/) plus translated
     // copies for each assistant that can't read it directly. Never installs
     // untranslated Antigravity frontmatter into another assistant's folder.
     // Plan 023 B (ADR 0022) — remember what the operator actually selected: the store-less
     // decision is made once the final fan-out is known (right before install).
-    let selectedHosts: string[] = [...hosts];
-    const flagPlan = planInstallTargets(hosts);
-    hosts = flagPlan.hosts;
+    const selectedHosts: string[] = askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET];
+    const flagPlan = planInstallTargets(selectedHosts);
+    const hosts: AgentHost[] = flagPlan.hosts;
     if (flagPlan.addedCanonicalStore) {
       note(
         'Added .agents/ — the main library your assistants share.\n' +
-          'Each assistant you picked gets its own translated copy. Edit only .agents/.',
+          'Each assistant you picked gets its own files. Edit only .agents/.',
         'Main library'
       );
     }
-
-    // Parse --fanout like hosts above but validated against HOST_REGISTRY; only
-    // projection-capable host ids are honored. Warn + drop invalid ids, never a silent cast.
-    let fanout: string[] = flagPlan.fanout;
-    if (options.fanout) {
-      const rawFanout: string[] = Array.isArray(options.fanout) ? options.fanout : splitHostList(String(options.fanout));
-      const parsedFanout: string[] = rawFanout.map((h: string) => h.trim().toLowerCase());
-      const invalidFanout: string[] = parsedFanout.filter(h => !isKnownHost(h) || !HOST_REGISTRY[h].projectionCapable);
-      if (invalidFanout.length > 0) {
-        note(
-          `Ignoring invalid fanout host id(s): ${invalidFanout.join(', ')}. Valid ids: ${KNOWN_HOST_IDS.filter(h => HOST_REGISTRY[h].projectionCapable).join(', ')}`,
-          'Invalid fanout'
-        );
-      }
-      fanout = Array.from(new Set([...fanout, ...parsedFanout.filter(h => isKnownHost(h) && HOST_REGISTRY[h].projectionCapable)]));
-  const underDevFanout = Array.from(new Set(parsedFanout.filter((h) => isKnownHost(h) && HOST_REGISTRY[h].status === 'under-development')));
-  if (underDevFanout.length > 0) {
-    note(
-      `Refusing --fanout host(s): ${underDevFanout.join(', ')} — they are listed as Under Development and unavailable. Supported --fanout ids: ${SUPPORTED_HOST_IDS.filter((h) => HOST_REGISTRY[h].projectionCapable).join(', ')}. Drop ${underDevFanout.join(', ')} from --fanout and run again.`,
-      'Host unavailable'
-    );
-    process.exit(1);
-  }
-    }
+    const fanout: string[] = Array.from(new Set([...flagPlan.fanout, ...gated.fanout]));
 
     // Interactive Wizard when running interactively without flags
     const isInteractive = process.stdout.isTTY && !options.yes;
 
-    if (isInteractive && !options.global && !options.copy && !options.symlink && options.target === 'agents') {
-      const detectedHosts = detectWorkspaceHosts();
-      if (detectedHosts.length > 0) {
-        note(
-          detectedHosts.map(h => `  ✔ Detected .${HOST_REGISTRY[h].projectDir === '.' ? '' : '/'}${HOST_REGISTRY[h].projectDir === '.' ? 'AGENTS.md' : HOST_REGISTRY[h].projectDir}`).join('\n'),
-          'Workspace Environment Discovery'
-        );
-      }
+    if (isInteractive && !options.global && !options.copy && !options.symlink && askedTarget.length === 0) {
+      // There is one harness to choose, so the line-up is shown and not asked.
+      note(harnessLineupNote(), 'Harnesses');
 
-      // Step 1: Which AI tools should we configure agent teams & personas for?
-      // The master library (.agents/) is always included when another tool is
-      // chosen — it is the single source every translated copy is generated from.
-      // Availability: only supported hosts are selectable here; the 🚧 Under
-      // Development and 🗓 Planned hosts are listed in the availability note.
-      note(hostAvailabilityNotice(), 'Host availability');
-      const hostSelection = await multiselect({
-        message: '1. Which AI tools should we configure agent teams & personas for?',
-        options: [
-          {
-            value: 'agents',
-            label: HOST_REGISTRY.agents.label,
-            hint: detectedHosts.includes('agents') ? 'found in this project' : 'the master library where all skills & agents live — always included',
-          },
-          {
-            value: 'claude',
-            label: HOST_REGISTRY.claude.label,
-            hint: detectedHosts.includes('claude') ? 'found in this project' : 'orchestrator & subagent personas for Claude Code',
-          },
-          {
-            value: 'cline',
-            label: HOST_REGISTRY.cline.label,
-            hint: detectedHosts.includes('cline') ? 'found in this project' : 'configured agents, skills, rules, workflows & team manifests for Cline',
-          },
-          {
-            value: 'gemini',
-            label: HOST_REGISTRY.gemini.label,
-            hint: detectedHosts.includes('gemini') ? 'found in this project' : 'older Antigravity 1.0 / Gemini folder',
-          },
-        ],
-        initialValues: detectedHosts.length > 0 ? detectedHosts.filter((h) => HOST_REGISTRY[h]?.status === 'supported') : ['agents'],
-        required: true,
-      });
-
-      if (Array.isArray(hostSelection) && hostSelection.length > 0) {
-        const wizardPlan = planInstallTargets(hostSelection as string[]);
-        selectedHosts = [...(hostSelection as string[])];
-        hosts = wizardPlan.hosts;
-        // Merge with any explicitly-passed --fanout rather than discarding it.
-        fanout = Array.from(new Set([...fanout, ...wizardPlan.fanout]));
-        if (wizardPlan.addedCanonicalStore) {
-          note(
-            'Added .agents/ — the master repository library your tools share.\n' +
-              'Each tool you selected gets its own orchestrators and subagents. Edit only .agents/.',
-            'Master library'
-          );
-        }
-      }
-
-      // Step 2: Scope Selection with Clear Guidance
+      // Step 1: Scope Selection with Clear Guidance
       const scopeSelection = await select({
-        message: '2. Select Installation Scope:',
+        message: '1. Select Installation Scope:',
         options: [
           {
             value: 'project',
@@ -673,7 +704,7 @@ cli
           {
             value: 'global',
             label: 'Global Scope (-g / --global)',
-            hint: 'User home directory (~/.agents/); available across all workspaces on machine',
+            hint: 'User home folder; available in all your projects',
           },
         ],
       });
@@ -682,9 +713,9 @@ cli
         scope = scopeSelection as InstallScope;
       }
 
-      // Step 3: Installation Method
+      // Step 2: Installation Method
       const methodSelection = await select({
-        message: '3. Select Installation Method:',
+        message: '2. Select Installation Method:',
         options: [
           {
             value: 'symlink',
@@ -702,6 +733,10 @@ cli
       if (typeof methodSelection === 'string') {
         method = methodSelection as InstallMethod;
       }
+    }
+
+    if (askedTarget.length === 0 && !gated.fanout.includes(DEFAULT_TARGET)) {
+      await refuseSecondInstall(scope, `agents add ${identifier ?? '<identifier>'}`);
     }
 
     // Plan 023 A (owner D2) — plain-session guard consent: an explicit flag wins; otherwise an
@@ -729,7 +764,7 @@ cli
           sessionGuardPrompt({
             scope,
             tier: askedBundle?.tier,
-            nativeLane: explicitNativeFlag(process.argv) === true || recorded?.nativeLane === true,
+            nativeLane: explicitNativeFlag(process.argv) ?? recorded?.nativeLane ?? (await claudeInstalls(scope)).length === 0,
           })
         );
         if (typeof answer === 'boolean') sessionGuard = answer ? (scope === 'global' ? 'user' : 'project') : false;
@@ -752,7 +787,7 @@ cli
       permissionPreset = tier;
     }
 
-    // Step 4: Two-Stage Hierarchical Department & Bundle Selection
+    // Step 3: Two-Stage Hierarchical Department & Bundle Selection
     if (!identifier) {
       const bundles = await registry.listBundles();
 
@@ -789,7 +824,7 @@ cli
         });
 
         const selectedDomain = await select({
-          message: '4. Select Department Domain / Category:',
+          message: '3. Select Department Domain / Category:',
           options: domainOptions,
         });
 
@@ -1042,13 +1077,22 @@ cli
     });
     const storeShape = targetPlan.storeShape;
     // Plan 032 close-out — the .agents/ store is only implicit when it was added for another host and --canonical-store did not ask for the library.
-    const implicitStore = targetPlan.addedCanonicalStore && options.canonicalStore !== true;
-    if (storeShape === 'sidecar' && !options.dryRun) {
+    // An install for Claude Code alone says nothing about a store that is there: what it records stays.
+    const implicitStore = storeShape === 'sidecar' ? undefined : targetPlan.addedCanonicalStore && options.canonicalStore !== true;
+    if (storeShape === 'sidecar' && !options.dryRun && isSidecarDir(resolveStateDir(scope, undefined, { preferShape: 'sidecar' }))) {
       note(
-        'Claude only: no .agents/ main library is created. The install state is kept in the hidden\n' +
-          '.claude/.agents-universe/ folder (machine-owned — do not edit). Add --canonical-store to keep .agents/.',
+        'Claude only: no .agents/ main library is created. The install\n' +
+          'state is kept in the hidden .claude/.agents-universe/ folder\n' +
+          '(machine-owned, do not edit). Add --canonical-store to keep .agents/.',
         'Claude-only install'
       );
+    }
+
+    const claudeBefore = fanout.includes(DEFAULT_TARGET) ? await claudeInstalls(scope) : [];
+    const nativeFlag = explicitNativeFlag(process.argv);
+    if (fanout.includes(DEFAULT_TARGET)) refuseMixedInstall(claudeBefore, nativeFlag, identifier);
+    if (nativeFlag === undefined && claudeBefore.some(lock => lock.nativeLane === undefined)) {
+      note('This Claude Code install uses translated copies, so this bundle does too.\n`agents update` moves it to the native package.', 'Translated copies');
     }
 
     const s = spinner();
@@ -1066,8 +1110,10 @@ cli
         pluginLane: typeof options.plugin === 'boolean' ? options.plugin : undefined,
         // Plan 032 Phase 7 — opt-in native-package lane; same sticky semantics as the plugin lane.
         // Read from the arguments: with `--no-native` defined, the parsed `options.native` is `true` even when the user typed nothing.
-        nativeLane: explicitNativeFlag(process.argv),
+        nativeLane: nativeFlag,
+        claudeNativeDefault: claudeBefore.length === 0,
         implicitStore,
+        leaveHosts: RETIRED_HOSTS,
         sessionGuard,
         permissionPreset,
         storeShape,
@@ -1084,11 +1130,7 @@ cli
       if (options.dryRun) {
         outro(pc.yellow(`[DRY RUN] Would install ${result.installed.agents.length} agents, ${result.installed.skills.length} skills to ${result.targetDirs.join(', ')}`));
         if (result.projections.length > 0) {
-          note(renderProjections(result.projections), 'Projection Plan (dry run)');
-        }
-        if (options.start && result.projections.some(p => p.host === 'cline')) {
-          const bundleName = result.installed.targetBundle || identifier;
-          note(`Would start Cline team for bundle "${bundleName}".`, 'Start in Cline (dry run)');
+          note(renderProjections(result.projections), 'File Plan (dry run)');
         }
         return;
       }
@@ -1098,7 +1140,7 @@ cli
           bundleName: result.installed.targetBundle || 'Single Item',
           scope,
           method: result.method,
-          hosts,
+          hosts: Array.from(new Set([...selectedHosts, ...fanout])),
           agents: result.installed.agents,
           skills: result.installed.skills,
           targetDirs: result.targetDirs,
@@ -1108,7 +1150,7 @@ cli
       );
 
       if (result.projections.length > 0) {
-        note(renderProjections(result.projections), 'Installed Projections');
+        note(renderProjections(result.projections), 'Installed Files');
       }
 
       // Plan 032 close-out — the native Claude lane swaps three skills for dynamic workflows, which Pro keeps off until switched on.
@@ -1139,97 +1181,15 @@ cli
       const linkedAdvice = linkedSkillAdvice([...linkedSkills], result.installed.targetBundle);
       if (linkedAdvice) note(wrapText(linkedAdvice, 68, '').join('\n'), 'Skills installed as links');
 
-      const hasClineProjection = result.projections.some(p => p.host === 'cline');
-
-      if (hasClineProjection && !options.dryRun) {
-        note(
-          pc.green(
-            `Already active: any Cline session in this workspace now sees this bundle's\n` +
-            `skills, subagent_* agent tools, rules & workflow commands (ADR 0013 native discovery).`
-          ),
-          'Native Activation'
-        );
-      }
-
-      if (options.start && !hasClineProjection) {
-        throw new Error('--start requires Cline projection. Add -t cline or --fanout cline.');
-      }
-
-      if (hasClineProjection) {
-        const bundleName = result.installed.targetBundle || identifier;
-        if (options.start) {
-          if (options.dryRun) {
-            note(`Would start Cline team for bundle "${bundleName}".`, 'Start in Cline (dry run)');
-          } else {
-            const launcher = new ClineLauncher();
-            const probe = new ClineCapabilityProbe();
-            const probeReport = await probe.probe();
-            if (probeReport.installed) {
-              const targetBundleDef = await registry.getBundle(bundleName!);
-              const plan = launcher.planActivation({
-                bundleName: bundleName!,
-                workspace: process.cwd(),
-                scope,
-                report: probeReport,
-                orchestrator: targetBundleDef?.orchestrator,
-              });
-              // Refuse before the launching note: a cmd.exe shim bridge cannot carry the first message (cmd-shim.ts).
-              stopWhenStartRefused(plan.cmdShimRefusal, bundleName);
-              note(`Launching Cline team for "${bundleName}"...`, 'Starting Cline');
-              await launcher.launch(plan);
-            } else {
-              note(pc.yellow('Cline executable not detected. Install Cline CLI to run: agents start ' + bundleName), 'Cline Not Found');
-            }
-          }
-        } else if (isInteractive && !options.dryRun) {
-          const startChoice = await select({
-            message: `Start the ${bundleName} team in Cline now?`,
-            options: [
-              { value: 'start', label: '🚀 Start in Cline' },
-              { value: 'copy', label: `📋 Copy command (agents start ${bundleName})` },
-              { value: 'later', label: '⏳ Later' },
-            ],
-          });
-
-          if (startChoice === 'start') {
-            const launcher = new ClineLauncher();
-            const probe = new ClineCapabilityProbe();
-            const probeReport = await probe.probe();
-            if (probeReport.installed) {
-              const targetBundleDef = await registry.getBundle(bundleName!);
-              const plan = launcher.planActivation({
-                bundleName: bundleName!,
-                workspace: process.cwd(),
-                scope,
-                report: probeReport,
-                orchestrator: targetBundleDef?.orchestrator,
-              });
-              stopWhenStartRefused(plan.cmdShimRefusal, bundleName);
-              await launcher.launch(plan);
-            } else {
-              note(pc.yellow('Cline executable not detected. Install Cline CLI to run: agents start ' + bundleName), 'Cline Not Found');
-            }
-          } else if (startChoice === 'copy') {
-            note(`Run 'agents start ${bundleName}' to launch the team in Cline anytime.`, 'Start Command');
-          }
-        } else if (!options.dryRun) {
-          note(pc.cyan(`Tip: Run 'agents start ${bundleName}' to launch the team in Cline.`), 'Start in Cline');
-        }
-      }
-
-      // Plain-language tip when the main library is the only thing installed and no
-      // translated copies were requested — sets the right expectation up front.
-      // ADR 0013: Cline natively discovers skills from .agents/skills/, so the old
-      // "only Antigravity reads the main library" claim is no longer accurate.
-      if (!options.dryRun && hosts.includes('agents') && result.projections.length === 0) {
+      // Set the expectation up front when the main library is all there is for Antigravity.
+      if (!options.dryRun && selectedHosts.includes('agents') && result.projections.length === 0) {
         note(
           pc.yellow(
-            `Tip: Antigravity reads the main library (.agents/) directly, and Cline natively\n` +
-              `discovers skills from .agents/skills/ (ADR 0013). For Cline configured agents,\n` +
-              `rules & workflows run: agents update ${identifier} --fanout cline\n` +
-              `(add claude, cursor, opencode, codex for other assistants)`
+            `Tip: Antigravity reads the main library (.agents/, its skills in .agents/skills/) directly.\n` +
+              `For Claude Code run: ` +
+              `agents update ${identifier} --fanout ${DEFAULT_TARGET}`
           ),
-          'One library, every assistant'
+          'One library'
         );
       }
 
@@ -1249,12 +1209,7 @@ cli
       if (!options.dryRun) {
         note(
           pc.yellow(
-            'New skills are discovered at session start. To pick them up now:\n' +
-              '  Claude Code ..... user types /reload-skills (#58733)\n' +
-              '  Antigravity CLI . user types /skills reload\n' +
-              '  Antigravity App . restart the app, or use @<skill_name>\n' +
-              '  Cline ........... agents read .cline/skills/ directly\n' +
-              'Slash commands only fire when YOU type them; agents can read the file.'
+            skillReloadNote(selectedHosts)
           ),
           'Pick up new skills'
         );
@@ -1272,13 +1227,15 @@ cli
   .command('remove [identifier]', 'Remove an installed bundle, agent, skill, or workflow')
   .alias('uninstall')
   .option('-g, --global', 'Uninstall from global home directory')
-  .option('-t, --target <hosts>', 'Target agent host runtimes', { default: 'agents' })
+  .option('-t, --target <hosts>', 'Which install folder to remove from (default: the install this workspace records)')
   .option('-y, --yes', 'Skip confirmation prompts')
   .option('-f, --force', 'Force removal of modified files')
   .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .option('--dry-run', 'Simulate removal without unlinking files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
     intro(pc.cyan('Agents Universe — Remove Package'));
+    // `agents` is the state folder, so it covers an install for Claude Code.
+    const removeTarget = knownTargets(options.target) ?? ['agents'];
 
     let identifier = targetIdentifier;
     let selectedRecord: InstalledPackageRecord | undefined;
@@ -1287,7 +1244,7 @@ cli
     if (!identifier) {
       const inventory = await scanner.scan({
         global: options.global,
-        target: options.target,
+        target: removeTarget,
       });
 
       if (inventory.records.length === 0) {
@@ -1340,7 +1297,7 @@ cli
       const result = await uninstaller.uninstall(identifier, {
         scope: selectedRecord?.scope || (options.global ? 'global' : 'project'),
         global: options.global,
-        target: selectedRecord ? [selectedRecord.host] : options.target,
+        target: selectedRecord ? [selectedRecord.host] : removeTarget,
         targetDir: selectedRecord?.targetDir,
         yes: options.yes,
         force: options.force,
@@ -1394,13 +1351,16 @@ cli
   .command('update [identifier]', 'Update installed packages to upstream registry versions')
   .alias('upgrade')
   .option('-g, --global', 'Update global packages in home directory')
-  .option('-t, --target <hosts>', 'Target agent host runtimes')
-  .option('--fanout <hosts>', 'Also project the canonical .agents/ store into these runtimes during update (claude, cursor, cline, opencode, codex)')
+  .option('-t, --target <hosts>', 'Only update the installs in these install folders (default: all recorded)')
+  .option('--fanout <hosts>', `Also install the files for these harnesses during update. Only ${DEFAULT_TARGET} is available; the others are TBA`)
+  .option(ALLOW_TBA_FLAG, ALLOW_TBA_HELP)
+  .option('--native', 'Claude Code: switch the whole install to the native package')
+  .option('--no-native', 'Claude Code: switch the whole install back to translated copies, the previous method. Recorded')
   .option('-a, --all', 'Update all installed packages without prompting')
   .option('-y, --yes', 'Skip confirmation prompts')
   .option('-f, --force', 'Force overwrite user modified files')
   .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
-  .option('--start', 'Start the updated team in Cline immediately after update')
+  .option('--start', START_OPTION_HELP)
   .option('--session-guard [where]', 'Claude lane only: turn the settings-level session guard on again (where = project | local | user; default: where it was, else project). --no-session-guard removes our entries from the settings file (nothing else in it is touched) and the script file of the guard, and records the guard as off. Both reach only the install of the scope the command addresses (the current project; --global for the global install).')
   .option('--dry-run', 'Simulate update without writing files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
@@ -1421,40 +1381,21 @@ cli
       updateSessionGuard = where;
     }
 
-    // Parse --fanout like the add command: validated against the registry,
-    // unknown/non-projection-capable ids are dropped with a warning.
-    let updateFanout: string[] | undefined;
-    if (options.fanout !== undefined) {
-      const rawFanout: string[] = Array.isArray(options.fanout) ? options.fanout : splitHostList(String(options.fanout));
-      const parsedFanout: string[] = rawFanout.map((h: string) => h.trim().toLowerCase()).filter(Boolean);
-      const invalidFanout: string[] = parsedFanout.filter(h => !isKnownHost(h) || !HOST_REGISTRY[h].projectionCapable);
-      if (invalidFanout.length > 0) {
-        note(
-          pc.yellow(
-            `Ignoring invalid fanout host id(s): ${invalidFanout.join(', ')}. Valid ids: ${KNOWN_HOST_IDS.filter(h => HOST_REGISTRY[h].projectionCapable).join(', ')}`
-          ),
-          'Invalid fanout'
-        );
-      }
-      const updateUnderDev = Array.from(new Set(parsedFanout.filter((h) => isKnownHost(h) && HOST_REGISTRY[h].status === 'under-development')));
-      if (updateUnderDev.length > 0) {
-        note(
-          pc.yellow(
-            `Refusing --fanout host(s): ${updateUnderDev.join(', ')} — they are listed as Under Development and unavailable. Supported --fanout ids: ${SUPPORTED_HOST_IDS.filter((h) => HOST_REGISTRY[h].projectionCapable).join(', ')}. Drop ${updateUnderDev.join(', ')} from --fanout and run again.`
-          ),
-          'Host unavailable'
-        );
-        process.exit(1);
-      }
-      updateFanout = parsedFanout.filter(h => isKnownHost(h) && HOST_REGISTRY[h].projectionCapable);
-    }
+    // --fanout passes the same gate as in `add`; `-t` only says where to look.
+    const askedFanout = requestedIds(options.fanout);
+    const updateFanout: string[] | undefined = options.fanout === undefined
+      ? undefined
+      : gateHarnesses({ fanout: askedFanout }, { allowTba: options.allowTbaHosts === true, identifier: targetIdentifier }).fanout;
+    if (updateFanout?.length === 0) stop(`Error: nothing was changed. --fanout names no harness. Use --fanout ${DEFAULT_TARGET}.`);
+    const updateTarget = knownTargets(options.target);
+    if (options.start) stop(startRefusal(targetIdentifier));
 
     const s = spinner();
     s.start('Checking installed package inventory & upstream drift...');
 
     const report = await updater.checkUpdates({
       global: options.global,
-      target: options.target,
+      target: updateTarget,
     });
 
     s.stop('Inventory discovery complete');
@@ -1482,7 +1423,7 @@ cli
       if (report.scannedLocations && report.scannedLocations.length > 0) {
         for (const loc of report.scannedLocations) {
           const scopeLabel = loc.scope === 'project' ? 'Project' : 'Global';
-          const fanoutStr = loc.fanout.length > 0 ? ` ${pc.magenta(`(projections: ${loc.fanout.join(', ')})`)}` : '';
+          const fanoutStr = loc.fanout.length > 0 ? ` ${pc.magenta(`(harnesses: ${loc.fanout.join(', ')})`)}` : '';
           locationLines.push(`  • ${scopeLabel} (${loc.displayLocation}): ${pc.bold(loc.packageCount)} package${loc.packageCount !== 1 ? 's' : ''}${fanoutStr}`);
         }
       } else {
@@ -1496,7 +1437,7 @@ cli
 
       const allDetectedFanouts = Array.from(new Set(report.items.flatMap(i => i.record.fanout || [])));
       const fanoutSummary = allDetectedFanouts.length > 0
-        ? `\nActive Projections: ${allDetectedFanouts.map(h => `${pc.cyan(h)} (./.${h}/)`).join(', ')}`
+        ? `\nHarnesses: ${allDetectedFanouts.map(h => `${pc.cyan(h)} (./.${h}/)`).join(', ')}`
         : '';
 
       const statusMessage =
@@ -1582,7 +1523,10 @@ cli
     try {
       const result = await updater.update(targetsToUpdate, {
         global: options.global,
-        target: options.target,
+        target: updateTarget,
+        leaveHosts: RETIRED_HOSTS,
+        claudeNativeLane: explicitNativeFlag(process.argv),
+        moveToNative: true,
         force: options.force,
         dryRun: options.dryRun,
         fanout: updateFanout,
@@ -1609,10 +1553,36 @@ cli
 
       if (updateSessionGuard && !options.dryRun) note(wrapText(TEAM_LIMIT_NOTE, 68, '').join('\n'), 'Session guard');
 
+      const flags = options.global ? ' -g' : '';
+      if (result.movedToNative && result.movedToNative.length > 0) {
+        note(
+          `Claude Code ${options.dryRun ? 'would move' : 'moved'} to the native package (native roles, workflows and guards; Skills and\n` +
+            `rules from the shared base). To stay with translated copies: agents update${flags} --no-native`,
+          'Native package'
+        );
+      }
+      if (result.heldFromNative && result.heldFromNative.length > 0) {
+        note(
+          `Claude Code stays on translated copies: ${result.heldFromNative.join(' ')}\n` +
+            `The native package is used once all of the install updates: agents update${flags}`,
+          'Translated copies'
+        );
+      }
+
+      if (result.left && result.left.length > 0) {
+        note(
+          result.left.map(name =>
+            `Cline is no longer supported. Its copies of ${name} ${options.dryRun ? 'would be' : 'were'} left as they are.\n` +
+            `Remove that install with: agents remove ${name}${options.global ? ' -g' : ''}`
+          ).join('\n'),
+          'No longer supported'
+        );
+      }
+
       if (options.dryRun) {
         outro(pc.yellow(`[DRY RUN] Would update ${result.updated.length} packages in ${result.targetDirs.join(', ')}`));
         if (result.projections && result.projections.length > 0) {
-          note(renderProjections(result.projections), 'Projection Plan (dry run)');
+          note(renderProjections(result.projections), 'File Plan (dry run)');
         }
         return;
       }
@@ -1629,10 +1599,9 @@ cli
         if (unprojected.length > 0) {
           note(
             pc.yellow(
-              `Tip: not fully synced to other assistants yet (Antigravity reads .agents/ directly; Cline natively discovers .agents/skills/).\n` +
-                `For Cline configured agents, rules & workflows: agents update ${unprojected[0]} --fanout cline`
+              `Tip: no files for Claude Code yet: agents update ${unprojected[0]} --fanout ${DEFAULT_TARGET}`
             ),
-            'One library, every assistant'
+            'One library'
           );
         }
         const updatedList = result.updated
@@ -1641,7 +1610,7 @@ cli
         note(updatedList, 'Updated Packages');
 
         if (result.projections && result.projections.length > 0) {
-          note(renderProjections(result.projections), 'Updated Projections');
+          note(renderProjections(result.projections), 'Updated Files');
         }
       }
 
@@ -1668,6 +1637,18 @@ cli
       process.exit(1);
     }
   });
+
+/** How a running session picks up new skills. The Antigravity lines only when that was installed. */
+function skillReloadNote(selected: readonly string[]): string {
+  return [
+    'New skills are discovered at session start. To pick them up now:',
+    '  Claude Code ..... user types /reload-skills (#58733)',
+    ...(selected.includes('agents') || selected.includes('gemini')
+      ? ['  Antigravity CLI . user types /skills reload', '  Antigravity App . restart the app, or use @<skill_name>']
+      : []),
+    'Slash commands only fire when YOU type them; agents can read the file.',
+  ].join('\n');
+}
 
 /** One line of a prerequisite panel. An unmet optional extra (Plan 035 N1) is dim and never red: the install gate does not count it. */
 function prerequisiteLine(item: PrerequisiteItemCheck): string {
@@ -2093,18 +2074,10 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
 
     // 2. Prerequisite Gate Evaluation
     let executionMode: ExecutionMode = 'operational';
-    // The install targets are worked out once, here, as the install then receives them (`agents` is always one of them, and a projection-capable host such as Claude is a fan-out host),
-    // and the panel evaluates exactly those hosts.
-    const detectedHosts = detectWorkspaceHosts();
-    let installHosts: AgentHost[] = ['agents'];
-    let installFanout: string[] = [];
-
-    if (detectedHosts.length > 0) {
-      const projectionHosts = detectedHosts.filter(h => HOST_REGISTRY[h].projectionCapable);
-      installFanout = projectionHosts;
-      installHosts = detectedHosts.filter(h => !HOST_REGISTRY[h].projectionCapable) as AgentHost[];
-      if (!installHosts.includes('agents')) installHosts.unshift('agents');
-    }
+    // The install targets are worked out once, here, as the install then receives them (`agents` is always one of them, and Claude Code
+    // is a fan-out host), and the panel evaluates exactly those hosts.
+    await refuseSecondInstall('project', `agents add ${bundle.name}`);
+    const { hosts: installHosts, fanout: installFanout, storeShape } = planInstallTargets([DEFAULT_TARGET]);
 
     if (bundle.prerequisites || bundle.tier === 'organization') {
       const checker = new PrerequisiteChecker();
@@ -2167,6 +2140,9 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
         scope: 'project',
         hosts: installHosts,
         fanout: installFanout,
+        storeShape,
+        leaveHosts: RETIRED_HOSTS,
+        claudeNativeDefault: (await claudeInstalls('project')).length === 0,
         mode: executionMode,
         method: 'symlink',
       });
@@ -2175,12 +2151,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
       // Owner Gate-7 finding (2026-09-25): skills are discovered at session start.
       note(
         pc.yellow(
-          'New skills are discovered at session start. To pick them up now:\n' +
-            '  Claude Code ..... user types /reload-skills (#58733)\n' +
-            '  Antigravity CLI . user types /skills reload\n' +
-            '  Antigravity App . restart the app, or use @<skill_name>\n' +
-            '  Cline ........... agents read .cline/skills/ directly\n' +
-            'Slash commands only fire when YOU type them; agents can read the file.'
+          skillReloadNote([DEFAULT_TARGET])
         ),
         'Pick up new skills'
       );
@@ -2189,7 +2160,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
           bundleName: result.installed.targetBundle || bundle.name,
           scope: 'project',
           method: result.method,
-          hosts: installHosts,
+          hosts: [DEFAULT_TARGET],
           agents: result.installed.agents,
           skills: result.installed.skills,
           targetDirs: result.targetDirs,
@@ -2198,17 +2169,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
         'Installation Success'
       );
       if (result.projections.length > 0) {
-        note(renderProjections(result.projections), 'Installed Projections');
-      }
-      if (result.projections.some(p => p.host === 'cline')) {
-        note(
-          pc.green(
-            `Already active: any Cline session in this workspace now sees this bundle's\n` +
-            `skills, subagent_* agent tools, rules & workflow commands (ADR 0013 native discovery).\n` +
-            `Use "agents start ${bundle.name}" for a pre-seeded team session.`
-          ),
-          'Native Activation'
-        );
+        note(renderProjections(result.projections), 'Installed Files');
       }
       outro(pc.green(`✨ Installation of "${bundle.name}" complete!`));
     } catch (err: any) {
@@ -2511,7 +2472,10 @@ cli
         const s = spinner();
         s.start(`Installing "${selected}"...`);
         try {
-          const res = await installer.install(selected, { scope: 'project' });
+          await refuseSecondInstall('project', `agents add ${selected}`);
+          const { hosts, fanout, storeShape } = planInstallTargets([DEFAULT_TARGET]);
+          const claudeNativeDefault = (await claudeInstalls('project')).length === 0;
+          await installer.install(selected, { scope: 'project', hosts, fanout, storeShape, leaveHosts: RETIRED_HOSTS, claudeNativeDefault });
           s.stop(`Installed ${selected}`);
           outro(pc.green(`✔ Successfully installed "${selected}"!`));
         } catch (err: any) {
@@ -2530,23 +2494,37 @@ cli
   .option('-b, --bundle <bundle>', 'Default bundle to install', { default: 'software-engineering' })
   .option('-s, --symlink', 'Use symlinks (default / recommended)')
   .option('--copy', 'Use standalone copies')
-  .option('-t, --target <hosts>', 'Target agent hosts', { default: 'agents' })
+  .option('-t, --target <hosts>', TARGET_OPTION_HELP)
+  .option(ALLOW_TBA_FLAG, ALLOW_TBA_HELP)
+  .option('--native', NATIVE_HELP)
+  .option('--no-native', NO_NATIVE_HELP)
   .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .action(async (options: any) => {
     intro(pc.cyan('Agents Universe - Initialize Workspace'));
+    const askedTarget = requestedIds(options.target);
+    const gated = gateHarnesses({ target: askedTarget.length > 0 ? askedTarget : undefined }, { allowTba: options.allowTbaHosts === true, identifier: options.bundle });
+    if (askedTarget.length === 0) {
+      await refuseSecondInstall('project', options.bundle === 'software-engineering' ? 'agents init' : `agents init --bundle ${options.bundle}`);
+    }
+    const initPlan = planInstallTargets(askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET]);
+    const claudeBefore = initPlan.fanout.includes(DEFAULT_TARGET) ? await claudeInstalls('project') : [];
+    const nativeFlag = explicitNativeFlag(process.argv);
+    if (initPlan.fanout.includes(DEFAULT_TARGET)) refuseMixedInstall(claudeBefore, nativeFlag, options.bundle);
     const s = spinner();
     s.start(`Initializing workspace with bundle "${options.bundle}"...`);
 
     try {
-      const initTargets = (Array.isArray(options.target) ? options.target : splitHostList(String(options.target || 'agents')))
-        .map((h: string) => h.trim().toLowerCase());
-      const initPlan = planInstallTargets(initTargets);
       const result = await installer.install(options.bundle, {
         scope: 'project',
         symlink: options.symlink,
         copy: options.copy,
         hosts: initPlan.hosts,
         fanout: initPlan.fanout,
+        storeShape: initPlan.storeShape,
+        implicitStore: initPlan.storeShape === 'sidecar' ? undefined : initPlan.addedCanonicalStore,
+        leaveHosts: RETIRED_HOSTS,
+        nativeLane: nativeFlag,
+        claudeNativeDefault: claudeBefore.length === 0,
         followLinks: options.followLinks,
       });
       s.stop(`Initialized ${result.targetDirs.join(', ')}`);
@@ -2559,8 +2537,8 @@ cli
   });
 
 cli
-  .command('start <bundle> [prompt]', 'Start an installed bundle team in its host runtime (e.g. Cline, Claude Code)')
-  .option('--host <host>', 'Host runtime (default: auto-detect from lockfile fanout)')
+  .command('start <bundle> [prompt]', 'Start an installed bundle team in its harness (Claude Code)')
+  .option('--host <host>', 'Harness to start (default: the one this install records)')
   .option('-g, --global', 'Select global installation')
   .option('--team <name>', 'Override generated team name')
   .option('--allow-addons', 'Pre-authorize recommended addon installations for this session')
@@ -2572,14 +2550,10 @@ cli
   .action(async (bundle: string, prompt?: string, options: any = {}) => {
     intro(pc.cyan('Agents Universe — Runtime Activation'));
 
-    const launcher = new ClineLauncher();
-    const probe = new ClineCapabilityProbe();
-
     try {
       // ADR 0018 / Plan 016 (Step 6) + Plan 029 (Step 3): an explicit --host wins; otherwise inherit
-      // the host recorded in the lockfile for the resolved scope/workspace. Plan 029 removed the
-      // silent Cline fallback: a host with no launcher is reported honestly, and the Cline lane is
-      // reachable only when Cline is the resolved host (explicit `--host cline` or a cline fanout).
+      // the host recorded in the lockfile for the resolved scope/workspace. A host with no launcher is
+      // reported honestly, and no other host's lane is launched in its place.
       const effectiveHost = await resolveStartHost(bundle, options);
       if (effectiveHost === 'claude') {
         await runClaudeStart(bundle, prompt, options);
@@ -2589,95 +2563,17 @@ cli
         await runAntigravityStart(bundle, prompt, options);
         return;
       }
-      if (effectiveHost === 'unsupported') {
-        note(
-          pc.yellow(
-            `Host '${options.host}' has no activation launcher. Launcher-capable lanes: claude, antigravity, cline.\n` +
-            `Re-run with --host claude|antigravity|cline to choose one explicitly.`
-          ),
-          'Host Runtime'
-        );
-        outro(pc.yellow('No session launched.'));
-        return;
+      if (effectiveHost === 'cline') {
+        stop(`Error: ${retiredMessage('cline', bundle)}${options.global ? ' -g' : ''}`);
       }
-      const resolution = await launcher.resolveInstallation(bundle, {
-        global: options.global,
-        cwd: process.cwd(),
-      });
-
-      const probeReport = await probe.probe();
-      if (!probeReport.installed && !options.dryRun) {
-        outro(pc.red(`Cline executable was not found on PATH or via CLINE_BIN_PATH. Please install Cline CLI or ensure it is accessible.`));
-        process.exit(1);
-      }
-
-      const bundleDef = await registry.getBundle(bundle);
-      // Plan 016 post-gate: Tier 2 (organization) is a *Claude-runtime* posture. Agent Teams is a Claude
-      // Code feature behind CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS, so this lane reports the tier instead of
-      // half-applying it — nothing here changes argv, and the session keeps Cline's own strategy with the
-      // projected specialist tools under `.cline/agents/`. `--teams` on this host is a no-op by design.
-      const organizationTier = bundleDef?.tier === 'organization';
-      const plan = launcher.planActivation({
-        bundleName: bundle,
-        workspace: resolution.workspace,
-        scope: resolution.scope,
-        report: probeReport,
-        prompt,
-        teamName: options.team,
-        allowAddons: options.allowAddons,
-        headless: options.headless,
-        orchestrator: bundleDef?.orchestrator,
-      });
-
-      if (options.dryRun) {
-        note(
-          `Bundle: ${plan.bundleName}\n` +
-          `Tier: ${bundleDef?.tier ?? 'not declared (Tier-1 domain default)'}\n` +
-          `Agent teams: ${organizationTier ? 'not available on this host (claude-only runtime feature)' : 'no'}\n` +
-          `Scope: ${plan.scope}\n` +
-          `Workspace: ${plan.workspace}\n` +
-          `Team Name: ${plan.teamName}\n` +
-          `Strategy: ${plan.strategy}\n` +
-          `Executable: ${plan.executable}\n` +
-          (plan.cmdShimRefusal ? `Real start: REFUSED. ${plan.cmdShimRefusal}\n` : '') +
-          `Argv: ${plan.argv.map(a => (a.includes(' ') || a.includes('\n') ? `"${a.replace(/\n/g, '\\n')}"` : a)).join(' ')}`,
-          'Activation Plan (dry run)'
-        );
-        if (plan.cmdShimRefusal) {
-          // The real start refuses this plan (cmd-shim.ts): the dry run ends the way the real start would.
-          outro(pc.red('Dry run: the real start would be refused. No processes launched.'));
-          process.exit(1);
-        }
-        outro(pc.yellow('Dry run complete. No processes launched.'));
-        return;
-      }
-
-      // Refuse before any "Starting" note: a plan that goes through a cmd.exe shim bridge cannot carry the first message (cmd-shim.ts).
-      if (plan.cmdShimRefusal) {
-        outro(pc.red(plan.cmdShimRefusal));
-        process.exit(1);
-      }
-
-      if (organizationTier) {
-        note(
-          pc.yellow(
-            `"${bundle}" is an organization-tier (Tier 2) bundle. Agent Teams is a Claude Code runtime\n` +
-            `feature and is not available on this host, so '--teams' is claude-only. This session runs\n` +
-            `Cline's ${plan.strategy} strategy with the projected specialist tools under .cline/agents/.`
-          ),
-          'Tier 2 (organization)'
-        );
-      }
-
       note(
-        `Team: ${pc.bold(plan.teamName)}\n` +
-        `Strategy: ${pc.cyan(plan.strategy)}\n` +
-        `Workspace: ${plan.workspace}`,
-        'Starting Cline Team'
+        pc.yellow(
+          `Host '${options.host}' has no activation launcher. Launcher-capable lanes: claude, and antigravity for an existing install.\n` +
+          `Re-run with --host claude to choose it explicitly.`
+        ),
+        'Host Runtime'
       );
-
-      await launcher.launch(plan);
-      outro(pc.green(`✔ Cline session finished.`));
+      outro(pc.yellow('No session launched.'));
     } catch (err: any) {
       outro(pc.red(`Error: ${err.message}`));
       process.exit(1);
@@ -2685,116 +2581,26 @@ cli
   });
 
 cli
-  .command('doctor', 'Verify health of installed agents, frontmatter schemas, and hooks')
-  .option('--host <host>', 'Audit specific host runtime (e.g. cline, claude)')
+  .command('doctor', 'Show what is installed, for which harness, and check it')
+  .option('--host <host>', 'Check one harness only (e.g. claude); default: every harness of the install')
   .action(async (options: any = {}) => {
     intro(pc.cyan('🩺 Agents Universe — Health Doctor'));
-    const report = await DoctorEngine.runDoctor(undefined, options.host);
-
-    if (!report.isInitialized || (report.agentsCount === 0 && report.skillsCount === 0 && report.workflowsCount === 0 && report.issues.length === 0)) {
-      console.log(`  ${pc.bold('📦 Status:')}   ${pc.yellow('No agents or bundles installed in this workspace.')}`);
-      console.log(`  ${pc.bold('📍 Location:')} ${pc.dim(report.targetDir)}\n`);
-
-      console.log(pc.bold(pc.cyan('💡 Get Started:')));
-      console.log(`  👉 ${pc.bold('agents add')}                      Launch the interactive installation wizard`);
-      console.log(`  👉 ${pc.bold('agents add software-engineering')} Install the engineering essentials team`);
-      const bundleCount = (await registry.listBundles()).length;
-      console.log(`  👉 ${pc.bold('agents list')}                     Browse all ${bundleCount} bundles by department\n`);
-
-      if (report.clineCapability) {
-        console.log(pc.bold(pc.cyan('Cline Runtime & Native Discovery Audit:')));
-        console.log(`  Installed: ${describeClineInstalled(report.clineCapability)}`);
-        if (report.clineCapability.version) {
-          console.log(`  Version: ${report.clineCapability.version}`);
-        }
-        console.log(`  Named Teams: ${describeClineNamedTeams(report.clineCapability)}\n`);
-      }
-
-      if (report.claudeCapability) {
-        // The issues are listed below, so the block leaves out a diagnostic that is also an issue (the floor message prints once).
-        renderClaudeCapabilityBlock(report.claudeCapability, report.issues);
-        console.log();
-      }
-
-      // This branch also covers a lockfile that cannot be read. Its issues are printed here, and the exit code is 1 exactly when there are any.
-      if (report.issues.length > 0) {
-        console.log(pc.red(pc.bold('❌ Issues Found:')));
-        report.issues.forEach(i => console.log(`  ✖ ${i}`));
-        console.log();
-      }
-
-      if (report.warnings.length > 0) {
-        console.log(pc.yellow(pc.bold('⚠️  Warnings:')));
-        report.warnings.forEach(w => console.log(`  ⚠ ${w}`));
-        console.log();
-      }
-
-      printDeclaredDeltas(report, options.host);
-
-      if (!report.valid) {
-        outro(pc.red('✖ Doctor found issues in workspace configuration.'));
-        process.exitCode = 1;
-        return;
-      }
-      outro(pc.blue('✨ Workspace is ready for initialization.'));
-      return;
+    const requested = typeof options.host === 'string' ? options.host.trim().toLowerCase() : undefined;
+    if (requested !== undefined && !isKnownHost(requested) && !harnessFor(requested)) {
+      const valid = [...new Set([DEFAULT_TARGET, ...KNOWN_HOST_IDS.filter(id => !RETIRED_HOSTS.includes(id)), 'antigravity', 'grok', 'kimi'])];
+      stop(`Error: unknown harness "${requested}". Valid ids: ${valid.join(', ')}.`);
     }
-
-    console.log(`  🤖 Installed Agents:    ${pc.bold(report.agentsCount.toString())}`);
-    console.log(`  ⚡ Installed Skills:    ${pc.bold(report.skillsCount.toString())}`);
-    console.log(`  🔄 Installed Workflow Skills: ${pc.bold(report.workflowsCount.toString())}\n`);
-    // Plan 023 A — plain-session guard state (only when a decision was ever recorded).
-    if (report.sessionGuard) {
-      console.log(`  🛡  Session Guard:      ${sessionGuardStateLabel(report.sessionGuard)}`);
-      for (const line of sessionGuardCommandLines(report.sessionGuardCommands)) console.log(pc.bold(line));
-      console.log();
-    }
-    // Plan 024 S4 — command-permission preset state (only when a decision was ever recorded).
-    if (report.permissionPreset) {
-      const label: Record<string, string> = {
-        wired: pc.green('✔ Wired (npm test/tsc/vitest/eslint pre-approved)'),
-        off: pc.dim('Off (declined)'),
-        missing: pc.yellow('✖ Missing or partially removed — run agents update'),
-        'skipped-invalid': pc.yellow('⚠ Not wired — settings.local.json is not valid JSON (see warning)'),
-      };
-      console.log(`  🔑 Permission Preset:   ${label[report.permissionPreset]}\n`);
-    }
-
-    if (report.clineCapability) {
-      console.log(pc.bold(pc.cyan('Cline Runtime & Native Discovery Audit:')));
-      console.log(`  Installed: ${describeClineInstalled(report.clineCapability)}`);
-      if (report.clineCapability.version) {
-        console.log(`  Version: ${report.clineCapability.version}`);
-      }
-      console.log(`  Named Teams: ${describeClineNamedTeams(report.clineCapability)}`);
-      console.log(`  Configured Agents: ${report.agentsCount} active natively in any Cline session ("agents start" = optional team-session launcher)\n`);
-    }
-
-    if (report.claudeCapability) {
-      renderClaudeCapabilityBlock(report.claudeCapability, report.issues);
-      console.log(`  Configured Agents: ${report.agentsCount} projected into .claude/agents/ ("agents start <bundle> --host claude" = optional launcher)\n`);
-    }
-
-    if (report.issues.length > 0) {
-      console.log(pc.red(pc.bold('❌ Issues Found:')));
-      report.issues.forEach(i => console.log(`  ✖ ${i}`));
-      console.log();
-    }
-
-    if (report.warnings.length > 0) {
-      console.log(pc.yellow(pc.bold('⚠️  Warnings:')));
-      report.warnings.forEach(w => console.log(`  ⚠ ${w}`));
-      console.log();
-    }
-
-    printDeclaredDeltas(report, options.host);
-
-    if (report.valid && report.issues.length === 0) {
-      outro(pc.green('✔ All installed agents and frontmatter schemas are healthy!'));
-    } else {
-      outro(pc.red('✖ Doctor found issues in workspace configuration.'));
-      process.exit(1);
-    }
+    const report = await DoctorEngine.runDoctor(undefined, requested, { screen: true });
+    const lines = renderDoctor({
+      report,
+      version: ownPackageVersion(),
+      width: Math.min(Math.max(process.stdout.columns || 80, 40), 100),
+      color: pc.isColorSupported,
+      requestedHost: requested,
+    });
+    console.log(lines.join('\n'));
+    // A harness that is only announced was not audited, so there is nothing to fail on.
+    if (!report.valid && !announcedOnly(requested, report.overview!.hosts)) process.exitCode = 1;
   });
 
 /**
@@ -2804,13 +2610,13 @@ cli
  *   whose `HOST_REGISTRY` entry carries the `antigravity` projection PROFILE — there is no
  *   `antigravity` host key), anything else has no launcher and is reported as `unsupported`;
  * - otherwise the host recorded in the lockfile for the resolved scope/workspace is inherited,
- *   so a claude fanout activates the Claude lane, a cline install keeps the Cline lane, and an
- *   install whose only host is the canonical `.agents/` store (the Antigravity profile) activates
- *   the Antigravity lane.
+ *   so a claude fanout activates the Claude lane, a cline install is answered as no longer
+ *   supported, and an install whose only host is the canonical `.agents/` store (the Antigravity
+ *   profile) activates the Antigravity lane.
  *
  * Detection is deliberately best-effort: any resolution error (bundle not installed, not projected)
- * yields no signal, and the selected lane then reports its own actionable error exactly as before.
- * Plan 029 removed the silent Cline fallback: `unsupported` never launches another host's lane.
+ * yields no signal, and the Claude lane then reports its own actionable error.
+ * `unsupported` never launches another host's lane.
  */
 async function resolveStartHost(
   bundle: string,
@@ -2836,6 +2642,7 @@ async function resolveStartHost(
 
   let recordedHosts: string[] = [];
   let recordedFanout: string[] = [];
+  let recordedCopies: string[] = [];
   try {
     const detection = await new AntigravityLauncher().resolveInstallation(bundle, {
       global: options.global,
@@ -2843,19 +2650,21 @@ async function resolveStartHost(
     });
     recordedHosts = detection.lockfile.hosts || [];
     recordedFanout = detection.lockfile.fanout || [];
+    // The copies the install lists count too: a later add may have rewritten the fan-out.
+    recordedCopies = recordedHostIds(detection.lockfile).filter(host => host !== 'agents');
   } catch {
     recordedHosts = [];
     recordedFanout = [];
   }
 
-  if (recordedFanout.includes('claude')) return 'claude';
-  if (recordedHosts.includes('cline') || recordedFanout.includes('cline')) return 'cline';
+  if (recordedFanout.includes('claude') || recordedCopies.includes('claude')) return 'claude';
+  if (recordedHosts.includes('cline') || recordedFanout.includes('cline') || recordedCopies.includes('cline')) return 'cline';
   const isAntigravityProfile = (host: string): boolean =>
     isKnownHost(host) && HOST_REGISTRY[host].profile === 'antigravity';
   if (recordedHosts.length > 0 && recordedHosts.every(isAntigravityProfile)) return 'antigravity';
 
-  // No unambiguous signal: keep the historical Cline lane, which reports its own actionable error.
-  return 'cline';
+  // No unambiguous signal: the pilot lane reports its own actionable error.
+  return 'claude';
 }
 
 /**
@@ -3100,6 +2909,7 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
     teams: teamsActive,
     pluginDir,
     manifestAvailable,
+    hasCanonicalStore: resolution.lockfile.storeShape !== 'sidecar',
   });
 
   const recordedFanout = resolution.lockfile.fanout || [];
@@ -3179,125 +2989,11 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
   outro(pc.green(`✔ Claude Code session finished.`));
 }
 
-/**
- * Shared Claude capability block for `agents doctor`.
- *
- * `cli.ts` prints this twice — once on the empty-workspace early exit and once in the main report — and the
- * duplication already drifted once (a capability line landed in one branch only). Both call sites share this
- * renderer so a new capability is reported everywhere.
- */
-function renderClaudeCapabilityBlock(capability: ClaudeCapabilityReport, issues: string[]): void {
-  console.log(pc.bold(pc.cyan('Claude Code Runtime & Native Discovery Audit:')));
-  const refusal = claudeShimRefusal(capability);
-  console.log(`  Installed: ${capability.installed ? (refusal ? pc.yellow('✔ Detected, but cannot be started (cmd.exe shim)') : pc.green('✔ Detected')) : pc.yellow('✖ Not Found')}`);
-  if (capability.version) {
-    console.log(`  Version: ${capability.version}`);
-  }
-  if (refusal) {
-    // Nothing was run, so nothing is known: not "unsupported", and not a version floor that was missed.
-    const unknown = pc.yellow('? Unknown (the version could not be read because the shim cannot be started)');
-    console.log(`  Plugin Support (--plugin-dir): ${unknown}`);
-    console.log(`  Agent Teams (experimental): ${unknown}`);
-    console.log(`  Subagent hand-off (SubagentHandback): ${unknown}`);
-  } else {
-    console.log(`  Plugin Support (--plugin-dir): ${capability.pluginSupport ? pc.green('✔ Supported') : pc.yellow('✖ Unsupported')}`);
-    console.log(`  Agent Teams (experimental): ${capability.agentTeamsExperimental ? pc.green('✔ Supported') : pc.yellow('✖ Unsupported')}`);
-    console.log(`  Subagent hand-off (SubagentHandback): ${capability.subagentHandback ? pc.green('✔ Supported') : pc.yellow('✖ Needs v2.1.271+ (auto mode)')}`);
-  }
-  if (capability.profile) {
-    console.log(`  Host profile: ${capability.profile.profileId} (minimum ${capability.profile.minVersion})`);
-  }
-  for (const diagnostic of claudeDiagnosticsToShow(capability, issues)) console.log(`  ${pc.yellow('•')} ${diagnostic}`);
-}
-
-/**
- * The probe diagnostics the doctor prints in the capability block. The refusal text is printed once, among the doctor warnings,
- * and the below-floor message once, among the doctor issues; neither is repeated as a diagnostic.
- */
-export function claudeDiagnosticsToShow(capability: ClaudeCapabilityReport, issues: string[]): string[] {
-  const refusal = claudeShimRefusal(capability);
-  return capability.diagnostics.filter(diagnostic => diagnostic !== refusal && !issues.includes(diagnostic));
-}
-
-/** The doctor's one-line state of the session guard, including the three states of its script file (ADR 0068, addendum of 2026-11-18). */
-export function sessionGuardStateLabel(state: string): string {
-  const label: Record<string, string> = {
-    wired: pc.green('✔ Wired (plain Claude sessions guarded)'),
-    off: pc.dim('Off (declined)'),
-    missing: pc.yellow('✖ Missing (see the warning below for the command that restores it)'),
-    modified: pc.yellow('⚠ Edited by hand — left as-is'),
-    outdated: pc.yellow('⚠ Outdated — run agents update'),
-    'skipped-invalid': pc.yellow('⚠ Not wired — settings file is not valid JSON (see warning)'),
-    'script-missing': pc.red('✖ Script file missing — shell and file-write calls are blocked (see the commands below)'),
-    'script-outdated': pc.yellow('⚠ Script file is an earlier text — run agents update'),
-    'script-modified': pc.yellow('⚠ Script file edited by hand — left as-is'),
-  };
-  return label[state] ?? state;
-}
-
-/**
- * The two doctor lines of the session-guard section: the commands that repair the install and remove the guard, to be run in the
- * user's own terminal (while the guard blocks, the session's shell calls are blocked too). Empty when no guard is recorded.
- */
-export function sessionGuardCommandLines(commands: { repair: string; remove: string; folder?: string; manual?: string; restore?: string } | undefined): string[] {
-  if (!commands) return [];
-  const lines = [`     Repair the install:   ${commands.repair}`, `     Remove the guard:     ${commands.remove}`];
-  // A guard in the user settings file recorded by a project install is found only from that project's folder.
-  if (commands.folder !== undefined) lines.push(`     Run them in:          ${commands.folder} (the project that installed this guard)`);
-  // A guard absent from the shared user settings file is put back on purpose, not by a plain update.
-  if (commands.restore !== undefined) lines.push(`     Restore it:           ${commands.restore}`);
-  // The route that needs no working CLI.
-  if (commands.manual !== undefined) lines.push(`     ${commands.manual}`);
-  return lines;
-}
-
-/** The refusal text when Claude Code was found only as a cmd.exe shim bridge (cmd-shim.ts), else undefined. */
-function claudeShimRefusal(capability: ClaudeCapabilityReport): string | undefined {
-  return capability.installed && capability.command
-    ? cmdShimRefusalFor(CLAUDE_SHIM_HOST, capability.command.executable, capability.command.prefixArgs)
-    : undefined;
-}
-
 /** `agents add --start` and the install wizard: the install is done; a refused start ends with the same text and exit as `agents start`. */
 function stopWhenStartRefused(refusal: string | undefined, bundleName: string | undefined): void {
   if (!refusal) return;
   outro(pc.red(`"${bundleName}" was installed successfully, but the start was refused. ${refusal}`));
   process.exit(1);
-}
-
-/** The Installed line of the Cline doctor block: found, found but not startable, or not found. */
-function describeClineInstalled(capability: ClineCapabilityReport): string {
-  if (!capability.installed) return pc.yellow('✖ Not Found');
-  return clineShimRefusal(capability) ? pc.yellow('✔ Detected, but cannot be started (cmd.exe shim; the version could not be read)') : pc.green('✔ Detected');
-}
-
-/** The refusal text when Cline was found only as a cmd.exe shim bridge (cmd-shim.ts), else undefined. */
-function clineShimRefusal(capability: ClineCapabilityReport): string | undefined {
-  return capability.installed && capability.command
-    ? cmdShimRefusalFor(CLINE_SHIM_HOST, capability.command.executable, capability.command.prefixArgs)
-    : undefined;
-}
-
-/** The Named Teams line of the Cline doctor block: for a refused bridge nothing was probed, so it is unknown, not unsupported. */
-function describeClineNamedTeams(capability: ClineCapabilityReport): string {
-  if (clineShimRefusal(capability)) return pc.yellow('? Unknown (the version could not be read because the shim cannot be started)');
-  return capability.namedTeams ? pc.green('✔ Supported') : pc.yellow('✖ Unsupported (Adaptive fallback)');
-}
-
-/**
- * Plan 026 Objective 3 — print the Declared-Delta Registry section for `agents doctor --host
- * <h>`: what this host does not carry over from the canonical roster, in plain words, sourced
- * from `registry/translation-ledger.json` (docs/host-primitive-matrix.md is its prose form).
- * A silent `undefined` (no `--host`, or a host the registry has no entries for) prints nothing.
- */
-function printDeclaredDeltas(report: HealthReport, host: string | undefined): void {
-  if (!report.declaredDeltas || report.declaredDeltas.length === 0) return;
-  console.log(pc.bold(pc.cyan(`Declared Deltas for --host ${host} (docs/host-primitive-matrix.md):`)));
-  for (const delta of report.declaredDeltas) {
-    const tag = delta.disposition === 'unsupported' ? pc.red('unsupported') : pc.yellow('degraded');
-    console.log(`  • ${pc.bold(delta.feature)} (${tag}): ${delta.rationale}`);
-  }
-  console.log();
 }
 
 /** Render the `--dry-run` Claude plan: one argv element per line so each flag/value pair is unambiguous. */
@@ -3339,7 +3035,11 @@ export function renderClaudeActivationPlan(
   ].join('\n');
 }
 
-cli.help();
+// Options that only the ended Cline lane read (`--start` of add and update, `--headless` and `--team` of start): still parsed, so that
+// they can be answered, and left out of the help.
+cli.help(sections => sections.map(section => ({ ...section, body: section.body.split('\n').filter(line => !/^\s*--(start|headless|team)\s/.test(line)).join('\n')
+  // A `--no-…` option has no default of its own: the CLI reads what was typed (`explicitNativeFlag`).
+  .replace(/(--no-native .*?) \(default: true\)/g, '$1') })));
 cli.version(ownPackageVersion());
 
 /**

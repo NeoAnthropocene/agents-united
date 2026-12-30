@@ -10,7 +10,7 @@ import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mapOf } from '../src/core/session-team-guard.js';
 import { TEAM_GUARD_MATCHER } from '../src/core/team-guard.js';
-import { add, BUNDLE, cli, emptyInstall, FORMER, formerInstall, type Install, type Kind } from './helpers/former-name.js';
+import { add, BUNDLE, cli, emptyInstall, finishClineUpdate, FORMER, formerInstall, type Install, type Kind } from './helpers/former-name.js';
 
 const ROOT = path.join(os.tmpdir(), `agents-universe-carry-over-linked-${process.pid}`);
 const at = (name: string): string => path.join(ROOT, name);
@@ -89,7 +89,7 @@ describe.each(LAYOUTS)('an old %s install with %s linked elsewhere', (kind, rel)
     await linked(old, rel);
     const fresh = await emptyInstall(at('fresh'), kind);
     await linked(fresh, rel);
-    expect(add(fresh, kind, BUNDLE, FOLLOW).status).toBe(0);
+    expect((await add(fresh, kind, BUNDLE, FOLLOW)).status).toBe(0);
     return { old, fresh };
   }
 
@@ -100,6 +100,10 @@ describe.each(LAYOUTS)('an old %s install with %s linked elsewhere', (kind, rel)
 
     expect(update.text).not.toMatch(/Error:/);
     expect(update.status).toBe(0);
+    if (kind === 'cline') {
+      expect(update.text).toContain('Cline is no longer supported');
+      await finishClineUpdate(old, true);
+    }
     const [after, made] = [await seen(old), await seen(fresh)];
     expect(files(after)).toEqual(files(made));
     // Skills that read what an earlier version wrote name the former places in their own text, on both sides alike.
