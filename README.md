@@ -191,19 +191,23 @@ Contributors who develop the next harnesses can pass `--allow-tba-hosts` to `add
 
 ### Existing installs
 
-**Claude Code with translated copies** (an install made before the native default, with no recorded choice). `agents update` moves it to the native package and says so. It does this only when the whole install is updated and no file in it is [held](#your-own-changes); otherwise all of it stays translated and the command says why. `agents add` of a further bundle into such an install keeps translated copies, so that no install is mixed, and says that `agents update` moves it.
+**Claude Code with translated copies** (an install made before the native default, with no recorded choice). `agents update` moves it to the native package and says so. It does this only when the whole install is updated and no file in it is [held](#your-own-changes); otherwise all of it stays translated and the command says why.
 
-`--native` and `--no-native` switch a whole install (`agents update --native`), and the choice is recorded. A switch that names one bundle of several is refused.
+The move turns some Skills into [dynamic workflows](https://code.claude.com/docs/en/workflows) of the same name: `/workflow-implement`, `/workflow-review` and `/workflow-test` (and `/workflow-follow-pins` in `agent-factory`). They exist only while Claude Code has dynamic workflows turned on. On Claude Pro that is off until you switch on the "Dynamic workflows" row in `/config`. Without them these commands are missing; `agents update --no-native` brings the Skills back. `agents add` of a further bundle into such an install keeps translated copies, so that no install is mixed, and says that `agents update` moves it.
+
+`--native` and `--no-native` switch a whole install (`agents update --native`), and the choice is recorded. A switch is all or nothing: a switch that names one bundle of several is refused, and with a [held](#your-own-changes) file nothing is changed and the command names the file.
+
+`add` and `update` never drop a harness that an install records. Only `remove` does.
 
 **Antigravity, Cursor, OpenCode or Codex.** `agents update`, `agents doctor`, `agents start` (where a launcher exists, as for Antigravity) and `agents remove` keep working without a switch. `agents update <bundle> --fanout claude` adds the Claude Code files. You cannot add a new TBA install. `agents add` without `-t` in a folder whose record names only TBA harnesses does not start a second Claude Code install: it stops and shows both commands (`-t claude`, or `--allow-tba-hosts` with the recorded target).
 
 **Cline.** Cline is no longer supported. An old install can do this:
 
-- `agents remove <bundle>` removes a Cline install completely (the whole bundle).
+- `agents remove <bundle>` removes a Cline install completely. It takes the bundle out for every harness of the same install, so Claude Code files that were added beside Cline go too.
 - `agents update` leaves the Cline copies as they are, says so with the remove command, and refreshes every other recorded harness.
 - `agents start` for Cline refuses, `-t cline` and `--fanout cline` are refused, and no switch brings Cline back.
 - `agents add` without `-t` in a folder whose record is for Cline only stops and names both commands.
-- To go on with Claude Code, run `agents add <bundle> -t claude`.
+- To go on with Claude Code, run `agents remove <bundle>` first, then `agents add <bundle> -t claude`.
 
 ### Your own changes
 
@@ -436,7 +440,9 @@ agents find security --json
 
 ### `agents update [bundle]`
 
-Detects upstream version drift and offers a batch or per-bundle update. It writes over edits in managed `.claude/` files; [held files](#your-own-changes) make it skip the bundle. A Claude Code install with no recorded choice moves to the native package when the whole install is updated and nothing is held, and says so; `agents update --no-native` keeps translated copies.
+Detects upstream version drift and offers a batch or per-bundle update. It writes over edits in managed `.claude/` files; [held files](#your-own-changes) make it skip the bundle. A Claude Code install with no recorded choice moves to the native package when the whole install is updated and nothing is held, and says so; `agents update --no-native` keeps translated copies. The move changes some Skills into dynamic workflows ([Existing installs](#existing-installs)).
+
+Without `-g`, `update` reaches the installs in this project and also an install in your home folder. With `-g` it reaches only the home folder. `--session-guard` and `--no-session-guard` change only the scope you address.
 
 `-t claude` limits the command to the Claude Code install. Where one record holds the install for Claude Code and another harness, it refuses and names the command without `-t`; the same holds for `agents remove`. `--start` is no longer supported on `add` or `update`; run `agents start <bundle>`.
 
@@ -687,7 +693,7 @@ For shared pair authoring, `/author-contract` uses the built-in foreground `gene
 
 For retrospective Claude evidence, the package also ships `agents-session-report <absolute-lead.jsonl> --host claude [--json]` and its checked `trim` route. It reuses the current reader with explicit record scope and independent input/output pins. See [the reader guide](./docs/session-report.md) for limits, partial records and sharing review. It starts no live session and supplies no evaluator or process-liveness proof.
 
-It installs only as the native package in a project: other harnesses, `--global`, `--plugin`, `--canonical-store` and `--no-native` are refused. `--force` and `--allow-under-construction` do not bypass those delivery gates. Loading and file integrity are checked offline; actual Claude invocation and behavior remain **unverified** pending a separately authorized host session. Explore the toolkit with `agents list`, `agents list --json` or `agents find agent-factory`. Direct `agents add domain:contributor` is refused. Contributor tools stay out of `full`, ordinary department installs and ordinary recommendations ([ADR 0050](./docs/adr/0050-contributor-catalog-boundary.md), [ADR 0052](./docs/adr/0052-slice-3-attribution-first-skill-and-delivery-gates.md)).
+It installs only as the native package in a project: other harnesses, `--global`, `--plugin`, `--canonical-store` and `--no-native` are refused. Beside a translated Claude Code install, run `agents update --native` first. `--force` and `--allow-under-construction` do not bypass those delivery gates. Loading and file integrity are checked offline; actual Claude invocation and behavior remain **unverified** pending a separately authorized host session. Explore the toolkit with `agents list`, `agents list --json` or `agents find agent-factory`. Direct `agents add domain:contributor` is refused. Contributor tools stay out of `full`, ordinary department installs and ordinary recommendations ([ADR 0050](./docs/adr/0050-contributor-catalog-boundary.md), [ADR 0052](./docs/adr/0052-slice-3-attribution-first-skill-and-delivery-gates.md)).
 
 Contributions are welcome. The short version:
 
