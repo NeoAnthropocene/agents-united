@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
@@ -190,5 +191,75 @@ describe('a Cline copy of a file that a later release no longer ships', () => {
     expect(await fs.pathExists(path.join(install.base, COPY))).toBe(true);
     await remove(CLINE_BUNDLE);
     await nothingLeft(install);
+  });
+});
+
+describe('after the removal of the bundle that had the Cline copies', () => {
+  const remove = (install: Install, bundle: string) => new UninstallEngine().uninstall(bundle, { targetDir: storeOf(install) });
+  const save = (install: Install, lock: LockfileManifest) => fs.writeJson(path.join(storeOf(install), 'agents-universe.json'), lock);
+  const clineLeft = async (install: Install): Promise<string[]> =>
+    (await paths(install.base)).filter(file => file.startsWith('.cline/') || file.startsWith('.agents/plugins/'));
+  const expectNoCline = async (install: Install): Promise<void> => {
+    expect(await clineLeft(install)).toEqual([]);
+    const lock = await lockOf(install);
+    expect(lock.fanout ?? []).not.toContain('cline');
+    expect(lock.nativeLanes?.cline).toBeUndefined();
+    expect(Object.values(lock.projections ?? {}).filter(record => record.host === 'cline')).toEqual([]);
+  };
+
+  it.each(KINDS)('the doctor has no missing file to report for a %s install', async (kind) => {
+    const install = await clineInstall(ROOT, kind);
+    await remove(install, CLINE_BUNDLE);
+    expect(Object.keys((await lockOf(install)).files)).toEqual([]);
+    const report = await DoctorEngine.runDoctor(storeOf(install));
+    expect([...report.issues, ...report.warnings].join('\n')).not.toMatch(/missing/i);
+  });
+
+  it.each([
+    ['', false],
+    [', also when an earlier release had named that bundle as an owner', true],
+  ])('a bundle added later for Claude Code keeps none of them%s', async (_name, stamped) => {
+    const install = await clineInstall(ROOT, 'only');
+    const later = 'universal-orchestration';
+    const records = await clineRecords(install);
+    await new InstallEngine(new RegistryResolver()).install(later, {
+      scope: 'project', method: 'copy', hosts: ['agents'], fanout: ['claude'], allowMissingPrereqs: true, targetDir: storeOf(install),
+    });
+    if (stamped) {
+      const lock = await lockOf(install);
+      for (const [file, record] of Object.entries(lock.projections!)) if (file.startsWith('.cline/rules/')) record.owners.push(later);
+      await save(install, lock);
+    }
+    await remove(install, CLINE_BUNDLE);
+    await expectNoCline(install);
+    const lock = await lockOf(install);
+    expect(lock.fanout).toEqual(['claude']);
+    expect(lock.installed.bundles).toEqual([later]);
+    expect(await fs.pathExists(path.join(install.base, '.claude/rules/git-guardrails.md'))).toBe(true);
+  });
+
+  it('keeps what a second Cline bundle shares, takes the rule and team manifest of the first, and nothing stays after the second', async () => {
+    const install = await clineInstall(ROOT, 'only');
+    const other = 'frontend-engineering';
+    const shared = '.cline/rules/git-guardrails.md';
+    const ownRule = '.cline/rules/agents-universe-orchestrator-engineering.md';
+    const manifest = `.agents/plugins/${CLINE_BUNDLE}/agents-universe/teams/${CLINE_BUNDLE}.yaml`;
+    const theirs = `.agents/plugins/${other}/plugin.json`;
+    const lock = await lockOf(install);
+    lock.installed.bundles.push(other);
+    lock.projections![shared]!.owners.push(other);
+    lock.files['rules/git-guardrails.md']!.owners!.push(other);
+    lock.projections![theirs] = { ...lock.projections![`.agents/plugins/${CLINE_BUNDLE}/plugin.json`]!, owners: [other] };
+    await save(install, lock);
+    await fs.outputFile(path.join(install.base, theirs), await fs.readFile(path.join(install.base, `.agents/plugins/${CLINE_BUNDLE}/plugin.json`), 'utf8'));
+
+    await remove(install, CLINE_BUNDLE);
+    for (const file of [shared, theirs]) expect(await fs.pathExists(path.join(install.base, file)), file).toBe(true);
+    for (const file of [ownRule, manifest]) expect(await fs.pathExists(path.join(install.base, file)), file).toBe(false);
+    expect((await lockOf(install)).projections![shared]!.owners).toEqual([other]);
+    expect((await lockOf(install)).fanout).toContain('cline');
+
+    await remove(install, other);
+    await expectNoCline(install);
   });
 });

@@ -75,3 +75,23 @@ describe("GitHub's hosted server", () => {
     for (const file of files) expect(fs.readFileSync(path.resolve(file), 'utf8'), file).not.toContain('server-github');
   });
 });
+
+describe('a server found only in the Roo Code settings', () => {
+  it('is named as Roo Code, not by the internal id of the location', async () => {
+    const appData = await fse.mkdtemp(path.join(os.tmpdir(), 'au-roo-'));
+    const saved = process.env.APPDATA;
+    process.env.APPDATA = appData;
+    try {
+      await fse.outputJson(path.join(appData, 'Code/User/globalStorage/rooveterinaryinc.roo-cline/settings/cline_mcp_settings.json'), { mcpServers: { 'roo-only': { command: 'x' } } });
+      const evaluation = await new PrerequisiteChecker().evaluate(
+        { name: 'x', prerequisites: { requiredMcps: [{ name: 'roo-only', purpose: 'p' }] } } as never,
+        { cwd: appData, targetHosts: ['claude'] },
+      );
+      expect(evaluation.items[0]!.details).toContain('Detected in Roo Code;');
+    } finally {
+      if (saved === undefined) delete process.env.APPDATA;
+      else process.env.APPDATA = saved;
+      await fse.remove(appData);
+    }
+  });
+});

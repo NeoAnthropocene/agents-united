@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
-import { fullName, harnessFor, isKnownHost, RETIRED_HOSTS } from './hosts.js';
+import { fullName, harnessFor, isKnownHost, HOST_REGISTRY, RETIRED_HOSTS } from './hosts.js';
 import { recordingStateDir } from './inventory.js';
 import { HostProjector } from './projector.js';
 import { carriesManagedMarker } from './former-name.js';
@@ -24,6 +24,22 @@ import { assetOwners } from './types.js';
 import { assertClaudeFactoryRemoval } from './claude-factory-binding.js';
 
 const FRONTMATTER_REGEX = /^---\r?\n([\s\S]+?)\r?\n---/;
+
+/** Once no copy of a retired harness is recorded, the install is no longer for it: no command speaks of it again. */
+function forgetRetiredHarnesses(lockfile: LockfileManifest): void {
+  for (const host of RETIRED_HOSTS) {
+    const folder = `${HOST_REGISTRY[host]!.projectDir}/`;
+    const left = Object.values(lockfile.projections ?? {}).some(record => record.host === host)
+      || Object.values(lockfile.files).some(record => record.projectedTo?.some(copy => copy.startsWith(folder)));
+    if (left) continue;
+    if (lockfile.fanout?.includes(host)) lockfile.fanout = lockfile.fanout.filter(id => id !== host);
+    const lanes: Partial<Record<string, true>> | undefined = lockfile.nativeLanes;
+    if (lanes?.[host]) {
+      delete lanes[host];
+      if (Object.keys(lanes).length === 0) delete lockfile.nativeLanes;
+    }
+  }
+}
 
 export class UninstallEngine {
   private registry: RegistryResolver;
@@ -231,14 +247,21 @@ export class UninstallEngine {
       // (`.agents/plugins/<bundle>/`) are per-bundle distribution copies: the canonical's other
       // owners do not keep them alive.
       //
-      // A retired harness's record with no owner (a Skill's LICENSE in a package) is otherwise reached only through its
-      // canonical record, which may be shared, or dropped by an update when the file leaves the registry. In a package it
-      // belongs to that package's bundle; elsewhere, with no canonical left, to every installed bundle.
+      // A retired harness's records are never written again, so only what they held then counts, not who owns the canonical
+      // now. Each bundle installed for it wrote its own package: an owner without one was added for another harness.
+      const homeOf = (projRelPath: string): string | undefined => /^\.agents\/plugins\/([^/]+)\//.exec(projRelPath)?.[1];
+      const retiredBundles = new Set(Object.entries(lockfile.projections ?? {})
+        .filter(([, record]) => RETIRED_HOSTS.includes(record.host))
+        .flatMap(([relPath]) => homeOf(relPath) ?? []));
+      const hadCopies = (id: string): boolean => retiredBundles.size === 0 || retiredBundles.has(id) || id.startsWith('domain:');
       const projectionOwners = (projRelPath: string, proj: { host?: string; owners?: string[]; canonical?: string }): string[] => {
         const own = proj.owners ?? [];
-        const home = /^\.agents\/plugins\/([^/]+)\//.exec(projRelPath)?.[1];
-        if (own.length === 0 && RETIRED_HOSTS.includes(proj.host ?? '')) {
-          if (home) return [home];
+        const home = homeOf(projRelPath);
+        if (RETIRED_HOSTS.includes(proj.host ?? '')) {
+          if (home) return own.length > 0 ? own : [home];
+          const then = own.filter(hadCopies);
+          const owners = then.length > 0 ? then : lockfile.installed.bundles.filter(id => retiredBundles.has(id));
+          if (owners.length > 0) return owners;
           if (!lockfile.files[proj.canonical ?? '']) return [...lockfile.installed.bundles];
         }
         if (home) return own;
@@ -407,9 +430,10 @@ export class UninstallEngine {
                       || proj.kind === 'rule' || proj.kind === 'team-manifest' || proj.kind === 'plugin-manifest'
                       // Plan 032 Phase 8 — a native-only file (no canonical asset) is bundle-derived coordination too.
                       || proj.kind === 'plugin' || proj.kind === 'hook' || (proj.kind === 'skill' && !proj.canonical);
-                    const covering = derivedCoordination
+                    let covering = derivedCoordination
                       ? await survivingCoverage({ declaringBundle: declaringMatch ? declaringMatch[1] : bundleName }, bundleName)
                       : [];
+                    if (RETIRED_HOSTS.includes(proj.host)) covering = covering.filter(hadCopies);
                     if (covering.length > 0) {
                       proj.owners = covering;
                       keptFiles.push(projRelPath);
@@ -625,6 +649,11 @@ export class UninstallEngine {
             for (const [relPath, proj] of Object.entries(lockfile.projections ?? {})) {
               if ((proj.owners ?? []).length === 0 && !await fs.pathExists(path.join(workspaceRoot, relPath))) delete lockfile.projections![relPath];
             }
+            // Likewise a record of the store that never had content, with nobody to own it and no copy left of it.
+            for (const [relPath, record] of Object.entries(lockfile.files)) {
+              if (!record.hash && assetOwners(record).length === 0 && !record.projectedTo?.length) delete lockfile.files[relPath];
+            }
+            forgetRetiredHarnesses(lockfile);
 
             // The store-less sidecar goes with the last Bundle, and with it whatever else is in it: saved before the record says that
             // the Bundle is gone, so that a save that fails leaves a removal that can be run again.

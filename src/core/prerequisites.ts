@@ -321,6 +321,8 @@ export class PrerequisiteChecker {
           claude: 'Claude Code',
           opencode: 'OpenCode',
           windsurf: 'Windsurf',
+          // The one location filed as `custom` (mcp-locations.ts).
+          custom: 'Roo Code',
         };
 
         const detectedHostLabels = Array.from(new Set(relevantFound.map(c => hostCleanNames[c.host] || c.host)));
