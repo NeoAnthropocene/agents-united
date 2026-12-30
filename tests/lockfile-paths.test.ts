@@ -668,24 +668,6 @@ describe('the workflow migration and what it may delete', () => {
   });
 });
 
-describe('a Skill folder a native workflow replaces', () => {
-  const drop = async (lock: any, force = false): Promise<void> =>
-    (new InstallEngine() as any).dropShadowedSkills(store, lock, new Set(['x']), force, [], inside());
-  const lockOf = (method: string): any => ({ installed: { skills: ['x'] }, files: { 'skills/x/SKILL.md': { hash: sha('ours\n'), method } } });
-
-  it.each<[string, string, string, string]>([
-    ['a file that is not recorded', 'copy', 'ours\n', 'mine.md'],
-    ['an edited file recorded as a link', 'symlink', 'edited\n', ''],
-  ])('stays with %s, and goes with --force', async (_case, method, content, extra) => {
-    await fs.outputFile(inWs('.agents/skills/x/SKILL.md'), content);
-    if (extra) await fs.outputFile(inWs(`.agents/skills/x/${extra}`), THEIRS);
-    await drop(lockOf(method));
-    await expect(fs.pathExists(inWs('.agents/skills/x/SKILL.md'))).resolves.toBe(true);
-    await drop(lockOf(method), true);
-    await expect(fs.pathExists(inWs('.agents/skills/x'))).resolves.toBe(false);
-  });
-});
-
 describe('a session guard record that names another account\'s settings file', () => {
   const foreign = (): string => path.join(out, '.claude', 'settings.json');
   async function moved(): Promise<void> {

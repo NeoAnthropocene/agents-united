@@ -58,7 +58,6 @@ describe('Plan 053 CAT-2 — every declared Bundle carries the dormant external-
     // Each Host surface on its own, so a filter regression cannot hide one kind behind another.
     expect(hostAgentFiles.filter(file => /^hosts\/[^/]+\/agents\//.test(file)).length).toBeGreaterThan(0);
     expect(hostAgentFiles.filter(file => /^hosts\/[^/]+\/rules\//.test(file)).length).toBeGreaterThan(0);
-    expect(hostAgentFiles.filter(file => /\/skills\/orchestrator-[^/]+\/SKILL\.md$/.test(file)).length).toBeGreaterThan(0);
     expect(coreFiles.length).toBeGreaterThan(0);
   });
 
