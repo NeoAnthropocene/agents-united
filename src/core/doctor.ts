@@ -1298,7 +1298,7 @@ export class DoctorEngine {
   }
 
   /**
-   * 7 — `agents update` leaves a whole bundle as it is when one of its files was changed by hand. So `--force` is offered only there,
+   * `agents update` leaves a whole bundle as it is when one of its files was changed by hand. So `--force` is offered only there,
    * with every file it writes over; anywhere else the plain command repairs.
    */
   private static async offerForceOnlyWhereHeld(manifest: LockfileManifest, stateDir: string, findings: DoctorFinding[], g: string): Promise<void> {
