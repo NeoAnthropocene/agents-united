@@ -30,14 +30,12 @@ body:
       label: Target Host / Assistant Environment
       description: Which host environment were you using when the issue occurred?
       options:
-        - "Google Antigravity 2.0 / Gemini (Desktop App)"
-        - "Google Antigravity CLI (Interactive TUI)"
         - "Anthropic Claude Code"
-        - "Cursor (.cursor/rules and agent definitions)"
-        - "Cline (CLI)"
-        - "Cline (VS Code / Roo Code Extension)"
-        - "OpenCode"
-        - "Codex / AGENTS.md Reader"
+        - "Codex / AGENTS.md Reader (TBA)"
+        - "Google Antigravity, Desktop App (TBA, existing install)"
+        - "Google Antigravity CLI (TBA, existing install)"
+        - "OpenCode (TBA)"
+        - "Cursor (TBA)"
         - "CLI Engine Only (npx agents-universe / global)"
         - "Multiple Hosts / Projections Fanout (--fanout)"
         - "Other"
@@ -104,7 +102,7 @@ body:
       label: Steps to Reproduce
       description: Step-by-step instructions to reproduce the problem.
       placeholder: |
-        1. Run `agents add software-engineering --fanout cline`
+        1. Run `agents add software-engineering -t claude`
         2. Run `agents start software-engineering "Implement unit test"`
         3. Observe error ...
     validations:

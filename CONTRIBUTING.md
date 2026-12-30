@@ -193,5 +193,5 @@ Never:
 - **Before a pull request:** `npm run typecheck` and `npm run test:quick`, for a cross-area change also the addon matrix and `npm run hostlib:verify` when they apply, and the repo doctor's report.
 - **After a push:** read the pull request's CI result once, when it finishes. Fix a red run on the same branch with a new commit.
 - **Merging is the maintainer's.** The maintainer merges pull requests to `dev`. An agent never merges, and pushes or opens a pull request only at the maintainer's word ([ADR 0080](./docs/adr/0080-factory-maintainer-workbench.md), decision 6). The maintainer's yes to a plan that names a pull request is that word.
-- **Live host sessions** (Claude Code, Cline, Antigravity, Codex) spend the maintainer's account. Keep each run bounded and read the host's own records afterwards: see [docs/live-test-protocol.md](./docs/live-test-protocol.md).
+- **Live host sessions** (on any harness, for example Claude Code, Codex or Antigravity) spend the maintainer's account. Keep each run bounded and read the host's own records afterwards: see [docs/live-test-protocol.md](./docs/live-test-protocol.md).
 - **Say what was verified and what was not.** Write "unverified" plainly in pull requests, plans and ADRs.

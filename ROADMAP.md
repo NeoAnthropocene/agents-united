@@ -16,6 +16,25 @@
 
 ---
 
+## Harness Line-up (ADR 0141)
+
+Claude Code is the pilot harness and the only one a user can choose. The others are TBA: no date is given and none is promised.
+
+Next, in this order:
+
+- [ ] Codex
+- [ ] Antigravity (it has a working install lane in the code; it stays TBA until its native bundles are ready)
+- [ ] OpenCode
+- [ ] Grok (a name only: no file layout is known, and none is guessed)
+
+After those, without an order: Cursor and Kimi / Moonshot (Kimi has no code; its `.kimi/` layout is unverified, and Plan 017 Step 0's docs spike is the entry point).
+
+Open, a second job:
+
+- [ ] Delete the code of the retired Cline harness: projector, launcher, native package, host docs library, MCP locations, text in Skills and the Cline route of the host agent router.
+
+---
+
 ## Milestone 1 — Essentials Bundle Audit & CLI Guard
 
 **Status**: `🔄 In Progress` (Part A Completed)
@@ -81,7 +100,7 @@ Agents Universe has no public-facing documentation or marketing site. Developers
 
 ### Design Brief
 
-**Audience**: Developers building with AI agents (Antigravity/Gemini, Claude Code, Cursor), team leads evaluating agent tooling, open-source contributors.
+**Audience**: Developers building with AI agents (Claude Code first), team leads evaluating agent tooling, open-source contributors.
 
 **Core message**: *"Start lean. Grow on demand. The right agents for every job."*
 
@@ -209,8 +228,6 @@ npm run build && npm test
 | `agents chat` — conversational TUI routing to the right orchestrator by intent | CLI | Reduces time-to-delegation. The in-session counterpart is the `universal-orchestration` bundle (Prime Orchestrator / Domain Atlas). |
 | VS Code / Cursor extension — sidebar for browsing and installing bundles | IDE Integration | Wider discoverability surface |
 | Webhook-driven self-update — agents self-update when registry publishes new version | Automation | Reduces manual `agents update` friction |
-| Antigravity CLI activation launcher — `agents start --host antigravity` should spawn a session in the Antigravity CLI. Today `resolveStartHost()` treats every host other than `cline`/`claude` as `unsupported` and falls back to the Cline lane with a note, so Antigravity users get a Cline session; the `antigravity` host id already exists in the `AgentHost` union while its registry entry is keyed `agents` (`profile: 'antigravity'`), so the work is an alias plus a launcher that mirrors `ClineLauncher`/`ClaudeLauncher` (argv array, `shell: false`, capability probe) | CLI / Runtime Integration | Surfaced 2026-09-22 while verifying the Tier-1/Tier-2 parallel-work posture: Tier-2 (`tier: organization`) bundles are report-only on Antigravity because there is no launcher to spawn |
-| Kimi / Moonshot host projection — listed on the TUI as 🗓 Planned (display only: the `.kimi/` layout is UNVERIFIED and is never stubbed, per Plan 017 R3). Its projector is planning-list work: a `HostDialectSpec` entry to be authored after the Plan 017 codex lands — entry point is Plan 017 Step 0's Kimi / Moonshot docs spike | CLI / Runtime Integration | Directed 2026-09-22: product focus is Antigravity, Cline and Claude Code; cursor / opencode / codex are TUI-tagged "Under Development"; Kimi / Moonshot is the next new host — listed, not implemented |
 
 ---
 

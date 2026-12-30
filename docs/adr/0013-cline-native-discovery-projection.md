@@ -4,6 +4,8 @@
 
 Accepted (2026-09-02). Supersedes [ADR 0012](./0012-cline-native-plugins-projection.md).
 
+Amended by [ADR 0141](./0141-claude-code-is-the-pilot-harness.md): Cline is retired and no longer offered. The code this record describes is still in the repository.
+
 > Records the corrected Cline integration architecture, verified against the installed Cline CLI 3.0.61, the `cline/cline` source (commit `c853844`), and docs.cline.bot. Implementation follows this decision.
 
 ## Context

@@ -3,6 +3,7 @@
 - **Status**: Accepted — 2026-09-30 (product owner). Amends ADR 0021 decisions 1–3 and 5 (builds on ADR 0023/0024); keeps
   decisions 4 (strangler), 6 (Contract Floor), 7 (managed artifacts) and 8 (one-host blast radius).
   Implemented by `plans/032-native-host-packages.md`.
+- **Amended by:** [ADR 0141](0141-claude-code-is-the-pilot-harness.md) (decision 1: Claude Code is the pilot, Cline is retired, the other harnesses are TBA).
 - **Context**: `agents doctor --host <host>` and the Declared-Delta Registry
   (`registry/translation-ledger.json`) flag most hooks, plugins, workflows, skills and MCP wiring as
   `unsupported`/`degraded` on every host except Antigravity. The canonical tree is Antigravity

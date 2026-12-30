@@ -1,5 +1,7 @@
 # Host Primitive Matrix
 
+> **Status (ADR 0141):** this is a reference for the code, not the list of offered harnesses. Claude Code is the pilot harness and the only one a user can choose. Antigravity is TBA. Cline is retired, although its code and its columns here are still present. See [ADR 0141](./adr/0141-claude-code-is-the-pilot-harness.md).
+
 Plan 026. The reference this repo did not have: how **skills, subagents, rules, hooks, and
 workflows** behave on each of the three active hosts (**Claude Code**, **Antigravity**, **Cline**
 — Cline split into its **CLI Configured Agents** and **extension `use_subagents`** surfaces
