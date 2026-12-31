@@ -349,3 +349,14 @@ describe('-t for a harness that is not offered yet', () => {
     expect(res.all).not.toContain('No installed packages found');
   });
 });
+
+describe('doctor and a settings file that is not valid JSON', () => {
+  it('names the file in one warning, not again for the team limit', async () => {
+    expect(agents('add', 'software-engineering', '-y', '--session-guard').status).toBe(0);
+    await fs.writeFile(path.join(workspace, '.claude/settings.json'), '{ // mine');
+    const res = agents('doctor').all.replace(/\s+/g, ' ');
+    expect(res).toContain('Session guard not wired: .claude/settings.json is not valid JSON');
+    expect(res).not.toContain("leads' team limit in");
+    expect(res).toContain('1 thing needs your attention');
+  });
+});

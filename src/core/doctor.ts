@@ -897,7 +897,8 @@ export class DoctorEngine {
         // ADR 0112: with a guard recorded, the leads' team limit sits beside it.
         const teams = await installedLeadTeams(workspaceRootOf(root), manifest!);
         const teamState = Object.keys(teams).length > 0 ? await inspectSessionTeamGuard(guardFile, teams) : 'wired';
-        if (teamState !== 'wired') {
+        // A settings file that is not valid JSON is named once, by the guard's own warning above.
+        if (teamState !== 'wired' && !(state === 'skipped-invalid' && teamState === 'skipped-invalid')) {
           warnings.push(`The leads' team limit in ${guardRecord.file} is ${teamState === 'skipped-invalid' ? 'not readable' : teamState}: ${teamState === 'outdated' ? 'a headless run may not hold every lead to its limit (an earlier form holds Agent calls but not Workflow calls)' : 'a headless run does not hold the leads to their teams'}. ${teamState === 'modified' ? 'agents-universe leaves a hand-edited entry or script as-is.' : `Run '${sessionGuardCommandsFor(reach).repair}' to write it again.`}`);
         }
         // The script's own warnings come in addition to the entries' state: they are independent.
