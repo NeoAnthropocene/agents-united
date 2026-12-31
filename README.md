@@ -76,7 +76,7 @@ agents add
 
 For a team project, add it as a dev dependency instead (`npm install -D agents-universe`) so everyone shares the same lockfile.
 
-The wizard shows the harness line-up, goes on with Claude Code, and asks for the department, then the Bundle, then one question, "Install <Bundle> in this project?", with Install, Change settings (home folder, session guard) and Cancel. To skip every question, name the Bundle and add `-y`. Claude Code is the default target:
+The wizard shows the harness line-up, goes on with Claude Code, and asks for the department, then the Bundles. A summary says what comes, where and how many files; below it stands one question, with Install, Change settings (home folder, session guard) and Cancel. To skip every question, name the Bundle and add `-y`. Claude Code is the default target:
 
 ```bash
 # Software engineering team for Claude Code, from the native package
@@ -274,7 +274,7 @@ An **Essentials** bundle is the starting team for a department. **Addons** exten
 
 ```bash
 agents add software-engineering        # one bundle
-agents add domain:marketing            # a whole department, picked interactively
+agents add domain:marketing            # a whole department
 agents add qa-automation               # an addon
 agents add full                        # end-user suite; excludes contributor-only content
 ```
@@ -389,7 +389,7 @@ Every command also runs as `npx agents-universe <command>`. Add `--dry-run` to `
 
 | Command | What it does |
 | :--- | :--- |
-| [`agents add [bundle]`](#agents-add-bundle) | Install a bundle, agent, skill, or department (wizard when run bare) |
+| [`agents add [bundle...]`](#agents-add-bundle) | Install one or several bundles, agents, skills, or departments (wizard when run bare) |
 | [`agents list`](#agents-list-and-agents-find) | Show every bundle as a tree (`--json` for machines) |
 | [`agents find [query]`](#agents-list-and-agents-find) | Search bundles, agents, skills, and workflows |
 | [`agents update [bundle]`](#agents-update-bundle) | Update installed packages and their harness files |
@@ -403,11 +403,12 @@ Every command also runs as `npx agents-universe <command>`. Add `--dry-run` to `
 | `agents workflow-check --artifact <path>` | Read-only deterministic check of one native Claude workflow script, `registry/hosts/claude/workflows/<name>.js` (name, size, encoding, placement, workflow lint, `meta.name`, Skill of the same name, agent types, and whether the installed form keeps the script); the script is parsed, never run; literal agent types are verified and run-time ones are listed in `unresolvedAgentTypes`, not verified; with the native lane on, a pass means the projector would emit the script intact (the check is stricter than the projector) but does not establish installability; [scope and limits](./docs/adr/0082-authoring-routes-for-rules-workflows-and-hooks.md) |
 | `agents init` | Set up a workspace and install a default bundle (`-b`, default `software-engineering`) for Claude Code |
 
-### `agents add [bundle]`
+### `agents add [bundle...]`
 
 ```bash
 agents add                                      # interactive wizard
 agents add software-engineering                 # one bundle, by name or alias, for Claude Code
+agents add software-engineering product-design  # several, checked together before the first is written
 agents add domain:engineering                   # a whole department
 agents add frontend-engineering -g              # global scope (your home folder)
 agents add qa-automation --copy                 # standalone copies, not links
@@ -416,6 +417,10 @@ agents add software-engineering --no-native     # translated copies, the earlier
 agents add software-engineering --canonical-store   # also keep the .agents/ main library
 agents add software-engineering --copy --dry-run
 ```
+
+The wizard asks for a department, then shows its bundles in a list that gets shorter while you type. Mark one or several with Tab. A summary with the place, the number of files and the session guard stands above the one question.
+
+With several names, all are checked first: when one is refused, none is installed. If one fails while it is written, the finished ones stay, the rest is not started, and the command that finishes is printed (exit code 1).
 
 **Where and how to install**
 

@@ -3,7 +3,7 @@ import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
-import { nativeTeamNote, sessionGuardStatement } from '../src/core/native-teams.js';
+import { nativeTeamNote, sessionGuardReach } from '../src/core/native-teams.js';
 
 /**
  * Plan 032 close-out follow-up (2), slice 2 (ADR 0036) — a teammate is not guarded by the frontmatter hook of the definition it reuses.
@@ -40,21 +40,21 @@ describe('nativeTeamNote (printed after a native Tier-2 install)', () => {
   });
 });
 
-describe('sessionGuardStatement (said before the install question, whose answer adds the guard)', () => {
+describe('sessionGuardReach (in the summary above the install question, whose answer adds the guard)', () => {
   it('names what is blocked and the settings file, in both scopes', () => {
-    const project = sessionGuardStatement({ scope: 'project', tier: 'domain', nativeLane: true });
+    const project = sessionGuardReach({ where: 'project', tier: 'domain', nativeLane: true });
     expect(project).toMatch(/git push --force, \.env writes and vercel --prod/);
     expect(project).toMatch(/via \.claude\/settings\.json/);
     expect(project).not.toMatch(/teammate/i);
-    expect(sessionGuardStatement({ scope: 'global', tier: undefined, nativeLane: false })).toMatch(/~\/\.claude\/settings\.json/);
+    expect(sessionGuardReach({ where: 'user', tier: undefined, nativeLane: false })).toMatch(/~\/\.claude\/settings\.json/);
   });
 
   it('adds, for a native Tier-2 install, that this is the only guard a teammate gets', () => {
-    expect(sessionGuardStatement({ scope: 'project', tier: 'organization', nativeLane: true })).toMatch(/only guard a teammate/i);
+    expect(sessionGuardReach({ where: 'project', tier: 'organization', nativeLane: true })).toMatch(/only guard a teammate/i);
   });
 
   it('does not add it for a Tier-2 install without the native lane (the roles are legacy projections there)', () => {
-    expect(sessionGuardStatement({ scope: 'project', tier: 'organization', nativeLane: false })).not.toMatch(/teammate/i);
+    expect(sessionGuardReach({ where: 'project', tier: 'organization', nativeLane: false })).not.toMatch(/teammate/i);
   });
 });
 

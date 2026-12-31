@@ -8,12 +8,13 @@ import { wrap } from './doctor-view.js';
 export interface InstallResultInput {
   title: string;
   name: string;
-  kind: 'bundle' | 'department' | 'item';
+  /** `several`: more than one name in one command. */
+  kind: 'bundle' | 'department' | 'item' | 'several';
   scope: 'project' | 'global';
   lead?: string;
   /** Display names, without `subagent-` and `.md`. */
   team: readonly string[];
-  /** Titles, for a department. */
+  /** Titles, for a department and for several. */
   bundles?: readonly string[];
   skills: number;
   workflowSkills: number;
@@ -22,8 +23,8 @@ export interface InstallResultInput {
   guard?: { state: 'on' | 'off'; reach: 'project' | 'home' };
   /** Runs as an Agent Team: teammates are guarded only by the session guard. */
   agentTeam?: boolean;
-  /** Full command. */
-  start?: string;
+  /** Full commands: one, or one for each lead. */
+  start?: string | readonly string[];
   reload: readonly string[];
   /** MCP servers not set up. */
   mcpMissing: number;
@@ -35,6 +36,30 @@ export interface InstallResultInput {
   notes: readonly string[];
   width: number;
   color: boolean;
+}
+
+/** What `add` is about to do, above its one question. */
+export interface InstallPlanInput {
+  /** Titles of the Bundles, and the names of single items. */
+  bundles: readonly string[];
+  items: readonly string[];
+  scope: 'project' | 'global';
+  files: readonly { folder: string; count: number }[];
+  /** Absent: this install has no session guard. */
+  guard?: string;
+  width: number;
+}
+
+export interface StoppedInstallInput {
+  titles: readonly string[];
+  /** Whether all of them are Bundles. */
+  bundles: boolean;
+  /** How many were installed before one failed. */
+  done: number;
+  error: string;
+  /** The command that finishes the rest. */
+  command: string;
+  width: number;
 }
 
 export interface RemovePlanInput {
@@ -117,10 +142,12 @@ function guardValue(input: InstallResultInput, guard: NonNullable<InstallResultI
 function summary(input: InstallResultInput): string[] {
   const { width } = input;
   const c = pc.createColors(input.color);
-  const out = flow(input.kind === 'item' ? input.name : input.title, width).map(line => c.bold(line));
-  if (input.kind === 'department') {
-    if (input.bundles?.length) out.push(...field('Bundles', input.bundles.join(', '), width));
+  // Several have no title of their own: the first line names them.
+  const out = input.kind === 'several' ? [] : flow(input.kind === 'item' ? input.name : input.title, width).map(line => c.bold(line));
+  if (input.kind === 'department' || input.kind === 'several') {
+    if (input.bundles?.length) out.push(...field(input.title === 'items' ? 'Items' : 'Bundles', input.bundles.join(', '), width));
     if (input.lead) out.push(...field('Lead', input.lead, width));
+    if (input.kind === 'several' && input.team.length > 0) out.push(...field('Team', plural(input.team.length, 'sub-agent'), width));
   } else if (input.kind === 'bundle') {
     if (input.lead) out.push(...field('Lead', input.lead, width));
     if (input.team.length > 0) {
@@ -144,9 +171,10 @@ function summary(input: InstallResultInput): string[] {
 }
 
 function nextStep(input: InstallResultInput): string[] {
-  const { width, start } = input;
+  const { width } = input;
+  const start = input.start?.length ? input.start : undefined;
   const out: string[] = [];
-  if (start) out.push(start);
+  if (start) out.push(...(typeof start === 'string' ? [start] : start));
   if (input.reload.length > 0) {
     const lead = start ? 'or in' : 'In';
     out.push(...flow(`${lead} an open Claude session: ${and(input.reload)}`, width));
@@ -178,6 +206,45 @@ function optional(input: InstallResultInput): string[] {
       `To have ${one ? 'it as a Skill' : 'them as Skills'} instead: ${back}`, width, '', '', [back]));
   }
   return out.length > 0 ? [pc.createColors(input.color).bold('Optional'), ...out] : [];
+}
+
+const PLAN_LIMIT = 10;
+
+/** Each name on its own line. */
+function names(label: string, all: readonly string[], width: number): string[] {
+  const shown = all.length > PLAN_LIMIT + 1 ? [...all.slice(0, PLAN_LIMIT), `and ${all.length - PLAN_LIMIT} more`] : all;
+  return shown.flatMap((name, index) => field(index === 0 ? label : '', name, width));
+}
+
+export function renderInstallPlan(input: InstallPlanInput): string[] {
+  const { bundles, items, width } = input;
+  const files = input.files.filter(file => file.count > 0).map(file => `${plural(file.count, 'file')} in ${file.folder}`);
+  return [
+    ...names(bundles.length === 1 ? 'Bundle' : 'Bundles', bundles, width),
+    ...names(items.length === 1 ? 'Item' : 'Items', items, width),
+    ...field('Where', [place(input.scope), ...files].join(', '), width),
+    ...(input.guard ? field('Guard', input.guard, width) : []),
+  ];
+}
+
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+
+/** One of several failed while it was written: what is there, what is not, and the command that finishes. */
+export function renderStoppedInstall(input: StoppedInstallInput): { heading: string; lines: string[]; closing: string } {
+  const { titles, done, width } = input;
+  const what = `${titles.length} ${input.bundles ? 'Bundles' : 'items'}`;
+  const longest = Math.max(...titles.map(title => title.length));
+  const state = (index: number): [string, string] => (index < done ? ['✔', 'installed'] : index === done ? ['✖', 'failed'] : ['-', 'not started']);
+  const rows = titles.map((title, index) => {
+    const [mark, word] = state(index);
+    // Too narrow for a column: the word follows the name.
+    return longest + 16 > width ? `${mark} ${title}: ${word}` : `${mark} ${title.padEnd(longest + 3)} ${word}`;
+  });
+  return {
+    heading: `Stopped at the ${ORDINALS[done] ?? `number ${done + 1}`} of ${what}`,
+    lines: stack([rows, input.error.split('\n').flatMap(line => flow(line, width)), ['When that is solved, finish with:', input.command]]),
+    closing: `Error: ${done} of ${what} ${done === 1 ? 'is' : 'are'} installed.`,
+  };
 }
 
 export function renderInstallResult(input: InstallResultInput): { heading: string; lines: string[] } {

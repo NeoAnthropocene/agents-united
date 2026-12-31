@@ -7,7 +7,7 @@ const CANCEL = vi.hoisted(() => Symbol('cancel'));
 const prompts = vi.hoisted(() => ({
   intro: vi.fn(), outro: vi.fn(), note: vi.fn(),
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), success: vi.fn(), message: vi.fn() },
-  select: vi.fn(), multiselect: vi.fn(), confirm: vi.fn(), text: vi.fn(),
+  select: vi.fn(), multiselect: vi.fn(), confirm: vi.fn(), text: vi.fn(), autocomplete: vi.fn(), autocompleteMultiselect: vi.fn(),
   isCancel: (value: unknown) => typeof value === 'symbol',
   spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
 }));
@@ -70,6 +70,8 @@ beforeEach(async () => {
   prompts.select.mockReset().mockResolvedValue(CANCEL);
   prompts.confirm.mockReset().mockResolvedValue(CANCEL);
   prompts.text.mockReset().mockResolvedValue(CANCEL);
+  prompts.autocomplete.mockReset().mockResolvedValue(CANCEL);
+  prompts.autocompleteMultiselect.mockReset().mockResolvedValue(CANCEL);
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'tui-questions-'));
   workspace = path.join(root, 'ws');
   home = path.join(root, 'home');
@@ -102,9 +104,10 @@ afterEach(async () => {
 describe('add: a cancel at any question changes nothing', () => {
   it.each<[string, string[], unknown[]]>([
     ['the department', [], [CANCEL]],
-    ['the Bundle', [], ['engineering', CANCEL]],
-    ['the search text', [], ['__search__']],
-    ['under construction', [], ['contributor', 'agent-factory', CANCEL]],
+    ['the Bundles', [], ['engineering']],
+    ['the search', [], ['__search__']],
+    ['one item', [], ['__item__']],
+    ['under construction', [], ['contributor', CANCEL]],
     ['the one question', ['software-engineering'], [CANCEL]],
     ['the cancel answer', ['software-engineering'], ['cancel']],
     ['where', ['software-engineering'], ['settings', CANCEL]],
@@ -115,29 +118,29 @@ describe('add: a cancel at any question changes nothing', () => {
 
     await runCommand('add', ...args);
 
-    expect(install).not.toHaveBeenCalled();
+    // The number in the summary comes from a dry run.
+    expect(install.mock.calls.filter(([, options]) => options?.dryRun !== true)).toEqual([]);
     await expectCancelledWithNothingWritten();
   });
 });
 
 describe('add: the questions', () => {
-  it('asks for the department and the Bundle, the base one first, then asks once', async () => {
-    answers('engineering', 'software-engineering');
+  it('asks for the department and the Bundles, then asks once', async () => {
+    answers('engineering');
+    prompts.autocompleteMultiselect.mockResolvedValueOnce(['software-engineering']);
 
     await runCommand('add');
 
-    expect(prompts.intro.mock.calls.map(call => strip(String(call[0])))).toEqual(['Add a Bundle']);
+    expect(prompts.intro.mock.calls.map(call => strip(String(call[0])))).toEqual(['Add Bundles']);
     expect(printed(prompts.log.message)).toContain('Claude Code (pilot)');
     expect(asked(0).message).toBe('Department');
-    expect(asked(1).message).toBe('Which Bundle?');
-    const bundles = asked(1).options;
-    expect(bundles[0]).toMatchObject({ value: 'software-engineering', hint: 'base team, start here' });
-    expect(bundles.at(-2)!.label).toMatch(/^All \d+ Bundles of this department$/);
-    expect(bundles.at(-1)!.label).toBe('Back to the departments');
-    expect(bundles.map(option => option.label).join(' ')).not.toMatch(/Essentials|[\u{1F300}-\u{1FAFF}]|\(software/u);
-    expect(asked(2).message).toBe('Install Software Engineering Team in this project?');
-    expect(asked(2).options.map(option => option.value)).toEqual(['install', 'settings', 'cancel']);
-    expect(prompts.select).toHaveBeenCalledTimes(3);
+    expect(asked(0).options[0]).toMatchObject({ value: '__search__', label: 'All departments', hint: 'type to search' });
+    expect(asked(0).options.at(-1)).toMatchObject({ value: '__item__', label: 'One agent, Skill or workflow' });
+    const labels = prompts.autocompleteMultiselect.mock.calls[0]![0].options.map((option: { label: string }) => strip(option.label)).join(' ');
+    expect(labels).not.toMatch(/Essentials|[\u{1F300}-\u{1FAFF}]|\(software/u);
+    expect(asked(1).message).toBe('Install this Bundle?');
+    expect(asked(1).options.map(option => option.value)).toEqual(['install', 'settings', 'cancel']);
+    expect(prompts.select).toHaveBeenCalledTimes(2);
   });
 
   it('says what the guard blocks before the question, and Install turns it on', async () => {
@@ -151,7 +154,7 @@ describe('add: the questions', () => {
     expect(said).toContain('.claude/settings.json');
     const statement = prompts.log.message.mock.calls.findIndex(call => String(call[0]).includes('git push --force'));
     expect(prompts.log.message.mock.invocationCallOrder[statement]!).toBeLessThan(prompts.select.mock.invocationCallOrder[0]!);
-    expect(install.mock.calls[0]![1]!.sessionGuard).toBe('project');
+    expect(install.mock.calls.at(-1)![1]!.sessionGuard).toBe('project');
     expect(prompts.confirm).not.toHaveBeenCalled();
     expect(printed(prompts.log.message)).toContain('Next step');
     expect(printed(prompts.outro)).toContain('✔ Software Engineering Team is installed.');
@@ -165,18 +168,19 @@ describe('add: the questions', () => {
     await runCommand('add', 'software-engineering');
 
     expect(prompts.select.mock.calls.map(call => (call[0] as Prompt).message)).toEqual([
-      'Install Software Engineering Team in this project?', 'Where?', 'Install Software Engineering Team in your home folder?',
+      'Install this Bundle?', 'Where?', 'Install this Bundle?',
     ]);
-    expect(install.mock.calls[0]![1]).toMatchObject({ scope: 'global', sessionGuard: false });
+    expect(install.mock.calls.at(-1)![1]).toMatchObject({ scope: 'global', sessionGuard: false, dryRun: false });
     expect(await fs.readdir(workspace)).toEqual([]);
   });
 
   it('asks about a whole department once, with the number of Bundles', async () => {
-    answers('engineering', '__all_domain__:engineering');
+    answers('engineering');
+    prompts.autocompleteMultiselect.mockResolvedValueOnce(['domain:engineering']);
 
     await runCommand('add');
 
-    expect(asked(2).message).toMatch(/^Install all \d+ Bundles of Software Engineering & Delivery in this project\?$/);
+    expect(asked(1).message).toMatch(/^Install these \d+ Bundles\?$/);
     expect(prompts.confirm).not.toHaveBeenCalled();
     await expectCancelledWithNothingWritten();
   });
@@ -375,9 +379,10 @@ describe('the lists on the real clack', () => {
   });
 
   it('every list of ours leaves it out', async () => {
-    answers('engineering', 'software-engineering', 'settings', 'project');
+    answers('engineering', 'settings', 'project');
+    prompts.autocompleteMultiselect.mockResolvedValueOnce(['software-engineering']);
     await runCommand('add');
-    expect(prompts.select.mock.calls.length).toBeGreaterThan(3);
+    expect(prompts.select.mock.calls.length).toBeGreaterThan(2);
     for (const [options] of prompts.select.mock.calls) expect(options).toMatchObject({ showInstructions: false });
   });
 });
