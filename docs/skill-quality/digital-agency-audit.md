@@ -289,3 +289,16 @@ The measure is `node scripts/skill-quality/measure.ts report` (body lines 38, 1 
 | Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
 |---|---|---|---|---|---|---|---|---|
 | `role-session` | the lead, when the user asks to steer one specialist in a session of its own, or the job outlasts the lead's session | in-house, original MIT | 38 / 1 | 0.00 | new skill, own words; static checks and script tests only | - | original; [ADR 0111](../adr/0111-a-specialist-can-work-in-its-own-session.md) | Team LEADER OPTIMIZER |
+
+### 3D Skills, 2026-12-31
+
+The 3D designer moved into this Bundle ([ADR 0149](../adr/0149-3d-production-belongs-to-the-agency.md)), so their four Skills belong to this audit; the Bundle declares 89 Skills now. The measure is `node scripts/skill-quality/measure.ts report`. The templated share is 0.00, because the frozen corpus does not hold this frame. But 8 sentences and lines are the same in all four Skills (triggers, edge cases, checklist), so the frame says little about the single Skill; the scripts, the contract pages and the stage cards carry the substance.
+
+Evidence: in the live tries of 2026-11-07 the 3D designer opened all four Skills and used their helpers, alone ([web try](2026-11-07-3d-eval1-web-r4.md)) and with the lead ([hand-off try](2026-11-07-3d-eval2b-session-audit.md)). Later additions (the ComfyUI stages 1 to 3, the Poly Haven fetch and the 3D Builds converter) were not part of those tries, and nothing was tried live after the move. The evals in the Skill folders are prepared, not run.
+
+| Skill | Loaded by | Provenance | Body lines / extra files | Templated share | Verdict | Priority | Inspiration | Slice |
+|---|---|---|---|---|---|---|---|---|
+| `3d-design-direction` | Arda, for the direction of an accepted 3D brief | in-house, original MIT | 13 / 11 | 0.00 | keep; later rewrite the shared frame into its own triggers and checks | P3 | original | ADR 0149 |
+| `threejs-scene-production` | Arda, for a local Three.js viewer, still or turntable | in-house, original MIT | 15 / 11 | 0.00 | keep; later rewrite the shared frame into its own triggers and checks | P3 | original | ADR 0149 |
+| `3d-asset-review` | Arda, before a GLB is delivered or rendered | in-house, original MIT | 14 / 5 | 0.00 | keep; later rewrite the shared frame into its own triggers and checks | P3 | original | ADR 0149 |
+| `workflow-agency-3d-production` | Chris and Arda, for the stages of a 3D job | in-house, original MIT | 42 / 6 | 0.00 | keep; the phases and stage cards are its own, the frame above them is shared | P3 | original | ADR 0149 |
