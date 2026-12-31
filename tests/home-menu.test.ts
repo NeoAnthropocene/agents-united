@@ -171,7 +171,7 @@ describe('plain agents in a terminal', () => {
     expect(prompts.select).toHaveBeenCalledTimes(4);
     expect(prompts.select.mock.calls.every(([question]) => question.message === 'What do you want to do?')).toBe(true);
     expect(said(prompts.log.message).match(/The last command ended with an error\./g)).toHaveLength(1);
-    expect(said(prompts.log.message)).toContain('The last command was stopped. If it was writing, run it again to finish.');
+    expect(said(prompts.log.message).replace(/\s+/g, ' ')).toContain('The last command was stopped. If it was writing, run it again to finish.');
     expect(process.exitCode ?? 0).toBe(0);
   });
 
@@ -207,7 +207,7 @@ describe('plain agents in a terminal', () => {
     await runHome(run(1));
     expect(ran).toEqual([['doctor']]);
     expect(said(prompts.log.message)).toMatch(/This project +the record cannot be read/);
-    expect(said(prompts.log.message)).toMatch(/Health +⚠ Corrupt lockfile/);
+    expect(said(prompts.log.message)).toMatch(/Health +⚠ Corrupt lockfile at\s+\.claude\/\.agents-universe\/agents-universe\.json: [^/]*$/m);
     const [question] = prompts.select.mock.calls[0]!;
     expect(question.options[0].value).toEqual(['doctor']);
     expect(question.initialValue).toEqual(['doctor']);

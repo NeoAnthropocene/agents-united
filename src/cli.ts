@@ -1,6 +1,6 @@
 import { cac } from 'cac';
 import pc from 'picocolors';
-import { intro, outro, spinner, note as clackNote, log, select as clackSelect, multiselect as clackMultiselect, autocomplete, autocompleteMultiselect, confirm, text, isCancel } from '@clack/prompts';
+import { intro, outro, spinner as clackSpinner, note as clackNote, log, select as clackSelect, multiselect as clackMultiselect, autocomplete, autocompleteMultiselect, confirm, text, isCancel } from '@clack/prompts';
 import fs from 'fs-extra';
 import { realpathSync } from 'node:fs';
 import os from 'node:os';
@@ -62,6 +62,34 @@ function closeWithSaved(backups: BackupRun, closing: string): void {
   const lines = savedFilesLines(backups.saved, backups.dryRun === true, process.cwd());
   if (lines.length > 0) console.log(`\n${lines.join('\n')}`);
   outro(closing);
+}
+/** The exit code of a program that Ctrl+C stopped, as a shell gives it. */
+const STOPPED_CODE = 130;
+/**
+ * clack answers Ctrl+C during a spinner with exit code 0, as if the work were done. A command that is stopped there ends with 130, so that a
+ * script, and the menu, know it.
+ */
+function spinner(): ReturnType<typeof clackSpinner> {
+  const drawn = clackSpinner();
+  const stopped = (code: number): void => {
+    if (code === 0) process.exitCode = STOPPED_CODE;
+  };
+  const ending = <Args extends unknown[]>(end: (...args: Args) => void) => (...args: Args): void => {
+    process.off('exit', stopped);
+    end(...args);
+  };
+  return {
+    ...drawn,
+    start: message => {
+      process.off('exit', stopped);
+      process.on('exit', stopped);
+      drawn.start(message);
+    },
+    stop: ending(message => drawn.stop(message)),
+    error: ending(message => drawn.error(message)),
+    cancel: ending(message => drawn.cancel(message)),
+    clear: ending(() => drawn.clear()),
+  };
 }
 /** Our lists without clack's line of key help: a short list says enough by itself. */
 const select: typeof clackSelect = options => clackSelect({ ...options, showInstructions: false });
@@ -3505,7 +3533,7 @@ async function showFirstScreen(): Promise<void> {
 }
 
 /** How a program ends that Ctrl+C stopped: a shell's 128 + SIGINT, and STATUS_CONTROL_C_EXIT on Windows. */
-const STOPPED_CODES: readonly number[] = [130, 0xC000013A];
+const STOPPED_CODES: readonly number[] = [STOPPED_CODE, 0xC000013A];
 
 /**
  * Runs a command of this program as a program of its own, in the same terminal: its errors and its Ctrl+C end only itself. The answer is
@@ -3552,6 +3580,8 @@ export async function runHome(run: (args: readonly string[]) => Promise<number |
       return undefined;
     });
     unreadable ??= report?.issues.find(issue => issue.startsWith('Corrupt lockfile'));
+    // The words of doctor, with the path from this folder and only once.
+    unreadable = unreadable?.replaceAll(process.cwd() + path.sep, '').replaceAll('\\', '/').replace(/([^ ]+): \1: /, '$1: ');
     const overview = report?.overview;
     const claude = report?.claudeCapability;
     const files = overview?.installed ? overview.files : undefined;
@@ -3568,7 +3598,7 @@ export async function runHome(run: (args: readonly string[]) => Promise<number |
       repair: report !== undefined && overview !== undefined && offeredRepairs({ report }).length > 0,
       added: last === 'add' && project.length + home.length > before,
     };
-    if (trouble) log.message(pc.yellow(trouble));
+    if (trouble) log.message(pc.yellow(wrapText(trouble, width, '').join('\n')));
     log.message(renderHome(input).join('\n'));
     before = project.length + home.length;
     trouble = undefined;

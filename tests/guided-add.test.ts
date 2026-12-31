@@ -351,6 +351,23 @@ describe('what the flags and the questions say together', () => {
     expect(messages()).not.toMatch(/ (-g\w*|--global\S*|-s)( |$)/m);
   });
 
+  it('Ctrl+C while the files are written is exit code 130, and a finished add leaves nothing behind for it', async () => {
+    const before = process.listeners('exit');
+    const real = InstallEngine.prototype.install;
+    const codes: unknown[] = [];
+    vi.spyOn(InstallEngine.prototype, 'install').mockImplementation(async function (this: InstallEngine, name, options) {
+      if (!options?.dryRun) {
+        for (const listener of process.listeners('exit').filter(entry => !before.includes(entry))) listener.call(process, 0);
+        codes.push(process.exitCode);
+        process.exitCode = undefined;
+      }
+      return real.call(this, name, options);
+    });
+    expect(await run('add', 'git-guardrails', '-y')).toBe(0);
+    expect(codes).toEqual([130]);
+    expect(process.listeners('exit')).toEqual(before);
+  });
+
   it('a Skill that Claude Code cannot run is said and not counted among several names', async () => {
     expect(await run('add', 'generative-ui', 'git-guardrails', '-y')).toBe(0);
     expect(messages().replace(/\s+/g, ' ')).toContain('Claude Code has no way to run generative-ui, so no copy was written for it.');
