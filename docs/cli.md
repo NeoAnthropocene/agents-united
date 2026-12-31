@@ -224,7 +224,7 @@ Limits:
 MCP servers are optional services that give roles more tools. Your harness's connectors, plugins and MCP configuration supply them.
 
 - **Every lead** declares `context7`, `firecrawl` and `github`. Some specialists declare `context7` or `github`.
-- **On Claude Code**, native specialists name their servers in their `tools:` line. The leads and the media-making specialists (sound, motion, 3D and creative designers) have no such line, so they can see every server you connected ([ADR 0112](adr/0112-the-leads-see-every-connected-server.md), [ADR 0155](adr/0155-the-media-specialists-see-every-connected-server.md)). Translated copies list the servers under `mcpServers:`.
+- **On Claude Code**, the leads and every specialist can see every server your session allows ([ADR 0112](adr/0112-the-leads-see-every-connected-server.md), [ADR 0155](adr/0155-every-specialist-sees-every-connected-server.md)). Translated copies list the servers under `mcpServers:`.
 - **`agents doctor --host <host>`** lists declared servers that are not set up, with a command for each. Plain `agents doctor` shows one optional line. A server that a Bundle marks `optional: true` (such as `markitdown` and `stitch` in `digital-agency`) is not counted as missing. An installed plugin that is switched on counts as set up.
 - **The `mcp-setup` Skill** (in `universal-skills`) lets a lead configure a server with you.
 - An Antigravity install with `--native` also writes the declared servers that need no key into `.agents/mcp_config.json`.
