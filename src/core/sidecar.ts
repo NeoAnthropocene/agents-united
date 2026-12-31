@@ -92,7 +92,9 @@ export async function removeSidecarRecord(stateDir: string): Promise<void> {
   await fs.remove(path.join(stateDir, LOCKFILE));
   if (!await removeEmptyFolders(stateDir)) return;
   const claudeDir = path.dirname(stateDir);
-  if ((await fs.readdir(claudeDir).catch(() => ['keep'])).length === 0) await fs.rmdir(claudeDir);
+  // A `.claude` that is a link is the user's own, and `rmdir` on one fails outside Windows.
+  if (!(await fs.lstat(claudeDir).catch(() => null))?.isDirectory()) return;
+  if ((await fs.readdir(claudeDir)).length === 0) await fs.rmdir(claudeDir);
 }
 
 /** The installed Bundles that bring an item: for one that is written nowhere, the record has no file that would name them. */
