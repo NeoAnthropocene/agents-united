@@ -17,15 +17,13 @@ concurrency:
 
 jobs:
   all:
-    # Skip CI for automated main -> dev sync PRs (release commits already passed CI on main)
-    if: github.event_name != 'pull_request' || github.head_ref != 'main' || github.base_ref != 'dev'
     uses: ./.github/workflows/tests.yml
 
   # The required check on dev: do not rename it.
   # GitHub counts a skipped job as passed, so without always() a red or cancelled part would let the pull request merge.
   test:
     needs: all
-    if: always() && (github.event_name != 'pull_request' || github.head_ref != 'main' || github.base_ref != 'dev')
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

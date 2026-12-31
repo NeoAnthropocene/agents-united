@@ -770,11 +770,11 @@ _Avoid_: Manual JSON editing, unverified MCP startup
 ### Git & Release Workflow
 
 **Release Line (`main`)**:
-The production branch of this repository. Accepts merges only from `dev` via PR; `semantic-release` publishes the Git tag and `CHANGELOG.md` from it and stages the npm package, which the maintainer approves on npm.
+The production branch of this repository. Accepts merges only from `dev` via PR; `semantic-release` publishes the Git tag and the GitHub release from it and stages the npm package, which the maintainer approves on npm. It commits nothing: the version is in the tag and on npm only (ADR 0151).
 _Avoid_: Trunk, production-branch edits, default-branch direct commits
 
 **Integration Line (`dev`)**:
-The protected integration branch where all work lands before release. Kept in lockstep with `main` by the `Sync main to dev` auto-merge workflow after every release.
+The protected integration branch where all work lands before release. A release adds no change to `main` that `dev` lacks; only a hotfix on `main` has to be brought back by a pull request.
 _Avoid_: Development branch, staging branch, WIP branch
 
 **Branch Ruleset (Protected Branch)**:

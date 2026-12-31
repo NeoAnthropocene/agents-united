@@ -12,7 +12,6 @@ const ci = workflow('ci.yml');
 const parts = workflow('tests.yml');
 const release = workflow('release.yml');
 const runs = (job: any): string[] => job.steps.map((step: any) => step.run ?? '');
-const SYNC = "github.event_name != 'pull_request' || github.head_ref != 'main' || github.base_ref != 'dev'";
 
 describe('outside actions', () => {
   const dir = path.resolve('.github/workflows');
@@ -85,16 +84,15 @@ describe('ci.yml, the required check', () => {
     expect(test.name).toBeUndefined();
     expect(test.needs).toBe('all');
     // GitHub counts a skipped job as passed, so the job must run when a part is red or cancelled.
-    expect(test.if).toBe(`always() && (${SYNC})`);
+    expect(test.if).toBe('always()');
     expect(test['runs-on']).toBe('ubuntu-latest');
     expect(test['timeout-minutes']).toBe(5);
     expect(test['continue-on-error']).toBeUndefined();
     expect(test.steps).toHaveLength(1);
   });
 
-  it('skips the sync pull request from main to dev with the same text in both jobs', () => {
-    expect(ci.jobs.all.if).toBe(SYNC);
-    expect(ci.jobs.test.if).toContain(`(${ci.jobs.all.if})`);
+  it('tests every pull request, also one that brings a hotfix from main to dev', () => {
+    expect(ci.jobs.all.if).toBeUndefined();
   });
 
   const step = ci.jobs.test.steps[0];

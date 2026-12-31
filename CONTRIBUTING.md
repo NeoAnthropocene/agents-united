@@ -217,7 +217,7 @@ Never:
 - **Standing rules** in [registry/rules/](./registry/rules) (git guardrails, test-driven development, clean code, domain modeling, multi-agent coordination, quality and accessibility). An installed workspace has them in `.claude/rules/`, which is not tracked here.
 - **Host knowledge** in [host-library/](./host-library): each host's docs snapshots and dated observations. A native artifact is authored from there, never from memory.
 - **Guides** in [docs/](./docs): [the workflow guide](./docs/workflow-guide.md) for branches and releases, [guard testing](./docs/guard-testing.md) for proof that a guard hook fires, and [the Semantic Core](./docs/creation-engine.md), the floor of every native role.
-- **What comes next** in [ROADMAP.md](./ROADMAP.md), and what was released in [CHANGELOG.md](./CHANGELOG.md).
+- **What comes next** in [ROADMAP.md](./ROADMAP.md), and what was released on the [releases page](https://github.com/NeoAnthropocene/agents-universe/releases) ([CHANGELOG.md](./CHANGELOG.md) up to 0.15.1).
 - **User pages:** [README.md](./README.md) stays short and is for a first-time reader. Details go to [docs/cli.md](./docs/cli.md), [docs/safety.md](./docs/safety.md), [docs/harnesses.md](./docs/harnesses.md), [docs/catalogue.md](./docs/catalogue.md) and [docs/organization-bundles.md](./docs/organization-bundles.md), and credits to [CREDITS.md](./CREDITS.md).
 - **AI agents** start from [CLAUDE.md](./CLAUDE.md) (Claude Code) or [AGENTS.md](./AGENTS.md) (Codex and others).
 

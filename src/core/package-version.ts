@@ -16,8 +16,9 @@ export function readPackageVersion(candidates: readonly string[]): string {
 }
 
 /**
- * Read at run time on purpose: the release builds before semantic-release raises the version in package.json, so a number
- * embedded at build time would always be the previous one. The paths start at this file, never at the working directory:
+ * Read at run time on purpose: the release builds before semantic-release writes the version into package.json, so a
+ * number embedded at build time would be the placeholder `0.0.0-from-source` that the repository holds (ADR 0151). The
+ * paths start at this file, never at the working directory:
  * one level up from the bundled dist/cli.js, two up from src/core/.
  */
 export function ownPackageVersion(): string {
