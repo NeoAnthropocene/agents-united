@@ -3536,7 +3536,7 @@ async function connectServices(typed: readonly string[], options: { global?: boo
   const open = chosen.filter(state => !state.connected);
   if (open.length === 0) {
     say(connectedLines(chosen, width));
-    outro(chosen.length === 0 ? 'Nothing that is installed here asks for a service.' : pc.green(`✔ ${typed.length > 0 ? 'All that you named' : 'Everything'} is connected already.`));
+    outro(chosen.length === 0 ? 'Nothing that is installed here asks for a service.' : pc.green(`✔ ${typed.length > 0 ? 'All that you named' : 'Everything'} is set up already.`));
     return;
   }
 

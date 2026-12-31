@@ -34,6 +34,7 @@ describe('the list', () => {
     expect(serviceOption({ service: github, needed: 'asked' }).hint).toBe('pull requests and issues · official plugin · needs your token');
     expect(serviceOption({ service: higgsfield, needed: 'optional' }).hint).toBe('video · hosted · can spend credits · optional');
     expect(serviceOption({ service: playwright, needed: 'role' }).hint).toBe('a browser · runs on this computer');
+    expect(serviceOption({ service: { ...stitch, access: 'token' }, needed: 'role' }).hint).toBe('screen design · needs your own key');
   });
 
   it.each(WIDTHS)('says what is connected already and how, at width %i', width => {
@@ -41,7 +42,7 @@ describe('the list', () => {
       { service: context7, needed: 'role', connected: 'plugin' }, { service: playwright, needed: 'role', connected: 'config' }, { service: github, needed: 'role' },
     ];
     const lines = connectedLines(states, width);
-    expect(flat(lines)).toBe('Connected already: Context7 (plugin), Playwright (MCP server)');
+    expect(flat(lines)).toBe('Set up already: Context7 (plugin), Playwright (MCP server)');
     fits(lines, width);
     expect(connectedLines([states[2]!], width)).toEqual([]);
   });
@@ -66,10 +67,13 @@ describe('the list', () => {
       services: [{ state: { service: context7, needed: 'role', connected: 'plugin' }, command: 'unused' }, { state: { service: higgsfield, needed: 'optional' }, command: hosted.command }],
       scope: 'global', width,
     });
-    expect(flat(lines)).toContain('Context7: connected (plugin)');
-    expect(flat(lines)).toContain('Higgsfield: not connected · hosted · can spend credits · optional');
+    expect(flat(lines)).toContain('Context7: set up (plugin)');
+    expect(flat(lines)).toContain('Higgsfield: not set up here · hosted · can spend credits · optional');
     expect(lines).toContain(`  ${hosted.command}`);
     expect(lines.join('\n')).not.toContain('unused');
+    // A claude.ai connector cannot be seen from here, so nothing is called missing.
+    expect(flat(lines)).toContain('claude.ai connector');
+    expect(flat(lines)).not.toMatch(/not connected|missing/);
     expect(lines).toContain('  agents connect <name> <name> -g');
     fits(lines, width);
   });

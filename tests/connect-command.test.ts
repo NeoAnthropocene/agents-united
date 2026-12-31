@@ -162,7 +162,7 @@ describe('without a question', () => {
     core.connectable.mockResolvedValue([...STATES, { service: service('apify', 'Apify'), needed: 'role', connected: 'plugin' }]);
     await run(...flags);
     const out = said(prompts.log.message);
-    expect(out).toContain('Apify: connected (plugin)');
+    expect(out).toContain('Apify: set up (plugin)');
     expect(out).toContain('claude plugin install figma@m --scope project');
     expect(out).toContain('X-Goog-Api-Key: <your-key>');
     expect(prompts.multiselect).not.toHaveBeenCalled();
@@ -205,7 +205,7 @@ describe('what cannot be done', () => {
   it('everything connected: says so, exit 0', async () => {
     core.connectable.mockResolvedValue([{ service: context7, needed: 'role', connected: 'plugin' }]);
     await run();
-    expect(said(prompts.outro)).toContain('Everything is connected already.');
+    expect(said(prompts.outro)).toContain('Everything is set up already.');
     expect(core.runConnect).not.toHaveBeenCalled();
     expect(process.exitCode ?? 0).toBe(0);
   });

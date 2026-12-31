@@ -21,7 +21,7 @@ const flow = (text: string, width: number, indent = '', first = indent): string[
 
 /** How one service is described: its route, what it asks of the user, and what to know before choosing it. */
 function facts(service: ClaudeService): string[] {
-  return [ROUTES[service.route], ...(service.access === 'token' ? ['needs your token'] : []), ...(service.hint ? [service.hint] : [])];
+  return [ROUTES[service.route], ...(service.access === 'token' && service.route !== 'own' ? ['needs your token'] : []), ...(service.hint ? [service.hint] : [])];
 }
 
 export function serviceOption(state: ServiceState): { value: string; label: string; hint: string } {
@@ -35,7 +35,7 @@ export function serviceOption(state: ServiceState): { value: string; label: stri
 
 export function connectedLines(states: readonly ServiceState[], width: number): string[] {
   const connected = states.filter(state => state.connected).map(state => `${state.service.title} (${HOW[state.connected!]})`);
-  return connected.length > 0 ? flow(`Connected already: ${connected.join(', ')}`, width) : [];
+  return connected.length > 0 ? flow(`Set up already: ${connected.join(', ')}`, width) : [];
 }
 
 export const connectorLine = (width: number): string[] =>
@@ -74,12 +74,12 @@ export function renderServiceList(input: {
   const { width } = input;
   const out = input.services.flatMap(({ state, command }) => {
     const { service } = state;
-    const what = state.connected ? `connected (${HOW[state.connected]})`
-      : ['not connected', ...facts(service), ...(state.needed === 'optional' ? ['optional'] : [])].join(' · ');
+    const what = state.connected ? `set up (${HOW[state.connected]})`
+      : ['not set up here', ...facts(service), ...(state.needed === 'optional' ? ['optional'] : [])].join(' · ');
     return [...flow(`${service.title}: ${what}`, width, '  ', ''), ...(state.connected ? [] : commandLines([command]))];
   });
   const flag = input.scope === 'global' ? ' -g' : '';
-  return [...out, '', 'Nothing was changed. To add some:', `  agents connect <name> <name>${flag}`];
+  return [...out, '', ...connectorLine(width), '', 'Nothing was changed. To add some:', `  agents connect <name> <name>${flag}`];
 }
 
 /** What is about to be run, above the one question. `files`: the files that Claude Code writes for these steps. */
