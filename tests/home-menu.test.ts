@@ -99,7 +99,7 @@ describe('plain agents in a terminal', () => {
   const ran: string[][] = [];
   const run = (...codes: (number | null)[]) => async (args: readonly string[]): Promise<number | null> => {
     ran.push([...args]);
-    return codes.shift() ?? 0;
+    return codes.length > 0 ? codes.shift()! : 0;
   };
   /** What the user picks in each menu, by the label of the row. */
   const pick = (...labels: (string | symbol)[]): void => {
