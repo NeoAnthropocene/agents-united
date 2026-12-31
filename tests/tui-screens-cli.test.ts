@@ -383,6 +383,7 @@ describe('doctor and a settings file that is not valid JSON', () => {
     const res = agents('doctor').all.replace(/\s+/g, ' ');
     expect(res).toContain('Session guard not wired: .claude/settings.json is not valid JSON');
     expect(res).not.toContain("leads' team limit in");
-    expect(res).toContain('1 thing needs your attention');
+    // Not the number of all warnings: a computer without Claude Code has one more.
+    expect(res.split('settings.json is not valid JSON')).toHaveLength(2);
   });
 });
