@@ -9,6 +9,7 @@ import type { DoctorFinding, FindingKind, HealthReport, InstallOverview } from '
 import { addBackCommand, DEFAULT_TARGET, fullName, HARNESS_LINEUP, harnessFor, type Harness } from './hosts.js';
 import type { ClaudeCapabilityReport, TranslationLedgerEntry } from './types.js';
 import { shortWorkflowName } from './workflow-names.js';
+import { asTyped } from './own-command.js';
 
 export interface DoctorViewInput {
   report: HealthReport;
@@ -20,6 +21,8 @@ export interface DoctorViewInput {
   /** The caller asks right below the screen whether to run the repair, so the screen names no next step. */
   asking?: boolean;
   lineup?: readonly Harness[];
+  /** How this person types the program; `agents` when absent. */
+  command?: string;
 }
 
 type Colors = ReturnType<typeof pc.createColors>;
@@ -35,7 +38,8 @@ export function announcedOnly(requested: string | undefined, hosts: readonly str
 
 /** Words of a sentence; `agents update` and its like stay together. */
 function words(text: string): string[] {
-  return text.replace(/(["'`]?agents) (add|update|remove|start|doctor|list)\b/g, '$1\u0000$2').split(/ +/).filter(Boolean).map(word => word.replace(/\u0000/g, ' '));
+  return text.replace(/(["'`]?(?:npx agents-universe|agents)) (add|update|remove|start|doctor|list|connect)\b/g, match => match.replace(/ /g, '\u0000'))
+    .split(/ +/).filter(Boolean).map(word => word.replace(/\u0000/g, ' '));
 }
 
 /** Wraps to `width` with a hanging indent. A word that is longer than the line stands alone on it. */
@@ -86,7 +90,7 @@ export function claudeDiagnosticsToShow(capability: ClaudeCapabilityReport, issu
 }
 
 /** The doctor's one-line state of the session guard, including the three states of its script file (ADR 0068, addendum of 2026-11-18). */
-export function sessionGuardStateLabel(state: string, colors: Colors = pc): string {
+export function sessionGuardStateLabel(state: string, colors: Colors = pc, command?: string): string {
   const label: Record<string, string> = {
     wired: colors.green('✔ Wired (plain Claude sessions guarded)'),
     off: colors.dim('Off (declined)'),
@@ -98,7 +102,7 @@ export function sessionGuardStateLabel(state: string, colors: Colors = pc): stri
     'script-outdated': colors.yellow('⚠ Script file is an earlier text — run agents update'),
     'script-modified': colors.yellow('⚠ Script file edited by hand — left as-is'),
   };
-  return label[state] ?? state;
+  return asTyped(label[state] ?? state, command);
 }
 
 /**
@@ -144,7 +148,7 @@ function infoSection(input: DoctorViewInput, overview: InstallOverview, c: Color
     out.push(...field('Folder', overview.root, width));
     const unreadable = report.issues.length > 0;
     out.push(...field('Install', unreadable ? 'the install record cannot be used (see below)' : 'No agents or bundles installed in this folder.', width));
-    if (overview.homeBundles) out.push(...field('Also', `your home folder has an install (${overview.homeBundles.join(', ')}). Run agents doctor there to check it.`, width));
+    if (overview.homeBundles) out.push(...field('Also', `your home folder has an install (${overview.homeBundles.join(', ')}). Run ${asTyped('agents doctor', input.command)} there to check it.`, width));
     return out;
   }
   const place = overview.scope === 'global' ? `home folder (${overview.root})` : 'this project';
@@ -163,7 +167,7 @@ function infoSection(input: DoctorViewInput, overview: InstallOverview, c: Color
     for (const bundle of overview.bundles.slice(0, BUNDLE_LIMIT)) {
       out.push(...wrap(bundle.lead ? `${bundle.name} · lead ${bundle.lead}` : bundle.name, width, '      ', '    '));
     }
-    if (overview.bundles.length > BUNDLE_LIMIT) out.push(`    and ${overview.bundles.length - BUNDLE_LIMIT} more (agents list)`);
+    if (overview.bundles.length > BUNDLE_LIMIT) out.push(`    and ${overview.bundles.length - BUNDLE_LIMIT} more (${asTyped('agents list', input.command)})`);
   }
   out.push(...workflowsField(overview, width, c));
   const claude = overview.hosts.includes(DEFAULT_TARGET);
@@ -174,8 +178,8 @@ function infoSection(input: DoctorViewInput, overview: InstallOverview, c: Color
   if (kind.length > 0) out.push(...field('Files', kind.join(' · '), width));
   if (claude && overview.nativeLane) out.push(...field('', 'native roles, workflows and guards; Skills and rules from the shared base', width));
   const newer = overview.bundles.filter(bundle => bundle.newer).map(bundle => bundle.name);
-  if (newer.length > 0) out.push(...field('Update', `this release has a newer version of ${newer.join(', ')}: agents update${overview.scope === 'global' ? ' -g' : ''}`, width));
-  if (overview.homeBundles) out.push(...field('Also', `your home folder has an install too (${overview.homeBundles.join(', ')}). Run agents doctor there to check it.`, width));
+  if (newer.length > 0) out.push(...field('Update', `this release has a newer version of ${newer.join(', ')}: ${asTyped('agents update', input.command)}${overview.scope === 'global' ? ' -g' : ''}`, width));
+  if (overview.homeBundles) out.push(...field('Also', `your home folder has an install too (${overview.homeBundles.join(', ')}). Run ${asTyped('agents doctor', input.command)} there to check it.`, width));
   return out;
 }
 
@@ -250,7 +254,7 @@ function checkSection(input: DoctorViewInput, overview: InstallOverview, c: Colo
     row(guards.problems > 0 ? warn : ok, 'Role guards', guards.problems > 0 ? `${plural(guards.problems, 'problem')}, see below` : `in place in the ${plural(guards.roles, 'role')}`);
   }
   if (report.sessionGuard) {
-    const label = sessionGuardStateLabel(report.sessionGuard, c);
+    const label = sessionGuardStateLabel(report.sessionGuard, c, input.command);
     const [mark, ...rest] = label.split(' ');
     const marked = /[✔✖⚠]/.test(mark);
     row(marked ? mark : skipped, 'Session guard', marked ? rest.join(' ') : label);
@@ -277,13 +281,13 @@ function checkSection(input: DoctorViewInput, overview: InstallOverview, c: Colo
     row(missing > 0 ? skipped : ok, label, `${declared - missing} of ${declared} set up${missing > 0 ? ', optional' : ''}`);
     // Not wrapped: the command stays whole.
     if (missing > 0 && !input.requestedHost) {
-      rows.push(`${' '.repeat(26)}${host === DEFAULT_TARGET ? `Add them: ${connectCommand(overview)}` : `See them: agents doctor --host ${host}`}`);
+      rows.push(`${' '.repeat(26)}${host === DEFAULT_TARGET ? `Add them: ${connectCommand(overview, input)}` : `See them: ${asTyped(`agents doctor --host ${host}`, input.command)}`}`);
     }
   }
   const out = [c.bold('Checks'), ...rows];
-  const commands = sessionGuardCommandLines(report.sessionGuardCommands);
+  const commands = sessionGuardCommandLines(report.sessionGuardCommands).map(line => asTyped(line, input.command));
   // The lines with a command stay whole; the sentence for a missing CLI wraps.
-  const manual = report.sessionGuardCommands?.manual;
+  const manual = report.sessionGuardCommands?.manual && asTyped(report.sessionGuardCommands.manual, input.command);
   if (commands.length > 0) {
     out.push('  Session guard commands, for your own terminal:');
     for (const line of commands) out.push(...(manual && line.trim() === manual ? wrap(manual, width, '     ') : [line]));
@@ -291,7 +295,8 @@ function checkSection(input: DoctorViewInput, overview: InstallOverview, c: Colo
   return out;
 }
 
-const connectCommand = (overview: InstallOverview): string => `agents connect${overview.scope === 'global' ? ' -g' : ''}`;
+const connectCommand = (overview: InstallOverview, input: DoctorViewInput): string =>
+  asTyped(`agents connect${overview.scope === 'global' ? ' -g' : ''}`, input.command);
 
 interface Entry {
   severity: 'issue' | 'warning';
@@ -362,20 +367,21 @@ function problemSection(list: readonly Entry[], input: DoctorViewInput, c: Color
   const shared = hosts.filter(id => harnessFor(id)).length > 0 && hosts.some(id => !harnessFor(id));
   const { width, requestedHost } = input;
   const out: string[] = [c.bold('What needs attention')];
+  const typed = (text: string): string => asTyped(text, input.command);
   for (const entry of list) {
     const mark = entry.severity === 'issue' ? c.red('✖') : c.yellow('⚠');
-    const [head, ...rest] = entry.what.split('\n');
+    const [head, ...rest] = typed(entry.what).split('\n');
     out.push(...wrap(head, width, '    ', `  ${mark} `));
     // A block that must be pasted keeps its own lines.
     if (rest.some(line => /^\s*[{}[\]"]/.test(line))) out.push(...rest.map(line => `    ${line}`));
     else for (const line of rest) out.push(...wrap(line, width, '    '));
-    if (entry.connect) out.push(`    Add them: ${connectCommand(overview)}`);
-    if (entry.means) out.push(...wrap(entry.means, width, '    '));
+    if (entry.connect) out.push(`    Add them: ${connectCommand(overview, input)}`);
+    if (entry.means) out.push(...wrap(typed(entry.means), width, '    '));
     if (entry.remove && shared) {
       out.push(...wrap('The command removes the bundle for every harness of this install. Afterwards add it again for the ones you keep:', width, '    '));
       for (const fix of entry.fix?.split('\n') ?? []) {
         const back = addBackCommand(fix.split(' ')[2] ?? '<bundle>', hosts, overview.scope === 'global' ? ' -g' : '');
-        if (back) out.push(`    Then: ${back}`);
+        if (back) out.push(`    Then: ${typed(back)}`);
       }
     }
     const servers = entry.items.some(item => item.name && item.fix !== entry.fix);
@@ -383,16 +389,16 @@ function problemSection(list: readonly Entry[], input: DoctorViewInput, c: Color
     for (const item of shown) {
       if (!item.name) continue;
       out.push(`    ${item.name}`);
-      if (entry.fix === undefined && item.fix && servers) out.push(`      ${item.fix}`);
+      if (entry.fix === undefined && item.fix && servers) out.push(`      ${typed(item.fix)}`);
       // The explanation above says once that nothing writes a credential.
-      if (item.note) out.push(...wrap(plain(item.note).replace(/ \((?:run it yourself[^)]*?; )?agents-universe never writes a credential\)/g, ''), width, '      '));
+      if (item.note) out.push(...wrap(typed(plain(item.note)).replace(/ \((?:run it yourself[^)]*?; )?agents-universe never writes a credential\)/g, ''), width, '      '));
     }
     // Any --host lists everything; the one named is a harness that is installed here.
     const listing = hosts.includes(DEFAULT_TARGET) ? DEFAULT_TARGET : hosts.find(id => harnessFor(id)) ?? DEFAULT_TARGET;
-    if (entry.items.length > shown.length) out.push(`    and ${entry.items.length - shown.length} more (agents doctor --host ${listing} lists all)`);
-    for (const fix of entry.fix?.split('\n') ?? []) out.push(`    ${entry.remove ? 'Remove it' : 'Repair'}: ${fix}`);
+    if (entry.items.length > shown.length) out.push(`    and ${entry.items.length - shown.length} more (${typed(`agents doctor --host ${listing}`)} lists all)`);
+    for (const fix of entry.fix?.split('\n') ?? []) out.push(`    ${entry.remove ? 'Remove it' : 'Repair'}: ${typed(fix)}`);
     if (entry.writes) {
-      out.push(...wrap('agents update leaves this bundle as it is while a file of it is edited. --force writes the shipped text over:', width, '    '));
+      out.push(...wrap(`${typed('agents update')} leaves this bundle as it is while a file of it is edited. --force writes the shipped text over:`, width, '    '));
       for (const file of entry.writes) out.push(`      ${file}`);
       out.push(...wrap(SAVED_FIRST, width, '    '));
     }
@@ -430,30 +436,33 @@ function differenceSection(deltas: readonly TranslationLedgerEntry[], input: Doc
       lines.set(text, [...(lines.get(text) ?? []), FEATURES[delta.feature] ?? delta.feature]);
     }
     for (const [text, features] of lines) out.push(...wrap(`${features.join(', ')} ${text}`, input.width, '    ', '  • '));
-    if (!full && host === DEFAULT_TARGET) out.push(`  Full text: agents doctor --host ${DEFAULT_TARGET}`);
+    if (!full && host === DEFAULT_TARGET) out.push(`  Full text: ${asTyped('agents doctor', input.command)} --host ${DEFAULT_TARGET}`);
   }
   return out;
 }
 
 function nextSection(input: DoctorViewInput, overview: InstallOverview, list: readonly Entry[], c: Colors): string[] {
   const out = [c.bold('Next step')];
+  const typed = (text: string): string => asTyped(text, input.command);
   const g = overview.scope === 'global' ? ' -g' : '';
   if (!overview.installed) {
-    if (input.report.issues.length > 0) return [...out, '  Repair what is listed above, then run: agents doctor'];
-    return [...out, '  agents add                        choose in the wizard', '  agents add software-engineering   the engineering team', '  agents list                       all bundles'];
+    if (input.report.issues.length > 0) return [...out, `  Repair what is listed above, then run: ${typed('agents doctor')}`];
+    const column = typed('agents add software-engineering').length + 3;
+    const row = (command: string, what: string): string => `  ${typed(command).padEnd(column)}${what}`;
+    return [...out, row('agents add', 'choose in the wizard'), row('agents add software-engineering', 'the engineering team'), row('agents list', 'all bundles')];
   }
-  if (list.some(entry => entry.severity === 'issue')) return [...out, '  Repair what is marked ✖ above, then run: agents doctor'];
+  if (list.some(entry => entry.severity === 'issue')) return [...out, `  Repair what is marked ✖ above, then run: ${typed('agents doctor')}`];
   const [bundle] = overview.bundles;
   const retiredOnly = overview.hosts.length > 0 && overview.hosts.every(id => harnessFor(id) === undefined);
   // Removal first: a bundle added beside the old copies shares their record, and removing it would take both.
-  if (retiredOnly) return [...out, '  Remove the old install with the command above, then:', `  agents add ${bundle?.name ?? '<bundle>'} -t ${DEFAULT_TARGET}${g}`];
-  if (list.some(entry => entry.fix && !entry.remove)) return [...out, '  Run the repair above, then: agents doctor'];
+  if (retiredOnly) return [...out, '  Remove the old install with the command above, then:', `  ${typed('agents add')} ${bundle?.name ?? '<bundle>'} -t ${DEFAULT_TARGET}${g}`];
+  if (list.some(entry => entry.fix && !entry.remove)) return [...out, `  Run the repair above, then: ${typed('agents doctor')}`];
   const startable = overview.hosts.some(id => id === DEFAULT_TARGET || id === 'agents' || id === 'gemini');
   const start = overview.bundles.find(entry => entry.starts !== false);
   if (!startable || !start) return [...out, '  Open this folder in your harness: the files are installed.'];
   // `agents start` picks Cline for a record that holds it without Claude Code, and refuses: name the harness that does start.
   const host = overview.hosts.includes('cline') && !overview.hosts.includes(DEFAULT_TARGET) ? ' --host antigravity' : '';
-  out.push(`  agents start ${start.name}${g}${host}`);
+  out.push(`  ${typed('agents start')} ${start.name}${g}${host}`);
   if (overview.hosts.includes(DEFAULT_TARGET)) {
     out.push(...wrap('or run claude in this folder: the roles and skills are already there.', input.width, '  '));
   }
@@ -495,9 +504,9 @@ export function offeredRepairs(input: Pick<DoctorViewInput, 'report' | 'requeste
 }
 
 /** The one question. Where only some of the listed repairs can be run, it names them. */
-export function repairQuestion(input: Pick<DoctorViewInput, 'report' | 'requestedHost'>, offered: readonly OfferedRepair[]): string {
+export function repairQuestion(input: Pick<DoctorViewInput, 'report' | 'requestedHost' | 'command'>, offered: readonly OfferedRepair[]): string {
   const listed = new Set(listedEntries(input).flatMap(entry => entry.fix?.split('\n') ?? []));
-  if (listed.size > offered.length) return `Run ${offered.map(repair => repair.command).join(' and ')} now?`;
+  if (listed.size > offered.length) return `Run ${offered.map(repair => asTyped(repair.command, input.command)).join(' and ')} now?`;
   return offered.length > 1 ? `Run these ${offered.length} repairs now?` : 'Run this repair now?';
 }
 

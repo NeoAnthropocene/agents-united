@@ -12,6 +12,7 @@ import { itemName } from './core/single-items.js';
 import { ownPackageVersion } from './core/package-version.js';
 import { BackupRun } from './core/backup.js';
 import { savedFilesLines } from './core/backup-view.js';
+import { asTyped, typedCommand } from './core/own-command.js';
 import { InstallEngine } from './core/installer.js';
 import { checkFactoryArtifact } from './core/factory-check.js';
 import { checkSharedPair } from './core/shared-pair.js';
@@ -44,7 +45,7 @@ import { HeldByBundleError, NotInstalledError, UninstallEngine } from './core/un
 import { InventoryScanner, homeReachSentence, isHomeFolder } from './core/inventory.js';
 import { UpdateEngine } from './core/updater.js';
 import { DoctorEngine } from './core/doctor.js';
-import { claudeDiagnosticsToShow, claudeShimRefusal, offeredRepairs, renderChecked, renderDoctor, renderRepairEdits, repairQuestion, sessionGuardCommandLines, sessionGuardStateLabel, type DoctorViewInput, type OfferedRepair } from './core/doctor-view.js';
+import { claudeDiagnosticsToShow, claudeShimRefusal, offeredRepairs, renderChecked, renderDoctor, renderRepairEdits, repairQuestion, sessionGuardCommandLines, sessionGuardStateLabel, wrap, type DoctorViewInput, type OfferedRepair } from './core/doctor-view.js';
 export { claudeDiagnosticsToShow, sessionGuardCommandLines, sessionGuardStateLabel };
 import { ClaudeLauncher } from './core/claude-launcher.js';
 import type { ClaudeActivationPlan } from './core/claude-launcher.js';
@@ -69,6 +70,9 @@ import { EXECUTION_MODES, assetOwners, isEmptyContributorBundle } from './core/t
 export const cli = cac('agents-universe');
 const registry = new RegistryResolver();
 const installer = new InstallEngine(registry);
+/** How this person types the program; `say` puts it into every command that a screen names. */
+const COMMAND = typedCommand();
+const say = (text: string): string => asTyped(text, COMMAND);
 /**
  * The closing line of a command that could replace or delete files, also one that failed. Which edited files it saved, and where, stands
  * directly above that line, after every box: a long list of files would push it out of sight.
@@ -76,7 +80,7 @@ const installer = new InstallEngine(registry);
 function closeWithSaved(backups: BackupRun, closing: string): void {
   const lines = savedFilesLines(backups.saved, backups.dryRun === true, process.cwd());
   if (lines.length > 0) console.log(`\n${lines.join('\n')}`);
-  outro(closing);
+  outro(say(closing));
 }
 /** The exit code of a program that Ctrl+C stopped, as a shell gives it. */
 const STOPPED_CODE = 130;
@@ -90,7 +94,7 @@ function spinner(finish?: () => string): ReturnType<typeof clackSpinner> {
   const stopped = (code: number): void => {
     if (code !== 0) return;
     process.exitCode = STOPPED_CODE;
-    if (finish) log.message([...wrapText('Stopped. Some files may be missing or half written. To finish, run:', screenWidth(), ''), `  ${pc.cyan(finish())}`].join('\n'));
+    if (finish) log.message([...wrapText('Stopped. Some files may be missing or half written. To finish, run:', screenWidth(), ''), `  ${pc.cyan(say(finish()))}`].join('\n'));
     outro(pc.yellow(finish ? 'Stopped before the end.' : 'Stopped. Nothing was changed.'));
   };
   const ending = <Args extends unknown[]>(end: (...args: Args) => void) => (...args: Args): void => {
@@ -115,7 +119,9 @@ function spinner(finish?: () => string): ReturnType<typeof clackSpinner> {
 const select: typeof clackSelect = options => clackSelect({ ...options, showInstructions: false });
 const multiselect: typeof clackMultiselect = options => clackMultiselect({ ...options, showInstructions: false });
 /** A note wraps to the terminal. In a pipe or a file there is no width: clack would assume 80 columns and break a command or a path in two. */
-function note(message: string, title: string): void {
+function note(text: string, title: string, asIs = false): void {
+  // An activation plan shows what the harness is really given.
+  const message = asIs ? text : say(text);
   if (typeof process.stdout.columns === 'number') return clackNote(message, title);
   const output = { columns: 100_000, write: (text: string) => process.stdout.write(text) } as unknown as NodeJS.WriteStream;
   clackNote(message, title, { output });
@@ -123,7 +129,7 @@ function note(message: string, title: string): void {
 /** The end of a command that failed. What stood in the way before the first write is listed above the closing line. */
 function closeWithError(backups: BackupRun, error: any): void {
   if (!(error instanceof InTheWayError)) return closeWithSaved(backups, pc.red(`Error: ${error.message}`));
-  log.message(error.lines.flatMap(line => (line.startsWith('  ') ? [line] : wrapText(line, screenWidth(), ''))).join('\n'));
+  log.message(error.lines.map(say).flatMap(line => (line.startsWith('  ') ? [line] : wrap(line, screenWidth()))).join('\n'));
   // An update can switch the session guard before it looks at the files (it says so itself).
   closeWithSaved(backups, pc.red((error as { sessionGuardChanged?: number }).sessionGuardChanged ? 'Error: nothing else was changed.' : 'Error: nothing was changed.'));
 }
@@ -196,7 +202,7 @@ function startRefusal(bundle: string | undefined): string {
 }
 
 function stop(message: string): never {
-  outro(pc.red(message));
+  outro(pc.red(say(message)));
   process.exit(1);
 }
 
@@ -362,7 +368,7 @@ async function failOnName(command: 'update' | 'start' | 'remove', typed: string,
   const known = there || await registry.resolve(name).then(() => true, () => false);
   const suggestion = known ? undefined : await suggestedName(typed);
   const elsewhere = there ? `agents ${command} ${name}${global ? '' : ' -g'}` : undefined;
-  log.message(nameErrorLines({ typed, name, known, installed, suggestion, global, elsewhere, removing: command === 'remove' }).join('\n'));
+  log.message(nameErrorLines({ typed, name, known, installed, suggestion, global, elsewhere, removing: command === 'remove' }).map(say).join('\n'));
   stop(`Error: nothing was ${command === 'start' ? 'started' : 'changed'}.`);
 }
 
@@ -393,7 +399,7 @@ async function holdersOf(item: string, scopes: readonly InstallScope[]): Promise
 function failOnHeldItem(command: 'update' | 'remove', item: string, holders: readonly { name: string; scope: InstallScope }[]): never {
   log.message([
     ...wrapText(`${item} is part of ${[...new Set(holders.map(holder => bundleTitle(holder.name)))].join(', ')} and is ${command}d with it.`, screenWidth(), ''),
-    ...holders.map(holder => `${command === 'update' ? 'Update' : 'Remove'} the Bundle: agents ${command} ${holder.name}${holder.scope === 'global' ? ' -g' : ''}`),
+    ...holders.map(holder => say(`${command === 'update' ? 'Update' : 'Remove'} the Bundle: agents ${command} ${holder.name}${holder.scope === 'global' ? ' -g' : ''}`)),
   ].join('\n'));
   return stop('Error: nothing was changed.');
 }
@@ -506,7 +512,7 @@ async function installScreen(input: {
   // One line for each lead: Bundles with the same one open the same session.
   const start: string[] = [];
   for (const [index, name] of identifiers.entries()) {
-    if (leads.indexOf(leads[index]) === index && await starts(name)) start.push(`agents start ${name}${flag}`);
+    if (leads.indexOf(leads[index]) === index && await starts(name)) start.push(say(`agents start ${name}${flag}`));
   }
   const workflows = installedClaudeWorkflows(result.projections);
   const reach = workflows.length > 0 && scope === 'global' ? (await homeReachSentence(scope)).trim() : '';
@@ -542,6 +548,7 @@ async function installScreen(input: {
 
   const titles = identifiers.map(name => bundleTitle(name));
   const { heading, lines } = renderInstallResult({
+    command: COMMAND,
     title: several && singles > 0 ? 'items' : title,
     name: identifier,
     kind: several ? 'several' : kind,
@@ -871,7 +878,7 @@ async function printNativeNotes(projections: readonly ProjectionInfo[], bundles:
   const workflowNote = nativeWorkflowNote(projections, global);
   if (workflowNote) {
     const reach = await homeReachSentence(global ? 'global' : 'project');
-    note(wrapText(`${workflowNote}${reach ? `\n${reach.trim()}` : ''}`, 68, '').join('\n'), 'Dynamic workflows');
+    note(wrapText(say(`${workflowNote}${reach ? `\n${reach.trim()}` : ''}`), 68, '').join('\n'), 'Dynamic workflows');
   }
   if (!projections.some(p => p.host === 'claude')) return;
   const lockfiles = await Promise.all(targetDirs.map(dir => fs.readJson(lockfilePathIn(dir)).catch(() => null)));
@@ -881,7 +888,7 @@ async function printNativeNotes(projections: readonly ProjectionInfo[], bundles:
   for (const bundle of new Set(bundles)) {
     const definition = await registry.getBundle(bundle).catch(() => null);
     const teamNote = nativeTeamNote({ bundle, tier: definition?.tier, nativeLane: lock?.nativeLane === true, sessionGuard: guarded });
-    if (teamNote) note(wrapText(teamNote, 68, '').join('\n'), 'Agent Team');
+    if (teamNote) note(wrapText(say(teamNote), 68, '').join('\n'), 'Agent Team');
   }
   if (askedGuard && guarded) note(wrapText(TEAM_LIMIT_NOTE, 68, '').join('\n'), 'Session guard');
 }
@@ -1750,8 +1757,8 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
       titles: identifiers.map(bundleTitle),
       bundles: singles.length === 0,
       done: results.length,
-      error: String(err.message),
-      command: rest(),
+      error: say(String(err.message)),
+      command: say(rest()),
       width: screenWidth(),
     });
     s.error(pc.red(failed.heading));
@@ -1891,7 +1898,7 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
       kept: planned.kept.length,
       owners: planned.retainedOwners.map(bundleTitle),
       edited: savedPaths(plan),
-      listAll: `agents remove ${removed}${uninstallOptions.scope === 'global' ? ' -g' : ''} --dry-run`,
+      listAll: say(`agents remove ${removed}${uninstallOptions.scope === 'global' ? ' -g' : ''} --dry-run`),
       width: screenWidth(),
       color: pc.isColorSupported,
     });
@@ -2186,7 +2193,7 @@ cli
         if (unasked) stopUnasked('agents update', identifier ? [identifier] : [], options);
         const screen = renderUpdatePlan({
           edited: savedPaths(plan),
-          listAll: `agents update${identifier ? ` ${identifier}` : ''}${options.global ? ' -g' : ''} --dry-run`,
+          listAll: say(`agents update${identifier ? ` ${identifier}` : ''}${options.global ? ' -g' : ''} --dry-run`),
           width: screenWidth(),
           color: pc.isColorSupported,
         });
@@ -2298,6 +2305,7 @@ cli
           );
         }
         const screen = renderUpdateResult({
+          command: COMMAND,
           items: result.updated.map(u => ({ title: bundleTitle(u.name), version: u.installedVersion, scope: u.scope })),
           files: countByFolder(installedPaths(result.projections ?? [])),
           notes: [...new Set((result.projections ?? []).flatMap(projection => projection.warnings))],
@@ -2671,7 +2679,7 @@ function renderFullCatalogTree(bundles: BundleDefinition[]): void {
     });
   }
 
-  outro(pc.cyan('\nRun "agents add <bundle>" or select interactively to install.'));
+  outro(pc.cyan(say('\nRun "agents add <bundle>" or select interactively to install.')));
 }
 
 /** Where the detail view of a Bundle leads: `__esc__` is one step back, to whichever list opened it. */
@@ -2909,7 +2917,7 @@ cli
     let bundleRow: string | undefined;
     /** The ordinary `add`, with its summary and its one question. True where it came back with nothing changed. */
     const addFromList = async (name: string): Promise<boolean> => {
-      outro(`Same as: ${pc.cyan(`agents add ${name}`)}`);
+      outro(`Same as: ${pc.cyan(say(`agents add ${name}`))}`);
       const code = await runAgain(['add', name]);
       if (code === BACK_CODE) return true;
       process.exitCode = code ?? STOPPED_CODE;
@@ -3187,7 +3195,7 @@ cli
     }
 
     if (totalCount === 0) {
-      console.log(pc.yellow(`\nNo matching items found for "${q}". Try searching without filters or using "agents list".`));
+      console.log(pc.yellow(`\nNo matching items found for "${q}". Try searching without filters or using "${say('agents list')}".`));
     }
 
     if (options.interactive && totalCount > 0 && mayAsk(false)) {
@@ -3225,7 +3233,7 @@ cli
       }
     }
 
-    outro(pc.cyan('\nUse "agents add <name>" to install any match.'));
+    outro(pc.cyan(say('\nUse "agents add <name>" to install any match.')));
   });
 
 cli
@@ -3325,7 +3333,7 @@ cli
       );
       outro(pc.yellow('No session launched.'));
     } catch (err: any) {
-      outro(pc.red(`Error: ${err.message}`));
+      outro(pc.red(say(`Error: ${err.message}`)));
       process.exit(1);
     }
   });
@@ -3348,6 +3356,7 @@ cli
       width: Math.min(Math.max(process.stdout.columns || 80, 40), 100),
       color: pc.isColorSupported,
       requestedHost: requested,
+      command: COMMAND,
     });
     const view = await whileBusy(check);
     const repairs = options.repair !== false && mayAsk(false) ? offeredRepairs(view) : [];
@@ -3390,8 +3399,8 @@ async function offerRepair(view: DoctorViewInput, repairs: readonly OfferedRepai
     const results = await backups.run(() => updateAll(false));
     const done = [...new Set(results.flatMap(result => result.updated.map(record => bundleTitle(record.name))))];
     s.stop(done.length > 0 ? `Repaired: ${done.join(', ')}` : 'Nothing was repaired');
-    for (const { record, reason } of results.flatMap(result => result.skipped)) log.message(wrapText(`${bundleTitle(record.name)} was left as it is: ${reason}`, screenWidth(), '').join('\n'));
-    if (results.some(result => result.movedToNative?.length)) log.message(wrapText('Claude Code moved to the native package. To stay with translated copies: agents update --no-native', screenWidth(), '').join('\n'));
+    for (const { record, reason } of results.flatMap(result => result.skipped)) log.message(wrap(say(`${bundleTitle(record.name)} was left as it is: ${reason}`), screenWidth()).join('\n'));
+    if (results.some(result => result.movedToNative?.length)) log.message(wrap(say('Claude Code moved to the native package. To stay with translated copies: agents update --no-native'), screenWidth()).join('\n'));
   } catch (err: any) {
     s.stop(pc.red('Repair failed'));
     closeWithError(backups, err);
@@ -3528,7 +3537,8 @@ async function runAntigravityStart(bundle: string, prompt: string | undefined, o
       `Executable: ${plan.executable}\n` +
       (plan.cmdShimRefusal ? `Real start: REFUSED. ${plan.cmdShimRefusal}\n` : '') +
       `Argv: ${plan.argv.map(a => (a.includes(' ') || a.includes('\n') ? `"${a.replace(/\n/g, '\\n')}"` : a)).join(' ')}`,
-      'Antigravity Activation Plan (dry run)'
+      'Antigravity Activation Plan (dry run)',
+      true
     );
     if (plan.cmdShimRefusal) {
       // The real start refuses this plan (cmd-shim.ts): the dry run ends the way the real start would.
@@ -3723,14 +3733,14 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
   }
 
   if (options.dryRun) {
-    note(renderClaudeActivationPlan(plan, probeReport, recordedFanout, teamsPosture), 'Claude Activation Plan (dry run)');
+    note(renderClaudeActivationPlan(plan, probeReport, recordedFanout, teamsPosture), 'Claude Activation Plan (dry run)', true);
     if (plan.cmdShimRefusal) {
       // The real start refuses this plan (cmd-shim.ts): the dry run ends the way the real start would.
       outro(pc.red('Dry run: the real start would be refused. No processes launched.'));
       process.exit(1);
     }
     if (noLead) {
-      log.message(noLead);
+      log.message(say(noLead));
       outro(pc.red('Dry run: the real start would be refused. No processes launched.'));
       process.exit(1);
     }
@@ -3787,7 +3797,7 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
   // the manifest of an earlier install of a retired harness passes the gate too. Fail loudly here
   // rather than spawning a session whose `--agent` target does not exist.
   if (noLead) {
-    outro(pc.red(noLead));
+    outro(pc.red(say(noLead)));
     process.exit(1);
   }
 
@@ -3865,7 +3875,7 @@ function refuseUnknownServices(unknown: readonly string[], width: number): never
   const known = claudeServices().map(service => service.id);
   for (const name of unknown) {
     const near = closest(name, known);
-    log.message([`"${name}" is not a service that agents connect knows.`, ...(near ? [`Did you mean: ${near}`] : [])].join('\n'));
+    log.message([say(`"${name}" is not a service that agents connect knows.`), ...(near ? [`Did you mean: ${near}`] : [])].join('\n'));
   }
   log.message(wrapText(`It knows: ${known.join(', ')}`, width, '').join('\n'));
   stop('Error: nothing was changed.');
@@ -3880,10 +3890,10 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
   intro(pc.cyan('Connect services'));
   const width = screenWidth();
   const cwd = process.cwd();
-  const say = (lines: readonly string[]): void => {
+  const show = (lines: readonly string[]): void => {
     if (lines.length > 0) log.message(lines.join('\n'));
   };
-  say(codexIntro(width));
+  show(codexIntro(width));
   if (typed.length > 0) {
     const unknown = typed.filter(name => !codexService(name));
     if (unknown.length > 0) refuseUnknownServices(unknown, width);
@@ -3893,7 +3903,7 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
   if (program.found) {
     const read = await whileBusy(() => readCodex(program, { cwd }));
     if (!read.ok) {
-      say(wrapText(read.message, width, ''));
+      show(wrapText(read.message, width, ''));
       stop('Error: nothing was changed.');
     }
     codex = read.state;
@@ -3912,7 +3922,7 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
   ];
   const notFound = (commands: readonly string[], unknown: readonly CodexService[] = [], above: readonly string[] = []): void => {
     if (program.found) return;
-    say(renderNoCodex(program.reason, commands, unknown, width, above));
+    show(renderNoCodex(program.reason, commands, unknown, width, above));
     if (!options.dryRun) process.exitCode = 1;
   };
 
@@ -3920,27 +3930,27 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
   /** What the user could choose, also the services that take a key of their own. */
   let offered: ServiceState[] = [];
   if (typed.length === 0) {
-    say(codexTbaLine(width));
+    show(codexTbaLine(width));
     if (!mayAsk(options.yes)) {
       const services = chosen.map(state => ({
         state, off: isOff(state.service),
         commands: state.service.route === 'own' ? [ownCodexCommand(state.service)] : planCodex([state.service], codex).steps.flatMap(step => step.commands),
       }));
-      say(renderCodexList({ services, asked: codex !== undefined, width }));
+      show(renderCodexList({ services, asked: codex !== undefined, width, command: COMMAND }));
       notFound([], [], services.flatMap(one => one.commands));
       return outro('Nothing was changed.');
     }
-    say(already());
-    say(offLines());
+    show(already());
+    show(offLines());
     listed = chosen.filter(state => !state.connected && !isOff(state.service) && state.service.route !== 'own');
     offered = chosen.filter(state => !isOff(state.service));
     if (listed.length === 0) {
-      say(ownLines(offered, width, CODEX_CONNECT));
+      show(ownLines(offered, width, asTyped(CODEX_CONNECT, COMMAND)));
       return outro('Nothing was changed.');
     }
   } else {
-    say(already());
-    say(offLines());
+    show(already());
+    show(offLines());
   }
 
   let ticked: string[] | undefined;
@@ -3955,7 +3965,7 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
       if (answer.key === 'back') return stepOut();
       if (answer.key === 'stop' || !Array.isArray(answer.value)) return cancelled();
       const marked = ticked = answer.value;
-      say(ownLines(offered, width, CODEX_CONNECT));
+      show(ownLines(offered, width, asTyped(CODEX_CONNECT, COMMAND)));
       picked = listed.filter(state => marked.includes(state.service.id));
       if (picked.length === 0) return outro('Nothing was ticked. Nothing was changed.');
     }
@@ -3967,22 +3977,22 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
       return outro('Nothing was run.');
     }
     const own = open.filter(state => state.service.route === 'own');
-    say(codexOwnLines(own.map(state => state.service), codexConfigFile(), width));
+    show(codexOwnLines(own.map(state => state.service), codexConfigFile(), width));
     const { steps, noCatalogue } = planCodex(open.map(state => state.service), codex);
     const ownShown = own.map(state => ownCodexCommand(state.service));
 
     if (!program.found) {
       if (steps.length + noCatalogue.length === 0) {
-        say(lookFirstLines(ownShown, width));
+        show(lookFirstLines(ownShown, width));
         return outro('Nothing was run.');
       }
       notFound(steps.flatMap(step => step.commands), noCatalogue, ownShown);
       return outro(options.dryRun ? pc.yellow('[DRY RUN] Nothing was run.') : pc.red('Error: nothing was changed.'));
     }
-    say(noCatalogueLines(noCatalogue, width));
+    show(noCatalogueLines(noCatalogue, width));
     // A sign-in needs a person: where nobody can be asked, a hosted service is only printed. A dry run shows it as part of the plan.
     const held = options.dryRun || mayAsk(false) ? [] : steps.filter(step => step.kind === 'hosted');
-    say(needsTerminalLines(held, width));
+    show(needsTerminalLines(held, width));
     run = steps.filter(step => !held.includes(step));
     leftOut = noCatalogue.length + held.length + off;
     if (run.length === 0) {
@@ -3990,7 +4000,7 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
       return outro('Nothing was run.');
     }
     const plan = renderCodexPlan({ steps: run, file: codexConfigFile(), width });
-    say(plan.lines);
+    show(plan.lines);
     if (options.dryRun) {
       if (leftOut > 0) process.exitCode = 1;
       return outro(pc.yellow('[DRY RUN] Nothing was run.'));
@@ -4014,13 +4024,13 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
     onSignIn: step => running.message(`Sign in to ${step.service.title} in your browser...`),
     onAddress: (step, address) => {
       running.stop(`Sign in to ${step.service.title} in your browser`);
-      say(['If no browser opened, open this address:', address]);
+      show(['If no browser opened, open this address:', address]);
       running.start(`Waiting for the sign-in to ${step.service.title}...`);
     },
   });
-  const result = renderCodexResult({ outcomes, steps: run, leftOut, width, color: pc.isColorSupported });
+  const result = renderCodexResult({ outcomes, steps: run, leftOut, width, color: pc.isColorSupported, command: COMMAND });
   running.stop(result.heading);
-  say(result.lines);
+  show(result.lines);
   if (!result.failed) return outro(pc.green(result.closing));
   process.exitCode = 1;
   outro(pc.red(result.closing));
@@ -4034,7 +4044,7 @@ async function connectServices(typed: readonly string[], options: { global?: boo
   const scope: InstallScope = options.global || isHomeFolder() ? 'global' : 'project';
   const flag = scope === 'global' ? ' -g' : '';
   const width = screenWidth();
-  const say = (lines: readonly string[]): void => {
+  const show = (lines: readonly string[]): void => {
     if (lines.length > 0) log.message(lines.join('\n'));
   };
   const states = await whileBusy(() => connectable(scope, process.cwd()));
@@ -4048,7 +4058,7 @@ async function connectServices(typed: readonly string[], options: { global?: boo
   }
   const open = chosen.filter(state => !state.connected);
   if (open.length === 0) {
-    say(connectedLines(chosen, width));
+    show(connectedLines(chosen, width));
     outro(chosen.length === 0 ? 'Nothing that is installed here asks for a service.' : pc.green(`✔ ${typed.length > 0 ? 'All that you named' : 'Everything'} is set up already.`));
     return;
   }
@@ -4056,22 +4066,23 @@ async function connectServices(typed: readonly string[], options: { global?: boo
   let listed: ServiceState[] = [];
   if (typed.length === 0) {
     if (!mayAsk(options.yes)) {
-      say(renderServiceList({
+      show(renderServiceList({
         services: chosen.map(state => ({ state, command: state.service.route === 'own' ? ownCommand(state.service, scope) : planConnect([state.service], scope)[0]?.command ?? '' })),
         scope,
         width,
+        command: COMMAND,
       }));
       return outro('Nothing was changed.');
     }
-    say(connectedLines(chosen, width));
+    show(connectedLines(chosen, width));
     listed = open.filter(state => state.service.route !== 'own');
     if (listed.length === 0) {
-      say(ownLines(chosen, width));
+      show(ownLines(chosen, width, asTyped('agents connect', COMMAND)));
       return outro('Nothing was changed.');
     }
-    say([...connectorLine(width), ...connectorLinks(listed, width)]);
+    show([...connectorLine(width), ...connectorLinks(listed, width)]);
   } else {
-    say(connectedLines(chosen, width));
+    show(connectedLines(chosen, width));
     chosen = open;
   }
 
@@ -4087,20 +4098,20 @@ async function connectServices(typed: readonly string[], options: { global?: boo
       if (answer.key === 'back') return stepOut();
       if (answer.key === 'stop' || !Array.isArray(answer.value)) return cancelled();
       const marked = ticked = answer.value;
-      say(ownLines(chosen, width));
+      show(ownLines(chosen, width, asTyped('agents connect', COMMAND)));
       picked = listed.filter(state => marked.includes(state.service.id));
       if (picked.length === 0) return outro('Nothing was ticked. Nothing was changed.');
     }
     const own = picked.filter(state => state.service.route === 'own');
-    say(ownCommandLines(own.map(({ service }) => ({ title: service.title, command: ownCommand(service, scope) })), width));
+    show(ownCommandLines(own.map(({ service }) => ({ title: service.title, command: ownCommand(service, scope) })), width));
     steps = planConnect(picked.map(state => state.service), scope);
     if (steps.length === 0) return outro('Nothing was run.');
-    const plan = renderConnectPlan({ steps, scope, files: claudeWrites(steps, scope), width, translatedRoles: await translatedRoles(scope, process.cwd()) });
-    say(plan.lines);
+    const plan = renderConnectPlan({ steps, scope, files: claudeWrites(steps, scope), width, translatedRoles: await translatedRoles(scope, process.cwd()), command: COMMAND });
+    show(plan.lines);
     if (options.dryRun) return outro(pc.yellow('[DRY RUN] Nothing was run.'));
     claude = findClaude();
     if (!claude.found) {
-      say(renderNoClaude(claude.reason, steps, width));
+      show(renderNoClaude(claude.reason, steps, width));
       process.exitCode = 1;
       return outro(pc.red('Error: nothing was changed.'));
     }
@@ -4121,9 +4132,9 @@ async function connectServices(typed: readonly string[], options: { global?: boo
     find: () => claude,
     onStep: step => running.message(`Adding ${step.service.title}...`),
   });
-  const result = renderConnectResult({ outcomes, steps, scope, width, color: pc.isColorSupported });
+  const result = renderConnectResult({ outcomes, steps, scope, width, color: pc.isColorSupported, command: COMMAND });
   running.stop(result.heading);
-  say(result.lines);
+  show(result.lines);
   if (!result.failed) return outro(pc.green(`✔ ${result.added} ${result.added === 1 ? 'service is' : 'services are'} added.`));
   process.exitCode = 1;
   const not = outcomes.length - result.added;
@@ -4208,7 +4219,8 @@ async function showFirstScreen(): Promise<void> {
     bundleCount: bundles.length,
     project,
     home,
-    start: start ? `agents ${start.args.join(' ')}` : undefined,
+    start: start ? [COMMAND, ...start.args].join(' ') : undefined,
+    command: COMMAND,
     width: Math.min(Math.max(process.stdout.columns || 80, 40), 100),
     color: pc.isColorSupported,
   }).join('\n'));
@@ -4313,7 +4325,7 @@ export async function runHome(run: (args: readonly string[], cwd?: string) => Pr
 }
 
 async function showHome(run: (args: readonly string[], cwd?: string) => Promise<number | null>): Promise<void> {
-  const leave = (): void => outro('To come back: agents');
+  const leave = (): void => outro(`To come back: ${COMMAND}`);
   let last: string | undefined;
   let before = 0;
   let trouble: string | undefined;
@@ -4332,7 +4344,7 @@ async function showHome(run: (args: readonly string[], cwd?: string) => Promise<
     const others = HARNESS_LINEUP.filter(harness => harness.status === 'tba' && harness.ids.some(id => overview?.hosts.includes(id)));
     const claudeState = claude && (claude.installed ? `Claude Code ${/\d+\.\d+\.\d+/.exec(claude.version ?? '')?.[0] ?? ''} found`.replace('  ', ' ') : 'Claude Code not found on this computer');
     const input: HomeInput = {
-      project, home, starts, inHome, width, color, unreadable, homeBroken,
+      project, home, starts, inHome, width, color, unreadable: unreadable && say(unreadable), homeBroken,
       harness: [claudeState, ...others.map(harness => `${harness.name} (TBA) installed here`)].filter(Boolean).join(' · ') || undefined,
       health: files && { ok: report!.valid && files.ok === files.total, text: `${files.ok} of ${files.total} files ${files.compared ? 'unchanged' : 'present'}` },
       bundleCount: bundles.length,
@@ -4356,7 +4368,7 @@ async function showHome(run: (args: readonly string[], cwd?: string) => Promise<
     // Doctor checks the folder that it runs in.
     const elsewhere = args[0] === CHECK_HOME;
     if (elsewhere) args = ['doctor'];
-    outro(`Same as${elsewhere ? ', in your home folder' : ''}: ${pc.cyan(`agents ${args.join(' ')}`)}`);
+    outro(`Same as${elsewhere ? ', in your home folder' : ''}: ${pc.cyan([COMMAND, ...args].join(' '))}`);
     last = args[0];
     const code = await (elsewhere ? run(args, os.homedir()) : run(args)).catch((error: Error) => {
       trouble = `This command could not be started: ${error.message}`;
@@ -4378,7 +4390,7 @@ const userCommands = (): string[] =>
 /** The first screen, the short answers to a mistyped command or option, and no stack trace for any error. */
 async function runCommandLine(): Promise<void> {
   const fail = (lines: readonly string[]): void => {
-    console.error(lines.join('\n'));
+    console.error(lines.map(say).join('\n'));
     process.exitCode = 1;
   };
   try {

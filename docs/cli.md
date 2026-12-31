@@ -8,7 +8,7 @@ npm install -g agents-universe     # gives you the command `agents`
 npm install -D agents-universe     # dev dependency: one version for the whole team
 ```
 
-This page writes `agents`. Without the global install, write `npx agents-universe` in its place.
+This page writes `agents`. Without the global install, write `npx agents-universe` in its place. The screens do that for you: run through npx, they name the command as `npx agents-universe`.
 
 `agents` alone opens a menu in a terminal, with what is installed and its health. Each choice runs one of these commands and names it. In a script, or with `CI` set, it prints what is installed and what to run next.
 
