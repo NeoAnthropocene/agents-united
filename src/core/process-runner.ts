@@ -1,5 +1,17 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
 import type { ProcessRunner, ProcessRunnerResult } from './types.js';
+
+export interface WatchedOptions {
+  cwd: string;
+  timeoutMs: number;
+  /** How long a program that was asked to end may take before it is killed. */
+  graceMs?: number;
+  /** Each line of both outputs, as it comes. */
+  onLine: (line: string) => void;
+}
+export type WatchedRunner = (executable: string, args: string[], options: WatchedOptions) => Promise<ProcessRunnerResult>;
+
+const KEPT = 100_000;
 
 /** Runs a host's program from an argument array, never through a shell, with a hard timeout; it never throws. */
 export const defaultProcessRunner: ProcessRunner = (
@@ -49,3 +61,84 @@ export const defaultProcessRunner: ProcessRunner = (
     }
   });
 };
+
+/**
+ * As the runner above, for a program that says something while it still runs: no shell, an empty input, a hard time limit. The program is gone when the answer
+ * comes, and it does not outlive this process. Outside Windows it has a process group of its own, which is killed only where it does not end on request: a
+ * browser that it opened is in that group too.
+ */
+export const runWatchedProcess: WatchedRunner = (executable, args, options) => new Promise(resolve => {
+  const windows = process.platform === 'win32';
+  const grace = options.graceMs ?? 2000;
+  const out = { stdout: '', stderr: '' };
+  const fail = (message: string): void => resolve({ exitCode: 1, stdout: '', stderr: message });
+  let child: ReturnType<typeof spawn>;
+  try {
+    child = spawn(executable, args, { cwd: options.cwd, shell: false, stdio: ['ignore', 'pipe', 'pipe'], detached: !windows });
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
+  let timedOut = false;
+  let settled = false;
+  const timers: NodeJS.Timeout[] = [];
+  const running = (): boolean => child.exitCode === null && child.signalCode === null;
+  /** Ask it to end. The npm `codex` hands the signal on to its own program; on Windows nothing hands on, so the whole tree goes. */
+  const ask = (): void => {
+    if (!running() || child.pid === undefined) return;
+    if (windows) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+    else child.kill('SIGTERM');
+  };
+  const force = (): void => {
+    try {
+      if (!windows && child.pid !== undefined) process.kill(-child.pid, 'SIGKILL');
+    } catch {
+      // Nothing of the group is left.
+    }
+    child.stdout?.destroy();
+    child.stderr?.destroy();
+  };
+  const later = (): void => {
+    timers.push(setTimeout(force, grace));
+  };
+
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+  const numbers = { SIGINT: 2, SIGTERM: 15, SIGHUP: 1 };
+  const interrupted = (signal: keyof typeof numbers): void => process.exit(128 + numbers[signal]);
+  process.on('exit', ask);
+  for (const signal of signals) process.on(signal, interrupted);
+
+  const rest = { stdout: '', stderr: '' };
+  for (const stream of ['stdout', 'stderr'] as const) {
+    child[stream]!.setEncoding('utf8');
+    child[stream]!.on('data', (text: string) => {
+      out[stream] = (out[stream] + text).slice(-KEPT);
+      const lines = (rest[stream] + text).split(/\r?\n/);
+      rest[stream] = lines.pop()!.slice(-KEPT);
+      for (const line of lines) options.onLine(line);
+    });
+    child[stream]!.on('error', () => {});
+  }
+
+  timers.push(setTimeout(() => {
+    timedOut = true;
+    ask();
+    later();
+  }, options.timeoutMs));
+
+  const end = (exitCode: number): void => {
+    if (settled) return;
+    settled = true;
+    for (const timer of timers) clearTimeout(timer);
+    process.off('exit', ask);
+    for (const signal of signals) process.off(signal, interrupted);
+    for (const stream of ['stdout', 'stderr'] as const) if (rest[stream]) options.onLine(rest[stream]);
+    resolve({ exitCode, ...out, ...(timedOut ? { timedOut: true } : {}) });
+  };
+  // A program that it left behind can hold the output open: it gets the grace time, then the group is ended.
+  child.on('exit', later);
+  child.on('close', code => end(code ?? 1));
+  child.on('error', error => {
+    out.stderr ||= error.message;
+    end(1);
+  });
+});

@@ -190,10 +190,15 @@ export function findClaude(resolve: () => ResolvedClaudeCommand | null = () => n
   return { found: true, executable: command.executable, prefixArgs: command.prefixArgs };
 }
 
+/** A line of a program without colour codes or control characters. */
+export function printable(text: string): string {
+  return text.replace(/\u001b\[[0-9;?]*[A-Za-z]/g, '').replace(/\t/g, ' ').replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, '').trim();
+}
+
 /** One line of what a program said, without colour codes or control characters. */
-function oneLine(text: string): string | undefined {
+export function oneLine(text: string): string | undefined {
   for (const raw of text.split(/[\r\n]+/)) {
-    const line = raw.replace(/\u001b\[[0-9;?]*[A-Za-z]/g, '').replace(/\t/g, ' ').replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, '').trim();
+    const line = printable(raw);
     if (line) return line.slice(0, MESSAGE_LENGTH);
   }
   return undefined;
