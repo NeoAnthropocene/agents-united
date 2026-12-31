@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer, withoutDenyList } from './helpers/held-tools.js';
 
 /** The one sentence every Claude role carries about the guard (ADR 0074, tests/guard-destructive-upgrade.test.ts). */
 const GUARD_SENTENCE =
@@ -16,14 +17,14 @@ const GUARD_SENTENCE =
  */
 
 const text = (): string => nativeText('designer-toolkit-expert');
-const tools = (): string[] => /^tools: (.*)$/m.exec(text())![1]!.split(', ');
+const tools = (): string[] => heldTools(text());
 const canonical = (): string => fs.readFileSync(path.resolve('registry/agents/subagent-designer-toolkit-expert.md'), 'utf8').replace(/\r\n/g, '\n');
 const contractSkills = (): string[] => JSON.parse(fs.readFileSync(path.resolve('registry/core/subagent-designer-toolkit-expert.contract.json'), 'utf8')).skills;
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
 
 describe('native designer-toolkit-expert: editors, no shell, no scheduling', () => {
   it('holds exactly this tools set, so a stray tool fails', () => {
-    expect([...tools()].sort()).toEqual(['Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', 'mcp__claude_ai_Claude_Docs', 'mcp__figma', 'mcp__plugin_figma_figma', 'mcp__stitch'].sort());
+    expect([...tools()].sort()).toEqual(['Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write'].sort());
   });
 
   it('holds the posture of a native specialist: sonnet model, medium effort', () => {
@@ -43,7 +44,7 @@ describe('native designer-toolkit-expert: editors, no shell, no scheduling', () 
     expect(tools()).toEqual(expect.arrayContaining(['Read', 'Write', 'Edit', 'Grep', 'Glob', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate']));
     for (const cron of ['CronCreate', 'CronDelete', 'CronList']) expect(tools(), cron).not.toContain(cron);
     // The canonical liveness protocol launches background commands and sets wake-up timers; neither exists here, so the body names neither.
-    expect(text()).not.toMatch(/Cron|run_command|manage_task|TimerCondition|IsDaemon/);
+    expect(withoutDenyList(text())).not.toMatch(/Cron|run_command|manage_task|TimerCondition|IsDaemon/);
     expect(text()).toContain('- You start no long-running or background task and keep no wake-up timer. A build, a test run or a deployment you wrote the spec for runs under the lead, who can watch it.');
     expect(text()).toContain('put it as a `run-command` entry under `Requests for the lead`.');
   });
@@ -96,7 +97,8 @@ describe('native designer-toolkit-expert: the guard and acceptEdits claims', () 
 describe('native designer-toolkit-expert: the MCP servers of its canonical agent', () => {
   it('declares the same servers as the canonical registry agent, and holds both with their plugin route', () => {
     expect([...canonical().matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]).sort()).toEqual(['figma', 'stitch']);
-    expect(tools().filter(tool => tool.startsWith('mcp__')).sort()).toEqual(['mcp__claude_ai_Claude_Docs', 'mcp__figma', 'mcp__plugin_figma_figma', 'mcp__stitch']);
+    expect(seesEveryServer(text())).toBe(true);
+    expect(tools().filter(tool => tool.startsWith('mcp__')).sort()).toEqual([]);
   });
 });
 

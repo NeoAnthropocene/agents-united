@@ -6,6 +6,7 @@ import { loadHostProfile, loadToolPolicy } from '../src/core/host-profile.js';
 import { ANTIGRAVITY_FLOOR_MARKERS, CLAUDE_FLOOR_MARKERS, checkFloor } from '../src/core/native-floor.js';
 import { loadSemanticCore, validateSubagentContract } from '../src/core/semantic-core.js';
 import type { SemanticCore, SubagentContract } from '../src/core/types.js';
+import { inspectNativeAgent } from '../src/core/native-guard.js';
 
 // The foundation is opt-in: a pure validator, no loader or install-time host dispatch.
 // The red commit used dynamic lookup to report the missing API; green checks its typed export.
@@ -102,7 +103,8 @@ describe.each(references)('foundation reference on $host (static, not live)', ({
       expect(checkFloor(source, cores.get(declaration.definition)!, markers)).toEqual([]);
       const meta = yaml.parse(/^---\n([\s\S]*?)\n---/.exec(source)![1]) as Record<string, unknown>;
       for (const key of Object.keys(meta)) expect(profile.artifacts.agent.allowedKeys, key).toContain(key);
-      const tools = typeof meta.tools === 'string' ? meta.tools.split(',').map(tool => tool.trim()) : meta.tools as string[];
+      // The Claude files carry a deny list (ADR 0155), so there the held tools come from it.
+      const tools = host === 'claude' ? inspectNativeAgent(source).tools : typeof meta.tools === 'string' ? meta.tools.split(',').map(tool => tool.trim()) : meta.tools as string[];
       for (const tool of tools.filter(name => !name.startsWith('mcp__'))) expect(policy.catalog.map(entry => entry.name), tool).toContain(tool);
       if (host !== 'claude') expect(meta).not.toHaveProperty('hooks');
     }

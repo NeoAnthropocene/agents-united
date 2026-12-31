@@ -6,7 +6,7 @@
 import yaml from 'yaml';
 import { EARLIER_GUARD_SCRIPTS, GUARD_SCRIPT, NATIVE_GUARD_FILES, type NativeGuardKind } from './guard.js';
 import { READ_ONLY_GUARD_SCRIPT } from './readonly-guard.js';
-import { KNOWN_BUILTIN_TOOLS } from './known-tools.js';
+import { KNOWN_BUILTIN_TOOLS, SPAWN_TOOLS } from './known-tools.js';
 import { FORMER_TEAM_GUARD_MATCHER, FORMER_TEAM_GUARD_SCRIPT, isWorkflowToken, TEAM_GUARD_MATCHER, TEAM_GUARD_SCRIPT, WEB_FETCH_TYPE } from './team-guard.js';
 
 export type NativeGuard = 'read-only' | 'destructive' | 'none';
@@ -22,8 +22,8 @@ export interface NativeAgentFacts {
   guardFiles: NativeGuardKind[];
   holdsWriter: boolean;
   /**
-   * ADR 0112: a lead. No `tools` line; `disallowedTools` and the team guard say what it holds, so `tools` here is every known built-in
-   * that is not denied, with `Agent(<team>)`. It sees every connected server, so `tools` names none.
+   * No `tools` line, and a deny list that blocks no server: a lead with its team guard (ADR 0112), or a specialist that can start no
+   * agent (ADR 0155). `tools` here is every known built-in that is not denied (a lead's with `Agent(<team>)`), so it names no server.
    */
   seesAllServers: boolean;
   /** The types the team guard lets the role start, `web-fetch` included; absent without a team guard. */
@@ -31,7 +31,7 @@ export interface NativeAgentFacts {
   /** ADR 0136: the workflow tokens of the team guard, and whether the guard is the former one, which holds no `Workflow` call. Absent without a team guard. */
   teamWorkflows?: string[];
   teamGuardFormer?: boolean;
-  /** No `tools` line and no lead form: the host gives the role every tool. */
+  /** No `tools` line and neither of the two bounded forms: the host gives the role every tool. */
   unbounded: boolean;
 }
 
@@ -139,19 +139,31 @@ export function inspectNativeAgent(text: string): NativeAgentFacts {
   const team = teamGuardOf(meta.hooks);
   const teamTypes = team?.types;
   const lead = !('tools' in meta) && meta.disallowedTools !== undefined && teamTypes !== undefined;
-  const denied = lead ? deniedEntries(meta.disallowedTools) : [];
-  const tools = lead ? leadTools(new Set(denied.map(entry => entry.split('(')[0]!)), teamTypes) : splitTools(meta.tools);
-  const unbounded = !('tools' in meta) && !lead;
+  const denied = !('tools' in meta) ? deniedEntries(meta.disallowedTools ?? '') : [];
+  const deniedNames = new Set(denied.map(entry => entry.split('(')[0]!));
+  // ADR 0155: without a team guard the deny list must itself name every way to start an agent.
+  const open = !('tools' in meta) && teamTypes === undefined && SPAWN_TOOLS.every(tool => deniedNames.has(tool));
+  const tools = lead || open ? leadTools(deniedNames, teamTypes ?? []) : splitTools(meta.tools);
+  const unbounded = !('tools' in meta) && !lead && !open;
   return {
     meta,
     tools,
     guard,
     guardFiles: files,
     holdsWriter: unbounded || tools.some(tool => WRITER_TOOLS.includes(tool)),
-    seesAllServers: lead && !denied.some(entry => entry.startsWith('mcp__')),
+    seesAllServers: (lead || open) && !denied.some(entry => entry.startsWith('mcp__')),
     ...(team !== undefined ? { teamTypes: team.types, teamWorkflows: team.workflows, teamGuardFormer: team.former } : {}),
     unbounded,
   };
+}
+
+/**
+ * ADR 0155: a role without a `tools` line needs `ToolSearch`. Without it every connected tool is loaded with its full description (measured
+ * on Claude Code 2.1.358: over 700,000 tokens on an account with many connectors).
+ */
+export function toolSearchProblem(facts: NativeAgentFacts): string | undefined {
+  if ('tools' in facts.meta || facts.unbounded || facts.tools.includes('ToolSearch')) return undefined;
+  return 'has no `tools` line and denies ToolSearch, so every connected tool is loaded in full and can fill the context window';
 }
 
 /** A user-facing problem with the guard of an installed native agent, or `undefined` when it is as it should be. */

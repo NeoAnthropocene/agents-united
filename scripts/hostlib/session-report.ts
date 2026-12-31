@@ -271,7 +271,12 @@ function roleTools(type: string | undefined, cwd: string | undefined): string | 
     const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(file, 'utf8'));
     if (!front) continue;
     const line = /^tools:[ \t]*(.*?)\r?$/m.exec(front[1]!);
-    return line ? line[1] || undefined : '*';
+    if (line) return line[1] || undefined;
+    // ADR 0155: no `tools:` line but a deny list: the role holds a shell unless the list names it.
+    const denied = /^disallowedTools:[ \t]*(.*?)\r?$/m.exec(front[1]!);
+    if (!denied) return '*';
+    const names = denied[1]!.split(/[,\s]+/);
+    return ['Bash', 'PowerShell'].filter(shell => !names.includes(shell)).join(', ') || 'none';
   }
   return undefined;
 }

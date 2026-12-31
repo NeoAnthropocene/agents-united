@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer, withoutDenyList } from './helpers/held-tools.js';
 
 /**
  * The native `android-architect` (Bundle `mobile-development`): what its authored body must keep saying. It holds a shell, so every claim about
@@ -18,7 +18,7 @@ const ROLE = 'android-architect';
 const STEM = 'subagent-android-architect';
 const text = (): string => nativeText(ROLE);
 const canonical = (): string => fs.readFileSync(path.resolve(`registry/agents/${STEM}.md`), 'utf8').replace(/\r\n/g, '\n');
-const toolsOf = (body: string): string[] => /^tools: (.*)$/m.exec(body)![1]!.split(', ');
+const toolsOf = (body: string): string[] => heldTools(body);
 /** The shared clause every Claude role carries (ADR 0074, tests/guard-destructive-upgrade.test.ts). */
 const COMMON_FORMS = 'the common forms of destructive shell commands (a recursive delete of a root, home or project folder, privilege escalation, shutdown, disk formatting, cloud resource-group, project or account deletion)';
 /** A numbered step of the "How to work" section, not the first line of the file that happens to start with the number. */
@@ -39,7 +39,7 @@ describe('native android-architect: the exact tool set, model and effort', () =>
     expect([...toolsOf(text())].sort()).toEqual([
       'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill',
       'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write',
-      ...withRoutes(['mcp__context7', 'mcp__github']),
+      
     ].sort());
   });
 
@@ -52,7 +52,7 @@ describe('native android-architect: the exact tool set, model and effort', () =>
     for (const forbidden of ['Agent', 'Workflow', 'CronCreate', 'CronDelete', 'CronList', 'AskUserQuestion', 'WebFetch', 'WebSearch', 'Monitor', 'TaskStop']) expect(toolsOf(text()), forbidden).not.toContain(forbidden);
     const capabilities = (await loadSemanticCore('registry')).get(STEM)!.capabilities;
     expect(capabilities).not.toContain('background-monitor');
-    expect(text()).not.toContain('Monitor');
+    expect(withoutDenyList(text())).not.toContain('Monitor');
     expect(text()).toContain('- Running workflows, scheduling and spawning subagents are not available to you. Request them from the lead as `run-workflow`, `schedule` or `delegate` entries under `Requests for the lead`.');
   });
 
@@ -64,9 +64,7 @@ describe('native android-architect: the exact tool set, model and effort', () =>
 
 describe('native android-architect: the MCP servers, skills and permission mode of its canonical agent', () => {
   it('holds github and context7, the servers the canonical agent names, and nothing beyond them', () => {
-    const servers = toolsOf(text()).filter(tool => tool.startsWith('mcp__')).sort();
-    expect(servers).toEqual(withRoutes(['mcp__context7', 'mcp__github']).sort());
-    expect(withRoutes([...canonical().matchAll(/^  - name: (.+)$/gm)].map(match => `mcp__${match[1]}`)).sort()).toEqual(servers);
+    expect(seesEveryServer(text())).toBe(true);
   });
 
   it('names the same 5 skills as the canonical agent and the contract, in its skill table', () => {

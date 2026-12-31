@@ -9,6 +9,29 @@ import { delegateNamesOf } from '../../src/core/page-types.js';
 import { renderHooks } from '../../src/core/native-floor.js';
 
 /**
+ * A committed specialist in the `tools`-line form, which no committed role has (ADR 0155): the class tools, then its canonical agent's
+ * servers by every route. factory-check still accepts a candidate in this form.
+ */
+export function toolsLineSpecialist(registry: string, role: string): string {
+  const source = fs.readFileSync(path.join(registry, 'hosts/claude/agents', `${role}.md`), 'utf8').replace(/\r\n/g, '\n');
+  const facts = inspectNativeAgent(source);
+  if (facts.meta.tools !== undefined) return source;
+  const canonical = [role, `subagent-${role}`].map(stem => path.join(registry, 'agents', `${stem}.md`)).find(file => fs.existsSync(file));
+  const own = canonical ? canonicalServerTools(fs.readFileSync(canonical, 'utf8')) : [];
+  return source.replace(/^disallowedTools: .*$/m, () => `tools: ${[...facts.tools, ...withRoutes(own)].join(', ')}`);
+}
+
+/** Rewrites the roster of a lead in a STAGED registry to the `tools`-line form, so that a lead's candidate has roster entries to hold. */
+export function stageRosterToolsLines(registry: string, lead: string): void {
+  if (path.resolve(registry) === path.resolve('registry')) throw new Error('stageRosterToolsLines writes: give it a staged copy');
+  const facts = inspectNativeAgent(fs.readFileSync(path.join(registry, 'hosts/claude/agents', `${lead}.md`), 'utf8'));
+  for (const name of delegateNamesOf(facts.tools)) {
+    const file = path.join(registry, 'hosts/claude/agents', `${name}.md`);
+    if (fs.existsSync(file)) fs.writeFileSync(file, toolsLineSpecialist(registry, name));
+  }
+}
+
+/**
  * A committed lead rewritten in the `tools`-line form. No committed lead has it (ADR 0112), but factory-check still accepts a candidate
  * that does, so its rules for a lead's server entries are tested on this form: the lead's own canonical servers and those of its roster,
  * each with its routes, after the class tools, and no team guard.

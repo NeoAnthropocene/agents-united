@@ -20,7 +20,7 @@ export const rosterTypes = (bundle: string = COORDINATOR_BUNDLE): RosterType[] =
     const file = path.resolve('registry/hosts/claude/agents', `${type.name}.md`);
     if (!fs.existsSync(file)) return type;
     const facts = inspectNativeAgent(fs.readFileSync(file, 'utf8'));
-    return { ...type, native: { description: String(facts.meta.description ?? ''), tools: facts.tools, guard: facts.guard } };
+    return { ...type, native: { description: String(facts.meta.description ?? ''), tools: facts.tools, guard: facts.guard, seesAllServers: facts.seesAllServers } };
   });
 
 /** The specialist types of the coordinator's domain, by name. */

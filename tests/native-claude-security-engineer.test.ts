@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt, type Call } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * `security-engineer`, brought into the Claude native lane after `devops-engineer`: what its authored body must keep saying. The role is
@@ -140,7 +141,7 @@ describe('native security-engineer: the peers section of the engineering family'
   });
 
   it('holds the two messaging tools its capability gives, and the core declares the capability', async () => {
-    const tools = /^tools: (.*)$/m.exec(text())![1]!.split(', ');
+    const tools = heldTools(text());
     expect(tools).toEqual(expect.arrayContaining(['ListAgents', 'SendMessage']));
     expect((await loadSemanticCore('registry')).get('subagent-security-engineer')!.capabilities).toContain('messaging');
   });
@@ -148,8 +149,8 @@ describe('native security-engineer: the peers section of the engineering family'
 
 describe('native security-engineer: the MCP servers of its canonical agent', () => {
   it('holds github and context7 in its tools line and says when to use them', () => {
-    const tools = /^tools: (.*)$/m.exec(text())![1]!.split(', ');
-    expect(tools).toEqual(expect.arrayContaining(['mcp__github', 'mcp__context7']));
+    const tools = heldTools(text());
+    expect(seesEveryServer(text())).toBe(true);
     expect(text()).toContain('- Library and framework questions: confirm them with `mcp__context7` before relying on memory. Pull-request and repository reads go through `mcp__github`; push or merge only on the user\'s explicit word, and never force a push.');
   });
 

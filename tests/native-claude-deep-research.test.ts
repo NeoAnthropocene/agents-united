@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer, withoutDenyList } from './helpers/held-tools.js';
 
 /**
  * The native `deep-research` specialist: what its authored body must keep saying, the exact tool set it holds, and the guard sentence, which a
@@ -16,7 +16,7 @@ const ROLE = 'deep-research';
 const text = (): string => nativeText(ROLE);
 // The generated requests block (ADR 0076) is not authored text: scans of the authored wording leave it out.
 const withoutRequests = (value: string): string => value.replace(/<!-- agents-universe:requests:start[^>]*-->[\s\S]*?<!-- agents-universe:requests:end -->\n?/, '');
-const toolsLine = (): string => /^tools: (.*)$/m.exec(text())![1]!;
+const toolsLine = (): string => heldTools(text()).join(', ');
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())![1]!.trim();
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
 
@@ -24,7 +24,7 @@ const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]
 const EXPECTED_TOOLS = [
   'Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback',
   'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'WebFetch', 'WebSearch', 'Write',
-  ...withRoutes(['mcp__firecrawl', 'mcp__context7']), 'mcp__claude_ai_Claude_Docs',
+  
 ];
 
 describe('native deep-research: its exact tool set and posture', () => {
@@ -37,7 +37,8 @@ describe('native deep-research: its exact tool set and posture', () => {
     const canonical = fs.readFileSync(path.resolve('registry/agents/subagent-deep-research.md'), 'utf8').replace(/\r\n/g, '\n');
     const servers = [...canonical.matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]);
     expect(servers).toEqual(['firecrawl', 'context7']);
-    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual([...withRoutes(servers.map(server => `mcp__${server}`)), 'mcp__claude_ai_Claude_Docs']);
+    expect(seesEveryServer(text())).toBe(true);
+    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual([]);
   });
 
   it('is sonnet at medium effort, with the canonical permission mode', () => {
@@ -58,8 +59,8 @@ describe('native deep-research: the canonical tools that are bound and the one t
   });
 
   it('says nothing about timers, schedules, cron or a command runner, and sends builds and test runs to the lead', () => {
-    expect(withoutRequests(text())).not.toMatch(/cron|schedul/i);
-    expect(text()).not.toMatch(/run_command|timer|liveness/i);
+    expect(withoutDenyList(withoutRequests(text()))).not.toMatch(/cron|schedul/i);
+    expect(withoutDenyList(text())).not.toMatch(/run_command|timer|liveness/i);
     expect(text()).toContain('You hold no shell, so builds and test runs go to the lead as `run-command` entries under `Requests for the lead`.');
   });
 });

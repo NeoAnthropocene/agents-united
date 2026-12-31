@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import yaml from 'yaml';
+import { KNOWN_BUILTIN_TOOLS } from '../../src/core/known-tools.js';
+import { widened } from './held-tools.js';
 
 /**
  * A stand-in for the part of Claude Code that decides whether a tool call reaches a tool: it reads an agent file the way the host does
@@ -60,9 +62,12 @@ export function preToolUseGroups(agentText: string): HookGroup[] {
   return Array.isArray(hooks?.PreToolUse) ? (hooks.PreToolUse as HookGroup[]) : [];
 }
 
-/** The agent file with `extra` tools added to its `tools:` line, as a later edit that grants them would (hooks and the rest untouched). */
+/**
+ * The agent file as a later edit that grants `extra` would leave it (hooks and the rest untouched): added to its `tools:` line, or taken
+ * off its deny list (ADR 0155), where a connected server's tool is on offer already.
+ */
 export function widenTools(agentText: string, extra: string[]): string {
-  if (!/^tools: .*$/m.test(agentText)) throw new Error('widenTools: the agent has no `tools:` line');
+  if (!/^tools: .*$/m.test(agentText)) return extra.reduce(widened, agentText);
   return agentText.replace(/^tools: (.*)$/m, (_line, tools: string) => `tools: ${[tools, ...extra].join(', ')}`);
 }
 
@@ -82,7 +87,9 @@ export function matcherMatches(matcher: string | undefined, toolName: string): b
 export function toolOffered(agentText: string, toolName: string): boolean {
   const meta = frontmatterOf(agentText);
   // Without a `tools` line the host offers every tool, connected servers included, except the denied ones.
-  if (meta.tools === undefined) return !String(meta.disallowedTools ?? '').split(',').some(entry => entry.trim().split('(')[0] === toolName);
+  // A built-in the host no longer has (MultiEdit) is offered to nobody.
+  if (meta.tools === undefined) return (toolName.startsWith('mcp__') || KNOWN_BUILTIN_TOOLS.includes(toolName) || toolName === 'Task')
+    && !String(meta.disallowedTools ?? '').split(',').some(entry => entry.trim().split('(')[0] === toolName);
   const raw = String(meta.tools ?? '');
   const entries: string[] = [];
   let depth = 0;

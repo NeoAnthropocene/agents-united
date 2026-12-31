@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * The native `system-architect`, brought in the way the factory pilot brought in `devops-engineer`: an editor-only role (its canonical
@@ -14,7 +15,7 @@ import { nativeText } from './helpers/native-roles.js';
 
 const text = (): string => nativeText('system-architect');
 const canonical = (): string => fs.readFileSync(path.resolve('registry/agents/subagent-system-architect.md'), 'utf8').replace(/\r\n/g, '\n');
-const toolsOf = (body: string): string[] => /^tools: (.*)$/m.exec(body)![1]!.split(', ');
+const toolsOf = (body: string): string[] => heldTools(body);
 const section = (body: string, heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(body)![1]!.trim();
 /** A numbered step of the "How to work" section. */
 const step = (n: number): string => new RegExp(`^${n}\\. .*$`, 'm').exec(section(text(), 'How to work'))![0];
@@ -158,7 +159,7 @@ describe('native system-architect: the peers section of the engineering family',
 
 describe('native system-architect: the MCP servers and posture of its canonical agent', () => {
   it('holds github and context7 and says when to use them', () => {
-    expect(toolsOf(text())).toEqual(expect.arrayContaining(['mcp__github', 'mcp__context7']));
+    expect(seesEveryServer(text())).toBe(true);
     expect(text()).toContain('- Library and framework questions: confirm them with `mcp__context7` before relying on memory.');
     expect([...canonical().matchAll(/^  - name: (github|context7)$/gm)].map(match => match[1]).sort()).toEqual(['context7', 'github']);
   });

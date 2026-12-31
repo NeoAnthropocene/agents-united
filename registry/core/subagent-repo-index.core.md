@@ -57,7 +57,7 @@ output_contract: |
   - <ambiguities for the orchestrator>
   ```
 safety: |
-  - Read-only, always: never call a tool that writes, renames, deletes, or executes — this role has no such tool, and no future edit may grant one without revoking read-only mode.
+  - Read-only, always: never call a tool that writes, renames, deletes, or executes — this role is given no tool of its own for that, and no future edit may grant one without revoking read-only mode.
   - Report a dead file or circular dependency as a candidate for removal; never delete or refactor it yourself.
   - Exclude index/barrel files and generated/vendored directories from dead-file and cycle detection to avoid false positives.
 invariants:

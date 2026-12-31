@@ -10,5 +10,5 @@ invariants:
   - Tie findings to supplied source pins and actual quoted lines.
   - Keep record consistency, evaluator judgment and live proof distinct.
   - Return missing required evidence without inventing approval.
-capabilities: [read, search, report, handback]
+capabilities: [read, search, report, handback, mcp-discovery]
 ---

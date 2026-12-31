@@ -16,7 +16,7 @@ import {
 import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { evidenceFor } from './helpers/native-invariant-evidence.js';
 import { loadNativeDeltas, NATIVE_ROLES } from './helpers/native-roles.js';
-import { toolsLineLead } from './helpers/tools-line-lead.js';
+import { stageRosterToolsLines, toolsLineLead, toolsLineSpecialist } from './helpers/tools-line-lead.js';
 
 /**
  * ADR 0072: the repository's rules for a native Claude role live in src/core/native-repository-rules.ts, and two callers use them: the repository's
@@ -126,8 +126,9 @@ describe('the rules, one implementation', () => {
     expect(canonicalServerTools(canonicalOf(STEM))).toEqual(['mcp__github', 'mcp__context7']);
     // The committed roles that have a canonical agent hold exactly these, in this order, after their class tools.
     for (const [role, stem] of [['backend-architect', 'subagent-backend-architect'], ['frontend-architect', 'subagent-frontend-architect'], ['code-reviewer', 'subagent-code-reviewer']]) {
-      const tools = /^tools: (.*)$/m.exec(nativeOf(role))![1]!.split(', ');
-      expect(tools.filter(tool => tool.startsWith('mcp__')), role).toEqual(withRoutes(canonicalServerTools(canonicalOf(stem))));
+      expect(stem).toBeDefined();
+      // ADR 0155: a committed specialist names no server at all, so it sees these and every other one.
+      expect(inspectNativeAgent(nativeOf(role)).seesAllServers, role).toBe(true);
     }
   });
 
@@ -299,7 +300,7 @@ describe('the factory\'s checks use the same rules', () => {
   it('factory-check takes the canonical agent from the registry when none is named, and refuses an mcp__ tool the canonical agent does not declare', async () => {
     const final = path.join(FIXTURES, 'final');
     const registry = await stage(final);
-    const agent = read(FINAL_AGENT).replace(/^(tools: .*)$/m, '$1, mcp__stitch');
+    const agent = toolsLineSpecialist(path.join(ROOT, 'registry'), 'devops-engineer').replace(/^(tools: .*)$/m, '$1, mcp__stitch');
     const file = path.join(scratch, 'devops-engineer.md');
     await fs.writeFile(file, agent);
     const result = await checkFactoryArtifact({ registryDir: registry, definition: STEM, host: 'claude', artifactPath: file, loading: 'subagent', requiredSkills: [],
@@ -477,10 +478,10 @@ describe('factory-check compares server entries as the repository does (option A
       expect(next, grant).not.toBe(text);
       return next;
     };
-    const fileText = (role: string): string => fs.readFileSync(path.join(registry, `hosts/claude/agents/${role}.md`), 'utf8').replace(/\r\n/g, '\n');
+    stageRosterToolsLines(registry, 'orchestrator-engineering');
     for (const [role, text, grant] of [
-      ['backend-architect', fileText('backend-architect'), 'mcp__plugin_context7_context7'],
-      ['code-reviewer', fileText('code-reviewer'), 'mcp__plugin_github_github__search_code'],
+      ['backend-architect', toolsLineSpecialist(registry, 'backend-architect'), 'mcp__plugin_context7_context7'],
+      ['code-reviewer', toolsLineSpecialist(registry, 'code-reviewer'), 'mcp__plugin_github_github__search_code'],
       ['orchestrator-engineering', toolsLineLead(registry, 'orchestrator-engineering'), 'mcp__plugin_playwright_playwright'],
     ] as const) {
       const entry = NATIVE_ROLES.find(candidate => candidate.role === role)!;
@@ -493,10 +494,11 @@ describe('factory-check compares server entries as the repository does (option A
   it('refuses, for a lead, a server that nobody in its roster holds, and for a specialist any server beyond its canonical ones', async () => {
     const registry = await stageFull();
     const lead = NATIVE_ROLES.find(entry => entry.role === 'orchestrator-engineering')!;
+    stageRosterToolsLines(registry, 'orchestrator-engineering');
     const leadText = toolsLineLead(registry, 'orchestrator-engineering');
     expect((await toolsFinding(registry, lead, leadText.replace(/^(tools: .*)$/m, '$1, mcp__no-such-server'))).finding).toContain('mcp__no-such-server');
     const specialist = NATIVE_ROLES.find(entry => entry.role === 'ui-designer')!;
-    const specialistText = fs.readFileSync(path.join(registry, 'hosts/claude/agents/ui-designer.md'), 'utf8').replace(/\r\n/g, '\n');
+    const specialistText = toolsLineSpecialist(registry, 'ui-designer');
     // playwright is held by a role in the engineering lead's roster, yet a specialist has no roster.
     expect((await toolsFinding(registry, specialist, specialistText.replace(/^(tools: .*)$/m, '$1, mcp__playwright'))).finding).toContain('mcp__playwright');
   }, 120000);
@@ -622,6 +624,7 @@ describe('factory-check and the entries of a lead\'s roster', () => {
 
   it('refuses a route of a roster server held without the server, and the server held without the route', async () => {
     const registry = await stageFull();
+    stageRosterToolsLines(registry, 'orchestrator-engineering');
     const route = (text: string): string => text.replace(/, mcp__playwright(?=,|$)/m, '');
     const bare = (text: string): string => text.replace(/, mcp__plugin_playwright_playwright(?=,|$)/m, '');
     const lead = (): string => toolsLineLead(registry, 'orchestrator-engineering');
@@ -685,6 +688,7 @@ describe('the re-review of option A', () => {
       if (!fs.existsSync(registry)) {
         await fs.copy(path.join(ROOT, 'registry'), registry);
         await fs.outputJson(path.join(registry, 'core/orchestrator-engineering.contract.json'), { definition: 'orchestrator-engineering', workflows: [], skills: [], hooks: [] });
+        stageRosterToolsLines(registry, 'orchestrator-engineering');
       }
       const text = toolsLineLead(registry, 'orchestrator-engineering');
       const file = path.join(full, 'orchestrator-engineering.md');

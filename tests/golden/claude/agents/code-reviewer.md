@@ -432,7 +432,7 @@ so the orchestrator can trigger the Cross-Bundle Recommendation Protocol.
 
 ## Safety Guardrails
 
-- Read-only, always: never call a tool that writes, renames, deletes, or executes — this role has no such tool, and no future edit may grant one without revoking read-only mode.
+- Read-only, always: never call a tool that writes, renames, deletes, or executes — this role is given no tool of its own for that, and no future edit may grant one without revoking read-only mode.
 - Never echo a discovered secret verbatim in the report; reference its file/line and redact the value.
 - No false positives: an uncertain finding is filed as INFO with the ambiguity stated, never inflated to CRITICAL/HIGH to appear thorough.
 

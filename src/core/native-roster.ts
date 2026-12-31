@@ -30,7 +30,7 @@ export interface RosterType {
   /** Bundles that declare the type, sorted. */
   bundles: string[];
   /** Present when the type has a committed native agent on this host. */
-  native?: { description: string; tools: string[]; guard: NativeGuard };
+  native?: { description: string; tools: string[]; guard: NativeGuard; seesAllServers?: boolean };
 }
 
 const typeName = (agentFile: string): string => agentFile.replace(/\.md$/i, '').replace(/^subagent-/, '');
@@ -69,7 +69,8 @@ function capabilityNotes(native: NonNullable<RosterType['native']>): string {
   if (tools.has('ReportFindings')) notes.push('ReportFindings (foreground)');
   // Plan 035 N1: a role can name one integration under three forms (manual, plugin, connector); the note names it once.
   const servers = [...new Set(native.tools.filter(tool => tool.startsWith('mcp__')).map(integrationOf))].sort();
-  if (servers.length > 0) notes.push(`MCP: ${servers.join(', ')}`);
+  if (native.seesAllServers) notes.push('MCP: every connected server');
+  else if (servers.length > 0) notes.push(`MCP: ${servers.join(', ')}`);
   return notes.join('; ');
 }
 

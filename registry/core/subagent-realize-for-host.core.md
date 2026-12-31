@@ -10,5 +10,5 @@ invariants:
   - Author from reviewed target evidence rather than memory.
   - Return actual file inventories and differences against the fixed baseline.
   - Unperformed checks remain unverified.
-capabilities: [read, search, edit, shell, skill, report, handback]
+capabilities: [read, search, edit, shell, skill, report, handback, mcp-discovery]
 ---
