@@ -24,6 +24,7 @@ import { SIDECAR_DIR, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRo
 import { InTheWayError } from './core/files-in-the-way.js';
 import { bundleRows, matchesBundle, sortBundles, type BundleChoice } from './core/choice-view.js';
 import { renderInstallPlan, renderInstallResult, renderStoppedInstall, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
+import { UPDATE_OR_REMOVE, WHICH_TEAM, homeMenu, renderHome, teamMenu, updateMenu, type HomeInput, type HomeRow } from './core/home-view.js';
 import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
 import { AgentHostAdapter } from './core/adapter.js';
 import { HeldByBundleError, NotInstalledError, UninstallEngine } from './core/uninstaller.js';
@@ -3422,29 +3423,111 @@ async function startableBundles(scope: InstallScope): Promise<string[]> {
   return startable;
 }
 
-/** `agents` alone: what is installed here and what to run. */
-async function showFirstScreen(): Promise<void> {
-  const bundles = await registry.listBundles();
-  const atHome = path.resolve(process.cwd()) === path.resolve(os.homedir());
-  const namesIn = async (scope: InstallScope): Promise<string[]> => {
+/** What is installed here and in the home folder, and what can be started. */
+async function whatIsHere(): Promise<{ inHome: boolean; bundles: BundleDefinition[]; project: string[]; home: string[]; starts: { title: string; args: string[] }[] }> {
+  const inHome = path.resolve(process.cwd()) === path.resolve(os.homedir());
+  const titlesIn = async (scope: InstallScope): Promise<string[]> => {
     const { bundles: teams, items } = await installedItems(scope);
-    return [...teams, ...items];
+    return [...teams, ...items].map(bundleTitle);
   };
-  const project = atHome ? [] : await namesIn('project');
-  const home = await namesIn('global');
-  const startIn = async (scope: InstallScope): Promise<string | undefined> => {
-    const [name] = await startableBundles(scope);
-    return name ? `agents start ${name}${scope === 'global' ? ' -g' : ''}` : undefined;
+  const startsIn = async (scope: InstallScope) =>
+    (await startableBundles(scope)).map(name => ({ title: bundleTitle(name), args: ['start', name, ...(scope === 'global' ? ['-g'] : [])] }));
+  return {
+    inHome,
+    bundles: (await registry.listBundles()).filter(bundle => bundle.domain !== 'contributor' && bundle.status !== 'under-construction'),
+    project: inHome ? [] : await titlesIn('project'),
+    home: await titlesIn('global'),
+    starts: [...(inHome ? [] : await startsIn('project')), ...await startsIn('global')],
   };
+}
+
+/** What `agents` alone answers in a script: what is here and what to type next. */
+async function showFirstScreen(): Promise<void> {
+  const { bundles, project, home, starts } = await whatIsHere();
+  const [start] = starts;
   console.log(renderFirstScreen({
     version: ownPackageVersion(),
-    bundleCount: bundles.filter(b => b.domain !== 'contributor' && b.status !== 'under-construction').length,
-    project: project.map(bundleTitle),
-    home: home.map(bundleTitle),
-    start: (atHome ? undefined : await startIn('project')) ?? await startIn('global'),
+    bundleCount: bundles.length,
+    project,
+    home,
+    start: start ? `agents ${start.args.join(' ')}` : undefined,
     width: Math.min(Math.max(process.stdout.columns || 80, 40), 100),
     color: pc.isColorSupported,
   }).join('\n'));
+}
+
+/**
+ * Runs a command of this program as a program of its own, in the same terminal: its errors and its Ctrl+C end only itself. The answer is
+ * its exit code, `null` when a signal stopped it.
+ */
+async function runAgain(args: readonly string[]): Promise<number | null> {
+  const { spawn } = await import('node:child_process');
+  // Ctrl+C reaches both programs; it is for the command.
+  const ignore = (): void => {};
+  process.on('SIGINT', ignore);
+  try {
+    return await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...args], { stdio: 'inherit', shell: false });
+      child.on('error', reject);
+      child.on('close', code => resolve(code));
+    });
+  } finally {
+    process.off('SIGINT', ignore);
+  }
+}
+
+/** The state and the menu of plain `agents` in a terminal, again after each command, until the user leaves (ADR 0147). */
+export async function runHome(run: (args: readonly string[]) => Promise<number | null> = runAgain): Promise<void> {
+  const leave = (): void => outro('To come back: agents');
+  const ask = async (message: string, options: HomeRow[], initialValue?: string[]): Promise<string[] | undefined> => {
+    const answer = await select<string[]>({ message, options, initialValue: options.find(option => option.value === initialValue)?.value ?? options[0]!.value });
+    return isCancel(answer) || !Array.isArray(answer) ? undefined : answer;
+  };
+  let before: number | undefined;
+  let failed = false;
+  for (;;) {
+    intro(before === undefined ? pc.cyan(`Agents Universe ${ownPackageVersion()}`) : pc.cyan('Home'));
+    const { bundles, inHome, project, home, starts } = await whatIsHere();
+    const width = screenWidth();
+    const color = pc.isColorSupported;
+    // A state that cannot be read is what doctor explains; the menu still opens.
+    const report = await DoctorEngine.runDoctor(undefined, undefined, { screen: true }).catch(() => undefined);
+    const overview = report?.overview;
+    const claude = report?.claudeCapability;
+    const files = overview?.installed ? overview.files : undefined;
+    const input: HomeInput = {
+      project, home, starts, inHome, width, color,
+      harness: claude && (claude.installed ? `Claude Code ${/\d+\.\d+\.\d+/.exec(claude.version ?? '')?.[0] ?? ''} found`.replace('  ', ' ') : 'Claude Code not found on this computer'),
+      health: files && { ok: report!.valid && files.ok === files.total, text: `${files.ok} of ${files.total} files ${files.compared ? 'unchanged' : 'present'}` },
+      bundleCount: bundles.length,
+      departmentCount: new Set(bundles.map(bundle => bundle.domain)).size,
+      mcp: overview?.mcp.some(entry => entry.host === 'claude' && entry.missing > 0) === true,
+      repair: report !== undefined && overview !== undefined && offeredRepairs({ report }).length > 0,
+      added: before !== undefined && project.length + home.length > before,
+    };
+    if (failed) log.message(pc.yellow('The last command ended with an error.'));
+    log.message(renderHome(input).join('\n'));
+    before = project.length + home.length;
+    failed = false;
+
+    const menu = homeMenu(input);
+    let args = await ask(menu.message, menu.options, menu.initialValue);
+    if (args === undefined || args.length === 0) return leave();
+    if (args[0] === WHICH_TEAM || args[0] === UPDATE_OR_REMOVE) {
+      args = args[0] === WHICH_TEAM ? await ask('Which team?', teamMenu(starts)) : await ask('Update or remove?', updateMenu());
+      if (args === undefined) return leave();
+      if (args.length === 0) {
+        outro('Back');
+        continue;
+      }
+    }
+    outro(`Same as: ${pc.cyan(`agents ${args.join(' ')}`)}`);
+    const code = await run(args);
+    // Doctor ends with 1 for a fault that it found and showed; the state says so too.
+    failed = code !== 0 && code !== null && args[0] !== 'doctor';
+    // The screens of the commands end with an empty line; the help does not.
+    if (args[0] === '--help') console.log('');
+  }
 }
 
 /** The words a mistyped command can be corrected to: the commands for people, not the `*-check` ones. */
@@ -3466,7 +3549,7 @@ async function runCommandLine(): Promise<void> {
     if (cli.options.help || cli.options.version) return;
     const typed = process.argv.slice(2);
     const word = cli.args[0];
-    if (typed.length === 0) await showFirstScreen();
+    if (typed.length === 0) await (mayAsk(false) && !process.env.CI ? runHome() : showFirstScreen());
     else if (word !== undefined) fail(unknownCommandLines(String(word), userCommands()));
     else fail(usageErrorLines(`Unknown option \`${typed[0]!.split('=')[0]}\``, undefined, [...await startableBundles('project'), ...await startableBundles('global')]));
   } catch (err: any) {
