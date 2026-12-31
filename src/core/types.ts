@@ -150,7 +150,7 @@ export interface BundleDefinition {
   domain?: string;
   tier?: BundleTier;
   status?: BundleStatus;
-  /** ADR 0149: the template for contributors. No list, search or count shows it; its exact name still resolves. */
+  /** ADR 0150: the template for contributors. No list, search or count shows it; its exact name still resolves. */
   internal?: boolean;
   parentBundle?: string;
   recommendedAddons?: string[];

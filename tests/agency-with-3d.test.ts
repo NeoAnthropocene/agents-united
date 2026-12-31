@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import type { BundlesManifest } from '../src/core/types.js';
 
-/** ADR 0149: the 3D designer and the four 3D Skills belong to `digital-agency`; the separate 3D Bundle is gone. */
+/** ADR 0150: the 3D designer and the four 3D Skills belong to `digital-agency`; the separate 3D Bundle is gone. */
 
 const read = (file: string): string => fs.readFileSync(path.resolve(file), 'utf8').replace(/\r\n/g, '\n');
 const bundles = (JSON.parse(read('registry/bundles.json')) as BundlesManifest).bundles;

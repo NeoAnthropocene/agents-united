@@ -12,7 +12,7 @@ const manifest = JSON.parse(fs.readFileSync('registry/bundles.json', 'utf8')) as
 const agency = manifest.bundles['digital-agency'];
 const mediaSkills = ['motion-design-direction', 'native-motion-production', 'remotion-production', 'video-generation', 'sound-design-direction', 'audio-generation', 'audio-post-production', 'audiovisual-review', 'workflow-agency-motion-production'];
 const roles = ['motion-designer', 'sound-designer'];
-/** The 3D designer works from a 3D Request with its own consultation rules (ADR 0062, 0149); the Media Request rules are for the other roles. */
+/** The 3D designer works from a 3D Request with its own consultation rules (ADR 0062, 0150); the Media Request rules are for the other roles. */
 const THREE_D = 'subagent-3d-designer.md';
 const native = (role: string): string => fs.readFileSync(path.join('registry/hosts/claude/agents', `${role}.md`), 'utf8');
 

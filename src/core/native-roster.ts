@@ -17,7 +17,7 @@ interface BundleLike {
   name?: string;
   domain?: string;
   orchestrator?: string;
-  /** The template for contributors (ADR 0149): no list shows it, so a roster never names it as a provider. */
+  /** The template for contributors (ADR 0150): no list shows it, so a roster never names it as a provider. */
   internal?: boolean;
   agents?: string[];
   /** ADR 0036 — a bundle-scoped native role name: this bundle spawns its own native copy of a shared role under another name. */

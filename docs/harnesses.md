@@ -14,6 +14,8 @@ TBA means "to be announced". There is no date ([ADR 0141](adr/0141-claude-code-i
 
 `add`, `init` and `update --fanout` refuse a TBA harness. The command exits with code 1, writes nothing and names what works today (`-t claude`).
 
+Services can already be set up: [`agents connect --host codex`](cli.md#agents-connect---host-codex) sets them up for Codex, which stays TBA.
+
 For contributors, the unsupported [`--allow-tba-hosts`](cli.md#agents-add) lets through the TBA harnesses that already have install code; DeepSeek and Kimi have none.
 
 ## What is written where

@@ -51,7 +51,7 @@ describe('the registry entry', () => {
   it('no other bundle declares nativeRoles, so Tier-1 marketing installs its own native files (the shared names), not agency copies', () => {
     // ADR 0109: `marketing-media-production` and `full` map the two media designers to their agency names, so a marketing lead can spawn them.
     const others = Object.entries(manifest.bundles).filter(([name, bundle]) => name !== 'digital-agency' && (bundle as { nativeRoles?: unknown }).nativeRoles !== undefined);
-    // The template for contributors shows the field with one example role (ADR 0149).
+    // The template for contributors shows the field with one example role (ADR 0150).
     expect(others.map(([name]) => name).sort()).toEqual(['full', 'marketing-media-production', 'mock-organization-under-construction']);
   });
 });
