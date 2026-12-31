@@ -21,6 +21,7 @@ import { heldFiles } from './held-files.js';
 import { ANTIGRAVITY_GUARD_SCRIPT, ANTIGRAVITY_HOOKS_FILE, ANTIGRAVITY_HOOK_NAME, inspectAntigravityHook, loadGuardHookEntry } from './antigravity-hooks.js';
 import { inspectAntigravityMcp, loadMcpCatalog } from './antigravity-mcp.js';
 import { installedServerNames } from './mcp-declarations.js';
+import { installedWorkflows } from './bundle-workflows.js';
 import { optionalMcpNames } from './prerequisites.js';
 import { inspectAntigravityNativeAgent, inspectNativeAgent, nativeGuardProblem } from './native-guard.js';
 import { GUARD_ON_FAILURE_MIN_VERSION, NATIVE_GUARD_FILES, type NativeGuardKind } from './guard.js';
@@ -139,7 +140,7 @@ export interface InstallOverview {
   folders: string[];
   mainLibrary: boolean;
   /** `starts: false`: the role that `agents start` opens in Claude Code is not there. */
-  bundles: { name: string; lead?: string; newer?: string; starts?: false }[];
+  bundles: { name: string; lead?: string; newer?: string; starts?: false; workflows?: string[] }[];
   method?: string;
   nativeLane?: boolean;
   files?: { total: number; ok: number; compared: boolean };
@@ -1359,8 +1360,10 @@ export class DoctorEngine {
       const lead = definition?.orchestrator?.replace(/\.md$/, '') ?? (new Set(leadRoles).size === 1 ? leadRoles[0] : undefined);
       const starts = !hosts.includes('claude') || name === 'agent-factory'
         || await fs.pathExists(path.join(root, ClaudeLauncher.coordinatorFile((await registry.leadingBundle(name))?.orchestrator)));
+      const workflows = record ? await installedWorkflows(registry, record, name) : [];
       bundles.push({
         name,
+        ...(workflows.length > 0 ? { workflows } : {}),
         ...(lead ? { lead } : {}),
         ...(starts ? {} : { starts: false as const }),
         ...(installed && definition && installed !== current ? { newer: current } : {}),

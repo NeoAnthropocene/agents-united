@@ -23,6 +23,7 @@ import type { UninstallOptions, LockfileManifest, LockfileAsset, LockfileProject
 import { assetOwners } from './types.js';
 import { adoptOldItems, holdsNothing, itemName, itemOf, itemOwner, ownerName, ownerOf } from './single-items.js';
 import { installedBringers, removeSidecarRecord, takeOutCopies } from './sidecar.js';
+import { recordBundleWorkflows } from './bundle-workflows.js';
 import { assertClaudeFactoryRemoval } from './claude-factory-binding.js';
 
 const FRONTMATTER_REGEX = /^---\r?\n([\s\S]+?)\r?\n---/;
@@ -777,7 +778,10 @@ export class UninstallEngine {
             // Plan 023 B (ADR 0022) — the store-less sidecar's record goes with the last Bundle, and the folder and `.claude/` with it
             // where nothing else is left in them (the store-backed `.agents/` keeps its record).
             if (sidecar && holdsNothing(lockfile)) await removeSidecarRecord(targetDir);
-            else await writeLockfileAt(subPaths.lockfile, lockfile, links);
+            else {
+              await recordBundleWorkflows(this.registry, lockfile);
+              await writeLockfileAt(subPaths.lockfile, lockfile, links);
+            }
           } else {
             await refuseEdited();
             // Dry run: report the same refcount outcome the real pass would produce, without

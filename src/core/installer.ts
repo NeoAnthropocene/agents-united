@@ -5,6 +5,7 @@ import { RegistryResolver } from './registry.js';
 import { planClaude } from './claude-plan.js';
 import { adoptOldItems, itemName, itemOf, itemOwner, ownerOf } from './single-items.js';
 import { claudeLibrary, removeSidecarRecord, takeOutCopies, type LibraryFile } from './sidecar.js';
+import { recordBundleWorkflows } from './bundle-workflows.js';
 import { assertBundleHostAvailability, normalizeAvailabilityHost } from './bundle-host-availability.js';
 import { assertClaudeSkillBindings, isBoundFactorySkill } from './claude-skill-binding.js';
 import { assertClaudeContractTaskTargets } from './claude-contract-binding.js';
@@ -2641,6 +2642,7 @@ export class InstallEngine {
         await this.applyPermissionPreset(scope, workspaceRootOf(agentsTarget), lockfile, options, effectiveFanout, projections);
       }
 
+      await recordBundleWorkflows(this.registry, lockfile);
       await writeLockfileAt(subPaths.lockfile, lockfile, links);
       if (moving) await removeSidecarRecord(moving.sidecar);
     }
