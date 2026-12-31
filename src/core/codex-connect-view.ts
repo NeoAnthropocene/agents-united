@@ -129,7 +129,7 @@ export function renderCodexResult(input: {
   const rows = outcomes.flatMap(outcome => {
     const { service } = outcome;
     const { kind } = stepOf(service);
-    if (outcome.unconfirmed) return [`? ${service.title}`];
+    if (outcome.unconfirmed) return [`? ${service.title}`, ...(outcome.message ? flow(outcome.message, width, '  ') : [])];
     if (outcome.already) return [`- ${service.title}`, ...flow('It is in Codex already, added meanwhile. Left as it is.', width, '  ')];
     if (outcome.ok) {
       const how = `${c.green('✔')} ${service.title}  ${kind === 'plugin' ? 'official plugin' : kind === 'hosted' ? 'hosted' : 'runs on this computer'}`;

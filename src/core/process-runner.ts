@@ -122,11 +122,12 @@ export const runWatchedProcess: WatchedRunner = (executable, args, options) => n
     child[stream]!.on('error', () => {});
   }
 
-  timers.push(setTimeout(() => {
+  const limit = setTimeout(() => {
     timedOut = true;
     ask();
     later();
-  }, options.timeoutMs));
+  }, options.timeoutMs);
+  timers.push(limit);
 
   const end = (exitCode: number): void => {
     if (settled) return;
@@ -139,8 +140,10 @@ export const runWatchedProcess: WatchedRunner = (executable, args, options) => n
   };
   // A program that it left behind, such as a browser, can hold the output open: after the grace time we stop reading. It is ended only after the time limit.
   child.on('exit', () => {
-    if (timedOut) later();
-    else timers.push(setTimeout(stopReading, grace));
+    if (timedOut) return later();
+    // It ended in time: the limit no longer counts, also while the output stays open.
+    clearTimeout(limit);
+    timers.push(setTimeout(stopReading, grace));
   });
   child.on('close', code => end(code ?? 1));
   child.on('error', error => {

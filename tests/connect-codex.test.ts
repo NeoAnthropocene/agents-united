@@ -5,6 +5,7 @@ import {
   codexService, codexServices, codexStatus, findCodex, ownCodexCommand, planCodex, readCodex, runCodex, type CodexState,
 } from '../src/core/codex-connect.js';
 import { runWatchedProcess } from '../src/core/process-runner.js';
+import { renderCodexResult } from '../src/core/codex-connect-view.js';
 import { codexSandbox, type CodexSandbox } from './helpers/codex-sandbox.js';
 
 /** Setting up services for Codex: the routes, what counts as set up, the commands, and that the truth comes from Codex. A stand-in, no real `codex`. */
@@ -210,10 +211,34 @@ describe('a program that is watched', () => {
     expect(alive(pid)).toBe(false);
   }, 30_000);
 
+  /**
+   * A program that starts another one, which holds its output open, and ends at once. On Windows libuv ends a child that is not detached together with its
+   * parent, so there it is detached. Elsewhere it stays in the group, so that a signal to the group would reach it.
+   */
+  const LEAVES_ONE_BEHIND = "const c=require('child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],"
+    + "{stdio:'inherit',detached:process.platform==='win32'});console.log(c.pid);c.unref()";
+
+  it('a program that ended in time did not time out, also where the limit passes while its output is still open', async () => {
+    const kill = vi.spyOn(process, 'kill');
+    const lines: string[] = [];
+    const result = await runWatchedProcess(process.execPath, ['-e', LEAVES_ONE_BEHIND],
+      { cwd: box.project, timeoutMs: 5000, graceMs: 7000, onLine: line => lines.push(line) });
+    const pid = Number(lines[0]);
+    const groups = kill.mock.calls.filter(([target]) => target < 0);
+    kill.mockRestore();
+    try {
+      expect(pid).toBeGreaterThan(0);
+      expect(result.timedOut).toBeUndefined();
+      expect(result.exitCode).toBe(0);
+      expect(groups).toEqual([]);
+    } finally {
+      if (alive(pid)) process.kill(pid, 'SIGKILL');
+    }
+  }, 40_000);
+
   it('after a normal end, what it started (a browser) is left alone', async () => {
     const kill = vi.spyOn(process, 'kill');
-    const { lines, result } = await watch(
-      "const c=require('child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'inherit'});console.log(c.pid);c.unref()", 20_000);
+    const { lines, result } = await watch(LEAVES_ONE_BEHIND, 20_000);
     const pid = Number(lines[0]);
     expect(pid).toBeGreaterThan(0);
     const groups = kill.mock.calls.filter(([target]) => target < 0);
@@ -275,5 +300,46 @@ describe('a switched-off service', () => {
     expect(commands(planCodex(services('figma'), await state()).steps)).toEqual(['codex plugin add figma@openai-api-curated']);
     box.set({ installed: [plugin('openai-curated', false)] });
     expect(planCodex(services('figma'), await state()).noCatalogue.map(one => one.id)).toEqual(['figma']);
+  });
+});
+
+describe('a result of more than one kind', () => {
+  const screen = (ids: string[], outcomes: Record<string, object>, leftOut = 0) => {
+    const { steps } = planCodex(services(...ids), undefined);
+    const result = renderCodexResult({ outcomes: steps.map(step => ({ service: step.service, ok: false, ...outcomes[step.service.id] })), steps, leftOut, width: 80, color: false });
+    return { ...result, text: result.lines.join('\n') };
+  };
+  const already = { ok: true, already: true };
+  const unconfirmed = { unconfirmed: 'Codex could not list its plugins: Error: broken' };
+
+  it('already there beside one left out: nothing was added, and the left out one counts', () => {
+    const result = screen(['playwright'], { playwright: already }, 1);
+    expect(result).toMatchObject({ heading: 'Nothing was added', failed: true, added: 0, closing: '✖ 1 of 1 service was not added.' });
+    expect(result.text).toContain('added meanwhile');
+  });
+
+  it('already there beside one added: only the added one counts, and only it can be taken away', () => {
+    const result = screen(['playwright', 'markitdown'], { playwright: already, markitdown: { ok: true } });
+    expect(result).toMatchObject({ heading: 'Added for you in Codex', failed: false, added: 1, closing: '✔ 1 service is added.' });
+    expect(result.text).toContain('codex mcp remove markitdown');
+    expect(result.text).not.toContain('codex mcp remove playwright');
+  });
+
+  it('not confirmed beside one that was not run: each says its own', () => {
+    const result = screen(['playwright', 'markitdown'], { playwright: unconfirmed, markitdown: { message: 'Not run. Codex could not list its MCP servers: x' } });
+    expect(result).toMatchObject({ heading: 'Could not be confirmed', failed: true, closing: '✖ Could not be confirmed.' });
+    expect(result.text).toContain('? Playwright');
+    expect(result.text).toContain('✖ MarkItDown  Not run.');
+  });
+
+  it('an add that failed keeps Codex\'s line where the end cannot be read', async () => {
+    process.env.FAKE_FAIL = 'playwright';
+    box.breakAfterAdd();
+    const { steps } = planCodex(services('playwright', 'markitdown'), await state());
+    const outcomes = await runCodex(steps, { cwd: box.project, program: program() });
+    expect(outcomes[0]).toMatchObject({ ok: false, message: 'Error: could not add playwright', unconfirmed: expect.any(String) });
+    const result = renderCodexResult({ outcomes, steps, leftOut: 0, width: 80, color: false });
+    expect(result.lines.join('\n')).toContain('? Playwright\n  Error: could not add playwright\n? MarkItDown');
+    expect(result.heading).toBe('Could not be confirmed');
   });
 });

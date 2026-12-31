@@ -3654,7 +3654,8 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
   const outcomes = await runCodex(run, {
     cwd,
     program,
-    onStep: step => running.message(step.kind === 'hosted' ? `Sign in to ${step.service.title} in your browser...` : `Adding ${step.service.title}...`),
+    onStep: step => running.message(`Adding ${step.service.title}...`),
+    onSignIn: step => running.message(`Sign in to ${step.service.title} in your browser...`),
     onAddress: (step, address) => {
       running.stop(`Sign in to ${step.service.title} in your browser`);
       say(['If no browser opened, open this address:', address]);

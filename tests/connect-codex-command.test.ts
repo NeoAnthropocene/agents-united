@@ -112,6 +112,16 @@ describe('agents connect --host codex in a terminal', () => {
     expect(said(prompts.outro)).toContain('1 service is added.');
   });
 
+  it('the sign-in is named only when the add starts, after the list was read once more', async () => {
+    const seen: [string, string][] = [];
+    spun.message.mockImplementation((message: string) => seen.push([message, box.calls().at(-1)!.join(' ')]));
+    await run('klingai', '-y');
+    expect(seen).toEqual([
+      ['Adding Kling AI...', 'plugin marketplace list --json'],
+      ['Sign in to Kling AI in your browser...', 'mcp list --json'],
+    ]);
+  });
+
   it('a sign-in that is not finished: added, with the command for the sign-in', async () => {
     process.env.FAKE_SIGNIN = 'fail';
     await run('klingai');

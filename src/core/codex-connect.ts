@@ -253,6 +253,8 @@ export interface RunCodexOptions {
   watched?: WatchedRunner;
   signInTimeoutMs?: number;
   onStep?: (step: CodexStep) => void;
+  /** A hosted add starts now, after the list was read once more: from here on Codex may wait for the sign-in. */
+  onSignIn?: (step: CodexStep) => void;
   /** The sign-in address that Codex printed, while it waits. For the screen only. */
   onAddress?: (step: CodexStep, address: string) => void;
 }
@@ -319,6 +321,7 @@ export async function runCodex(steps: readonly CodexStep[], options: RunCodexOpt
   for (const one of steps) {
     options.onStep?.(one);
     const taken = one.kind === 'plugin' ? undefined : await nameTaken(one, program, options);
+    if (!taken && one.kind === 'hosted') options.onSignIn?.(one);
     attempts.push(taken ?? await (one.kind === 'hosted' ? addHosted(one, program, options) : add(one, program, options)));
   }
   const after = await readCodex(program, options);
@@ -326,7 +329,8 @@ export async function runCodex(steps: readonly CodexStep[], options: RunCodexOpt
     const { message, signedIn, already, notRun } = attempts[index]!;
     if (already) return { service, ok: true, already };
     if (notRun) return { service, ok: false, message: message! };
-    if (!after.ok) return { service, ok: false, unconfirmed: after.message };
+    // What Codex said about an add that failed is kept: it is all that is known.
+    if (!after.ok) return { service, ok: false, unconfirmed: after.message, ...(message ? { message } : {}) };
     const listed = after.state.servers.get(service.id);
     const installed = kind === 'plugin' && after.state.plugins.some(one => `${one.name}@${one.marketplace}` === plugin && one.enabled);
     // A plugin need not show a server: with a ChatGPT account an app takes its place.
