@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { fileHasHash, hasHash } from './backup.js';
 import path from 'node:path';
 import fs from 'fs-extra';
 import crypto from 'node:crypto';
@@ -217,8 +218,7 @@ export class DoctorEngine {
     // references/**) cannot carry the marker — they are managed iff their bytes still hash
     // to the value recorded at install time.
     if (recordedHash) {
-      const bytes = await fs.readFile(absPath);
-      return `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}` === recordedHash;
+      return fileHasHash(absPath, recordedHash);
     }
     return false;
   }
@@ -740,7 +740,7 @@ export class DoctorEngine {
             // Content drift — edited after installation, marker left intact.
             if (proj.hash) {
               const diskHash = `sha256:${crypto.createHash('sha256').update(await fs.readFile(absPath)).digest('hex')}`;
-              if (diskHash !== proj.hash) {
+              if (!await fileHasHash(absPath, proj.hash)) {
                 const owner = proj.owners[0];
                 pushProjectionWarning(
                   projRelPath,
@@ -1345,7 +1345,7 @@ export class DoctorEngine {
     for (const [relPath, hash] of entries) {
       const bytes = await fs.readFile(path.join(base, relPath)).catch(() => undefined);
       const compared = hash !== undefined && relPath.startsWith('.claude/');
-      if (bytes && (!compared || `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}` === hash)) {
+      if (bytes && (!compared || hasHash(bytes, hash!))) {
         ok += 1;
         continue;
       }

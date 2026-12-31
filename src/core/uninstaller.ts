@@ -1,5 +1,5 @@
 import path from 'node:path';
-import crypto from 'node:crypto';
+import { SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, withBackups, fileHasHash } from './backup.js';
 import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
@@ -15,7 +15,6 @@ import { ANTIGRAVITY_GUARD_SCRIPT, removeAntigravityHook } from './antigravity-h
 import { syncAntigravityMcp } from './antigravity-mcp.js';
 import { displaySessionGuardPath, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath } from './session-guard.js';
 import { installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
-import { SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, withBackups } from './backup.js';
 import { planCarryOverSaves } from './carry-over.js';
 import { claudeAllowEntries, removePermissionPreset } from './permission-preset.js';
 import { isSidecarDir, resolveStateDir, workspaceRootOf } from './state-dir.js';
@@ -68,11 +67,6 @@ export class UninstallEngine {
     this.registry = registry || new RegistryResolver();
   }
 
-  private async calculateHash(filePath: string): Promise<string> {
-    const buffer = await fs.readFile(filePath);
-    return 'sha256:' + crypto.createHash('sha256').update(buffer).digest('hex');
-  }
-
   /**
    * Determines whether a projected file still carries our managed marker. Agent
    * projections have YAML frontmatter with the marker as the first body line; the
@@ -89,8 +83,7 @@ export class UninstallEngine {
     // references/**) cannot carry the marker — they are managed iff their bytes still hash
     // to the value recorded at install time.
     if (recordedHash) {
-      const bytes = await fs.readFile(absPath);
-      return `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}` === recordedHash;
+      return fileHasHash(absPath, recordedHash);
     }
     return false;
   }
@@ -131,7 +124,7 @@ export class UninstallEngine {
   private async planStoreSave(targetDir: string, relPath: string, record: LockfileAsset, force?: boolean): Promise<void> {
     if (await this.skillLinkOf(targetDir, relPath)) return;
     const file = path.join(targetDir, relPath);
-    if (!force && await fs.pathExists(file) && await this.calculateHash(file) !== record.hash) return;
+    if (!force && await fs.pathExists(file) && !await fileHasHash(file, record.hash)) return;
     await saveBeforeChange(file);
   }
 
@@ -233,8 +226,7 @@ export class UninstallEngine {
     if (!await fs.pathExists(file)) return;
     await this.assertStoreRemovable(targetDir, relPath, record.hash);
     if (await linkAtItem(workspaceRootOf(targetDir), file) || (record.method === 'symlink' && !await isPlainFile(targetDir, relPath))) return;
-    const hash = await this.calculateHash(file).catch(() => undefined);
-    if (hash && hash !== record.hash) throw new Error(`File ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
+    if (!await fileHasHash(file, record.hash).catch(() => true)) throw new Error(`File ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
   }
 
   private async safeRemove(links: Links, targetDir: string, relPath: string, recordedHash?: string): Promise<void> {
@@ -446,7 +438,7 @@ export class UninstallEngine {
               await this.assertRemovable(workspaceRoot, file, relPath, [proj.hash]);
               const ours = proj.managedMarker
                 ? await this.isManagedProjection(file, relPath === 'AGENTS.md')
-                : await this.calculateHash(file).catch(() => proj.hash) === proj.hash;
+                : await fileHasHash(file, proj.hash).catch(() => true);
               if (!ours) throw new Error(`Projection ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
             }
             for (const [relPath, meta] of Object.entries(lockfile.files)) {
@@ -487,7 +479,7 @@ export class UninstallEngine {
                 const file = path.join(targetDir, relPath);
                 if (!sidecar) {
                   await this.assertStoreRemovable(targetDir, relPath, meta.hash);
-                  if (!(await linkAtItem(workspaceRoot, file)) && (meta.method !== 'symlink' || await isPlainFile(targetDir, relPath)) && await fs.pathExists(file) && await this.calculateHash(file) !== meta.hash) {
+                  if (!(await linkAtItem(workspaceRoot, file)) && (meta.method !== 'symlink' || await isPlainFile(targetDir, relPath)) && await fs.pathExists(file) && !await fileHasHash(file, meta.hash)) {
                     throw new Error(`File ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
                   }
                 }
@@ -496,7 +488,7 @@ export class UninstallEngine {
                   const hash = lockfile.projections?.[projection]?.hash;
                   await this.assertRemovable(workspaceRoot, projectedFile, projection, [hash]);
                   if (await fs.pathExists(projectedFile) && !(await linkAtItem(workspaceRoot, projectedFile))) {
-                    const unchanged = hash ? await this.calculateHash(projectedFile) === hash : true;
+                    const unchanged = hash ? await fileHasHash(projectedFile, hash) : true;
                     const managed = await this.isManagedProjection(projectedFile, projection === 'AGENTS.md', hash);
                     if (!unchanged || !managed) throw new Error(`Projection ${projection} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
                   }
@@ -510,8 +502,8 @@ export class UninstallEngine {
                 await this.assertRemovable(workspaceRoot, file, relPath, [proj.hash]);
                 const managed = proj.managedMarker
                   ? await this.isManagedProjection(file, relPath === 'AGENTS.md')
-                  : await this.calculateHash(file) === proj.hash;
-                const unchanged = proj.hash ? await this.calculateHash(file) === proj.hash : true;
+                  : await fileHasHash(file, proj.hash);
+                const unchanged = proj.hash ? await fileHasHash(file, proj.hash) : true;
                 if (!managed || !unchanged) throw new Error(`Projection ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
               }
             }
@@ -572,8 +564,7 @@ export class UninstallEngine {
                           throw new Error(`Projection ${projRelPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
                         }
                       } else {
-                        const currentHash = await this.calculateHash(absProjection).catch(() => null);
-                        if (currentHash && currentHash !== proj.hash && !options.force) {
+                        if (!options.force && !await fileHasHash(absProjection, proj.hash).catch(() => true)) {
                           throw new Error(`Projection ${projRelPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
                         }
                       }
@@ -626,8 +617,7 @@ export class UninstallEngine {
                 if (!sidecar && (await fs.pathExists(fullPath) || await fs.pathExists(fullPath).catch(() => false))) {
                   await this.assertStoreRemovable(targetDir, relPath, assetMeta.hash);
                   if (!options.force && !(await linkAtItem(workspaceRootOf(targetDir), fullPath)) && (assetMeta.method !== 'symlink' || await isPlainFile(targetDir, relPath))) {
-                    const currentHash = await this.calculateHash(fullPath).catch(() => null);
-                    if (currentHash && currentHash !== assetMeta.hash) {
+                    if (!await fileHasHash(fullPath, assetMeta.hash).catch(() => true)) {
                       throw new Error(`File ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
                     }
                   }

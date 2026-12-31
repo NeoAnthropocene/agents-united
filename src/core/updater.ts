@@ -1,5 +1,5 @@
 import path from 'node:path';
-import crypto from 'node:crypto';
+import { BackupError, SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, withBackups, withoutPlanning, fileHasHash } from './backup.js';
 import fs from 'fs-extra';
 import { InTheWayError } from './files-in-the-way.js';
 import { lockfilePathIn, workspaceRootOf } from './state-dir.js';
@@ -13,7 +13,6 @@ import { assertStateDirUsable, carryOver } from './carry-over.js';
 import { linksFor, type Links } from './containment.js';
 import { assertStaysInside } from './preflight.js';
 import { removeEmptyProjectionDirs, removeRecorded, whyKept, writeLockfileAt } from './recorded-removal.js';
-import { BackupError, SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, withBackups, withoutPlanning } from './backup.js';
 import { ClaudeProjector } from './claude-projector.js';
 import { inRelease, keepOwnership, missingFromRelease } from './release.js';
 import type {
@@ -66,11 +65,6 @@ export class UpdateEngine {
       byFile.set(key, { ...(first ?? p), warnings: Array.from(new Set([...(first?.warnings ?? []), ...p.warnings])) });
     }
     return Array.from(byFile.values());
-  }
-
-  private async calculateHash(filePath: string): Promise<string> {
-    const buffer = await fs.readFile(filePath);
-    return 'sha256:' + crypto.createHash('sha256').update(buffer).digest('hex');
   }
 
   /** Why an update would leave this record alone: a copy or a projection that the user changed. `--force` overwrites both. */
@@ -256,8 +250,7 @@ export class UpdateEngine {
         const root = workspaceRootOf(storeDir);
         if (await whyKept(root, file, key, [record.hash])) return false;
         if (!fileStat.isSymbolicLink()) {
-          const current = await this.calculateHash(file).catch(() => null);
-          if (current && record.hash && current !== record.hash) return false; // edited by the user: keep it and its record
+          if (record.hash && !await fileHasHash(file, record.hash).catch(() => true)) return false; // edited by the user: keep it and its record
         }
         await removeRecorded(links, file, key, [record.hash]);
       }
