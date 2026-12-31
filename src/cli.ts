@@ -271,6 +271,14 @@ function mayAsk(yes: unknown): boolean {
   return process.stdin.isTTY === true && process.stdout.isTTY === true && !process.env.CI && !yes;
 }
 
+/** No question can be put here and `-y` did not answer it: a command that asks in a terminal then writes nothing. */
+const cannotAsk = (yes: unknown): boolean => !yes && !mayAsk(yes);
+
+function stopUnasked(command: string, names: readonly string[], options: object): never {
+  const again = [command, ...names, ...typedOptions({ ...options }), '-y'].join(' ');
+  return stop(`Error: nothing was changed, nobody can be asked here. To go ahead, run: ${again}`);
+}
+
 function cancelled(): void {
   outro(pc.yellow('Cancelled. Nothing was changed.'));
 }
@@ -1509,6 +1517,7 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
   const nativeFlag = explicitNativeFlag(process.argv);
   const claude = fanout.includes(DEFAULT_TARGET);
   const asking = isInteractive && !options.dryRun;
+  const unasked = !options.dryRun && cannotAsk(options.yes);
   // The Bundles behind the names; a single item is none.
   const groups = await Promise.all(identifiers.map(async name => (name.startsWith('domain:') ? registry.membersOf(name.slice('domain:'.length)) : [definitions.get(name)])));
   const planned = [...new Set(groups.flat().filter(bundle => !!bundle).map(bundle => bundle.name))];
@@ -1616,7 +1625,8 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
     unusedGuard = claude && scope === 'global' && (sessionGuard === 'project' || sessionGuard === 'local') ? sessionGuard : undefined;
     unplannedGuard = unusedGuard ? undefined : sessionGuard || (isInteractive && guardOpen ? (scope === 'global' ? 'user' : 'project') : undefined);
     if (asking && guardOpen) sessionGuard = guardAnswer ? (scope === 'global' ? 'user' : 'project') : false;
-    if (stale && (asking || several)) checked = await checkNames();
+    // Without a terminal too: what would be refused is said before the command with -y is named.
+    if (stale && (asking || several || unasked)) checked = await checkNames();
     stale = false;
     if (!asking) break;
 
@@ -1665,6 +1675,8 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
       stale = true;
     }
   }
+
+  if (unasked) stopUnasked('agents add', typed, options);
 
   implicitStore = await storeOfPlan();
 
@@ -1856,15 +1868,16 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
     process.exit(1);
   };
 
-  // What would happen is shown before the question: a dry run of the same removal.
-  if (isInteractive && !options.dryRun) {
+  // What would happen is shown before the question: a dry run of the same removal. It also gives the refusals where nobody can be asked.
+  if (!options.dryRun && (isInteractive || cannotAsk(options.yes))) {
     const plan = new BackupRun();
     let planned: Awaited<ReturnType<UninstallEngine['uninstall']>>;
     try {
-      planned = await whileBusy(() => plan.run(() => uninstaller.uninstall(removed, { ...uninstallOptions, dryRun: true })), 'Checking...');
+      planned = await whileBusy(() => plan.run(() => uninstaller.uninstall(removed, { ...uninstallOptions, dryRun: true })), isInteractive ? 'Checking...' : undefined);
     } catch (err: any) {
       return await refuse(plan, err);
     }
+    if (!isInteractive) stopUnasked('agents remove', [removed], options);
     const screen = renderRemovePlan({
       title: bundleTitle(removed),
       scope: uninstallOptions.scope,
@@ -2022,6 +2035,10 @@ cli
     }
 
     const isInteractive = mayAsk(options.yes) && !options.all;
+    // `--all` answers like -y here.
+    const unasked = !options.dryRun && !options.all && cannotAsk(options.yes);
+    // In a terminal the list below would ask what to update.
+    if (unasked && !identifier && explicitNativeFlag(process.argv) === undefined) stopUnasked('agents update', [], options);
     let targetsToUpdate: string[] | '__all__' = [];
     /** The list of actions, asked where no name and no flag says what to update. */
     let actions: Array<{ value: string; label: string; hint?: string }> | undefined;
@@ -2150,16 +2167,17 @@ cli
       },
       // Edited files that would be replaced are named before the question: a dry run of the same update.
       async () => {
-        if (!isInteractive || options.dryRun) return 'skip';
+        if (!(isInteractive || unasked) || options.dryRun) return 'skip';
         const plan = new BackupRun();
         try {
-          await whileBusy(() => plan.run(() => updater.update(targetsToUpdate, { ...updateOptions, dryRun: true })), 'Checking...');
+          await whileBusy(() => plan.run(() => updater.update(targetsToUpdate, { ...updateOptions, dryRun: true })), isInteractive ? 'Checking...' : undefined);
         } catch (err: any) {
           if (!(err instanceof InTheWayError)) err.message = String(err.message).replace('Nothing would be changed (dry run)', 'Nothing was changed');
           closeWithError(plan, err);
           process.exit(1);
         }
         if (plan.saved.length === 0) return 'skip';
+        if (unasked) stopUnasked('agents update', identifier ? [identifier] : [], options);
         const screen = renderUpdatePlan({
           edited: savedPaths(plan),
           listAll: `agents update${identifier ? ` ${identifier}` : ''}${options.global ? ' -g' : ''} --dry-run`,

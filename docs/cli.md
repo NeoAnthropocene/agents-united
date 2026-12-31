@@ -74,7 +74,7 @@ The default place is `.claude/settings.json`. With `-g` it is always `~/.claude/
 | `--mode <operational\|limited-operational\|brainstorming>` | Execution mode for [organization Bundles](organization-bundles.md#three-modes) |
 | `--allow-missing-prereqs` | Kept for older scripts. Missing MCP servers or packages do not block an install |
 | `--allow-under-construction` | Install a Bundle that is still being built |
-| `-y, --yes` | Skip questions |
+| `-y, --yes` | Skip questions. Needed where nobody can be asked (without a terminal or with `CI` set): otherwise `add` and `remove` write nothing, name the command with `-y` and exit with 1 |
 | `-f, --force` | Replace or delete [held files](safety.md#your-own-changes), and files of yours that are in the way. Your version is saved first. Also installs a Bundle that is still being built |
 | `--follow-links` | Follow your folder links that lead outside the project, such as a linked `.claude`. Without it, `add`, `update` and `remove` stop and name the link. Not needed with `-g` |
 | `--dry-run` | Preview without writing |
@@ -104,7 +104,7 @@ agents update software-engineering --fanout claude  # also (re)write the Claude 
 agents update --all --no-native                     # stay on translated copies
 ```
 
-- It writes over your edits in managed `.claude/` files and [saves your version first](safety.md#your-own-changes). It asks before it does. `-y` or `--all` skips the question, and a run without a terminal does not ask.
+- It writes over your edits in managed `.claude/` files and [saves your version first](safety.md#your-own-changes). It asks before it does. `-y` or `--all` skips the question. Without a terminal or with `CI` set, such a run writes nothing unless one of them is given; so does `agents update` with no name, which in a terminal asks what to update.
 - A [held file](safety.md#your-own-changes) makes it skip the Bundle.
 - Without `-g`, it reaches the installs in this project and also one in your home folder. With `-g`, only the home folder. The two session guard options act only on the scope you address.
 - `-t claude` limits it to the Claude Code install. Where one record holds Claude Code and another harness, it refuses and names the command without `-t`. The same holds for `agents remove`.
@@ -122,7 +122,7 @@ agents remove mobile-development -g -y     # home folder
 
 It lists installed packages with their scope and removes only what the program installed. Managed files that you edited go too; your version is [saved first](safety.md#your-own-changes). Files that another installed Bundle needs are kept. Services added with `agents connect` stay.
 
-It asks before it deletes. `-y` skips the question, and a run without a terminal does not ask. It also takes `-t`, `-f`, `--follow-links` and `--dry-run`.
+It asks before it deletes. `-y` skips the question. Without a terminal or with `CI` set it deletes nothing unless `-y` is given. It also takes `-t`, `-f`, `--follow-links` and `--dry-run`.
 
 ## agents start
 
