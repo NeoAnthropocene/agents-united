@@ -76,7 +76,7 @@ agents add
 
 For a team project, add it as a dev dependency instead (`npm install -D agents-universe`) so everyone shares the same lockfile.
 
-The wizard shows the harness line-up, goes on with Claude Code, and asks for the department, then the Bundle, then one question, "Install <Bundle> in this project?", with Install, Change settings (home folder, session guard) and Cancel. To skip every question, name the Bundle and add `-y`. Claude Code is the default target:
+The wizard shows the harness line-up, goes on with Claude Code, and asks for the department, then the Bundles. A summary says what comes, where and how many files; below it stands one question, with Install, Change settings (home folder, session guard) and Cancel. To skip every question, name the Bundle and add `-y`. Claude Code is the default target:
 
 ```bash
 # Software engineering team for Claude Code, from the native package
