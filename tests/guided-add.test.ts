@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
@@ -18,6 +19,7 @@ vi.mock('@clack/prompts', () => prompts);
 import { cli } from '../src/cli.js';
 import { bundleRows, matchesBundle, type BundleChoice } from '../src/core/choice-view.js';
 import { InstallEngine } from '../src/core/installer.js';
+import { RegistryResolver } from '../src/core/registry.js';
 import type { LockfileManifest } from '../src/core/types.js';
 
 /** `agents add` with a search, several Bundles, a summary and one question (ADR 0146). */
@@ -69,6 +71,10 @@ const files = async (dir = '.claude'): Promise<string[]> => {
   return out.filter(file => !file.startsWith('.agents-universe/')).sort();
 };
 
+/** The same files with a hash of what they hold. */
+const contents = async (): Promise<Record<string, string>> =>
+  Object.fromEntries(await Promise.all((await files()).map(async file => [file, createHash('sha256').update(await fs.readFile(at(`.claude/${file}`))).digest('hex')] as const)));
+
 beforeEach(async () => {
   root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'guided-add-')));
   workspace = path.join(root, 'ws');
@@ -106,11 +112,11 @@ async function searchList(): Promise<Shown> {
 describe('the search list', () => {
   it('holds every Bundle that can be installed, each with a title and a department, and can go without a mark to nowhere', async () => {
     const list = await searchList();
-    expect(list.message).toBe('Which Bundles? Mark them with Tab.');
+    expect(list.message).toBe('Which Bundles? Mark with Tab. Esc goes back.');
     expect(list.required).toBe(true);
-    expect(list.options.length).toBeGreaterThan(30);
-    expect(list.options.map(option => option.value)).not.toContain('agent-factory');
-    expect(list.options.map(option => option.value)).not.toContain('mock-organization-under-construction');
+    const installable = (await new RegistryResolver().listBundles()).filter(bundle => bundle.status !== 'under-construction').map(bundle => bundle.name);
+    expect(list.options.map(option => option.value).sort()).toEqual(installable.sort());
+    expect(installable).toContain(SE);
     for (const option of list.options) expect(strip(option.label), option.value).not.toContain(option.value);
     // Only a department can be taken whole.
     expect(list.options.filter(option => option.value.startsWith('domain:'))).toEqual([]);
@@ -156,12 +162,39 @@ describe('the choice', () => {
     expect(said(prompts.outro)).toContain('Cancelled. Nothing was changed.');
   });
 
-  it('the whole department wins over a Bundle of it that is marked too', async () => {
-    prompts.select.mockResolvedValueOnce('engineering');
-    prompts.autocompleteMultiselect.mockResolvedValueOnce([SE, 'domain:engineering']);
-    await run('add');
-    expect((prompts.select.mock.calls[1]![0] as Shown).message).toMatch(/^Install these \d+ Bundles\?$/);
-    expect(await files()).toEqual([]);
+  it('the whole department and a Bundle of it that is marked too are both recorded, as when they are typed', async () => {
+    prompts.select.mockResolvedValueOnce('security').mockResolvedValueOnce('install');
+    prompts.autocompleteMultiselect.mockResolvedValueOnce(['secops-application-security', 'domain:security']);
+    expect(await run('add')).toBe(0);
+    const asked = (prompts.select.mock.calls[1]![0] as Shown).message;
+    const marked = (await lock()).installed;
+    const installed = await contents();
+    await fs.emptyDir(workspace);
+    expect(await run('add', 'domain:security', 'secops-application-security', '-y', '--session-guard')).toBe(0);
+    const typed = (await lock()).installed;
+    expect([marked.bundles, marked.items]).toEqual([typed.bundles, typed.items]);
+    expect([...marked.bundles, ...marked.items ?? []]).toEqual(expect.arrayContaining(['secops-application-security', 'domain:security']));
+    expect(installed).toEqual(await contents());
+    const members = await new RegistryResolver().membersOf('security');
+    expect(asked).toBe(`Install these ${members.length} Bundles?`);
+  });
+
+  it.each([
+    ['Bundles', 'marketing', () => prompts.autocompleteMultiselect],
+    ['single items', '__item__', () => prompts.autocomplete],
+  ])('Esc in the list of %s goes back to the departments, Ctrl+C leaves', async (_what, wrong, list) => {
+    const press = (name: string) => async () => {
+      process.stdin.emit('keypress', undefined, { name });
+      return CANCEL;
+    };
+    prompts.select.mockResolvedValueOnce(wrong).mockResolvedValueOnce('engineering');
+    list().mockImplementationOnce(press('escape'));
+    if (wrong === '__item__') prompts.autocompleteMultiselect.mockImplementationOnce(press('c'));
+    else list().mockImplementationOnce(press('c'));
+    expect(await run('add')).toBe(0);
+    expect(prompts.select.mock.calls.map(([question]) => (question as Shown).message)).toEqual(['Department', 'Department']);
+    expect(said(prompts.outro)).toBe('Cancelled. Nothing was changed.');
+    expect(process.stdin.listenerCount('keypress')).toBe(0);
   });
 
   it('one agent, Skill or workflow has a list of its own', async () => {
@@ -206,11 +239,16 @@ describe('several Bundles', () => {
     await fs.emptyDir(workspace);
     expect(await run('add', SE, MOBILE, SE, '-y')).toBe(0);
     expect(await files()).toEqual(first);
-    await run('remove', MOBILE, '-y');
-    const left = await files();
+  });
+
+  it.each([[MOBILE, SE], [SE, MOBILE]])('removing %s keeps %s as if it had been installed alone', async (gone, kept) => {
+    expect(await run('add', SE, MOBILE, '-y')).toBe(0);
+    await run('remove', gone, '-y');
+    const left = await contents();
+    expect((await lock()).installed.bundles).toEqual([kept]);
     await fs.emptyDir(workspace);
-    await run('add', SE, '-y');
-    expect(left).toEqual(await files());
+    await run('add', kept, '-y');
+    expect(left).toEqual(await contents());
   });
 
   it('works without a terminal and in a dry run', async () => {
@@ -300,6 +338,35 @@ describe('what the flags and the questions say together', () => {
     expect(messages()).toMatch(new RegExp(`^agents add ${BACKEND}$`, 'm'));
   });
 
+  it.each([
+    [['-gf'], '--force'],
+    [['-gs', '--global=true'], ''],
+    [['-g', '--no-session-guard', '--permission-preset=build', '--mode', 'brainstorming'], '--no-session-guard --permission-preset build --mode brainstorming'],
+  ])('%j: the finishing command is written anew', async (typed, rest) => {
+    stopAt(BACKEND);
+    prompts.select.mockResolvedValueOnce('settings').mockResolvedValueOnce('project').mockResolvedValueOnce('install');
+    prompts.confirm.mockResolvedValue(true);
+    expect(await run('add', SE, BACKEND, ...typed)).toBe(1);
+    expect(messages().replace(/\s+/g, ' ')).toContain(`agents add ${BACKEND}${rest ? ` ${rest}` : ''}`);
+    expect(messages()).not.toMatch(/ (-g\w*|--global\S*|-s)( |$)/m);
+  });
+
+  it('a Skill that Claude Code cannot run is said and not counted among several names', async () => {
+    expect(await run('add', 'generative-ui', 'git-guardrails', '-y')).toBe(0);
+    expect(messages().replace(/\s+/g, ' ')).toContain('Claude Code has no way to run generative-ui, so no copy was written for it.');
+    expect(said(prompts.outro)).toBe('⚠ 1 of 2 items is installed for Claude Code.');
+    expect(messages()).toMatch(/Skills +1\b/);
+  });
+
+  it.each(['add', 'remove', 'update'])('%s asks nothing where CI is set', async command => {
+    if (command !== 'add') await run('add', SE, '-y');
+    process.env.CI = 'true';
+    vi.clearAllMocks();
+    await run(command, SE);
+    for (const question of [prompts.select, prompts.confirm]) expect(question).not.toHaveBeenCalled();
+    expect((await files()).length > 0).toBe(command !== 'remove');
+  });
+
   it('a guard that a home install cannot have is not promised', async () => {
     prompts.select.mockResolvedValueOnce('cancel');
     await run('add', SE, '-g', '--session-guard', 'local');
@@ -340,22 +407,25 @@ describe('what the flags and the questions say together', () => {
     expect(plan).not.toBeNull();
   });
 
-  it('a run that stops after part of the files is finished by the printed command', async () => {
-    const real = InstallEngine.prototype.install;
-    vi.spyOn(InstallEngine.prototype, 'install').mockImplementation(async function (this: InstallEngine, name, options) {
-      const result = await real.call(this, name, options);
-      if (name !== BACKEND || options?.dryRun) return result;
-      const record = await lock();
-      for (const [file, entry] of Object.entries(record.projections!)) if (entry.owners.every(owner => owner === BACKEND)) delete record.projections![file];
-      record.installed.bundles = record.installed.bundles.filter(bundle => bundle !== BACKEND);
-      await fs.writeJson(at('.claude/.agents-universe/agents-universe.json'), record);
+  it('a run that stops in the middle of a file is finished by the printed command', async () => {
+    const broken = path.join('.claude', 'agents', 'distributed-systems-architect.md');
+    const real = fs.writeFile.bind(fs) as (...args: unknown[]) => Promise<void>;
+    const spy = vi.spyOn(fs, 'writeFile').mockImplementation((async (file: string, content: string, ...rest: unknown[]) => {
+      if (!String(file).endsWith(broken)) return real(file, content, ...rest);
+      await real(file, content.slice(0, 200), ...rest);
       throw new Error('ENOSPC: no space left on device');
-    });
+    }) as never);
     expect(await run('add', SE, BACKEND, '-y')).toBe(1);
+    expect((await fs.stat(at(broken))).size).toBe(200);
+    expect((await lock()).installed.bundles).toEqual([SE]);
     const command = /^agents (add .*)$/m.exec(messages())![1]!;
-    vi.mocked(InstallEngine.prototype.install).mockRestore();
-    expect(await run(...command.split(' '))).toBe(0);
+    spy.mockRestore();
+    expect(await run(...command.split(' ')), messages()).toBe(0);
     expect((await lock()).installed.bundles).toContain(BACKEND);
+    const finished = await contents();
+    await fs.emptyDir(workspace);
+    await run('add', SE, BACKEND, '-y');
+    expect(finished).toEqual(await contents());
   });
 });
 

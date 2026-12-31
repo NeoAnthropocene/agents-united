@@ -224,6 +224,18 @@ describe('a file the user edited', () => {
     expect((await formerLeft(install.root)).filter(left => !left.includes('.agents-universe-backup/'))).toEqual([]);
   });
 
+  it('an edited Skill in the old private folder is not lost when an add moves it into .agents/ too', async () => {
+    const install = await formerInstall(at('old'), 'claude');
+    const lock = await fs.readJson(path.join(install.ws, '.claude/.agents-united/agents-united.json'));
+    const key = Object.keys(lock.files).find(name => name.endsWith('/SKILL.md'))!;
+    await fs.appendFile(path.join(install.ws, '.claude/.agents-united', key), '\nmy note\n');
+    const before = await tree(install.root);
+    const run = cli(install, ['add', BUNDLE, '-y', '-t', 'claude', '--canonical-store', '--allow-missing-prereqs']);
+    expect(run.status, run.text).toBe(1);
+    expect(run.text).toContain(`.claude/.agents-united/${key}`);
+    expect(await tree(install.root)).toEqual(before);
+  });
+
   it('a session guard entry changed by hand stops the carry-over too', async () => {
     const install = await formerInstall(at('old'), 'claude');
     const settings = path.join(install.ws, '.claude/settings.json');
