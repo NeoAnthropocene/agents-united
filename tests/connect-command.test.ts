@@ -131,7 +131,7 @@ describe('the list and the question', () => {
     prompts.multiselect.mockResolvedValue(['figma']);
     prompts.confirm.mockResolvedValue(true);
     await run();
-    expect(prompts.confirm.mock.calls).toEqual([[{ message: 'Set up 1 service in this project?', initialValue: true }]]);
+    expect(prompts.confirm.mock.calls).toEqual([[{ message: 'Set up 1 service in this project? Esc goes back.', initialValue: true }]]);
     expect(said(prompts.log.message)).toContain('claude plugin install figma@m --scope project');
     expect(said(prompts.log.message)).toContain('  agents connect stitch');
     expect(ran()).toEqual(['figma']);
