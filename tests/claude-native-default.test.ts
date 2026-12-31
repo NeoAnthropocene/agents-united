@@ -118,18 +118,29 @@ describe('an existing install with no recorded choice', () => {
     expect(run('update', '-y').output).not.toContain('--no-native');
   });
 
-  it('a file edited by hand holds the whole install back, and nothing of it changes', async () => {
+  it('a file of the user in the way holds the whole install back, and nothing of it changes', async () => {
     await oldInstall();
     await oldInstall('universal-skills');
-    const stored = path.join(dir, '.claude/.agents-universe/agents/subagent-code-reviewer.md');
-    await fs.appendFile(stored, '\nmine\n');
+    const mine = path.join(dir, '.claude/hooks/agents-universe-guard.js');
+    await fs.outputFile(mine, 'mine\n');
     const translated = await role();
 
     const res = run('update', '-y');
-    expect(res.output).toContain('subagent-code-reviewer.md');
+    expect(res.output).toContain('agents-universe-guard.js');
     expect((await lock()).nativeLane).toBeUndefined();
     expect(await role()).toBe(translated);
-    expect(await fs.readFile(stored, 'utf8')).toContain('mine');
+    expect(await fs.readFile(mine, 'utf8')).toBe('mine\n');
+  });
+
+  it('a role that the user edited is saved, and update says so', async () => {
+    await oldInstall();
+    await fs.appendFile(path.join(dir, ROLE), '\nmine\n');
+
+    const res = run('update', '-y');
+    expect(res.status, res.output).toBe(0);
+    expect(res.output).toContain('.agents-universe-backup/');
+    const [saved] = (await fs.readdir(path.join(dir, '.agents-universe-backup'))).filter(name => name !== '.gitignore');
+    expect(await role(`.agents-universe-backup/${saved}/${ROLE}`)).toContain('mine');
   });
 
   it('a named bundle of two does not move it', async () => {

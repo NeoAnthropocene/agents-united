@@ -609,30 +609,25 @@ it('init takes --follow-links, and stops without it', async () => {
   expect((await fs.readdir(there)).length).toBeGreaterThan(0);
 });
 
-const inside = (): { root: string; follow: boolean } => ({ root: ws, follow: false });
+/** An install for Claude Code alone, and the command that moves it into a main library. */
+const claudeOnly = (): Promise<unknown> => install({ targetDir: inWs('.claude/.agents-universe'), hosts: ['agents'], storeShape: 'sidecar' });
+const moveToStore = (extra: Record<string, unknown> = {}): Promise<unknown> => install({ hosts: ['agents'], storeShape: 'store', ...extra });
 
 describe('the sidecar that moves into the store', () => {
-  async function sidecar(): Promise<void> {
-    await fs.outputJson(inWs('.claude/.agents-universe/agents-universe.json'), { files: {} });
-    await fs.outputFile(inWs('.claude/.agents-universe/agents/a.md'), 'from the sidecar\n');
-    await fs.outputFile(inWs('.claude/.agents-universe/skills/s/SKILL.md'), 'from the sidecar\n');
-  }
-  const move = (): Promise<void> => (InstallEngine as any).upgradeSidecarToStore(store, inside());
-
-  it.each(['agents/a.md', 'skills/s/SKILL.md'])('never overwrites %s that is not ours, and moves nothing', async rel => {
-    await sidecar();
+  it.each(['agents/subagent-backend-architect.md', `skills/${ITEM}/SKILL.md`])('never overwrites %s that is not ours, and moves nothing', async rel => {
+    await claudeOnly();
     await fs.outputFile(inWs(`.agents/${rel}`), THEIRS);
     const state = await snapshot();
-    await expect(move()).rejects.toThrow(rel);
+    await expect(moveToStore()).rejects.toThrow(rel);
     expect(await snapshot()).toEqual(state);
   });
 
   it('keeps what else is in the store', async () => {
-    await sidecar();
+    await claudeOnly();
     await fs.outputFile(inWs('.agents/agents/mine.md'), THEIRS);
-    await move();
+    await moveToStore();
     await expect(fs.readFile(inWs('.agents/agents/mine.md'), 'utf8')).resolves.toBe(THEIRS);
-    await expect(fs.readFile(inWs('.agents/agents/a.md'), 'utf8')).resolves.toBe('from the sidecar\n');
+    await expect(fs.pathExists(inWs('.agents/agents/subagent-backend-architect.md'))).resolves.toBe(true);
     await expect(fs.pathExists(inWs('.claude/.agents-universe'))).resolves.toBe(false);
   });
 });
@@ -741,20 +736,13 @@ describe('a link deeper in the store than the folders a host uses, with a sideca
     expect(await snapshot()).toEqual(state);
   });
 
-  it('the move itself checks every source and target', async () => {
-    await sidecar();
-    await linkTo('.agents/x', 'deep');
-    const state = await snapshot();
-    await expect((InstallEngine as any).upgradeSidecarToStore(store, inside())).rejects.toThrow('.agents/x is a link');
-    expect(await snapshot()).toEqual(state);
-  });
-
   it('a recorded hash is no proof for overwriting behind a link, also when links are followed', async () => {
-    await sidecar(sha(THEIRS));
-    const there = await linkTo('.agents/x', 'deep');
-    await fs.outputFile(path.join(there, 'file.txt'), THEIRS);
+    await claudeOnly();
+    await change(lock => { lock.files['agents/subagent-backend-architect.md'].hash = sha(THEIRS); }, inWs('.claude/.agents-universe'));
+    const there = await linkTo('.agents/agents', 'deep');
+    await fs.outputFile(path.join(there, 'subagent-backend-architect.md'), THEIRS);
     const state = await snapshot();
-    await expect((InstallEngine as any).upgradeSidecarToStore(store, { root: ws, follow: true })).rejects.toThrow('x/file.txt');
+    await expect(moveToStore({ followLinks: true })).rejects.toThrow('agents/subagent-backend-architect.md');
     expect(await snapshot()).toEqual(state);
   });
 });

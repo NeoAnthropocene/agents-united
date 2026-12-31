@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import crypto from 'node:crypto';
 import type { BundleDefinition, ClaudeFactoryBinding, InstallScope, LockfileManifest, ResolvedAssets } from './types.js';
 import { assetOwners } from './types.js';
+import { isSidecarDir } from './state-dir.js';
 import type { PlannedClaudeArtifact } from './claude-projector.js';
 import { nativeWorkflowSource, renderNativeRole, renderNativeRule } from './native-package.js';
 import { loadSemanticCore, validateSubagentContract } from './semantic-core.js';
@@ -235,7 +236,8 @@ export function assertClaudeFactoryRemoval(workspaceRoot: string, stateDir: stri
     const owners = new Set([...(record.owners ?? []), ...assetOwners(source)]);
     if (owners.has('agent-factory') && owners.size === 1) check(workspaceRoot, rel, record.hash);
   }
-  for (const [rel, record] of Object.entries(lock.files)) {
+  // A Claude-only install has no library of its own (ADR 0153).
+  for (const [rel, record] of isSidecarDir(stateDir) ? [] : Object.entries(lock.files)) {
     const owners = assetOwners(record);
     if (owners.includes('agent-factory') && owners.length === 1 && record.method !== 'symlink') check(stateDir, rel, record.hash);
   }

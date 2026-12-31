@@ -5,6 +5,7 @@
   Amends ADR 0008 decision 1 ("canonical store remains `.agents/`") for the post-ADR-0021 era;
   does not supersede ADR 0021 decision 7 (the canonical store remains the managed artifact when
   it exists).
+- **Later**: [ADR 0153](0153-a-claude-install-keeps-only-its-record.md) removes the asset copies from the sidecar of decision 3; only the record stays.
 - **Context**: `agents add` materializes `.agents/` (the canonical store) even when the operator
   selects only other hosts (e.g. Claude alone) — the TUI choice "Which AI tools should we
   configure…" still writes both `.agents/` and `.claude/`. Gate 7 field testing (2026-09-25)

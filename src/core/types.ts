@@ -383,6 +383,8 @@ export interface LockfileManifest {
     /** @deprecated ADR 0016: Workflows are unified into `skills`. Preserved for backward compatibility with existing lockfiles. */
     workflows?: string[];
   };
+  /** ADR 0153: the workflow Skills each installed Bundle brings, its own first, then its parent's. No key for a Bundle without any. */
+  bundleWorkflows?: Record<string, string[]>;
   bundleVersions?: Record<string, string>;
   bundleModes?: Record<string, ExecutionMode>;
   files: Record<string, LockfileAsset>;

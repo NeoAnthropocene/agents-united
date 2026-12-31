@@ -219,7 +219,7 @@ describe('what an add that stopped left behind', () => {
 
   it('is named beside an install too, without what a Skill wrote for itself', async () => {
     await install();
-    const skill = (await fs.readdir(at(`${LEFT}/skills`)))[0]!;
+    const skill = (await fs.readJson(at(`${LEFT}/agents-universe.json`))).installed.skills[0] as string;
     await fs.outputFile(at(`${LEFT}/skills/${skill}/scripts/__pycache__/a.pyc`), 'x');
     await doctor();
     expect(screen).not.toContain('belong to no install');

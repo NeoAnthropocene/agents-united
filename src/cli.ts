@@ -23,6 +23,8 @@ import type { FactoryCheckResult } from './core/types.js';
 import { SIDECAR_DIR, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './core/state-dir.js';
 import { InTheWayError } from './core/files-in-the-way.js';
 import { bundleRows, matchesBundle, sortBundles, type BundleChoice } from './core/choice-view.js';
+import { bundleWorkflows, describedWorkflows, ownWorkflows, workflowLines, type DescribedWorkflows } from './core/bundle-workflows.js';
+import { isWorkflow, shortWorkflowName } from './core/workflow-names.js';
 import { renderInstallPlan, renderInstallResult, renderStoppedInstall, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
 import { CHECK_HOME, UPDATE_OR_REMOVE, WHICH_TEAM, homeMenu, renderHome, teamMenu, updateMenu, type HomeInput, type HomeRow } from './core/home-view.js';
 import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
@@ -525,6 +527,7 @@ async function installScreen(input: {
     reach,
   ].filter((entry): entry is string => !!entry);
 
+  const brought = await Promise.all(identifiers.map(name => bundleWorkflows(registry, name)));
   // The doctor's count holds the required servers too; the ones named as not found are not counted twice.
   const setup = state ? await DoctorEngine.mcpSetup(state.dir, claude ? 'claude' : 'antigravity') : { missing: 0 };
   const mcpMissing = Math.max(0, setup.missing - missing.filter(item => item.type === 'mcp').length);
@@ -539,7 +542,9 @@ async function installScreen(input: {
     team: several || kind === 'bundle' ? agents.filter(name => !leads.includes(name)) : [],
     bundles: several ? working.map(name => bundleTitle(name)) : domain ? members.map(member => bundleTitle(member.name)) : undefined,
     skills: skills.filter(skill => !notRun.includes(skill)).length,
-    workflowSkills: skills.filter(skill => skill.startsWith('workflow-')).length,
+    // Those the named Bundles bring, their own first, then any other.
+    workflows: [...new Set([...brought.flatMap(team => [...team.own, ...team.fromParent]), ...skills.filter(isWorkflow)])]
+      .filter(skill => skills.includes(skill) && !notRun.includes(skill)),
     files: countByFolder(files),
     guard,
     agentTeam: claude && state?.lock?.nativeLane === true && members.some(member => member.tier === 'organization'),
@@ -2316,15 +2321,15 @@ function prerequisiteLine(item: PrerequisiteItemCheck): string {
   return `  ${paint(icon)} [${typeLabel}] ${pc.bold(item.name)}: ${paint(label)} ${pc.dim(`(${item.details || ''})`)}`;
 }
 
-function renderBundleDetailTree(bundle: BundleDefinition): string {
+function renderBundleDetailTree(bundle: BundleDefinition, workflows: DescribedWorkflows): string {
   // Special-case full universal suite for clean, structured high-level breakdown
   if (bundle.name === 'full') {
     const agents = Array.from(new Set([...(bundle.orchestrator ? [bundle.orchestrator] : []), ...(bundle.agents || [])]));
     const leads = agents.filter(agent => agent.startsWith('orchestrator-'));
     const workers = agents.filter(agent => !agent.startsWith('orchestrator-'));
     const skills = Array.from(new Set(bundle.skills || []));
-    const domainSkills = skills.filter(skill => !skill.startsWith('workflow-'));
-    const workflows = Array.from(new Set([...skills.filter(skill => skill.startsWith('workflow-')), ...(bundle.workflows || [])]));
+    const domainSkills = skills.filter(skill => !isWorkflow(skill));
+    const workflows = ownWorkflows(bundle);
     const lines: string[] = [];
     lines.push(`📦 ${pc.bold(pc.green('full'))} ${pc.cyan('(Universal Autonomous Department)')} ${pc.green('⭐ [Recommended]')}`);
     lines.push(`│   End-user suite: ${leads.length} lead orchestrators, ${workers.length} subagents, ${domainSkills.length} skills and ${workflows.length} workflow playbooks.`);
@@ -2400,11 +2405,8 @@ function renderBundleDetailTree(bundle: BundleDefinition): string {
   }
 
   // Partition skills into domain skills and workflow playbooks (ADR 0016)
-  const domainSkills = (bundle.skills || []).filter(s => !s.startsWith('workflow-'));
-  const workflowSkills = [
-    ...(bundle.skills || []).filter(s => s.startsWith('workflow-')),
-    ...(bundle.workflows || []),
-  ];
+  const domainSkills = (bundle.skills || []).filter(s => !isWorkflow(s));
+  const workflowSkills = ownWorkflows(bundle);
 
   // Skills
   if (domainSkills.length > 0) {
@@ -2422,18 +2424,7 @@ function renderBundleDetailTree(bundle: BundleDefinition): string {
   }
 
   // Workflows
-  if (workflowSkills.length > 0) {
-    const wfNames = workflowSkills.map(w => w.replace(/^workflow-/, '').replace(/\.md$/, ''));
-    lines.push(`├── 🔄 Workflows (${workflowSkills.length}):`);
-    if (wfNames.length <= 4) {
-      lines.push(`│   └── ${pc.magenta(wfNames.join(', '))}`);
-    } else {
-      lines.push(`│   ├── ${pc.magenta(wfNames.slice(0, 4).join(', '))}`);
-      lines.push(`│   └── ${pc.dim(`(+${wfNames.length - 4} more: ${wfNames.slice(4).join(', ')})`)}`);
-    }
-  } else if (bundle.parentBundle) {
-    lines.push(`├── 🔄 Workflows: ${pc.dim('Inherited from base bundle')}`);
-  }
+  lines.push(...workflowLines(workflows, screenWidth(), pc.isColorSupported));
 
   // Prerequisites
   if (bundle.prerequisites) {
@@ -2549,11 +2540,8 @@ function renderFullCatalogTree(bundles: BundleDefinition[]): void {
       }
 
       // Skills & Workflows (ADR 0016)
-      const domainSkills = (b.skills || []).filter(s => !s.startsWith('workflow-'));
-      const workflowSkills = [
-        ...(b.skills || []).filter(s => s.startsWith('workflow-')),
-        ...(b.workflows || []),
-      ];
+      const domainSkills = (b.skills || []).filter(s => !isWorkflow(s));
+      const workflowSkills = ownWorkflows(b);
 
       // Skills
       if (domainSkills.length > 0) {
@@ -2564,7 +2552,7 @@ function renderFullCatalogTree(bundles: BundleDefinition[]): void {
 
       // Workflows
       if (workflowSkills.length > 0) {
-        const wfNames = workflowSkills.map(w => w.replace(/^workflow-/, '').replace(/\.md$/, ''));
+        const wfNames = workflowSkills.map(shortWorkflowName);
         const displayWfs =
           wfNames.length > 3 ? `${wfNames.slice(0, 3).join(', ')} (+${wfNames.length - 3} more)` : wfNames.join(', ');
         console.log(`${subIndent}└── 🔄 Workflows: ${pc.magenta(displayWfs)}`);
@@ -2613,11 +2601,8 @@ function renderFullCatalogTree(bundles: BundleDefinition[]): void {
       }
 
       // Skills & Workflows (ADR 0016)
-      const orgDomainSkills = (b.skills || []).filter(s => !s.startsWith('workflow-'));
-      const orgWorkflowSkills = [
-        ...(b.skills || []).filter(s => s.startsWith('workflow-')),
-        ...(b.workflows || []),
-      ];
+      const orgDomainSkills = (b.skills || []).filter(s => !isWorkflow(s));
+      const orgWorkflowSkills = ownWorkflows(b);
 
       if (orgDomainSkills.length > 0) {
         const displaySkills =
@@ -2626,7 +2611,7 @@ function renderFullCatalogTree(bundles: BundleDefinition[]): void {
       }
 
       if (orgWorkflowSkills.length > 0) {
-        const wfNames = orgWorkflowSkills.map(w => w.replace(/^workflow-/, '').replace(/\.md$/, ''));
+        const wfNames = orgWorkflowSkills.map(shortWorkflowName);
         const displayWfs =
           wfNames.length > 3 ? `${wfNames.slice(0, 3).join(', ')} (+${wfNames.length - 3} more)` : wfNames.join(', ');
         console.log(`${subIndent}├── 🔄 Workflows: ${pc.magenta(displayWfs)}`);
@@ -2669,7 +2654,7 @@ function renderFullCatalogTree(bundles: BundleDefinition[]): void {
 type DetailEnd = '__esc__' | '__back_bundle__' | '__back_dept__' | '__exit__' | '__cancelled__';
 
 async function handleBundleDetailView(bundle: BundleDefinition): Promise<DetailEnd> {
-  const treeOutput = renderBundleDetailTree(bundle);
+  const treeOutput = renderBundleDetailTree(bundle, await describedWorkflows(registry, bundle.name));
   console.log(`\n${pc.bold(pc.cyan('┌── 📋 Bundle Detail: ' + pc.green(bundle.name) + ' ' + '─'.repeat(Math.max(2, 40 - bundle.name.length))))}`);
   console.log(treeOutput);
   console.log(`${pc.bold(pc.cyan('└' + '─'.repeat(60)))}\n`);

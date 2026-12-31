@@ -20,7 +20,8 @@ import { forHomeInstall, mcpAddAdvice, mcpAddCommand } from './mcp-add-commands.
 import { heldFiles } from './held-files.js';
 import { ANTIGRAVITY_GUARD_SCRIPT, ANTIGRAVITY_HOOKS_FILE, ANTIGRAVITY_HOOK_NAME, inspectAntigravityHook, loadGuardHookEntry } from './antigravity-hooks.js';
 import { inspectAntigravityMcp, loadMcpCatalog } from './antigravity-mcp.js';
-import { declaredServerNames } from './mcp-declarations.js';
+import { installedServerNames } from './mcp-declarations.js';
+import { installedWorkflows } from './bundle-workflows.js';
 import { optionalMcpNames } from './prerequisites.js';
 import { inspectAntigravityNativeAgent, inspectNativeAgent, nativeGuardProblem } from './native-guard.js';
 import { GUARD_ON_FAILURE_MIN_VERSION, NATIVE_GUARD_FILES, type NativeGuardKind } from './guard.js';
@@ -114,7 +115,7 @@ export interface HealthReport {
   findings?: DoctorFinding[];
 }
 
-export type FindingKind = 'missing' | 'stale' | 'edited' | 'changed' | 'outdated' | 'snapshot' | 'mcp' | 'retired' | 'unwritten';
+export type FindingKind = 'missing' | 'stale' | 'edited' | 'changed' | 'outdated' | 'mcp' | 'retired' | 'unwritten';
 
 export interface DoctorFinding {
   severity: 'issue' | 'warning';
@@ -139,7 +140,7 @@ export interface InstallOverview {
   folders: string[];
   mainLibrary: boolean;
   /** `starts: false`: the role that `agents start` opens in Claude Code is not there. */
-  bundles: { name: string; lead?: string; newer?: string; starts?: false }[];
+  bundles: { name: string; lead?: string; newer?: string; starts?: false; workflows?: string[] }[];
   method?: string;
   nativeLane?: boolean;
   files?: { total: number; ok: number; compared: boolean };
@@ -370,15 +371,6 @@ export class DoctorEngine {
   }
 
   /**
-   * Plan 029 A3 — the servers the INSTALLED roles declare, read from each state-dir agent's
-   * `mcpServers:` frontmatter. Names only: a credential, an `env` block or an inline server
-   * definition never reaches this set (Risk R4).
-   */
-  private static async declaredMcpServers(agentsDir: string): Promise<string[]> {
-    return declaredServerNames(agentsDir);
-  }
-
-  /**
    * Plan 035 N1 — the servers the installed bundles list as optional extras and no installed bundle requires, by lower-case name. A bundle the registry no
    * longer knows (a retired one, a `domain:*` pseudo-entry) adds nothing, so the doctor keeps warning for what it cannot place.
    */
@@ -405,14 +397,15 @@ export class DoctorEngine {
   private static async auditMcpServers(
     host: string,
     workspaceRoot: string,
-    agentsDir: string,
+    /** Names only (`mcpServers:` of the installed agents): a credential or an `env` block never reaches this list (Risk R4). */
+    installed: readonly string[],
     warnings: string[],
     optionalExtras: ReadonlySet<string> = new Set(),
     globalInstall = false,
     meta: Map<string, Partial<DoctorFinding>> = new Map()
   ): Promise<{ declared: number; missing: number }> {
     // Plan 035 N1 — an optional extra of an installed bundle (the digital-agency lists markitdown and stitch) is not a missing server.
-    const declared = (await DoctorEngine.declaredMcpServers(agentsDir)).filter(server => !optionalExtras.has(server.toLowerCase()));
+    const declared = installed.filter(server => !optionalExtras.has(server.toLowerCase()));
     if (declared.length === 0) return { declared: 0, missing: 0 };
 
     // On Claude Code one service goes by more than one name, as `agents connect` knows them.
@@ -451,7 +444,8 @@ export class DoctorEngine {
     const manifest = await fs.readJson(subPaths.lockfile).catch(() => undefined) as LockfileManifest | undefined;
     if (!manifest) return none;
     const optionalExtras = await DoctorEngine.optionalMcpExtras(manifest.installed?.bundles ?? []);
-    return DoctorEngine.auditMcpServers(host, workspaceRootOf(stateDir), subPaths.agentsDir, [], optionalExtras);
+    const declared = await installedServerNames(stateDir, manifest.installed?.agents ?? [], new RegistryResolver().getRegistryDir());
+    return DoctorEngine.auditMcpServers(host, workspaceRootOf(stateDir), declared, [], optionalExtras);
   }
 
   public static async runDoctor(targetDir?: string, host?: string, options: DoctorOptions = {}): Promise<HealthReport> {
@@ -538,8 +532,8 @@ export class DoctorEngine {
       warnings.push(`No lockfile found at ${subPaths.lockfile}, but agent files were detected in ${subPaths.agentsDir}. Run 'agents add <bundle>' to install again.`);
     }
 
-    // Validate Agents YAML Frontmatter
-    if (await fs.pathExists(subPaths.agentsDir)) {
+    // Validate Agents YAML Frontmatter. A Claude-only install has no library (ADR 0153): its role files are judged by their recorded hashes.
+    if (!isSidecarDir(root) && await fs.pathExists(subPaths.agentsDir)) {
       const agentFiles = await fs.readdir(subPaths.agentsDir);
       for (const file of agentFiles) {
         if (file.endsWith('.md')) {
@@ -820,19 +814,6 @@ export class DoctorEngine {
       }
     }
 
-    // Plan 023 B (ADR 0022) — the store-less sidecar is a machine-owned snapshot, so any byte
-    // change to a recorded file is drift (the `.agents/` store stays user-editable, unchecked).
-    if (manifest && isSidecarDir(root)) {
-      for (const [relPath, meta] of Object.entries(manifest.files)) {
-        const abs = path.join(root, relPath);
-        if (!meta.hash || !await fs.pathExists(abs)) continue;
-        const diskHash = `sha256:${crypto.createHash('sha256').update(await fs.readFile(abs)).digest('hex')}`;
-        if (diskHash !== meta.hash) {
-          warnings.push(tag(`Sidecar snapshot modified: ${relPath} — .claude/.agents-universe/ is machine-owned. Run 'agents update --force${g}' to restore it.`, { kind: 'snapshot', item: relPath, fix: `agents update --force${g}` }));
-        }
-      }
-    }
-
     // Plan 023 A — plain-session guard. Reported whenever a decision is recorded; repairs are
     // never automatic (a hand-edited guard or an unparseable settings file is the user's call).
     let sessionGuard: HealthReport['sessionGuard'];
@@ -1000,7 +981,8 @@ export class DoctorEngine {
     for (const audited of audits) {
       if (!MCP_AUDIT_HOSTS.has(audited)) continue;
       const optionalExtras = await DoctorEngine.optionalMcpExtras(manifest?.installed?.bundles ?? []);
-      const result = await DoctorEngine.auditMcpServers(audited, workspaceRootOf(root), subPaths.agentsDir, warnings, optionalExtras, g !== '', meta);
+      const declared = await installedServerNames(root, manifest?.installed?.agents ?? [], new RegistryResolver().getRegistryDir());
+      const result = await DoctorEngine.auditMcpServers(audited, workspaceRootOf(root), declared, warnings, optionalExtras, g !== '', meta);
       if (result.declared > 0) mcp.push({ host: audited, ...result });
     }
 
@@ -1231,7 +1213,7 @@ export class DoctorEngine {
     }
     if (left.length === 0) return [];
     const what = left.length === 1 ? '1 agent, Skill or rule in .claude/.agents-universe/ belongs' : `${left.length} agents, Skills or rules in .claude/.agents-universe/ belong`;
-    return [`${what} to no install. An "agents add" that stopped can leave them. A later one takes over what it brings.`];
+    return [`${what} to no install. An earlier release kept such copies and none is used. "agents add" removes the unchanged ones it brings.`];
   }
 
   /**
@@ -1260,7 +1242,7 @@ export class DoctorEngine {
    * with every file it writes over; anywhere else the plain command repairs.
    */
   private static async offerForceOnlyWhereHeld(manifest: LockfileManifest, stateDir: string, findings: DoctorFinding[], g: string): Promise<void> {
-    const repairable = new Set<FindingKind>(['missing', 'stale', 'edited', 'changed', 'outdated', 'snapshot']);
+    const repairable = new Set<FindingKind>(['missing', 'stale', 'edited', 'changed', 'outdated']);
     const held = new Map<string, string[]>();
     const installed = [...(manifest.installed?.bundles ?? []), ...(manifest.installed?.items ?? [])];
     for (const bundle of installed) {
@@ -1329,8 +1311,10 @@ export class DoctorEngine {
     g: string
   ): Promise<InstallOverview['files']> {
     const projections = Object.entries(manifest.projections ?? {}).filter(([, proj]) => proj.host !== 'cline');
-    const base = projections.length > 0 ? workspaceRootOf(stateDir) : stateDir;
-    const entries: [string, string | undefined][] = projections.length > 0
+    // A Claude-only install has no library files to count (ADR 0153): what Claude Code uses are the copies.
+    const copies = projections.length > 0 || isSidecarDir(stateDir);
+    const base = copies ? workspaceRootOf(stateDir) : stateDir;
+    const entries: [string, string | undefined][] = copies
       ? projections.map(([relPath, proj]) => [relPath, proj.hash])
       : Object.keys(manifest.files ?? {}).map(relPath => [relPath, undefined]);
     if (entries.length === 0) return undefined;
@@ -1376,8 +1360,10 @@ export class DoctorEngine {
       const lead = definition?.orchestrator?.replace(/\.md$/, '') ?? (new Set(leadRoles).size === 1 ? leadRoles[0] : undefined);
       const starts = !hosts.includes('claude') || name === 'agent-factory'
         || await fs.pathExists(path.join(root, ClaudeLauncher.coordinatorFile((await registry.leadingBundle(name))?.orchestrator)));
+      const workflows = record ? await installedWorkflows(registry, record, name) : [];
       bundles.push({
         name,
+        ...(workflows.length > 0 ? { workflows } : {}),
         ...(lead ? { lead } : {}),
         ...(starts ? {} : { starts: false as const }),
         ...(installed && definition && installed !== current ? { newer: current } : {}),

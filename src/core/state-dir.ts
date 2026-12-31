@@ -2,13 +2,13 @@
  * Plan 023 Workstream B (ADR 0022, owner decisions D3–D4) — the STATE DIR abstraction.
  *
  * The whole install state machine (installer, doctor, updater, uninstaller, inventory, launchers)
- * is keyed on one directory holding both the canonical copies and the lockfile
+ * is keyed on one directory holding the lockfile
  * `agents-universe.json`, with lockfile `files` keys relative to that directory and `projections`
  * keys relative to the workspace root. Two shapes exist:
  *
  *   - store   (`<root>/.agents/`)                — the canonical store, as before;
- *   - sidecar (`<root>/.claude/.agents-universe/`) — a hidden, machine-owned snapshot + lockfile for
- *     a store-less Claude-only install (ADR 0022). Claude Code never loads from this path.
+ *   - sidecar (`<root>/.claude/.agents-universe/`) — a hidden folder that holds only the lockfile, for
+ *     a store-less Claude-only install (ADR 0022, ADR 0153). Claude Code never loads from this path.
  *
  * Only state-dir DISCOVERY and WORKSPACE-ROOT derivation differ between them (B0 inventory:
  * every root derivation was `dirname(stateDir)`, which `workspaceRootOf` generalizes).

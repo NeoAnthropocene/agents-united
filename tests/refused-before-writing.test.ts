@@ -6,6 +6,7 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { InstallEngine } from '../src/core/installer.js';
 import { InTheWayError } from '../src/core/files-in-the-way.js';
+import { libraryText } from '../src/core/sidecar.js';
 import { UpdateEngine } from '../src/core/updater.js';
 import type { InstallOptions, LockfileManifest } from '../src/core/types.js';
 
@@ -21,6 +22,11 @@ const add = (name: string, options: InstallOptions = {}) =>
   new InstallEngine().install(name, { targetDir: state(), method: 'copy', fanout: ['claude'], claudeNativeLane: true, ...options });
 const update = (options: { force?: boolean; dryRun?: boolean } = {}) => new UpdateEngine().update('__all__', { cwd: root, scope: 'project', ...options });
 const lockOf = (): Promise<LockfileManifest> => fs.readJson(path.join(state(), 'agents-universe.json'));
+
+/** The copies an earlier release kept beside the record of a Claude-only install (ADR 0153). */
+async function oldCopies(): Promise<void> {
+  for (const key of Object.keys((await lockOf()).files)) await fs.outputFile(path.join(state(), key), (await libraryText(path.resolve('registry'), key))!);
+}
 
 /** Every file and folder below `dir`, a file with the hash of its bytes. */
 async function tree(dir = root): Promise<Record<string, string>> {
@@ -80,9 +86,11 @@ describe('add, with a file of the user in the way', () => {
     }
   });
 
-  it('a folder in the place of a file of the state folder', async () => {
-    await fs.ensureDir(path.join(state(), 'skills/git-guardrails/SKILL.md'));
-    await refused(dryRun => add('software-engineering', { dryRun }), ['.claude/.agents-universe/skills/git-guardrails/SKILL.md']);
+  it('what the user keeps in the state folder, where no file is written any more, is no obstacle and stays', async () => {
+    const mine = path.join(state(), 'skills/git-guardrails/SKILL.md/notes.txt');
+    await fs.outputFile(mine, 'mine');
+    await expect(add('software-engineering')).resolves.toMatchObject({ dryRun: false });
+    expect(await fs.readFile(mine, 'utf8')).toBe('mine');
   });
 
   it('a file where a folder belongs, named once', async () => {
@@ -96,13 +104,12 @@ describe('add, with a file of the user in the way', () => {
     await refused(dryRun => add('backend-distributed-systems', { dryRun }), ['.claude/agents/distributed-systems-architect.md']);
   });
 
-  it('names an edited copy of the state folder together with it', async () => {
+  it('an edited copy that an earlier release kept is not named: it is saved and taken out', async () => {
     await add('software-engineering');
+    await oldCopies();
     await fs.appendFile(path.join(state(), 'skills/git-guardrails/SKILL.md'), 'edit');
     await fs.outputFile(at('.claude/agents/distributed-systems-architect.md'), 'mine');
-    const error = await refused(dryRun => add('backend-distributed-systems', { dryRun }),
-      ['.claude/.agents-universe/skills/git-guardrails/SKILL.md', '.claude/agents/distributed-systems-architect.md']);
-    expect(error.message).toContain('has user modifications');
+    await refused(dryRun => add('backend-distributed-systems', { dryRun }), ['.claude/agents/distributed-systems-architect.md']);
   });
 
   it('goes on when the file already holds what would be written', async () => {
@@ -151,14 +158,11 @@ describe('the main library', () => {
   });
 
   it('an edited rule is refused like an edited agent or Skill', async () => {
-    for (const [dir, run] of [['.claude/.agents-universe', add], ['.agents', store]] as const) {
-      await fs.emptyDir(root);
-      await run('software-engineering');
-      const file = `${dir}/rules/git-guardrails.md`;
-      await fs.appendFile(at(file), 'An edit.');
-      const error = await refused(dryRun => run('software-engineering', { dryRun }), [file]);
-      expect(error.message).toContain('has user modifications');
-    }
+    await store('software-engineering');
+    const file = '.agents/rules/git-guardrails.md';
+    await fs.appendFile(at(file), 'An edit.');
+    const error = await refused(dryRun => store('software-engineering', { dryRun }), [file]);
+    expect(error.message).toContain('has user modifications');
   });
 
   it('what a stopped run of an earlier version left in the private folder is saved and taken over', async () => {
@@ -193,17 +197,22 @@ describe('the state folder is about to move into .agents/', () => {
     ['a file beside it', '.claude/.agents-universe/skills/git-guardrails/LICENSE'],
     ['an agent', '.claude/.agents-universe/agents/subagent-code-reviewer.md'],
     ['a rule', '.claude/.agents-universe/rules/git-guardrails.md'],
-  ])('%s that the user edited is named where it stands, and nothing moves', async (_what, file) => {
-    await add('software-engineering');
-    await fs.appendFile(at(file), 'edit');
+  ])('%s that the user edited is saved, and the move goes on', async (_what, file) => {
     for (const method of ['copy', 'symlink'] as const) {
-      const error = await refused(dryRun => intoStore({ dryRun, method }), [file]);
-      expect(error.message).toContain('has user modifications');
+      await fs.emptyDir(root);
+      await add('software-engineering');
+      await oldCopies();
+      await fs.appendFile(at(file), 'edit');
+      const mine = (await tree())[file];
+      await intoStore({ method });
+      expect(await fs.pathExists(state())).toBe(false);
+      expect(Object.values(await tree(at('.agents-universe-backup')))).toContain(mine);
     }
   });
 
   it('--force moves it, with the edit saved', async () => {
     await add('software-engineering');
+    await oldCopies();
     await fs.appendFile(at(SKILL), 'edit');
     const mine = (await tree())[SKILL];
     await intoStore({ force: true });
@@ -211,13 +220,14 @@ describe('the state folder is about to move into .agents/', () => {
     expect(Object.values(await tree(at('.agents-universe-backup')))).toContain(mine);
   });
 
-  it('a folder in the place of a file, and a file in the place of a folder, also with --force', async () => {
+  it('what else stands in the old folder is no obstacle, and stays there', async () => {
     await add('software-engineering');
-    await fs.remove(at(SKILL));
-    await fs.ensureDir(at(SKILL));
-    await fs.remove(at('.claude/.agents-universe/skills/code-refactoring'));
-    await fs.outputFile(at('.claude/.agents-universe/skills/code-refactoring'), 'mine');
-    for (const force of [false, true]) await refused(dryRun => intoStore({ dryRun, force }), [SKILL, '.claude/.agents-universe/skills/code-refactoring']);
+    await fs.outputFile(at(`${SKILL}/notes.txt`), 'mine');
+    await fs.outputFile(at('.claude/.agents-universe/skills/code-refactoring'), 'mine too');
+    await intoStore();
+    expect(await fs.readFile(at(`${SKILL}/notes.txt`), 'utf8')).toBe('mine');
+    expect(await fs.readFile(at('.claude/.agents-universe/skills/code-refactoring'), 'utf8')).toBe('mine too');
+    expect(await fs.pathExists(path.join(state(), 'agents-universe.json'))).toBe(false);
   });
 
   it('a file of the user at the new place is not called an edit', async () => {
@@ -256,19 +266,16 @@ describe('older installs', () => {
 });
 
 describe('a folder and a file in the place of each other', () => {
-  it('an update refuses a folder where a library file belongs, also with --force', async () => {
+  it('what stands where an earlier release kept a copy does not stop an update or an add, and stays', async () => {
     await add('software-engineering');
-    const file = '.claude/.agents-universe/rules/git-guardrails.md';
-    await fs.remove(at(file));
-    await fs.outputFile(at(`${file}/notes.txt`), 'mine');
-    await fs.ensureDir(at(`${file}/empty`));
-    for (const force of [false, true]) await refused(dryRun => update({ dryRun, force }), [file]);
-  });
-
-  it('a file where a folder of a Skill belongs', async () => {
+    const folder = '.claude/.agents-universe/rules/git-guardrails.md';
     const file = '.claude/.agents-universe/skills/mcp-setup/references';
+    await fs.outputFile(at(`${folder}/notes.txt`), 'mine');
     await fs.outputFile(at(file), 'mine');
-    await refused(dryRun => add('digital-agency', { dryRun }), [file]);
+    await update();
+    await add('digital-agency');
+    expect(await fs.readFile(at(`${folder}/notes.txt`), 'utf8')).toBe('mine');
+    expect(await fs.readFile(at(file), 'utf8')).toBe('mine');
   });
 
   // Every place that an install writes, one after another: refused before the first write, or no obstacle at all.

@@ -448,12 +448,14 @@ describe('R1: a file counts for the bundles that own it', () => {
     expect(res.output).toContain(SHARED);
   });
 
-  it('an edited file of the state folder is kept too', async () => {
+  it('an edited copy that an earlier release left in the state folder is saved, and does not hold the update back', async () => {
     await sharedAfterRemoval();
-    await fs.appendFile(at(SHARED_STATE), '\nMY OWN LINE\n');
-    const res = here('update', '--no-native', '-y');
-    expect(res.status, res.output).toBe(1);
-    expect(await read(SHARED_STATE)).toContain('MY OWN LINE');
+    await fs.outputFile(at(SHARED_STATE), 'MY OWN LINE\n');
+    const res = ok('update', '--no-native', '-y');
+    expect(res.output).toContain(SHARED_STATE);
+    expect(await has(SHARED_STATE)).toBe(false);
+    const [run] = (await fs.readdir(at('.agents-universe-backup'))).filter(name => name !== '.gitignore');
+    expect(await read(`.agents-universe-backup/${run}/${SHARED_STATE}`)).toBe('MY OWN LINE\n');
   });
 
   it('a file that two installed bundles share holds each of them', async () => {

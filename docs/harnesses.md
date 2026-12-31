@@ -35,7 +35,7 @@ An install writes:
 | `.claude/rules/` | Rules |
 | `.claude/workflows/` | Dynamic workflows |
 | `.claude/hooks/` | Guard scripts |
-| `.claude/.agents-universe/` | The program's record of the install |
+| `.claude/.agents-universe/` | The program's record of the install, one file: `agents-universe.json` |
 
 The project is the recommended place. With `-g`, the files go into your home folder, for every project; this is for the rare case. You get a second folder, the **main library** `.agents/`, only with `--canonical-store` (or `--plugin`). It is a folder, not a harness.
 
