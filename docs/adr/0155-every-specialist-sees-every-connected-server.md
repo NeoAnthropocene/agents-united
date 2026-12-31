@@ -32,7 +32,7 @@ A native specialist's `tools` line named its servers, for example `mcp__elevenla
 
 ## Tried live, and what was not
 
-Tried on Claude Code 2.1.358, headless, on 2026-12-31: a subagent with only `disallowedTools` found the tools of a claude.ai connector with `ToolSearch`, and held no `Agent`, `Task`, `Workflow`, `Write` or `Bash` when the list named them. Not tried: the role files as installed, the desktop app, an in-process teammate, and a paid call with a brief.
+Tried on Claude Code 2.1.358, headless, on 2026-12-31: a subagent with only `disallowedTools` found the tools of a claude.ai connector with `ToolSearch`, and held no `Agent`, `Task`, `Workflow`, `Write` or `Bash` when the list named them. The same day with the role files as installed in a new project, on the Sonnet model: the digital agency's lead started its sound designer, which found the ElevenLabs connector itself and made the one free read that its brief allowed; the factory's lead started the triager, which found a documentation server and began with about 42,000 tokens. Neither held `Agent`, `Task` or `Workflow`, the triager held no `Write` or `Bash`, and the team guard refused a role outside the lead's team. Not tried: the desktop app, an in-process teammate, and a paid call with a brief.
 
 ## The way back
 
