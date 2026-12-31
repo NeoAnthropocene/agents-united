@@ -97,7 +97,7 @@ describe('ADR 0149', () => {
   });
 
   it('states the limits', () => {
-    for (const limit of [/started once/, /depends on the sign-in/, /publisher's choice/, /16475/, /38342/, /signed out, on Linux/, /no sign-in was finished/, /no tool was called/, /Windows/, /macOS/]) {
+    for (const limit of [/started once/, /depends on the sign-in/, /publisher's choice/, /16475/, /38342/, /signed out, on Linux/, /no sign-in to a real service was finished/, /no tool was called/, /Windows/, /macOS/]) {
       expect(adr()).toMatch(limit);
     }
   });
@@ -114,6 +114,8 @@ describe('the documents on `agents connect --host codex`', () => {
     expect(readme()).toMatch(/in all your projects/);
     expect(readme()).toMatch(/claude\.ai connector[^\n]*Codex has its own apps/);
     expect(readme()).toMatch(/signed out, on Linux/);
+    expect(readme()).toMatch(/no sign-in to a real service was finished/);
+    expect(readme()).toMatch(/switched-off server is left off[^\n]*where to switch it on/);
   });
 
   it('leaves no sentence that no other harness is covered', () => {

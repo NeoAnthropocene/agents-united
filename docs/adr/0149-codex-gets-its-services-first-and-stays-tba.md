@@ -26,4 +26,4 @@ The maintainer, 2026-12-31: write the plan for Codex, keep the Codex installatio
 - A marketplace's plugin version is its publisher's choice, not ours to pin.
 - `agents add`, `agents doctor` and the home menu do not count or offer anything for Codex that they did not before.
 - Open faults of Codex: subagents without the MCP tools of the main session ([issue 16475](https://github.com/openai/codex/issues/16475)), and in the desktop app a plugin whose Skill loads while its MCP tools are absent ([issue 38342](https://github.com/openai/codex/issues/38342)).
-- Tried with Codex CLI 0.180.0, signed out, on Linux only: no sign-in was finished and no tool was called. A ChatGPT sign-in, Windows and macOS were not tried.
+- Tried with Codex CLI 0.180.0, signed out, on Linux only: no sign-in to a real service was finished and no tool was called. A ChatGPT sign-in, Windows and macOS were not tried.
