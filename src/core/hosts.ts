@@ -324,8 +324,10 @@ export function planInstallTargets(
 /**
  * Every host an install targets, for the prerequisite panel: the hosts and the fan-out together, in that order and without repeats, or the default host when both are empty.
  * `planInstallTargets` puts a projection-capable host such as Claude in `fanout`, so a panel that looked at `hosts` alone never reached it (ADR 0079).
+ * In the store-less shape of a Claude Code only install, `agents` stands for the state folder and not for Antigravity, so the panel leaves it out.
  */
-export function installTargetHostKeys(hosts: readonly string[], fanout: readonly string[]): string[] {
+export function installTargetHostKeys(hosts: readonly string[], fanout: readonly string[], storeShape?: InstallTargetPlan['storeShape']): string[] {
+  if (storeShape === 'sidecar' && fanout.length === 1 && fanout[0] === 'claude') return ['claude'];
   const all = Array.from(new Set([...hosts, ...fanout]));
   return all.length > 0 ? all : ['agents'];
 }
