@@ -1,7 +1,7 @@
 # Agents Universe — Roadmap
 
 > Living document tracking planned improvements, design tasks, and architectural decisions.
-> See also: `CONTEXT.md` (domain vocabulary) and `README.md` (contributor guidelines).
+> See also: `CONTEXT.md` (domain vocabulary) and `CONTRIBUTING.md` (contributor guidelines).
 
 ---
 

@@ -177,12 +177,11 @@ describe('the doctor warns for the required servers only', () => {
 describe('the documents say how the extras are treated', () => {
   const read = (relative: string): string => fs.readFileSync(path.resolve(relative), 'utf8').replace(/\r\n/g, '\n');
 
-  it('README: the doctor bullet and the authoring bullet name `optional: true`', () => {
-    const readme = read('README.md');
-    const doctor = readme.split('\n').find(line => line.startsWith('- **`agents doctor --host <host>`**')) ?? '';
+  it('docs: the doctor bullet and the authoring bullet name `optional: true`', () => {
+    const doctor = read('docs/cli.md').split('\n').find(line => line.startsWith('- **`agents doctor --host <host>`**')) ?? '';
     expect(doctor).not.toBe('');
     expect(doctor).toContain('`optional: true`');
-    const authoring = readme.split('\n').find(line => line.startsWith('- Add `prerequisites`')) ?? '';
+    const authoring = read('docs/organization-bundles.md').split('\n').find(line => line.startsWith('- Add `prerequisites`')) ?? '';
     expect(authoring).not.toBe('');
     expect(authoring).toContain('`optional: true`');
   });

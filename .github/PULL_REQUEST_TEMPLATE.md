@@ -36,6 +36,6 @@
 
 - [ ] **Agents**: Complies with Antigravity 2.0 schema, lifecycle hooks, and scoped AI safety
 - [ ] **Skills**: Includes all 7 mandatory sections and `metadata` in YAML frontmatter (author, version, source, license)
-- [ ] **Attribution**: External creator credited in `README.md` under `## Credits & Acknowledgments`
+- [ ] **Attribution**: External creator credited in `CREDITS.md`
 - [ ] **Workflows**: Includes Mermaid flowchart, deterministic phase gates, and rollback protocol
 - [ ] **Domain Dictionary**: New terms and primitives added to `CONTEXT.md`

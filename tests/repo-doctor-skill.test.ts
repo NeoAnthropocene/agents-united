@@ -43,14 +43,14 @@ function cleanFixture(): string {
   write(root, 'registry/agents/subagent-b.md', '# b\n');
   write(root, 'registry/skills/alpha/SKILL.md', '# alpha\n');
   write(root, 'registry/skills/workflow-beta/SKILL.md', '# beta\n');
-  write(root, 'README.md', [
+  write(root, 'docs/catalogue.md', [
     '# Fixture',
     '',
     '**In numbers:** 2 end-user bundles · 3 canonical agents (1 orchestrators + 2 sub-agents) · 2 skills (1 domain skills + 1 workflow playbooks).',
     '',
     'The 2 skills are open-standard. 1 are **domain skills** and 1 are **workflow playbooks**.',
     '',
-    'See [the plans](plans/README.md) and `[an example](missing.md)`.',
+    'See [the plans](../plans/README.md) and `[an example](missing.md)`.',
     '',
   ].join('\n'));
   write(root, 'plans/README.md', '# Plans\n\n- [001](001-first.md)\n');
@@ -101,7 +101,7 @@ describe('the repo-doctor script on a clean checkout', () => {
     expect(stderr).toBe('');
     expect(result.findings).toEqual([]);
     expect(result.ok).toBe(true);
-    expect(result.checks).toEqual(['readme-counts', 'relative-links', 'plans-index', 'adr-numbers']);
+    expect(result.checks).toEqual(['catalogue-counts', 'relative-links', 'plans-index', 'adr-numbers']);
     expect(result.skipped).toEqual(['open-pr-adr-numbers: --offline']);
     expect(status).toBe(0);
   });
@@ -123,28 +123,28 @@ describe('the repo-doctor script on a clean checkout', () => {
 });
 
 describe('the repo-doctor script finds drift, with evidence and a proposed fix', () => {
-  it('a README count that differs from the registry', () => {
+  it('a catalogue count that differs from the registry', () => {
     const root = cleanFixture();
     write(root, 'registry/skills/gamma/SKILL.md', '# gamma\n');
     const { status, result } = run(root);
     expect(status).toBe(1);
-    const counts = result.findings.filter(finding => finding.check === 'readme-counts');
+    const counts = result.findings.filter(finding => finding.check === 'catalogue-counts');
     expect(counts.map(finding => finding.evidence)).toEqual([
-      'README.md says 2 skills; registry/skills has 3.',
-      'README.md says 1 domain skills; registry/skills has 2.',
-      'README.md:5 says 2 skills; registry/skills has 3.',
-      'README.md:5 says 1 domain skills; registry/skills has 2.',
+      'docs/catalogue.md says 2 skills; registry/skills has 3.',
+      'docs/catalogue.md says 1 domain skills; registry/skills has 2.',
+      'docs/catalogue.md:5 says 2 skills; registry/skills has 3.',
+      'docs/catalogue.md:5 says 1 domain skills; registry/skills has 2.',
     ]);
-    for (const finding of counts) expect(finding.proposedFix).toMatch(/README\.md/);
+    for (const finding of counts) expect(finding.proposedFix).toMatch(/docs\/catalogue\.md/);
   });
 
   it('a missing "In numbers" line does not hide a stale catalogue sentence', () => {
     const root = cleanFixture();
-    const readme = path.join(root, 'README.md');
+    const readme = path.join(root, 'docs', 'catalogue.md');
     fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8').replace(/^\*\*In numbers:\*\*.*$/m, '').replace('The 2 skills', 'The 9 skills'));
-    expect(run(root).result.findings.filter(finding => finding.check === 'readme-counts').map(finding => finding.evidence)).toEqual([
-      'README.md has no "**In numbers:**" line.',
-      'README.md:5 says 9 skills; registry/skills has 2.',
+    expect(run(root).result.findings.filter(finding => finding.check === 'catalogue-counts').map(finding => finding.evidence)).toEqual([
+      'docs/catalogue.md has no "**In numbers:**" line.',
+      'docs/catalogue.md:5 says 9 skills; registry/skills has 2.',
     ]);
   });
 
@@ -154,15 +154,15 @@ describe('the repo-doctor script finds drift, with evidence and a proposed fix',
     write(root, 'registry/agents/orchestrator-two.md', '# two\n');
     fs.rmSync(path.join(root, 'registry', 'agents', 'subagent-b.md'));
     fs.renameSync(path.join(root, 'registry', 'skills', 'alpha'), path.join(root, 'registry', 'skills', 'workflow-alpha'));
-    const evidence = run(root).result.findings.filter(finding => finding.check === 'readme-counts').map(finding => finding.evidence);
+    const evidence = run(root).result.findings.filter(finding => finding.check === 'catalogue-counts').map(finding => finding.evidence);
     expect(evidence).toEqual([
-      'README.md says 2 end-user bundles; registry/bundles.json has 1.',
-      'README.md says 1 orchestrators; registry/agents has 2.',
-      'README.md says 2 sub-agents; registry/agents has 1.',
-      'README.md says 1 domain skills; registry/skills has 0.',
-      'README.md says 1 workflow playbooks; registry/skills has 2.',
-      'README.md:5 says 1 domain skills; registry/skills has 0.',
-      'README.md:5 says 1 workflow playbooks; registry/skills has 2.',
+      'docs/catalogue.md says 2 end-user bundles; registry/bundles.json has 1.',
+      'docs/catalogue.md says 1 orchestrators; registry/agents has 2.',
+      'docs/catalogue.md says 2 sub-agents; registry/agents has 1.',
+      'docs/catalogue.md says 1 domain skills; registry/skills has 0.',
+      'docs/catalogue.md says 1 workflow playbooks; registry/skills has 2.',
+      'docs/catalogue.md:5 says 1 domain skills; registry/skills has 0.',
+      'docs/catalogue.md:5 says 1 workflow playbooks; registry/skills has 2.',
     ]);
   });
 
@@ -177,23 +177,23 @@ describe('the repo-doctor script finds drift, with evidence and a proposed fix',
     ]);
   });
 
-  it('a missing count in the README line and a stale catalogue sentence', () => {
+  it('a missing count in the catalogue line and a stale catalogue sentence', () => {
     const root = cleanFixture();
-    const readme = path.join(root, 'README.md');
+    const readme = path.join(root, 'docs', 'catalogue.md');
     fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8')
       .replace(' · 3 canonical agents (1 orchestrators + 2 sub-agents)', '')
       .replace('The 2 skills are open-standard. 1 are **domain skills** and', 'The 5 skills are open-standard, and'));
-    const evidence = run(root).result.findings.filter(finding => finding.check === 'readme-counts').map(finding => finding.evidence);
+    const evidence = run(root).result.findings.filter(finding => finding.check === 'catalogue-counts').map(finding => finding.evidence);
     expect(evidence).toEqual([
-      'README.md:3 "**In numbers:**" line states no count of canonical agents.',
-      'README.md:3 "**In numbers:**" line states no count of orchestrators.',
-      'README.md:3 "**In numbers:**" line states no count of sub-agents.',
-      'README.md:5 says 5 skills; registry/skills has 2.',
-      'README.md:5 catalogue sentence states no count of domain skills.',
+      'docs/catalogue.md:3 "**In numbers:**" line states no count of canonical agents.',
+      'docs/catalogue.md:3 "**In numbers:**" line states no count of orchestrators.',
+      'docs/catalogue.md:3 "**In numbers:**" line states no count of sub-agents.',
+      'docs/catalogue.md:5 says 5 skills; registry/skills has 2.',
+      'docs/catalogue.md:5 catalogue sentence states no count of domain skills.',
     ]);
 
     fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8').replace(/^The 5 skills are.*$/m, ''));
-    expect(run(root).result.findings.map(finding => finding.evidence)).toContain('README.md has no catalogue sentence ("The N skills are …").');
+    expect(run(root).result.findings.map(finding => finding.evidence)).toContain('docs/catalogue.md has no catalogue sentence ("The N skills are …").');
   });
 
   it('a plan that plans/README.md does not reach', () => {

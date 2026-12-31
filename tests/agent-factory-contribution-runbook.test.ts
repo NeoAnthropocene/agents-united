@@ -414,14 +414,14 @@ describe('the runbook states the route plainly', () => {
     expect(step).toContain('stays out of `full`');
     expect(step).toContain('addon bundle, never an Essentials bundle');
     expect(step).toContain('explicit `full` inventory');
-    expect(step).toContain('"N skills" counts in `README.md` and `PROJECT.md`');
+    expect(step).toContain('"N skills" counts in `docs/catalogue.md` and `PROJECT.md`');
   });
 
-  it('says what each provenance disposition requires and what the README credit contains', async () => {
+  it('says what each provenance disposition requires and what the credit in CREDITS.md contains', async () => {
     const text = await read(RUNBOOK_FILE);
     const step = text.split('\n').find(line => line.startsWith('4. Provenance')) ?? '';
     for (const needle of ['original or inspired', 'omits `metadata.source`', 'credits the reviewed inspiration truthfully', 'does not claim its text was copied', 'adapted', '40-character commit SHA',
-      'README.md` section 5', 'author or project', 'upstream link', 'adapted from X by Y']) expect(step, needle).toContain(needle);
+      'a credit in `CREDITS.md`', 'author or project', 'upstream link', 'adapted from X by Y']) expect(step, needle).toContain(needle);
   });
 
   it('keeps the whole template, fills Review and remaining work and states the live-test ledger, and searches the prior art the guide names', async () => {

@@ -243,8 +243,10 @@ describe('Docs — Plan 026 deliverables exist and are linked (gate 5)', () => {
     expect(content).toContain('docs/host-primitive-matrix.md');
   });
 
-  it('README links the matrix or intake doc', async () => {
-    const content = await fs.readFile(path.resolve(process.cwd(), 'README.md'), 'utf8');
-    expect(content.includes('docs/host-primitive-matrix.md') || content.includes('docs/skill-intake.md')).toBe(true);
+  it('README leads to docs/harnesses.md, which links the matrix or intake doc', async () => {
+    const readme = await fs.readFile(path.resolve(process.cwd(), 'README.md'), 'utf8');
+    expect(readme).toContain('](docs/harnesses.md)');
+    const harnesses = await fs.readFile(path.resolve(process.cwd(), 'docs/harnesses.md'), 'utf8');
+    expect(harnesses.includes('](host-primitive-matrix.md)') || harnesses.includes('](skill-intake.md)')).toBe(true);
   });
 });
