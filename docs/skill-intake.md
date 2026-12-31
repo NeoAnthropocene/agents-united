@@ -19,10 +19,10 @@ repository root; record which file decided it. Then place it in a tier (ADR 0024
 
 | Tier | Licences | May vendor? | Requirements |
 |---|---|---|---|
-| Permissive | MIT, Apache-2.0, BSD, ISC, CC-BY, CC0 / public domain | Yes | README credit; upstream `LICENSE`/`NOTICE` copied into the skill folder when the licence asks for it (Apache `NOTICE`, MIT/BSD notice) |
-| Weak copyleft | MPL-2.0 | Yes | `LICENSE` in the skill folder; `metadata.license: MPL-2.0`; modified files stay MPL-2.0; `NOTICE.md`; README credit |
-| Share-alike | CC-BY-SA-4.0 | Yes | `LICENSE` in the skill folder; `metadata.license: CC-BY-SA-4.0`; the adapted skill is released under CC-BY-SA-4.0; `NOTICE.md`; README credit |
-| Source-available add-on | A custom `LicenseRef-*` licence that permits use but restricts commercial eligibility or relicensing | Only in an explicit optional add-on | Exact upstream licence in the skill folder; `metadata.license` set to the custom reference; preserved upstream version and 40-character `metadata.source`; `NOTICE.md`; README credit; eligibility acknowledgement; never in an essentials bundle or `full` |
+| Permissive | MIT, Apache-2.0, BSD, ISC, CC-BY, CC0 / public domain | Yes | credit in `CREDITS.md`; upstream `LICENSE`/`NOTICE` copied into the skill folder when the licence asks for it (Apache `NOTICE`, MIT/BSD notice) |
+| Weak copyleft | MPL-2.0 | Yes | `LICENSE` in the skill folder; `metadata.license: MPL-2.0`; modified files stay MPL-2.0; `NOTICE.md`; credit in `CREDITS.md` |
+| Share-alike | CC-BY-SA-4.0 | Yes | `LICENSE` in the skill folder; `metadata.license: CC-BY-SA-4.0`; the adapted skill is released under CC-BY-SA-4.0; `NOTICE.md`; credit in `CREDITS.md` |
+| Source-available add-on | A custom `LicenseRef-*` licence that permits use but restricts commercial eligibility or relicensing | Only in an explicit optional add-on | Exact upstream licence in the skill folder; `metadata.license` set to the custom reference; preserved upstream version and 40-character `metadata.source`; `NOTICE.md`; credit in `CREDITS.md`; eligibility acknowledgement; never in an essentials bundle or `full` |
 | Blocked | Any NonCommercial or NoDerivatives term, GPL/AGPL/LGPL, no licence | No | Link-only pointer at most; do not copy its instructions or scripts |
 
 - Each skill folder is a separate work: share-alike and copyleft terms reach that folder, not
@@ -62,7 +62,7 @@ The scan is read-only. It opens the repository (blobless, depth 1), audits every
 
 ## 3. Attribution
 
-- For copied/adapted work, add the skill's author/project to **README.md §5 (Credits & Acknowledgments)**, with a link
+- For copied/adapted work, add the skill's author/project to **[`CREDITS.md`](../CREDITS.md)**, with a link
   to the upstream project.
 - Original work identifies the actual author, version and supported licence; omit invented upstream source/adaptation metadata. Credit a reviewed external inspiration truthfully, without claiming its text was copied.
 - If the skill was adapted substantially (not a byte-for-byte vendor), say so in the credit line
@@ -132,8 +132,8 @@ Apply these portable checks:
   owned by an end-user bundle keeps that ownership and remains in its existing inventories.
 - A **vendor or niche** skill (useful to a minority of users, or specific to one third-party
   tool/service) goes into an **addon bundle**, never into an Essentials bundle
-  (`software-engineering`, `digital-agency`, …) — see README.md "Essentials-First Philosophy —
-  Small Footprint, On-Demand Growth". Essentials stays small; addons are opt-in growth.
+  (`software-engineering`, `digital-agency`, …) — see [the catalogue](catalogue.md#bundles-by-department).
+  Essentials stays small; addons are opt-in growth.
 - A skill genuinely useful to most users of a given department (e.g. a widely-applicable
   engineering practice) can join an Essentials bundle, but this is the exception, not the
   default assumption for new intake.
@@ -159,7 +159,7 @@ Apply these portable checks:
   Node.js 24+. Keep draft roots outside managed outputs, retain `assets/` support and exclude
   maintainer `evals/` from every installed lane. Do not advertise checkout-only tools as
   installed commands.
-- Update the pinned skill count(s) in **README.md** and **PROJECT.md** wherever this repo
+- Update the pinned skill count(s) in **[`docs/catalogue.md`](catalogue.md)** and **PROJECT.md** wherever this repo
   states "N skills" for the bundle(s) touched — a stale count is a common review-miss, not a
   formality.
 

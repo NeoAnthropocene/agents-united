@@ -1132,11 +1132,11 @@ describe('author-workflow bounded draft helper', () => {
 describe('author-workflow records', () => {
   const read = (rel: string): string => fs.readFileSync(path.resolve(rel), 'utf8');
 
-  it('is named in the contributor lists of README.md and CONTEXT.md', () => {
-    expect(read('README.md')).toMatch(/`author-workflow` for one native Claude workflow/);
+  it('is named in the contributor lists of docs/artifact-contribution.md and CONTEXT.md', () => {
+    expect(read('docs/artifact-contribution.md')).toMatch(/`author-workflow` for one native Claude workflow/);
     expect(read('CONTEXT.md')).toMatch(/contributor-only `author-skill`, `author-rule`, `author-workflow`,/);
     // The evaluator summary names every kind the evaluator reviews, workflows included.
-    expect(read('README.md')).toMatch(/opinion protocol for shared pairs, Skills, Claude agents, rules and workflows\./);
+    expect(read('docs/artifact-contribution.md')).toMatch(/opinion protocol for shared pairs, Skills, Claude agents, rules and workflows\./);
   });
 
   it('has an in-house provenance record that copies the one of author-rule, with its own name and date', () => {

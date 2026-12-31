@@ -22,7 +22,7 @@
 
 ## 4. Skill Attribution & Provenance Standards
 - **Frontmatter Metadata**: All adopted or adapted skills must declare author metadata (`author`, `version`, `source`, `license`) in YAML frontmatter.
-- **README Credits**: Credit open-source creators and original repositories under `## Credits & Acknowledgments` in `README.md`.
+- **Credits**: Credit open-source creators and original repositories in `CREDITS.md`.
 - **Adaptation Standard**: Adapt external skills to conform to Agents Universe schema and execution guidelines rather than importing raw unverified files.
 
 ## 5. UI/UX Quality, Aesthetics & Accessibility

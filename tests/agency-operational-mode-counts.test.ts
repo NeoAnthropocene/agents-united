@@ -96,8 +96,8 @@ describe('the Claude lead reports the same six', () => {
 });
 
 describe('the documents that count the integrations agree with the lead', () => {
-  it('README: the Fully Operational row needs the six, and names the two as optional extras', () => {
-    const row = read('README.md').split('\n').find(line => line.startsWith('| **🚀 Fully Operational**')) ?? '';
+  it('organization Bundles page: the Fully Operational row needs the six, and names the two as optional extras', () => {
+    const row = read('docs/organization-bundles.md').split('\n').find(line => line.startsWith('| **Fully Operational**')) ?? '';
     expect(row).not.toBe('');
     const required = row.split(';')[0];
     expect(required).toContain(`(${REQUIRED_ID_LIST}`);

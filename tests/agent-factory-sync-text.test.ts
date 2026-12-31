@@ -93,12 +93,12 @@ describe('agent-factory bundle documentation names the sync worker', () => {
     expect(catalog.bundles['agent-factory']!.description).toMatch(/read-only host-update sync planning/);
   });
 
-  it('names factory-sync with its sync-host runbook beside the realizer and the evaluator in the README', () => {
-    const readme = fs.readFileSync('README.md', 'utf8').replace(/\r\n/g, '\n');
-    const paragraph = readme.split('\n').find(line => line.startsWith('The under-construction `agent-factory` Domain Bundle contains'))!;
+  it('names factory-sync with its sync-host runbook beside the realizer and the evaluator in the contribution guide', () => {
+    const guide = fs.readFileSync('docs/artifact-contribution.md', 'utf8').replace(/\r\n/g, '\n');
+    const paragraph = guide.split('\n').find(line => line.startsWith('The under-construction `agent-factory` Domain Bundle contains'))!;
     expect(paragraph).toMatch(/`factory-sync` worker with its required `sync-host` runbook/);
     expect(paragraph).toMatch(/read-only host-update sync planning/);
     expect(paragraph).toMatch(/coordinator starts it and runs its checker before and after/);
-    expect(readme).toMatch(/For host-update sync planning, the coordinator/);
+    expect(guide).toMatch(/For host-update sync planning, the coordinator/);
   });
 });

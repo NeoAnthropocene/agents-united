@@ -19,6 +19,8 @@ The maintainer decided that every version also waits on npm for their approval (
 6. The first release after 0.15.0 is very large (about 323,000 bytes of notes). The release commit message therefore holds no notes, a GitHub release body over 120,000 characters becomes a link to `CHANGELOG.md`, and released pull requests and issues get no comment or label.
 7. Staging is done by `@semantic-release/exec` (`npm stage publish`), because `@semantic-release/npm` cannot stage yet ([semantic-release/npm#1160](https://github.com/semantic-release/npm/issues/1160)). That plugin only writes the version (`npmPublish: false`), so it no longer checks the npm link: `scripts/check-npm-link.mjs` does, before any commit or tag.
 
+8. The first release under the new name is **0.15.1**, the maintainer's choice of 2026-12-31. For this one release every kind of change counts as a patch in `.releaserc.json`; without that, two breaking changes would make it 1.0.0.
+
 `semantic-release` 26 is not used: it needs Node 26.13 or newer, and this project is on Node 24.
 
 ## Release day, for the maintainer, in this order
@@ -29,6 +31,7 @@ The maintainer decided that every version also waits on npm for their approval (
 4. Within 2 days, merge `dev` into `main`.
 5. After the release run, on npmjs.com open Staged Packages, review the version and Approve it with 2FA. Do this within the 2 days too: npm drops a new trusted publisher without a first successful publish, and its page does not say whether staging counts.
 6. After the first version is live: delete the `NPM_TOKEN` repository secret and the npm token, and deprecate `agents-united` with a pointer to `agents-universe`.
+7. On `dev`, set `breaking`, `feat`, `release` and `Release` in `.releaserc.json` to `minor`, and the test with them. Until 1.0.0 a breaking change is a minor release.
 
 ## Consequences
 

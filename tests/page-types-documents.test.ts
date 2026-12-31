@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * ADR 0078 - the documents that state the page type rules in prose (the ADR itself, ADR 0077's open items, README.md, CONTEXT.md and the record of the
+ * ADR 0078 - the documents that state the page type rules in prose (the ADR itself, ADR 0077's open items, docs/safety.md, CONTEXT.md and the record of the
  * design capability's live check) say the same thing as the generated block and the skill: the typed-command and own-request exceptions with their
  * conditions, one fallback to an HTML page (Design or Slides only), one comment ban, and no routing metadata or scratch folder name in committed text.
  */
@@ -12,14 +12,15 @@ const read = (file: string): string => fs.readFileSync(path.resolve(file), 'utf8
 const ADR_0078 = (): string => read('docs/adr/0078-the-roles-hold-the-other-page-types-by-role-fit.md');
 const ADR_0077 = (): string => read('docs/adr/0077-roles-that-make-documents-publish-pages-with-a-go-ahead.md');
 const README = (): string => read('README.md');
+const SAFETY = (): string => read('docs/safety.md');
 const CONTEXT = (): string => read('CONTEXT.md');
 const OBSERVATION = (): string => read('host-library/claude/observations/2026-11-22-claude-2.1.330-design-capability-live.md');
-const publishingParagraph = (): string => README().split('\n').find(line => line.startsWith('**Publishing pages (Claude Code):**')) ?? '';
+const publishingParagraph = (): string => SAFETY().split('\n').find(line => line.startsWith('**Publishing pages (Claude Code):**')) ?? '';
 
 describe('the typed command and the user\'s own request, with their conditions (review finding 8)', () => {
   const TYPED = '`/design` or `/slides` command that you type to a role directly, with its brief, is your go-ahead for that one page';
 
-  it('README: the lead asks before each new page unless the user\'s own request names the deliverable and says to publish it, and a typed command counts only for that page, with its brief, to a role directly', () => {
+  it('safety page: the lead asks before each new page unless the user\'s own request names the deliverable and says to publish it, and a typed command counts only for that page, with its brief, to a role directly', () => {
     const p = publishingParagraph();
     expect(p).not.toBe('');
     expect(p).toContain(TYPED);
@@ -152,7 +153,7 @@ describe('the HTML fallback asks the user once (the maintainer\'s decision of 20
   });
 
   it('no document keeps a looser statement of the fallback', () => {
-    for (const [name, text] of [['ADR 0078', ADR_0078()], ['CONTEXT', CONTEXT()], ['README', README()]] as const) {
+    for (const [name, text] of [['ADR 0078', ADR_0078()], ['CONTEXT', CONTEXT()], ['README', README()], ['safety page', SAFETY()]] as const) {
       expect(text, name).not.toMatch(/(?:publish|use|gets) an HTML page when the account does not offer/);
     }
     expect(ASK.length).toBeGreaterThan(0);
@@ -187,8 +188,8 @@ describe('the third review: sharing of a new page and of an update, and the look
   });
 });
 
-describe('the second review: README, the table header, the live check plan and the fallback of the look (review round two)', () => {
-  it('README: no second question for a user who named the deliverable, and the exceptions stated once', () => {
+describe('the second review: the safety page, the table header, the live check plan and the fallback of the look (review round two)', () => {
+  it('safety page: no second question for a user who named the deliverable, and the exceptions stated once', () => {
     const p = publishingParagraph();
     expect(p).not.toContain('the lead asks you before each of them as well');
     expect(p).not.toContain('with the same question first');
