@@ -4,7 +4,7 @@ An opt-in card of the `mcp-setup` skill (Plan 053 3D-4, D34, ADR 0089 decisions 
 
 ## When it is offered
 
-Only when the user asks to connect Blender: never suggested by default, never by the 3D designer, never auto-approved. Blender for the 3D designer stays deferred (ADR 0089 decision 7), so this card is not part of `agency-3d-production` or of the 3D designer's tools; the designer's contract, Skills and tools do not change.
+Only when the user asks to connect Blender: never suggested by default, never by the 3D designer, never auto-approved. Blender for the 3D designer stays deferred (ADR 0089 decision 7), so this card is not part of the 3D designer's tools; the designer's contract, Skills and tools do not change.
 
 ## Say this first
 

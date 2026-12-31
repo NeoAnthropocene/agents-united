@@ -111,15 +111,12 @@ describe('Plan 050 — every declared Bundle carries the dormant router contract
     expect(factory.orchestrator).toBeUndefined();
   });
 
-  it('preserves standalone optional 3D placement without inventing host or parent restrictions', () => {
-    const optional = bundles['agency-3d-production'];
-    expect(optional.parentBundle).toBeUndefined();
-    expect(optional.orchestrator).toBeUndefined();
-    expect(optional.hostAvailability).toBeUndefined();
-    expect(optional.agents).toEqual(['subagent-3d-designer.md']);
-    expect(optional.nativeRoles).toEqual({ 'subagent-3d-designer.md': 'agency-3d-designer' });
-    expect(optional.personaAliases).toEqual({ 'arda-3d': 'subagent-3d-designer' });
-    expect(optional.skills).toEqual(expect.arrayContaining(['3d-design-direction', 'threejs-scene-production', '3d-asset-review', 'workflow-agency-3d-production', 'audiovisual-review', 'handoff']));
+  it('preserves the 3D placement in digital-agency', () => {
+    const agency = bundles['digital-agency'];
+    expect(agency.agents).toContain('subagent-3d-designer.md');
+    expect(agency.nativeRoles).toMatchObject({ 'subagent-3d-designer.md': 'agency-3d-designer' });
+    expect(agency.personaAliases).toMatchObject({ 'arda-3d': 'subagent-3d-designer' });
+    expect(agency.skills).toEqual(expect.arrayContaining(['3d-design-direction', 'threejs-scene-production', '3d-asset-review', 'workflow-agency-3d-production', 'audiovisual-review', 'handoff']));
     expect(bundles['remotion-agent-skills']).toBeUndefined();
   });
 });

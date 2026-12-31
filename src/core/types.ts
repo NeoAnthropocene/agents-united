@@ -60,6 +60,7 @@ export interface BundlePrerequisites {
 
 export interface BundleModes {
   operational?: string;
+  'limited-operational'?: string;
   brainstorming?: string;
 }
 
@@ -149,6 +150,8 @@ export interface BundleDefinition {
   domain?: string;
   tier?: BundleTier;
   status?: BundleStatus;
+  /** ADR 0150: the template for contributors. No list, search or count shows it; its exact name still resolves. */
+  internal?: boolean;
   parentBundle?: string;
   recommendedAddons?: string[];
   aliases?: string[];

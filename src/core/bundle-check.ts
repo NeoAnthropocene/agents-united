@@ -33,7 +33,7 @@ export const REPORT_KEYS = ['job', 'files', 'template', 'bindings', 'checks', 'p
 /** Every key a `BundleDefinition` of `src/core/types.ts` can carry; another key in a proposal is an invented field. */
 export const KNOWN_BUNDLE_KEYS: readonly string[] = [
   'name', 'version', 'description', 'category', 'domain', 'tier', 'status', 'parentBundle', 'recommendedAddons', 'aliases', 'orchestrator',
-  'agents', 'workflows', 'skills', 'prerequisites', 'modes', 'planningLoop', 'personaAliases', 'nativeRoles', 'hostAvailability', 'rules',
+  'agents', 'workflows', 'skills', 'prerequisites', 'modes', 'planningLoop', 'personaAliases', 'nativeRoles', 'hostAvailability', 'rules', 'internal',
 ];
 const BUNDLE_STATUSES: readonly string[] = ['stable', 'experimental', 'under-construction', 'needs-audit', 'deprecated'];
 const MODE_KEYS: readonly string[] = ['operational', 'limited-operational', 'brainstorming'];
@@ -591,6 +591,10 @@ export function bundleDefinitionProblems(key: string, bundle: unknown, requirePr
   for (const field of ['orchestrator', 'parentBundle']) {
     if (has(bundle, field) && !isNonEmptyString(bundle[field])) problems.push(`${label}.${field} must be a non-empty string.`);
   }
+  if (has(bundle, 'internal')) {
+    if (requireProposalFields) problems.push(`${label}.internal is not a field of a proposal: a real Bundle is not internal.`);
+    else if (typeof bundle.internal !== 'boolean') problems.push(`${label}.internal must be a boolean.`);
+  }
   if (has(bundle, 'rules')) {
     if (!isStringList(bundle.rules)) problems.push(`${label}.rules must be a list of non-empty strings.`);
     else for (const rule of bundle.rules) if (!isSafeSegment(rule)) problems.push(`${label}.rules entry ${JSON.stringify(rule)} must be a single file name of registry/rules/.`);
@@ -999,8 +1003,8 @@ const planningPosture = (bundle: Plain): string | null => {
 /**
  * The rules of `author-bundle` (`references/bundle-shape.md`) a proposed Bundle is held to. Each one holds for every end-user bundle of
  * the real registry (contributor bundles and `full` excepted; tests/bundle-check.test.ts proves it), so none rejects what the
- * registry itself ships. One rule that was considered, "an Organization names an orchestrator", is not here because the real
- * `agency-3d-production` bundle has no orchestrator.
+ * registry itself ships. One rule that was considered, "an Organization names an orchestrator", is not here: the registry does
+ * not require it.
  */
 export const BUNDLE_RULES: readonly BundleRule[] = [
   {

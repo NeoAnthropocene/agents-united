@@ -912,7 +912,7 @@ export class ClaudeProjector {
       const raw = fs.readFileSync(path.join(registryDir, 'bundles.json'), 'utf8');
       const bundles = (JSON.parse(raw).bundles ?? {}) as Record<string, BundleDefinition>;
       for (const candidate of Object.values(bundles)) {
-        if (!bundle.domain || candidate.domain !== bundle.domain) continue;
+        if (candidate.internal || !bundle.domain || candidate.domain !== bundle.domain) continue;
         for (const agentFile of candidate.agents || []) {
           if (agentFile === coordinatorFile) continue;
           names.add(ClaudeProjector.stripSubagentPrefix(agentFile.replace(/\.md$/i, '')));

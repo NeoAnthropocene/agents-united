@@ -9,7 +9,10 @@
       "category": "Developers only: contribute to Agents Universe",
       "status": "under-construction",
       "description": "Development of this repository through a factory lead with builder, author, triager, code review and research workers, and a checked draft way: contributor Skill/shared-contract authoring, reviewable Bundle proposals, Skill comparisons with and without the Skill, live tries of a change in real sessions, bounded Claude agent drafts, read-only evaluator opinions and read-only host-update sync planning with caller-checked records. Claude Code CLI workspace native installs only; orchestration, actual invocation and the usefulness of the workers remain unverified.",
-      "agents": ["subagent-code-reviewer.md","subagent-deep-research.md"],
+      "agents": [
+        "subagent-code-reviewer.md",
+        "subagent-deep-research.md"
+      ],
       "skills": [
         "author-skill",
         "author-rule",
@@ -1451,23 +1454,71 @@
       "name": "mock-organization-under-construction",
       "tier": "organization",
       "status": "under-construction",
+      "internal": true,
       "domain": "organization",
-      "category": "Mock Testing Bundle",
+      "category": "Template for contributors",
       "aliases": [
         "mock-tba"
       ],
-      "description": "A dummy under-construction bundle for testing the CLI gate",
-      "prerequisites": {},
-      "modes": {},
+      "description": "The template for contributors who build an organization Bundle. Copy it and replace the example values; it is not a real team.",
+      "prerequisites": {
+        "requiredMcps": [
+          {
+            "name": "github",
+            "purpose": "Example of a required service: repositories and pull requests",
+            "optionalForBrainstorming": true
+          },
+          {
+            "name": "markitdown",
+            "purpose": "Example of an optional extra: read PDF and DOCX files",
+            "optionalForBrainstorming": true,
+            "optional": true
+          }
+        ],
+        "requiredPackages": [
+          "@playwright/test"
+        ],
+        "requiredEnvVars": []
+      },
+      "modes": {
+        "operational": "Example: the full work with signed-in services",
+        "limited-operational": "Example: real work with local tools and services without sign-in",
+        "brainstorming": "Example: plans and texts without any service"
+      },
+      "planningLoop": {
+        "enabled": true,
+        "budget": {
+          "maxPlanningRounds": 2,
+          "maxPeerExchangesPerPair": 2,
+          "summaryWordCap": 1000,
+          "maxIterations": 100
+        },
+        "sidekicks": {
+          "max": 2
+        },
+        "mode": "subagent-first"
+      },
+      "personaAliases": {
+        "example-reviewer": "subagent-code-reviewer"
+      },
+      "nativeRoles": {
+        "subagent-code-reviewer.md": "code-reviewer"
+      },
       "orchestrator": "orchestrator-universal.md",
-      "agents": [],
+      "agents": [
+        "subagent-code-reviewer.md"
+      ],
       "skills": [
         "git-guardrails",
         "grill-me",
         "handoff",
         "host-agent-router",
         "mcp-setup",
-        "external-skill-catalog"
+        "external-skill-catalog",
+        "security-audit",
+        "receiving-code-review",
+        "requesting-code-review",
+        "code-refactoring"
       ],
       "version": "1.0.0"
     },
@@ -1479,7 +1530,7 @@
       "aliases": [
         "agency"
       ],
-      "description": "Full-service digital product agency powered by the AstrolabsAI persona team (Chris, Ava, Jamileh, Kaan). Features dynamic DAG orchestration and Tri-Tier Execution Modes with 6 required MCP servers and 7 optional extras.",
+      "description": "A capable, full-service digital product agency: strategy, copy, design, web, film, sound and 3D.",
       "prerequisites": {
         "requiredMcps": [
           {
@@ -1590,7 +1641,8 @@
         "emre-qa": "subagent-qa-automation-lead",
         "defne-grc": "subagent-compliance-grc-specialist",
         "motion-designer": "subagent-motion-designer",
-        "sound-designer": "subagent-sound-designer"
+        "sound-designer": "subagent-sound-designer",
+        "arda-3d": "subagent-3d-designer"
       },
       "nativeRoles": {
         "subagent-marketing-growth-strategist.md": "agency-growth-strategist",
@@ -1603,7 +1655,8 @@
         "subagent-compliance-grc-specialist.md": "agency-compliance-grc-specialist",
         "subagent-frontend-architect.md": "agency-frontend-architect",
         "subagent-motion-designer.md": "agency-motion-designer",
-        "subagent-sound-designer.md": "agency-sound-designer"
+        "subagent-sound-designer.md": "agency-sound-designer",
+        "subagent-3d-designer.md": "agency-3d-designer"
       },
       "orchestrator": "orchestrator-digital-agency.md",
       "agents": [
@@ -1617,7 +1670,8 @@
         "subagent-qa-automation-lead.md",
         "subagent-compliance-grc-specialist.md",
         "subagent-motion-designer.md",
-        "subagent-sound-designer.md"
+        "subagent-sound-designer.md",
+        "subagent-3d-designer.md"
       ],
       "skills": [
         "mcp-setup",
@@ -1704,7 +1758,11 @@
         "role-session",
         "host-agent-router",
         "git-guardrails",
-        "external-skill-catalog"
+        "external-skill-catalog",
+        "3d-design-direction",
+        "threejs-scene-production",
+        "3d-asset-review",
+        "workflow-agency-3d-production"
       ],
       "version": "1.0.0"
     },
@@ -2291,37 +2349,6 @@
       "planningLoop": {
         "enabled": true,
         "mode": "planner-orchestrator"
-      }
-    },
-    "agency-3d-production": {
-      "name": "agency-3d-production",
-      "tier": "organization",
-      "domain": "organization",
-      "description": "Optional standalone local 3D production specialist and Skills.",
-      "version": "1.0.0",
-      "agents": [
-        "subagent-3d-designer.md"
-      ],
-      "skills": [
-        "3d-design-direction",
-        "threejs-scene-production",
-        "3d-asset-review",
-        "workflow-agency-3d-production",
-        "audiovisual-review",
-        "handoff",
-        "host-agent-router",
-        "git-guardrails",
-        "external-skill-catalog",
-        "system-specs",
-        "creative-tech-triage",
-        "product-label-wrap",
-        "design-artifact-publishing"
-      ],
-      "personaAliases": {
-        "arda-3d": "subagent-3d-designer"
-      },
-      "nativeRoles": {
-        "subagent-3d-designer.md": "agency-3d-designer"
       }
     }
   }

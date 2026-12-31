@@ -142,6 +142,7 @@ export const HARNESS_LINEUP: readonly Harness[] = [
   { name: 'OpenCode', ids: ['opencode'], status: 'tba', order: 3 },
   // Cursor and Grok are one harness; the id `cursor` and the folder `.cursor/` stay, which the desktop app still reads.
   { name: 'Grok', ids: ['cursor'], status: 'tba', order: 4, formerly: 'Cursor' },
+  { name: 'DeepSeek', ids: [], status: 'tba' },
   { name: 'Kimi', ids: [], status: 'tba' },
 ];
 

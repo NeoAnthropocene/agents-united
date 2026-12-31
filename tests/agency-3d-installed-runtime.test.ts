@@ -21,7 +21,7 @@ describe('installed 3D helper lifecycle', () => {
     const project = path.join(root, 'project ü');
     const targetDir = path.join(project, '.agents');
     const registry = new RegistryResolver(path.resolve('registry'));
-    await new InstallEngine(registry).install('agency-3d-production', { targetDir, method: 'copy', fanout: ['claude'], nativeLane: true });
+    await new InstallEngine(registry).install('digital-agency', { targetDir, method: 'copy', fanout: ['claude'], nativeLane: true });
     for (const helper of ['3d-design-direction/scripts/project-3d.mjs', 'threejs-scene-production/scripts/shot-handoff.mjs']) {
       const installed = path.join(project, '.claude/skills', helper);
       const result = await exec(process.execPath, [installed, '--help'], { cwd: project, timeout: 30000 });
@@ -36,16 +36,16 @@ describe('installed 3D helper lifecycle', () => {
     await fs.writeFile(edited, 'user customized skill\n');
     const lockPath = path.join(targetDir, 'agents-universe.json');
     const lock = await fs.readJson(lockPath);
-    lock.bundleVersions['agency-3d-production'] = '0.0.0';
+    lock.bundleVersions['digital-agency'] = '0.0.0';
     await fs.writeJson(lockPath, lock);
-    const updated = await new UpdateEngine(registry).update('agency-3d-production', { targetDir, scope: 'project', hosts: ['agents'], cwd: targetDir });
+    const updated = await new UpdateEngine(registry).update('digital-agency', { targetDir, scope: 'project', hosts: ['agents'], cwd: targetDir });
     expect(updated.skipped.some(item => item.reason.includes('User modifications detected'))).toBe(true);
     expect(await fs.readFile(edited, 'utf8')).toBe('user customized skill\n');
-    await expect(new UninstallEngine(registry).uninstall('agency-3d-production', { targetDir })).rejects.toThrow(/user modifications/);
+    await expect(new UninstallEngine(registry).uninstall('digital-agency', { targetDir })).rejects.toThrow(/user modifications/);
     expect(await fs.readFile(edited, 'utf8')).toBe('user customized skill\n');
     expect(await fs.readFile(scene, 'utf8')).toBe('user asset');
     await fs.writeFile(edited, originalSkill);
-    await new UninstallEngine(registry).uninstall('agency-3d-production', { targetDir });
+    await new UninstallEngine(registry).uninstall('digital-agency', { targetDir });
     expect(await fs.readFile(scene, 'utf8')).toBe('user asset');
   }, 120000);
 });

@@ -348,7 +348,7 @@ describe('digital-agency planning loop registry contract (Plan 012 / ADR 0014)',
     const manifest = await resolver.loadBundles();
     const enabled = Object.values(manifest.bundles).filter((b) => b.planningLoop?.enabled === true);
 
-    // digital-agency: subagent-first with budget/sidekicks
+    // digital-agency and the template for organization Bundles: subagent-first with budget/sidekicks
     const da = enabled.find((b) => b.name === 'digital-agency');
     expect(da).toBeDefined();
     expect(da!.planningLoop?.mode).toBe('subagent-first');
@@ -356,7 +356,10 @@ describe('digital-agency planning loop registry contract (Plan 012 / ADR 0014)',
     expect(da!.planningLoop?.sidekicks).toBeDefined();
 
     // 31 Tier-1 bundles (ADR 0109 added marketing-media-production): planner-orchestrator without budget/sidekicks
-    const tier1 = enabled.filter((b) => b.name !== 'digital-agency');
+    const tier2 = enabled.filter((b) => b.tier === 'organization');
+    expect(tier2.map(b => b.name).sort()).toEqual(['digital-agency', 'mock-organization-under-construction']);
+    for (const b of tier2) expect(b.planningLoop?.mode).toBe('subagent-first');
+    const tier1 = enabled.filter((b) => b.tier !== 'organization');
     expect(tier1.length).toBe(31);
     for (const b of tier1) {
       expect(b.planningLoop?.mode).toBe('planner-orchestrator');
@@ -367,10 +370,8 @@ describe('digital-agency planning loop registry contract (Plan 012 / ADR 0014)',
     // The contributor task toolkit has no end-user planning loop.
     const excluded = Object.values(manifest.bundles).filter((b) => b.planningLoop?.enabled !== true);
     expect(excluded.map(b => b.name).sort()).toEqual([
-      'agency-3d-production',
       'agent-factory',
       'full',
-      'mock-organization-under-construction',
       'universal-orchestration',
       'universal-skills',
     ]);

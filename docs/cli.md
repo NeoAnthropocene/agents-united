@@ -1,11 +1,14 @@
 # Command reference
 
-The command is `agents`; the [README](../README.md#1-get-the-program) says how to install it. You can also run it without a global install:
+Run the program in your project folder. There are three ways, and in each the teams go into the project:
 
 ```bash
-npx agents-universe add            # without a global install
+npx agents-universe add            # nothing to install first
+npm install -g agents-universe     # gives you the command `agents`
 npm install -D agents-universe     # dev dependency: one version for the whole team
 ```
+
+This page writes `agents`. Without the global install, write `npx agents-universe` in its place.
 
 `agents` alone opens a menu in a terminal, with what is installed and its health. Each choice runs one of these commands and names it. In a script, or with `CI` set, it prints what is installed and what to run next.
 
@@ -37,7 +40,7 @@ With several names, all are checked first; one refusal installs none. If one fai
 
 | Option | Meaning |
 | :--- | :--- |
-| `-g, --global` | Install into your home folder (`~/.claude/`, or `~/.agents/` when there is a main library) |
+| `-g, --global` | Install into your home folder (`~/.claude/`, or `~/.agents/` when there is a main library), for every project. The project is the recommended place; this is for the rare case |
 | `-s, --symlink` | Link to the central registry cache (default). An install for Claude Code always holds copies |
 | `--copy` | Standalone copies you can edit offline |
 | `-t, --target <hosts>` | Harness to set up. Default: `claude`. A TBA harness and `cline` are refused. A name that is not a harness is an error when nothing valid is left, else a warning |

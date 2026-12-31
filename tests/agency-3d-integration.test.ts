@@ -11,7 +11,7 @@ const root = path.resolve('registry');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'bundles.json'), 'utf8'));
 const skills = ['3d-design-direction', 'threejs-scene-production', '3d-asset-review', 'workflow-agency-3d-production', 'audiovisual-review', 'handoff'];
 
-describe('real optional 3D Bundle integration', () => {
+describe('real 3D integration in digital-agency', () => {
   it('scopes questions to the lead when delegated and allows direct standalone clarification', async () => {
     const invariant = 'When delegated, route user questions through the calling lead; in direct standalone work, ask the user for missing brief inputs.';
     const core = (await loadSemanticCore(root)).get('subagent-3d-designer')!;
@@ -28,11 +28,10 @@ describe('real optional 3D Bundle integration', () => {
     expect(evidence.test('When delegated, questions for the user go to the lead.')).toBe(false);
     expect(evidence.test('In direct standalone use, ask the user for missing brief inputs.')).toBe(false);
   });
-  it('ships the independent role, all declared Skills and native mapping without a parent', () => {
-    const bundle = manifest.bundles['agency-3d-production'];
+  it('ships the role, all declared Skills and native mapping', () => {
+    const bundle = manifest.bundles['digital-agency'];
     expect(bundle).toBeDefined();
-    expect(bundle.parentBundle).toBeUndefined();
-    expect(bundle.agents).toEqual(['subagent-3d-designer.md']);
+    expect(bundle.agents).toContain('subagent-3d-designer.md');
     expect(bundle.skills).toEqual(expect.arrayContaining(skills));
     expect(bundle.nativeRoles['subagent-3d-designer.md']).toBe('agency-3d-designer');
     expect(bundle.personaAliases['arda-3d']).toBe('subagent-3d-designer');
@@ -57,9 +56,9 @@ describe('real optional 3D Bundle integration', () => {
   });
   it('advertises the supplying Bundle in Chris roster and grants his actual Agent tool', () => {
     const role = 'agency-3d-designer';
-    expect(domainTypes(manifest.bundles, 'digital-agency').find(type => type.name === role)?.bundles).toEqual(['agency-3d-production']);
+    expect(domainTypes(manifest.bundles, 'digital-agency').find(type => type.name === role)?.bundles).toEqual(['digital-agency']);
     const chris = fs.readFileSync(path.join(root, 'hosts/claude/agents/orchestrator-digital-agency.md'), 'utf8');
-    expect(chris).toContain('| `agency-3d-designer` | `agency-3d-production` |');
+    expect(chris).toContain('| `agency-3d-designer` | `digital-agency` |');
     expect(inspectNativeAgent(chris).tools.some(tool => tool.startsWith('Agent(') && tool.includes(role))).toBe(true);
   });
   it('excludes the role and its four Skills from resolved full', async () => {

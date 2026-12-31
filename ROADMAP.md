@@ -27,7 +27,7 @@ Next, in this order:
 - [ ] OpenCode
 - [ ] Grok (the former Cursor; the code for the id `cursor` and the folder `.cursor/` exists and stays)
 
-After those: Kimi / Moonshot (it has no code; its `.kimi/` layout is unverified, and Plan 017 Step 0's docs spike is the entry point).
+After those: DeepSeek (it has no code) and Kimi / Moonshot (it has no code; its `.kimi/` layout is unverified, and Plan 017 Step 0's docs spike is the entry point).
 
 Open, the last step, after the harness list has moved to native packages:
 

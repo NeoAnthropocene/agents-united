@@ -10,7 +10,7 @@ Read this before writing a source. Pick by what the picture must show, not by th
 | A pattern with many repeated or seeded parts (dots, flow lines, particles) | Canvas in an HTML page, with a fixed seed | Easier to count and tune than thousands of SVG nodes | Creative designer |
 | A material or surface (cloth, metal, paper, stone), a landscape, sky, water, smoke, glass or light | A fragment shader ([shaders](shaders.md)) | Depth, light and fine detail that SVG cannot draw; nothing to download but text | Creative designer |
 | A background that moves behind copy | The same shader, for a film or a page ([handoffs](handoffs.md)) | One source gives the still, the film and the page | Creative designer draws it; Motion or Frontend ships it |
-| A product, prop or character with a shape that turns | Three.js (`threejs-scene-production`), or img2threejs from a reference picture | It needs real geometry, a camera and an export | 3D designer, when the 3D Bundle is installed; otherwise ask the lead |
+| A product, prop or character with a shape that turns | Three.js (`threejs-scene-production`), or img2threejs from a reference picture | It needs real geometry, a camera and an export | the 3D designer, when on the team; otherwise ask the lead |
 | A film: titles, captions, product motion | `native-motion-production`, `remotion-production`, or HyperFrames from the catalog | They own the timeline, the sound and the export | Motion designer |
 | Interactive web code | The page itself | Production code has its own tests and budgets | Frontend architect |
 | A photograph, a real person, the client's real product or place | Not code: `image-creation` or supplied photographs | A drawing that passes as a photograph misleads | Creative designer |

@@ -1982,7 +1982,7 @@ export class InstallEngine {
     const selected = await this.registry.getBundle(resolved.targetBundle ?? identifier);
     if (selected) add(selected);
     else if (resolved.targetBundle?.startsWith('domain:')) {
-      definitions.filter(bundle => bundle.domain?.toLowerCase() === resolved.targetBundle!.slice(7) && bundle.status !== 'under-construction').forEach(add);
+      definitions.filter(bundle => bundle.domain?.toLowerCase() === resolved.targetBundle!.slice(7) && bundle.status !== 'under-construction' && !bundle.internal).forEach(add);
     } else {
       // A direct item cannot bypass its exclusive owner's delivery requirements. Shared
       // ordinary assets remain available independently of a contributor declaration.

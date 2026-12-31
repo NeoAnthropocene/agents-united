@@ -38,6 +38,10 @@ The native files were opt-in (`--native`). Without the flag a Claude Code instal
 - The documents no longer say "one library, every assistant" as an offer.
 - The code, the tests and the native files of the TBA harnesses stay in the repository and keep being tested.
 
+## Amendment, 2026-12-31: DeepSeek is on the list
+
+The maintainer added DeepSeek. The last part of the list is now "later: DeepSeek, Kimi"; the four before it and their order stay. Like Kimi, DeepSeek is a name on the list only: it has no host id and no code, and no file layout is guessed. No date is given.
+
 ## Open
 
 - **Edits are overwritten.** An edit in a `.claude/` file that keeps its managed marker is written over by `agents update`, also without `--force`, and deleted by `agents remove`. Only a changed main-library copy, or a file whose marker was removed, is held back.

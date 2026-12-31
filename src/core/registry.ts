@@ -99,15 +99,15 @@ export class RegistryResolver {
     return { ...bundle, prerequisites: { ...(bundle.prerequisites ?? {}), requiredMcps: [...own, ...inherited.map(mcp => ({ ...mcp }))] } };
   }
 
+  /** The Bundles that people see. An `internal` one is left out of every list and search; `getBundle` and `loadBundles` still have it. */
   public async listBundles(): Promise<BundleDefinition[]> {
     const manifest = await this.loadBundles();
-    return Object.values(manifest.bundles);
+    return Object.values(manifest.bundles).filter(bundle => !bundle.internal);
   }
 
   public async getBundlesByDomain(domain: string): Promise<BundleDefinition[]> {
-    const manifest = await this.loadBundles();
     const d = domain.toLowerCase();
-    return Object.values(manifest.bundles).filter(b => b.domain?.toLowerCase() === d);
+    return (await this.listBundles()).filter(b => b.domain?.toLowerCase() === d);
   }
 
   /** The Bundles that a department installs. One that is under construction cannot be installed, alone or with its department. */
@@ -282,12 +282,11 @@ export class RegistryResolver {
   }
 
   public async find(query: string = '', options?: SearchOptions): Promise<SearchResults> {
-    const manifest = await this.loadBundles();
     const q = query.trim().toLowerCase();
 
     let matchedBundles: BundleDefinition[] = [];
     if (!options?.type || options.type === 'bundle') {
-      matchedBundles = Object.values(manifest.bundles).filter(b => {
+      matchedBundles = (await this.listBundles()).filter(b => {
         if (options?.domain && b.domain?.toLowerCase() !== options.domain.toLowerCase()) {
           return false;
         }

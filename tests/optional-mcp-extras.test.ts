@@ -72,8 +72,6 @@ describe('the digital-agency bundle carries the narrowed list', () => {
     const mcps = agency?.prerequisites?.requiredMcps ?? [];
     expect(mcps.map(mcp => mcp.name).sort()).toEqual([...REQUIRED, ...EXTRAS, ...MEDIA].sort());
     for (const mcp of mcps) expect(mcp.optional === true, `${mcp.name} optional`).toBe([...EXTRAS, ...MEDIA].includes(mcp.name));
-    expect(agency?.description).toMatch(/6 required MCP servers and 7 optional extras/);
-    expect(agency?.description).not.toMatch(/with 8 MCP servers/);
   });
 });
 

@@ -180,10 +180,17 @@ describe('a department', () => {
   }, 240_000);
 
   it('leaves out a Bundle that is under construction, and says so', async () => {
-    const resolved = await registry.resolve('domain:organization');
+    // The real registry has no such Bundle that people see: the template, made visible, stands for one.
+    const fixture = path.join(root, 'registry');
+    await fs.copy(registry.getRegistryDir(), fixture);
+    const manifest = await fs.readJson(path.join(fixture, 'bundles.json'));
+    delete manifest.bundles['mock-organization-under-construction'].internal;
+    await fs.writeJson(path.join(fixture, 'bundles.json'), manifest);
+    const visible = new RegistryResolver(fixture);
+    const resolved = await visible.resolve('domain:organization');
     expect(resolved.leftOut).toEqual(['mock-organization-under-construction']);
     expect(resolved.agents).not.toContain('orchestrator-universal.md');
-    expect((await registry.resolve('domain:design')).leftOut).toBeUndefined();
+    expect((await visible.resolve('domain:design')).leftOut).toBeUndefined();
   });
 
   it('shares files with a Bundle until the last of the two goes', async () => {

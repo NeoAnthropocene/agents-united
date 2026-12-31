@@ -31,6 +31,7 @@ const EXPECTED: Record<string, string> = {
   'subagent-frontend-architect.md': 'agency-frontend-architect',
   'subagent-motion-designer.md': 'agency-motion-designer',
   'subagent-sound-designer.md': 'agency-sound-designer',
+  'subagent-3d-designer.md': 'agency-3d-designer',
 };
 const LEGACY_NAMES = [
   'marketing-growth-strategist', 'marketing-creative-designer', 'marketing-conversion-specialist', 'marketing-content-strategist',
@@ -50,8 +51,8 @@ describe('the registry entry', () => {
   it('no other bundle declares nativeRoles, so Tier-1 marketing installs its own native files (the shared names), not agency copies', () => {
     // ADR 0109: `marketing-media-production` and `full` map the two media designers to their agency names, so a marketing lead can spawn them.
     const others = Object.entries(manifest.bundles).filter(([name, bundle]) => name !== 'digital-agency' && (bundle as { nativeRoles?: unknown }).nativeRoles !== undefined);
-    expect(others.map(([name]) => name).sort()).toEqual(['agency-3d-production', 'full', 'marketing-media-production']);
-    expect((manifest.bundles['agency-3d-production'] as BundleDefinition & { nativeRoles: Record<string, string> }).nativeRoles).toEqual({ 'subagent-3d-designer.md': 'agency-3d-designer' });
+    // The template for contributors shows the field with one example role (ADR 0150).
+    expect(others.map(([name]) => name).sort()).toEqual(['full', 'marketing-media-production', 'mock-organization-under-construction']);
   });
 });
 

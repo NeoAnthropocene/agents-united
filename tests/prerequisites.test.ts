@@ -234,8 +234,9 @@ describe('CLI Organization Bundles, Lifecycle Badges & Gates', () => {
     expect(stdout).toContain('digital-agency');
     // Plan 035 S9: no bundle is experimental any more, so the badge no longer appears for digital-agency.
     expect(stdout).not.toContain('[Experimental]');
-    expect(stdout).toContain('mock-organization-under-construction');
-    expect(stdout).toContain('[Under Construction (TBA)]');
+    // The internal template is not listed; the badge belongs to the contributor Bundle that is under construction.
+    expect(stdout).not.toContain('mock-organization-under-construction');
+    expect(stdout).toMatch(/agent-factory.*\[Under Construction/);
     expect(stdout).toContain('[Prerequisites Required]');
     expect(stdout).toContain('universal-skills');
     expect(stdout).toContain('[Recommended]');
@@ -260,8 +261,7 @@ describe('CLI Organization Bundles, Lifecycle Badges & Gates', () => {
     expect(agency.modes.limitedOperational || agency.modes['limited-operational']).toBeDefined();
     expect(agency.modes.brainstorming).toBeDefined();
     
-    expect(mock).toBeDefined();
-    expect(mock.status).toBe('under-construction');
+    expect(mock).toBeUndefined();
 
     expect(engineering).toBeDefined();
     expect(engineering.status).toBe('stable');

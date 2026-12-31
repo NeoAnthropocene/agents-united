@@ -1,6 +1,6 @@
 # Organization Bundles
 
-An organization Bundle such as `digital-agency` runs a whole team across functions: strategy, text, design, code, testing and compliance. Its lead is Chris. The team has 11 specialists, and you install it with `agents add digital-agency`. The lead starts only the specialists that a job needs.
+An organization Bundle such as `digital-agency` runs a whole team across functions. `digital-agency` is a capable, full-service digital product agency: strategy, copy, design, web, film, sound and 3D. Its lead is Chris. The team has 12 specialists, and you install it with `agents add digital-agency`. The lead starts only the specialists that a job needs.
 
 The team works with the services (MCP servers) that you have set up. Installing it prints a report of what was found, partly found or missing. A missing service does not block the install. [`agents connect`](cli.md#agents-connect) helps you add one.
 
@@ -64,15 +64,21 @@ The agency includes Skills for motion and sound. The Motion Designer owns storyb
 
 Real team runs with these roles, other ways of installing, and real media providers are **unverified**.
 
-The optional `agency-3d-production` Bundle adds Arda, the 3D designer. It is not part of `full` and can be used without the agency. When both are installed, Chris gives the 3D work to Arda. It can draw from a reference image, build from a text brief with Three.js, or make a mesh from a photo with a local model. The result is a GLB file, a viewer and a still. The routes through `img2threejs`, Three.js and TRELLIS.2 are **unverified**; the other local model routes are candidates, tried on one machine only.
+Arda is the 3D designer of the team. Chris gives the 3D work to Arda, and you can also start Arda directly with a complete brief. The 3D work is not part of `full`. Arda can draw from a reference image, build from a text brief with Three.js, or make a mesh from a photo with a local model. The result is a GLB file, a viewer and a still. The routes through `img2threejs`, Three.js and TRELLIS.2 are **unverified**; the other local model routes are candidates, tried on one machine only.
 
 ## Build your own
 
-Organization Bundles are the most open area for contributors. The registry keeps one template, `mock-organization-under-construction` in [`registry/bundles.json`](../registry/bundles.json). It is not a real team.
+Organization Bundles are the most open area for contributors. The registry keeps one template, `mock-organization-under-construction` in [`registry/bundles.json`](../registry/bundles.json). It is not a real team. It is not shown in lists or searches.
 
-- Copy its entry. Set `tier: "organization"`, a `status` (`under-construction`, later `experimental`), `orchestrator`, `agents` and `skills`.
-- Add `prerequisites` (`requiredMcps`, packages, environment variables; mark an extra the bundle can use but does not need with `optional: true`, so that the doctor and the install gate do not count it, as `digital-agency` does for `markitdown` and `stitch`) and `modes` (`operational`, `limited-operational`, `brainstorming`), as `digital-agency` does.
-- For the planning loop, add `planningLoop` (`mode: "subagent-first"` and a budget). Add `personaAliases` if your team has named personas.
-- Try it without writing anything: `agents add mock-organization-under-construction --allow-under-construction --mode brainstorming --dry-run`. Without `--allow-under-construction` the command refuses it.
+- Copy its entry and give it a new name.
+- Remove `internal`. A real Bundle is not internal.
+- Replace the example values. Keep `tier: "organization"`. Keep `status: "under-construction"` while you build, and use `experimental` later.
+- Name your team: `orchestrator` is the lead, `agents` are the specialists, `skills` are what they can open, and `aliases` are short names for the Bundle.
+- Add `prerequisites` (`requiredMcps`, packages, environment variables). Mark an extra with `optional: true` when the team can work without it, as `digital-agency` does for `markitdown` and `stitch`; the doctor and the install gate do not count it.
+- Describe the three `modes`: `operational`, `limited-operational` and `brainstorming`.
+- Set `planningLoop`: `mode: "subagent-first"`, a budget that limits the planning, and the number of planning helpers in `sidekicks`.
+- Use `personaAliases` to give your roles personal names.
+- Use `nativeRoles` to give an agent its own role name in Claude Code for this team.
+- Try your Bundle without writing anything: `agents add <your-bundle> --allow-under-construction --mode brainstorming --dry-run`. The template itself runs the same way under its exact name.
 
-Keep the template: tests use it. For new Skills follow [Skill intake](skill-intake.md), and read [CONTRIBUTING](../CONTRIBUTING.md).
+You can ask `agent-factory` to draft the proposal from this template. Keep the template: tests use it. For new Skills follow [Skill intake](skill-intake.md), and read [CONTRIBUTING](../CONTRIBUTING.md).

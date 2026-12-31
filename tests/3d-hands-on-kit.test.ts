@@ -20,10 +20,9 @@ it('prepares isolated cold and locked exercises without unknown files, host runs
     const run=(dest:string, ref?:string)=>spawnSync(process.execPath,[script,'--destination',dest,'--cli',cli,...(ref?['--reference',ref]:[])],{encoding:'utf8'});
     const result=run(destination,reference); expect(result.status,result.stderr).toBe(0);
     const web=path.join(destination,'eval1-web'), motion=path.join(destination,'eval2-motion'), negative=path.join(destination,'eval3-negative');
-    expect(fs.readFileSync(path.join(web,'installs.txt'),'utf8')).toContain('agency-3d-production');
-    expect(fs.readFileSync(path.join(web,'installs.txt'),'utf8')).not.toContain('digital-agency');
+    expect(fs.readFileSync(path.join(web,'installs.txt'),'utf8')).toContain('digital-agency');
     expect(fs.readFileSync(path.join(motion,'installs.txt'),'utf8')).toContain('digital-agency');
-    expect(fs.readFileSync(path.join(negative,'installs.txt'),'utf8')).toContain('agency-3d-production');
+    expect(fs.readFileSync(path.join(negative,'installs.txt'),'utf8')).toContain('digital-agency');
     expect(fs.existsSync(path.join(web,'media/3d-runtime'))).toBe(false);
     expect(fs.existsSync(path.join(motion,'media/3d-runtime/node_modules/three/package.json'))).toBe(true);
     const brief = fs.readFileSync(path.join(motion,'BRIEF.md'),'utf8');
@@ -57,7 +56,7 @@ it.skipIf(!process.env.AGENTS_3D_BUILT_CLI)('installs actual native resources an
       expect(fs.existsSync(path.join(base,'threejs-scene-production/scripts/shot-handoff.mjs'))).toBe(true);
       expect(fs.existsSync(path.join(base,'3d-asset-review/evals'))).toBe(false);
     }
-    expect(fs.existsSync(path.join(destination,'eval1-web/.claude/agents/orchestrator-digital-agency.md'))).toBe(false);
+    expect(fs.existsSync(path.join(destination,'eval1-web/.claude/agents/agency-3d-designer.md'))).toBe(true);
     expect(fs.existsSync(path.join(destination,'eval2-motion/.claude/agents/orchestrator-digital-agency.md'))).toBe(true);
   } finally { fs.rmSync(root,{recursive:true,force:true}); }
 },150000);
