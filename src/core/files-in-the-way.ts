@@ -39,6 +39,7 @@ function explain(files: readonly InTheWay[], prefix: string): string[] {
 
 export class InTheWayError extends Error {
   public readonly lines: string[];
+  private readonly prefix: string;
 
   /** `prefix` stands before every shown path: `~/` for the home folder. */
   constructor(public readonly files: readonly InTheWay[], prefix = '') {
@@ -46,6 +47,13 @@ export class InTheWayError extends Error {
     super(['Nothing was changed.', ...lines].join('\n'));
     this.name = 'InTheWayError';
     this.lines = lines;
+    this.prefix = prefix;
+  }
+
+  /** One answer for several installs, each file named once. */
+  static join(errors: readonly InTheWayError[]): InTheWayError {
+    const files = errors.flatMap(({ files: found, prefix }) => found.map(file => ({ ...file, path: `${prefix}${file.path}` })));
+    return new InTheWayError([...new Map(files.map(file => [file.path, file])).values()]);
   }
 }
 
@@ -64,15 +72,15 @@ export class InTheWayList {
     if (!this.found.has(rel)) this.found.set(rel, { path: rel, kind });
   }
 
-  /** Can a file be written at `file` at all? A link is no obstacle here: ours is unlinked, any other has its own check. */
-  public async fits(file: string): Promise<boolean> {
+  /** Can a file (or a folder) be written at `file` at all? A link is no obstacle here: ours is unlinked, any other has its own check. */
+  public async fits(file: string, what: 'file' | 'folder' = 'file'): Promise<boolean> {
     let current = this.root;
     const parts = path.relative(this.root, file).split(path.sep);
     for (const [index, part] of parts.entries()) {
       current = path.join(current, part);
       const stat = await fs.lstat(current).catch(() => null);
       if (!stat || stat.isSymbolicLink()) return true;
-      const last = index === parts.length - 1;
+      const last = what === 'file' && index === parts.length - 1;
       if (last ? !stat.isDirectory() : stat.isDirectory()) continue;
       this.add(current, last ? 'folder' : 'file');
       return false;

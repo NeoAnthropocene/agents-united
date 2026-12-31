@@ -44,6 +44,12 @@ const sha = (bytes: Buffer): string => `sha256:${crypto.createHash('sha256').upd
 const withLf = (bytes: Buffer): Buffer => Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+/** The same text, whatever its line endings: a Git checkout can change them. */
+export const sameText = (one: Buffer, other: Buffer): boolean => withLf(one).equals(withLf(other));
+
+/** Is this the text that was recorded, also after a change of its line endings? */
+export const hasHash = (bytes: Buffer, hash: string): boolean => sha(bytes) === hash || sha(withLf(bytes)) === hash;
+
 /** The saves of one command. */
 export class BackupRun {
   /** Set by the first engine the command calls. */
@@ -193,7 +199,7 @@ export class BackupRun {
       throw new BackupError(`Could not save your version of ${shown}: ${reasonOf(error)}. It was not changed.`);
     }
     const recorded = this.hashes.get(key);
-    const unedited = (next !== undefined && withLf(bytes).equals(withLf(next))) || recorded?.has(sha(bytes)) === true || recorded?.has(sha(withLf(bytes))) === true;
+    const unedited = (next !== undefined && sameText(bytes, next)) || recorded?.has(sha(bytes)) === true || recorded?.has(sha(withLf(bytes))) === true;
     if (!unedited) await this.copy(root, shown, bytes);
     this.handled.add(key);
   }

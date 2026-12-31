@@ -52,8 +52,8 @@ async function doctor(...args: string[]): Promise<number | undefined> {
   return code;
 }
 
-const install = (scope: 'project' | 'global' = 'project') =>
-  new InstallEngine().install(BUNDLE, { targetDir: path.join(scope === 'global' ? home : workspace, '.claude/.agents-universe'), scope, method: 'copy', fanout: ['claude'], claudeNativeLane: true });
+const install = (scope: 'project' | 'global' = 'project', name = BUNDLE) =>
+  new InstallEngine().install(name, { targetDir: path.join(scope === 'global' ? home : workspace, '.claude/.agents-universe'), scope, method: 'copy', fanout: ['claude'], claudeNativeLane: true });
 
 beforeEach(async () => {
   root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'doctor-repair-')));
@@ -99,6 +99,16 @@ describe('agents doctor offers its repair', () => {
     expect(await fs.pathExists(at(MISSING))).toBe(true);
     expect(said(spinnerStop)).toContain('Repaired: Software Engineering Team');
     expect(said(prompts.outro)).toMatch(/✔ Checked again: (\d+) of \1 installed files unchanged\./);
+  });
+
+  it('a department too', async () => {
+    await install('project', 'domain:security');
+    await fs.remove(at('.claude/skills/security-audit/SKILL.md'));
+    prompts.confirm.mockResolvedValueOnce(true);
+    expect(await doctor()).toBeUndefined();
+    expect(screen).toContain('Repair: agents update domain:security --fanout claude');
+    expect(await fs.pathExists(at('.claude/skills/security-audit/SKILL.md'))).toBe(true);
+    expect(said(prompts.outro)).toContain('✔ Checked again');
   });
 
   it.each([['No', false], ['cancel', CANCEL]])('%s: nothing is changed', async (_name, answer) => {

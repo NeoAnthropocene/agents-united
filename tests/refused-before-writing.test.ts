@@ -122,7 +122,140 @@ describe('add, with a file of the user in the way', () => {
   });
 });
 
+describe('the main library', () => {
+  const store = (name: string, options: InstallOptions = {}) => add(name, { targetDir: at('.agents'), canonicalStore: true, implicitStore: true, ...options });
+
+  it.each([
+    ['a Skill', 'git-guardrails', '.agents/skills/git-guardrails/SKILL.md'],
+    ['a file beside it', 'git-guardrails', '.agents/skills/git-guardrails/LICENSE'],
+    ['an agent', 'software-engineering', '.agents/agents/subagent-code-reviewer.md'],
+    ['a rule', 'software-engineering', '.agents/rules/git-guardrails.md'],
+  ])('%s of the user is refused like one in .claude/, and --force saves it', async (_what, name, file) => {
+    await fs.outputFile(at(file), 'mine');
+    const error = await refused(dryRun => store(name, { dryRun }), [file]);
+    expect(error.message).toContain('is not managed by agents-universe');
+    await store(name, { force: true });
+    expect(await fs.readFile(at(file), 'utf8')).not.toBe('mine');
+    expect(Object.values(await tree(at('.agents-universe-backup')))).toContain(createHash('sha256').update('mine').digest('hex'));
+  });
+
+  it('an update stops for a file of the user where a new item belongs', async () => {
+    await store('software-engineering');
+    const file = '.agents/skills/git-guardrails/SKILL.md';
+    const lock = await fs.readJson(at('.agents/agents-universe.json')) as LockfileManifest;
+    for (const key of Object.keys(lock.files)) if (key.startsWith('skills/git-guardrails/') || key === 'rules/git-guardrails.md') delete lock.files[key];
+    await fs.writeJson(at('.agents/agents-universe.json'), lock);
+    await fs.outputFile(at(file), 'mine');
+    await fs.outputFile(at('.agents/rules/git-guardrails.md'), 'mine too');
+    await refused(dryRun => update({ dryRun }), [file, '.agents/rules/git-guardrails.md']);
+  });
+
+  it('an edited rule is refused like an edited agent or Skill', async () => {
+    for (const [dir, run] of [['.claude/.agents-universe', add], ['.agents', store]] as const) {
+      await fs.emptyDir(root);
+      await run('software-engineering');
+      const file = `${dir}/rules/git-guardrails.md`;
+      await fs.appendFile(at(file), 'An edit.');
+      const error = await refused(dryRun => run('software-engineering', { dryRun }), [file]);
+      expect(error.message).toContain('has user modifications');
+    }
+  });
+
+  it('what a stopped run of an earlier version left in the private folder is saved and taken over', async () => {
+    await fs.outputFile(path.join(state(), 'skills/git-guardrails/SKILL.md'), 'an earlier text');
+    await expect(add('git-guardrails')).resolves.toMatchObject({ dryRun: false });
+    expect(Object.values(await tree(at('.agents-universe-backup')))).toContain(createHash('sha256').update('an earlier text').digest('hex'));
+  });
+
+  it.each([false, true])('our own text with other line endings is ours, with a record: %s', async recorded => {
+    await store('software-engineering');
+    const crlf = async (dir: string): Promise<void> => {
+      for (const entry of await fs.readdir(dir, { recursive: true }) as string[]) {
+        const file = path.join(dir, entry);
+        if (entry.endsWith('.md')) await fs.writeFile(file, (await fs.readFile(file, 'utf8')).replace(/\r?\n/g, '\r\n'));
+      }
+    };
+    await crlf(at('.agents'));
+    await crlf(at('.claude'));
+    if (!recorded) await fs.remove(at('.agents/agents-universe.json'));
+    await expect(store('software-engineering')).resolves.toMatchObject({ dryRun: false });
+    expect(Object.keys(await tree()).filter(file => file.startsWith('.agents-universe-backup'))).toEqual([]);
+  });
+});
+
+describe('a folder and a file in the place of each other', () => {
+  it('an update refuses a folder where a library file belongs, also with --force', async () => {
+    await add('software-engineering');
+    const file = '.claude/.agents-universe/rules/git-guardrails.md';
+    await fs.remove(at(file));
+    await fs.outputFile(at(`${file}/notes.txt`), 'mine');
+    await fs.ensureDir(at(`${file}/empty`));
+    for (const force of [false, true]) await refused(dryRun => update({ dryRun, force }), [file]);
+  });
+
+  it('a file where a folder of a Skill belongs', async () => {
+    const file = '.claude/.agents-universe/skills/mcp-setup/references';
+    await fs.outputFile(at(file), 'mine');
+    await refused(dryRun => add('digital-agency', { dryRun }), [file]);
+  });
+
+  // Every place that an install writes, one after another: refused before the first write, or no obstacle at all.
+  it.each<[string, () => InstallOptions]>([
+    ['for Claude Code', () => ({ sessionGuard: 'project', permissionPreset: 'verify' })],
+    ['with the main library', () => ({ targetDir: at('.agents'), canonicalStore: true, implicitStore: true, pluginLane: true })],
+    ['for native Antigravity', () => ({ targetDir: at('.agents'), fanout: [], nativeLane: true })],
+  ])('nothing is left half done, %s', async (_name, options) => {
+    await add('git-guardrails', options());
+    const places = Object.entries(await tree()).sort(([a], [b]) => a.localeCompare(b));
+    expect(places.length).toBeGreaterThan(8);
+    for (const [place, what] of places) {
+      await fs.emptyDir(root);
+      if (what === 'folder') await fs.outputFile(at(place), 'mine');
+      else await fs.outputFile(at(`${place}/notes.txt`), 'mine');
+      const before = await tree();
+      const error = await add('git-guardrails', options()).then(() => undefined, (failure: Error) => failure);
+      if (error) expect(await tree(), `${place}: ${error.message}`).toEqual(before);
+      const mine = await fs.readFile(at(what === 'folder' ? place : `${place}/notes.txt`), 'utf8').catch(() => 'gone');
+      expect(mine, place).toBe('mine');
+    }
+  }, 120_000);
+});
+
+describe('the check and the write', () => {
+  it.each<[string, string, () => InstallOptions]>([
+    ['software-engineering', 'for Claude Code', () => ({})],
+    ['domain:marketing', 'for Claude Code', () => ({})],
+    ['git-guardrails', 'for Claude Code', () => ({})],
+    ['software-engineering', 'translated copies', () => ({ claudeNativeLane: false })],
+    ['full', 'with the main library', () => ({ targetDir: at('.agents'), canonicalStore: true, implicitStore: true, pluginLane: true })],
+    ['full', 'for native Antigravity', () => ({ targetDir: at('.agents'), fanout: [], nativeLane: true })],
+    ['software-engineering', 'for Antigravity and Codex', () => ({ targetDir: at('.agents'), fanout: ['codex'] })],
+  ])('%s, %s: the check knows every file that is written', async (name, _how, options) => {
+    await add(name, options());
+    const written = Object.entries(await tree()).filter(([, what]) => what !== 'folder').map(([file]) => file);
+    const { planned } = await add(name, { dryRun: true, ...options() });
+    // Our record, and the settings that are merged and never replaced, have checks of their own.
+    const merged = ['agents-universe.json', 'hooks.json', 'mcp_config.json'];
+    expect(written.filter(file => !merged.includes(path.basename(file))).sort()).toEqual([...planned!].sort());
+  }, 120_000);
+});
+
 describe('the other harnesses', () => {
+  it('a companion rule of Antigravity', async () => {
+    const library = { targetDir: at('.agents'), fanout: [] };
+    await add('terraform-style-guide', library);
+    const rule = Object.keys(await tree()).find(file => file.startsWith('.agents/rules/skill-'))!;
+    await fs.emptyDir(root);
+    await fs.outputFile(at(rule), 'mine');
+    await refused(dryRun => add('terraform-style-guide', { dryRun, ...library }), [rule]);
+  });
+
+  it('a change to native Antigravity, with a role file of the user', async () => {
+    await add('software-engineering', { targetDir: at('.agents'), fanout: [] });
+    await fs.outputFile(at('.agents/agents/code-reviewer.md'), 'mine');
+    await refused(dryRun => add('software-engineering', { dryRun, targetDir: at('.agents'), fanout: [], nativeLane: true }), ['.agents/agents/code-reviewer.md']);
+  });
+
   it('AGENTS.md of the user, for Codex', async () => {
     await fs.outputFile(at('AGENTS.md'), 'mine');
     await refused(dryRun => add('software-engineering', { dryRun, targetDir: at('.agents'), fanout: ['codex'] }), ['AGENTS.md']);
@@ -149,6 +282,16 @@ describe('update, with a file that no record names', () => {
     await fs.remove(at(REVIEWER));
     await orphan(GUARDRAILS);
     await refused(dryRun => update({ dryRun }), [GUARDRAILS]);
+  });
+
+  it('names the files of every Bundle at once', async () => {
+    await add('software-engineering');
+    await add('product-design');
+    const files = ['.claude/agents/code-reviewer.md', '.claude/agents/design-critic.md'];
+    const own = Object.entries((await lockOf()).projections!).filter(([file, record]) => file.startsWith('.claude/agents/') && record.owners.length === 1);
+    files[1] = own.find(([, record]) => record.owners[0] === 'product-design')![0];
+    for (const file of files) await orphan(file);
+    await refused(dryRun => update({ dryRun }), files);
   });
 
   it('--force saves it and goes on', async () => {
