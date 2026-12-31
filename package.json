@@ -1,6 +1,6 @@
 {
   "name": "agents-universe",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "description": "Expert agent teams for your harness, curated by AI engineers. Each team brings a lead, specialists, skills and guardrails.",
   "main": "./dist/cli.js",
   "bin": {
