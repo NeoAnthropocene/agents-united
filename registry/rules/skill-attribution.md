@@ -4,7 +4,7 @@ This contributor rule governs adoption, adaptation and integration of external s
 
 ## Establish the source disposition first
 
-- **Original work:** use the actual author's identity, a real version and a supported licence. Omit `metadata.source` and `metadata.adaptedFrom`; do not invent an upstream for an independently written skill. Credit a consulted external source as inspiration, with the source/pin actually reviewed, in the draft's credits and the project README when contributing upstream.
+- **Original work:** use the actual author's identity, a real version and a supported licence. Omit `metadata.source` and `metadata.adaptedFrom`; do not invent an upstream for an independently written skill. Credit a consulted external source as inspiration, with the source/pin actually reviewed, in the draft's credits and in `CREDITS.md` when contributing upstream.
 - **Copied or adapted work:** inspect the named upstream folder and licence/required notices at an exact commit before writing. Follow the intake and audit procedure, retain required notices and record truthful author/source/licence metadata plus the upstream repository, path and full commit SHA. A URL alone is not a pin or permission to reuse.
 - **Unresolved provenance:** identify the missing fact, a named owner and an exact resolution task. Do not label a draft ready for delivery while a required provenance/licence check is unavailable.
 
@@ -28,8 +28,8 @@ For copied or adapted material, preserve these obligations:
    ---
    ```
 
-2. **README.md Credits & Acknowledgments Section**:
-   - Add or maintain an entry in `README.md` under `## Credits & Acknowledgments` with the author's handle, repository link, and list of adapted capabilities.
+2. **Credits in `CREDITS.md`**:
+   - Add or maintain an entry in `CREDITS.md` with the author's handle, repository link, and list of adapted capabilities.
 
 3. **Integrity & Adaptation**:
    - Adapt external skills to conform to Agents Universe schema and execution standards rather than importing them as unformatted raw files.

@@ -2,7 +2,7 @@
  * `agents workflow-check` (ADR 0082, "What `workflow-check` checks"): the read-only deterministic QA of one native Claude
  * workflow script, `registry/hosts/claude/workflows/<name>.js`.
  *
- * Tier 1 happy path, Tier 2 every finding code and its boundary, Tier 3 the built public CLI and the README row, Tier 4 every
+ * Tier 1 happy path, Tier 2 every finding code and its boundary, Tier 3 the built public CLI and the reference table row, Tier 4 every
  * committed workflow in `registry/hosts/claude/workflows/`. The agreement with the Claude projector is in
  * `workflow-check-projection.test.ts`. The CLI tests need `npm run build` first.
  */
@@ -1266,7 +1266,7 @@ describe('workflow-check', () => {
   });
 
   // -------------------------------------------------------------------------------------------
-  // Tier 3: the built CLI, and the README row
+  // Tier 3: the built CLI, and the reference table row
   // -------------------------------------------------------------------------------------------
   describe('Tier 3: the built CLI', () => {
     function run(...argv: string[]): { status: number | null; json: WorkflowCheckResult; stderr: string } {
@@ -1387,17 +1387,17 @@ describe('workflow-check', () => {
     });
   });
 
-  describe('Documentation: the README command table', () => {
-    it('lists agents workflow-check --artifact <path> in the CLI Reference, with a link to its ADR that resolves', () => {
-      const readme = fs.readFileSync(path.resolve(checkout, 'README.md'), 'utf8').replace(/\r\n/g, '\n');
-      const reference = readme.slice(readme.indexOf('CLI Reference'));
+  describe('Documentation: the command reference table (docs/cli.md)', () => {
+    it('lists agents workflow-check --artifact <path> under Commands for contributors, with a link to its ADR that resolves', () => {
+      const readme = fs.readFileSync(path.resolve(checkout, 'docs/cli.md'), 'utf8').replace(/\r\n/g, '\n');
+      const reference = readme.slice(readme.indexOf('\n## Commands for contributors\n'));
       const rows = reference.split('\n').filter(line => line.startsWith('| `agents '));
       const row = rows.find(line => line.startsWith('| `agents workflow-check'));
       expect(row, 'a table row that starts with `agents workflow-check').toBeDefined();
       expect(row).toContain('--artifact <path>');
-      const link = /\]\((\.\/docs\/adr\/0082-[^)#]+\.md)(#[^)]*)?\)/.exec(row ?? '');
+      const link = /\]\((adr\/0082-[^)#]+\.md)(#[^)]*)?\)/.exec(row ?? '');
       expect(link, 'a link to ADR 0082').not.toBeNull();
-      expect(fs.existsSync(path.resolve(checkout, link?.[1] ?? 'missing'))).toBe(true);
+      expect(fs.existsSync(path.resolve(checkout, 'docs', link?.[1] ?? 'missing'))).toBe(true);
       // The row follows the rule-check row.
       expect(rows.findIndex(line => line.startsWith('| `agents workflow-check'))).toBe(rows.findIndex(line => line.startsWith('| `agents rule-check')) + 1);
     });

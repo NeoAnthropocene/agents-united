@@ -183,10 +183,10 @@ describe('the catalog records', () => {
   it('records the skill as in-house, credits the Owl-Listener skill as inspiration with the commit read, and counts it', () => {
     const prov = JSON.parse(fs.readFileSync(path.resolve('host-library/_upstream/skills.json'), 'utf8')) as { skills: Record<string, { provenance: string }> };
     expect(prov.skills[SKILL]?.provenance).toBe('in-house');
-    const readme = fs.readFileSync(path.resolve('README.md'), 'utf8').replace(/\r\n/g, '\n');
-    expect(readme).toMatch(/Owl-Listener\/designer-skills/);
-    expect(readme).toMatch(/9a6930c/);
-    expect(readme).toMatch(/color-system/);
+    const credits = fs.readFileSync(path.resolve('CREDITS.md'), 'utf8').replace(/\r\n/g, '\n');
+    expect(credits).toMatch(/Owl-Listener\/designer-skills/);
+    expect(credits).toMatch(/9a6930c/);
+    expect(credits).toMatch(/color-system/);
     const audit = fs.readFileSync(path.resolve('docs/skill-quality/digital-agency-audit.md'), 'utf8');
     expect(audit).toMatch(/\| `color-theory` \| Jamileh/);
   });

@@ -19,14 +19,16 @@ describe('digital-agency is no longer labelled experimental', () => {
     expect(b.category).toBe('Cross-Functional Digital Agency');
   });
 
-  it('the README no longer calls it experimental and its links still resolve', () => {
-    const readme = read('README.md');
-    expect(readme).not.toMatch(/`digital-agency`[^\n]*experimental/i);
-    expect(readme).not.toMatch(/experimental\)\s*\|\s*`digital-agency`/i);
-    expect(readme).not.toContain('Organization Bundles (Experimental)');
-    expect(readme).not.toContain('#-organization-bundles-experimental');
-    expect(readme).toContain('## 🏢 Organization Bundles');
-    expect(readme).toContain('(#-organization-bundles)');
+  it('the README and the pages it links no longer call it experimental, and the link to the page resolves', () => {
+    for (const file of ['README.md', 'docs/organization-bundles.md', 'docs/catalogue.md']) {
+      const text = read(file);
+      expect(text, file).not.toMatch(/`digital-agency`[^\n]*experimental/i);
+      expect(text, file).not.toMatch(/experimental\)\s*\|\s*`digital-agency`/i);
+      expect(text, file).not.toContain('Organization Bundles (Experimental)');
+      expect(text, file).not.toContain('#-organization-bundles-experimental');
+    }
+    expect(read('README.md')).toContain('(docs/organization-bundles.md)');
+    expect(read('docs/organization-bundles.md')).toMatch(/^# Organization Bundles$/m);
   });
 
   it('PROJECT.md does not label the bundle experimental in its tree', () => {

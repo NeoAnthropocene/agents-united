@@ -30,11 +30,11 @@ describe('ADR 0148', () => {
   });
 });
 
-describe('README: the MCP servers section', () => {
-  const section = (): string => between(read('README.md'), '## 🔌 MCP Servers', '\n## 🔐');
+describe('docs/cli.md: the agents connect and MCP servers sections', () => {
+  const section = (): string => between(read('docs/cli.md'), '\n## agents connect\n', '\n## Commands for contributors');
 
   it('says that only what is ticked or typed is installed, through the commands of Claude Code, and no longer that nothing is', () => {
-    expect(read('README.md')).not.toContain('never installs or configures MCP servers');
+    for (const file of ['README.md', 'docs/cli.md']) expect(read(file), file).not.toContain('never installs or configures MCP servers');
     expect(section()).toMatch(/only what you tick or type/);
     expect(section()).toMatch(/Claude Code's own commands/);
     expect(section()).toMatch(/never written, asked for or printed/);
@@ -61,7 +61,7 @@ describe('README: the MCP servers section', () => {
   });
 
   it('lists the command in the command table', () => {
-    expect(read('README.md')).toMatch(/^\| \[`agents connect \[services\.\.\.\]`\]\(#agents-connect\) \|/m);
+    expect(read('docs/cli.md')).toMatch(/^\| \[`agents connect \[services\.\.\.\]`\]\(#agents-connect\) \|/m);
   });
 });
 
@@ -104,22 +104,40 @@ describe('ADR 0149', () => {
 });
 
 describe('the documents on `agents connect --host codex`', () => {
-  const readme = (): string => between(read('README.md'), '#### Codex: `agents connect --host codex`', '\n## 🔐');
+  const HEADING = '\n### agents connect --host codex\n';
+  const part = (): string => between(read('docs/cli.md'), HEADING, '\n## MCP servers');
 
-  it('has its own part in the README, next to the Claude Code one', () => {
-    expect(between(read('README.md'), '### `agents connect`', '\n## 🔐')).toContain('#### Codex: `agents connect --host codex`');
-    for (const needle of ['agents connect --host codex', 'ADR 0149', 'codex mcp login', 'codex plugin remove', 'codex mcp remove', '~/.codex/config.toml']) expect(readme(), needle).toContain(needle);
-    expect(readme()).toMatch(/plugin[^\n]*OpenAI's catalogue[^\n]*publisher's own marketplace[^\n]*hosted address[^\n]*local server/);
-    expect(readme()).toMatch(/Codex is still TBA for `agents add`/);
-    expect(readme()).toMatch(/in all your projects/);
-    expect(readme()).toMatch(/claude\.ai connector[^\n]*Codex has its own apps/);
-    expect(readme()).toMatch(/signed out, on Linux/);
-    expect(readme()).toMatch(/no sign-in to a real service was finished/);
-    expect(readme()).toMatch(/switched-off server is left off[^\n]*where to switch it on/);
+  it('has its own part in the command reference, inside the agents connect section', () => {
+    expect(between(read('docs/cli.md'), '\n## agents connect\n', '\n## Commands for contributors')).toContain(HEADING);
+    for (const needle of ['agents connect --host codex', 'ADR 0149', 'codex mcp login', 'codex plugin remove', 'codex mcp remove', '~/.codex/config.toml', 'CODEX_HOME', '--host claude']) expect(part(), needle).toContain(needle);
+    expect(part()).toMatch(/plugin[^\n]*OpenAI's catalogue[^\n]*publisher's own marketplace[^\n]*hosted address[^\n]*local server/);
+    expect(part()).toMatch(/Codex is still TBA for `agents add`/);
+    expect(part()).toMatch(/in all your projects/);
+    expect(part()).toMatch(/claude\.ai connector[^\n]*Codex has its own apps/);
+    expect(part()).toMatch(/signed out, on Linux/);
+    expect(part()).toMatch(/no sign-in to a real service was finished/);
+  });
+
+  it('names all 14 services by their route', () => {
+    for (const title of ['Figma', 'GitHub', 'Higgsfield', 'Context7', 'Apify', 'Firecrawl', 'Kling AI', 'ElevenLabs', 'Fish Audio', 'Playwright', 'Chrome DevTools', 'MarkItDown', 'Stitch', 'image server']) {
+      expect(part(), title).toContain(title);
+    }
+  });
+
+  it('says what happens with a switched-off server, one that appears meanwhile, no catalogue, no terminal, an unread end and the exit code', () => {
+    for (const needle of [
+      /switched-off server is left off[^\n]*where to switch it on/, /appears while the question is open/, /started once/, /without a terminal or with `CI` set[^\n]*hosted[^\n]*not run/,
+      /could not be confirmed/i, /exit code 1/,
+    ]) expect(part()).toMatch(needle);
+  });
+
+  it('is named in one sentence of the README and of the harness page: services yes, teams not yet', () => {
+    expect(between(read('README.md'), '\n## Which tools it works with', '\n## ')).toMatch(/`agents connect --host codex`[^\n]*services[^\n]*Codex[^\n]*[Tt]eams[^\n]*not yet/);
+    expect(read('docs/harnesses.md')).toMatch(/\]\(cli\.md#agents-connect---host-codex\)[^\n]*TBA/);
   });
 
   it('leaves no sentence that no other harness is covered', () => {
-    expect(read('README.md')).not.toContain('Other harnesses are not covered.');
+    for (const file of ['README.md', 'docs/cli.md']) expect(read(file), file).not.toContain('Other harnesses are not covered.');
   });
 
   it('CONTEXT.md and PROJECT.md name it, and still call Codex TBA', () => {

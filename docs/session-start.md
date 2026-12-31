@@ -9,7 +9,7 @@ This is the gate for any AI session on this repo, whatever harness runs it. Do t
 3. `CONTEXT.md`: the domain dictionary. Use its terms exactly (Bundle, Skill, Host, Native Lane, Configured Agent, ...); do not invent synonyms.
 4. `docs/workflow-guide.md`: branch, pull request and release flow.
 5. The plan and ADRs of the area you will touch: the index in `plans/README.md`, the dated log at the end of the relevant plan (for native host packages, `plans/032-native-host-packages.md`; the newest entries are the current state), and `docs/adr/` newest first.
-6. `README.md` only when the task changes user-facing behaviour or a count it states. It describes the product; it is not the specification.
+6. `README.md` and the pages it links (`docs/cli.md`, `docs/safety.md`, `docs/harnesses.md`, `docs/catalogue.md`, `docs/organization-bundles.md`) only when the task changes user-facing behaviour or a count they state. It describes the product; it is not the specification.
 
 ## 2. Prior art before any claim
 

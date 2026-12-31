@@ -11,7 +11,7 @@ import { lintSkillPortability } from '../src/core/skill-portability-lint.js';
  * - Every catalog skill passes the licence lint (no blocked licence anywhere; every
  *   copyleft/share-alike skill carries LICENSE, NOTICE.md and a SHA-pinned source).
  * - The 12 adapted skills exist, carry their upstream licence and changes note, ship a
- *   runbook split into references/, pass the portability lint, and are credited in README.
+ *   runbook split into references/, pass the portability lint, and are credited in CREDITS.md.
  * - The two Plan 027 link-only stubs are gone.
  * - Bundles and specialists wire every adapted skill where the plan places it.
  */
@@ -19,7 +19,7 @@ import { lintSkillPortability } from '../src/core/skill-portability-lint.js';
 const REGISTRY = path.resolve(process.cwd(), 'registry');
 const SKILLS_DIR = path.join(REGISTRY, 'skills');
 const AGENTS_DIR = path.join(REGISTRY, 'agents');
-const README = fs.readFileSync(path.resolve(process.cwd(), 'README.md'), 'utf8');
+const CREDITS = fs.readFileSync(path.resolve(process.cwd(), 'CREDITS.md'), 'utf8');
 const BUNDLES = JSON.parse(fs.readFileSync(path.join(REGISTRY, 'bundles.json'), 'utf8')) as {
   bundles: Record<string, { skills?: string[]; agents?: string[] }>;
 };
@@ -156,8 +156,8 @@ describe('Plan 030 — adapted skills', () => {
     expect(lintSkillPortability({ dirName: spec.dir, name: frontmatter.name, body, scripts })).toEqual([]);
   });
 
-  it.each(ADAPTED)('$dir is credited in the README', (spec) => {
-    const credits = README.slice(README.indexOf('## 🤝 Credits & Acknowledgments'));
+  it.each(ADAPTED)('$dir is credited in CREDITS.md', (spec) => {
+    const credits = CREDITS;
     expect(credits).toContain(`\`${spec.dir}\``);
     expect(credits).toContain(`github.com/${spec.upstream}`);
   });
@@ -213,9 +213,9 @@ describe('Plan 030 — adapted skills', () => {
     expect(row).toMatch(/report to orchestrator/);
   });
 
-  it('the README no longer carries the "linked, not vendored" block', () => {
-    expect(README).not.toMatch(/linked, not vendored/);
-    expect(README).toMatch(/carry their own licen[cs]e/i);
+  it('CREDITS.md does not carry the "linked, not vendored" block', () => {
+    expect(CREDITS).not.toMatch(/linked, not vendored/);
+    expect(CREDITS).toMatch(/carry their own licen[cs]e/i);
   });
 
   it('no NonCommercial upstream content is vendored anywhere', () => {

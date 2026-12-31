@@ -1,7 +1,7 @@
 # Repo doctor report
 
 Checkout: `<absolute path>` on `<branch>` at `<short HEAD>` (uncommitted changes: yes or no)
-Checks run: readme-counts, relative-links, plans-index, adr-numbers, open-pr-adr-numbers
+Checks run: catalogue-counts, relative-links, plans-index, adr-numbers, open-pr-adr-numbers
 Skipped: each skipped check with its reason
 
 ## Findings (n)

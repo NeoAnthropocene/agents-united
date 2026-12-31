@@ -9,7 +9,7 @@ body:
         Thank you for contributing a skill to Agents Universe!
         
         Every skill in Agents Universe lives under `registry/skills/<skill-name>/SKILL.md` and must satisfy two critical standards:
-        1. **Skill Attribution Standard** ([README.md §5](https://github.com/NeoAnthropocene/agents-universe#5-skill-attribution-standard) & `CONTEXT.md`): External creator attribution in YAML frontmatter (`author`, `version`, `source`, `license`) and acknowledgment in `README.md`.
+        1. **Skill Attribution Standard** ([skill intake, section 3](https://github.com/NeoAnthropocene/agents-universe/blob/dev/docs/skill-intake.md#3-attribution) & `CONTEXT.md`): External creator attribution in YAML frontmatter (`author`, `version`, `source`, `license`) and acknowledgment in `CREDITS.md`.
         2. **The 7 Mandatory Sections** ([PROJECT.md §7.2](https://github.com/NeoAnthropocene/agents-universe#72-skill-runbook-interface-registryskillsnameskillmd)):
            - 1. Overview & Purpose
            - 2. Execution Triggers
@@ -113,7 +113,7 @@ body:
       options:
         - label: "Frontmatter contains valid YAML with name, description, and metadata (author, version, source, license)."
           required: true
-        - label: "Will add creator attribution entry to README.md under 'Credits & Acknowledgments' (if external)."
+        - label: "Will add creator attribution entry to CREDITS.md (if external)."
           required: true
         - label: "Passes test suite validation (tests/e2e-skills-depth.test.ts)."
           required: true

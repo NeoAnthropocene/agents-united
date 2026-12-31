@@ -102,27 +102,26 @@ describe('S6: the new planning skill agency-brief-and-premises', () => {
     expect(s).toMatch(/hard gate/i);
   });
 
-  it('is credited in the README as inspiration, naming both upstream repositories', () => {
-    const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-    const credits = readme.slice(readme.indexOf('Credits & Acknowledgments', readme.indexOf('## 🤝')));
+  it('is credited in CREDITS.md as inspiration, naming both upstream repositories', () => {
+    const credits = fs.readFileSync(path.join(ROOT, 'CREDITS.md'), 'utf8');
     expect(credits).toContain('obra/superpowers');
     expect(credits).toContain('garrytan/gstack');
     expect(credits).toContain('affaan-m/ECC');
     expect(credits).toMatch(/inspiration|ideas/i);
   });
 
-  it('the skill counts stated in README, PROJECT.md and CONTEXT.md follow the catalog', () => {
+  it('the skill counts stated in docs/catalogue.md, PROJECT.md and CONTEXT.md follow the catalog', () => {
     const dirs = fs.readdirSync(SKILLS, { withFileTypes: true }).filter((e) => e.isDirectory()).length;
-    for (const f of ['README.md', 'PROJECT.md']) {
+    for (const f of ['docs/catalogue.md', 'PROJECT.md']) {
       const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
       expect(text, `${f} states the skill count`).toMatch(new RegExp(`\\b${dirs} (modular )?skills`));
     }
   });
 
-  it('the domain-skill count in README and PROJECT.md and the physical total in CONTEXT.md follow the catalog', () => {
+  it('the domain-skill count in docs/catalogue.md and PROJECT.md and the physical total in CONTEXT.md follow the catalog', () => {
     const names = fs.readdirSync(SKILLS, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
     const domain = names.filter((n) => !n.startsWith('workflow-')).length;
-    for (const f of ['README.md', 'PROJECT.md']) {
+    for (const f of ['docs/catalogue.md', 'PROJECT.md']) {
       const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
       expect(text, `${f} states the domain-skill count`).toMatch(new RegExp(`\\b${domain} (are \\*\\*)?domain skills`));
     }
