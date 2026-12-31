@@ -29,11 +29,11 @@ export function nativeTeamNote(input: TeamNoteInput): string | undefined {
   );
 }
 
-/** Said before the install question of `add`, when the answer to it also adds the settings-level guard. */
-export function sessionGuardStatement(input: { scope: InstallScope; tier: BundleTier | undefined; nativeLane: boolean }): string {
-  const where = input.scope === 'global' ? '~/.claude/settings.json' : '.claude/settings.json';
+/** What the settings-level guard does, for the summary above the install question of `add`, whose answer adds it. */
+export function sessionGuardReach(input: { where: 'project' | 'local' | 'user'; tier: BundleTier | undefined; nativeLane: boolean }): string {
+  const where = { project: '.claude/settings.json', local: '.claude/settings.local.json', user: '~/.claude/settings.json' }[input.where];
   const reason = input.nativeLane && input.tier === 'organization'
-    ? " It is the only guard a teammate of this agent team gets (a role's own hook does not reach a teammate)."
+    ? ". It is the only guard a teammate of this agent team gets (a role's own hook does not reach a teammate)"
     : '';
-  return `The session guard is added too: it blocks git push --force, .env writes and vercel --prod in plain Claude sessions, via ${where}.${reason}`;
+  return `blocks git push --force, .env writes and vercel --prod in plain Claude sessions, via ${where}${reason}`;
 }

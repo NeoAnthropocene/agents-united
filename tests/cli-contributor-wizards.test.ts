@@ -6,7 +6,7 @@ const prompts = vi.hoisted(() => ({
   intro: vi.fn(), outro: vi.fn(), note: vi.fn(),
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), success: vi.fn(), message: vi.fn() },
   isCancel: (value: unknown) => typeof value === 'symbol',
-  select: vi.fn(), multiselect: vi.fn(), confirm: vi.fn(), text: vi.fn(),
+  select: vi.fn(), multiselect: vi.fn(), confirm: vi.fn(), text: vi.fn(), autocomplete: vi.fn(), autocompleteMultiselect: vi.fn(),
   spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn() })),
 }));
 
@@ -114,15 +114,12 @@ describe('Contributor CLI wizards', () => {
 
   it('add wizard identifies the empty shell and stops before the construction override prompt', async () => {
     await useEmptyFactoryFixture();
-    prompts.select.mockResolvedValueOnce('contributor').mockResolvedValueOnce('agent-factory');
+    prompts.select.mockResolvedValueOnce('contributor');
 
     await runCommand('add', '--copy');
 
-    const bundlePrompt = prompts.select.mock.calls[1]?.[0] as SelectPrompt;
-    const shell = bundlePrompt.options.find(option => option.value === 'agent-factory');
-    expect(shell?.label).toContain('[Unavailable]');
-    expect(shell?.label).not.toContain('Essentials');
-    expect(prompts.select.mock.calls).toHaveLength(2);
+    // The department has one Bundle, so its own question follows, and here there is none.
+    expect(prompts.select.mock.calls).toHaveLength(1);
     expect(prompts.outro.mock.calls.flat().join(' ')).toMatch(/unavailable.*empty contributor shell/i);
     expect(await fs.readdir(workspace)).toEqual([]);
   });
@@ -141,12 +138,9 @@ describe('Contributor CLI wizards', () => {
   });
 
   it('add wizard retains the construction confirmation for the populated authoring toolkit', async () => {
-    prompts.select.mockResolvedValueOnce('contributor').mockResolvedValueOnce('agent-factory').mockResolvedValueOnce('abort');
+    prompts.select.mockResolvedValueOnce('contributor').mockResolvedValueOnce('abort');
     await runCommand('add', '--copy');
-    const bundlePrompt = prompts.select.mock.calls[1]?.[0] as SelectPrompt;
-    const factory = bundlePrompt.options.find(option => option.value === 'agent-factory');
-    expect(factory?.label).not.toContain('[Unavailable]');
-    const constructionPrompt = prompts.select.mock.calls[2]?.[0] as SelectPrompt;
+    const constructionPrompt = prompts.select.mock.calls[1]?.[0] as SelectPrompt;
     expect(constructionPrompt.message).toContain('under construction');
     expect(constructionPrompt.options.map(option => option.value)).toEqual(['abort', 'allow']);
     const constructionNote = prompts.note.mock.calls.find(call => String(call[1]).includes('Under Construction Gate'))?.[0] as string;
@@ -183,14 +177,26 @@ describe('Contributor CLI wizards', () => {
     expect(terminalLines.join('\n')).toContain('local drafts or a reviewed PR to dev');
   });
 
-  it.each(['add', 'list'])('%s search wizard labels empty fixture matches unavailable and leaves the workspace empty', async command => {
+  it('add search leaves the empty shell out, and the workspace empty', async () => {
+    await useEmptyFactoryFixture();
+    prompts.select.mockResolvedValueOnce('__search__');
+    prompts.autocompleteMultiselect.mockResolvedValueOnce(Symbol('cancel'));
+
+    await runCommand('add', '--copy');
+
+    const list = prompts.autocompleteMultiselect.mock.calls[0]?.[0] as SelectPrompt;
+    expect(list.options.map(option => option.value)).not.toContain('agent-factory');
+    expect(await fs.readdir(workspace)).toEqual([]);
+  });
+
+  it('list search labels empty fixture matches unavailable and leaves the workspace empty', async () => {
     await useEmptyFactoryFixture();
     prompts.select.mockResolvedValueOnce('__search__')
-      .mockResolvedValueOnce(command === 'list' ? 'bundle:agent-factory' : 'agent-factory')
+      .mockResolvedValueOnce('bundle:agent-factory')
       .mockResolvedValueOnce('exit');
     prompts.text.mockResolvedValueOnce('agent-factory');
 
-    await runCommand(command, ...(command === 'add' ? ['--copy'] : []));
+    await runCommand('list');
 
     const resultsPrompt = prompts.select.mock.calls[1]?.[0] as SelectPrompt;
     const shell = resultsPrompt.options.find(option => option.value.endsWith('agent-factory'));
