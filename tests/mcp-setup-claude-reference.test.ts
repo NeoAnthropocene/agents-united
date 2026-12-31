@@ -151,7 +151,8 @@ describe('mcp-setup: references/claude-code.md', () => {
 
   it('tells the lead to offer `agents connect` and not to run it, and what the command does not see or do', () => {
     const part = REF().split('### `agents connect`')[1]?.split('\n##')[0] ?? '';
-    expect(part).toContain('agents connect --help');
+    expect(part).toMatch(/`agents --help`[^\n]*only when `connect` is in the list/);
+    expect(part).not.toContain('agents connect --help');
     expect(part).toMatch(/do not run it yourself[^\n]*without a question/i);
     expect(part).toMatch(/not on this computer/);
     expect(part).toMatch(/connector/);

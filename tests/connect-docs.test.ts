@@ -47,6 +47,19 @@ describe('README: the MCP servers section', () => {
     expect(section()).not.toMatch(/plain `agents doctor`, warns/);
   });
 
+  it('keeps the promise to Claude Code and says what an Antigravity install writes', () => {
+    expect(section()).toMatch(/For Claude Code, [^.]*only what you tick or type/);
+    expect(section()).toMatch(/Antigravity install with `--native`[^\n]*`\.agents\/mcp_config\.json`/);
+  });
+
+  it('says what happens with a connector, with translated copies and with a plugin that is switched off', () => {
+    for (const text of [section(), read(`docs/adr/${fs.readdirSync(path.resolve('docs/adr')).find(file => file.startsWith('0148-'))}`)]) {
+      expect(text).toMatch(/link[^\n]*only you can approve/);
+      expect(text).toMatch(/[Tt]ranslated (role )?copies[^\n]*plugin's tools/);
+      expect(text).toMatch(/switched off in `\.claude\/settings\.local\.json` stays off/);
+    }
+  });
+
   it('lists the command in the command table', () => {
     expect(read('README.md')).toMatch(/^\| \[`agents connect \[services\.\.\.\]`\]\(#agents-connect\) \|/m);
   });

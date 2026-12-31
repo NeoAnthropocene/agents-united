@@ -22,7 +22,7 @@ The routes give the same service under different names, and a role's `tools:` li
 
 ### `agents connect`
 
-This package has a command that uses the same routes, without the connector: `agents connect <names>` (for example `agents connect context7 figma`). You may offer it: the user runs it in the project folder, reads the exact commands and confirms. Do not run it yourself: in a shell without a terminal, names run without a question. Check first with `agents connect --help`; when that fails, the command is not on this computer: follow the steps below, and download nothing for it.
+This package has a command that uses the same routes, without the connector: `agents connect <names>` (for example `agents connect context7 figma`). You may offer it: the user runs it in the project folder, reads the exact commands and confirms. Do not run it yourself: in a shell without a terminal, names run without a question. Check first with `agents --help`, and offer it only when `connect` is in the list; else the command is not on this computer: follow the steps below, and download nothing for it.
 
 It runs only Claude Code's own commands and writes no key; a service whose command needs one is only printed. It cannot see a connector, so leave out a service that the user has as one. It writes no `permissions.deny` rule: the rules under "Servers that need a sign-in or a key" are still yours to add after a yes.
 
