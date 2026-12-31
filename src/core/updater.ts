@@ -15,6 +15,7 @@ import { assertStaysInside } from './preflight.js';
 import { removeEmptyProjectionDirs, removeRecorded, whyKept, writeLockfileAt } from './recorded-removal.js';
 import { BackupError, SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, withBackups, withoutPlanning } from './backup.js';
 import { ClaudeProjector } from './claude-projector.js';
+import { inRelease, keepOwnership, missingFromRelease } from './release.js';
 import type {
   AgentHost,
   UpdateOptions,
@@ -95,6 +96,10 @@ export class UpdateEngine {
       if (!hasClaude || flag === (lock.nativeLane === true)) continue;
       const mine = records.filter(record => record.targetDir === dir);
       const g = lock.scope === 'global' ? ' -g' : '';
+      const [missing] = await missingFromRelease(this.registry, lock);
+      if (missing) {
+        throw new Error(`${name} switches the whole install, and this release no longer has ${missing}. Remove it first: agents remove ${missing}${g}`);
+      }
       if (!all.filter(record => record.targetDir === dir).every(record => mine.includes(record))) {
         throw new Error(`${name} switches the whole install. Run it without a bundle name: agents update ${name}${g}${await homeReachSentence(lock.scope, options.cwd)}`);
       }
@@ -139,7 +144,8 @@ export class UpdateEngine {
         choices.defaults.add(dir); // Claude Code is new here, so there is nothing to mix
         continue;
       }
-      let reason = whole ? undefined : 'only part of it was named';
+      const [missing] = await missingFromRelease(this.registry, lock);
+      let reason = missing ? `this release no longer has ${missing}.` : whole ? undefined : 'only part of it was named';
       for (const record of mine) reason ??= await this.modifiedByUser(record, lock, options, leaveHosts);
       if (reason) {
         choices.held.push(reason);
@@ -270,9 +276,11 @@ export class UpdateEngine {
     for (const record of inventory.records) {
       // An install under the former name is to be moved whatever its versions say (ADR 0132).
       const former = lockfilePathIn(record.targetDir).endsWith(FORMER_LOCKFILE);
-      const hasUpdate = former || record.driftStatus === 'outdated' || record.installedVersion !== record.upstreamVersion;
+      const gone = !await inRelease(this.registry, record.name, record.type === 'bundle');
+      const hasUpdate = former || (!gone && (record.driftStatus === 'outdated' || record.installedVersion !== record.upstreamVersion));
       items.push({
         record,
+        ...(gone ? { notInRelease: true as const } : {}),
         hasUpdate,
         installedVersion: record.installedVersion,
         upstreamVersion: record.upstreamVersion,
@@ -351,7 +359,13 @@ export class UpdateEngine {
 
     const isAll = targets === '__all__' || targets === '*' || (Array.isArray(targets) && targets.includes('__all__'));
     const targetList = Array.isArray(targets) ? targets : [targets];
-    const wanted = (r: InstalledPackageRecord): boolean => isAll || targetList.includes(r.name) || targetList.includes(r.id);
+    const asked = (r: InstalledPackageRecord): boolean => isAll || targetList.includes(r.name) || targetList.includes(r.id);
+    // What this release no longer has is named and otherwise left out of everything that writes.
+    const gone = new Set<string>();
+    for (const r of inventory.records) if (!await inRelease(this.registry, r.name, r.type === 'bundle')) gone.add(r.name);
+    const missing = inventory.records.filter(r => asked(r) && gone.has(r.name));
+    const notInRelease = [...new Map(missing.map(r => [`${r.scope}:${r.name}`, { name: r.name, scope: r.scope }])).values()];
+    const wanted = (r: InstalledPackageRecord): boolean => asked(r) && !gone.has(r.name);
 
     // Every lockfile this update would touch is checked before any install is changed, also for a dry run.
     const replaceGuard = options.sessionGuard !== undefined;
@@ -398,8 +412,10 @@ export class UpdateEngine {
     }
     const recordsToUpdate: InstalledPackageRecord[] = found.filter(r => !leaveHosts.includes(r.host));
 
-    if (recordsToUpdate.length === 0) {
+    // The session guard is the way out of a guard that blocks, so it also reaches an install that only holds what is missing.
+    if (recordsToUpdate.length === 0 && (options.sessionGuard === undefined || missing.length === 0)) {
       return {
+        notInRelease,
         updated: [],
         skipped: skippedHeld,
         targetDirs: inventory.targetDirs,
@@ -424,8 +440,9 @@ export class UpdateEngine {
       progress.notes = sessionGuardNotes;
       const inHome = isHomeFolder(options.cwd);
       const addressed: InstallScope = options.global || options.scope === 'global' ? 'global' : 'project';
-      for (const dir of new Set(recordsToUpdate.map(record => record.targetDir))) {
-        const scope = recordsToUpdate.find(record => record.targetDir === dir)!.scope;
+      const guarded = [...recordsToUpdate, ...missing];
+      for (const dir of new Set(guarded.map(record => record.targetDir))) {
+        const scope = guarded.find(record => record.targetDir === dir)!.scope;
         if (scope !== addressed && !inHome) {
           const reach = addressed === 'project' ? 'add --global to reach the global scope' : 'run it without --global in a project folder to reach that project';
           sessionGuardNotes.push(`Left as it was: ${path.join(dir, 'agents-universe.json')} (${scope} scope): this command addresses the ${addressed} scope; ${reach}.`);
@@ -493,6 +510,7 @@ export class UpdateEngine {
       }
       if (inTheWay.length > 0) throw InTheWayError.join(inTheWay);
       return {
+        notInRelease,
         updated: recordsToUpdate,
         skipped: [],
         targetDirs: inventory.targetDirs,
@@ -524,6 +542,9 @@ export class UpdateEngine {
       }
 
       const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
+      if (keepOwnership(lockfile, await missingFromRelease(this.registry, lockfile))) {
+        await writeLockfileAt(lockfilePath, lockfile, linksFor(record.targetDir, record.scope, options.followLinks));
+      }
 
       const reason = await this.modifiedByUser(record, lockfile, options, leaveHosts);
       if (reason) {
@@ -606,6 +627,7 @@ export class UpdateEngine {
     }
 
     return {
+      notInRelease,
       updated,
       skipped,
       targetDirs: inventory.targetDirs,

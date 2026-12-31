@@ -25,6 +25,7 @@ import { adoptOldItems, holdsNothing, itemName, itemOf, itemOwner, ownerName, ow
 import { installedBringers, removeSidecarRecord, takeOutCopies } from './sidecar.js';
 import { recordBundleWorkflows } from './bundle-workflows.js';
 import { assertClaudeFactoryRemoval } from './claude-factory-binding.js';
+import { inRelease } from './release.js';
 
 const FRONTMATTER_REGEX = /^---\r?\n([\s\S]+?)\r?\n---/;
 
@@ -265,7 +266,7 @@ export class UninstallEngine {
       targetDirs = targetDirs.map(currentStateDir);
     }
     if (planningSaves()) for (const dir of targetDirs) await planCarryOverSaves(dir, options.force === true);
-    const resolved = await this.registry.resolve(identifier).catch(() => null);
+    const named = await this.registry.resolve(identifier).catch(() => null);
 
     const totalRemoved: string[] = [];
     const totalKept: string[] = [];
@@ -286,6 +287,8 @@ export class UninstallEngine {
 
       const lockfile: LockfileManifest = await fs.readJson(subPaths.lockfile);
       adoptOldItems(lockfile);
+      // A recorded Bundle that is gone is not read as the item that has the same short name.
+      const resolved = lockfile.installed.bundles.includes(identifier) && !await inRelease(this.registry, identifier, true) ? null : named;
       const links = linksFor(targetDir, scope, options.followLinks);
       const removedFiles: string[] = [];
       const keptFiles: string[] = [];
@@ -390,6 +393,7 @@ export class UninstallEngine {
       // naming this owner, and those must be reachable — otherwise `agents remove` reports
       // "No installed assets found" for assets that are visibly right there in the lockfile.
       const recorded = (owner: string): boolean => lockfile.installed.bundles.includes(owner) ||
+        !!lockfile.installed.items?.some(name => itemOwner(name) === owner) ||
         Object.values(lockfile.files).some(m => assetOwners(m).includes(owner)) ||
         Object.values(lockfile.projections || {}).some(p => (p.owners ?? []).includes(owner));
       // The registry no longer has it: the lockfile says whether the name is a Bundle or a single item.

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { AmbiguousNameError, RegistryResolver } from './core/registry.js';
 import { unsupportedSkillNames } from './core/host-profile.js';
 import { itemName } from './core/single-items.js';
+import { notInReleaseMessage } from './core/release.js';
 import { ownPackageVersion } from './core/package-version.js';
 import { BackupRun } from './core/backup.js';
 import { savedFilesLines } from './core/backup-view.js';
@@ -379,6 +380,11 @@ async function holdersOf(item: string, scopes: readonly InstallScope[]): Promise
     }
   }
   return [...holders.values()];
+}
+
+/** One line for each recorded name that this release no longer has. */
+function notInReleaseLines(missing: ReadonlyArray<{ name: string; scope: InstallScope }>): string[] {
+  return missing.flatMap(({ name, scope }) => wrapText(notInReleaseMessage(name, scope), screenWidth(), ''));
 }
 
 /** `update` and `remove` of an item that is there only because a Bundle brings it: names the Bundle and its command. */
@@ -2006,6 +2012,11 @@ cli
           failOnHeldItem('update', identifier, holders);
         }
       }
+      const gone = report.items.filter(item => item.record.name === identifier || item.record.id === identifier);
+      if (gone.length > 0 && gone.every(item => item.notInRelease)) {
+        log.message(notInReleaseLines(gone.map(item => item.record)).join('\n'));
+        stop('Error: nothing was changed.');
+      }
       if (!isInstalled) {
         await failOnName('update', targetIdentifier!, identifier, [...new Set(records.map(record => record.name))], options.global === true);
       }
@@ -2123,10 +2134,11 @@ cli
           const versionDiff = item.hasUpdate
             ? pc.yellow(`(v${item.installedVersion} → v${item.upstreamVersion}) [UPDATE]`)
             : pc.dim(`(v${item.installedVersion}) [UP TO DATE]`);
+          const state = item.notInRelease ? pc.yellow('[NOT IN THIS RELEASE]') : versionDiff;
 
           return {
             value: item.record.name,
-            label: `📦 ${title} ${badge} ${versionDiff}`,
+            label: `📦 ${title} ${badge} ${state}`,
             hint: item.record.description || item.record.name,
           };
         });
@@ -2248,6 +2260,10 @@ cli
         );
       }
 
+      if (result.notInRelease && result.notInRelease.length > 0) {
+        log.message(notInReleaseLines(result.notInRelease).join('\n'));
+      }
+
       if (options.dryRun) {
         if (result.projections && result.projections.length > 0) {
           note(renderProjections(result.projections), 'File Plan (dry run)');
@@ -2296,7 +2312,9 @@ cli
         note(skippedList, 'Skipped Packages (User Modifications)');
       }
 
-      if (result.updated.length === 0 && result.skipped.length === 0) {
+      if (result.updated.length === 0 && result.skipped.length === 0 && result.notInRelease?.length) {
+        closeWithSaved(backups, pc.yellow('Nothing was updated.'));
+      } else if (result.updated.length === 0 && result.skipped.length === 0) {
         closeWithSaved(backups, pc.yellow('All packages are already up to date.'));
       } else {
         closeWithSaved(backups, pc.green(`✔ Successfully processed update for ${result.updated.length} package${result.updated.length > 1 ? 's' : ''}!`));
