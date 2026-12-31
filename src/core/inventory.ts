@@ -119,6 +119,20 @@ export class InventoryScanner {
       }
     }
 
+    // In the home folder both scopes are the same folder: an install there is listed once, with the scope that it records.
+    const same = (dir: string): string => {
+      const real = fs.existsSync(dir) ? fs.realpathSync(dir) : path.resolve(dir);
+      return process.platform === 'win32' ? real.toLowerCase() : real;
+    };
+    const twice = new Map<string, InstallScope>();
+    for (const dir of new Set(candidateDirs.map(item => item.dir))) {
+      const both = candidateDirs.filter(item => same(item.dir) === same(dir));
+      if (new Set(both.map(item => item.scope)).size < 2) continue;
+      const recorded = await fs.readJson(lockfilePathIn(dir)).catch(() => null) as LockfileManifest | null;
+      twice.set(same(dir), recorded?.scope === 'project' ? 'project' : 'global');
+    }
+    const counts = (dir: string, scope: InstallScope): boolean => (twice.get(same(dir)) ?? scope) === scope;
+
     const allRecords: InstalledPackageRecord[] = [];
     const bundleRecords: InstalledPackageRecord[] = [];
     const standaloneRecords: InstalledPackageRecord[] = [];
@@ -128,6 +142,7 @@ export class InventoryScanner {
     const home = os.homedir();
     for (const scope of scopes) {
       const canonicalDir = resolveStateDir(scope, options.targetDir, { cwd });
+      if (!counts(canonicalDir, scope)) continue;
       let displayLoc = canonicalDir;
       if (canonicalDir.startsWith(cwd)) {
         const rel = path.relative(cwd, canonicalDir);
@@ -145,7 +160,7 @@ export class InventoryScanner {
       });
     }
 
-    for (const item of candidateDirs) {
+    for (const item of candidateDirs.filter(entry => counts(entry.dir, entry.scope))) {
       const lockfilePath = lockfilePathIn(item.dir);
       if (!await fs.pathExists(lockfilePath)) {
         continue;

@@ -16,8 +16,8 @@ export interface HomeInput {
   health?: { ok: boolean; text: string };
   /** Why the record of this folder cannot be read, in the words of doctor. */
   unreadable?: string;
-  /** The record of the home folder cannot be read. */
-  homeBroken?: boolean;
+  /** The record of the home folder, where it cannot be read. */
+  homeBroken?: string;
   /** The teams that can be started, with the arguments that start them. */
   starts: readonly { title: string; args: string[] }[];
   bundleCount: number;
@@ -34,7 +34,7 @@ export interface HomeInput {
   color: boolean;
 }
 
-/** `value`: the arguments of the command; none for Leave or Back; one of `WHICH_TEAM` and `UPDATE_OR_REMOVE` for a second list. */
+/** `value`: the arguments of the command; none for Leave or Back; one of `WHICH_TEAM` and `UPDATE_OR_REMOVE` for a second list; `CHECK_HOME` for doctor in the home folder. */
 export interface HomeRow {
   value: string[];
   label: string;
@@ -42,6 +42,7 @@ export interface HomeRow {
 
 export const WHICH_TEAM = 'which-team';
 export const UPDATE_OR_REMOVE = 'update-or-remove';
+export const CHECK_HOME = 'check-home';
 const COLUMN = 15;
 
 export function renderHome(input: HomeInput): string[] {
@@ -52,7 +53,7 @@ export function renderHome(input: HomeInput): string[] {
   const here = input.unreadable !== undefined;
   return [
     ...(input.inHome ? [] : row('This project', names(input.project, here))),
-    ...(input.home.length > 0 || input.inHome || input.homeBroken ? row('Home folder', names(input.home, input.homeBroken || (input.inHome && here))) : []),
+    ...(input.home.length > 0 || input.inHome || input.homeBroken ? row('Home folder', input.homeBroken ? `${input.homeBroken} cannot be read` : names(input.home, input.inHome && here)) : []),
     ...(input.harness ? row('Harness', input.harness) : []),
     ...(health ? row('Health', `${health.ok ? '✔' : '⚠'} ${health.text}`).map(line => line.replace(health.ok ? '✔' : '⚠', health.ok ? c.green('✔') : c.yellow('⚠'))) : []),
   ];
@@ -61,18 +62,20 @@ export function renderHome(input: HomeInput): string[] {
 export function homeMenu(input: HomeInput): { message: string; options: HomeRow[]; initialValue: string[] } {
   const { starts } = input;
   const broken = input.unreadable !== undefined;
-  const empty = !broken && !input.homeBroken && input.project.length === 0 && input.home.length === 0;
+  const nothing = input.project.length === 0 && input.home.length === 0;
+  const empty = nothing && !broken && !input.homeBroken;
   const add = ['add', ...(input.inHome ? ['-g'] : [])];
   const doctor = { value: ['doctor'], label: empty ? 'Check this project' : 'Check and repair' };
   const catalogue = { value: ['list'], label: 'Look through the catalogue' };
   const options: HomeRow[] = [
     ...(broken ? [doctor] : []),
+    ...(input.homeBroken ? [{ value: [CHECK_HOME], label: 'Check the home folder' }] : []),
     ...(starts.length === 1 ? [{ value: starts[0].args, label: 'Start the team' }] : starts.length > 1 ? [{ value: [WHICH_TEAM], label: 'Start a team' }] : []),
     { value: add, label: empty ? `Set up a team: add a Bundle (${input.bundleCount} in ${input.departmentCount} departments)` : 'Add another Bundle' },
     ...(empty ? [catalogue] : []),
     ...(input.mcp ? [{ value: ['doctor', '--host', 'claude', '--no-repair'], label: 'See the optional MCP servers' }] : []),
     ...(broken ? [] : [doctor]),
-    ...(empty ? [] : [{ value: [UPDATE_OR_REMOVE], label: 'Update or remove' }, catalogue]),
+    ...(empty ? [] : [...(nothing ? [] : [{ value: [UPDATE_OR_REMOVE], label: 'Update or remove' }]), catalogue]),
     { value: ['--help'], label: 'Help and all commands' },
     { value: [], label: 'Leave' },
   ];

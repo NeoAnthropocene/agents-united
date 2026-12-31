@@ -24,7 +24,7 @@ import { SIDECAR_DIR, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRo
 import { InTheWayError } from './core/files-in-the-way.js';
 import { bundleRows, matchesBundle, sortBundles, type BundleChoice } from './core/choice-view.js';
 import { renderInstallPlan, renderInstallResult, renderStoppedInstall, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
-import { UPDATE_OR_REMOVE, WHICH_TEAM, homeMenu, renderHome, teamMenu, updateMenu, type HomeInput, type HomeRow } from './core/home-view.js';
+import { CHECK_HOME, UPDATE_OR_REMOVE, WHICH_TEAM, homeMenu, renderHome, teamMenu, updateMenu, type HomeInput, type HomeRow } from './core/home-view.js';
 import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
 import { AgentHostAdapter } from './core/adapter.js';
 import { HeldByBundleError, NotInstalledError, UninstallEngine } from './core/uninstaller.js';
@@ -66,13 +66,17 @@ function closeWithSaved(backups: BackupRun, closing: string): void {
 /** The exit code of a program that Ctrl+C stopped, as a shell gives it. */
 const STOPPED_CODE = 130;
 /**
- * clack answers Ctrl+C during a spinner with exit code 0, as if the work were done. A command that is stopped there ends with 130, so that a
- * script, and the menu, know it.
+ * Every spinner of ours. clack reads the keyboard while it turns and answers Ctrl+C, and Esc, with exit code 0, as if the work were done.
+ * A command that is stopped there ends with 130 and says how things stand. `finish`: the command that finishes the work, where this
+ * spinner stands for writing.
  */
-function spinner(): ReturnType<typeof clackSpinner> {
+function spinner(finish?: () => string): ReturnType<typeof clackSpinner> {
   const drawn = clackSpinner();
   const stopped = (code: number): void => {
-    if (code === 0) process.exitCode = STOPPED_CODE;
+    if (code !== 0) return;
+    process.exitCode = STOPPED_CODE;
+    if (finish) log.message([...wrapText('Stopped. Some files may be missing or half written. To finish, run:', screenWidth(), ''), `  ${pc.cyan(finish())}`].join('\n'));
+    outro(pc.yellow(finish ? 'Stopped before the end.' : 'Stopped. Nothing was changed.'));
   };
   const ending = <Args extends unknown[]>(end: (...args: Args) => void) => (...args: Args): void => {
     process.off('exit', stopped);
@@ -82,8 +86,9 @@ function spinner(): ReturnType<typeof clackSpinner> {
     ...drawn,
     start: message => {
       process.off('exit', stopped);
-      process.on('exit', stopped);
       drawn.start(message);
+      // After clack's own listener, which draws the last line of the spinner.
+      process.on('exit', stopped);
     },
     stop: ending(message => drawn.stop(message)),
     error: ending(message => drawn.error(message)),
@@ -597,20 +602,25 @@ async function installOrder(names: readonly string[]): Promise<string[]> {
  * joined (`-gf`) or hold their value (`--global=true`). The place and the method are those of the run, which a question can have changed.
  */
 function finishingFlags(options: Readonly<Record<string, unknown>>, scope: InstallScope, copy: boolean): string[] {
+  return [...typedOptions({ ...options, global: undefined, symlink: undefined, copy: undefined }), ...(scope === 'global' ? ['-g'] : []), ...(copy ? ['--copy'] : [])];
+}
+
+/** The options of the running command as they would be typed. */
+function typedOptions(options: Readonly<Record<string, unknown>>): string[] {
   const native = explicitNativeFlag(process.argv);
   const flags: string[] = native === undefined ? [] : [native ? '--native' : '--no-native'];
   for (const { name, rawName, config } of cli.matchedCommand?.options ?? []) {
     const value = options[name];
-    if (['global', 'symlink', 'copy', 'native'].includes(name) || value === undefined || value === config.default) continue;
+    if (name === 'native' || value === undefined || value === config.default) continue;
     const long = /--[\w-]+/.exec(rawName)![0];
     if (value === false) flags.push(long.replace('--', '--no-'));
-    else if (value === true || value === '') flags.push(name === 'yes' ? '-y' : long);
+    else if (value === true || value === '') flags.push(name === 'yes' ? '-y' : name === 'global' ? '-g' : long);
     else {
       const text = Array.isArray(value) ? value.join(',') : String(value);
       flags.push(long, /[\s"]/.test(text) ? JSON.stringify(text) : text);
     }
   }
-  return [...flags, ...(scope === 'global' ? ['-g'] : []), ...(copy ? ['--copy'] : [])];
+  return flags;
 }
 
 /** Several installs of one command as one result: every file and name once, and every warning. */
@@ -1439,10 +1449,12 @@ cli
       else notes.push(translated);
     }
 
-    const s = spinner();
+    const results: InstallRun[] = [];
+    /** The command for what is not installed yet. */
+    const rest = (): string => ['agents add', ...identifiers.slice(results.length), ...finishingFlags(options, scope, method === 'copy' && !storeLess(scope))].join(' ');
+    const s = spinner(options.dryRun ? undefined : rest);
     s.start(`Resolving ${identifiers.map(name => `"${name}"`).join(', ')}...`);
 
-    const results: InstallRun[] = [];
     try {
       await backups.run(async () => {
         for (const name of identifiers) {
@@ -1483,7 +1495,7 @@ cli
         bundles: singles.length === 0,
         done: results.length,
         error: String(err.message),
-        command: ['agents add', ...identifiers.slice(results.length), ...finishingFlags(options, scope, method === 'copy' && !storeLess(scope))].join(' '),
+        command: rest(),
         width: screenWidth(),
       });
       s.error(pc.red(failed.heading));
@@ -1609,7 +1621,7 @@ cli
       }
     }
 
-    const s = spinner();
+    const s = spinner(options.dryRun ? undefined : () => ['agents remove', removed, ...typedOptions({ ...options, global: uninstallOptions.scope === 'global' || undefined })].join(' '));
     s.start(`Removing "${identifier}"...`);
 
     const backups = new BackupRun();
@@ -1885,7 +1897,7 @@ cli
       }
     }
 
-    const updateSpinner = spinner();
+    const updateSpinner = spinner(options.dryRun ? undefined : () => ['agents update', ...(identifier ? [identifier] : []), ...typedOptions(options)].join(' '));
     updateSpinner.start('Updating packages...');
 
     const backups = new BackupRun();
@@ -2499,7 +2511,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
 
     // 3. Workspace Host & Fan-out Configuration (worked out above, before the panel)
 
-    const installSpinner = spinner();
+    const installSpinner = spinner(() => `agents add ${bundle.name}`);
     installSpinner.start(`Installing "${bundle.name}"...`);
 
     const backups = new BackupRun();
@@ -2828,7 +2840,7 @@ cli
       });
 
       if (typeof selected === 'string') {
-        const s = spinner();
+        const s = spinner(() => `agents add ${selected}`);
         s.start(`Installing "${selected}"...`);
         const backups = new BackupRun();
         try {
@@ -2872,7 +2884,7 @@ cli
     const claudeBefore = await claudeInstalls('project');
     const nativeFlag = explicitNativeFlag(process.argv);
     await refuseMixedInstall(claudeBefore, nativeFlag, [bundle], 'project');
-    const s = spinner();
+    const s = spinner(() => ['agents init', ...typedOptions(options)].join(' '));
     s.start(`Initializing workspace with bundle "${bundle}"...`);
 
     const backups = new BackupRun();
@@ -3001,7 +3013,7 @@ async function offerRepair(view: DoctorViewInput, repairs: readonly OfferedRepai
     outro('Nothing was changed.');
     return;
   }
-  const s = spinner();
+  const s = spinner(() => 'agents doctor');
   s.start('Repairing...');
   const backups = new BackupRun();
   try {
@@ -3494,7 +3506,7 @@ async function startableBundles(scope: InstallScope): Promise<string[]> {
 }
 
 /** What is installed here and in the home folder, and what can be started. */
-async function whatIsHere(): Promise<{ inHome: boolean; homeBroken: boolean; bundles: BundleDefinition[]; project: string[]; home: string[]; starts: { title: string; args: string[] }[] }> {
+async function whatIsHere(): Promise<{ inHome: boolean; homeBroken?: string; bundles: BundleDefinition[]; project: string[]; home: string[]; starts: { title: string; args: string[] }[] }> {
   const real = (dir: string): string => {
     const found = path.resolve(fs.existsSync(dir) ? realpathSync(dir) : dir);
     return process.platform === 'win32' ? found.toLowerCase() : found;
@@ -3509,7 +3521,8 @@ async function whatIsHere(): Promise<{ inHome: boolean; homeBroken: boolean; bun
   const homeRecord = lockfilePathIn(resolveStateDir('global'));
   return {
     inHome,
-    homeBroken: await fs.pathExists(homeRecord) && await fs.readJson(homeRecord).catch(() => null) === null,
+    homeBroken: !inHome && await fs.pathExists(homeRecord) && await fs.readJson(homeRecord).catch(() => null) === null
+      ? `~/${path.relative(os.homedir(), homeRecord).split(path.sep).join('/')}` : undefined,
     bundles: (await registry.listBundles()).filter(bundle => bundle.domain !== 'contributor' && bundle.status !== 'under-construction'),
     project: inHome ? [] : await titlesIn('project'),
     home: await titlesIn('global'),
@@ -3539,27 +3552,31 @@ const STOPPED_CODES: readonly number[] = [STOPPED_CODE, 0xC000013A];
  * Runs a command of this program as a program of its own, in the same terminal: its errors and its Ctrl+C end only itself. The answer is
  * its exit code, `null` when Ctrl+C or another signal stopped it.
  */
-async function runAgain(args: readonly string[]): Promise<number | null> {
+export async function runAgain(args: readonly string[], cwd: string = process.cwd()): Promise<number | null> {
   const { spawn } = await import('node:child_process');
   // Ctrl+C reaches both programs; it is for the command.
   const ignore = (): void => {};
   process.on('SIGINT', ignore);
   try {
     return await new Promise((resolve, reject) => {
-      const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...args], { stdio: 'inherit', shell: false });
+      const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...args], { cwd, stdio: 'inherit', shell: false });
       child.on('error', reject);
       child.on('close', code => resolve(code !== null && STOPPED_CODES.includes(code) ? null : code));
     });
   } finally {
     process.off('SIGINT', ignore);
     // A command that was stopped in a question or while it was busy cannot put the terminal back.
-    if (process.stdin.isTTY) process.stdin.setRawMode(false);
+    if (process.stdin.isTTY) {
+      // On first: our own record says "off" already, and a second "off" would do nothing.
+      process.stdin.setRawMode(true);
+      process.stdin.setRawMode(false);
+    }
     if (process.stdout.isTTY) process.stdout.write('\x1b[?25h');
   }
 }
 
 /** The state and the menu of plain `agents` in a terminal, again after each command, until the user leaves (ADR 0147). */
-export async function runHome(run: (args: readonly string[]) => Promise<number | null> = runAgain): Promise<void> {
+export async function runHome(run: (args: readonly string[], cwd?: string) => Promise<number | null> = runAgain): Promise<void> {
   const leave = (): void => outro('To come back: agents');
   const ask = async (message: string, options: HomeRow[], initialValue?: string[]): Promise<string[] | undefined> => {
     const answer = await select<string[]>({ message, options, initialValue: options.find(option => option.value === initialValue)?.value ?? options[0]!.value });
@@ -3614,9 +3631,12 @@ export async function runHome(run: (args: readonly string[]) => Promise<number |
         continue;
       }
     }
-    outro(`Same as: ${pc.cyan(`agents ${args.join(' ')}`)}`);
+    // Doctor checks the folder that it runs in.
+    const elsewhere = args[0] === CHECK_HOME;
+    if (elsewhere) args = ['doctor'];
+    outro(`Same as${elsewhere ? ', in your home folder' : ''}: ${pc.cyan(`agents ${args.join(' ')}`)}`);
     last = args[0];
-    const code = await run(args).catch((error: Error) => {
+    const code = await (elsewhere ? run(args, os.homedir()) : run(args)).catch((error: Error) => {
       trouble = `This command could not be started: ${error.message}`;
       return null;
     });

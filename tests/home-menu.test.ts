@@ -14,7 +14,8 @@ const prompts = vi.hoisted(() => ({
 // The terminal is the external boundary; the registry, the doctor and the install stay real.
 vi.mock('@clack/prompts', () => prompts);
 
-import { runHome } from '../src/cli.js';
+import { runAgain, runHome } from '../src/cli.js';
+import { InventoryScanner } from '../src/core/inventory.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { homeMenu, renderHome, updateMenu, type HomeInput } from '../src/core/home-view.js';
 
@@ -217,7 +218,37 @@ describe('plain agents in a terminal', () => {
     await fs.outputFile(path.join(home, '.claude/.agents-universe/agents-universe.json'), '{');
     pick('Leave');
     await runHome(run());
-    expect(said(prompts.log.message)).toMatch(/Home folder +the record cannot be read/);
+    expect(said(prompts.log.message)).toMatch(/Home folder +~\/\.claude\/\.agents-universe\/agents-universe\.json\s+cannot be read/);
+    const rows = prompts.select.mock.calls[0]![0].options.map((option: { label: string }) => option.label);
+    expect(rows[0]).toBe('Check the home folder');
+    expect(rows).not.toContain('Update or remove');
+  });
+
+  it('the check of a broken record at home runs in the home folder', async () => {
+    await fs.outputFile(path.join(home, '.claude/.agents-universe/agents-universe.json'), '{');
+    await add();
+    pick('Check the home folder', 'Leave');
+    const where: (string | undefined)[] = [];
+    await runHome(async (args, folder) => {
+      ran.push([...args]);
+      where.push(folder);
+      return 1;
+    });
+    expect([ran, where]).toEqual([[['doctor']], [home]]);
+    expect(said(prompts.outro)).toContain('Same as, in your home folder: agents doctor');
+    expect(prompts.select.mock.calls[0]![0].options.map((option: { label: string }) => option.label)).toContain('Update or remove');
+  });
+
+  it.each(['global', 'project'] as const)('in the home folder an install with the scope %s is listed once', async scope => {
+    await add('product-design', home);
+    const file = path.join(home, '.claude/.agents-universe/agents-universe.json');
+    await fs.writeJson(file, { ...await fs.readJson(file), scope });
+    process.chdir(home);
+    const { records, scannedLocations } = await new InventoryScanner().scan();
+    expect(records.map(record => [record.name, record.scope])).toEqual([['product-design', scope]]);
+    expect(scannedLocations!.map(location => location.scope)).toEqual([scope]);
+    process.chdir(workspace);
+    expect((await new InventoryScanner().scan()).records).toHaveLength(1);
   });
 
   it('an install in the home folder only', async () => {
@@ -229,9 +260,10 @@ describe('plain agents in a terminal', () => {
     expect(said(prompts.log.message)).toMatch(/Home folder +Product Design/);
   });
 
-  it('the home folder itself is named once, also in other letter case', async () => {
+  // Only Windows opens a folder under another letter case.
+  it.each(process.platform === 'win32' ? ['as it is', 'in other letter case'] : ['as it is'])('the home folder itself, %s, is named once', async spelled => {
     await add('product-design', home);
-    process.chdir(process.platform === 'win32' ? home.toUpperCase() : home);
+    process.chdir(spelled === 'as it is' ? home : home.toUpperCase());
     pick('Add another Bundle', 'Leave');
     await runHome(run());
     expect(ran).toEqual([['add', '-g']]);
@@ -269,5 +301,43 @@ describe('plain agents in a terminal', () => {
     await runHome(async () => { throw new Error('spawn ENOENT'); });
     expect(said(prompts.log.message)).toContain('This command could not be started: spawn ENOENT');
     expect(process.exitCode ?? 0).toBe(0);
+  });
+});
+
+describe('a command as a program of its own', () => {
+  const program = process.argv[1]!;
+  const node = process.execPath;
+  let folder = '';
+
+  beforeEach(async () => {
+    folder = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'home menu ')));
+    process.argv[1] = path.join(folder, 'the program', 'cli.mjs');
+    await fs.outputFile(process.argv[1], `import fs from 'node:fs';
+fs.writeFileSync('ran.json', JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), home: process.env.HOME_MENU_TEST }));
+process.exit(Number(process.argv[2]));
+`);
+    await fs.ensureDir(path.join(folder, 'my project'));
+    process.env.HOME_MENU_TEST = 'kept';
+  });
+
+  afterEach(async () => {
+    process.argv[1] = program;
+    process.execPath = node;
+    delete process.env.HOME_MENU_TEST;
+    await fs.remove(folder);
+  });
+
+  it.each<[number, number | null]>([[0, 0], [1, 1], [130, null], ...(process.platform === 'win32' ? [[0xC000013A, null] as [number, null]] : [])])('exit code %s is answered as %s', async (code, answer) => {
+    const project = path.join(folder, 'my project');
+    expect(await runAgain([String(code), 'a b', '--x="y"'], project)).toBe(answer);
+    expect(await fs.readJson(path.join(project, 'ran.json'))).toEqual({ args: [String(code), 'a b', '--x="y"'], cwd: project, home: 'kept' });
+  });
+
+  it('a program that cannot start is an error, and nothing listens any longer after several commands', async () => {
+    const before = process.listenerCount('SIGINT');
+    for (const code of ['0', '1', '130']) await runAgain([code], folder);
+    process.execPath = path.join(folder, 'no such node');
+    await expect(runAgain(['0'], folder)).rejects.toThrow('ENOENT');
+    expect(process.listenerCount('SIGINT')).toBe(before);
   });
 });

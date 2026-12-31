@@ -19,6 +19,8 @@ vi.mock('@clack/prompts', () => prompts);
 import { cli } from '../src/cli.js';
 import { bundleRows, matchesBundle, type BundleChoice } from '../src/core/choice-view.js';
 import { InstallEngine } from '../src/core/installer.js';
+import { UninstallEngine } from '../src/core/uninstaller.js';
+import { UpdateEngine } from '../src/core/updater.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import type { LockfileManifest } from '../src/core/types.js';
 
@@ -351,20 +353,37 @@ describe('what the flags and the questions say together', () => {
     expect(messages()).not.toMatch(/ (-g\w*|--global\S*|-s)( |$)/m);
   });
 
-  it('Ctrl+C while the files are written is exit code 130, and a finished add leaves nothing behind for it', async () => {
+  it.each<[string, string[], string]>([
+    ['add', ['add', SE, MOBILE, '-y', '--no-session-guard'], `agents add ${SE} ${MOBILE} --no-session-guard -y`],
+    ['remove', ['remove', SE, '-y'], `agents remove ${SE} -y`],
+    ['update', ['update', SE, '-y', '--force'], `agents update ${SE} -y --force`],
+    ['init', ['init', '-b', MOBILE], `agents init --bundle ${MOBILE}`],
+    ['add, in a dry run', ['add', SE, '--dry-run'], ''],
+  ])('%s: Ctrl+C under the spinner is exit code 130 with a sentence, and a finished run leaves nothing behind for it', async (_what, args, command) => {
+    if (['remove', 'update'].includes(args[0]!)) await run('add', SE, '-y');
     const before = process.listeners('exit');
-    const real = InstallEngine.prototype.install;
     const codes: unknown[] = [];
-    vi.spyOn(InstallEngine.prototype, 'install').mockImplementation(async function (this: InstallEngine, name, options) {
-      if (!options?.dryRun) {
-        for (const listener of process.listeners('exit').filter(entry => !before.includes(entry))) listener.call(process, 0);
-        codes.push(process.exitCode);
-        process.exitCode = undefined;
-      }
-      return real.call(this, name, options);
+    let words = '';
+    // What clack does on Ctrl+C under a spinner is process.exit(0): the listeners of that moment answer it.
+    const stop = (): void => {
+      if (codes.length > 0) return;
+      const mine = process.listeners('exit').filter(entry => !before.includes(entry));
+      if (mine.length === 0) return;
+      for (const listener of mine) listener.call(process, 0);
+      codes.push(process.exitCode);
+      process.exitCode = undefined;
+      words = `${messages()}\n${said(prompts.outro)}`;
+    };
+    const [engine, method] = args[0] === 'remove' ? [UninstallEngine.prototype, 'uninstall'] as const : args[0] === 'update' ? [UpdateEngine.prototype, 'update'] as const : [InstallEngine.prototype, 'install'] as const;
+    const real = (engine as unknown as Record<string, (...all: unknown[]) => unknown>)[method]!;
+    vi.spyOn(engine as unknown as Record<string, (...all: unknown[]) => unknown>, method).mockImplementation(function (this: unknown, ...all) {
+      stop();
+      return real.apply(this, all);
     });
-    expect(await run('add', 'git-guardrails', '-y')).toBe(0);
+    expect(await run(...args)).toBe(0);
     expect(codes).toEqual([130]);
+    if (command) expect(words).toContain(`To finish, run:\n  ${command}\n`);
+    expect(words).toContain(command ? 'Stopped before the end.' : 'Stopped. Nothing was changed.');
     expect(process.listeners('exit')).toEqual(before);
   });
 
