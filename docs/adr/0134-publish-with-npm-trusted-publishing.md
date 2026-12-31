@@ -23,12 +23,13 @@ The maintainer decided that every version also waits on npm for their approval (
 
 ## Release day, for the maintainer, in this order
 
-1. On npmjs.com: `agents-universe` > Settings > Trusted Publisher > GitHub Actions.
-2. Organization or user `NeoAnthropocene`, repository `agents-universe`, workflow filename `release.yml`, environment empty. Do **not** tick `npm publish`; `npm stage publish` is always allowed.
-3. Publishing access: "Require two-factor authentication and disallow bypass 2fa tokens". This can be set right away.
-4. Within 2 days, merge `dev` into `main`.
-5. After the release run, on npmjs.com open Staged Packages, review the version and Approve it with 2FA. Do this within the 2 days too: npm drops a new trusted publisher without a first successful publish, and its page does not say whether staging counts.
-6. After the first version is live: delete the `NPM_TOKEN` repository secret and the npm token, and deprecate `agents-united` with a pointer to `agents-universe`.
+1. On `dev`, before the merge into `main`: in the README, put the npm install first and remove the note that the first real release is still to come. The README is part of the package.
+2. On npmjs.com: `agents-universe` > Settings > Trusted Publisher > GitHub Actions.
+3. Organization or user `NeoAnthropocene`, repository `agents-universe`, workflow filename `release.yml`, environment empty. Do **not** tick `npm publish`; `npm stage publish` is always allowed.
+4. Publishing access: "Require two-factor authentication and disallow bypass 2fa tokens". This can be set right away.
+5. Within 2 days, merge `dev` into `main`.
+6. After the release run, on npmjs.com open Staged Packages, review the version and Approve it with 2FA. Do this within the 2 days too: npm drops a new trusted publisher without a first successful publish, and its page does not say whether staging counts.
+7. After the first version is live: delete the `NPM_TOKEN` repository secret and the npm token, and deprecate `agents-united` with a pointer to `agents-universe`.
 
 ## Consequences
 

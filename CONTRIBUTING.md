@@ -70,6 +70,13 @@ A green run on Windows is not a green run on CI. The usual differences:
 
 After you push, read the pull request's CI result once it finishes.
 
+## Code standards
+
+- **Strict TypeScript:** no implicit or explicit `any`. Shared interfaces live in `src/core/types.ts`.
+- **Decoupled core:** business logic is in `src/core/`, terminal input and output in `src/cli.ts`.
+- **Idempotent and reversible:** install and remove record everything in `agents-universe.json`.
+- **Test-driven:** write the failing test in `tests/` first. Tests are deterministic, with no arbitrary sleeps, and run in four tiers, from unit tests to audits of the full catalogue.
+
 ## Line endings on Windows
 
 The index stores LF. With `core.autocrlf=true` (the Git for Windows default), files are checked out as CRLF and stored back as LF. [.gitattributes](./.gitattributes) pins LF only for the files where bytes matter (`registry/bundles.json`, `.nvmrc`, `scripts/cloud-session-start.sh`, the frozen skill-quality corpus) and turns conversion off for `host-library/**`.
@@ -127,7 +134,7 @@ node dist/cli.js bundle-check --help
 
 Background: [docs/agent-factory-foundation.md](./docs/agent-factory-foundation.md), the upstream contribution route in [docs/artifact-contribution.md](./docs/artifact-contribution.md), and the plan for the factory as a workbench in [plans/052-factory-maintainer-workbench.md](./plans/052-factory-maintainer-workbench.md).
 
-The repository health review is the [`repo-doctor` Skill](./registry/skills/repo-doctor/SKILL.md) of the agent-factory Bundle. Its script runs the fast checks (README counts, relative links, the plans index, ADR numbers, and ADR numbers of open pull requests), it runs the quick gates that write nothing, and it reads the latest CI result with its commit and age. It writes only the git-ignored `.repo-doctor-report.md`, each finding with its evidence and a proposed fix; each fix goes through the normal route below. Run it before a pull request, on the commit you want to send. When the factory's pull request script prepares or opens a pull request, it refuses without a report about that commit, made without uncommitted changes, and without the doctor's result in the pull request body. The script checks which commit the report is about, not what the doctor found, and it does not run the doctor. Later pushes to the open pull request are not checked for a report ([ADR 0080](./docs/adr/0080-factory-maintainer-workbench.md)).
+The repository health review is the [`repo-doctor` Skill](./registry/skills/repo-doctor/SKILL.md) of the agent-factory Bundle. Its script runs the fast checks (catalogue counts, relative links, the plans index, ADR numbers, and ADR numbers of open pull requests), it runs the quick gates that write nothing, and it reads the latest CI result with its commit and age. It writes only the git-ignored `.repo-doctor-report.md`, each finding with its evidence and a proposed fix; each fix goes through the normal route below. Run it before a pull request, on the commit you want to send. When the factory's pull request script prepares or opens a pull request, it refuses without a report about that commit, made without uncommitted changes, and without the doctor's result in the pull request body. The script checks which commit the report is about, not what the doctor found, and it does not run the doctor. Later pushes to the open pull request are not checked for a report ([ADR 0080](./docs/adr/0080-factory-maintainer-workbench.md)).
 
 To see whether a changed text of a role, Skill or rule works better than the old one, ask the lead to compare the old and the new text. It uses [`skill-host-eval`](./registry/skills/skill-host-eval/SKILL.md) too ([ADR 0131](./docs/adr/0131-compare-the-old-and-the-new-text-of-a-role.md)), and starts nothing before your yes to the number of sessions.
 
@@ -144,6 +151,29 @@ Check the library pins as CONTRIBUTING.md says.
 You get a short report: first the pins that stay on a version with a known advisory and until when, then what moved, what is held and why, and what needs your decision. The moves are prepared on a branch, and nothing is merged.
 
 For the session: work on a new branch from `origin/dev`, follow [the route for tested pins](./registry/skills/coordinate-artifact/references/on-request.md), and let `/workflow-follow-pins` check the rows that need a reader: type it, or let the factory lead start it after your yes. When it is not installed, give those rows to read-only workers. To see only what is due, run `node registry/skills/workflow-follow-pins/scripts/detect-pins.mjs --due`.
+
+## Host docs library and host updates
+
+Each harness has a documentation library under [host-library/](./host-library), which is not in the npm package: the vendor's `llms.txt` index, its changelog, chosen page snapshots and a lockfile of content hashes. A native agent, Skill, hook or plugin starts there, never from memory. The library feeds the [Host Primitive Matrix](./docs/host-primitive-matrix.md).
+
+```bash
+npm run hostlib:check            # changelog first: what did each harness ship since the last sync?
+npm run hostlib:refresh -- --host claude --types hook,tools --advance-changelog
+npm run hostlib:verify           # snapshots still match their lockfile hashes
+npm run hostlib:audit -- <dir>   # security audit of a quarantined upstream Skill folder
+npm run hostlib:provenance       # pin each third-party Skill to its upstream repository, path and commit
+```
+
+The `host-update-sync` maintainer Skill in `.claude/skills/` turns a new upstream release into a pull request with an adaptation plan, against `dev`. Refreshed snapshots and upstream Skills enter the repository only after a security audit: a scan for prompt injection, hidden code and risky scripts, plus a read-only review. The audit runs before the licence check. Details: [ADR 0025](./docs/adr/0025-native-host-packages-and-host-docs-library.md).
+
+## Add or adapt a Skill
+
+Follow the checklist in [docs/skill-intake.md](./docs/skill-intake.md). In short:
+
+1. **Check the licence first.** Some licences may be vendored with credit, some only with extra files, some never. The checklist has the list, and a test enforces it for the whole catalogue.
+2. **Declare the metadata** in the `SKILL.md` frontmatter: `author`, `version`, `source` and `license` under `metadata`.
+3. **Credit the source** in [CREDITS.md](./CREDITS.md).
+4. **Show how to verify it:** validation commands, error recovery and code examples.
 
 ## The pull request route
 
@@ -186,6 +216,9 @@ Never:
 - **Plans** in [plans/](./plans), indexed in [plans/README.md](./plans/README.md). Progress goes into the plan's dated log; corrections are added, not silently rewritten.
 - **Standing rules** in [registry/rules/](./registry/rules) (git guardrails, test-driven development, clean code, domain modeling, multi-agent coordination, quality and accessibility). An installed workspace has them in `.claude/rules/`, which is not tracked here.
 - **Host knowledge** in [host-library/](./host-library): each host's docs snapshots and dated observations. A native artifact is authored from there, never from memory.
+- **Guides** in [docs/](./docs): [the workflow guide](./docs/workflow-guide.md) for branches and releases, [guard testing](./docs/guard-testing.md) for proof that a guard hook fires, and [the Semantic Core](./docs/creation-engine.md), the floor of every native role.
+- **What comes next** in [ROADMAP.md](./ROADMAP.md), and what was released in [CHANGELOG.md](./CHANGELOG.md).
+- **User pages:** [README.md](./README.md) stays short and is for a first-time reader. Details go to [docs/cli.md](./docs/cli.md), [docs/safety.md](./docs/safety.md), [docs/harnesses.md](./docs/harnesses.md), [docs/catalogue.md](./docs/catalogue.md) and [docs/organization-bundles.md](./docs/organization-bundles.md), and credits to [CREDITS.md](./CREDITS.md).
 - **AI agents** start from [CLAUDE.md](./CLAUDE.md) (Claude Code) or [AGENTS.md](./AGENTS.md) (Codex and others).
 
 ## For maintainers

@@ -6,9 +6,9 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const CHECKS = ['readme-counts', 'relative-links', 'plans-index', 'adr-numbers'];
+const CHECKS = ['catalogue-counts', 'relative-links', 'plans-index', 'adr-numbers'];
 const REPORT_NAME = '.repo-doctor-report.md';
-const ROOT_DOCS = ['README.md', 'PROJECT.md', 'CONTEXT.md', 'ROADMAP.md', 'AGENTS.md', 'CLAUDE.md', 'TEST_INFRA.md', 'CHANGELOG.md', 'TEST_READY.md', 'CONTRIBUTING.md'];
+const ROOT_DOCS = ['README.md', 'PROJECT.md', 'CONTEXT.md', 'ROADMAP.md', 'AGENTS.md', 'CLAUDE.md', 'TEST_INFRA.md', 'CHANGELOG.md', 'TEST_READY.md', 'CONTRIBUTING.md', 'CREDITS.md'];
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const CLOSING_FENCE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
 const CODE_SPAN = /(?<!`)(`+)(?!`)((?:(?!\n[ \t]*\n)[\s\S])*?)(?<!`)\1(?!`)/g;
@@ -99,11 +99,11 @@ function existsExactly(root, absolute) {
   return true;
 }
 
-function readmeCounts(root) {
+function catalogueCounts(root) {
   const findings = [];
-  const readme = path.join(root, 'README.md');
-  if (!fs.existsSync(readme)) return [{ check: 'readme-counts', evidence: 'README.md is missing.', proposedFix: 'Restore README.md from the base branch.' }];
-  const text = fs.readFileSync(readme, 'utf8');
+  const catalogue = path.join(root, 'docs', 'catalogue.md');
+  if (!fs.existsSync(catalogue)) return [{ check: 'catalogue-counts', evidence: 'docs/catalogue.md is missing.', proposedFix: 'Restore docs/catalogue.md from the base branch.' }];
+  const text = fs.readFileSync(catalogue, 'utf8');
   const line = text.split(/\r?\n/).find(row => row.includes('**In numbers:**'));
 
   const skillsDir = path.join(root, 'registry', 'skills');
@@ -124,21 +124,21 @@ function readmeCounts(root) {
     [/(\d+) domain skills/, skills.length - workflows, 'domain skills', 'registry/skills'],
     [/(\d+) workflow playbooks/, workflows, 'workflow playbooks', 'registry/skills (workflow-*)'],
   ];
-  if (!line) findings.push({ check: 'readme-counts', evidence: 'README.md has no "**In numbers:**" line.', proposedFix: 'Restore the "**In numbers:**" line in README.md.' });
+  if (!line) findings.push({ check: 'catalogue-counts', evidence: 'docs/catalogue.md has no "**In numbers:**" line.', proposedFix: 'Restore the "**In numbers:**" line in docs/catalogue.md.' });
   const lineNo = line ? text.split(/\r?\n/).indexOf(line) + 1 : 0;
   for (const [pattern, actual, label, source] of line ? expected : []) {
     const match = pattern.exec(line);
     if (!match) {
-      findings.push({ check: 'readme-counts', evidence: `README.md:${lineNo} "**In numbers:**" line states no count of ${label}.`,
-        proposedFix: `Restore "${actual} ${label}" to the "**In numbers:**" line of README.md, counted from ${source}.` });
+      findings.push({ check: 'catalogue-counts', evidence: `docs/catalogue.md:${lineNo} "**In numbers:**" line states no count of ${label}.`,
+        proposedFix: `Restore "${actual} ${label}" to the "**In numbers:**" line of docs/catalogue.md, counted from ${source}.` });
       continue;
     }
     const stated = Number(match[1]);
     if (stated !== actual) {
       findings.push({
-        check: 'readme-counts',
-        evidence: `README.md says ${stated} ${label}; ${source.split(' ')[0]} has ${actual}.`,
-        proposedFix: `Set the "**In numbers:**" line of README.md (and every other README.md sentence that repeats it) to ${actual} ${label}, counted from ${source}.`,
+        check: 'catalogue-counts',
+        evidence: `docs/catalogue.md says ${stated} ${label}; ${source.split(' ')[0]} has ${actual}.`,
+        proposedFix: `Set the "**In numbers:**" line of docs/catalogue.md (and every other sentence there that repeats it) to ${actual} ${label}, counted from ${source}.`,
       });
     }
   }
@@ -146,18 +146,18 @@ function readmeCounts(root) {
   const rows = text.split(/\r?\n/);
   const sentence = rows.findIndex(row => /^The \d+ skills are/.test(row));
   if (sentence < 0) {
-    findings.push({ check: 'readme-counts', evidence: 'README.md has no catalogue sentence ("The N skills are …").',
+    findings.push({ check: 'catalogue-counts', evidence: 'docs/catalogue.md has no catalogue sentence ("The N skills are …").',
       proposedFix: `Restore the catalogue sentence with ${skills.length} skills, ${skills.length - workflows} domain skills and ${workflows} workflow playbooks.` });
   } else {
     const row = rows[sentence];
     for (const [pattern, actual, label] of [[/^The (\d+) skills/, skills.length, 'skills'], [/(\d+) are \*\*domain skills\*\*/, skills.length - workflows, 'domain skills'], [/(\d+) are \*\*workflow playbooks\*\*/, workflows, 'workflow playbooks']]) {
       const match = pattern.exec(row);
       if (!match) {
-        findings.push({ check: 'readme-counts', evidence: `README.md:${sentence + 1} catalogue sentence states no count of ${label}.`,
-          proposedFix: `Restore "${actual}" ${label} to the catalogue sentence at README.md:${sentence + 1}.` });
+        findings.push({ check: 'catalogue-counts', evidence: `docs/catalogue.md:${sentence + 1} catalogue sentence states no count of ${label}.`,
+          proposedFix: `Restore "${actual}" ${label} to the catalogue sentence at docs/catalogue.md:${sentence + 1}.` });
       } else if (Number(match[1]) !== actual) {
-        findings.push({ check: 'readme-counts', evidence: `README.md:${sentence + 1} says ${match[1]} ${label}; registry/skills has ${actual}.`,
-          proposedFix: `Set the catalogue sentence at README.md:${sentence + 1} to ${actual} ${label}.` });
+        findings.push({ check: 'catalogue-counts', evidence: `docs/catalogue.md:${sentence + 1} says ${match[1]} ${label}; registry/skills has ${actual}.`,
+          proposedFix: `Set the catalogue sentence at docs/catalogue.md:${sentence + 1} to ${actual} ${label}.` });
       }
     }
   }
@@ -348,7 +348,7 @@ if (args.out) {
 }
 
 const result = { ok: true, root, checks: [...CHECKS], skipped: [], findings: [] };
-result.findings.push(...readmeCounts(root), ...relativeLinks(root), ...plansIndex(root), ...adrNumbers(root));
+result.findings.push(...catalogueCounts(root), ...relativeLinks(root), ...plansIndex(root), ...adrNumbers(root));
 if (args.offline && !args.prJson) result.skipped.push('open-pr-adr-numbers: --offline');
 else {
   const listed = listOpenPrs(root, args.prJson);

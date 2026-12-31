@@ -47,10 +47,10 @@ Both ways give you the command `agents`.
 Go to your project folder and type `agents`. A menu opens:
 
 ```text
-┌  Agents Universe 0.15.0
+┌  Agents Universe
 │
 │  This project   nothing installed yet
-│  Harness        Claude Code 2.1.358 found
+│  Harness        Claude Code found
 │
 ◆  What do you want to do?
 │  ● Set up a team: add a Bundle (36 in 9 departments)
@@ -196,9 +196,9 @@ The guard is a small script. Claude Code runs it before a command or a file chan
 
 Every role has a guard. The session guard covers your normal Claude Code sessions too.
 
-**The guard is a seat belt, not a wall.** It only reads the text of a command. Other forms get past it, for example `rm -rf` with the full path of a folder. Read what an agent wants to do before you say yes.
+**The guard is a seat belt, not a wall.** It only reads the text of a command, and some forms of a command get past it. Read what an agent wants to do before you say yes.
 
-**Keys and passwords:** the program never asks for them and never stores them.
+**Keys and passwords:** the program never asks for them and never writes them down. If a service needs a key, you set it yourself.
 
 More about the guard, its limits and your backups is in [Safety](docs/safety.md). Did you find a security problem? Please [report it in private](SECURITY.md).
 

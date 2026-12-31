@@ -1,0 +1,105 @@
+# Harnesses
+
+A **harness** is the tool that runs the AI agents. Code and some documents call it a "host".
+
+## The line-up
+
+| Harness | Status |
+| :--- | :--- |
+| **Claude Code** | Works today (pilot) |
+| **Codex**, **Antigravity**, **OpenCode**, **Grok** | TBA, in this order |
+| **Kimi** | TBA, after these four |
+
+TBA means "to be announced". There is no date ([ADR 0141](adr/0141-claude-code-is-the-pilot-harness.md)).
+
+`add`, `init` and `update --fanout` refuse a TBA harness. The command exits with code 1, writes nothing and names what works today (`-t claude`).
+
+For contributors, the unsupported [`--allow-tba-hosts`](cli.md#agents-add) lets through the TBA harnesses that already have install code; Kimi has none.
+
+## What is written where
+
+The registry holds one **golden base**: agents, Skills, workflows, rules and the subagent contract. Each harness gets its own **native package** made from it.
+
+By default, a Claude Code install has native roles, workflows and guards, and takes Skills and rules from the golden base. Files are copied to your machine; no AI model runs during an install.
+
+**Translated copies**, the earlier method, rewrite a role file of the base into the harness's format. They remain for a transition behind `--no-native`. A role without a native file also gets one.
+
+An install writes:
+
+| Place | What is in it |
+| :--- | :--- |
+| `.claude/agents/` | The lead and specialists |
+| `.claude/skills/` | Skills, with their `references/` and `scripts/` folders |
+| `.claude/rules/` | Rules |
+| `.claude/workflows/` | Dynamic workflows |
+| `.claude/hooks/` | Guard scripts |
+| `.claude/.agents-universe/` | The program's record of the install |
+
+With `-g`, the files go into your home folder. You get a second folder, the **main library** `.agents/`, only with `--canonical-store` (or `--plugin`). It is a folder, not a harness.
+
+Managed files are real copies, not links. They carry a marker, so `update`, `remove` and `doctor` know which files are theirs:
+
+```html
+<!-- managed-by: agents-universe | profile: claude-native | canonical: <source> | source: sha256:<hash> | do not edit -->
+```
+
+Edited files are covered in [your own changes](safety.md#your-own-changes).
+
+A harness cannot take over every feature of the base one to one. Each gap is recorded in `registry/translation-ledger.json` as `mapped`, `approximated`, `degraded` or `unsupported`. `agents doctor --host claude` prints the entries for your install. See the [Host Primitive Matrix](host-primitive-matrix.md).
+
+## Older installs
+
+Only `remove` drops a harness that an install records.
+
+### Existing installs
+
+`agents update` moves a Claude Code install with translated copies and no recorded choice to the native package, and says so. It does this only when the whole install is updated and no file in it is [held](safety.md#your-own-changes). Otherwise all of it stays translated, and the command says why.
+
+The move turns some Skills into [dynamic workflows](https://code.claude.com/docs/en/workflows) of the same name: `/workflow-implement`, `/workflow-review` and `/workflow-test` (and `/workflow-follow-pins` in `agent-factory`). They exist only while dynamic workflows are on in Claude Code. On Claude Pro they are off until you switch on "Dynamic workflows" in `/config`. `agents update --no-native` brings the Skills back.
+
+Adding another Bundle to such an install keeps translated copies, so none is mixed.
+
+`--native` and `--no-native` switch a whole install. A switch that names one Bundle of several is refused. With a held file, nothing changes and the command names the file. `add` and `init` refuse them when only some Bundles of an install would switch.
+
+### Antigravity, Grok, OpenCode and Codex
+
+You cannot add a new one. An existing install keeps working with `agents update`, `agents doctor`, `agents remove`, and `agents start` where a launcher exists (Antigravity).
+
+- `agents update <bundle> --fanout claude` adds the Claude Code files.
+- `agents add` without `-t`, in a folder whose record names only TBA harnesses, stops and shows both commands (`-t claude`, or `--allow-tba-hosts` with the recorded target).
+- Grok was formerly Cursor. The id `cursor` and the folder `.cursor/` stay; `-t grok` and `-t cursor` mean the same.
+
+**Antigravity CLI.** On `agy` 1.2.13, `--agent <name>` did not load agents from the workspace. What worked was the desktop app: open the workspace and @-mention the lead's file in `.agents/agents/`. `agents start --host antigravity` prints that route when `agy` is missing.
+
+### Cline
+
+Cline is no longer supported.
+
+- `agents remove <bundle>` removes a Cline install completely. It takes the Bundle out for every harness of the same install, so Claude Code files added beside Cline go too.
+- `agents update` leaves the Cline copies as they are, says so with the remove command, and updates every other recorded harness.
+- `agents doctor` gives one warning with the remove command. `agents doctor --host cline` only repeats it.
+- `agents start` for Cline, `-t cline` and `--fanout cline` are refused. No option brings Cline back.
+- `agents add` without `-t`, in a folder recorded for Cline only, stops and names both commands.
+
+To go on with Claude Code, run `agents remove <bundle>`, then `agents add <bundle> -t claude`.
+
+### Coming from agents-united
+
+The project was called agents-united before. To move an install over:
+
+1. If you installed the old package globally, remove it: `npm uninstall -g agents-united`. Both packages bring the command `agents`. An install made with links pointed into that package, so it looks broken until step 3.
+2. [Install Agents Universe](../README.md#1-get-the-program). The first real release on npm is still to come, so until then install from the source.
+3. Run `agents update --all` in each project with an install, and `agents update --all --global` for one in your home folder.
+
+`agents doctor` says when an install uses the old name; `add`, `update` and `remove` move it to the new names, and reading commands leave it. If the move would change an installed file that you edited, the command stops, names the file and changes nothing. Restore the file, or run again with `--force`: `add` and `update` can then replace it, and `remove` deletes it. Your version is [saved first](safety.md#your-own-changes). The command `agents-united` still works for now.
+
+## What was tested
+
+- **Claude Code** was checked by hand: guards, delegation and the Windows PowerShell paths. The engineering team was checked in interactive sessions on Claude Code 2.1.288 on Windows.
+- The Motion and Sound design roles were checked less: their definitions, a copy install in a Windows project, and short headless runs on 2.1.308.
+- **Not checked:** the VS Code and IDE versions, macOS, Linux, the guards of those newer roles inside a real team, installing `full` as an end user, the home folder scope for those roles, and live media providers.
+- **Antigravity** desktop app and `agy` 1.2.16 were checked in earlier work. That does not make it a choice today.
+- Grok, OpenCode and Codex output exists in the code and is not verified.
+- Running the contributor team `agent-factory` is not verified.
+
+Notes on each harness are in [host-library](../host-library).

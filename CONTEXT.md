@@ -595,7 +595,7 @@ One small file in `tests/fixtures/templated-skills/` named for a skill that fail
 _Avoid_: Exemption, waiver
 
 **Skill Attribution Standard**:
-A mandatory rule requiring all skills adopted from external creators to specify `metadata.author`, `metadata.version`, `metadata.source`, and `metadata.license` in their YAML frontmatter, and maintain formal acknowledgment in `README.md` under `## Credits & Acknowledgments`.
+A mandatory rule requiring all skills adopted from external creators to specify `metadata.author`, `metadata.version`, `metadata.source`, and `metadata.license` in their YAML frontmatter, and maintain formal acknowledgment in `CREDITS.md`.
 _Avoid_: Uncredited fork, silent copy
 
 ---

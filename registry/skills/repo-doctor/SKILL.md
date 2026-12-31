@@ -3,7 +3,7 @@ name: repo-doctor
 description: "Use when asked whether the agents-universe repository is healthy, before preparing a pull request to dev, or after a large merge; trigger phrases: repo doctor, repository health, is the repo consistent, check the repo before the PR. Reports findings with evidence and proposed fixes and changes nothing. Skip for an installed workspace (agents doctor), for one artifact (skill-check, contract-check, factory-check, bundle-check) and for fixing the findings."
 metadata:
   author: agents-universe
-  version: "1.0.0"
+  version: "1.0.1"
   license: MIT
 ---
 
@@ -28,7 +28,7 @@ Output: the untracked, git-ignored `.repo-doctor-report.md` at the checkout root
 6. Add the gate exits, slow results and judgement findings to the report, each finding with its evidence (file and line, command and exit) and one proposed fix. Return the summary and stop.
 
 ## Code & Config Exemplars
-Read [the worked example](examples/one-run.md): a run that found a README count and a broken ADR link, read a CI result for an older commit, and proposed three fixes without making any.
+Read [the worked example](examples/one-run.md): a run that found a wrong catalogue count and a broken ADR link, read a CI result for an older commit, and proposed three fixes without making any.
 
 ## Edge Cases & Error Recovery
 - Exit 2 from the script: the path is not an agents-universe checkout, or the report path was refused. Report the reason and stop; write no report elsewhere.

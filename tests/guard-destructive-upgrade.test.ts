@@ -252,21 +252,23 @@ describe('the role texts say one true sentence about the guard', () => {
   });
 });
 
-describe('the README says when a role guard runs and when it does not', () => {
-  const README = fs.readFileSync(path.resolve('README.md'), 'utf8').replace(/\r\n/g, '\n');
+describe('the safety page says when a role guard runs and when it does not', () => {
+  const read = (file: string): string => fs.readFileSync(path.resolve(file), 'utf8').replace(/\r\n/g, '\n');
+  const README = read('README.md');
+  const SAFETY = read('docs/safety.md');
 
   it('no longer claims the guard always runs while a role is active', () => {
-    expect(README).not.toContain('always runs while an Agents Universe role is active');
+    for (const text of [README, SAFETY]) expect(text).not.toContain('always runs while an Agents Universe role is active');
   });
 
   it('says the .env rule sees a shell `>` redirect and not cp, mv or tee', () => {
-    const paragraph = README.split('\n').find(line => line.startsWith('**Enforced by the managed guard hook (Claude Code):**'));
+    const paragraph = SAFETY.split('\n').find(line => line.startsWith('**Enforced by the managed guard hook (Claude Code):**'));
     expect(paragraph).toBeDefined();
     expect(paragraph).toContain('or `notebook_path` (NotebookEdit), or a shell `>` or `>>` redirect to a `.env` path the guard recognises in the command text; `cp`, `mv` and `tee` to `.env` are not seen');
   });
 
   it('names the cases where a role guard does not run and points to the session guard', () => {
-    const bullet = README.split('\n').find(line => line.startsWith('- A role\'s own guard'));
+    const bullet = SAFETY.split('\n').find(line => line.startsWith('- A role\'s own guard'));
     expect(bullet).toBeDefined();
     expect(bullet).toContain('teammate');
     expect(bullet).toContain('claude -p');
@@ -279,6 +281,6 @@ describe('the README says when a role guard runs and when it does not', () => {
   });
 
   it('does not repeat the session-guard coverage in a second bullet', () => {
-    expect(README).not.toContain('Add `--session-guard` at install time to cover plain `claude` sessions too.');
+    for (const text of [README, SAFETY]) expect(text).not.toContain('Add `--session-guard` at install time to cover plain `claude` sessions too.');
   });
 });

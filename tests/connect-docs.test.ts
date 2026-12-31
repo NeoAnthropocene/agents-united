@@ -30,11 +30,11 @@ describe('ADR 0148', () => {
   });
 });
 
-describe('README: the MCP servers section', () => {
-  const section = (): string => between(read('README.md'), '## 🔌 MCP Servers', '\n## 🔐');
+describe('docs/cli.md: the agents connect and MCP servers sections', () => {
+  const section = (): string => between(read('docs/cli.md'), '\n## agents connect\n', '\n## Commands for contributors');
 
   it('says that only what is ticked or typed is installed, through the commands of Claude Code, and no longer that nothing is', () => {
-    expect(read('README.md')).not.toContain('never installs or configures MCP servers');
+    for (const file of ['README.md', 'docs/cli.md']) expect(read(file), file).not.toContain('never installs or configures MCP servers');
     expect(section()).toMatch(/only what you tick or type/);
     expect(section()).toMatch(/Claude Code's own commands/);
     expect(section()).toMatch(/never written, asked for or printed/);
@@ -61,7 +61,7 @@ describe('README: the MCP servers section', () => {
   });
 
   it('lists the command in the command table', () => {
-    expect(read('README.md')).toMatch(/^\| \[`agents connect \[services\.\.\.\]`\]\(#agents-connect\) \|/m);
+    expect(read('docs/cli.md')).toMatch(/^\| \[`agents connect \[services\.\.\.\]`\]\(#agents-connect\) \|/m);
   });
 });
 
