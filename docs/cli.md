@@ -41,7 +41,7 @@ With several names, all are checked first; one refusal installs none. If one fai
 | Option | Meaning |
 | :--- | :--- |
 | `-g, --global` | Install into your home folder (`~/.claude/`, or `~/.agents/` when there is a main library), for every project. The project is the recommended place; this is for the rare case |
-| `-s, --symlink` | Link to the central registry cache (default). An install for Claude Code always holds copies |
+| `-s, --symlink` | Link to the central registry cache (default). An install for Claude Code alone holds copies and no main library |
 | `--copy` | Standalone copies you can edit offline |
 | `-t, --target <hosts>` | Harness to set up. Default: `claude`. A TBA harness and `cline` are refused. A name that is not a harness is an error when nothing valid is left, else a warning |
 | `--fanout <hosts>` | Also write the files for these harnesses. Today only `claude`, for example to add Claude Code files to an older install |
@@ -154,6 +154,7 @@ agents doctor --no-repair        # report only, no question
 
 - Issues give exit code 1, also where nothing is installed (for example an unreadable lockfile). Warnings alone give exit code 0, and the last line says how many things need attention.
 - A Claude Code older than 2.1.295 is an error. Below it, the guards cannot block when they fail to run. Installs and starts still work.
+- It lists the [workflows](adr/0016-workflows-to-skills-migration.md) of each Bundle, without the `workflow-` prefix, and how to start one. The record holds the same names under `bundleWorkflows`.
 - A recorded Cline install gives one warning with the remove command. The exit code does not change.
 - When updating the items it names would repair what was found, it asks once whether to run that update. The default is no. It first names edited files that would be replaced. It does not ask with `--no-repair`, without a terminal or with `CI` set, and never offers `--force`.
 - `--host claude` also shows which features of the [golden base](harnesses.md#what-is-written-where) are missing or limited in Claude Code, and each missing MCP server with its command.
