@@ -163,7 +163,7 @@ export class McpLocationRegistry {
       id: 'claude-user-local',
       host: 'claude',
       category: 'cli',
-      label: 'Claude Code User & Local Config (~/.claude.json)',
+      get label() { return `Claude Code User & Local Config (${process.env.CLAUDE_CONFIG_DIR ? '$CLAUDE_CONFIG_DIR/.claude.json' : '~/.claude.json'})`; },
       // `~/.claude.json`, or the file in `CLAUDE_CONFIG_DIR` when that is set.
       resolvePath: () => claudeUserConfigFile(),
       // One file, two scopes: `mcpServers` is the user scope, `projects.<abs-path>.mcpServers` is

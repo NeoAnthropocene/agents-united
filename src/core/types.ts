@@ -342,12 +342,14 @@ export interface ProcessRunnerResult {
   exitCode: number;
   stdout: string;
   stderr: string;
+  /** The run was stopped because it took longer than `timeoutMs`. */
+  timedOut?: boolean;
 }
 
 export type ProcessRunner = (
   executable: string,
   args: string[],
-  options?: { cwd?: string; env?: Record<string, string>; timeoutMs?: number }
+  options?: { cwd?: string; env?: Record<string, string>; timeoutMs?: number; /** The program gets an empty input, so that a question in it does not wait. */ closeStdin?: boolean }
 ) => Promise<ProcessRunnerResult>;
 
 /** One item of ours on its way from the former name: workspace-relative paths, the bytes it had and the bytes it gets. */

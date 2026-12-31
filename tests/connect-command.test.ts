@@ -14,7 +14,7 @@ const prompts = vi.hoisted(() => ({
   spinner: vi.fn(() => ({ start: vi.fn(), stop: vi.fn(), error: vi.fn(), message: vi.fn() })),
 }));
 const core = vi.hoisted(() => ({
-  connectable: vi.fn(), connectedServices: vi.fn(), pick: vi.fn(), planConnect: vi.fn(), ownCommand: vi.fn(), runConnect: vi.fn(), findClaude: vi.fn(),
+  connectable: vi.fn(), connectedServices: vi.fn(), translatedRoles: vi.fn(), pick: vi.fn(), planConnect: vi.fn(), ownCommand: vi.fn(), runConnect: vi.fn(), findClaude: vi.fn(),
 }));
 
 // The terminal and Claude Code are the external boundaries; the screens and the command are real.
@@ -63,8 +63,9 @@ beforeEach(async () => {
   prompts.multiselect.mockResolvedValue(CANCEL);
   core.connectable.mockResolvedValue(STATES);
   core.connectedServices.mockResolvedValue(new Map());
+  core.translatedRoles.mockResolvedValue(false);
   core.pick.mockImplementation((names: string[], all: ServiceState[]) => ({
-    chosen: names.flatMap(name => all.filter(state => state.service.id === name)),
+    chosen: [...new Set(names)].flatMap(name => all.filter(state => state.service.id === name)),
     unknown: names.filter(name => !all.some(state => state.service.id === name)),
   }));
   core.planConnect.mockImplementation(planOf);
@@ -111,6 +112,19 @@ describe('the list and the question', () => {
     expect(question.required).toBe(false);
     expect(said(prompts.log.message)).toContain('Already use one of these as a claude.ai connector?');
     cancelled();
+  });
+
+  it('gives the connector pages before the list', async () => {
+    core.connectable.mockResolvedValue([{ service: { ...context7, connectorUrl: 'https://claude.ai/directory/context7' }, needed: 'role' }]);
+    await run();
+    expect(said(prompts.log.message)).toContain('  Context7  https://claude.ai/directory/context7');
+  });
+
+  it('says before the question that translated copies cannot use a plugin', async () => {
+    core.translatedRoles.mockResolvedValue(true);
+    await run('context7');
+    expect(said(prompts.log.message).replace(/\s+/g, ' ')).toContain('agents update --native');
+    expect(prompts.confirm).toHaveBeenCalledTimes(1);
   });
 
   it('ticked: the summary, one question with yes as the default, then only those are run', async () => {
@@ -235,6 +249,11 @@ describe('what cannot be done', () => {
     expect(said(prompts.log.message)).toContain('  agents connect figma');
     expect(said(prompts.outro)).toContain('✖ 1 of 2 services was not added.');
     expect(process.exitCode).toBe(1);
+  });
+
+  it('-g prints the command of your own for the home folder', async () => {
+    await run('stitch', '-g', '-y');
+    expect(core.ownCommand.mock.calls.map(call => call[1])).toEqual(['global']);
   });
 
   it('-g adds in the home folder', async () => {

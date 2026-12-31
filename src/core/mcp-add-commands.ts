@@ -166,6 +166,11 @@ export function hasNoStdioDefinition(server: string): boolean {
   return isGitHub(name) || name === 'stitch' || name === IMAGE_SERVER || hostedUrl(name) !== undefined;
 }
 
+/** A home install is not one project: its servers and plugins belong to the user scope. */
+export function forHomeInstall(command: string): string {
+  return command.replace(/--scope (?:project|local)\b/g, '--scope user');
+}
+
 /** The command alone of a server that only the user can set up, because it takes their key; undefined for every other one. */
 export function claudeOwnCommand(server: string): string | undefined {
   return claudeService(server)?.route === 'own' ? unwrittenAdvice(server)?.command : undefined;
