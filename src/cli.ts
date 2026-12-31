@@ -1433,23 +1433,26 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
       if (isInteractive) {
         note(underConstructionNotice(targetBundleDef), 'Under Construction Gate');
 
-        const reply = await ask<string>(() => select({
-          message: backHint(pc.yellow(`"${targetBundleDef.name}" is currently under construction. How would you like to proceed?`), picked !== undefined),
-          options: [
-            { value: 'abort', label: 'Abort installation (Recommended)', hint: 'return without modifying workspace files' },
-            { value: 'allow', label: 'Install in-development draft anyway (--allow-under-construction)', hint: 'proceed with in-progress placeholder assets' },
-          ],
-        }));
+        // The flag is the answer to this question.
+        if (!options.allowUnderConstruction) {
+          const reply = await ask<string>(() => select({
+            message: backHint(pc.yellow(`"${targetBundleDef.name}" is currently under construction. How would you like to proceed?`), picked !== undefined),
+            options: [
+              { value: 'abort', label: 'Abort installation (Recommended)', hint: 'return without modifying workspace files' },
+              { value: 'allow', label: 'Install in-development draft anyway (--allow-under-construction)', hint: 'proceed with in-progress placeholder assets' },
+            ],
+          }));
 
-        if (reply.key === 'back') return backFromFirst();
-        if (reply.key === 'stop') {
-          cancelled();
-          return;
-        }
-        if (reply.value === 'abort') {
-          outro(pc.yellow(`Installation cancelled. "${targetBundleDef.name}" is under construction.`));
-          markBack();
-          return;
+          if (reply.key === 'back') return backFromFirst();
+          if (reply.key === 'stop') {
+            cancelled();
+            return;
+          }
+          if (reply.value === 'abort') {
+            outro(pc.yellow(`Installation cancelled. "${targetBundleDef.name}" is under construction.`));
+            markBack();
+            return;
+          }
         }
         draftAllowed = true;
       } else if (!options.allowUnderConstruction && !options.force) {
