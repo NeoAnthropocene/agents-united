@@ -23,7 +23,7 @@ import { hasHostSections, hostSections } from './host-sections.js';
 import { ClaudeProjector } from './claude-projector.js';
 import { isMaintainerOnlySkillPath } from './skill-folder.js';
 import { antigravityCompanionMarker, companionPathRule, renderSkillFallback, skillActivationPaths } from './skill-fallback.js';
-import { isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
+import { LOCKFILE, isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
 import { assertStateDirUsable, carryOver, currentStateDir, planCarryOverSaves } from './carry-over.js';
 import { assertInside, linksFor, linksOut, type Links } from './containment.js';
 import { assertStaysInside } from './preflight.js';
@@ -1630,18 +1630,38 @@ export class InstallEngine {
       for (const part of key.split('/')) if (await isLink(current = path.join(current, part))) return true;
       return false;
     };
+    const onlySkillFile = ({ files: records }: LockfileManifest, item: string): boolean => {
+      const own = Object.keys(records).filter(key => key.startsWith(`${item}/`));
+      return own.length === 1 && own[0] === `${item}/SKILL.md`;
+    };
     const locks = new Map<string, LockfileManifest>();
     for (const dir of new Set([stateDir, ...targetDirs])) locks.set(dir, await this.readDeliveryLockfile(dir));
+
+    // An install in the private folder that this run first moves into the library (`upgradeSidecarToStore`): its files are read where they stand now.
+    const moving = new Map<string, string>();
+    for (const dir of targetDirs) {
+      const sidecar = stateDirFor(workspaceRootOf(dir), 'sidecar');
+      if (dir === stateDir && !isSidecarDir(dir) && !await fs.pathExists(lockfilePathIn(dir)) && await fs.pathExists(path.join(sidecar, LOCKFILE))) moving.set(dir, sidecar);
+    }
+    const sourceOf = (dir: string): string => moving.get(dir) ?? dir;
+    /** A record that only says where an agent was projected to is no proof of a file in the library. */
+    const recordOf = (dir: string, key: string): LockfileManifest['files'][string] | undefined => {
+      const record = locks.get(dir)!.files[key];
+      return record && (record.hash || record.method) ? record : undefined;
+    };
 
     const heldSkills = new Set<string>();
     for (const targetDir of targetDirs) {
       const { files: records } = locks.get(targetDir)!;
-      const dirs = AgentHostAdapter.getSubPaths(targetDir);
-      for (const dir of [dirs.agentsDir, dirs.skillsDir, dirs.rulesDir, ...(resolved.workflows.length > 0 ? [dirs.workflowsDir] : [])]) await found.fits(dir, 'folder');
+      for (const base of new Set([targetDir, sourceOf(targetDir)])) {
+        const dirs = AgentHostAdapter.getSubPaths(base);
+        for (const dir of [dirs.agentsDir, dirs.skillsDir, dirs.rulesDir, ...(resolved.workflows.length > 0 ? [dirs.workflowsDir] : [])]) await found.fits(dir, 'folder');
+      }
+      const source = sourceOf(targetDir);
       const isEdited = async (key: string): Promise<boolean> => {
         const { hash, method } = records[key] ?? {};
-        if (!hash || method !== 'copy' || await behindLink(targetDir, key)) return false;
-        const bytes = await read(path.join(targetDir, key));
+        if (!hash || method !== 'copy' || await behindLink(source, key)) return false;
+        const bytes = await read(path.join(source, key));
         return bytes !== null && !hasHash(bytes, hash);
       };
       for (const skillName of resolved.skills) {
@@ -1654,17 +1674,31 @@ export class InstallEngine {
           if ((await fs.lstat(dest).catch(() => null))?.isDirectory() && (await this.reviewSkillFolder(targetDir, dest, path.join(registryDir, item), locks.get(targetDir)!)).held !== undefined) heldSkills.add(dest);
         } else if (!force) {
           const shipped = new Set(files.flatMap(file => (file.kind === 'library' && file.targetDir === targetDir && file.item === item ? [file.key] : [])));
-          for (const key of own) if (!shipped.has(key) && await isEdited(key)) found.add(path.join(targetDir, key), 'edited');
+          for (const key of own) if (!shipped.has(key) && await isEdited(key)) found.add(path.join(source, key), 'edited');
         }
       }
-      if (force || updating) continue;
+      if (force) continue;
+      const replaced = targetDir === stateDir ? [...nativePlan?.replacedBy.keys() ?? []] : [];
+      const { projections: native = {} } = locks.get(targetDir)!;
+      // At the same path stands the native file itself, which has its own record.
+      const gone = replaced.filter(key => records[key] && !recordOf(targetDir, key) && !native[this.toPosix(path.relative(root, path.join(targetDir, key)))]);
+      for (const key of gone) if (await read(path.join(source, key)) !== null) found.add(path.join(source, key), 'foreign');
+      if (updating) continue;
+      // The move of the old workflows (ADR 0016) would take a text of the user's for one of ours, and this run would then write over it.
+      const old = isSidecarDir(targetDir) ? [] : await fs.readdir(AgentHostAdapter.getSubPaths(targetDir).workflowsDir, { withFileTypes: true }).catch(() => []);
+      for (const entry of old) {
+        const key = `workflows/${entry.name}`;
+        const skill = `workflow-${entry.name.replace(/\.md$/, '').replace(/--/g, '-').replace(/^workflow-/, '')}`;
+        if (!entry.isFile() || !entry.name.endsWith('.md') || !resolved.skills.includes(skill) || await read(path.join(targetDir, 'skills', skill, 'SKILL.md')) !== null) continue;
+        if (!recordOf(targetDir, key)) found.add(path.join(targetDir, key), 'foreign');
+      }
       // What goes: a copy that a native file replaces, and a companion rule that its Skill no longer has.
       const planned = new Set(files.map(({ file }) => file));
-      for (const key of targetDir === stateDir ? nativePlan?.replacedBy.keys() ?? [] : []) if (await isEdited(key)) found.add(path.join(targetDir, key), 'edited');
+      for (const key of replaced) if (await isEdited(key)) found.add(path.join(source, key), 'edited');
       for (const skillName of resolved.skills) {
         const key = companionPathRule(skillName, []).relPath;
-        const file = path.join(targetDir, key);
-        if (!planned.has(file) && await isEdited(key) && hasCompanionMarker((await read(file))!, skillName)) found.add(file, 'edited');
+        const file = path.join(source, key);
+        if (!planned.has(path.join(targetDir, key)) && await isEdited(key) && hasCompanionMarker((await read(file))!, skillName)) found.add(file, 'edited');
       }
     }
     const lockfile = locks.get(stateDir)!;
@@ -1678,21 +1712,32 @@ export class InstallEngine {
     for (const planned of files) {
       const { file } = planned;
       if (planned.kind === 'library' && heldSkills.has(path.join(planned.targetDir, planned.item))) continue;
-      if (!await found.fits(file) || force) continue;
+      const source = planned.kind === 'library' ? path.join(sourceOf(planned.targetDir), planned.key) : file;
+      const fits = await found.fits(file);
+      if ((source !== file && !await found.fits(source)) || !fits || force) continue;
 
       if (planned.kind === 'library') {
         const { targetDir, key } = planned;
         const lock = locks.get(targetDir)!;
         // Without the native package of Antigravity, the library copy takes the place of its native file back.
-        const record = lock.files[key] ?? lock.projections?.[this.toPosix(path.relative(root, file))];
+        const record = recordOf(targetDir, key) ?? lock.projections?.[this.toPosix(path.relative(root, file))];
         if (await behindLink(targetDir, key)) {
           // Links in the place of an agent, a Skill or a rule are checked before this (`assertLinksAreOurs`).
           if (planned.companion && !record && !isSidecarDir(targetDir)) found.add(file, 'foreign');
           continue;
         }
+        const next = await planned.next();
+        if (source !== file && record?.hash && !updating) {
+          const standing = await read(source);
+          if (standing !== null && !hasHash(standing, record.hash) && !sameText(standing, next)) found.add(source, 'edited');
+        }
         const existing = await read(file);
-        if (existing === null || (record && !record.hash) || (record?.hash && hasHash(existing, record.hash)) || sameText(existing, await planned.next())) continue;
-        if (record && !updating) found.add(file, 'edited');
+        if (existing === null || (record && !record.hash) || (record?.hash && hasHash(existing, record.hash)) || sameText(existing, next)) continue;
+        // Before the move, our copy of it still stands in the private folder: this one is the user's.
+        if (source !== file && await read(source) !== null) found.add(file, 'foreign');
+        // Older versions recorded only the SKILL.md of a Skill, so its other files are ours without a record.
+        else if (!record && key !== `${planned.item}/SKILL.md` && onlySkillFile(lock, planned.item)) continue;
+        else if (record && !updating) found.add(file, 'edited');
         // The state folder is ours alone: what a stopped run left there is saved and taken over.
         else if (!record && !isSidecarDir(targetDir)) found.add(file, 'foreign');
       } else if (planned.kind === 'projection') {
