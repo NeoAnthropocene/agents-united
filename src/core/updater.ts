@@ -4,7 +4,7 @@ import fs from 'fs-extra';
 import { InTheWayError } from './files-in-the-way.js';
 import { lockfilePathIn, workspaceRootOf } from './state-dir.js';
 import { RegistryResolver } from './registry.js';
-import { InventoryScanner, homeReachSentence, recordingStateDir } from './inventory.js';
+import { InventoryScanner, homeReachSentence, isHomeFolder, recordingStateDir } from './inventory.js';
 import { heldFiles, isManagedCopy } from './held-files.js';
 import { isKnownHost, recordedHostIds, RETIRED_HOSTS } from './hosts.js';
 import { InstallEngine } from './installer.js';
@@ -414,22 +414,25 @@ export class UpdateEngine {
     // `--session-guard` / `--no-session-guard`: applied to each install's lockfile before anything that can skip the record, because it is
     // the way out of a session guard that blocks (the maintainer's decision of 2026-11-17). It reaches only the lockfiles of the scope the
     // command addresses: the project's without `--global`, the global one with it. The scan lists both scopes without `--global`, so the
-    // other scope's lockfile is named in the notes and left as it was.
+    // other scope's lockfile is named in the notes and left as it was. In the home folder both scopes are one install, and the project's
+    // settings file is the user's.
     let sessionGuardNotes: string[] | undefined;
     let sessionGuardChanged: number | undefined;
     if (options.sessionGuard !== undefined && !options.dryRun) {
       sessionGuardNotes = [];
       sessionGuardChanged = 0;
       progress.notes = sessionGuardNotes;
+      const inHome = isHomeFolder(options.cwd);
       const addressed: InstallScope = options.global || options.scope === 'global' ? 'global' : 'project';
       for (const dir of new Set(recordsToUpdate.map(record => record.targetDir))) {
         const scope = recordsToUpdate.find(record => record.targetDir === dir)!.scope;
-        if (scope !== addressed) {
+        if (scope !== addressed && !inHome) {
           const reach = addressed === 'project' ? 'add --global to reach the global scope' : 'run it without --global in a project folder to reach that project';
           sessionGuardNotes.push(`Left as it was: ${path.join(dir, 'agents-universe.json')} (${scope} scope): this command addresses the ${addressed} scope; ${reach}.`);
           continue;
         }
-        const outcome = await this.installer.applySessionGuardChoice(dir, scope, options.sessionGuard, { followLinks: options.followLinks });
+        const choice = inHome && scope === 'global' && options.sessionGuard === 'project' ? 'user' : options.sessionGuard;
+        const outcome = await this.installer.applySessionGuardChoice(dir, scope, choice, { followLinks: options.followLinks });
         sessionGuardNotes.push(...outcome.notes);
         if (outcome.changed) progress.changed = ++sessionGuardChanged;
       }

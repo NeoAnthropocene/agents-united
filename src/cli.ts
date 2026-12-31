@@ -28,7 +28,7 @@ import { CHECK_HOME, UPDATE_OR_REMOVE, WHICH_TEAM, homeMenu, renderHome, teamMen
 import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
 import { AgentHostAdapter } from './core/adapter.js';
 import { HeldByBundleError, NotInstalledError, UninstallEngine } from './core/uninstaller.js';
-import { InventoryScanner, homeReachSentence } from './core/inventory.js';
+import { InventoryScanner, homeReachSentence, isHomeFolder } from './core/inventory.js';
 import { UpdateEngine } from './core/updater.js';
 import { DoctorEngine } from './core/doctor.js';
 import { claudeDiagnosticsToShow, claudeShimRefusal, offeredRepairs, renderChecked, renderDoctor, renderRepairEdits, repairQuestion, sessionGuardCommandLines, sessionGuardStateLabel, type DoctorViewInput, type OfferedRepair } from './core/doctor-view.js';
@@ -1187,6 +1187,7 @@ cli
     const several = identifiers.length > 1;
     const definitions = new Map(await Promise.all(identifiers.map(async name => [name, await registry.getBundle(name)] as const)));
 
+    let draftAllowed = false;
     for (const targetBundleDef of definitions.values()) {
       if (targetBundleDef && isEmptyContributorBundle(targetBundleDef)) {
         outro(pc.red(`Unavailable: "${targetBundleDef.name}" is an empty contributor shell under construction, with no authoring entry points. --allow-under-construction and --force cannot make it installable.`));
@@ -1215,6 +1216,7 @@ cli
             outro(pc.yellow(`Installation cancelled. "${targetBundleDef.name}" is under construction.`));
             return;
           }
+          draftAllowed = true;
         } else if (!options.allowUnderConstruction && !options.force) {
           outro(
             pc.red(
@@ -1451,7 +1453,14 @@ cli
 
     const results: InstallRun[] = [];
     /** The command for what is not installed yet. */
-    const rest = (): string => ['agents add', ...identifiers.slice(results.length), ...finishingFlags(options, scope, method === 'copy' && !storeLess(scope))].join(' ');
+    const rest = (): string => {
+      const answered = {
+        ...options,
+        ...(flagGuard === undefined && sessionGuard === false ? { sessionGuard: false } : {}),
+        ...(draftAllowed ? { allowUnderConstruction: true } : {}),
+      };
+      return ['agents add', ...identifiers.slice(results.length), ...finishingFlags(answered, scope, method === 'copy' && !storeLess(scope))].join(' ');
+    };
     const s = spinner(options.dryRun ? undefined : rest);
     s.start(`Resolving ${identifiers.map(name => `"${name}"`).join(', ')}...`);
 
@@ -1897,7 +1906,12 @@ cli
       }
     }
 
-    const updateSpinner = spinner(options.dryRun ? undefined : () => ['agents update', ...(identifier ? [identifier] : []), ...typedOptions(options)].join(' '));
+    const updateSpinner = spinner(options.dryRun ? undefined : () => {
+      // What was picked in the list is named; `update` takes one name at a time.
+      const flags = typedOptions(options);
+      if (targetsToUpdate === '__all__') return ['agents update', ...flags, ...(isInteractive ? ['--all'] : [])].join(' ');
+      return targetsToUpdate.map(name => ['agents update', name, ...flags].join(' ')).join('\n  ');
+    });
     updateSpinner.start('Updating packages...');
 
     const backups = new BackupRun();
@@ -2511,7 +2525,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
 
     // 3. Workspace Host & Fan-out Configuration (worked out above, before the panel)
 
-    const installSpinner = spinner(() => `agents add ${bundle.name}`);
+    const installSpinner = spinner(() => ['agents add', bundle.name, ...(executionMode === 'brainstorming' ? ['--mode brainstorming'] : []), ...(bundle.status === 'under-construction' ? ['--allow-under-construction'] : [])].join(' '));
     installSpinner.start(`Installing "${bundle.name}"...`);
 
     const backups = new BackupRun();
@@ -3507,11 +3521,7 @@ async function startableBundles(scope: InstallScope): Promise<string[]> {
 
 /** What is installed here and in the home folder, and what can be started. */
 async function whatIsHere(): Promise<{ inHome: boolean; homeBroken?: string; bundles: BundleDefinition[]; project: string[]; home: string[]; starts: { title: string; args: string[] }[] }> {
-  const real = (dir: string): string => {
-    const found = path.resolve(fs.existsSync(dir) ? realpathSync(dir) : dir);
-    return process.platform === 'win32' ? found.toLowerCase() : found;
-  };
-  const inHome = real(process.cwd()) === real(os.homedir());
+  const inHome = isHomeFolder();
   const titlesIn = async (scope: InstallScope): Promise<string[]> => {
     const { bundles: teams, items } = await installedItems(scope);
     return [...teams, ...items].map(bundleTitle);

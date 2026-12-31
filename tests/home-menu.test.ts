@@ -17,6 +17,8 @@ vi.mock('@clack/prompts', () => prompts);
 import { runAgain, runHome } from '../src/cli.js';
 import { InventoryScanner } from '../src/core/inventory.js';
 import { InstallEngine } from '../src/core/installer.js';
+import { UninstallEngine } from '../src/core/uninstaller.js';
+import { UpdateEngine } from '../src/core/updater.js';
 import { homeMenu, renderHome, updateMenu, type HomeInput } from '../src/core/home-view.js';
 
 /** Plain `agents` in a terminal: the state, one menu, and each choice as its command (ADR 0147). */
@@ -249,6 +251,35 @@ describe('plain agents in a terminal', () => {
     expect(scannedLocations!.map(location => location.scope)).toEqual([scope]);
     process.chdir(workspace);
     expect((await new InventoryScanner().scan()).records).toHaveLength(1);
+  });
+
+  it('in the home folder the guard switch reaches the install there without -g, in a project it does not', async () => {
+    await new InstallEngine().install('product-design', { scope: 'global', hosts: ['agents'], fanout: ['claude'], storeShape: 'sidecar', sessionGuard: 'user' });
+    const record = async () => (await fs.readJson(path.join(home, '.claude/.agents-universe/agents-universe.json'))).sessionGuard;
+    const settings = path.join(home, '.claude/settings.json');
+    const set = async (sessionGuard: false | true | 'project') => (await new UpdateEngine().update('__all__', { sessionGuard })).sessionGuardNotes!.join('\n');
+    expect(await set(false)).toContain('Left as it was');
+    process.chdir(home);
+    expect(await set(false)).toContain('Changed:');
+    expect(await record()).toEqual({ off: true });
+    expect(await fs.readFile(settings, 'utf8').catch(() => '')).not.toContain('session-guard');
+    for (const where of [true, 'project'] as const) {
+      expect(await set(where)).toContain('Changed:');
+      // The project's settings file is the user's here.
+      expect(await fs.realpath((await record()).file)).toBe(await fs.realpath(settings));
+      expect(await fs.readFile(settings, 'utf8')).toContain('session-guard');
+      await set(false);
+    }
+  });
+
+  it('in the home folder update and remove reach the install there without -g', async () => {
+    await new InstallEngine().install('product-design', { scope: 'global', hosts: ['agents'], fanout: ['claude'], storeShape: 'sidecar' });
+    process.chdir(home);
+    const updated = await new UpdateEngine().update('product-design', { claudeNativeLane: false });
+    expect(updated.updated.map(entry => entry.scope)).toEqual(['global']);
+    expect((await fs.readJson(path.join(home, '.claude/.agents-universe/agents-universe.json'))).scope).toBe('global');
+    await new UninstallEngine().uninstall('product-design', { scope: 'project' });
+    expect((await new InventoryScanner().scan()).records).toEqual([]);
   });
 
   it('an install in the home folder only', async () => {

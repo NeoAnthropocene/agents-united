@@ -340,6 +340,43 @@ describe('what the flags and the questions say together', () => {
     expect(messages()).toMatch(new RegExp(`^agents add ${BACKEND}$`, 'm'));
   });
 
+  it.each([[false, ' --no-session-guard'], [true, '']])('the session guard answered with %s: the finishing command says "%s"', async (answer, rest) => {
+    stopAt(BACKEND);
+    prompts.select.mockResolvedValueOnce('settings').mockResolvedValueOnce('project').mockResolvedValueOnce('install');
+    prompts.confirm.mockResolvedValueOnce(answer);
+    expect(await run('add', SE, BACKEND)).toBe(1);
+    expect(messages()).toMatch(new RegExp(`^agents add ${BACKEND}${rest}$`, 'm'));
+  });
+
+  it('a draft that was allowed in a question is allowed in the finishing command', async () => {
+    stopAt('agent-factory');
+    prompts.select.mockResolvedValueOnce('allow').mockResolvedValueOnce('install');
+    expect(await run('add', SE, 'agent-factory')).toBe(1);
+    expect(messages().replace(/\s+/g, ' ')).toContain('agents add agent-factory --allow-under-construction');
+  });
+
+  it('the finishing command of an update names the packages that were picked', async () => {
+    await run('add', SE, MOBILE, '-y');
+    const lines: string[] = [];
+    const real = UpdateEngine.prototype.update;
+    const before = process.listeners('exit');
+    vi.spyOn(UpdateEngine.prototype, 'update').mockImplementation(async function (this: UpdateEngine, names, options) {
+      if (!options?.dryRun) {
+        prompts.log.message.mockClear();
+        for (const listener of process.listeners('exit').filter(entry => !before.includes(entry))) listener.call(process, 0);
+        process.exitCode = undefined;
+        lines.push(messages());
+      }
+      return real.call(this, names, options);
+    });
+    prompts.select.mockResolvedValueOnce('__selective__');
+    prompts.multiselect.mockResolvedValueOnce([MOBILE]);
+    await run('update');
+    prompts.select.mockResolvedValueOnce('__resync_all__');
+    await run('update');
+    expect(lines.map(text => text.split('To finish, run:\n')[1])).toEqual([`  agents update ${MOBILE}`, '  agents update --all']);
+  });
+
   it.each([
     [['-gf'], '--force'],
     [['-gs', '--global=true'], ''],
