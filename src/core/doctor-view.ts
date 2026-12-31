@@ -463,7 +463,7 @@ export function offeredRepairs(input: Pick<DoctorViewInput, 'report' | 'requeste
   if (!input.report.overview?.installed) return [];
   const found = new Map<string, OfferedRepair>();
   for (const { fix } of listedEntries(input)) {
-    const match = /^agents update ([a-z0-9][\w.-]*)( --fanout claude)?(?: -g)?$/.exec(fix ?? '');
+    const match = /^agents update ([a-z0-9][\w.:-]*)( --fanout claude)?(?: -g)?$/.exec(fix ?? '');
     if (match) found.set(match[0], { command: match[0], name: match[1], ...(match[2] ? { fanout: [DEFAULT_TARGET] } : {}) });
   }
   return [...found.values()];

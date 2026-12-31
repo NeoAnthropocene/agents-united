@@ -494,7 +494,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     fs.writeFileSync(path.join(registryDir, 'skills', NAME, 'SKILL.md'), makeSkill({}));
 
     await expect(installer.install('test-bundle', options)).rejects.toThrow(
-      `File ${RULE_REL} has user modifications. Use --force to overwrite.`,
+      new RegExp(`has user modifications:\\n  .agents/${RULE_REL}`),
     );
     expect(fs.existsSync(rule)).toBe(true);
 
@@ -533,7 +533,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     const options = { targetDir: agentsDir, method: 'copy' as const };
 
     await expect(installer.install('test-bundle', options)).rejects.toThrow(
-      `File ${RULE_REL} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`,
+      new RegExp(`is not managed by agents-universe:\\n  .agents/${RULE_REL}`),
     );
     expect(fs.readFileSync(rulePath, 'utf8')).toBe(userContent);
     expect(fs.existsSync(path.join(agentsDir, 'skills', NAME, 'SKILL.md'))).toBe(false);
@@ -558,7 +558,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     const options = { targetDir: agentsDir, method: 'copy' as const };
 
     await expect(installer.install('test-bundle', options)).rejects.toThrow(
-      `File ${RULE_REL} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`,
+      new RegExp(`is not managed by agents-universe:\\n  .agents/${RULE_REL}`),
     );
     expect(fs.lstatSync(rulePath).isSymbolicLink()).toBe(true);
     expect(fs.readFileSync(externalFile, 'utf8')).toBe('# External target\n');
@@ -584,7 +584,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     const options = { targetDir: agentsDir, method: 'copy' as const };
 
     await expect(installer.install('test-bundle', options)).rejects.toThrow(
-      `File ${RULE_REL} exists and is not a companion rule managed by agents-universe. Use --force to overwrite.`,
+      new RegExp(`is not managed by agents-universe:\\n  .agents/${RULE_REL}`),
     );
     expect(fs.lstatSync(ruleDir).isDirectory()).toBe(true);
     expect(fs.readFileSync(keepFile, 'utf8')).toBe('keep');
@@ -653,7 +653,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     // Case 1: activation removed (stale cleanup conflict).
     fs.writeFileSync(path.join(registryDir, 'skills', NAME, 'SKILL.md'), makeSkill({}, 'Updated body.'));
     await expect(installer.install('test-bundle', options)).rejects.toThrow(
-      `File ${RULE_REL} has user modifications. Use --force to overwrite.`,
+      new RegExp(`has user modifications:\\n  .agents/${RULE_REL}`),
     );
     expect(fs.readFileSync(installedSkill, 'utf8')).toBe(skillBefore);
     expect(readLock(agentsDir).files[`skills/${NAME}/SKILL.md`].hash).toBe(hashBefore);
@@ -661,7 +661,7 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     // Case 2: activation kept with updated Skill body (write conflict).
     fs.writeFileSync(path.join(registryDir, 'skills', NAME, 'SKILL.md'), makeSkill(ALL_KEYS, 'Updated body 2.'));
     await expect(installer.install('test-bundle', options)).rejects.toThrow(
-      `File ${RULE_REL} has user modifications. Use --force to overwrite.`,
+      new RegExp(`has user modifications:\\n  .agents/${RULE_REL}`),
     );
     expect(fs.readFileSync(installedSkill, 'utf8')).toBe(skillBefore);
     expect(readLock(agentsDir).files[`skills/${NAME}/SKILL.md`].hash).toBe(hashBefore);
