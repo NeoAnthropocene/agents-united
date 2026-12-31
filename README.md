@@ -696,7 +696,7 @@ Sets up services in Codex, and only that. Codex is still TBA for `agents add`: n
 
 Each service takes the first route we have for it: a plugin from OpenAI's catalogue (Figma, GitHub, Higgsfield), else a plugin from the publisher's own marketplace (Context7, Apify), else its hosted address (Firecrawl, Kling AI, ElevenLabs, Fish Audio), else a local server at our tested version (Playwright, Chrome DevTools, MarkItDown). Stitch and the image server need your key: what to add is printed for you.
 
-Codex adds services for you, in all your projects, in `~/.codex/config.toml` (or under `CODEX_HOME`); it has no project form. The command shows what it will run and asks once, as for Claude Code. A hosted service needs a person at a terminal, because Codex opens your browser to sign in; without a terminal its command is printed instead. A service that is set up already is left as it is. At the end the command reads from Codex what is there.
+Codex adds services for you, in all your projects, in `~/.codex/config.toml` (or under `CODEX_HOME`); it has no project form. The command shows what it will run and asks once, as for Claude Code. A hosted service needs a person at a terminal, because Codex opens your browser to sign in; without a terminal its command is printed instead. A service that is set up already is left as it is, also one that appears while the question is open. A switched-off server is left off, and the command says where to switch it on. At the end the command reads from Codex what is there.
 
 Afterwards start a new Codex session. Sign in where asked: `codex mcp login <name>`. With a ChatGPT account, Figma and GitHub can be the app of that name under `/plugins` instead. Take a service away with `codex plugin remove <name>@<marketplace>` or `codex mcp remove <name>`.
 
@@ -706,7 +706,7 @@ Limits:
 - A plugin's version is its publisher's choice, not ours.
 - A claude.ai connector is nothing that Codex can use: Codex has its own apps, and this command does not set them up.
 - Codex has open faults: subagents [without the MCP tools](https://github.com/openai/codex/issues/16475) of the main session, and in the desktop app a plugin [whose MCP tools are absent](https://github.com/openai/codex/issues/38342).
-- Tried with Codex CLI 0.180.0, signed out, on Linux only: no sign-in was finished and no tool was called. A ChatGPT sign-in, Windows and macOS were not tried.
+- Tried with Codex CLI 0.180.0, signed out, on Linux only: no sign-in to a real service was finished and no tool was called. A ChatGPT sign-in, Windows and macOS were not tried.
 
 ---
 

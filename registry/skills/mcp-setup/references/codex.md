@@ -2,7 +2,7 @@
 
 A page of the `mcp-setup` skill. The order of routes is in `SKILL.md`.
 
-**Checked** 2026-12-31 with Codex CLI 0.180.0 on Linux, signed out, in a throwaway home: adding marketplaces and plugins, the lists with `--json`, `codex mcp add` up to the start of a sign-in, and how Codex reads the Stitch block and `disabled_tools`. Not run: a finished sign-in, a tool call, a session with a prompt, a ChatGPT sign-in, the desktop app, Windows, macOS. The rest comes from the documentation snapshot `host-library/codex/pages/` (`mcp/mcp.md`, `plugin/plugins.md`, `command/cli-commands.md`) and from the services' own pages, named where used. The one earlier run with tools is in `comfy-local.md`.
+**Checked** 2026-12-31 with Codex CLI 0.180.0 on Linux, signed out, in a throwaway home: adding marketplaces and plugins, the lists with `--json`, `codex mcp add` up to the start of a sign-in, one finished sign-in against a stand-in server on the test machine, and how Codex reads the Stitch block and `disabled_tools`. No sign-in to a real service was finished. Not run: a tool call, a session with a prompt, a ChatGPT sign-in, the desktop app, Windows, macOS. The rest comes from the documentation snapshot `host-library/codex/pages/` (`mcp/mcp.md`, `plugin/plugins.md`, `command/cli-commands.md`) and from the services' own pages, named where used. The one earlier run with tools is in `comfy-local.md`.
 
 ## `agents connect --host codex`
 
@@ -10,13 +10,17 @@ This package has a command that uses the routes of this page: `agents connect --
 
 It runs only Codex's own commands and writes no key. It does not make Codex a harness that `agents add` offers.
 
+Without the command, the lead may run the plugin and local commands of this page after the user's yes, once the user has checked that no server of that name is there; a hosted one is the user's to run.
+
 ## See what is connected
 
 In the TUI, `/mcp` lists the active servers; `/plugins` shows installed plugins. The desktop app shows servers under Settings, MCP servers. `codex plugin list` shows the plugins. `codex mcp list` shows the servers, those of enabled plugins too; let the user run it and report one server's status, because it can show values and keys of other servers. It also asks each hosted server for its sign-in state over the network.
 
 ## Where it is written
 
-`codex plugin add` and `codex mcp add` write for the user, in every project: there is no project option. `codex mcp add` replaces an entry of the same name without asking, so look first. A claude.ai connector is nothing that Codex can use: Codex has its own apps, under `/plugins`.
+`codex plugin add` and `codex mcp add` write for the user, in every project: there is no project option. `codex mcp add` replaces an entry of the same name without asking and drops the user's own header settings, so look first. A claude.ai connector is nothing that Codex can use: Codex has its own apps, under `/plugins`.
+
+A `[mcp_servers.<name>]` table that holds only `enabled` makes every Codex command fail ("invalid transport"). Never write one to switch a service on or off. `enabled = false` in a trusted project's `.codex/config.toml` wins over the user's file.
 
 ## Plugin
 
@@ -28,7 +32,7 @@ In the TUI, `/mcp` lists the active servers; `/plugins` shows installed plugins.
 
 OpenAI's catalogue is `openai-api-curated` when signed out or with an API key, and `openai-curated` with a ChatGPT sign-in (from Codex's source, not seen). `codex plugin marketplace list` shows which one is there; use that name. It is there only after Codex was started once: before that, the list is empty and the add fails with "was not found".
 
-`codex plugin add` starts no sign-in, and on a switched-off plugin it switches it on. The publisher chooses a plugin's version, not we. With a ChatGPT sign-in Codex can use the app of the same name instead of the plugin's server (Figma, GitHub; from Codex's source). Start a new session before using the plugin. The IDE extension does not support plugins.
+GitHub's plugin signs in through the browser and needs no token (read in its manifest). `codex plugin add` starts no sign-in, and on a switched-off plugin it switches it on. The publisher chooses a plugin's version, not we. With a ChatGPT sign-in Codex can use the app of the same name instead of the plugin's server (Figma, GitHub; from Codex's source). Start a new session before using the plugin. The IDE extension does not support plugins.
 
 A plugin's server can be limited in `config.toml` under `plugins.<plugin>.mcp_servers.<server>` (`enabled`, `enabled_tools`, `disabled_tools`, `default_tools_approval_mode`).
 

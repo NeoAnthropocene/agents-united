@@ -18,7 +18,7 @@ const section = (heading: string): string => {
 describe('mcp-setup: references/codex.md', () => {
   it('names the version and the date of what was run, and what was not', () => {
     const checked = PAGE.split('\n').find(line => line.startsWith('**Checked**')) ?? '';
-    for (const needle of [/2026-12-31/, /0\.180\.0/, /signed out/, /Linux/, /Not run:[^\n]*finished sign-in[^\n]*tool call[^\n]*Windows[^\n]*macOS/]) expect(checked).toMatch(needle);
+    for (const needle of [/2026-12-31/, /0\.180\.0/, /signed out/, /Linux/, /[Nn]o sign-in to a real service was finished/, /Not run:[^\n]*tool call[^\n]*Windows[^\n]*macOS/]) expect(checked).toMatch(needle);
   });
 
   it('lets a lead offer the command for the user to confirm, and not run it', () => {
@@ -26,6 +26,19 @@ describe('mcp-setup: references/codex.md', () => {
     expect(text).toContain('`agents connect --host codex <names>`');
     expect(text).toMatch(/You may offer it: the user runs it[^\n]*confirms\. Do not run it yourself/);
     expect(text).toMatch(/`--host`[^\n]*`agents connect --help`|`agents connect --help`[^\n]*`--host`/);
+  });
+
+  it('lets the lead run the plugin and local commands after a yes, and leaves a hosted one to the user', () => {
+    expect(section('`agents connect --host codex`')).toMatch(/[Ww]ithout the command[^\n]*lead may run the plugin and local commands[^\n]*user's yes[^\n]*hosted[^\n]*user/);
+  });
+
+  it('warns about the tables and entries that break or lose settings', () => {
+    const text = section('Where it is written');
+    for (const needle of [/only `enabled`[^\n]*invalid transport/, /[Nn]ever write one/, /`enabled = false`[^\n]*\.codex\/config\.toml`[^\n]*wins/, /`codex mcp add`[^\n]*drops[^\n]*header/]) expect(text).toMatch(needle);
+  });
+
+  it('says once that the GitHub plugin needs no token', () => {
+    expect(section('Plugin')).toMatch(/GitHub[^\n]*browser[^\n]*no token/);
   });
 
   it('gives the plugin route, from the catalogue of OpenAI and from the publisher', () => {
