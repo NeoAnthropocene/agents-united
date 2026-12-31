@@ -8,7 +8,8 @@
       {
         "releaseRules": [
           { "breaking": true, "release": "minor" },
-          { "type": "feat", "release": "minor" },
+          { "type": "feat", "subject": "!every specialist reaches every connected service*", "release": "minor" },
+          { "type": "feat", "release": "patch" },
           { "type": "fix", "release": "patch" },
           { "type": "perf", "release": "patch" },
           { "type": "release", "release": "minor" },
