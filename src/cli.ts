@@ -23,7 +23,7 @@ import { runWorkflowCheck, workflowCheckExitCode, workflowCheckUsageResult } fro
 import type { FactoryCheckResult } from './core/types.js';
 import { SIDECAR_DIR, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './core/state-dir.js';
 import { InTheWayError } from './core/files-in-the-way.js';
-import { bundleRows, matchesBundle, sortBundles, type BundleChoice } from './core/choice-view.js';
+import { RECOMMENDED_LABEL, bundleRows, matchesBundle, sortBundles, statusLabel, type BundleChoice } from './core/choice-view.js';
 import { bundleWorkflows, describedWorkflows, ownWorkflows, workflowLines, type DescribedWorkflows } from './core/bundle-workflows.js';
 import { isWorkflow, shortWorkflowName } from './core/workflow-names.js';
 import { renderInstallPlan, renderInstallResult, renderStoppedInstall, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
@@ -581,13 +581,7 @@ function sharedLead(leads: readonly (string | undefined)[], titles: readonly str
 }
 
 function statusBadge(bundle: BundleDefinition): string {
-  let badge = '';
-  if (bundle.name === 'universal-skills') badge = pc.green(' [Recommended Baseline]');
-  else if (bundle.status === 'under-construction') badge = pc.yellow(' [Under Construction]');
-  else if (bundle.status === 'needs-audit') badge = pc.yellow(' [Needs Audit]');
-  else if (bundle.status === 'experimental') badge = pc.cyan(' [Experimental]');
-  else if (bundle.status === 'deprecated') badge = pc.red(' [Deprecated]');
-  return badge + unavailableBundleBadge(bundle);
+  return statusLabel(bundle) + unavailableBundleBadge(bundle);
 }
 
 /** Rows of a search list: what is left of the window below the question. */
@@ -2354,7 +2348,7 @@ function renderBundleDetailTree(bundle: BundleDefinition, workflows: DescribedWo
     const domainSkills = skills.filter(skill => !isWorkflow(skill));
     const workflows = ownWorkflows(bundle);
     const lines: string[] = [];
-    lines.push(`📦 ${pc.bold(pc.green('full'))} ${pc.cyan('(Universal Autonomous Department)')} ${pc.green('⭐ [Recommended]')}`);
+    lines.push(`📦 ${pc.bold(pc.green('full'))} ${pc.cyan('(Universal Autonomous Department)')} ${pc.green(RECOMMENDED_LABEL)}`);
     lines.push(`│   End-user suite: ${leads.length} lead orchestrators, ${workers.length} subagents, ${domainSkills.length} skills and ${workflows.length} workflow playbooks.`);
     lines.push(`│`);
     lines.push(`├── 🤖 Lead Orchestrators (${leads.length}):`);
@@ -2376,13 +2370,7 @@ function renderBundleDetailTree(bundle: BundleDefinition, workflows: DescribedWo
   const parentTag = bundle.parentBundle ? pc.gray(` [inherits: ${bundle.parentBundle}]`) : '';
   const aliasesTag = bundle.aliases && bundle.aliases.length > 0 ? pc.gray(` [alias: ${bundle.aliases.join(', ')}]`) : '';
 
-  let statusBadge = '';
-  if (bundle.name === 'universal-skills') statusBadge = pc.green(' ⭐ [Recommended]');
-  else if (bundle.status === 'under-construction') statusBadge = pc.yellow(' 🚧 [Under Construction]');
-  else if (bundle.status === 'needs-audit') statusBadge = pc.magenta(' ⚠️ [Needs Audit]');
-  else if (bundle.status === 'experimental') statusBadge = pc.cyan(' [Experimental]');
-  else if (bundle.status === 'deprecated') statusBadge = pc.red(' [Deprecated]');
-  else statusBadge = pc.green(' [Stable]');
+  let statusBadge = statusLabel(bundle, true);
   if (isEmptyContributorBundle(bundle)) statusBadge += pc.yellow(' [Unavailable]');
 
   const lines: string[] = [];
@@ -2537,12 +2525,7 @@ function renderFullCatalogTree(bundles: BundleDefinition[]): void {
       const parentTag = b.parentBundle ? pc.gray(` [inherits: ${b.parentBundle}]`) : '';
       const aliasesTag = b.aliases && b.aliases.length > 0 ? pc.gray(` [alias: ${b.aliases.join(', ')}]`) : '';
 
-      let statusBadge = '';
-      if (b.name === 'universal-skills') statusBadge = pc.green(' ⭐ [Recommended]');
-      else if (b.status === 'under-construction') statusBadge = pc.yellow(' 🚧 [Under Construction]');
-      else if (b.status === 'needs-audit') statusBadge = pc.magenta(' ⚠️ [Needs Audit]');
-      else if (b.status === 'experimental') statusBadge = pc.cyan(' [Experimental]');
-      else if (b.status === 'deprecated') statusBadge = pc.red(' [Deprecated]');
+      let statusBadge = statusLabel(b);
       if (isEmptyContributorBundle(b)) statusBadge += pc.yellow(' [Unavailable]');
 
       console.log(`${bBranch} 📦 ${pc.bold(pc.green(b.name))}${titleSuffix}${statusBadge}${parentTag}${aliasesTag}`);
@@ -2599,12 +2582,7 @@ function renderFullCatalogTree(bundles: BundleDefinition[]): void {
       const bBranch = isLastBundle ? '└──' : '├──';
       const subIndent = isLastBundle ? '    ' : '│   ';
 
-      let statusBadge = '';
-      if (b.status === 'under-construction') statusBadge = pc.yellow(' 🚧 [Under Construction (TBA)]');
-      else if (b.status === 'needs-audit') statusBadge = pc.magenta(' ⚠️ [Needs Audit]');
-      else if (b.status === 'experimental') statusBadge = pc.cyan(' [Experimental]');
-      else if (b.status === 'deprecated') statusBadge = pc.red(' [Deprecated]');
-      else statusBadge = pc.green(' [Stable]');
+      const statusBadge = statusLabel(b);
 
       const prereqBadge = pc.dim(' [Prerequisites Required]');
 
@@ -3061,12 +3039,7 @@ cli
         const titleSuffix = isEssentials ? pc.cyan(' (Essentials Base)') : '';
         const parentTag = b.parentBundle ? pc.gray(` [inherits: ${b.parentBundle}]`) : '';
 
-        let badge = '';
-        if (b.name === 'universal-skills') badge = pc.green(' ⭐ [Recommended]');
-        else if (b.status === 'under-construction') badge = pc.yellow(' 🚧 [Under Construction]');
-        else if (b.status === 'needs-audit') badge = pc.magenta(' ⚠️ [Needs Audit]');
-        else if (b.status === 'experimental') badge = pc.cyan(' [Experimental]');
-        else if (b.status === 'deprecated') badge = pc.red(' [Deprecated]');
+        let badge = statusLabel(b);
         if (isEmptyContributorBundle(b)) badge += pc.yellow(' [Unavailable]');
 
         return {
@@ -3159,8 +3132,7 @@ cli
       }
       results.bundles.forEach((b: BundleDefinition) => {
         const meta = BUNDLE_DISPLAY_NAMES[b.name];
-        const constructionBadge = b.status === 'under-construction' ? pc.yellow(' [Under Construction]') : '';
-        console.log(`  - ${pc.green(pc.bold(b.name))}${constructionBadge}${unavailableBundleBadge(b)}: ${pc.white(meta?.title || b.name)} — ${pc.dim(b.description)}`);
+        console.log(`  - ${pc.green(pc.bold(b.name))}${statusLabel(b)}${unavailableBundleBadge(b)}: ${pc.white(meta?.title || b.name)} — ${pc.dim(b.description)}`);
       });
     }
 

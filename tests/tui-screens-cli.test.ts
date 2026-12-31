@@ -145,7 +145,7 @@ describe('a department and a single item reach Claude Code', () => {
     await fs.writeJson(bundles, manifest);
     try {
       // A visible organization Bundle under construction keeps its badge in the catalogue.
-      expect(agentsOf(path.join(pkg, 'dist/cli.js'), 'list').stdout).toContain('[Under Construction (TBA)]');
+      expect(agentsOf(path.join(pkg, 'dist/cli.js'), 'list').stdout).toContain('[Under Construction]');
       const res = agentsOf(path.join(pkg, 'dist/cli.js'), 'add', 'domain:organization', '-y');
       expect(res.status, res.all).toBe(0);
       expect(res.all.replace(/[\s│]+/g, ' ')).toContain('Left out: mock-organization-under-construction, which is under construction.');

@@ -1,6 +1,19 @@
 /** The list of `agents add` that gets shorter while the user types: data in, rows out. Nothing here reads a file or a terminal. */
 import { stripVTControlCharacters } from 'node:util';
+import pc from 'picocolors';
 import type { BundleDefinition } from './types.js';
+
+export const RECOMMENDED_LABEL = '[Recommended]';
+
+/** The label of a Bundle's status, with a space in front. A Bundle without a status is stable, and only the detail view says so. */
+export function statusLabel(bundle: BundleDefinition, detail = false): string {
+  if (bundle.name === 'universal-skills') return pc.green(` ${RECOMMENDED_LABEL}`);
+  if (bundle.status === 'under-construction') return pc.yellow(' [Under Construction]');
+  if (bundle.status === 'needs-audit') return pc.magenta(' [Needs Audit]');
+  if (bundle.status === 'experimental') return pc.cyan(' [Experimental]');
+  if (bundle.status === 'deprecated') return pc.red(' [Deprecated]');
+  return detail ? pc.green(' [Stable]') : '';
+}
 
 export interface BundleChoice {
   name: string;
