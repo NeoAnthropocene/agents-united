@@ -276,7 +276,7 @@ describe('several Bundles', () => {
     expect(said(prompts.outro)).toBe('Error: 1 of 3 Bundles is installed.');
     expect((await lock()).installed.bundles).toEqual([SE]);
     const command = /^agents (add .*)$/m.exec(messages())![1]!;
-    expect(command).toBe(`add ${BACKEND} ${MOBILE} -y --copy`);
+    expect(command).toBe(`add ${BACKEND} ${MOBILE} -y`);
     vi.mocked(InstallEngine.prototype.install).mockRestore();
     expect(await run(...command.split(' '))).toBe(0);
     expect((await lock()).installed.bundles).toHaveLength(3);
