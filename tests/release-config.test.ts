@@ -23,13 +23,13 @@ describe('semantic-release configuration (.releaserc.json)', () => {
     const rules = commitAnalyzerPlugin[1]?.releaseRules;
     expect(rules).toBeDefined();
 
-    expect(rules).toContainEqual({ type: 'release', release: 'minor' });
-    expect(rules).toContainEqual({ type: 'Release', release: 'minor' });
-    expect(rules).toContainEqual({ type: 'feat', release: 'minor' });
-    expect(rules).toContainEqual({ type: 'fix', release: 'patch' });
+    // For 0.15.1 only, every change counts as a patch (ADR 0134). After it: `breaking`, `feat`, `release` and `Release` are minor.
+    for (const rule of [{ breaking: true }, { type: 'release' }, { type: 'Release' }, { type: 'feat' }, { type: 'fix' }]) {
+      expect(rules).toContainEqual({ ...rule, release: 'patch' });
+    }
   });
 
-  it('triggers a minor release when a commit starts with Release: or release:', async () => {
+  it('triggers a patch release for every kind of change, a breaking one too, and none for a chore', async () => {
     const config = fs.readJsonSync(releasercPath);
     const commitAnalyzerPlugin = config.plugins.find(
       (p: any) => Array.isArray(p) && p[0] === '@semantic-release/commit-analyzer'
@@ -40,19 +40,25 @@ describe('semantic-release configuration (.releaserc.json)', () => {
       commits: [{ message: 'Release: Plan 012 Subagent-First Planning Loop (#13)', hash: 'abc1234' }],
       logger: { log: () => {} },
     });
-    expect(releaseUpper).toBe('minor');
+    expect(releaseUpper).toBe('patch');
 
     const releaseLower = await analyzeCommits(pluginConfig, {
       commits: [{ message: 'release: 0.7.0 update', hash: 'abc1235' }],
       logger: { log: () => {} },
     });
-    expect(releaseLower).toBe('minor');
+    expect(releaseLower).toBe('patch');
 
     const featCommit = await analyzeCommits(pluginConfig, {
       commits: [{ message: 'feat: add new agent bundle', hash: 'abc1236' }],
       logger: { log: () => {} },
     });
-    expect(featCommit).toBe('minor');
+    expect(featCommit).toBe('patch');
+
+    const breakingCommit = await analyzeCommits(pluginConfig, {
+      commits: [{ message: 'feat(cli)!: change the default\n\nBREAKING CHANGE: the default is new.', hash: 'abc1239' }],
+      logger: { log: () => {} },
+    });
+    expect(breakingCommit).toBe('patch');
 
     const fixCommit = await analyzeCommits(pluginConfig, {
       commits: [{ message: 'fix: resolve race condition', hash: 'abc1237' }],
