@@ -546,6 +546,9 @@ agents doctor
 
 # 10. Set up the services (MCP servers) you tick or type, for Claude Code (ADR 0148)
 agents connect
+
+# 11. The same for Codex, which stays TBA for `add` (ADR 0149)
+agents connect --host codex
 ```
 
 ---
