@@ -1,3 +1,4 @@
+import { inspectNativeAgent } from '../src/core/native-guard.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -91,8 +92,8 @@ describe('Plan 036 after P3', () => {
 });
 
 describe('what is built today', () => {
-  it('is the grant: her tools line holds Artifact, which is what the ADR says', () => {
-    const tools = /^tools: (.*)$/m.exec(nativeText('agency-creative-designer'))![1]!.split(',').map(t => t.trim());
+  it('is the grant: she holds Artifact, which is what the ADR says', () => {
+    const tools = inspectNativeAgent(nativeText('agency-creative-designer')).tools;
     expect(tools).toContain('Artifact');
   });
 });

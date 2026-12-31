@@ -1,3 +1,4 @@
+import { inspectNativeAgent } from '../../src/core/native-guard.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -53,14 +54,16 @@ const GUARD_SENTENCE =
 export function describeMarketingRole(spec: MarketingRoleSpec): void {
   const text = (): string => nativeText(spec.role);
   const meta = (): Record<string, any> => yaml.parse(/^---\n([\s\S]*?)\n---\n/.exec(text())![1]!);
-  const tools = (): string[] => splitTools(meta().tools);
+  const tools = (): string[] => inspectNativeAgent(text()).tools;
+  /** ADR 0155: a role without a `tools` line sees every connected server, so it names none. */
+  const open = (): boolean => inspectNativeAgent(text()).seesAllServers;
   const body = (): string => text().split('<!-- agents-universe:floor:end -->')[1]!;
   /** A `##` section of the file, from its heading to the next `##` (or the end). */
   const section = (heading: string): string => new RegExp(`\\n## ${heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())?.[1] ?? '';
   /** A numbered step of the "How to work" section. */
   const step = (n: number): string => new RegExp(`^${n}\\. .*$`, 'm').exec(section('How to work'))?.[0] ?? '';
   const canonical = (): string => fs.readFileSync(path.resolve('registry/agents', `${spec.type}.md`), 'utf8').replace(/\r\n/g, '\n');
-  const agencyTools = (): string[] => splitTools(/^tools: (.*)$/m.exec(nativeText(spec.agency!))![1]!);
+  const agencyTools = (): string[] => inspectNativeAgent(nativeText(spec.agency!)).tools;
 
   describe(`native ${spec.role}: posture and tools`, () => {
     it('is pinned to the specialist posture, with the permission mode of its canonical agent, and says in its description that it edits files and runs no shell', () => {
@@ -74,7 +77,7 @@ export function describeMarketingRole(spec: MarketingRoleSpec): void {
 
     it('holds the tools of the Tier 2 copy on the same core when there is one, and the image tool only when its canonical agent declares the image server (ADR 0079)', () => {
       if (spec.agency) expect([...tools()].sort()).toEqual([...agencyTools()].sort());
-      expect(tools().filter(tool => /image/i.test(tool))).toEqual(spec.image === true ? ['mcp__image-gen__generate_image'] : []);
+      expect(tools().filter(tool => /image/i.test(tool))).toEqual(spec.image === true && !open() ? ['mcp__image-gen__generate_image'] : []);
       if (spec.image !== true) expect(text()).not.toMatch(IMAGE_TOOL);
     });
 
@@ -83,7 +86,7 @@ export function describeMarketingRole(spec: MarketingRoleSpec): void {
       const declared = (front.mcpServers ?? []).map(entry => (typeof entry === 'string' ? entry : entry.name));
       // The Claude Docs connector (ADR 0078) is held for the Docs and Sheets types and is declared by no canonical agent: it is the one server beyond the declared ones.
       const connector = holdersOfKind('connector').includes(spec.role) ? ['claude_ai_Claude_Docs'] : [];
-      expect([...new Set(tools().filter(tool => tool.startsWith('mcp__')).map(integrationOf))].sort()).toEqual([...spec.servers, ...connector].sort());
+      expect([...new Set(tools().filter(tool => tool.startsWith('mcp__')).map(integrationOf))].sort()).toEqual(open() ? [] : [...spec.servers, ...connector].sort());
       expect([...declared].sort()).toEqual([...spec.servers].sort());
     });
 

@@ -11,7 +11,7 @@ ADR 0127 was widened so that any connected sound service is offered, not only th
 ## Decision
 
 - One rule in `creative-tech-triage` `references/asking.md` for sound, images, video and 3D: the lead looks for connected services by what their tools do. An unlisted one gets its place on the option card through `triage.mjs options --service`, with cost and terms not checked.
-- The creative, motion and 3D designers request such a service through the lead, as the sound designer does.
+- The creative, motion and 3D designers request such a service through the lead, as the sound designer does. Changed on the Claude host by ADR 0155.
 - `media/project.json` takes provider `other` with a name for video as well as audio, by MCP only and with the footage opt-in. Pictures and 3D are recorded in the provenance file beside the asset.
 - A picture from another service is a hosted route of `image-creation`, with its own go-ahead, the same content and file rules, and `route: "service"` in its record.
 - Claude's own 3D Builds page type is not a connected service and stays behind `--host claude --page-types`.

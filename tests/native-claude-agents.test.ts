@@ -5,7 +5,7 @@ import yaml from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { READ_ONLY_MCP_TOOL_GRANTS } from '../src/core/read-only-mcp-tools.js';
 import { GUARD_SCRIPT, NATIVE_GUARD_FILES } from '../src/core/guard.js';
-import { deniedToolsFor } from '../src/core/known-tools.js';
+import { deniedToolsFor, deniedToolsForSpecialist, OPEN_SERVER_ROLES } from '../src/core/known-tools.js';
 import { TEAM_GUARD_SCRIPT, leadWorkflows, startableTypes } from '../src/core/team-guard.js';
 import { HANDBACK_CHECK_REFERENCE, HANDBACK_CHECK_ROLE, expectedWorkerHooks } from '../src/core/handback-check.js';
 import { checkFloor, checkHooks, syncFloor, syncHooks } from '../src/core/native-floor.js';
@@ -34,7 +34,8 @@ import { HOLDER_STEMS } from './helpers/artifact-holders.js';
  * frontend-architect, repo-index; milestone 3: the orchestrator, a main-thread agent). Each file is authored; its Contract Floor block and guard hooks are generated
  * (regenerate with `UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts`). Tools must equal the
  * class-derived grant plus the role's declared server tools, and the embedded guard must really block. A lead (ADR 0112) has no `tools` line:
- * its `disallowedTools` names every known built-in outside that grant, and its team guard holds the list of agent types.
+ * its `disallowedTools` names every known built-in outside that grant, and its team guard holds the list of agent types. A media-making
+ * specialist of `OPEN_SERVER_ROLES` (ADR 0155) has no `tools` line either: the same deny list, plus `Task`, and no team guard.
  */
 
 interface RoleSpec {
@@ -69,9 +70,6 @@ const MCP_READ_TOOLS = readTools('github', 'context7', 'firecrawl', 'apify');
 
 /** A role that does the work it is delegated needs the shells, editors, monitors, worktrees and task tools, and MCP discovery. */
 const WRITER_MUST_HOLD = ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'EnterWorktree', 'ExitWorktree', 'TodoWrite', 'ToolSearch'];
-// Official manual server names from mcp-setup's media provider cards; no unverified aliases.
-const MEDIA_VIDEO_SERVERS = ['mcp__higgsfield', 'mcp__klingai'];
-const MEDIA_AUDIO_SERVERS = ['mcp__elevenlabs', 'mcp__fish-audio'];
 
 const BASE_ROLES: RoleSpec[] = [
   // ADR 0135: the factory lead and its development roles.
@@ -415,14 +413,21 @@ const BASE_ROLES: RoleSpec[] = [
   ),
   {
     name: 'agency-motion-designer', stem: 'subagent-motion-designer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [],
-    serverTools: MEDIA_VIDEO_SERVERS, mutating: true,
+    serverTools: [], mutating: true,
     mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'Monitor', 'TaskGet', 'TaskUpdate'],
     searchTools: ['Glob', 'Grep', 'Read'],
     model: 'sonnet', effort: 'medium',
   },
   {
+    name: 'agency-3d-designer', stem: 'subagent-3d-designer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [],
+    serverTools: [], mutating: true,
+    mustHold: ['Artifact', 'Bash', 'PowerShell', 'Edit', 'Write', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'Monitor', 'TaskGet', 'TaskUpdate'],
+    searchTools: ['Glob', 'Grep', 'Read'],
+    model: 'sonnet', effort: 'medium',
+  },
+  {
     name: 'agency-sound-designer', stem: 'subagent-sound-designer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [],
-    serverTools: MEDIA_AUDIO_SERVERS, mutating: true,
+    serverTools: [], mutating: true,
     mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'Monitor', 'TaskGet', 'TaskUpdate'],
     searchTools: ['Glob', 'Grep', 'Read'],
     model: 'sonnet', effort: 'medium',
@@ -458,7 +463,8 @@ const ROLES: RoleSpec[] = BASE_ROLES.map(role => {
   // A lead names no server: it sees the connector with all the others (ADR 0112).
   const types = !role.mainThread && HOLDER_STEMS.includes(role.stem) ? pageTypesOf(role.stem, false, []) : [];
   // ADR 0138 point 5: every server a role names is named under its plugin and connector forms as well.
-  return { ...role, serverTools: withRoutes([...role.serverTools, ...connectorToolsOf(types)]) };
+  // A media-making specialist names no server either (ADR 0155).
+  return { ...role, serverTools: OPEN_SERVER_ROLES.includes(role.name) ? [] : withRoutes([...role.serverTools, ...connectorToolsOf(types)]) };
 });
 
 const WRITERS = ['Bash', 'PowerShell', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
@@ -475,9 +481,15 @@ const teamTypesOf = (role: RoleSpec): string[] | undefined =>
 const generatedTools = (role: RoleSpec): string[] =>
   nativeToolOrder(ceilingOf(role).map(tool => (role.mainThread && tool === 'Agent' ? (role.team ? `Agent(${role.team.join(', ')})` : allowlist(role.coordinatorBundle)) : tool)), role.serverTools);
 
-/** The one frontmatter line that says what a role holds: a lead's deny list, another role's tools. */
+/** ADR 0155: a media-making specialist. No `tools` line, so it sees every connected server; its deny list keeps its built-in tools. */
+const isOpen = (role: RoleSpec): boolean => OPEN_SERVER_ROLES.includes(role.name);
+/** A role with a deny list in place of a `tools` line. */
+const hasDenyList = (role: RoleSpec): boolean => role.mainThread === true || isOpen(role);
+const deniedOf = (role: RoleSpec): string[] => (isOpen(role) ? deniedToolsForSpecialist(ceilingOf(role)) : deniedToolsFor(ceilingOf(role)));
+
+/** The one frontmatter line that says what a role holds: a deny list (a lead, a media-making specialist), another role's tools. */
 const grantLine = (role: RoleSpec): string =>
-  role.mainThread ? `disallowedTools: ${deniedToolsFor(ceilingOf(role)).join(', ')}` : `tools: ${generatedTools(role).join(', ')}`;
+  hasDenyList(role) ? `disallowedTools: ${deniedOf(role).join(', ')}` : `tools: ${generatedTools(role).join(', ')}`;
 
 /** The hooks of a role as generated: its guard, for the factory evaluator also its hand-back entry (ADR 0070), for a lead its team guard (ADR 0112), and for a role of `MODE_LINE_GATE_ROLES` also the gate on its first message (ADR 0042); `expectedWorkerHooks` is the one place that says so. */
 const guardGroups = (role: RoleSpec): Record<string, unknown> => {
@@ -604,13 +616,14 @@ describe.each(ROLES)('native Claude $name', role => {
     expect(read().split('\n---\n')[0]!.split('\n')).toContain(grantLine(role));
   });
 
-  it('has a tools line, or as a lead a deny list and a team guard that leave exactly its grant and every server (ADR 0112)', () => {
+  it('has a tools line, or a deny list that leaves exactly its grant and every server: a lead with its team guard (ADR 0112), a media specialist that cannot start anyone (ADR 0155)', () => {
     const facts = inspectNativeAgent(read());
-    expect([frontmatter().tools === undefined, facts.seesAllServers, facts.unbounded]).toEqual([role.mainThread === true, role.mainThread === true, false]);
+    expect([frontmatter().tools === undefined, facts.seesAllServers, facts.unbounded]).toEqual([hasDenyList(role), hasDenyList(role), false]);
     expect(facts.teamTypes).toEqual(teamTypesOf(role));
-    if (!role.mainThread) return expect(frontmatter().disallowedTools).toBeUndefined();
+    if (!hasDenyList(role)) return expect(frontmatter().disallowedTools).toBeUndefined();
     const denied = splitTools(frontmatter().disallowedTools);
-    expect(denied).toEqual(deniedToolsFor(ceilingOf(role)));
+    expect(denied).toEqual(deniedOf(role));
+    if (isOpen(role)) expect(denied).toEqual(expect.arrayContaining(['Agent', 'Task', 'Workflow']));
     // No server is blocked, no wildcard, no specifier (a specifier would remove the whole tool).
     expect(denied.filter(tool => !/^[A-Za-z]+$/.test(tool) || tool.startsWith('mcp__'))).toEqual([]);
   });

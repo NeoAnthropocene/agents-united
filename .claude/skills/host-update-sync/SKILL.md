@@ -82,7 +82,7 @@ Ingest runs the same audit gate and records the channel in the lock.
    summary + audit report) or a `## Security holds` section; concrete tasks, risks, and a verification
    checklist. Add a row to `plans/README.md`.
    For Claude Code, also compare the built-in tools of the new version with the known list in
-   `src/core/known-tools.ts`, because a new tool reaches the leads by itself (ADR 0112).
+   `src/core/known-tools.ts`, because a new tool reaches the leads and the media specialists by itself (ADR 0112, ADR 0155).
 6. **PR.** Branch `chore/host-sync-<h>-<yyyy-mm-dd>` (or update the existing open `host-update` PR for
    that host instead of opening a second). Commit snapshots + lock + plan. Open the PR to **`dev`**
    with label `host-update` (`security-hold` when applicable; never auto-merge those), following

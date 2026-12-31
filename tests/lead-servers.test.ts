@@ -172,13 +172,13 @@ describe('any connected sound service', () => {
     expect(text).toContain('Never use audio from ElevenLabs or another service as the reference for a local model, and never the voice of a real person without their written consent.');
   });
 
-  it('reaches the Sound Designer, who requests it through the lead', () => {
-    for (const file of ['registry/agents/subagent-sound-designer.md', 'registry/hosts/claude/agents/agency-sound-designer.md']) {
-      const text = read(file);
-      expect(text, file).toContain('Any connected sound service counts, also one you do not hold: request its use through the lead');
-      expect(text, file).toContain('never say that nothing is connected because you cannot see it');
-    }
-    expect(read('registry/hosts/claude/agents/agency-sound-designer.md')).toContain('through the lead (`use-server` under `Requests for the lead`)');
+  it('reaches the Sound Designer, who requests it through the lead where the role cannot see it', () => {
+    const canonical = read('registry/agents/subagent-sound-designer.md');
+    expect(canonical).toContain('Any connected sound service counts, also one you do not hold: request its use through the lead');
+    expect(canonical).toContain('never say that nothing is connected because you cannot see it');
+    // ADR 0155: on the Claude host the role sees every connected server and looks for the service itself.
+    expect(read('registry/hosts/claude/agents/agency-sound-designer.md')).toContain('Any connected sound service counts, by any name');
+    expect(read('registry/hosts/claude/agents/agency-sound-designer.md')).toContain('ask the lead (`use-server` under `Requests for the lead`)');
   });
 
   it('can be used by the lead relay and recorded in the project', () => {
@@ -211,19 +211,20 @@ describe('any connected service for images, video and 3D', () => {
     expect(three).not.toContain('Option B (one service first)');
   });
 
-  const sentence = (kind: string, relay: string): string =>
-    `Any connected ${kind} service counts, also one you do not hold: request its use through the lead${relay}, and never say that nothing is connected because you cannot see it.`;
-  const RELAY = ' (`use-server` under `Requests for the lead`)';
+  const sentence = (kind: string): string =>
+    `Any connected ${kind} service counts, also one you do not hold: request its use through the lead, and never say that nothing is connected because you cannot see it.`;
+  // ADR 0155: the native Claude roles see every connected server and say so in their own wording.
+  const native = (kind: string): string => `Any connected ${kind} service counts, by any name`;
 
   it('reaches each role that makes images, video or 3D, in the same words', () => {
     const roles: [string, string][] = [['video', 'motion-designer'], ['3D', '3d-designer']];
     for (const [kind, name] of roles) {
-      expect(read(`registry/agents/subagent-${name}.md`), name).toContain(sentence(kind, ''));
-      expect(read(`registry/hosts/claude/agents/agency-${name}.md`), name).toContain(sentence(kind, RELAY));
+      expect(read(`registry/agents/subagent-${name}.md`), name).toContain(sentence(kind));
+      expect(read(`registry/hosts/claude/agents/agency-${name}.md`), name).toContain(native(kind));
     }
-    expect(read('registry/agents/subagent-marketing-creative-designer.md')).toContain(sentence('image', ''));
+    expect(read('registry/agents/subagent-marketing-creative-designer.md')).toContain(sentence('image'));
     for (const file of ['agency-creative-designer', 'marketing-creative-designer']) {
-      expect(read(`registry/hosts/claude/agents/${file}.md`), file).toContain(sentence('image', RELAY));
+      expect(read(`registry/hosts/claude/agents/${file}.md`), file).toContain(native('image'));
     }
   });
 
@@ -252,7 +253,7 @@ describe('any connected service for images, video and 3D', () => {
   it('looks in the session of the user at hand, also for a listed service connected under an id', () => {
     const text = unwrap(asking);
     expect(text).toContain('What is connected differs from user to user, so the lead looks afresh in the user\'s own session for every project; an example, an old record or an earlier session never shows what is connected now.');
-    expect(text).toContain('A listed service such as Higgsfield that is connected as a claude.ai connector carries an id as its server name and is still passed as `--connected higgsfield`; when the specialist\'s own grant does not match that name, the lead relays the call.');
+    expect(text).toContain('A listed service such as Higgsfield that is connected as a claude.ai connector carries an id as its server name and is still passed as `--connected higgsfield`; when the specialist does not find its tools, the lead relays the call.');
   });
 
   it('fits the other service into a question of four options at most', () => {

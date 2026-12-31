@@ -74,7 +74,9 @@ describe('the grant: the roles that make documents hold Artifact', () => {
     const held = toolsOf(HER);
     for (const forbidden of ['Agent', 'Workflow', 'CronCreate']) expect(held, forbidden).not.toContain(forbidden);
     for (const shell of ['Bash', 'PowerShell']) expect(held, shell).toContain(shell);
-    for (const needed of ['Edit', 'Write', 'Read', 'Glob', 'Grep', 'Skill', 'SendMessage', 'mcp__figma', 'mcp__stitch']) expect(held, needed).toContain(needed);
+    for (const needed of ['Edit', 'Write', 'Read', 'Glob', 'Grep', 'Skill', 'SendMessage']) expect(held, needed).toContain(needed);
+    // ADR 0155: no `tools` line, so every connected server, Figma and Stitch among them.
+    expect(seesEveryServer(nativeText(HER))).toBe(true);
   });
 
   it('gives the seven leads the tool, because the class is in their cores and a lead reads back a page before it passes a link on', () => {

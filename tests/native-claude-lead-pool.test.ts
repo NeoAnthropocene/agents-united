@@ -78,7 +78,7 @@ describe('the engineering lead passes Stitch on to its front-end role (maintaine
 
 describe('the marketing lead reaches the image tool of its creative designer (ADR 0079, ADR 0112)', () => {
   it('sees every server, the image server with its tool among them', () => {
-    expect(toolsOf('marketing-creative-designer')).toContain('mcp__image-gen__generate_image');
+    expect(seesEveryServer(nativeText('marketing-creative-designer'))).toBe(true);
     for (const lead of ['orchestrator-marketing', 'orchestrator-digital-agency']) expect(seesEveryServer(nativeText(lead)), lead).toBe(true);
   });
 });

@@ -102,7 +102,7 @@ describe('native orchestrator-marketing: the image tool is held for its creative
     expect(text()).not.toMatch(/no image-generation tool is bound|No image tool is bound/i);
     const row = text().split('\n').find(line => line.startsWith('| `marketing-creative-designer` |')) ?? '';
     expect(row).toMatch(/generated photos only via the optional image server/i);
-    expect(row).toContain('MCP: figma, image-gen, stitch');
+    expect(row).toContain('MCP: every connected server');
   });
 });
 
