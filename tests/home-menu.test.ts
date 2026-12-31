@@ -14,8 +14,12 @@ const prompts = vi.hoisted(() => ({
 // The terminal is the external boundary; the registry, the doctor and the install stay real.
 vi.mock('@clack/prompts', () => prompts);
 
-import { runAgain, runHome } from '../src/cli.js';
+import { cli, runAgain, runHome } from '../src/cli.js';
+import { ClaudeLauncher } from '../src/core/claude-launcher.js';
+import { AntigravityCapabilityProbe } from '../src/core/antigravity-capabilities.js';
+import { AntigravityLauncher } from '../src/core/antigravity-launcher.js';
 import { InventoryScanner } from '../src/core/inventory.js';
+import { BACK_CODE, MENU_ENV } from '../src/core/menu-sign.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { UninstallEngine } from '../src/core/uninstaller.js';
 import { UpdateEngine } from '../src/core/updater.js';
@@ -110,6 +114,14 @@ describe('plain agents in a terminal', () => {
     ran.push([...args]);
     return codes.length > 0 ? codes.shift()! : 0;
   };
+  /** A question that is answered with Esc: clack answers it and Ctrl+C with the same sign, the key tells them apart. */
+  const esc = (): void => {
+    prompts.select.mockImplementationOnce(async () => {
+      process.stdin.emit('keypress', '\x1b', { name: 'escape' });
+      return CANCEL;
+    });
+  };
+  const questions = (): string[] => prompts.select.mock.calls.map(([question]) => question.message as string);
   /** What the user picks in each menu, by the label of the row. */
   const pick = (...labels: (string | symbol)[]): void => {
     for (const label of labels) {
@@ -196,9 +208,57 @@ describe('plain agents in a terminal', () => {
 
   it('update and remove are one list deeper', async () => {
     await add();
-    pick('Update or remove', 'Back', 'Update or remove', 'Update', 'Update or remove', 'Remove', 'Update or remove', CANCEL);
+    pick('Update or remove', 'Back', 'Update or remove', 'Update', 'Update or remove', 'Remove', 'Update or remove', CANCEL, 'Leave');
     await runHome(run());
     expect(ran).toEqual([['update'], ['remove']]);
+  });
+
+  it('Esc in the first list leaves with 0', async () => {
+    esc();
+    await runHome(run());
+    expect(ran).toEqual([]);
+    expect(said(prompts.outro)).toContain('To come back: agents');
+    expect(process.exitCode ?? 0).toBe(0);
+  });
+
+  it.each(['Esc', 'Ctrl+C'])('%s in a second list goes back to the first one, on the row that opened it', async key => {
+    await add();
+    await add('product-design', home);
+    for (const row of ['Start a team', 'Update or remove']) {
+      vi.mocked(prompts.select).mockClear();
+      pick(row);
+      if (key === 'Esc') esc();
+      else pick(CANCEL);
+      pick('Leave');
+      await runHome(run());
+      expect(questions()).toEqual(['What do you want to do?', `${row === 'Start a team' ? 'Which team?' : 'Update or remove?'} Esc goes back.`, 'What do you want to do?']);
+      expect(prompts.select.mock.calls[2]![0].initialValue).toEqual(prompts.select.mock.calls[2]![0].options.find((option: { label: string }) => option.label === row)!.value);
+    }
+    expect(ran).toEqual([]);
+  });
+
+  it('"back" from a command of a second list opens that list again, and says nothing', async () => {
+    await add();
+    pick('Update or remove', 'Remove', 'Back', 'Leave');
+    await runHome(run(BACK_CODE));
+    expect(ran).toEqual([['remove']]);
+    expect(questions()).toEqual(['What do you want to do?', 'Update or remove? Esc goes back.', 'Update or remove? Esc goes back.', 'What do you want to do?']);
+    expect(prompts.select.mock.calls[2]![0].initialValue).toEqual(['remove']);
+    expect(said(prompts.log.message)).not.toContain('The last command');
+  });
+
+  it('"back" from a command of the first list shows the menu again, on the same row', async () => {
+    pick('Look through the catalogue', 'Leave');
+    await runHome(run(BACK_CODE));
+    expect(prompts.select.mock.calls[1]![0].initialValue).toEqual(['list']);
+    expect(said(prompts.log.message)).not.toContain('The last command');
+    expect(process.exitCode ?? 0).toBe(0);
+  });
+
+  it('says once per screen what the two keys do', async () => {
+    pick('Leave');
+    await runHome(run());
+    expect(said(prompts.log.message)).toContain('Esc goes back. Ctrl+C ends a command and returns here.');
   });
 
   it('a missing file is said, and the repair is the chosen row', async () => {
@@ -350,7 +410,7 @@ describe('a command as a program of its own', () => {
     folder = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'home menu ')));
     process.argv[1] = path.join(folder, 'the program', 'cli.mjs');
     await fs.outputFile(process.argv[1], `import fs from 'node:fs';
-fs.writeFileSync('ran.json', JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), home: process.env.HOME_MENU_TEST }));
+fs.writeFileSync('ran.json', JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), home: process.env.HOME_MENU_TEST, menu: process.env.AGENTS_UNIVERSE_MENU }));
 process.exit(Number(process.argv[2]));
 `);
     await fs.ensureDir(path.join(folder, 'my project'));
@@ -367,7 +427,8 @@ process.exit(Number(process.argv[2]));
   it.each<[number, number | null]>([[0, 0], [1, 1], [130, null], ...(process.platform === 'win32' ? [[0xC000013A, null] as [number, null]] : [])])('exit code %s is answered as %s', async (code, answer) => {
     const project = path.join(folder, 'my project');
     expect(await runAgain([String(code), 'a b', '--x="y"'], project)).toBe(answer);
-    expect(await fs.readJson(path.join(project, 'ran.json'))).toEqual({ args: [String(code), 'a b', '--x="y"'], cwd: project, home: 'kept' });
+    expect(await fs.readJson(path.join(project, 'ran.json'))).toEqual({ args: [String(code), 'a b', '--x="y"'], cwd: project, home: 'kept', menu: '1' });
+    expect(process.env[MENU_ENV]).toBeUndefined();
   });
 
   it('a program that cannot start is an error, and nothing listens any longer after several commands', async () => {
@@ -376,5 +437,77 @@ process.exit(Number(process.argv[2]));
     process.execPath = path.join(folder, 'no such node');
     await expect(runAgain(['0'], folder)).rejects.toThrow('ENOENT');
     expect(process.listenerCount('SIGINT')).toBe(before);
+  });
+});
+
+describe('the keyboard', () => {
+  const stdin = process.stdin as unknown as { isTTY?: boolean; setRawMode?: (mode: boolean) => unknown };
+  const before = { tty: Object.getOwnPropertyDescriptor(process.stdin, 'isTTY'), stdout: Object.getOwnPropertyDescriptor(process.stdout, 'isTTY'), raw: stdin.setRawMode };
+  let modes: boolean[] = [];
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    prompts.select.mockReset().mockResolvedValue(CANCEL);
+    modes = [];
+    for (const stream of [process.stdin, process.stdout]) Object.defineProperty(stream, 'isTTY', { configurable: true, value: true });
+    stdin.setRawMode = mode => modes.push(mode);
+    root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'menu-keyboard-')));
+    home = path.join(root, 'home');
+    workspace = path.join(root, 'ws');
+    await fs.ensureDir(workspace);
+    const bin = path.join(home, 'bin');
+    for (const name of ['claude', 'claude.cmd']) await fs.outputFile(path.join(bin, name), '', { mode: 0o755 });
+    await fs.outputFile(path.join(bin, 'node_modules/@anthropic-ai/claude-code/cli.js'), "console.log('2.1.358 (Claude Code)');\n");
+    for (const key of Object.keys(process.env)) if (key.toUpperCase() === 'PATH' || ['CLAUDE_BIN_PATH', 'CLAUDE_CONFIG_DIR', 'CI'].includes(key)) delete process.env[key];
+    Object.assign(process.env, { PATH: bin, HOME: home, USERPROFILE: home, APPDATA: path.join(home, 'appdata') });
+    process.chdir(workspace);
+  });
+
+  afterEach(async () => {
+    process.chdir(cwd);
+    vi.restoreAllMocks();
+    for (const key of Object.keys(process.env)) if (!(key in env)) delete process.env[key];
+    Object.assign(process.env, env);
+    process.exitCode = undefined;
+    stdin.setRawMode = before.raw;
+    for (const [stream, descriptor] of [[process.stdin, before.tty], [process.stdout, before.stdout]] as const) {
+      if (descriptor) Object.defineProperty(stream, 'isTTY', descriptor);
+      else Reflect.deleteProperty(stream, 'isTTY');
+    }
+    await fs.remove(root);
+  });
+
+  it('is held while the menu stands, also after a question switched it off, and given back on leaving', async () => {
+    prompts.select.mockImplementationOnce(async () => {
+      stdin.setRawMode!(false);
+      expect(modes.at(-1)).toBe(true);
+      return [];
+    });
+    await runHome(async () => 0);
+    expect(modes.slice(-2)).toEqual([true, false]);
+  });
+
+  it('is given back before the harness of `start` is started', async () => {
+    const launched: boolean[][] = [];
+    vi.spyOn(ClaudeLauncher.prototype, 'launch').mockImplementation(async () => { launched.push(modes.slice(-2)); });
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    await new InstallEngine().install(SE, { targetDir: path.join(workspace, '.claude/.agents-universe'), method: 'copy', fanout: ['claude'], claudeNativeLane: true });
+    process.env[MENU_ENV] = '1';
+    cli.parse([process.execPath, 'agents', 'start', SE], { run: false });
+    await cli.runMatchedCommand();
+    expect(launched).toEqual([[true, false]]);
+  });
+
+  it('is given back before the harness of `start --host antigravity` is started', async () => {
+    const launched: boolean[][] = [];
+    await fs.outputFile(path.join(workspace, '.agents/agents/orchestrator-engineering.md'), '');
+    vi.spyOn(AntigravityLauncher.prototype, 'resolveInstallation').mockResolvedValue({ workspace, scope: 'project' } as never);
+    vi.spyOn(AntigravityCapabilityProbe.prototype, 'probe').mockResolvedValue({ installed: true, promptInteractive: true } as never);
+    vi.spyOn(AntigravityLauncher.prototype, 'planActivation').mockReturnValue({ argv: [], executable: 'agy', workspace, scope: 'project' } as never);
+    vi.spyOn(AntigravityLauncher.prototype, 'launch').mockImplementation(async () => { launched.push(modes.slice(-2)); });
+    process.env[MENU_ENV] = '1';
+    cli.parse([process.execPath, 'agents', 'start', SE, '--host', 'antigravity'], { run: false });
+    await cli.runMatchedCommand();
+    expect(launched).toEqual([[true, false]]);
   });
 });
