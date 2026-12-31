@@ -24,3 +24,4 @@ The version in the repository served nobody: semantic-release reads the last ver
 - After a hotfix on `main`, someone has to open the pull request to `dev`.
 - A squashed release pull request is no longer repaired by the sync: the next one gets conflicts.
 - Release notes need GitHub; they are not in a clone after 0.15.1.
+- The maintainer can choose a smaller step for one release. `.releaserc.json` then names the subject of that one feature, as it does for the change released as 0.16.1. Every other feature still makes a minor release, and nothing has to be changed back.

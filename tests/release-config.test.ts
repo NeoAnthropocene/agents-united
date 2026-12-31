@@ -24,7 +24,7 @@ describe('semantic-release configuration (.releaserc.json)', () => {
     expect(rules).toBeDefined();
 
     // Until 1.0.0 a breaking change is a minor release (ADR 0134).
-    for (const rule of [{ breaking: true }, { type: 'release' }, { type: 'Release' }, { type: 'feat' }]) {
+    for (const rule of [{ breaking: true }, { type: 'release' }, { type: 'Release' }]) {
       expect(rules).toContainEqual({ ...rule, release: 'minor' });
     }
     for (const type of ['fix', 'perf']) expect(rules).toContainEqual({ type, release: 'patch' });
@@ -72,6 +72,26 @@ describe('semantic-release configuration (.releaserc.json)', () => {
       logger: { log: () => {} },
     });
     expect(choreCommit).toBeNull();
+  });
+
+  it('counts the change of pull request 538 as a patch, so that it is released as 0.16.1, and every other feature as a minor', async () => {
+    const config = fs.readJsonSync(releasercPath);
+    const [, pluginConfig] = config.plugins.find(
+      (p: any) => Array.isArray(p) && p[0] === '@semantic-release/commit-analyzer'
+    );
+    const releaseOf = (...messages: string[]): Promise<string | null> =>
+      analyzeCommits(pluginConfig, {
+        commits: messages.map((message, index) => ({ message, hash: `abc${index}` })),
+        logger: { log: () => {} },
+      });
+    const change538 = 'feat: every specialist reaches every connected service (#538)';
+
+    expect(await releaseOf(change538)).toBe('patch');
+    expect(await releaseOf('fix: name the command', change538, 'chore: tidy up')).toBe('patch');
+    expect(await releaseOf(change538, 'feat: another one')).toBe('minor');
+    for (const message of ['feat(tui): a home/start menu', 'feat: every specialist gets a report', 'feat: a']) {
+      expect(await releaseOf(message)).toBe('minor');
+    }
   });
 });
 
