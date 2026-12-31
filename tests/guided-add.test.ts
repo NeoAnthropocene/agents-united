@@ -446,6 +446,30 @@ describe('what the flags and the questions say together', () => {
     expect(messages()).toMatch(/Guard +off/);
   });
 
+  it.each([['-y'], []])('-g --session-guard turns the guard on in the settings of the home folder %j', async (...yes) => {
+    if (yes.length === 0) prompts.select.mockResolvedValueOnce('install');
+    expect(await run('add', SE, '-g', '--session-guard', ...yes)).toBe(0);
+    expect(messages()).toMatch(/Guard +on: blocks/);
+    const settings = path.join(os.homedir(), '.claude/settings.json');
+    expect(await fs.readFile(settings, 'utf8')).toContain('session-guard');
+    expect((await fs.readJson(path.join(os.homedir(), '.claude/.agents-universe/agents-universe.json'))).sessionGuard.file).toBe(settings);
+    // The settings file is the user's: it is not counted, and no part of its full path is a folder of ours.
+    prompts.log.message.mockClear();
+    expect(await run('update', '-g', '--session-guard', '-y')).toBe(0);
+    expect(messages()).toMatch(/^Files +\d+ in \.claude\/$/m);
+  });
+
+  it.each(['local', 'project'])('-g --session-guard %s is not possible, and the result says what is', async where => {
+    expect(await run('add', SE, '-g', '--session-guard', where, '-y')).toBe(0);
+    const words = messages().replace(/\s+/g, ' ');
+    expect(words).toContain(`agents update ${SE} --session-guard -g`);
+    expect(words).toContain(`--session-guard ${where} was not used: an install in your home folder has its guard only in your user settings file.`);
+    expect(await fs.pathExists(path.join(os.homedir(), '.claude/settings.json'))).toBe(false);
+    prompts.log.message.mockClear();
+    await run('add', SE, '-g', '--session-guard', where, '--dry-run');
+    expect(messages()).not.toContain('You asked for it');
+  });
+
   it('keeps the warning of every install', async () => {
     await run('add', SE, '-y', '--session-guard');
     expect(await run('add', MOBILE, 'product-design', '-y', '--session-guard', 'local', '--permission-preset')).toBe(0);

@@ -1099,7 +1099,7 @@ cli
   .option('--native', NATIVE_HELP)
   .option('--no-native', NO_NATIVE_HELP)
   .option('--canonical-store', 'Keep the .agents/ main library (by default an install for Claude Code is store-less: its state lives in the hidden .claude/.agents-universe/ folder, ADR 0022)')
-  .option('--session-guard [where]', 'Claude lane only: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-universe-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
+  .option('--session-guard [where]', 'Claude lane only: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-universe-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json, default and only place with -g). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
   .option('--permission-preset [tier]', 'Opt-in only, never implied by -y: pre-approve a small, fixed set of commands in .claude/settings.local.json (never the shared/committed settings.json) so background specialists are not refused command approval outside auto mode. tier = verify (default: git status/diff/log, npx tsc/vitest/eslint) | build (adds npm install/run/test — executes project code, request explicitly). Never includes git commit/push, rm, curl/wget, or any deploy/publish command. Workspace-scoped only (ignored for --global). Sticky; --no-permission-preset turns it off. Claude Code only.')
   .option('--mode <mode>', 'Execution mode for organization bundles (operational | brainstorming)', { default: 'operational' })
   .option('--allow-missing-prereqs', 'Proceed with installation even if some prerequisites are missing')
@@ -1290,6 +1290,8 @@ cli
     let sessionGuard: 'project' | 'local' | 'user' | false | undefined;
     /** The guard that a real run in this terminal would add: the plan of a dry run does not hold its files. */
     let unplannedGuard: 'project' | 'local' | 'user' | undefined;
+    /** The word after --session-guard that an install in the home folder cannot follow. */
+    let unusedGuard: 'project' | 'local' | undefined;
     // Read whatever the target: a recorded Claude Code install is written too, and it keeps its method.
     let claudeBefore: RecordedInstall[] = [];
     let checked: InstallRun | undefined;
@@ -1371,8 +1373,10 @@ cli
 
       const recorded = await fs.readJson(lockfilePathIn(resolveStateDir(scope))).catch(() => null);
       const guardOpen = flagGuard === undefined && claude && !recorded?.sessionGuard;
-      sessionGuard = flagGuard;
-      unplannedGuard = flagGuard || (isInteractive && guardOpen ? (scope === 'global' ? 'user' : 'project') : undefined);
+      // The word may be left out: then it is the one settings file that an install in this place can have.
+      sessionGuard = scope === 'global' && (options.sessionGuard === true || options.sessionGuard === '') ? 'user' : flagGuard;
+      unusedGuard = claude && scope === 'global' && (sessionGuard === 'project' || sessionGuard === 'local') ? sessionGuard : undefined;
+      unplannedGuard = unusedGuard ? undefined : sessionGuard || (isInteractive && guardOpen ? (scope === 'global' ? 'user' : 'project') : undefined);
       if (asking && guardOpen) sessionGuard = guardAnswer ? (scope === 'global' ? 'user' : 'project') : false;
       if (asking || several) checked = await checkAll();
       if (!asking) break;
@@ -1445,6 +1449,11 @@ cli
     implicitStore = await storeOfPlan();
 
     const notes: string[] = [];
+    if (unusedGuard) {
+      const unused = `--session-guard ${unusedGuard} was not used: an install in your home folder has its guard only in your user settings file.`;
+      if (options.dryRun) log.message(wrapText(unused, screenWidth(), '').join('\n'));
+      else notes.push(unused);
+    }
     if (nativeFlag === undefined && claude && claudeBefore.some(lock => lock.nativeLane === undefined)) {
       const translated = `This Claude Code install uses translated copies, so ${several ? 'these Bundles do' : 'this bundle does'} too.\n\`agents update${scope === 'global' ? ' -g' : ''}\` moves it to the native package.`;
       if (options.dryRun) note(translated, 'Translated copies');
@@ -1996,7 +2005,7 @@ cli
         }
         const screen = renderUpdateResult({
           items: result.updated.map(u => ({ title: bundleTitle(u.name), version: u.installedVersion, scope: u.scope })),
-          files: countByFolder((result.projections ?? []).map(projection => projection.path.replace(/\\/g, '/'))),
+          files: countByFolder(installedPaths(result.projections ?? [])),
           notes: [...new Set((result.projections ?? []).flatMap(projection => projection.warnings))],
           width: screenWidth(),
           color: pc.isColorSupported,
