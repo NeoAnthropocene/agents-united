@@ -146,7 +146,6 @@ vite.config.ts.timestamp-*
 
 # Design Assets
 .assets/*
-!.assets/video/
 !.assets/image/
 
 # Test Scratch Workspaces

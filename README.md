@@ -10,9 +10,9 @@
 
 **Ready-made teams of AI agents for your coding project, curated by AI engineers.**
 
-[![Watch the film: Agents Universe in 30 seconds](.assets/image/agents-universe-film.png)](.assets/video/agents-universe-film.mp4)
+Watch the film (30 seconds, with sound):
 
-[Watch the film](.assets/video/agents-universe-film.mp4) (30 seconds, with sound).
+https://github.com/user-attachments/assets/598d53c9-bcaa-4b0f-be72-abbf5ebc184d
 
 One command adds a whole team to your project: a lead, its specialists, and the guides and rules they work by. You talk to the lead. The lead plans with you, gives the work to the specialists, and checks the result.
 
