@@ -10,7 +10,7 @@ const full: InstallResultInput = {
   title: 'Software Engineering Team', name: 'software-engineering', kind: 'bundle', scope: 'project',
   lead: 'orchestrator-engineering', team: ['backend-architect', 'frontend-architect', 'code-reviewer', 'repo-index'],
   skills: 41, workflowSkills: 9, files: [{ folder: '.claude/', count: 207 }], guard: { state: 'on', reach: 'project' },
-  start: 'agents start software-engineering', reload: ['/reload-skills'], mcpMissing: 6, dynamicWorkflows: ['workflow-build', 'workflow-diagnose', 'workflow-test'], notes: [],
+  start: 'agents start software-engineering', reload: ['/reload-skills'], mcpMissing: 6, connect: true, dynamicWorkflows: ['workflow-build', 'workflow-diagnose', 'workflow-test'], notes: [],
   width: 77, color: false,
 };
 
@@ -68,7 +68,7 @@ describe('the result of add', () => {
       '',
       'Optional',
       '6 MCP servers give some roles more tools.',
-      'See them: agents doctor --host claude',
+      'Add them: agents connect',
       '/workflow-build, /workflow-diagnose and /workflow-test exist only while',
       '"Dynamic workflows" is on in Claude Code. Claude Pro starts with it off: turn',
       'it on in /config. Until then these commands are missing. To have them as',
@@ -80,7 +80,7 @@ describe('the result of add', () => {
     const { lines } = result({ width });
     wellFormed(lines);
     fits(lines, width);
-    for (const command of ['git push --force', 'vercel --prod', 'agents start software-engineering', 'agents doctor --host claude']) {
+    for (const command of ['git push --force', 'vercel --prod', 'agents start software-engineering', 'agents connect']) {
       expect(lines.some(line => line.includes(command))).toBe(true);
     }
     expect(flat(lines)).toContain('on: blocks git push --force, .env writes and vercel --prod in this project, and holds each lead to its team');
@@ -261,11 +261,25 @@ describe('the result of update', () => {
 });
 
 describe('required MCP servers that were not found', () => {
-  it('names the way to their commands once', () => {
+  it.each([[true, 'agents connect'], [false, 'agents doctor --host claude']])('names the way to their commands once (Claude Code install: %s)', (connect, command) => {
     const count = (mcpMissing: number): number =>
-      result({ missing: ['github'], mcpMissing, width: 90 }).lines.join('\n').split('agents doctor --host claude').length - 1;
+      result({ missing: ['github'], mcpMissing, connect, width: 90 }).lines.join('\n').split(command).length - 1;
     expect(count(0)).toBe(1);
     expect(count(2)).toBe(1);
+  });
+});
+
+describe('the way to the optional MCP servers', () => {
+  it('a Claude Code install: agents connect, with -g for the home folder', () => {
+    expect(text({ scope: 'global' })).toContain('Add them: agents connect -g\n');
+    expect(text({ mcpMissing: 1 })).toContain('Add it: agents connect\n');
+    expect(text()).not.toContain('doctor --host claude');
+    expect(flat(result({ width: 40, scope: 'global' }).lines)).toContain('agents connect -g');
+  });
+
+  it('another harness keeps the way through doctor', () => {
+    expect(text({ connect: false })).toContain('See them: agents doctor --host claude');
+    expect(text({ connect: false })).not.toContain('agents connect');
   });
 });
 
