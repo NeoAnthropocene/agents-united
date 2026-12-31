@@ -104,6 +104,14 @@ export function checkManifest(manifest, checkout) {
   return problems;
 }
 
+/** ADR 0155: what a role without a `tools` line holds, the known built-ins (`src/core/known-tools.ts`) its deny list leaves. */
+function builtinsLeftBy(denied) {
+  const source = readText(fileURLToPath(new URL('../src/core/known-tools.ts', import.meta.url)));
+  const known = /KNOWN_BUILTIN_TOOLS[^=]*= \[([\s\S]*?)\];/.exec(source)?.[1].match(/[A-Za-z]+/g);
+  if (!known) throw new Error('src/core/known-tools.ts holds no KNOWN_BUILTIN_TOOLS list.');
+  return known.filter(tool => !denied.includes(tool)).sort();
+}
+
 /** What the generator needs to know about one role, read from its native file and coverage file. */
 function factsOf(role, checkout) {
   const text = readText(path.join(checkout, role.native));
@@ -111,9 +119,10 @@ function factsOf(role, checkout) {
   if (!front) throw new Error(`${role.native} is not a native agent file: it has no frontmatter.`);
   const meta = YAML.parse(front[1]) ?? {};
   // Every native agent declares its tools, model and effort; a file without them (a stub or a placeholder) cannot be wired.
-  const missing = ['tools', 'model', 'effort'].filter(key => typeof meta[key] !== 'string' || !meta[key]);
+  const listKey = typeof meta.disallowedTools === 'string' ? 'disallowedTools' : 'tools';
+  const missing = [listKey, 'model', 'effort'].filter(key => typeof meta[key] !== 'string' || !meta[key]);
   if (missing.length) throw new Error(`${role.native} is not a native agent file: its frontmatter has no ${missing.join(', ')}.`);
-  const tools = splitTools(meta.tools ?? '');
+  const tools = listKey === 'tools' ? splitTools(meta.tools ?? '') : builtinsLeftBy(splitTools(meta.disallowedTools));
   const plain = tools.map(tool => tool.split('(')[0]);
   const serverTools = tools.filter(tool => tool.startsWith('mcp__'));
   const guard = /readonly-guard/.test(front[1]) ? 'read-only' : 'destructive';
@@ -184,7 +193,7 @@ function rolesRow(role, facts) {
 function roleTestStub(role, facts) {
   return [
     "import { describe, expect, it } from 'vitest';",
-    "import { splitTools } from '../src/core/native-guard.js';",
+    "import { inspectNativeAgent } from '../src/core/native-guard.js';",
     "import { nativeText } from './helpers/native-roles.js';",
     '',
     '/**',
@@ -194,7 +203,7 @@ function roleTestStub(role, facts) {
     ' */',
     '',
     `const text = (): string => nativeText('${role.role}');`,
-    'const toolsOf = (body: string): string[] => splitTools(/^tools: (.*)$/m.exec(body)![1]!);',
+    'const toolsOf = (body: string): string[] => inspectNativeAgent(body).tools;',
     '',
     `describe('native ${role.role}', () => {`,
     "  it('holds exactly its tools', () => {",

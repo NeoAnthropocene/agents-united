@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt, type Call } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
-import { heldTools } from './helpers/held-tools.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * `compliance-grc-specialist`, the security copy of the GRC core, brought into the Claude native lane after `appsec-penetration-tester`. The core
@@ -28,7 +28,7 @@ const step = (n: number): string => {
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
 const floorOf = (body: string): string => /<!-- agents-universe:floor:start[^>]*-->([\s\S]*?)<!-- agents-universe:floor:end -->/.exec(body)![1]!;
 const canonical = (): string => fs.readFileSync(path.resolve('registry/agents/subagent-compliance-grc-specialist.md'), 'utf8').replace(/\r\n/g, '\n');
-const toolsOf = (name: string): string[] => /^tools: (.*)$/m.exec(nativeText(name))![1]!.split(', ');
+const toolsOf = (name: string): string[] => heldTools(nativeText(name));
 
 const SAFETY = [
   'Never mark a control satisfied without evidence you have read or run: a file, a configuration or a passing check.',
@@ -205,7 +205,7 @@ describe('native compliance-grc-specialist: tools and servers', () => {
   it('declares the same servers as the canonical registry agent, and no other', () => {
     expect([...canonical().matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]).sort()).toEqual(['context7', 'github', 'markitdown']);
     const tools = toolsOf(ROLE);
-    expect(tools).toEqual(expect.arrayContaining(['mcp__markitdown', 'mcp__context7', 'mcp__github__search_code', 'mcp__github__get_file_contents']));
+    expect(seesEveryServer(text())).toBe(true);
     expect(tools.filter(tool => tool.startsWith('mcp__github'))).not.toContain('mcp__github');
   });
 

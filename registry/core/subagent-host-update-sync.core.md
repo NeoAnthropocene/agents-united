@@ -13,4 +13,5 @@ capabilities:
   - search
   - report
   - handback
+  - mcp-discovery
 ---

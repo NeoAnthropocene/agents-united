@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import fse from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { listNativeRoles, nativeRoleSource } from '../src/core/native-package.js';
 import { nativeDeltaRows } from './helpers/native-delta.js';
+import { widened } from './helpers/held-tools.js';
 
 /**
  * Plan 032 Phase 7 — maintainers' conformance of the native Claude agents against the Semantic Core (ADR 0025
@@ -31,8 +31,9 @@ describe('native agents against the Semantic Core', () => {
     expect(rows['repo-index'].guard).toBe('read-only');
     expect(rows['backend-architect'].guard).toBe('destructive');
     expect(rows['frontend-architect'].guard).toBe('destructive');
-    expect(rows['code-reviewer'].serverTools).toContain('mcp__github__search_code');
-    expect(rows['backend-architect'].serverTools).toEqual(withRoutes(['mcp__context7', 'mcp__github']).sort());
+    // ADR 0155: no role names a server.
+    expect(rows['code-reviewer'].serverTools).toEqual([]);
+    expect(rows['backend-architect'].serverTools).toEqual([]);
     expect(rows['orchestrator-agent-factory']).toMatchObject({ floor: 'ok', toolGains: [], toolExtras: [], guard: 'destructive', model: 'opus', effort: 'medium', issues: [] });
     expect(rows['factory-realizer']).toMatchObject({ floor: 'ok', toolGains: [], toolExtras: [], guard: 'destructive', model: 'inherit', effort: 'medium', issues: [] });
   });
@@ -52,11 +53,11 @@ describe('native agents against the Semantic Core', () => {
   });
 
   it('reports a tool beyond the ceiling, and lists a ceiling tool the agent leaves out without calling it an issue', async () => {
-    const edited = sourceOf('repo-index').replace('tools: Glob, Grep, LSP,', 'tools: Glob, Grep, Agent,');
+    const edited = widened(sourceOf('repo-index'), 'Bash').replace('disallowedTools: ', 'disallowedTools: LSP, ');
     const row = (await nativeDeltaRows(REGISTRY, 'claude', { installed: new Map([['repo-index', edited]]) })).find(r => r.role === 'repo-index')!;
-    expect(row.toolExtras).toEqual(['Agent']);
+    expect(row.toolExtras).toEqual(['Bash']);
     expect(row.toolGains).toContain('LSP');
-    expect(row.issues.join('\n')).toMatch(/Agent/);
+    expect(row.issues.join('\n')).toMatch(/Bash/);
     expect(row.issues.join('\n')).not.toMatch(/LSP/);
   });
 

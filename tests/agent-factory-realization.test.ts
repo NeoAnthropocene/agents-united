@@ -16,6 +16,7 @@ import { checkSkillLayout, supportingText } from './helpers/skill-layout.js';
 import { lintSkillPortability } from '../src/core/skill-portability-lint.js';
 import { lintSkillLicence } from '../src/core/skill-licence-lint.js';
 import { loadCorpus, measureSkill, verdictOf } from '../scripts/skill-quality/measure.ts';
+import { inspectNativeAgent } from '../src/core/native-guard.js';
 
 /** Production registration and installed entry points; no host/model process. */
 describe('the shipped Claude factory realizer', () => {
@@ -65,7 +66,7 @@ describe('the shipped Claude factory realizer', () => {
     expect(checkFloor(text, core)).toEqual([]);
     expect(front).toMatchObject({ name: 'factory-realizer', model: 'inherit', effort: 'medium', background: false, skills: ['realize-artifact'] });
     expect(front.hooks).toEqual(nativeGuardFileHooks());
-    expect(String(front.tools).split(/,\s*/).sort()).toEqual(resolveGrant(loadToolPolicy(path.resolve('registry'), 'claude'), core.capabilities ?? [], { subagent: true, background: false }).tools.sort());
+    expect(inspectNativeAgent(text).tools.sort()).toEqual(resolveGrant(loadToolPolicy(path.resolve('registry'), 'claude'), core.capabilities ?? [], { subagent: true, background: false }).tools.sort());
     expect(await fs.pathExists(path.resolve('registry/agents/subagent-realize-for-host.md'))).toBe(false);
     const lock = await fs.readJson(path.join(state, 'agents-universe.json')) as LockfileManifest;
     expect(lock.projections?.['.claude/agents/factory-realizer.md']).toMatchObject({ owners: ['agent-factory'], kind: 'role' });

@@ -29,16 +29,14 @@ const bundles = (): Bundles => (JSON.parse(read('registry/bundles.json')) as { b
 const HOLDERS = ['agency-creative-designer', 'marketing-creative-designer', 'orchestrator-digital-agency', 'orchestrator-marketing'];
 
 describe('the grant: one tool, four roles', () => {
-  it('gives the creative designer the tool and not the whole server', () => {
-    const held = tools('agency-creative-designer');
-    expect(held).toContain(TOOL);
-    expect(held).not.toContain('mcp__image-gen');
-    expect(held.filter(t => t.includes('image-gen'))).toEqual([TOOL]);
+  it('gives the creative designer the tool with every other connected server (ADR 0155)', () => {
+    expect(seesEveryServer(nativeText('agency-creative-designer'))).toBe(true);
+    expect(tools('agency-creative-designer').filter(t => t.includes('image-gen'))).toEqual([]);
   });
 
   // Sitting T (2026-10-12): the lead's tool pool was missing the tool, so its ToolSearch could never list it and Jamileh, a teammate, never got it either: the host gives a
   // subagent the MCP tools "available in the main conversation" (sub-agents, "Available tools"), and the main conversation of `--agent` is cut to its `tools`.
-  it('gives it to the lead too, the same one tool, so that a teammate can have it, and to no native role but the two creative designers and the two leads that carry them (ADR 0079)', () => {
+  it('gives it to the lead too, so that a teammate can have it, and no native role names it (ADR 0079)', () => {
     // A lead names no server tool: it sees every connected server, this one among them (ADR 0112).
     expect(seesEveryServer(nativeText('orchestrator-digital-agency'))).toBe(true);
     expect(tools('orchestrator-digital-agency').filter(t => t.includes('image-gen'))).toEqual([]);
@@ -47,11 +45,8 @@ describe('the grant: one tool, four roles', () => {
     for (const role of others) expect(tools(role).filter(t => t.includes('image-gen')), role).toEqual([]);
   });
 
-  it('gives the marketing creative designer and the marketing lead the same one tool, and never the whole server (ADR 0079)', () => {
-    const held = tools('marketing-creative-designer');
-    expect(held).toContain(TOOL);
-    expect(held).not.toContain('mcp__image-gen');
-    expect(held.filter(t => t.includes('image-gen'))).toEqual([TOOL]);
+  it('gives the marketing creative designer and the marketing lead the image server with every other one (ADR 0112, ADR 0155)', () => {
+    expect(seesEveryServer(nativeText('marketing-creative-designer'))).toBe(true);
     expect(seesEveryServer(nativeText('orchestrator-marketing'))).toBe(true);
     expect(tools('orchestrator-marketing').filter(t => t.includes('image-gen'))).toEqual([]);
   });

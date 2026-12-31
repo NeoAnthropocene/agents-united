@@ -14,11 +14,12 @@ import { readOnlyGuardFileHooks } from '../src/core/readonly-guard.js';
 import { expectedWorkerHooks, handbackCheckHooks } from '../src/core/handback-check.js';
 import { prepareFactoryCoordinator } from './helpers/factory-coordinator.js';
 import type { ClaudeFactoryBinding, LockfileManifest } from '../src/core/types.js';
+import { deniedToolsForSpecialist } from '../src/core/known-tools.js';
 
 /** The exact tool classes every native role starts from before its own grant is added. */
 const BASE_GRANT = ['Glob', 'Grep', 'ListMcpResourcesTool', 'Read', 'ReadMcpResourceTool', 'ReportFindings'];
-const REALIZER_GRANT = ['Bash', 'Edit', 'NotebookEdit', 'PowerShell', 'Skill', 'SubagentHandback', 'Write'];
-const EVALUATOR_GRANT = ['SubagentHandback'];
+const REALIZER_GRANT = ['Bash', 'Edit', 'NotebookEdit', 'PowerShell', 'Skill', 'SubagentHandback', 'ToolSearch', 'Write'];
+const EVALUATOR_GRANT = ['SubagentHandback', 'ToolSearch'];
 
 /** Reorder the declared binding list and restore it once the run settles; nothing in the closure may depend on those positions. */
 async function withReorderedBindings<T>(run: () => Promise<T>): Promise<T> {
@@ -31,7 +32,7 @@ async function withReorderedBindings<T>(run: () => Promise<T>): Promise<T> {
 function nativeWorkerText(name: string, skill: string, grant: readonly string[], hooks: unknown): string {
   return `---\n${YAML.stringify({
     name, description: 'Fixture worker posture.', model: 'inherit', effort: 'medium', background: false,
-    tools: [...BASE_GRANT, ...grant].join(', '), skills: [skill], hooks,
+    disallowedTools: deniedToolsForSpecialist([...BASE_GRANT, ...grant]).join(', '), skills: [skill], hooks,
   })}---\nFixture body.\n`;
 }
 
@@ -234,9 +235,9 @@ describe('factory worker table cross-checks', () => {
   });
 
   it('lists the capability classes each worker must have on its table row', () => {
-    expect([...factoryWorkerBySkill('realize-artifact').capabilities]).toEqual(['edit', 'handback', 'read', 'report', 'search', 'shell', 'skill']);
-    expect([...factoryWorkerBySkill('evaluate-artifact').capabilities]).toEqual(['handback', 'read', 'report', 'search']);
-    expect([...factoryWorkerBySkill('sync-host').capabilities]).toEqual(['handback', 'read', 'report', 'search']);
+    expect([...factoryWorkerBySkill('realize-artifact').capabilities]).toEqual(['edit', 'handback', 'mcp-discovery', 'read', 'report', 'search', 'shell', 'skill']);
+    expect([...factoryWorkerBySkill('evaluate-artifact').capabilities]).toEqual(['handback', 'mcp-discovery', 'read', 'report', 'search']);
+    expect([...factoryWorkerBySkill('sync-host').capabilities]).toEqual(['handback', 'mcp-discovery', 'read', 'report', 'search']);
   });
 
   describe('through a coordinated install', () => {
@@ -247,8 +248,8 @@ describe('factory worker table cross-checks', () => {
 
     it.each([
       ['realize-artifact', /coordinate-artifact worker realizer capabilities differ/],
-      ['evaluate-artifact', /evaluator capabilities must retain exactly the reviewed read\/search\/report\/handback classes/],
-      ['sync-host', /sync capabilities must retain exactly the reviewed read\/search\/report\/handback classes/],
+      ['evaluate-artifact', /evaluator capabilities must retain exactly the reviewed read\/search\/report\/handback\/mcp-discovery classes/],
+      ['sync-host', /sync capabilities must retain exactly the reviewed read\/search\/report\/handback\/mcp-discovery classes/],
     ])('reads the capability classes of %s from its table row', async (skill, message) => {
       const fixture = await prepareFactoryCoordinator(); root = fixture.root;
       const classes = [...factoryWorkerBySkill(skill).capabilities, 'web'];

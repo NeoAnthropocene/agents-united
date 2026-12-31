@@ -99,29 +99,13 @@ describe('every committed Claude role names each server under all its names (ADR
 });
 
 describe('the digital-agency roles carry the plugin names, written out', () => {
-  const toolsOf = (file: string): string => {
-    const text = fs.readFileSync(path.resolve('registry/hosts/claude/agents', file), 'utf8').replace(/\r\n/g, '\n');
-    return /^tools: (.*)$/m.exec(text)?.[1] ?? '';
-  };
-
-  it('Emre, who drives the browser, names the plugin forms of Playwright, Chrome DevTools and Context7 beside the manual ones', () => {
-    const tools = toolsOf('agency-qa-automation-lead.md').split(', ');
-    for (const name of ['mcp__playwright', 'mcp__plugin_playwright_playwright', 'mcp__chrome-devtools-mcp', 'mcp__plugin_chrome-devtools-mcp_chrome-devtools', 'mcp__context7', 'mcp__plugin_context7_context7']) {
-      expect(tools, name).toContain(name);
-    }
-  });
-
-  it('the compliance specialist reads GitHub under both names, with the same four read-only tools', () => {
-    const tools = toolsOf('agency-compliance-grc-specialist.md').split(', ');
-    for (const tool of ['search_code', 'get_file_contents', 'list_pull_requests', 'pull_request_read']) {
-      expect(tools, tool).toContain(`mcp__github__${tool}`);
-      expect(tools, tool).toContain(`mcp__plugin_github_github__${tool}`);
-    }
-    expect(tools).not.toContain('mcp__plugin_github_github');
+  // ADR 0155: these roles name no server, so both names of every server are open to them.
+  it.each(['agency-qa-automation-lead.md', 'agency-compliance-grc-specialist.md'])('%s names no server and sees every connected one', file => {
+    expect(seesEveryServer(fs.readFileSync(path.resolve('registry/hosts/claude/agents', file), 'utf8'))).toBe(true);
   });
 
   it('the lead names no route and sees every server, so that ToolSearch can see what an install by plugin brought in (ADR 0112)', () => {
-    expect(toolsOf('orchestrator-digital-agency.md')).toBe('');
+    expect(seesEveryServer(fs.readFileSync(path.resolve('registry/hosts/claude/agents/orchestrator-digital-agency.md'), 'utf8'))).toBe(true);
     expect(seesEveryServer(fs.readFileSync(path.resolve('registry/hosts/claude/agents/orchestrator-digital-agency.md'), 'utf8'))).toBe(true);
   });
 });

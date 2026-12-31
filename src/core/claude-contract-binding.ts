@@ -1,5 +1,6 @@
 /** Closed required loading for the two built-in contributor authoring tasks. */
 import fs from 'node:fs';
+import { hasHash } from './backup.js';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import YAML from 'yaml';
@@ -136,7 +137,6 @@ export function assertClaudeContractTaskTargets(artifacts: readonly PlannedClaud
     if (!fs.statSync(file).isFile()) return fail(skill, `delivery collision at ${rel}`);
     const record = lock.projections?.[rel];
     if (!record) return fail(skill, `unmanaged delivery collision at ${rel}; preserve it and resolve the scope explicitly`);
-    const actual = `sha256:${crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')}`;
-    if (actual !== record.hash && !force) return fail(skill, `user-modified delivery ${rel}; review its diff before explicit --force replacement`);
+    if (!hasHash(fs.readFileSync(file), record.hash) && !force) return fail(skill, `user-modified delivery ${rel}; review its diff before explicit --force replacement`);
   }
 }

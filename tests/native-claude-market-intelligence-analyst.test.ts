@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadToolPolicy, resolveGrant } from '../src/core/host-profile.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer, withoutDenyList } from './helpers/held-tools.js';
 
 /**
  * The native `market-intelligence-analyst` specialist: what its authored body must keep saying, the exact tool set it holds (a shell for
@@ -19,7 +19,7 @@ const ROLE = 'market-intelligence-analyst';
 const STEM = 'subagent-market-intelligence-analyst';
 const CANONICAL = (): string => fs.readFileSync(path.resolve(`registry/agents/${STEM}.md`), 'utf8').replace(/\r\n/g, '\n');
 const text = (): string => nativeText(ROLE);
-const toolsLine = (): string => /^tools: (.*)$/m.exec(text())![1]!;
+const toolsLine = (): string => heldTools(text()).join(', ');
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())![1]!.trim();
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
 const sessionSection = (body: string): string => /\n## Session task tracking\n([\s\S]*)$/.exec(body)![1]!.trim();
@@ -29,7 +29,7 @@ const COMMON_FORMS = 'the common forms of destructive shell commands (a recursiv
 /** The whole tools line: the read, search, edit, shell, messaging, hand-back, skill, task and discovery classes of the core. The two servers of the pair are bound through their routes: firecrawl by its manual, plugin and connector names, markitdown by its name. */
 const EXPECTED_TOOLS = [
   'Artifact', 'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback',
-  'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', ...withRoutes(['mcp__firecrawl', 'mcp__markitdown']), 'mcp__claude_ai_Claude_Docs',
+  'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write',
 ];
 
 describe('native market-intelligence-analyst: its exact tool set and posture', () => {
@@ -37,7 +37,8 @@ describe('native market-intelligence-analyst: its exact tool set and posture', (
     expect(toolsLine().split(', ')).toEqual(EXPECTED_TOOLS);
     for (const forbidden of ['Agent', 'Workflow', 'Monitor', 'TaskStop', 'CronCreate', 'CronList', 'CronDelete', 'WebFetch', 'WebSearch', 'AskUserQuestion', 'EnterWorktree', 'ExitWorktree'])
       expect(toolsLine().split(', '), forbidden).not.toContain(forbidden);
-    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual([...withRoutes(['mcp__firecrawl', 'mcp__markitdown']), 'mcp__claude_ai_Claude_Docs']);
+    expect(seesEveryServer(text())).toBe(true);
+    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual([]);
   });
 
   it('is sonnet at medium effort, with the canonical permission mode', () => {
@@ -65,7 +66,7 @@ describe('native market-intelligence-analyst: its exact tool set and posture', (
     const three = /^3\. .*$/m.exec(section('How to analyse'))![0];
     expect(three).toContain('through `mcp__firecrawl` (when it reaches your session as a claude.ai connector, the tool is `mcp__claude_ai_Firecrawl`)');
     expect(three).toContain('You hold no web search or web fetch tool of your own');
-    expect(text()).not.toMatch(/`(WebSearch|WebFetch)`/);
+    expect(withoutDenyList(text())).not.toMatch(/`(WebSearch|WebFetch)`/);
   });
 });
 
@@ -81,7 +82,7 @@ describe('native market-intelligence-analyst: the question tool it never had', (
   it('sends segment ambiguities as ask-user entries under Requests for the lead in one sentence that names no tool, and records no delta', () => {
     const sentence = '- You hold no tool for asking the user. Market segment ambiguities and assumptions (a target segment, a buyer count, a contract value) go as `ask-user` entries under `Requests for the lead` in your report; the lead asks the user or decides, and returns the answer to you.';
     expect(text().split(sentence)).toHaveLength(2);
-    expect(text()).not.toMatch(/AskUserQuestion/);
+    expect(withoutDenyList(text())).not.toMatch(/AskUserQuestion/);
     expect(fs.readFileSync(path.resolve('registry/hosts/claude/deltas.json'), 'utf8')).not.toContain(ROLE);
   });
 });
@@ -103,7 +104,7 @@ describe('native market-intelligence-analyst: what it keeps from the canonical a
 
   it('has no disclaimer to keep: the canonical agent states none, and the native one adds none', () => {
     expect(CANONICAL()).not.toMatch(/not (legal|financial|investment|binding)|disclaimer|no guarantee/i);
-    expect(text()).not.toMatch(/not (legal|financial|investment|binding)|disclaimer|no guarantee/i);
+    expect(withoutDenyList(text())).not.toMatch(/not (legal|financial|investment|binding)|disclaimer|no guarantee/i);
   });
 
   it('names its two skills in a table, the skills of its contract', () => {

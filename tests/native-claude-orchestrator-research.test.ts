@@ -92,8 +92,8 @@ describe('native orchestrator-research (a main-thread coordinator)', () => {
     const roster = read().slice(read().indexOf('agents-universe:roster:start'), read().indexOf('agents-universe:roster:end'));
     expect(roster).toMatch(/\| `deep-research` \| `deep-research`, `deep-research-analytics` \|[^\n]*edits files; Glob\/Grep search/);
     expect(roster).toMatch(/\| `socratic-mentor` \| `deep-research` \|[^\n]*read-only; Glob\/Grep search/);
-    expect(roster).toMatch(/\| `statistical-analyst` \| `deep-research-analytics` \|[^\n]*edits files and runs commands; searches through Bash; Monitor; MCP: markitdown/);
-    expect(roster).toMatch(/\| `literature-patent-analyst` \| `deep-research-analytics` \|[^\n]*edits files and runs commands; searches through Bash; MCP: firecrawl, markitdown/);
+    expect(roster).toMatch(/\| `statistical-analyst` \| `deep-research-analytics` \|[^\n]*edits files and runs commands; searches through Bash; Monitor; MCP: every connected server/);
+    expect(roster).toMatch(/\| `literature-patent-analyst` \| `deep-research-analytics` \|[^\n]*edits files and runs commands; searches through Bash; MCP: every connected server/);
     expect(roster).not.toContain('Not yet a native agent');
   });
 

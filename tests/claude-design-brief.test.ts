@@ -1,3 +1,4 @@
+import { inspectNativeAgent } from '../src/core/native-guard.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -18,7 +19,7 @@ const DENIZ = read('registry/hosts/claude/agents/agency-frontend-architect.md');
 const CONTEXT = read('CONTEXT.md');
 
 const FIELDS = ['What to make', 'Design system', 'Tokens', 'Copy (supplied)', 'Hook variants', 'Safe zones', 'Must not contain', 'Photography', 'Not checked', 'Claims to review'] as const;
-const tools = (body: string): string[] => /^tools: (.+)$/m.exec(body)![1]!.split(',').map(t => t.trim());
+const tools = (body: string): string[] => inspectNativeAgent(body).tools;
 /** The numbered step `n` of a body, searched from a heading on (a role's "How to work", not its Scope Boundaries list). */
 const step = (body: string, n: number, heading = ''): string => new RegExp(`^${n}\\. \\*\\*[^\\n]*`, 'm').exec(heading ? body.slice(body.indexOf(heading)) : body)![0];
 const HOW = '\n## How to work';

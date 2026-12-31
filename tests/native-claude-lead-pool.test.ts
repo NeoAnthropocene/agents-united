@@ -27,9 +27,6 @@ describe('the pool of a coordinator: a teammate gets the MCP tools of the main c
   for (const lead of leads) {
     it(`${lead} sees every MCP server, so every tool a role it may spawn holds is in the pool`, () => {
       expect(spawnable(lead).filter(exists).length, `the roles ${lead} may spawn that have a native file`).toBeGreaterThan(2);
-      const held = toolsOf(lead).filter(t => t.startsWith('mcp__'));
-      const missing = spawnable(lead).filter(exists).flatMap(role => toolsOf(role).filter(t => t.startsWith('mcp__') && !held.some(h => h === t || t.startsWith(`${h}__`))).map(t => `${role}: ${t}`));
-      if (!seesEveryServer(nativeText(lead))) expect(missing, lead).toEqual([]);
       expect(seesEveryServer(nativeText(lead))).toBe(true);
     });
   }
@@ -52,7 +49,7 @@ describe('the pool of a coordinator: a teammate gets the MCP tools of the main c
     const publishers = spawnable(lead).filter(exists).filter(role => toolsOf(role).includes('Artifact'));
     expect(publishers.sort()).toEqual(['finops-cost-engineer', 'system-architect']);
     expect(toolsOf(lead)).toContain('Artifact');
-    expect(toolsOf('finops-cost-engineer')).toContain('mcp__claude_ai_Claude_Docs');
+    expect(seesEveryServer(nativeText('finops-cost-engineer'))).toBe(true);
     expect(seesEveryServer(nativeText(lead))).toBe(true);
   });
 
@@ -63,7 +60,7 @@ describe('the pool of a coordinator: a teammate gets the MCP tools of the main c
 
 describe('the engineering lead passes Stitch on to its front-end role (maintainer decision of 2026-12-22, ADR 0112)', () => {
   it('sees every server and denies none, checks Stitch before a brief that needs it, and has a way on when it is not connected', () => {
-    expect(toolsOf('frontend-architect')).toContain('mcp__stitch');
+    expect(seesEveryServer(nativeText('frontend-architect'))).toBe(true);
     const lead = nativeText('orchestrator-engineering');
     expect(seesEveryServer(lead)).toBe(true);
     expect(/^disallowedTools: (.*)$/m.exec(lead)![1]).not.toContain('mcp__');
@@ -78,7 +75,7 @@ describe('the engineering lead passes Stitch on to its front-end role (maintaine
 
 describe('the marketing lead reaches the image tool of its creative designer (ADR 0079, ADR 0112)', () => {
   it('sees every server, the image server with its tool among them', () => {
-    expect(toolsOf('marketing-creative-designer')).toContain('mcp__image-gen__generate_image');
+    expect(seesEveryServer(nativeText('marketing-creative-designer'))).toBe(true);
     for (const lead of ['orchestrator-marketing', 'orchestrator-digital-agency']) expect(seesEveryServer(nativeText(lead)), lead).toBe(true);
   });
 });

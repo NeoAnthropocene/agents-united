@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /** The one sentence every Claude role carries about the guard (ADR 0074, tests/guard-destructive-upgrade.test.ts). */
 const GUARD_SENTENCE =
@@ -16,13 +17,13 @@ const GUARD_SENTENCE =
  */
 
 const text = (): string => nativeText('ux-strategist');
-const tools = (): string[] => /^tools: (.*)$/m.exec(text())![1]!.split(', ');
+const tools = (): string[] => heldTools(text());
 const canonical = (): string => fs.readFileSync(path.resolve('registry/agents/subagent-ux-strategist.md'), 'utf8').replace(/\r\n/g, '\n');
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
 
 describe('native ux-strategist: editors, no shell', () => {
   it('holds exactly this tools set, so a stray tool fails', () => {
-    expect([...tools()].sort()).toEqual(['Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', 'mcp__figma', 'mcp__plugin_figma_figma'].sort());
+    expect([...tools()].sort()).toEqual(['Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write'].sort());
   });
 
   it('holds the posture of a native specialist: sonnet model, medium effort', () => {
@@ -77,7 +78,8 @@ describe('native ux-strategist: the guard and acceptEdits claims', () => {
 describe('native ux-strategist: the MCP server of its canonical agent', () => {
   it('declares figma, as the canonical registry agent does, and holds it with its plugin route and nothing else', () => {
     expect([...canonical().matchAll(/^  - name: (\S+)$/gm)].map(match => match[1])).toEqual(['figma']);
-    expect(tools().filter(tool => tool.startsWith('mcp__')).sort()).toEqual(['mcp__figma', 'mcp__plugin_figma_figma']);
+    expect(seesEveryServer(text())).toBe(true);
+    expect(tools().filter(tool => tool.startsWith('mcp__')).sort()).toEqual([]);
   });
 });
 

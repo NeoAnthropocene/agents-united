@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'yaml';
 import { describe, expect, it } from 'vitest';
-import { splitTools } from '../src/core/native-guard.js';
 import { describeMarketingRole, OUT_OF_DEPARTMENT_HANDOFF } from './helpers/native-marketing-role.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, withoutDenyList, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * `seo-specialist`: the second native file on the core the digital agency's SEO specialist stands on, in the Tier 1 form of `devops-engineer`, for the `seo-content-marketing` add-on.
@@ -35,8 +35,9 @@ describe('native seo-specialist: the same core and the same floor as the Tier 2 
   });
 
   it('holds the shell, the web and the two crawl and measure servers of its canonical agent', () => {
-    const tools = splitTools(/^tools: (.*)$/m.exec(text())![1]!);
-    expect(tools).toEqual(expect.arrayContaining(['Bash', 'PowerShell', 'WebFetch', 'WebSearch', 'mcp__firecrawl', 'mcp__chrome-devtools-mcp']));
+    const tools = heldTools(text());
+    expect(tools).toEqual(expect.arrayContaining(['Bash', 'PowerShell', 'WebFetch', 'WebSearch']));
+    expect(seesEveryServer(text())).toBe(true);
     const canonical = fs.readFileSync(path.resolve('registry/agents/subagent-seo-specialist.md'), 'utf8').replace(/\r\n/g, '\n');
     const front = yaml.parse(/^---\n([\s\S]*?)\n---/.exec(canonical)![1]!) as { mcpServers: Array<{ name: string }> };
     expect(front.mcpServers.map(server => server.name).sort()).toEqual(['chrome-devtools-mcp', 'firecrawl']);
@@ -86,7 +87,7 @@ describe('native seo-specialist: the guard and the shell, as the Boundaries sect
   });
 
   it('carries nothing of the media-planning consultation that belongs to the digital agency copy', () => {
-    expect(text()).not.toMatch(/Media planning|Media Request|motion|sound design/i);
+    expect(withoutDenyList(text())).not.toMatch(/Media planning|Media Request|motion|sound design/i);
   });
 });
 

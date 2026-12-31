@@ -1,5 +1,6 @@
 /** Explicit native-only factory registrations, separate from the legacy role lane. */
 import fs from 'node:fs';
+import { hasHash } from './backup.js';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import crypto from 'node:crypto';
@@ -15,11 +16,11 @@ import { READ_ONLY_GUARD_SCRIPT } from './readonly-guard.js';
 import { expectedWorkerHooks } from './handback-check.js';
 import { checkFloor } from './native-floor.js';
 import { inspectNativeAgent, splitTools } from './native-guard.js';
-import { deniedToolsFor } from './known-tools.js';
+import { deniedToolsFor, deniedToolsForSpecialist } from './known-tools.js';
 import { loadHostProfile, loadToolPolicy, resolveGrant } from './host-profile.js';
 import { hasClaudeContractTaskReceipt } from './claude-contract-binding.js';
 import { FACTORY_BINDINGS, type FactoryEntry, parseClaudeFactoryBinding, assertClaudeFactoryWorkerBinding, assertClaudeFactoryLoader, assertClaudeFactoryRoleMechanics, normalizeClaudeFactoryCoordinatorTools, factoryEntryBySkill, factoryWorkerByRole, factoryWorkerBySkill,
-  FACTORY_SHARED_ROLES, FACTORY_LEAD, FACTORY_LEAD_CAPABILITIES, FACTORY_LEAD_TOOLS, FACTORY_TEAM_ROLES, SERVER_RESOURCE_TOOLS, factoryLeadGuardTypes } from './claude-factory-declaration.js';
+  FACTORY_SHARED_ROLES, FACTORY_LEAD, FACTORY_LEAD_CAPABILITIES, FACTORY_LEAD_TOOLS, FACTORY_TEAM_ROLES, factoryLeadGuardTypes } from './claude-factory-declaration.js';
 export { normalizeClaudeFactoryCoordinatorTools } from './claude-factory-declaration.js';
 
 function fail(message: string): never { throw new Error(`Claude factory binding: ${message}.`); }
@@ -108,8 +109,8 @@ async function planFactoryEntry(
     if (facts.meta.name !== role.name) fail(`native role name must be ${role.name}`);
     if (typeof facts.meta.description !== 'string' || !facts.meta.description.trim()) fail(`required description missing for ${role.name}`);
     for (const key of Object.keys(facts.meta)) if (!profile.artifacts.agent.allowedKeys.includes(key)) fail(`unknown native key ${key} for ${role.name}`);
-    // The lead may carry exactly the generated deny list; every other role carries none.
-    if (facts.meta.disallowedTools !== undefined && !(lead && isDeepStrictEqual(splitTools(facts.meta.disallowedTools), deniedToolsFor(FACTORY_LEAD_TOOLS)))) fail(`native deny overlay changes the required grant for ${role.name}`);
+    // The lead may carry exactly the generated deny list.
+    if (lead && facts.meta.disallowedTools !== undefined && !isDeepStrictEqual(splitTools(facts.meta.disallowedTools), deniedToolsFor(FACTORY_LEAD_TOOLS))) fail(`native deny overlay changes the required grant for ${role.name}`);
     if (role.loading === 'subagent' && (facts.meta.permissionMode !== undefined || facts.meta.memory !== undefined || facts.meta.mcpServers !== undefined)) {
       fail(`permission, memory or server override is unavailable for worker ${role.name}`);
     }
@@ -132,9 +133,10 @@ async function planFactoryEntry(
       realization = normalizeClaudeFactoryCoordinatorTools(facts.tools);
     }
     if (member && !isDeepStrictEqual([...(core.capabilities ?? [])].sort(), [...member.capabilities].sort())) fail(`capability classes of ${role.name} differ`);
-    const granted = resolveGrant(policy, core.capabilities ?? [], { subagent: role.loading === 'subagent', background: false }).tools
-      .filter(tool => !member || !SERVER_RESOURCE_TOOLS.includes(tool));
+    const granted = resolveGrant(policy, core.capabilities ?? [], { subagent: role.loading === 'subagent', background: false }).tools;
     if (!isDeepStrictEqual([...realization].sort(), [...granted].sort())) fail(`grant mismatch for ${role.name}`);
+    // ADR 0155: every other role carries exactly the deny list of its grant.
+    if (!lead && !isDeepStrictEqual(splitTools(facts.meta.disallowedTools), deniedToolsForSpecialist(granted))) fail(`native deny overlay changes the required grant for ${role.name}`);
     // The guard of the role, and for the evaluator the hand-back entry after it (ADR 0070); no other role carries it.
     const hooks = expectedWorkerHooks(role.name, role.guard, lead ? factoryLeadGuardTypes() : undefined);
     if (!isDeepStrictEqual(facts.meta.hooks, hooks)) fail(`required guard registration mismatch for ${role.name}`);
@@ -207,8 +209,7 @@ export function assertClaudeFactoryTargets(
     if (!fs.statSync(file).isFile()) fail(`delivery collision at ${rel}`);
     const record = lock.projections?.[rel];
     if (!record) fail(`unmanaged delivery collision at ${rel}; preserve the file and select a different role or remove the conflict explicitly`);
-    const hash = `sha256:${crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')}`;
-    if (hash !== record.hash && !force) fail(`user-modified delivery ${rel}; review its diff before explicit --force replacement`);
+    if (!hasHash(fs.readFileSync(file), record.hash) && !force) fail(`user-modified delivery ${rel}; review its diff before explicit --force replacement`);
   }
 }
 
@@ -227,8 +228,7 @@ export function assertClaudeFactoryRemoval(workspaceRoot: string, stateDir: stri
     }
     if (!fs.existsSync(file)) return;
     if (!fs.statSync(file).isFile()) fail(`removal collision at ${rel}`);
-    const actualHash = `sha256:${crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')}`;
-    if (actualHash !== recordedHash && !force) fail(`user-modified delivery ${rel}; review its diff before explicit --force removal`);
+    if (!hasHash(fs.readFileSync(file), recordedHash) && !force) fail(`user-modified delivery ${rel}; review its diff before explicit --force removal`);
   };
   for (const [rel, record] of Object.entries(projections)) {
     const canonical = record.canonical ?? '';

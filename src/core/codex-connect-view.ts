@@ -4,6 +4,7 @@
  */
 import pc from 'picocolors';
 import { ownCodexCommand, STITCH_VARIABLE, type CodexOutcome, type CodexService, type CodexStep } from './codex-connect.js';
+import { asTyped } from './own-command.js';
 import { and, commandLines, facts, flow, ownCommandLines } from './connect-view.js';
 import type { ServiceState } from './connect.js';
 
@@ -74,7 +75,7 @@ export function renderNoCodex(reason: string, commands: readonly string[], unkno
  * Every service with its state and its commands, for a run without a terminal and without names. `commands` is empty where only Codex can tell.
  * `asked`: Codex answered; without that nothing is said about what it has.
  */
-export function renderCodexList(input: { services: readonly { state: ServiceState; off: boolean; commands: readonly string[] }[]; asked: boolean; width: number }): string[] {
+export function renderCodexList(input: { services: readonly { state: ServiceState; off: boolean; commands: readonly string[] }[]; asked: boolean; width: number; command?: string }): string[] {
   const { width, asked } = input;
   const out = input.services.flatMap(({ state, off, commands }) => {
     const { service } = state;
@@ -85,7 +86,7 @@ export function renderCodexList(input: { services: readonly { state: ServiceStat
       : "A plugin of OpenAI's catalogue; its command depends on which catalogue Codex has.", width, '  ');
     return [...flow(`${service.title}: ${what}`, width, '  ', ''), ...lines];
   });
-  return [...out, '', 'Nothing was changed. To add some:', `  ${CODEX_CONNECT} <name> <name>`];
+  return [...out, '', 'Nothing was changed. To add some:', `  ${asTyped(CODEX_CONNECT, input.command)} <name> <name>`];
 }
 
 /** What is about to be run, above the one question. */
@@ -115,6 +116,7 @@ export function renderCodexResult(input: {
   leftOut: number;
   width: number;
   color: boolean;
+  command?: string;
 }): { heading: string; lines: string[]; failed: boolean; added: number; closing: string } {
   const { outcomes, width, steps } = input;
   const c = pc.createColors(input.color);
@@ -168,7 +170,7 @@ export function renderCodexResult(input: {
   ];
   if (remove.length > 0) good.push('To take one away again:', ...commandLines(remove));
 
-  const retry = failed.length > 0 ? ['To try again what failed:', `  ${CODEX_CONNECT} ${failed.map(service => service.id).join(' ')}`] : [];
+  const retry = failed.length > 0 ? ['To try again what failed:', `  ${asTyped(CODEX_CONNECT, input.command)} ${failed.map(service => service.id).join(' ')}`] : [];
   const section = (title: string, lines: string[]): string[] => (lines.length > 0 ? ['', c.bold(title), ...lines] : []);
   const total = outcomes.length - already + input.leftOut;
   const not = total - added.length;

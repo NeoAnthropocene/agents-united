@@ -144,18 +144,17 @@ describe('digital agency media production roles', () => {
     expect(checkFloor(native('agency-sound-designer'), core)).toEqual([]);
   });
 
-  it('grants official manual provider names to their specialists and the main-thread pool', () => {
+  it('gives the media specialists and the main-thread pool every connected server', () => {
     // The main-thread pool of the lead is every connected server: it names none (ADR 0112).
     expect(seesEveryServer(native('orchestrator-digital-agency'))).toBe(true);
+    // ADR 0155: the official manual names stay in the text; no role is limited to them.
     for (const [role, servers] of [
       ['motion-designer', ['higgsfield', 'klingai']],
       ['sound-designer', ['elevenlabs', 'fish-audio']],
     ] as const) {
-      const tools = inspectNativeAgent(native(`agency-${role}`)).tools;
-      for (const server of servers) {
-        expect(tools).toContain(`mcp__${server}`);
-        expect(tools.some(tool => tool.startsWith(`mcp__plugin_${server}`) || tool.startsWith(`mcp__claude_ai_${server}`))).toBe(false);
-      }
+      const text = native(`agency-${role}`);
+      expect(seesEveryServer(text)).toBe(true);
+      for (const server of servers) expect(text).toContain(`\`${server}\``);
     }
   });
 

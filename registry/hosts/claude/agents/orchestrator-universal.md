@@ -4,7 +4,7 @@ description: Prime Orchestrator, the front door. Run it as the main agent (claud
 model: opus
 effort: medium
 permissionMode: acceptEdits
-disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, DesignSync, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, LSP, McpTaskCheck, ReportFindings, SendFeedback, ShareOnboardingGuide, SubagentHandback, TaskOutput, WebFetch, WebSearch, Workflow
+disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, DesignSync, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, LSP, McpTaskCheck, ReadMcpResourceDirTool, ReportFindings, SendFeedback, ShareOnboardingGuide, SubagentHandback, TaskOutput, WebFetch, WebSearch, Workflow
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Agent|Task|Workflow","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-team-guard.js"],"onFailure":"block"}]}]
@@ -179,6 +179,8 @@ An Organizational Bundle needs the user's explicit opt-in and a Prerequisite Gat
 | A server the department needs is missing or not connected | `/mcp-setup` | The user asks to set up or repair a server |
 | Questions about branches, commits or secrets | `/git-guardrails` | The user asks how the workspace is protected |
 | Work on another host CLI | `/host-agent-router` | Only when the user asks for it |
+
+**Connected services.** Every specialist sees every server that the session allows and finds its service itself. Connected is not consent: a call that spends credits, uploads a file, sends, publishes, changes data or changes an account needs the user's yes. Write the yes into the brief (the service, what leaves this computer, the spend ceiling); without it the specialist makes no such call.
 
 ## Watch long work without polling
 

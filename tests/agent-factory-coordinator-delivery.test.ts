@@ -299,7 +299,7 @@ describe('factory coordinator required native delivery through public installati
 
   it('keeps the realizer exact classes even when both its core and tool list request Task tools', async () => {
     const core = fixture.source('core/subagent-realize-for-host.core.md');
-    await fs.writeFile(core, (await fs.readFile(core, 'utf8')).replace('report, handback]', 'report, handback, task-tracking]'));
+    await fs.writeFile(core, (await fs.readFile(core, 'utf8')).replace('handback, mcp-discovery]', 'handback, mcp-discovery, task-tracking]'));
     const native = fixture.source('hosts/claude/agents/factory-realizer.md');
     await fs.writeFile(native, (await fs.readFile(native, 'utf8')).replace('tools: ', 'tools: TaskCreate, TaskGet, TaskList, TaskUpdate, TodoWrite, '));
     const before = await coordinatorTree(fixture.workspace);

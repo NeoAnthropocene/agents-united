@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { splitTools } from '../src/core/native-guard.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { EVIDENCE } from './helpers/native-invariant-evidence.js';
 import { describeMarketingRole } from './helpers/native-marketing-role.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * `lifecycle-email-specialist`: the first native file on a core of its own, in the Tier 1 form of `devops-engineer`, for the `lifecycle-email-marketing` add-on.
@@ -32,19 +32,20 @@ describe('native lifecycle-email-specialist: a core of its own', () => {
   it('has no Tier 2 copy, carries the identity of its core in the floor and holds only the markitdown server of its canonical agent', () => {
     expect(fs.existsSync(path.resolve('registry/hosts/claude/agents/agency-lifecycle-email-specialist.md'))).toBe(false);
     expect(floorOf(text())).toContain('You are the Lifecycle Email Marketing Specialist of the growth-marketing department, working under the marketing lead orchestrator.');
-    const tools = splitTools(/^tools: (.*)$/m.exec(text())![1]!);
-    expect(tools.filter(tool => tool.startsWith('mcp__'))).toEqual(['mcp__markitdown']);
+    const tools = heldTools(text());
+    expect(seesEveryServer(text())).toBe(true);
+    expect(tools.filter(tool => tool.startsWith('mcp__'))).toEqual([]);
   });
 
   it('holds the task tools its core grants through task-tracking, and no web tool because its core has no web class, and says so about the web in its Boundaries', async () => {
     const core = (await loadSemanticCore('registry')).get('subagent-lifecycle-email-specialist')!;
-    const tools = splitTools(/^tools: (.*)$/m.exec(text())![1]!);
+    const tools = heldTools(text());
     expect(core.capabilities).toContain('task-tracking');
     expect(core.capabilities).not.toContain('web');
     expect(tools).toEqual(expect.arrayContaining(['TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite']));
     expect(tools).not.toContain('WebFetch');
     expect(tools).not.toContain('WebSearch');
-    expect(section('Boundaries of this host')).toContain('- You hold no web tools and no access to a live email platform, a subscriber list or its analytics.');
+    expect(section('Boundaries of this host')).toContain('- You hold no built-in web tool, and you reach a live email platform, a subscriber list or its analytics only through a connected service (**Connected services**).');
   });
 });
 

@@ -1,3 +1,4 @@
+import { inspectNativeAgent } from '../src/core/native-guard.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -89,9 +90,11 @@ describe('the Claude Design exploration: the repository facts its argument rests
   });
 
   it('the front-end roles hold no Artifact, and all three designers hold Stitch; the creative designer holds Artifact since ADR 0047 (the exploration was written before the grant)', () => {
-    const tools = (file: string): string[] => /^tools: (.+)$/m.exec(read(file))![1]!.split(',').map(t => t.trim());
+    const tools = (file: string): string[] => inspectNativeAgent(read(file)).tools;
+    // ADR 0155: a role without a `tools` line sees every connected server, Stitch among them.
+    const reachesStitch = (file: string): boolean => inspectNativeAgent(read(file)).seesAllServers || tools(file).includes('mcp__stitch');
     for (const file of ['registry/hosts/claude/agents/agency-creative-designer.md', 'registry/hosts/claude/agents/agency-frontend-architect.md', 'registry/hosts/claude/agents/frontend-architect.md']) {
-      expect(tools(file), file).toContain('mcp__stitch');
+      expect(reachesStitch(file), file).toBe(true);
       expect(tools(file).includes('Artifact'), file).toBe(file.endsWith('agency-creative-designer.md'));
     }
     expect(tools('registry/hosts/claude/agents/agency-frontend-architect.md')).toContain('WebFetch');

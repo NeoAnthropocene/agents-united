@@ -4,6 +4,7 @@
  */
 import pc from 'picocolors';
 import { wrap } from './doctor-view.js';
+import { asTyped } from './own-command.js';
 
 export interface FirstScreenInput {
   version: string;
@@ -16,10 +17,12 @@ export interface FirstScreenInput {
   start?: string;
   width: number;
   color: boolean;
+  /** How this person types the program; `agents` when absent. */
+  command?: string;
 }
 
 const TITLE_LIMIT = 3;
-/** Width of a label and the spaces after it. */
+/** Width of a label and the spaces after it, at least; longer commands widen it. */
 const COLUMN = 17;
 
 /** The first three names and the number of the others. */
@@ -31,16 +34,18 @@ export function shortList(names: readonly string[]): string {
 export function renderFirstScreen(input: FirstScreenInput): string[] {
   const { width, start } = input;
   const colors = pc.createColors(input.color);
+  const typed = (text: string): string => asTyped(text, input.command);
+  const column = Math.max(COLUMN, typed('agents --help').length + 4);
 
   const row = (label: string, value: string, paint: (text: string) => string = text => text): string[] => {
-    const head = `  ${label.padEnd(COLUMN)}`;
+    const head = `  ${label.padEnd(column)}`;
     const [first, ...rest] = wrap(value, width, ' '.repeat(head.length), head);
     return [first.replace(label, paint(label)), ...rest];
   };
-  const command = (name: string, what: string): string[] => row(name, what, colors.cyan);
+  const command = (name: string, what: string): string[] => row(typed(name), what, colors.cyan);
 
   const lead = start ? 'Start it:' : 'Start here:';
-  const next = start ?? 'agents add';
+  const next = start ?? typed('agents add');
   const nextLines = lead.length + 1 + next.length <= width
     ? [`${lead} ${colors.cyan(next)}`]
     : [lead, `  ${colors.cyan(next)}`];

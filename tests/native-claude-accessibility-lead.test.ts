@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * The native `accessibility-lead` (Bundle `frontend-engineering`): what its authored body must keep saying. Its canonical agent has no
@@ -15,7 +15,7 @@ import { nativeText } from './helpers/native-roles.js';
 
 const text = (): string => nativeText('accessibility-lead');
 const canonical = (): string => fs.readFileSync(path.resolve('registry/agents/subagent-accessibility-lead.md'), 'utf8').replace(/\r\n/g, '\n');
-const toolsOf = (body: string): string[] => /^tools: (.*)$/m.exec(body)![1]!.split(', ');
+const toolsOf = (body: string): string[] => heldTools(body);
 /** A numbered step of the "How to work" section, not the first line of the file that happens to start with the number. */
 const step = (n: number): string => {
   const work = /\n## How to work\n([\s\S]*?)(?=\n## )/.exec(text())![1]!;
@@ -35,7 +35,7 @@ describe('native accessibility-lead: no command execution, as its canonical agen
   it('holds exactly this tool set, and pins model and effort', () => {
     expect([...toolsOf(text())].sort()).toEqual([
       'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback',
-      'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', ...withRoutes(['mcp__chrome-devtools-mcp', 'mcp__context7']),
+      'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', 
     ].sort());
     expect(/^model: (.+)$/m.exec(text())![1]).toBe('sonnet');
     expect(/^effort: (.+)$/m.exec(text())![1]).toBe('medium');
@@ -156,11 +156,9 @@ describe('native accessibility-lead: the peers section of the engineering family
 
 describe('native accessibility-lead: the MCP servers and skills of its canonical agent', () => {
   it('holds chrome-devtools-mcp and context7, and nothing beyond them', () => {
-    const servers = toolsOf(text()).filter(tool => tool.startsWith('mcp__')).sort();
-    expect(servers).toEqual(withRoutes(['mcp__chrome-devtools-mcp', 'mcp__context7']).sort());
+    expect(seesEveryServer(text())).toBe(true);
     const named = [...canonical().matchAll(/^  - name: (.+)$/gm)].map(match => match[1]).sort();
     expect(named).toEqual(['chrome-devtools-mcp', 'context7']);
-    expect(withRoutes(named.map(name => `mcp__${name}`)).sort()).toEqual(servers);
   });
 
   it('lists the four canonical Skills and exactly one on-demand Skill in the host table', async () => {

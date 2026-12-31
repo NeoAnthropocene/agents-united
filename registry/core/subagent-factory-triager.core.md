@@ -8,5 +8,5 @@ invariants:
   - "Say what you took from the issue and what you checked in the code."
   - "An open security hole gets no public answer with details."
   - "Report what was not checked."
-capabilities: [read, search, report, handback]
+capabilities: [read, search, report, handback, mcp-discovery]
 ---

@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer, withoutDenyList } from './helpers/held-tools.js';
 
 /**
  * The native `literature-patent-analyst` specialist: what its authored body must keep saying, the exact tool set it holds, and the guard sentence, which a
@@ -18,7 +18,7 @@ const STEM = 'subagent-literature-patent-analyst';
 const text = (): string => nativeText(ROLE);
 /** The generated requests block names `schedule` and the schedule tools; only the scan for those words leaves it out, every other word is checked against the whole text. */
 const withoutRequests = (value: string): string => value.replace(/<!-- agents-universe:requests:start[^>]*-->[\s\S]*?<!-- agents-universe:requests:end -->\n?/, '');
-const toolsLine = (): string => /^tools: (.*)$/m.exec(text())![1]!;
+const toolsLine = (): string => heldTools(text()).join(', ');
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())![1]!.trim();
 const step = (n: number): string => new RegExp(`^${n}\\. .*$`, 'm').exec(section('How to review'))![0];
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
@@ -30,7 +30,7 @@ const canonical = (): string => fs.readFileSync(path.resolve(`registry/agents/${
 const EXPECTED_TOOLS = [
   'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback',
   'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write',
-  ...withRoutes(['mcp__firecrawl', 'mcp__markitdown']),
+  
 ];
 
 describe('native literature-patent-analyst: its exact tool set and posture', () => {
@@ -42,7 +42,8 @@ describe('native literature-patent-analyst: its exact tool set and posture', () 
   it('declares the two servers of its canonical agent, by every route the generator knows', () => {
     const servers = [...canonical().matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]);
     expect(servers).toEqual(['firecrawl', 'markitdown']);
-    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual(withRoutes(servers.map(server => `mcp__${server}`)));
+    expect(seesEveryServer(text())).toBe(true);
+    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual([]);
   });
 
   it('is sonnet at medium effort, with the canonical permission mode', () => {
@@ -64,12 +65,12 @@ describe('native literature-patent-analyst: the canonical tools that are bound',
   });
 
   it('says nothing about timers, schedules, cron, a command runner, a web tool it does not hold or a question tool', () => {
-    expect(withoutRequests(text())).not.toMatch(/cron|schedul|AskUserQuestion/i);
-    expect(text()).not.toMatch(/run_command|timer|liveness|ask_question|WebSearch|WebFetch/i);
+    expect(withoutDenyList(withoutRequests(text()))).not.toMatch(/cron|schedul|AskUserQuestion/i);
+    expect(withoutDenyList(text())).not.toMatch(/run_command|timer|liveness|ask_question|WebSearch|WebFetch/i);
   });
 
-  it('says that web content comes only through the firecrawl server when it is connected', () => {
-    expect(step(2)).toContain('You hold no direct web search or fetch tool: web content comes only through the `mcp__firecrawl` server when it is connected');
+  it('says that web content comes through a connected service, such as the firecrawl server', () => {
+    expect(step(2)).toContain('You hold no direct web search or fetch tool: web content comes through a connected service, for example the `mcp__firecrawl` server');
     expect(step(2)).toContain('A source you could not read goes under `Open items`, not into the matrix.');
   });
 });
@@ -146,7 +147,7 @@ describe('native literature-patent-analyst: what its steps say', () => {
   });
 
   it('says what the two servers are for, and that they may not be connected', () => {
-    expect(section('Boundaries of this host')).toContain('Web pages come only through `mcp__firecrawl`, and `mcp__markitdown` converts a document you were given into text; either may not be connected, and then you say so under `Open items`.');
+    expect(section('Boundaries of this host')).toContain('Web pages come through a connected service such as `mcp__firecrawl`, and `mcp__markitdown` converts a document you were given into text; either may not be connected, and then you say so under `Open items`.');
   });
 });
 
@@ -171,6 +172,6 @@ describe('native literature-patent-analyst: the peers section of the engineering
   });
 
   it('names no lead and no sibling specialist', () => {
-    expect(text()).not.toMatch(/orchestrator-|statistical-analyst|deep-research|socratic-mentor|devops-engineer/);
+    expect(withoutDenyList(text())).not.toMatch(/orchestrator-|statistical-analyst|deep-research|socratic-mentor|devops-engineer/);
   });
 });

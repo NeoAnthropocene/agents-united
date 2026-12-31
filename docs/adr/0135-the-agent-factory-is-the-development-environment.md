@@ -2,6 +2,7 @@
 
 - **Status**: Accepted, 2026-12-28. The maintainer accepted the design and asked for a role that sorts the repository's issues (section 7). Slices 1 to 5 are built; the pull requests of the tries went to a stand-in for GitHub, never to GitHub itself. Slice 6 is prepared, but no cloud session has run. Slice 7 is not built, because nothing showed a need for it. The Bundle is not finished by the definition below and stays under construction; what was tried and what was not stands at the end.
 - **Changes**: [ADR 0080](0080-factory-maintainer-workbench.md) (the yes for a pull request, and what follows it), [ADR 0124](0124-factory-in-the-cloud.md) decision 4 (the maintainer's computer), and the exception of the factory lead in [ADR 0112](0112-the-leads-see-every-connected-server.md).
+- **Amended**: ADR 0155 lets the factory specialists see every connected server, so "no server" below no longer holds.
 
 ## Context
 

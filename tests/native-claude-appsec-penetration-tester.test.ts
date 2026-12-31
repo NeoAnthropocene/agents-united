@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt, type Call } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * `appsec-penetration-tester`, brought into the Claude native lane after `cloud-security-architect`: what its authored body must keep saying.
@@ -159,13 +160,13 @@ describe('native appsec-penetration-tester: the peers section of the engineering
   });
 
   it('holds the two messaging tools its capability gives, and the core declares the capability', async () => {
-    const tools = /^tools: (.*)$/m.exec(text())![1]!.split(', ');
+    const tools = heldTools(text());
     expect(tools).toEqual(expect.arrayContaining(['ListAgents', 'SendMessage']));
     expect((await loadSemanticCore('registry')).get('subagent-appsec-penetration-tester')!.capabilities).toContain('messaging');
   });
 
   it("has the sibling's tools line, so the same tools and no scheduling tool", () => {
-    const tools = (name: string): string => /^tools: (.*)$/m.exec(nativeText(name))![1]!;
+    const tools = (name: string): string => heldTools(nativeText(name)).join(', ');
     expect(tools('appsec-penetration-tester')).toBe(tools('cloud-security-architect'));
   });
 });
@@ -174,7 +175,7 @@ describe('native appsec-penetration-tester: the dropped schedule tool', () => {
   it('the canonical agent declares schedule, and the native role holds no scheduling tool and keeps no timer section', () => {
     expect(canonical()).toMatch(/^  - schedule$/m);
     expect(canonical()).toContain('Reactive Wakeup Timers');
-    const tools = /^tools: (.*)$/m.exec(text())![1]!.split(', ');
+    const tools = heldTools(text());
     for (const forbidden of ['CronCreate', 'CronDelete', 'CronList', 'RemoteTrigger']) expect(tools, forbidden).not.toContain(forbidden);
     expect(text()).not.toContain('Reactive Wakeup Timers');
     expect(text()).toContain('- Running workflows, scheduling and spawning subagents are not available to you. Request them from the lead as `run-workflow`, `schedule` or `delegate` entries under `Requests for the lead`.');
@@ -184,8 +185,8 @@ describe('native appsec-penetration-tester: the dropped schedule tool', () => {
 
 describe('native appsec-penetration-tester: the MCP servers of its canonical agent', () => {
   it('holds github and context7 in its tools line and says when to use them', () => {
-    const tools = /^tools: (.*)$/m.exec(text())![1]!.split(', ');
-    expect(tools).toEqual(expect.arrayContaining(['mcp__github', 'mcp__context7']));
+    const tools = heldTools(text());
+    expect(seesEveryServer(text())).toBe(true);
     expect(text()).toContain('- Library and framework questions: confirm them with `mcp__context7` before relying on memory. Pull-request and repository reads go through `mcp__github`; push or merge only on the user\'s explicit word, and never force a push.');
   });
 

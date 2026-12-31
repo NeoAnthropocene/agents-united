@@ -155,10 +155,9 @@ describe('the 3D designer is unchanged by the Blender card (ADR 0089 decision 7)
     }
   });
 
-  it('grants the 3D designer agent no Blender tool', () => {
+  it('names no Blender tool in the 3D designer agent', () => {
     const agent = readAt(path.resolve('registry/hosts/claude/agents/agency-3d-designer.md'));
-    const tools = agent.match(/^tools:.*$/m)?.[0] ?? '';
-    expect(tools).not.toBe('');
-    expect(tools).not.toMatch(/mcp__blender/i);
+    expect(agent).not.toBe('');
+    expect(agent).not.toMatch(/mcp__blender/i);
   });
 });

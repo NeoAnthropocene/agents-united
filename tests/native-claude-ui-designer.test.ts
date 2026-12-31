@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer, withoutDenyList } from './helpers/held-tools.js';
 
 /** The one sentence every Claude role carries about the guard (ADR 0074, tests/guard-destructive-upgrade.test.ts). */
 const GUARD_SENTENCE =
@@ -16,13 +17,13 @@ const GUARD_SENTENCE =
  */
 
 const text = (): string => nativeText('ui-designer');
-const tools = (): string[] => /^tools: (.*)$/m.exec(text())![1]!.split(', ');
+const tools = (): string[] => heldTools(text());
 const canonical = (): string => fs.readFileSync(path.resolve('registry/agents/subagent-ui-designer.md'), 'utf8').replace(/\r\n/g, '\n');
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
 
 describe('native ui-designer: editors, no shell, no image tool', () => {
   it('holds exactly this tools set, so a stray tool fails', () => {
-    expect([...tools()].sort()).toEqual(['Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', 'mcp__figma', 'mcp__plugin_figma_figma', 'mcp__stitch'].sort());
+    expect([...tools()].sort()).toEqual(['Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write'].sort());
   });
 
   it('holds the posture of a native specialist: sonnet model, medium effort', () => {
@@ -37,9 +38,9 @@ describe('native ui-designer: editors, no shell, no image tool', () => {
 
   it('binds no image tool and says so in one place, with the fallback', () => {
     expect(tools().filter(tool => /image/i.test(tool))).toEqual([]);
-    const sentence = '- You have no image-generation tool on this host. Where a mock-up, a palette swatch or a hero image is needed, write an image brief (subject, size, palette, mood, where it goes) or an SVG or CSS placeholder in its place, and name the gap under `Open items`. Never describe a placeholder as a generated image.';
+    const sentence = '- Claude Code has no built-in image tool. Where a mock-up, a palette swatch or a hero image is needed and no connected service that the user said yes to makes it, write an image brief (subject, size, palette, mood, where it goes) or an SVG or CSS placeholder in its place, and name the gap under `Open items`. Never describe a placeholder as a generated image.';
     expect(text().split(sentence)).toHaveLength(2);
-    expect(text()).not.toMatch(/generate_image|mcp__image-gen/);
+    expect(withoutDenyList(text())).not.toMatch(/generate_image|mcp__image-gen/);
   });
 });
 
@@ -80,8 +81,9 @@ describe('native ui-designer: the guard and acceptEdits claims', () => {
 describe('native ui-designer: the MCP servers of its canonical agent', () => {
   it('declares the same servers as the canonical registry agent, and holds both with their plugin route', () => {
     expect([...canonical().matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]).sort()).toEqual(['figma', 'stitch']);
-    expect(tools()).toEqual(expect.arrayContaining(['mcp__figma', 'mcp__plugin_figma_figma', 'mcp__stitch']));
-    expect(tools().filter(tool => tool.startsWith('mcp__')).sort()).toEqual(['mcp__figma', 'mcp__plugin_figma_figma', 'mcp__stitch']);
+    expect(seesEveryServer(text())).toBe(true);
+    expect(seesEveryServer(text())).toBe(true);
+    expect(tools().filter(tool => tool.startsWith('mcp__')).sort()).toEqual([]);
   });
 });
 

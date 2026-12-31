@@ -92,6 +92,32 @@ describe('a mistyped command or option', () => {
   });
 });
 
+describe('the help', () => {
+  it('lists the commands of a user first and the checks last', () => {
+    const help = agents('--help').stdout;
+    const names = help.slice(help.indexOf('Commands:'), help.indexOf('For more info')).split('\n').slice(1)
+      .map(line => /^  (\S+)/.exec(line)?.[1]).filter((name): name is string => !!name);
+    expect(names.slice(0, 9)).toEqual(['add', 'list', 'update', 'remove', 'start', 'doctor', 'connect', 'init', 'find']);
+    expect(names.slice(9).length).toBeGreaterThan(0);
+    expect(names.slice(9).every(name => name.endsWith('-check'))).toBe(true);
+  });
+});
+
+describe('the mode of add', () => {
+  const MODES = 'operational, limited-operational or brainstorming';
+
+  it('the help names all three', () => {
+    expect(agents('add', '--help').stdout).toContain('operational | limited-operational | brainstorming');
+  });
+
+  it.each([[['--mode', 'nonsense', '-y']], [['--mode', 'nonsense', '--dry-run']]])('%j is refused before anything is written', async flags => {
+    const res = agents('add', 'software-engineering', ...flags);
+    expect(res.status, res.all).toBe(1);
+    expect(res.all).toContain(`Error: nothing was changed. --mode takes ${MODES} (got "nonsense").`);
+    expect(await fs.readdir(workspace)).toEqual([]);
+  });
+});
+
 describe('the result of add and init', () => {
   it.each([[['add', 'software-engineering', '-y']], [['init']]])('%j says what is there and what comes next', args => {
     const res = agents(...args);
@@ -145,7 +171,7 @@ describe('a department and a single item reach Claude Code', () => {
     await fs.writeJson(bundles, manifest);
     try {
       // A visible organization Bundle under construction keeps its badge in the catalogue.
-      expect(agentsOf(path.join(pkg, 'dist/cli.js'), 'list').stdout).toContain('[Under Construction (TBA)]');
+      expect(agentsOf(path.join(pkg, 'dist/cli.js'), 'list').stdout).toContain('[Under Construction]');
       const res = agentsOf(path.join(pkg, 'dist/cli.js'), 'add', 'domain:organization', '-y');
       expect(res.status, res.all).toBe(0);
       expect(res.all.replace(/[\s│]+/g, ' ')).toContain('Left out: mock-organization-under-construction, which is under construction.');
@@ -329,5 +355,35 @@ describe('update and start with a name that is not there', () => {
     const res = agents('start', 'software-enginering', '--dry-run');
     expect(res.status, res.all).toBe(1);
     expect(res.stdout).toContain('Did you mean: software-engineering');
+  });
+});
+
+describe('-t for a harness that is not offered yet', () => {
+  const REFUSAL = 'Codex is TBA: it is not available yet';
+
+  it.each<[string, string[]]>([
+    ['update', ['update', '-t', 'codex']],
+    ['update by name', ['update', 'software-engineering', '-t', 'codex']],
+    ['remove', ['remove', '-t', 'codex']],
+  ])('%s is answered as add answers it where nothing of it is installed', (_name, args) => {
+    expect(agents('add', 'software-engineering', '-y').status).toBe(0);
+    const added = agents('add', 'software-engineering', '-t', 'codex');
+    const res = agents(...args);
+    expect(added.status).toBe(1);
+    expect(res.status, res.all).toBe(1);
+    expect(res.all).toContain(REFUSAL);
+    expect(res.all).not.toContain('No installed packages found');
+  });
+});
+
+describe('doctor and a settings file that is not valid JSON', () => {
+  it('names the file in one warning, not again for the team limit', async () => {
+    expect(agents('add', 'software-engineering', '-y', '--session-guard').status).toBe(0);
+    await fs.writeFile(path.join(workspace, '.claude/settings.json'), '{ // mine');
+    const res = agents('doctor').all.replace(/\s+/g, ' ');
+    expect(res).toContain('Session guard not wired: .claude/settings.json is not valid JSON');
+    expect(res).not.toContain("leads' team limit in");
+    // Not the number of all warnings: a computer without Claude Code has one more.
+    expect(res.split('settings.json is not valid JSON')).toHaveLength(2);
   });
 });

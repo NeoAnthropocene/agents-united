@@ -5,7 +5,7 @@ import yaml from 'yaml';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { READ_ONLY_MCP_TOOL_GRANTS } from '../src/core/read-only-mcp-tools.js';
 import { GUARD_SCRIPT, NATIVE_GUARD_FILES } from '../src/core/guard.js';
-import { deniedToolsFor } from '../src/core/known-tools.js';
+import { deniedToolsFor, deniedToolsForSpecialist } from '../src/core/known-tools.js';
 import { TEAM_GUARD_SCRIPT, leadWorkflows, startableTypes } from '../src/core/team-guard.js';
 import { HANDBACK_CHECK_REFERENCE, HANDBACK_CHECK_ROLE, expectedWorkerHooks } from '../src/core/handback-check.js';
 import { checkFloor, checkHooks, syncFloor, syncHooks } from '../src/core/native-floor.js';
@@ -21,7 +21,7 @@ import { REQUESTS_EXEMPT_ROLES, REQUESTS_START, syncRequests } from '../src/core
 import { MODE_LINE_GATE_SCRIPT } from '../src/core/mode-line-gate.js';
 import { READ_ONLY_GUARD_SCRIPT } from '../src/core/readonly-guard.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
-import { FACTORY_LEAD_TEAM, SERVER_RESOURCE_TOOLS } from '../src/core/claude-factory-declaration.js';
+import { FACTORY_LEAD_TEAM } from '../src/core/claude-factory-declaration.js';
 import type { SemanticCore } from '../src/core/types.js';
 import { attempt, preToolUseGroups } from './helpers/claude-host-hooks.js';
 import { allowlist, rosterTypes, teamOf } from './helpers/native-coordinator.js';
@@ -34,7 +34,8 @@ import { HOLDER_STEMS } from './helpers/artifact-holders.js';
  * frontend-architect, repo-index; milestone 3: the orchestrator, a main-thread agent). Each file is authored; its Contract Floor block and guard hooks are generated
  * (regenerate with `UPDATE_NATIVE=1 npx vitest run tests/native-claude-agents.test.ts`). Tools must equal the
  * class-derived grant plus the role's declared server tools, and the embedded guard must really block. A lead (ADR 0112) has no `tools` line:
- * its `disallowedTools` names every known built-in outside that grant, and its team guard holds the list of agent types.
+ * its `disallowedTools` names every known built-in outside that grant, and its team guard holds the list of agent types. A media-making
+ * specialist (ADR 0155) has no `tools` line either: the same deny list, plus `Task`, and no team guard.
  */
 
 interface RoleSpec {
@@ -69,30 +70,27 @@ const MCP_READ_TOOLS = readTools('github', 'context7', 'firecrawl', 'apify');
 
 /** A role that does the work it is delegated needs the shells, editors, monitors, worktrees and task tools, and MCP discovery. */
 const WRITER_MUST_HOLD = ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'EnterWorktree', 'ExitWorktree', 'TodoWrite', 'ToolSearch'];
-// Official manual server names from mcp-setup's media provider cards; no unverified aliases.
-const MEDIA_VIDEO_SERVERS = ['mcp__higgsfield', 'mcp__klingai'];
-const MEDIA_AUDIO_SERVERS = ['mcp__elevenlabs', 'mcp__fish-audio'];
 
 const BASE_ROLES: RoleSpec[] = [
   // ADR 0135: the factory lead and its development roles.
   { name: 'orchestrator-agent-factory', stem: 'orchestrator-agent-factory', guard: 'destructive', skills: ['coordinate-artifact'], serverTools: [], mutating: true, mustHold: ['Agent', 'AskUserQuestion', 'Skill', 'SendMessage', 'WebSearch', 'Workflow', 'Bash', 'Edit', 'Write', 'ToolSearch'], mainThread: true, team: FACTORY_LEAD_TEAM, model: 'opus', effort: 'medium' },
-  { name: 'factory-builder', stem: 'subagent-factory-builder', guard: 'destructive', skills: [], serverTools: [], mutating: true, without: SERVER_RESOURCE_TOOLS, mustHold: ['Glob', 'Grep', 'Read', 'ReportFindings', 'SubagentHandback', 'Bash', 'Edit', 'Write'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
-  { name: 'factory-author', stem: 'subagent-factory-author', guard: 'destructive', skills: [], serverTools: [], mutating: true, without: SERVER_RESOURCE_TOOLS, mustHold: ['Glob', 'Grep', 'Read', 'ReportFindings', 'SubagentHandback', 'Bash', 'Edit', 'Write'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
-  { name: 'factory-triager', stem: 'subagent-factory-triager', guard: 'read-only', skills: [], serverTools: [], mutating: false, without: SERVER_RESOURCE_TOOLS, mustHold: ['Glob', 'Grep', 'Read', 'ReportFindings', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'factory-builder', stem: 'subagent-factory-builder', guard: 'destructive', skills: [], serverTools: [], mutating: true, mustHold: ['Glob', 'Grep', 'Read', 'ReportFindings', 'SubagentHandback', 'Bash', 'Edit', 'Write'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'factory-author', stem: 'subagent-factory-author', guard: 'destructive', skills: [], serverTools: [], mutating: true, mustHold: ['Glob', 'Grep', 'Read', 'ReportFindings', 'SubagentHandback', 'Bash', 'Edit', 'Write'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'factory-triager', stem: 'subagent-factory-triager', guard: 'read-only', skills: [], serverTools: [], mutating: false, mustHold: ['Glob', 'Grep', 'Read', 'ReportFindings', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   { name: 'factory-evaluator', stem: 'subagent-factory-evaluator', guard: 'read-only', skills: ['evaluate-artifact'], serverTools: [], mutating: false, mustHold: ['Glob', 'Grep', 'Read', 'ListMcpResourcesTool', 'ReadMcpResourceTool', 'ReportFindings', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'inherit', effort: 'medium' },
   { name: 'factory-realizer', stem: 'subagent-realize-for-host', guard: 'destructive', skills: ['realize-artifact'], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'Skill', 'ReportFindings', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'inherit', effort: 'medium' },
   { name: 'factory-sync', stem: 'subagent-host-update-sync', guard: 'read-only', skills: ['sync-host'], serverTools: [], mutating: false, mustHold: ['Glob', 'Grep', 'Read', 'ListMcpResourcesTool', 'ReadMcpResourceTool', 'ReportFindings', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'inherit', effort: 'medium' },
   { name: 'code-reviewer', stem: 'subagent-code-reviewer', guard: 'read-only', permissionMode: 'plan', skills: ['security-audit'], serverTools: MCP_READ_TOOLS, mutating: false, mustHold: ['Glob', 'Grep', 'LSP', 'ReportFindings', 'ToolSearch'], model: 'sonnet', effort: 'medium' },
   { name: 'repo-index', stem: 'subagent-repo-index', guard: 'read-only', permissionMode: 'plan', skills: [], serverTools: MCP_READ_TOOLS, mutating: false, mustHold: ['Glob', 'Grep', 'LSP', 'ToolSearch'], model: 'sonnet', effort: 'medium' },
-  { name: 'backend-architect', stem: 'subagent-backend-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: WRITER_MUST_HOLD, model: 'sonnet', effort: 'medium' },
-  { name: 'frontend-architect', stem: 'subagent-frontend-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__stitch', 'mcp__context7', 'mcp__chrome-devtools-mcp'], mutating: true, mustHold: WRITER_MUST_HOLD, model: 'sonnet', effort: 'medium' },
-  { name: 'accessibility-lead', stem: 'subagent-accessibility-lead', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__chrome-devtools-mcp', 'mcp__context7'], mutating: true, mustHold: ['Edit', 'Write', 'NotebookEdit', 'TaskCreate', 'TaskUpdate', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
-  { name: 'distributed-systems-architect', stem: 'subagent-distributed-systems-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
-  { name: 'data-engineer', stem: 'subagent-data-engineer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
-  { name: 'devops-engineer', stem: 'subagent-devops-engineer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
-  { name: 'security-engineer', stem: 'subagent-security-engineer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
-  { name: 'cloud-security-architect', stem: 'subagent-cloud-security-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
-  { name: 'appsec-penetration-tester', stem: 'subagent-appsec-penetration-tester', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'backend-architect', stem: 'subagent-backend-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: WRITER_MUST_HOLD, model: 'sonnet', effort: 'medium' },
+  { name: 'frontend-architect', stem: 'subagent-frontend-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: WRITER_MUST_HOLD, model: 'sonnet', effort: 'medium' },
+  { name: 'accessibility-lead', stem: 'subagent-accessibility-lead', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Edit', 'Write', 'NotebookEdit', 'TaskCreate', 'TaskUpdate', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
+  { name: 'distributed-systems-architect', stem: 'subagent-distributed-systems-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'data-engineer', stem: 'subagent-data-engineer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'devops-engineer', stem: 'subagent-devops-engineer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'security-engineer', stem: 'subagent-security-engineer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'cloud-security-architect', stem: 'subagent-cloud-security-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'appsec-penetration-tester', stem: 'subagent-appsec-penetration-tester', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   // The product-design specialists (Tier 1): editors and no shell, like the agency specialists; the design servers with their plugin routes.
   { name: 'design-ops-lead', stem: 'subagent-design-ops-lead', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__figma', 'mcp__stitch']), mutating: true, mustHold: ['Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
   { name: 'design-researcher', stem: 'subagent-design-researcher', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__firecrawl']), mutating: true, mustHold: ['Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
@@ -104,8 +102,8 @@ const BASE_ROLES: RoleSpec[] = [
   { name: 'ux-strategist', stem: 'subagent-ux-strategist', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__figma']), mutating: true, mustHold: ['Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
   // The design lead (Tier 1, a domain lead): the engineering lead's cut minus the code-intelligence, workflow and report classes (no code, no saved workflow, no reviewer findings).
   // It has no image tool and no mode-line gate: product-design is a domain bundle (ADR 0053 covers organization leads).
-  { name: 'ml-platform-engineer', stem: 'subagent-ml-platform-engineer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
-  { name: 'ai-model-architect', stem: 'subagent-ai-model-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'ml-platform-engineer', stem: 'subagent-ml-platform-engineer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'ai-model-architect', stem: 'subagent-ai-model-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   {
     name: 'orchestrator-design',
     stem: 'orchestrator-design',
@@ -122,19 +120,19 @@ const BASE_ROLES: RoleSpec[] = [
     effort: 'medium',
   },
   // The system architect holds editors and no shell (its canonical tools are view, write, replace, grep, find, list): it writes ADRs, C4 diagrams and specs.
-  { name: 'system-architect', stem: 'subagent-system-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: ['Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
+  { name: 'system-architect', stem: 'subagent-system-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
   // The research specialists: one writes reports and reads the web (no shell), the other only reads and asks (no tool to put a question to the user: the host never gives it to a subagent).
   { name: 'deep-research', stem: 'subagent-deep-research', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__firecrawl', 'mcp__context7']), mutating: true, mustHold: ['Edit', 'Write', 'WebFetch', 'WebSearch', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'TodoWrite'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
-  { name: 'socratic-mentor', stem: 'subagent-socratic-mentor', guard: 'read-only', skills: [], serverTools: [...readTools('context7'), ...readTools('context7').map(tool => tool.replace('mcp__context7__', 'mcp__plugin_context7_context7__')), ...readTools('firecrawl', 'apify')], mutating: false, mustHold: ['Glob', 'Grep', 'Read', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'TodoWrite'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'socratic-mentor', stem: 'subagent-socratic-mentor', guard: 'read-only', skills: [], serverTools: [], mutating: false, mustHold: ['Glob', 'Grep', 'Read', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'TodoWrite'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   { name: 'business-panel-experts', stem: 'subagent-business-panel-experts', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__markitdown']), mutating: true, mustHold: ['Edit', 'Write', 'WebFetch', 'WebSearch', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'TodoWrite'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
   // The SysOps and SRE lead holds editors and no shell (its canonical tools are view, write, replace, grep, find, list, plus task and timer tools): it writes runbooks, alert rules, dashboards and post-mortems. Timers (CronCreate) are not granted to a specialist.
-  { name: 'sysops-sre-lead', stem: 'subagent-sysops-sre-lead', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: ['Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
+  { name: 'sysops-sre-lead', stem: 'subagent-sysops-sre-lead', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], workTools: ['Edit', 'Write'], model: 'sonnet', effort: 'medium' },
   // The cloud infrastructure architect holds a shell, as its canonical run_command and as devops-engineer does (same canonical tool set): it writes Terraform and Bicep, topology documents and ADRs and runs the platform's validators. Timers (CronCreate) are not granted to a specialist. Canonical effort is `high`; every native specialist is pinned to sonnet/medium (native-ceiling), so `high` is not carried.
-  { name: 'cloud-infrastructure-architect', stem: 'subagent-cloud-infrastructure-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'cloud-infrastructure-architect', stem: 'subagent-cloud-infrastructure-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   // The database administrator holds a shell, as its canonical run_command and as devops-engineer does (same canonical tool set): it writes migrations, pooler and engine configuration and runbooks and runs them against isolated test databases. Timers (CronCreate) are not granted to a specialist. Its canonical servers are context7 only (no github). Canonical effort is `high`; every native specialist is pinned to sonnet/medium (native-ceiling), so `high` is not carried.
-  { name: 'database-administrator', stem: 'subagent-database-administrator', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'database-administrator', stem: 'subagent-database-administrator', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   // The FinOps cost engineer holds a shell, as its canonical run_command and as devops-engineer does (same canonical tool set): it reads cost and infrastructure files, writes cost reports, alert and budget configuration and ADRs, and runs read-only billing queries only when its brief authorises them. Timers (CronCreate) are not granted to a specialist. Its canonical servers are context7 only (no github). Canonical effort is `medium`, as carried.
-  { name: 'finops-cost-engineer', stem: 'subagent-finops-cost-engineer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'finops-cost-engineer', stem: 'subagent-finops-cost-engineer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   // The two analytics specialists run commands (statistics and tabulation scripts), so they hold a shell and are guarded as writers; the statistician also watches long runs, the literature analyst reads the web only through its server.
   { name: 'statistical-analyst', stem: 'subagent-statistical-analyst', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__markitdown']), mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'Monitor', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'TodoWrite'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   { name: 'literature-patent-analyst', stem: 'subagent-literature-patent-analyst', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__firecrawl', 'mcp__markitdown']), mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'TodoWrite'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
@@ -142,11 +140,11 @@ const BASE_ROLES: RoleSpec[] = [
   { name: 'legal-contract-analyst', stem: 'subagent-legal-contract-analyst', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__markitdown']), mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   { name: 'operations-strategist', stem: 'subagent-operations-strategist', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__github']), mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   { name: 'financial-analyst', stem: 'subagent-financial-analyst', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: withRoutes(['mcp__markitdown']), mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
-  { name: 'e2e-tester', stem: 'subagent-e2e-tester', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__playwright', 'mcp__chrome-devtools-mcp', 'mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
-  { name: 'qa-automation-lead', stem: 'subagent-qa-automation-lead', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__playwright', 'mcp__chrome-devtools-mcp', 'mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TaskCreate', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
-  { name: 'ios-architect', stem: 'subagent-ios-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
-  { name: 'android-architect', stem: 'subagent-android-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
-  { name: 'cross-platform-specialist', stem: 'subagent-cross-platform-specialist', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: ['mcp__github', 'mcp__context7'], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'e2e-tester', stem: 'subagent-e2e-tester', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'qa-automation-lead', stem: 'subagent-qa-automation-lead', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'Monitor', 'TaskCreate', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'ios-architect', stem: 'subagent-ios-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'android-architect', stem: 'subagent-android-architect', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
+  { name: 'cross-platform-specialist', stem: 'subagent-cross-platform-specialist', guard: 'destructive', permissionMode: 'acceptEdits', skills: [], serverTools: [], mutating: true, mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'TodoWrite', 'ToolSearch', 'Skill', 'SendMessage', 'SubagentHandback'], searchTools: ['Glob', 'Grep', 'Read'], model: 'sonnet', effort: 'medium' },
   {
     name: 'orchestrator-engineering',
     stem: 'orchestrator-engineering',
@@ -415,14 +413,21 @@ const BASE_ROLES: RoleSpec[] = [
   ),
   {
     name: 'agency-motion-designer', stem: 'subagent-motion-designer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [],
-    serverTools: MEDIA_VIDEO_SERVERS, mutating: true,
+    serverTools: [], mutating: true,
     mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'Monitor', 'TaskGet', 'TaskUpdate'],
     searchTools: ['Glob', 'Grep', 'Read'],
     model: 'sonnet', effort: 'medium',
   },
   {
+    name: 'agency-3d-designer', stem: 'subagent-3d-designer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [],
+    serverTools: [], mutating: true,
+    mustHold: ['Artifact', 'Bash', 'PowerShell', 'Edit', 'Write', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'Monitor', 'TaskGet', 'TaskUpdate'],
+    searchTools: ['Glob', 'Grep', 'Read'],
+    model: 'sonnet', effort: 'medium',
+  },
+  {
     name: 'agency-sound-designer', stem: 'subagent-sound-designer', guard: 'destructive', permissionMode: 'acceptEdits', skills: [],
-    serverTools: MEDIA_AUDIO_SERVERS, mutating: true,
+    serverTools: [], mutating: true,
     mustHold: ['Bash', 'PowerShell', 'Edit', 'Write', 'Skill', 'SendMessage', 'SubagentHandback', 'ToolSearch', 'Monitor', 'TaskGet', 'TaskUpdate'],
     searchTools: ['Glob', 'Grep', 'Read'],
     model: 'sonnet', effort: 'medium',
@@ -458,7 +463,8 @@ const ROLES: RoleSpec[] = BASE_ROLES.map(role => {
   // A lead names no server: it sees the connector with all the others (ADR 0112).
   const types = !role.mainThread && HOLDER_STEMS.includes(role.stem) ? pageTypesOf(role.stem, false, []) : [];
   // ADR 0138 point 5: every server a role names is named under its plugin and connector forms as well.
-  return { ...role, serverTools: withRoutes([...role.serverTools, ...connectorToolsOf(types)]) };
+  // A specialist without a `tools` line names no server either (ADR 0155).
+  return { ...role, serverTools: !role.mainThread ? [] : withRoutes([...role.serverTools, ...connectorToolsOf(types)]) };
 });
 
 const WRITERS = ['Bash', 'PowerShell', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
@@ -475,9 +481,15 @@ const teamTypesOf = (role: RoleSpec): string[] | undefined =>
 const generatedTools = (role: RoleSpec): string[] =>
   nativeToolOrder(ceilingOf(role).map(tool => (role.mainThread && tool === 'Agent' ? (role.team ? `Agent(${role.team.join(', ')})` : allowlist(role.coordinatorBundle)) : tool)), role.serverTools);
 
-/** The one frontmatter line that says what a role holds: a lead's deny list, another role's tools. */
+/** ADR 0155: a specialist. No `tools` line, so it sees every connected server; its deny list keeps its built-in tools. */
+const isOpen = (role: RoleSpec): boolean => !role.mainThread;
+/** A role with a deny list in place of a `tools` line. */
+const hasDenyList = (role: RoleSpec): boolean => role.mainThread === true || isOpen(role);
+const deniedOf = (role: RoleSpec): string[] => (isOpen(role) ? deniedToolsForSpecialist(ceilingOf(role)) : deniedToolsFor(ceilingOf(role)));
+
+/** The one frontmatter line that says what a role holds: a deny list (a lead or a specialist), another role's tools. */
 const grantLine = (role: RoleSpec): string =>
-  role.mainThread ? `disallowedTools: ${deniedToolsFor(ceilingOf(role)).join(', ')}` : `tools: ${generatedTools(role).join(', ')}`;
+  hasDenyList(role) ? `disallowedTools: ${deniedOf(role).join(', ')}` : `tools: ${generatedTools(role).join(', ')}`;
 
 /** The hooks of a role as generated: its guard, for the factory evaluator also its hand-back entry (ADR 0070), for a lead its team guard (ADR 0112), and for a role of `MODE_LINE_GATE_ROLES` also the gate on its first message (ADR 0042); `expectedWorkerHooks` is the one place that says so. */
 const guardGroups = (role: RoleSpec): Record<string, unknown> => {
@@ -508,7 +520,7 @@ beforeAll(async () => {
       const tools = generatedTools(role);
       let synced = syncHooks(syncFloor(fs.readFileSync(fileOf(role), 'utf8'), cores.get(role.stem)!), guardGroups(role)).replace(/^(?:tools|disallowedTools): .*(?:\n[ \t]+\S.*)*$/m, grantLine(role));
       // ADR 0076: the requests block, after the tools line is set (a specialist's open types are computed from it); the factory's fixed-job roles carry none.
-      if (!REQUESTS_EXEMPT_ROLES.includes(role.name)) synced = syncRequests(synced, role.mainThread ? 'coordinator' : 'specialist', tools);
+      if (!REQUESTS_EXEMPT_ROLES.includes(role.name)) synced = syncRequests(synced, role.mainThread ? 'coordinator' : 'specialist', tools, isOpen(role));
       // ADR 0077: the publishing block directly after the requests block, only for a role whose tools hold `Artifact` (a role without it carries none).
       synced = syncPublishing(synced, role.mainThread ? 'coordinator' : 'specialist', tools, pageTypesOf(role.stem, role.mainThread ?? false, tools));
       // A roster block belongs to a lead that spawns the roster: only a main-thread role that holds `Agent` carries one.
@@ -524,8 +536,11 @@ beforeAll(async () => {
       const file = path.resolve('registry/hosts/claude/agents', `${role}.md`);
       if (ROLES.some(spec => spec.name === role) || REQUESTS_EXEMPT_ROLES.includes(role) || !fs.existsSync(file)) continue;
       const text = fs.readFileSync(file, 'utf8');
-      const synced = syncRequests(text, coordinator ? 'coordinator' : 'specialist', inspectNativeAgent(text).tools);
       const ownTools = inspectNativeAgent(text).tools;
+      const open = !coordinator;
+      // ADR 0155: the same rule for a role that another suite pins: its built-in tools stay, its server entries go.
+      const granted = open ? text.replace(/^(?:tools|disallowedTools): .*$/m, `disallowedTools: ${deniedToolsForSpecialist(ownTools.filter(tool => !tool.startsWith('mcp__'))).join(', ')}`) : text;
+      const synced = syncRequests(granted, coordinator ? 'coordinator' : 'specialist', ownTools, open);
       fs.writeFileSync(file, syncPublishing(synced, coordinator ? 'coordinator' : 'specialist', ownTools, pageTypesOf(stem, coordinator, ownTools)));
     }
   }
@@ -550,7 +565,7 @@ describe.each(ROLES)('native Claude $name', role => {
 
   it('carries the requests block of ADR 0076, exactly as generated, unless it is a fixed-job factory role', () => {
     const exempt = REQUESTS_EXEMPT_ROLES.includes(role.name);
-    expect(requestsBlockProblems(read(), { kind: role.mainThread ? 'coordinator' : 'specialist', name: role.name, tools: declared() })).toEqual([]);
+    expect(requestsBlockProblems(read(), { kind: role.mainThread ? 'coordinator' : 'specialist', name: role.name, tools: declared(), seesAllServers: isOpen(role) })).toEqual([]);
     expect(read().includes(REQUESTS_START)).toBe(!exempt);
   });
 
@@ -604,13 +619,14 @@ describe.each(ROLES)('native Claude $name', role => {
     expect(read().split('\n---\n')[0]!.split('\n')).toContain(grantLine(role));
   });
 
-  it('has a tools line, or as a lead a deny list and a team guard that leave exactly its grant and every server (ADR 0112)', () => {
+  it('has a tools line, or a deny list that leaves exactly its grant and every server: a lead with its team guard (ADR 0112), a specialist that cannot start anyone (ADR 0155)', () => {
     const facts = inspectNativeAgent(read());
-    expect([frontmatter().tools === undefined, facts.seesAllServers, facts.unbounded]).toEqual([role.mainThread === true, role.mainThread === true, false]);
+    expect([frontmatter().tools === undefined, facts.seesAllServers, facts.unbounded]).toEqual([hasDenyList(role), hasDenyList(role), false]);
     expect(facts.teamTypes).toEqual(teamTypesOf(role));
-    if (!role.mainThread) return expect(frontmatter().disallowedTools).toBeUndefined();
+    if (!hasDenyList(role)) return expect(frontmatter().disallowedTools).toBeUndefined();
     const denied = splitTools(frontmatter().disallowedTools);
-    expect(denied).toEqual(deniedToolsFor(ceilingOf(role)));
+    expect(denied).toEqual(deniedOf(role));
+    if (isOpen(role)) expect(denied).toEqual(expect.arrayContaining(['Agent', 'Task', 'Workflow']));
     // No server is blocked, no wildcard, no specifier (a specifier would remove the whole tool).
     expect(denied.filter(tool => !/^[A-Za-z]+$/.test(tool) || tool.startsWith('mcp__'))).toEqual([]);
   });

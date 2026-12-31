@@ -1,3 +1,4 @@
+import { inspectNativeAgent } from '../src/core/native-guard.js';
 import { describe, expect, it } from 'vitest';
 import { PUBLISH_FLOOR_LINE, withoutPublishingBlock } from './helpers/artifact-holders.js';
 import { describeMarketingRole, OUT_OF_DEPARTMENT_HANDOFF } from './helpers/native-marketing-role.js';
@@ -63,7 +64,7 @@ describe('native marketing-creative-designer: the image tool, in the words of th
 
   it('says in the Boundaries that it holds the one tool of an optional server and what happens while the server is not connected', () => {
     const boundaries = section('Boundaries of this host');
-    expect(boundaries).toContain('You hold the one image tool `mcp__image-gen__generate_image` of the optional `image-gen` server');
+    expect(boundaries).toContain('The image tool is `mcp__image-gen__generate_image` of the optional `image-gen` server.');
     expect(boundaries).toMatch(/while the server is not connected, a generated photo or raster scene is an image brief/i);
     expect(boundaries).toContain('never say an image was generated that was not');
     expect(boundaries).not.toMatch(/No image-generation tool is bound/);
@@ -84,7 +85,7 @@ describe('native marketing-creative-designer: the image tool, in the words of th
 
 describe('native marketing-creative-designer: when it may publish', () => {
   it('holds Artifact and says it publishes only with the user\'s go-ahead for that page, keeps it private, never changes who sees it, and writes the files without the tool', () => {
-    expect(/^tools: (.*)$/m.exec(text())![1]!.split(', ')).toContain('Artifact');
+    expect(inspectNativeAgent(text()).tools).toContain('Artifact');
     expect(step(3)).toContain('You hold `Artifact`: publish a page to Claude Design only with the user\'s go-ahead for that page');
     expect(step(3)).toContain('**Publish Artifact**');
     expect(step(3)).toContain('keep it private, and never change who can see it');

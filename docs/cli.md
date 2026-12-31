@@ -8,7 +8,7 @@ npm install -g agents-universe     # gives you the command `agents`
 npm install -D agents-universe     # dev dependency: one version for the whole team
 ```
 
-This page writes `agents`. Without the global install, write `npx agents-universe` in its place.
+This page writes `agents`. Without the global install, write `npx agents-universe` in its place. The screens do that for you: run through npx, they name the command as `npx agents-universe`.
 
 `agents` alone opens a menu in a terminal, with what is installed and its health. Each choice runs one of these commands and names it. In a script, or with `CI` set, it prints what is installed and what to run next.
 
@@ -74,7 +74,7 @@ The default place is `.claude/settings.json`. With `-g` it is always `~/.claude/
 | `--mode <operational\|limited-operational\|brainstorming>` | Execution mode for [organization Bundles](organization-bundles.md#three-modes) |
 | `--allow-missing-prereqs` | Kept for older scripts. Missing MCP servers or packages do not block an install |
 | `--allow-under-construction` | Install a Bundle that is still being built |
-| `-y, --yes` | Skip questions |
+| `-y, --yes` | Skip questions. Needed where nobody can be asked (without a terminal or with `CI` set): otherwise `add` and `remove` write nothing, name the command with `-y` and exit with 1 |
 | `-f, --force` | Replace or delete [held files](safety.md#your-own-changes), and files of yours that are in the way. Your version is saved first. Also installs a Bundle that is still being built |
 | `--follow-links` | Follow your folder links that lead outside the project, such as a linked `.claude`. Without it, `add`, `update` and `remove` stop and name the link. Not needed with `-g` |
 | `--dry-run` | Preview without writing |
@@ -104,11 +104,12 @@ agents update software-engineering --fanout claude  # also (re)write the Claude 
 agents update --all --no-native                     # stay on translated copies
 ```
 
-- It writes over your edits in managed `.claude/` files and [saves your version first](safety.md#your-own-changes). It asks before it does. `-y` or `--all` skips the question, and a run without a terminal does not ask.
+- It writes over your edits in managed `.claude/` files and [saves your version first](safety.md#your-own-changes). It asks before it does. `-y` or `--all` skips the question. Without a terminal or with `CI` set, such a run writes nothing unless one of them is given; so does `agents update` with no name, which in a terminal asks what to update.
 - A [held file](safety.md#your-own-changes) makes it skip the Bundle.
 - Without `-g`, it reaches the installs in this project and also one in your home folder. With `-g`, only the home folder. The two session guard options act only on the scope you address.
 - `-t claude` limits it to the Claude Code install. Where one record holds Claude Code and another harness, it refuses and names the command without `-t`. The same holds for `agents remove`.
 - An older Claude Code install can [move to the native package](harnesses.md#existing-installs) during an update.
+- A recorded Bundle or item that this release no longer has is not updated: its files stay, the others update, and `agents remove <name>` takes it out. By name it is refused. While there is one, `--native` and `--no-native` are refused.
 - `--start` is not supported here or on `add`; use `agents start`.
 
 `-y`, `-f`, `--follow-links`, `--allow-tba-hosts`, `--native` and `--no-native` work as for `add`.
@@ -122,7 +123,7 @@ agents remove mobile-development -g -y     # home folder
 
 It lists installed packages with their scope and removes only what the program installed. Managed files that you edited go too; your version is [saved first](safety.md#your-own-changes). Files that another installed Bundle needs are kept. Services added with `agents connect` stay.
 
-It asks before it deletes. `-y` skips the question, and a run without a terminal does not ask. It also takes `-t`, `-f`, `--follow-links` and `--dry-run`.
+It asks before it deletes. `-y` skips the question. Without a terminal or with `CI` set it deletes nothing unless `-y` is given. It also takes `-t`, `-f`, `--follow-links` and `--dry-run`.
 
 ## agents start
 
@@ -223,7 +224,7 @@ Limits:
 MCP servers are optional services that give roles more tools. Your harness's connectors, plugins and MCP configuration supply them.
 
 - **Every lead** declares `context7`, `firecrawl` and `github`. Some specialists declare `context7` or `github`.
-- **On Claude Code**, native specialists name their servers in their `tools:` line. The leads have no such line, so they can see every server you connected ([ADR 0112](adr/0112-the-leads-see-every-connected-server.md)). Translated copies list the servers under `mcpServers:`.
+- **On Claude Code**, the leads and every specialist can see every server your session allows ([ADR 0112](adr/0112-the-leads-see-every-connected-server.md), [ADR 0155](adr/0155-every-specialist-sees-every-connected-server.md)). Translated copies list the servers under `mcpServers:`.
 - **`agents doctor --host <host>`** lists declared servers that are not set up, with a command for each. Plain `agents doctor` shows one optional line. A server that a Bundle marks `optional: true` (such as `markitdown` and `stitch` in `digital-agency`) is not counted as missing. An installed plugin that is switched on counts as set up.
 - **The `mcp-setup` Skill** (in `universal-skills`) lets a lead configure a server with you.
 - An Antigravity install with `--native` also writes the declared servers that need no key into `.agents/mcp_config.json`.

@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer, withoutDenyList } from './helpers/held-tools.js';
 
 /** The one sentence every Claude role carries about the guard (ADR 0074, tests/guard-destructive-upgrade.test.ts). */
 const GUARD_SENTENCE =
@@ -17,14 +17,14 @@ const GUARD_SENTENCE =
  */
 
 const text = (): string => nativeText('design-researcher');
-const tools = (): string[] => /^tools: (.*)$/m.exec(text())![1]!.split(', ');
+const tools = (): string[] => heldTools(text());
 const canonical = (): string => fs.readFileSync(path.resolve('registry/agents/subagent-design-researcher.md'), 'utf8').replace(/\r\n/g, '\n');
 const contractSkills = (): string[] => JSON.parse(fs.readFileSync(path.resolve('registry/core/subagent-design-researcher.contract.json'), 'utf8')).skills;
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
 
 describe('native design-researcher: editors, no shell, no question tool', () => {
   it('holds exactly this tools set, so a stray tool fails', () => {
-    expect([...tools()].sort()).toEqual(['Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', 'mcp__claude_ai_Claude_Docs', ...withRoutes(['mcp__firecrawl'])].sort());
+    expect([...tools()].sort()).toEqual(['Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', ].sort());
   });
 
   it('holds the posture of a native specialist: sonnet model, medium effort', () => {
@@ -50,7 +50,7 @@ describe('native design-researcher: editors, no shell, no question tool', () => 
     const body = text();
     expect(body).toContain('Questions for the user go to the lead as `ask-user` entries under `Requests for the lead`, and the lead returns the answers to you; you never ask the user directly.');
     expect(body).toContain('The host gives a question tool to the main conversation only and never to a subagent, so you have none.');
-    expect(body).not.toMatch(/AskUserQuestion/);
+    expect(withoutDenyList(body)).not.toMatch(/AskUserQuestion/);
   });
 });
 
@@ -92,7 +92,8 @@ describe('native design-researcher: the MCP servers of its canonical agent', () 
   it('declares the same server as the canonical registry agent, and holds it by every route the generator knows', () => {
     const servers = [...canonical().matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]).sort();
     expect(servers).toEqual(['firecrawl']);
-    expect(tools().filter(tool => tool.startsWith('mcp__')).sort()).toEqual(['mcp__claude_ai_Claude_Docs', ...withRoutes(servers.map(server => `mcp__${server}`))].sort());
+    expect(seesEveryServer(text())).toBe(true);
+    expect(tools().filter(tool => tool.startsWith('mcp__')).sort()).toEqual([]);
   });
 
   it('says the server is used when it is connected in the session', () => {
