@@ -3617,7 +3617,7 @@ async function runCommandLine(): Promise<void> {
     if (cli.options.help || cli.options.version) return;
     const typed = process.argv.slice(2);
     const word = cli.args[0];
-    if (typed.length === 0) await (mayAsk(false) && !process.env.CI ? runHome() : showFirstScreen());
+    if (typed.length === 0) await (mayAsk(false) ? runHome() : showFirstScreen());
     else if (word !== undefined) fail(unknownCommandLines(String(word), userCommands()));
     else fail(usageErrorLines(`Unknown option \`${typed[0]!.split('=')[0]}\``, undefined, [...await startableBundles('project'), ...await startableBundles('global')]));
   } catch (err: any) {
