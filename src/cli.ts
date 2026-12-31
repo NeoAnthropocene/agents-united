@@ -4138,6 +4138,11 @@ cli
   .option('--host <name>', 'Set them up in claude (default) or codex')
   .action(async (services: string[] = [], options: any = {}) => (connectHost(options.host) === 'codex' ? connectCodex : connectServices)(services, options));
 
+// `agents --help` lists what a user runs first and the maintainers' checks last; cac lists in the order of this array.
+const HELP_ORDER: readonly string[] = ['add', 'list', 'update', 'remove', 'start', 'doctor', 'connect', 'init', 'find'];
+const helpRank = (name: string): number => (name.endsWith('-check') ? HELP_ORDER.length + 1 : (HELP_ORDER.indexOf(name) + 1 || HELP_ORDER.length + 1) - 1);
+cli.commands.sort((a, b) => helpRank(a.name) - helpRank(b.name));
+
 // Options that only the ended Cline lane read (`--start` of add and update, `--headless` and `--team` of start): still parsed, so that
 // they can be answered, and left out of the help.
 cli.help(sections => sections.map(section => ({ ...section, body: section.body.split('\n').filter(line => !/^\s*--(start|headless|team)\s/.test(line)).join('\n')

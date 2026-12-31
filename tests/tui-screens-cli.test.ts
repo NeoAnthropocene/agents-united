@@ -92,6 +92,17 @@ describe('a mistyped command or option', () => {
   });
 });
 
+describe('the help', () => {
+  it('lists the commands of a user first and the checks last', () => {
+    const help = agents('--help').stdout;
+    const names = help.slice(help.indexOf('Commands:'), help.indexOf('For more info')).split('\n').slice(1)
+      .map(line => /^  (\S+)/.exec(line)?.[1]).filter((name): name is string => !!name);
+    expect(names.slice(0, 9)).toEqual(['add', 'list', 'update', 'remove', 'start', 'doctor', 'connect', 'init', 'find']);
+    expect(names.slice(9).length).toBeGreaterThan(0);
+    expect(names.slice(9).every(name => name.endsWith('-check'))).toBe(true);
+  });
+});
+
 describe('the mode of add', () => {
   const MODES = 'operational, limited-operational or brainstorming';
 
