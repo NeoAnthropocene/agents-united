@@ -191,7 +191,7 @@ describe('add: the questions', () => {
 
     terminal(false);
     const install = vi.spyOn(InstallEngine.prototype, 'install');
-    await runCommand('add', 'software-engineering');
+    await runCommand('add', 'software-engineering', '-y');
     expect(prompts.select).not.toHaveBeenCalled();
     expect(install.mock.calls[0]![1]!.sessionGuard).toBeUndefined();
   });
