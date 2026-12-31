@@ -196,9 +196,9 @@ function savedPaths(run: BackupRun): string[] {
   return run.saved.map(entry => (path.resolve(entry.root) === path.resolve(process.cwd()) ? entry.file : path.join(entry.root, ...entry.file.split('/'))));
 }
 
-/** Questions are asked only with a terminal on both sides and without -y. */
+/** Questions are asked only with a terminal on both sides, without -y, and not where CI is set: a runner can offer a terminal that nobody reads. */
 function mayAsk(yes: unknown): boolean {
-  return process.stdin.isTTY === true && process.stdout.isTTY === true && !yes;
+  return process.stdin.isTTY === true && process.stdout.isTTY === true && !process.env.CI && !yes;
 }
 
 function cancelled(): void {
@@ -387,11 +387,15 @@ async function installScreen(input: {
   const linked = new Set<string>();
   for (const dir of result.targetDirs) for (const name of await listLinkedSkills(path.join(dir, 'skills'))) linked.add(name);
 
-  // A Bundle leaves such a Skill out without a word; alone it is the whole install.
-  const unsupported = !several && kind === 'item' && claude && skills.some(skill => unsupportedSkillNames(registry.getRegistryDir(), DEFAULT_TARGET).has(skill));
+  // A Bundle leaves such a Skill out without a word; a Skill that was named is said.
+  const cannotRun = claude ? unsupportedSkillNames(registry.getRegistryDir(), DEFAULT_TARGET) : new Set<string>();
+  const notRun = identifiers.filter((name, index) => !name.startsWith('domain:') && !behind[index]![0] && cannotRun.has(name));
+  const unsupported = !several && notRun.length > 0;
+  const working = identifiers.filter(name => !notRun.includes(name));
 
   const notes = [
-    unsupported ? 'Claude Code has no way to run this Skill, so no copy was written for it.' : undefined,
+    unsupported ? 'Claude Code has no way to run this Skill, so no copy was written for it.'
+      : notRun.length > 0 ? `Claude Code has no way to run ${notRun.join(', ')}, so no copy was written for ${notRun.length > 1 ? 'them' : 'it'}.` : undefined,
     installed.leftOut ? `Left out: ${installed.leftOut.join(', ')}, which is under construction.` : undefined,
     ...result.projections.flatMap(projection => projection.warnings),
     linkedSkillAdvice([...linked], installed.targetBundle),
@@ -417,15 +421,15 @@ async function installScreen(input: {
     scope,
     lead: several ? sharedLead(leads, titles) : lead,
     team: several || kind === 'bundle' ? agents.filter(name => !leads.includes(name)) : [],
-    bundles: several ? titles : domain ? members.map(member => bundleTitle(member.name)) : undefined,
-    skills: unsupported ? 0 : skills.length,
+    bundles: several ? working.map(name => bundleTitle(name)) : domain ? members.map(member => bundleTitle(member.name)) : undefined,
+    skills: skills.filter(skill => !notRun.includes(skill)).length,
     workflowSkills: skills.filter(skill => skill.startsWith('workflow-')).length,
     files: countByFolder(files),
     guard,
     agentTeam: claude && state?.lock?.nativeLane === true && members.some(member => member.tier === 'organization'),
     // A department is started by its own name, and opens the lead of its first Bundle.
     start,
-    reload: claude && !unsupported ? ['/reload-skills'] : [],
+    reload: claude && working.length > 0 ? ['/reload-skills'] : [],
     mcpMissing,
     missing: missing.map(item => item.name),
     dynamicWorkflows: workflows,
@@ -433,8 +437,11 @@ async function installScreen(input: {
     width: screenWidth(),
     color: pc.isColorSupported,
   });
+  const count = members.length + singles - notRun.length;
   const closing = unsupported ? pc.yellow(`⚠ ${title} is installed, but Claude Code does not support it.`)
-    : pc.green(several ? `✔ ${members.length + singles} ${singles === 0 ? 'Bundles' : 'items'} are installed.` : `✔ ${title} is installed.`);
+    : !several ? pc.green(`✔ ${title} is installed.`)
+      : notRun.length > 0 ? pc.yellow(`⚠ ${count} of ${count + notRun.length} items ${count === 1 ? 'is' : 'are'} installed for Claude Code.`)
+        : pc.green(`✔ ${count} ${singles === 0 ? 'Bundles' : 'items'} are installed.`);
   return { heading, lines, closing };
 }
 
@@ -458,8 +465,28 @@ function statusBadge(bundle: BundleDefinition): string {
 /** Rows of a search list: what is left of the window below the question. */
 const listRows = (): number => Math.min(Math.max((process.stdout.rows || 24) - 10, 5), 12);
 
-/** Department, then the Bundles, or one single item. Undefined when the user cancelled. */
+/** Asks, and tells Esc from Ctrl+C: clack answers both with the same cancel sign. */
+async function askWithEscape<T>(ask: () => Promise<T>): Promise<{ answer: T; back: boolean }> {
+  let last: string | undefined;
+  const remember = (_text: string | undefined, key?: { name?: string }): void => { last = key?.name; };
+  process.stdin.on('keypress', remember);
+  try {
+    const answer = await ask();
+    return { answer, back: isCancel(answer) && last === 'escape' };
+  } finally {
+    process.stdin.off('keypress', remember);
+  }
+}
+
+/** Department, then the Bundles, or one single item; Esc in the second list goes back to the first. Undefined when the user cancelled. */
 async function pickIdentifiers(): Promise<string[] | undefined> {
+  for (;;) {
+    const picked = await pickOnce();
+    if (picked !== 'back') return picked;
+  }
+}
+
+async function pickOnce(): Promise<string[] | 'back' | undefined> {
   const bundles = await registry.listBundles();
   const inDomain = (domain: string): BundleDefinition[] =>
     bundles.filter(b => b.domain === domain || (domain === 'organization' && b.tier === 'organization'));
@@ -485,13 +512,14 @@ async function pickIdentifiers(): Promise<string[] | undefined> {
     const all = await registry.find('');
     const kinds = [['Agent', all.agents], ['Skill', all.skills], ['Workflow', all.workflows]] as const;
     const items = new Map(kinds.flatMap(([kind, names]) => names.map(name => [name.replace(/\.md$/, ''), `[${kind}] ${name.replace(/\.md$/, '')}`] as const)));
-    const item = await autocomplete({
-      message: 'Which one?',
+    const { answer: item, back } = await askWithEscape(() => autocomplete({
+      message: 'Which one? Esc goes back.',
       placeholder: 'type a name, for example: git',
       maxItems: listRows(),
       options: [...items].map(([value, label]) => ({ value, label })),
       filter: (query, option) => query.toLowerCase().split(/\s+/).every(word => String(option.label).toLowerCase().includes(word)),
-    });
+    }));
+    if (back) return 'back';
     return isCancel(item) || typeof item !== 'string' ? undefined : [item];
   }
 
@@ -504,8 +532,8 @@ async function pickIdentifiers(): Promise<string[] | undefined> {
   }));
   const whole = `domain:${domain}`;
   const wholeLabel = `All ${members.length} Bundles of this department`;
-  const chosen = await autocompleteMultiselect({
-    message: 'Which Bundles? Mark them with Tab.',
+  const { answer: chosen, back } = await askWithEscape(() => autocompleteMultiselect({
+    message: 'Which Bundles? Mark with Tab. Esc goes back.',
     placeholder: 'type a name or a topic, for example: backend',
     maxItems: listRows(),
     required: true,
@@ -518,9 +546,10 @@ async function pickIdentifiers(): Promise<string[] | undefined> {
       const choice = choices.find(entry => entry.name === option.value);
       return choice ? matchesBundle(query, choice) : wholeLabel.toLowerCase().includes(query.trim().toLowerCase());
     },
-  });
+  }));
+  if (back) return 'back';
   if (isCancel(chosen) || !Array.isArray(chosen) || chosen.length === 0) return undefined;
-  return chosen.includes(whole) ? [whole] : chosen;
+  return chosen;
 }
 
 /** Each name once, a parent Bundle before the ones that build on it. */
@@ -534,11 +563,24 @@ async function installOrder(names: readonly string[]): Promise<string[]> {
   return ranked.sort((a, b) => a.depth - b.depth).map(entry => entry.name);
 }
 
-/** The flags of the `agents add` that runs, for the command that finishes it, with what the questions changed. */
-function typedFlags(names: readonly string[], scope: InstallScope, copy: boolean): string[] {
-  // The place and the method are those of the run: a question can have changed what was typed.
-  const asked = ['-g', '--global', '-s', '--symlink', '--copy'];
-  const flags = cli.rawArgs.slice(3).filter(word => !names.includes(word) && !asked.includes(word)).map(word => (/[\s"]/.test(word) ? JSON.stringify(word) : word));
+/**
+ * The flags of the `agents add` that runs, for the command that finishes it, written anew from the parsed options: typed words can be
+ * joined (`-gf`) or hold their value (`--global=true`). The place and the method are those of the run, which a question can have changed.
+ */
+function finishingFlags(options: Readonly<Record<string, unknown>>, scope: InstallScope, copy: boolean): string[] {
+  const native = explicitNativeFlag(process.argv);
+  const flags: string[] = native === undefined ? [] : [native ? '--native' : '--no-native'];
+  for (const { name, rawName, config } of cli.matchedCommand?.options ?? []) {
+    const value = options[name];
+    if (['global', 'symlink', 'copy', 'native'].includes(name) || value === undefined || value === config.default) continue;
+    const long = /--[\w-]+/.exec(rawName)![0];
+    if (value === false) flags.push(long.replace('--', '--no-'));
+    else if (value === true || value === '') flags.push(name === 'yes' ? '-y' : long);
+    else {
+      const text = Array.isArray(value) ? value.join(',') : String(value);
+      flags.push(long, /[\s"]/.test(text) ? JSON.stringify(text) : text);
+    }
+  }
   return [...flags, ...(scope === 'global' ? ['-g'] : []), ...(copy ? ['--copy'] : [])];
 }
 
@@ -1412,7 +1454,7 @@ cli
         bundles: singles.length === 0,
         done: results.length,
         error: String(err.message),
-        command: ['agents add', ...identifiers.slice(results.length), ...typedFlags(typed, scope, method === 'copy' && !storeLess(scope))].join(' '),
+        command: ['agents add', ...identifiers.slice(results.length), ...finishingFlags(options, scope, method === 'copy' && !storeLess(scope))].join(' '),
         width: screenWidth(),
       });
       s.error(pc.red(failed.heading));
@@ -2899,7 +2941,7 @@ cli
       requestedHost: requested,
     });
     const view = await check();
-    const repairs = options.repair !== false && !process.env.CI && mayAsk(false) ? offeredRepairs(view) : [];
+    const repairs = options.repair !== false && mayAsk(false) ? offeredRepairs(view) : [];
     console.log(renderDoctor({ ...view, asking: repairs.length > 0 }).join('\n'));
     if (!view.report.valid) process.exitCode = 1;
     if (repairs.length > 0) await offerRepair(view, repairs, check);
