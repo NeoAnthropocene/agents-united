@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mapOf } from '../src/core/session-team-guard.js';
 import { TEAM_GUARD_MATCHER } from '../src/core/team-guard.js';
 import { UpdateEngine } from '../src/core/updater.js';
+import { libraryText } from '../src/core/sidecar.js';
 import { add, ADD_ARGS, BUNDLE, cli, emptyInstall, FORMER, formerInstall, formerLeft, paths, tree, type Install, type Kind } from './helpers/former-name.js';
 import { clineInstall } from './helpers/cline-install.js';
 
@@ -287,6 +288,8 @@ describe('an agent-factory install made under the former name', () => {
     for (const [base, entries] of records) {
       for (const [key, record] of Object.entries(entries)) {
         const file = path.join(base, key);
+        // An earlier release kept a copy of each of these beside the record (ADR 0153).
+        if (base === sidecar && !await fs.pathExists(file)) await fs.outputFile(file, (await libraryText(path.resolve('registry'), key))!);
         const text = former(await fs.readFile(file, 'utf8'));
         await fs.remove(file);
         await fs.outputFile(path.join(base, former(key)), text);

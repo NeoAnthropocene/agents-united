@@ -4,6 +4,7 @@
  */
 import pc from 'picocolors';
 import { wrap } from './doctor-view.js';
+import { shortWorkflowName } from './workflow-names.js';
 
 export interface InstallResultInput {
   title: string;
@@ -17,7 +18,8 @@ export interface InstallResultInput {
   /** Titles, for a department and for several. */
   bundles?: readonly string[];
   skills: number;
-  workflowSkills: number;
+  /** The workflow Skills among them, by their full name. */
+  workflows: readonly string[];
   files: readonly { folder: string; count: number }[];
   /** Absent: nothing to say. */
   guard?: { state: 'on' | 'off'; reach: 'project' | 'home' };
@@ -93,6 +95,7 @@ export interface UpdateResultInput {
 
 const LABEL = 10;
 const TEAM_LIMIT = 8;
+const WORKFLOW_LIMIT = 4;
 const PATH_LIMIT = 10;
 const SAVED = 'saved first under .agents-universe-backup/:';
 
@@ -121,6 +124,14 @@ const stack = (sections: readonly string[][]): string[] =>
 
 const field = (label: string, value: string, width: number, whole?: readonly string[]): string[] =>
   flow(value, width, ' '.repeat(LABEL), label.padEnd(LABEL), whole);
+
+/** How many workflows, the first of them, and where all are listed. */
+function workflowsField(workflows: readonly string[], width: number): string[] {
+  if (workflows.length === 0) return [];
+  const names = workflows.slice(0, WORKFLOW_LIMIT).map(shortWorkflowName).join(', ');
+  const rest = workflows.length - WORKFLOW_LIMIT;
+  return field('Workflows', `${workflows.length}: ${names}${rest > 0 ? ` and ${rest} more: agents doctor` : ''}`, width, ['agents doctor']);
+}
 
 function filesField(files: InstallResultInput['files'], width: number): string[] {
   const parts = files.filter(file => file.count > 0).map(file => `${file.count} in ${file.folder}`);
@@ -157,10 +168,8 @@ function summary(input: InstallResultInput): string[] {
       out.push(...field('Team', `${input.team.slice(0, TEAM_LIMIT).join(', ')}${rest > 0 ? ` and ${rest} more` : ''}`, width));
     }
   }
-  if (input.skills > 0) {
-    const workflows = input.workflowSkills > 0 ? `, of these ${plural(input.workflowSkills, 'workflow skill')}` : '';
-    out.push(...field('Skills', `${input.skills}${workflows}`, width));
-  }
+  if (input.skills > 0) out.push(...field('Skills', `${input.skills}`, width));
+  if (input.kind !== 'item') out.push(...workflowsField(input.workflows, width));
   out.push(...filesField(input.files, width));
   if (input.guard) {
     const { value, command } = guardValue(input, input.guard);

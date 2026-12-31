@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'fs-extra';
 import YAML from 'yaml';
+import { isSidecarDir } from './state-dir.js';
 
 /**
  * Plan 029 A3 / Plan 032 Phase 8 — the MCP servers agents declare, read from each agent's `mcpServers:` frontmatter. Names only: a
@@ -31,3 +32,10 @@ export async function declaredServerNames(agentsDir: string, files?: readonly st
   }
   return [...names].sort();
 }
+
+/**
+ * The servers the agents of an install declare: read from its library's copies, or, for a Claude-only install, which has none (ADR 0153),
+ * from the package's text of the agents it records.
+ */
+export const installedServerNames = (stateDir: string, installed: readonly string[], registryDir: string): Promise<string[]> =>
+  (isSidecarDir(stateDir) ? declaredServerNames(path.join(registryDir, 'agents'), installed) : declaredServerNames(path.join(stateDir, 'agents')));

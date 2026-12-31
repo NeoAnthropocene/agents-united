@@ -227,7 +227,7 @@ More about the guard, its limits and your backups is in [Safety](docs/safety.md)
 - [Organization Bundles](docs/organization-bundles.md): how `digital-agency` works, and how to build your own
 - [Safety](docs/safety.md): the guard, edited files and backups
 - [Harnesses](docs/harnesses.md): what is written where, and older installs
-- [Changelog](CHANGELOG.md) and [roadmap](ROADMAP.md)
+- [Release notes](https://github.com/NeoAnthropocene/agents-universe/releases) and [roadmap](ROADMAP.md)
 
 ## For developers
 

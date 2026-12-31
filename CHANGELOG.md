@@ -1,3 +1,7 @@
+# Changelog
+
+This file ends with 0.15.1. The notes of newer versions are on the [GitHub releases page](https://github.com/NeoAnthropocene/agents-universe/releases).
+
 ## [0.15.1](https://github.com/NeoAnthropocene/agents-universe/compare/v0.15.0...v0.15.1) (2026-12-31)
 
 

@@ -132,3 +132,19 @@ describe('agents connect --host codex in a terminal', () => {
     expect(said(prompts.log.message)).toContain('Sign-in open: codex mcp login klingai');
   });
 });
+
+describe('the way back in agents connect --host codex', () => {
+  const pressed = (key: { name: string; ctrl?: boolean }) => async (): Promise<symbol> => {
+    process.stdin.emit('keypress', '', key);
+    return CANCEL;
+  };
+
+  it('Esc in the question shows the list again, with the ticks kept, and nothing is run', async () => {
+    prompts.multiselect.mockResolvedValueOnce(['context7']).mockImplementationOnce(pressed({ name: 'c', ctrl: true }));
+    prompts.confirm.mockImplementationOnce(pressed({ name: 'escape' }));
+    await run();
+    expect(prompts.multiselect).toHaveBeenCalledTimes(2);
+    expect((prompts.multiselect.mock.calls[1]![0] as { initialValues?: string[] }).initialValues).toEqual(['context7']);
+    expect(changes()).toEqual([]);
+  });
+});

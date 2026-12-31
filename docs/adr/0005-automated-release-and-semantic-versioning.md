@@ -9,3 +9,5 @@ Authentication & Publishing Architecture:
 - `GITHUB_TOKEN`: GitHub workflow permissions (`contents: write`, `issues: write`, `pull-requests: write`).
 
 For npm authentication, see [ADR 0134](0134-publish-with-npm-trusted-publishing.md), which replaces the token above with trusted publishing.
+
+The release no longer writes the version or a changelog to the repository: see [ADR 0151](0151-the-version-lives-in-the-tag-and-on-npm.md).

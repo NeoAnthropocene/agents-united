@@ -145,9 +145,10 @@ describe('a digital-agency install on Claude (native lane, project scope)', () =
   });
 
   // Full 69-Skill install + doctor measured 29.7s in Vitest; allow filesystem variance.
-  it('keeps the canonical store copy, which is host-neutral, and the doctor finds nothing missing', { timeout: 120_000 }, async () => {
+  it('writes no file of it anywhere (ADR 0153), still lists it, and the doctor finds nothing missing', { timeout: 120_000 }, async () => {
     await install();
-    expect(await fs.pathExists(path.join(sidecar, 'skills', SKILL, 'SKILL.md'))).toBe(true);
+    expect(await fs.pathExists(path.join(sidecar, 'skills'))).toBe(false);
+    expect((await lock()).files[canonical]).toBeUndefined();
     expect((await lock()).installed.skills).toContain(SKILL);
     const report = await DoctorEngine.runDoctor(sidecar, 'claude');
     expect(report.issues).toEqual([]);
@@ -163,7 +164,9 @@ describe('a digital-agency install on Claude (native lane, project scope)', () =
       const content = ClaudeProjector.renderSkill(source, canonical).content;
       await fs.outputFile(path.join(workspace, projected), content);
       l.projections = { ...l.projections, [projected]: { host: 'claude', kind: 'skill', canonical, owners: [BUNDLE], hash: sha(content), installedAt: new Date().toISOString(), managedMarker: true } };
-      l.files[canonical]!.projectedTo = [...(l.files[canonical]!.projectedTo ?? []), projected];
+      // It also kept a copy of the canonical file beside the record.
+      await fs.outputFile(path.join(sidecar, canonical), source);
+      l.files[canonical] = { hash: sha(source), bundle: BUNDLE, owners: [BUNDLE], method: 'copy', installedAt: new Date().toISOString(), projectedTo: [projected] };
       await fs.writeJson(lockPath, l, { spaces: 2 });
       return content;
     }
@@ -177,7 +180,8 @@ describe('a digital-agency install on Claude (native lane, project scope)', () =
       expect(await fs.pathExists(path.join(workspace, '.claude/skills', SKILL))).toBe(false);
       const l = await lock();
       expect(Object.keys(l.projections ?? {})).not.toContain(projected);
-      expect(l.files[canonical]?.projectedTo ?? []).not.toContain(projected);
+      expect(l.files[canonical]).toBeUndefined();
+      expect(await fs.pathExists(path.join(sidecar, 'skills'))).toBe(false);
       expect(await fs.pathExists(path.join(workspace, '.claude/skills/ad-creative-design/SKILL.md'))).toBe(true);
       const report = await DoctorEngine.runDoctor(sidecar, 'claude');
       expect(report.issues).toEqual([]);

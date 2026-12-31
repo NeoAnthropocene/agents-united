@@ -138,7 +138,7 @@ describe('add: the questions', () => {
     expect(asked(0).options.at(-1)).toMatchObject({ value: '__item__', label: 'One agent, Skill or workflow' });
     const labels = prompts.autocompleteMultiselect.mock.calls[0]![0].options.map((option: { label: string }) => strip(option.label)).join(' ');
     expect(labels).not.toMatch(/Essentials|[\u{1F300}-\u{1FAFF}]|\(software/u);
-    expect(asked(1).message).toBe('Install this Bundle?');
+    expect(asked(1).message).toBe('Install this Bundle? Esc goes back.');
     expect(asked(1).options.map(option => option.value)).toEqual(['install', 'settings', 'cancel']);
     expect(prompts.select).toHaveBeenCalledTimes(2);
   });
@@ -168,7 +168,7 @@ describe('add: the questions', () => {
     await runCommand('add', 'software-engineering');
 
     expect(prompts.select.mock.calls.map(call => (call[0] as Prompt).message)).toEqual([
-      'Install this Bundle?', 'Where?', 'Install this Bundle?',
+      'Install this Bundle?', 'Where? Esc goes back.', 'Install this Bundle?',
     ]);
     expect(install.mock.calls.at(-1)![1]).toMatchObject({ scope: 'global', sessionGuard: false, dryRun: false });
     expect(await fs.readdir(workspace)).toEqual([]);
@@ -180,7 +180,7 @@ describe('add: the questions', () => {
 
     await runCommand('add');
 
-    expect(asked(1).message).toMatch(/^Install these \d+ Bundles\?$/);
+    expect(asked(1).message).toMatch(/^Install these \d+ Bundles\? Esc goes back\.$/);
     expect(prompts.confirm).not.toHaveBeenCalled();
     await expectCancelledWithNothingWritten();
   });

@@ -23,13 +23,14 @@ describe('semantic-release configuration (.releaserc.json)', () => {
     const rules = commitAnalyzerPlugin[1]?.releaseRules;
     expect(rules).toBeDefined();
 
-    // For 0.15.1 only, every change counts as a patch (ADR 0134). After it: `breaking`, `feat`, `release` and `Release` are minor.
-    for (const rule of [{ breaking: true }, { type: 'release' }, { type: 'Release' }, { type: 'feat' }, { type: 'fix' }]) {
-      expect(rules).toContainEqual({ ...rule, release: 'patch' });
+    // Until 1.0.0 a breaking change is a minor release (ADR 0134).
+    for (const rule of [{ breaking: true }, { type: 'release' }, { type: 'Release' }, { type: 'feat' }]) {
+      expect(rules).toContainEqual({ ...rule, release: 'minor' });
     }
+    for (const type of ['fix', 'perf']) expect(rules).toContainEqual({ type, release: 'patch' });
   });
 
-  it('triggers a patch release for every kind of change, a breaking one too, and none for a chore', async () => {
+  it('triggers a minor release for a feature and a breaking change, a patch for a fix, and none for a chore', async () => {
     const config = fs.readJsonSync(releasercPath);
     const commitAnalyzerPlugin = config.plugins.find(
       (p: any) => Array.isArray(p) && p[0] === '@semantic-release/commit-analyzer'
@@ -40,25 +41,25 @@ describe('semantic-release configuration (.releaserc.json)', () => {
       commits: [{ message: 'Release: Plan 012 Subagent-First Planning Loop (#13)', hash: 'abc1234' }],
       logger: { log: () => {} },
     });
-    expect(releaseUpper).toBe('patch');
+    expect(releaseUpper).toBe('minor');
 
     const releaseLower = await analyzeCommits(pluginConfig, {
       commits: [{ message: 'release: 0.7.0 update', hash: 'abc1235' }],
       logger: { log: () => {} },
     });
-    expect(releaseLower).toBe('patch');
+    expect(releaseLower).toBe('minor');
 
     const featCommit = await analyzeCommits(pluginConfig, {
       commits: [{ message: 'feat: add new agent bundle', hash: 'abc1236' }],
       logger: { log: () => {} },
     });
-    expect(featCommit).toBe('patch');
+    expect(featCommit).toBe('minor');
 
     const breakingCommit = await analyzeCommits(pluginConfig, {
       commits: [{ message: 'feat(cli)!: change the default\n\nBREAKING CHANGE: the default is new.', hash: 'abc1239' }],
       logger: { log: () => {} },
     });
-    expect(breakingCommit).toBe('patch');
+    expect(breakingCommit).toBe('minor');
 
     const fixCommit = await analyzeCommits(pluginConfig, {
       commits: [{ message: 'fix: resolve race condition', hash: 'abc1237' }],
@@ -101,6 +102,9 @@ describe('npm trusted publishing (ADR 0134)', () => {
     for (const step of workflow.jobs.release.steps) {
       expect(step.with?.cache).toBeUndefined();
     }
+    // Newer versions of setup-node can switch a cache on by themselves.
+    const node = workflow.jobs.release.steps.find((step: any) => step.uses?.startsWith('actions/setup-node@'));
+    expect(node.with['package-manager-cache']).toBe(false);
   });
 
   it('lets the release job ask GitHub for an OIDC identity', () => {
@@ -153,6 +157,47 @@ describe('npm trusted publishing (ADR 0134)', () => {
   });
 });
 
+describe('the version lives in the Git tag and on npm, not in the repository (ADR 0151)', () => {
+  const config = fs.readJsonSync(path.resolve(process.cwd(), '.releaserc.json'));
+  const names: string[] = config.plugins.map((p: any) => (Array.isArray(p) ? p[0] : p));
+  const pkg = fs.readJsonSync(path.resolve(process.cwd(), 'package.json'));
+
+  it('has no step that commits to the repository', () => {
+    expect(names).toEqual([
+      '@semantic-release/commit-analyzer',
+      '@semantic-release/release-notes-generator',
+      '@semantic-release/npm',
+      '@semantic-release/exec',
+      '@semantic-release/github',
+    ]);
+    expect(Object.keys(pkg.devDependencies)).not.toContain('@semantic-release/git');
+    expect(Object.keys(pkg.devDependencies)).not.toContain('@semantic-release/changelog');
+  });
+
+  it('keeps a placeholder in package.json and the lockfile that nobody takes for a release', () => {
+    const lock = fs.readJsonSync(path.resolve(process.cwd(), 'package-lock.json'));
+    expect(pkg.version).toBe('0.0.0-from-source');
+    expect(lock.version).toBe(pkg.version);
+    expect(lock.packages[''].version).toBe(pkg.version);
+  });
+
+  it('has no workflow that writes to dev, and no token for one', () => {
+    const dir = path.resolve(process.cwd(), '.github/workflows');
+    expect(fs.readdirSync(dir).sort()).toEqual(['ci.yml', 'release.yml', 'tests.yml']);
+    for (const file of fs.readdirSync(dir)) {
+      const text = fs.readFileSync(path.join(dir, file), 'utf8');
+      expect(text, file).not.toContain('SYNC_TOKEN');
+      expect(text, file).not.toContain('git push');
+    }
+  });
+
+  it('says in CHANGELOG.md that newer notes are on the GitHub releases page', () => {
+    const top = fs.readFileSync(path.resolve(process.cwd(), 'CHANGELOG.md'), 'utf8').slice(0, 400);
+    expect(top).toContain('https://github.com/NeoAnthropocene/agents-universe/releases');
+    expect(top).toContain('0.15.1');
+  });
+});
+
 describe('a very large release still goes through (ADR 0134)', () => {
   const config = fs.readJsonSync(path.resolve(process.cwd(), '.releaserc.json'));
   const options = (name: string): any =>
@@ -160,11 +205,8 @@ describe('a very large release still goes through (ADR 0134)', () => {
   const render = (notes: string): string =>
     template(options('@semantic-release/github').releaseBodyTemplate)({
       nextRelease: { notes, gitTag: 'v9.8.7' },
+      lastRelease: { gitTag: 'v9.8.6' },
     });
-
-  it('keeps the notes out of the release commit message, a single git argument', () => {
-    expect(options('@semantic-release/git').message).toBe('chore(release): ${nextRelease.version} [skip ci]');
-  });
 
   it('uses short notes unchanged as the GitHub release body', () => {
     const notes = '## 9.8.7\n\n* fix: a "quoted" <tag> & ${text}\n';
@@ -172,11 +214,14 @@ describe('a very large release still goes through (ADR 0134)', () => {
     expect(render('x'.repeat(120_000))).toBe('x'.repeat(120_000));
   });
 
-  it('replaces notes over GitHub\'s limit with a link to the changelog at the tag', () => {
-    const body = render('x'.repeat(323_332));
+  it('cuts notes over GitHub\'s limit at the end of a line and links all changes', () => {
+    const line = `* fix: ${'x'.repeat(93)}\n`;
+    const body = render(line.repeat(3_200));
+    expect(body.length).toBeGreaterThan(100_000);
     expect(body.length).toBeLessThan(125_000);
-    expect(body).not.toContain('xxx');
-    expect(body).toContain('https://github.com/NeoAnthropocene/agents-universe/blob/v9.8.7/CHANGELOG.md');
+    const [kept, rest] = body.split('\n\n');
+    expect(`${kept}\n`).toBe(line.repeat(kept!.split('\n').length));
+    expect(rest).toContain('https://github.com/NeoAnthropocene/agents-universe/compare/v9.8.6...v9.8.7');
   });
 
   it('does not comment on or label the pull requests and issues of a release', () => {
@@ -205,7 +250,8 @@ describe('every version waits on npm for approval (ADR 0134)', () => {
       publishCmd: 'npx --no-install npm stage publish --tag latest',
     });
     const exec = names.indexOf('@semantic-release/exec');
-    expect(exec).toBeGreaterThan(names.indexOf('@semantic-release/git'));
+    // The npm plugin writes the version first; staging before it would send the placeholder.
+    expect(exec).toBeGreaterThan(names.indexOf('@semantic-release/npm'));
     expect(exec).toBeLessThan(names.indexOf('@semantic-release/github'));
   });
 

@@ -112,8 +112,20 @@ export async function writeStateFile(base: string, relPath: string, content: str
   await fs.writeFile(file, content, 'utf8');
 }
 
-export const writeLockfileAt = (file: string, lock: LockfileManifest, links: Links): Promise<void> =>
-  writeStateFile(path.dirname(file), path.basename(file), `${JSON.stringify(lock, null, 2)}\n`, links);
+/** `bundleWorkflows` stands before the long lists of `installed`, where a reader of the file finds it. */
+function inReadingOrder(lock: LockfileManifest): object {
+  const { bundleWorkflows, ...rest } = lock;
+  if (!bundleWorkflows) return lock;
+  const entries: [string, unknown][] = Object.entries(rest);
+  entries.splice(entries.findIndex(([key]) => key === 'installed'), 0, ['bundleWorkflows', bundleWorkflows]);
+  return Object.fromEntries(entries);
+}
+
+/** The record as it is written: an empty `installed.workflows`, the field of an earlier design, is left out. */
+export function writeLockfileAt(file: string, lock: LockfileManifest, links: Links): Promise<void> {
+  if (lock.installed?.workflows?.length === 0) delete lock.installed.workflows;
+  return writeStateFile(path.dirname(file), path.basename(file), `${JSON.stringify(inReadingOrder(lock), null, 2)}\n`, links);
+}
 
 /** The empty folders a removed projection leaves behind (`.claude/agents/`, then `.claude/`), never the root or anything above it. */
 export async function removeEmptyProjectionDirs(root: string, relPath: string): Promise<void> {

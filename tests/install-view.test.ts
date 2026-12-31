@@ -9,13 +9,13 @@ import {
 const full: InstallResultInput = {
   title: 'Software Engineering Team', name: 'software-engineering', kind: 'bundle', scope: 'project',
   lead: 'orchestrator-engineering', team: ['backend-architect', 'frontend-architect', 'code-reviewer', 'repo-index'],
-  skills: 41, workflowSkills: 9, files: [{ folder: '.claude/', count: 207 }], guard: { state: 'on', reach: 'project' },
+  skills: 41, workflows: ['planning', 'build', 'test', 'review', 'git', 'diagnose', 'cleanup', 'spec', 'implement'].map(name => `workflow-${name}`), files: [{ folder: '.claude/', count: 207 }], guard: { state: 'on', reach: 'project' },
   start: 'agents start software-engineering', reload: ['/reload-skills'], mcpMissing: 6, connect: true, dynamicWorkflows: ['workflow-build', 'workflow-diagnose', 'workflow-test'], notes: [],
   width: 77, color: false,
 };
 
 const bare: InstallResultInput = {
-  title: 'x', name: 'tdd', kind: 'item', scope: 'project', team: [], skills: 0, workflowSkills: 0, files: [],
+  title: 'x', name: 'tdd', kind: 'item', scope: 'project', team: [], skills: 0, workflows: [], files: [],
   reload: [], mcpMissing: 0, dynamicWorkflows: [], notes: [], width: 77, color: false,
 };
 
@@ -57,7 +57,8 @@ describe('the result of add', () => {
       'Software Engineering Team',
       'Lead      orchestrator-engineering',
       'Team      backend-architect, frontend-architect, code-reviewer, repo-index',
-      'Skills    41, of these 9 workflow skills',
+      'Skills    41',
+      'Workflows 9: planning, build, test, review and 5 more: agents doctor',
       'Files     207 in .claude/',
       'Guard     on: blocks git push --force, .env writes and vercel --prod in this',
       '          project, and holds each lead to its team',
@@ -99,12 +100,12 @@ describe('the result of add', () => {
   });
 
   it('one and many', () => {
-    const one = text({ mcpMissing: 1, dynamicWorkflows: ['workflow-build'], skills: 1, workflowSkills: 1, files: [{ folder: '.claude/', count: 1 }] });
+    const one = text({ mcpMissing: 1, dynamicWorkflows: ['workflow-build'], skills: 1, workflows: ['workflow-build'], files: [{ folder: '.claude/', count: 1 }] });
     expect(one).toContain('1 MCP server gives some roles more tools.');
     expect(flat(one.split('\n'))).toContain('/workflow-build exists only while');
-    expect(one).toContain('Skills    1, of these 1 workflow skill\n');
+    expect(one).toContain('Skills    1\nWorkflows 1: build\n');
     expect(one).toContain('Files     1 in .claude/');
-    const two = text({ workflowSkills: 0, files: [{ folder: '.claude/', count: 2 }, { folder: '.agents/', count: 3 }] });
+    const two = text({ workflows: [], files: [{ folder: '.claude/', count: 2 }, { folder: '.agents/', count: 3 }] });
     expect(two).toContain('Skills    41\n');
     expect(two).toContain('Files     2 in .claude/, 3 in .agents/');
     expect(two).toContain('6 MCP servers give ');

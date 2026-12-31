@@ -8,6 +8,7 @@ import { CLAUDE_SHIM_HOST, cmdShimRefusalFor } from './cmd-shim.js';
 import type { DoctorFinding, FindingKind, HealthReport, InstallOverview } from './doctor.js';
 import { addBackCommand, DEFAULT_TARGET, fullName, HARNESS_LINEUP, harnessFor, type Harness } from './hosts.js';
 import type { ClaudeCapabilityReport, TranslationLedgerEntry } from './types.js';
+import { shortWorkflowName } from './workflow-names.js';
 
 export interface DoctorViewInput {
   report: HealthReport;
@@ -120,6 +121,22 @@ function field(label: string, value: string, width: number): string[] {
   return wrap(value, width, ' '.repeat(14), `  ${label.padEnd(12)}`);
 }
 
+/** ADR 0153: the workflows of each Bundle, all of them, and how one is started. */
+function workflowsField(overview: InstallOverview, width: number, c: Colors): string[] {
+  const teams = overview.bundles.flatMap(bundle => (bundle.workflows?.length ? [{ name: bundle.name, workflows: bundle.workflows }] : []));
+  const [first] = teams;
+  if (!first) return [];
+  const several = overview.bundles.length > 1;
+  const out = teams.flatMap((team, index) => {
+    const names = team.workflows.map(shortWorkflowName).join(', ');
+    return wrap(several ? `${team.name}: ${names}` : names, width, ' '.repeat(several ? 16 : 14), `  ${(index === 0 ? 'Workflows' : '').padEnd(12)}`);
+  });
+  if (overview.hosts.includes(DEFAULT_TARGET)) {
+    out.push(...wrap(`In Claude Code type /workflow-<name>, for example /${first.workflows[0]}`, width, ' '.repeat(14)).map(line => c.dim(line)));
+  }
+  return out;
+}
+
 function infoSection(input: DoctorViewInput, overview: InstallOverview, c: Colors): string[] {
   const { report, width } = input;
   const out = [c.bold('ⓘ Info'), ...field('Version', `agents-universe ${input.version}`, width)];
@@ -137,7 +154,7 @@ function infoSection(input: DoctorViewInput, overview: InstallOverview, c: Color
   // This line is where an install is named, so a former name is said here and nowhere else on the screen.
   const listed = Array.from(new Set(overview.hosts.filter(id => harnessFor(id)).map(id => fullName(harnessFor(id)!))));
   if (listed.length > 0) out.push(...field('For', listed.join(', '), width));
-  const counts = `${plural(report.agentsCount, 'agent')}, ${plural(report.skillsCount, 'skill')}, of these ${plural(report.workflowsCount, 'workflow skill')}`;
+  const counts = `${plural(report.agentsCount, 'agent')}, ${plural(report.skillsCount, 'skill')}`;
   if (overview.bundles.length === 1) {
     out.push(...field('Bundles', `${overview.bundles[0].name} (${counts})`, width));
     if (overview.bundles[0].lead) out.push(...field('Team lead', overview.bundles[0].lead, width));
@@ -148,6 +165,7 @@ function infoSection(input: DoctorViewInput, overview: InstallOverview, c: Color
     }
     if (overview.bundles.length > BUNDLE_LIMIT) out.push(`    and ${overview.bundles.length - BUNDLE_LIMIT} more (agents list)`);
   }
+  out.push(...workflowsField(overview, width, c));
   const claude = overview.hosts.includes(DEFAULT_TARGET);
   const kind = [
     ...(claude ? [overview.nativeLane ? 'native package' : 'translated copies'] : []),
@@ -295,7 +313,6 @@ const KINDS: Record<Exclude<FindingKind, 'mcp' | 'retired' | 'unwritten'>, { wha
   edited: { what: n => `${plural(n, 'installed file')} edited by hand`, means: 'The managed marker is gone, so the file counts as yours.' },
   changed: { what: n => `${plural(n, 'installed file')} changed after installation`, means: `What runs is not what was installed. The repair writes the shipped text over your change. ${SAVED_FIRST}` },
   outdated: { what: n => `${plural(n, 'installed file')} older than this release`, means: 'This release ships a different text.' },
-  snapshot: { what: n => `${plural(n, 'file')} changed in the install record folder`, means: '.claude/.agents-universe/ is written by agents-universe alone.' },
 };
 
 /** A command that a sentence ends with is shown on its own line instead. */

@@ -1,6 +1,6 @@
 {
   "name": "agents-universe",
-  "version": "0.15.1",
+  "version": "0.0.0-from-source",
   "description": "Expert agent teams for your harness, curated by AI engineers. Each team brings a lead, specialists, skills and guardrails.",
   "main": "./dist/cli.js",
   "bin": {
@@ -79,9 +79,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/exec": "^7.1.0",
-    "@semantic-release/git": "^10.0.1",
     "@semantic-release/github": "^12.0.10",
     "@semantic-release/npm": "^13.2.0",
     "@types/fs-extra": "^11.0.4",

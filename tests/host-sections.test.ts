@@ -443,14 +443,15 @@ describe('every write helper of the installer is accounted for (ADR 0079, last f
       symlink: count('symlink'),
       writeJson: count('writeJson'),
       outputJson: count('outputJson'),
-    }).toEqual({ writeOwnFile: 7, writeStateFile: 1, writeLockfileAt: 4, writeFile: 1, outputFile: 0, appendFile: 0, copy: 3, copyFile: 0, move: 1, ensureSymlink: 1, symlink: 0, writeJson: 0, outputJson: 0 });
+    }).toEqual({ writeOwnFile: 7, writeStateFile: 1, writeLockfileAt: 4, writeFile: 1, outputFile: 0, appendFile: 0, copy: 3, copyFile: 0, move: 0, ensureSymlink: 1, symlink: 0, writeJson: 0, outputJson: 0 });
     // writeOwnFile (never through a link at the item): managed projections and the Codex bridge (four), the legacy workflow migration,
     // the rendered store copy of an agent, and the two rendered store files of a Skill that uses the host-neutral keys (ADR 0087 decision 6, Plan 053 KEY-2),
     // both written by the store skill loop: the rendered `.agents/skills/<name>/SKILL.md` (destSkillFile), behind assertSkillCopyUnmodified, its record
     // holding the hash of the rendered bytes; and the Antigravity companion rule `.agents/rules/skill-<name>-activation.md`, behind planAntigravityCompanion
     // (lockfile record, managed marker, lstat; refused without --force, a directory never removed). writeFile: the restore of a settings file.
     // writeStateFile (no save, the text is ours): a script restore. The fourth writeLockfileAt brings the hashes of an install that stopped up to date.
-    // copy: deployFile (twice: the fallback and the plain copy of an asset) and the file of a projection artifact. move: the sidecar upgrade.
+    // copy: deployFile (twice: the fallback and the plain copy of an asset) and the file of a projection artifact. Nothing is moved: the sidecar
+    // upgrade writes the library from the package (ADR 0153).
     // ensureSymlink: deployFile. None of these writes a rendered asset into the store but the agent copy, which is guarded by the loop that writes it,
     // and the two files above; their guards are tested in tests/skill-host-neutral-keys-antigravity.test.ts, "the rendered store files of a
     // key-using Skill are guarded like the rendered agent copy (ADR 0079)"; the companion rule's collisions in "Antigravity companion rule lifecycle

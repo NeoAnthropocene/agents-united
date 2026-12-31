@@ -134,6 +134,8 @@ describe.each(LAYOUTS)('an old %s install with %s linked elsewhere', (kind, rel)
     const [after, made] = [await seen(old), await seen(fresh)];
     const kept = kind === 'global' ? KEPT_GLOBAL : [];
     expect(files(after)).toEqual([...files(made), ...kept].sort());
+    // The link is the user's own: only what we wrote behind it goes.
+    if (rel === '.claude') for (const install of [old, fresh]) expect((await fs.lstat(path.join(install.base, rel))).isSymbolicLink()).toBe(true);
     if (kind !== 'global') return;
     expect(files(after).filter(key => FORMER.test(key) || FORMER.test(JSON.stringify(after[key])))).toEqual([]);
     expect(await fs.readJson(path.join(old.base, '.claude/settings.json'))).toEqual({

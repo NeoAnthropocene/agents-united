@@ -3,6 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-12-31
 - **Builds on**: ADR 0144 (commands ask once and say what comes next), ADR 0146 (guided add)
+- **Changed by**: ADR 0152 (Esc goes one step back; in a second list of the menu, Ctrl+C goes to the first)
 
 ## Context
 
