@@ -11,6 +11,11 @@ export const CLAUDE_SHIM_HOST: CmdShimHost = {
   label: 'Claude Code',
   advice: 'Set CLAUDE_BIN_PATH to the full path of claude.exe and run the command again.',
 };
+/** OpenAI Codex, installed by npm: `codex.cmd` starts a node script, which is read and started directly. */
+export const CODEX_SHIM_HOST: CmdShimHost = {
+  label: 'Codex',
+  advice: 'Set CODEX_BIN_PATH to the full path of codex.exe and run the command again.',
+};
 /**
  * Antigravity CLI (`agy`): `AGY_BIN_PATH` is spawned directly when it names a native file (an absolute, existing path),
  * and read as a `.cmd` shim of the standard npm shape when it names a `.cmd`/`.bat`. On the maintainer's machine `agy` is

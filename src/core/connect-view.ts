@@ -15,12 +15,12 @@ const ROUTES: Record<ClaudeService['route'], string> = {
 const HOW: Record<NonNullable<ServiceState['connected']>, string> = { plugin: 'plugin', config: 'MCP server' };
 
 const placeName = (scope: Scope): string => (scope === 'global' ? 'your home folder' : 'this project');
-const and = (names: readonly string[]): string =>
+export const and = (names: readonly string[]): string =>
   (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '');
-const flow = (text: string, width: number, indent = '', first = indent): string[] => wrap(text, width, indent, first);
+export const flow = (text: string, width: number, indent = '', first = indent): string[] => wrap(text, width, indent, first);
 
 /** How one service is described: its route, what it asks of the user, and what to know before choosing it. */
-function facts(service: ClaudeService): string[] {
+export function facts(service: ClaudeService): string[] {
   return [ROUTES[service.route], ...(service.access === 'token' && service.route !== 'own' ? ['needs your token'] : []), ...(service.hint ? [service.hint] : [])];
 }
 
@@ -52,10 +52,10 @@ export function connectorLinks(states: readonly ServiceState[], width: number): 
 }
 
 /** Under the list: the services that need the user's own key in the command, which this command only prints. */
-export function ownLines(states: readonly ServiceState[], width: number): string[] {
+export function ownLines(states: readonly ServiceState[], width: number, base = 'agents connect'): string[] {
   const own = states.filter(state => state.service.route === 'own' && !state.connected);
   if (own.length === 0) return [];
-  const command = `agents connect ${own.map(state => state.service.id).join(' ')}`;
+  const command = `${base} ${own.map(state => state.service.id).join(' ')}`;
   return [
     ...flow(`Not in this list, because your own key goes into the command: ${and(own.map(state => state.service.title))}. To see the command:`, width),
     `  ${command}`,

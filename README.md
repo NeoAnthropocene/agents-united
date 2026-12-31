@@ -184,6 +184,8 @@ A tool that runs AI agents is called a **harness**. Claude Code is the pilot: th
 
 TBA means "to be announced". There is no date. `agents add` refuses them and writes nothing.
 
+`agents connect --host codex` already sets up services for Codex; teams for Codex are not yet offered.
+
 ## Is it safe?
 
 **Your files**

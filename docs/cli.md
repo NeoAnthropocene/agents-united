@@ -181,7 +181,36 @@ Limits:
 - A plugin that is switched off in `.claude/settings.local.json` stays off: switch it on there. Its marketplace chooses its version.
 - In a project, Claude Code writes `.claude/settings.json` (plugins) and `.mcp.json` (servers). Both are shared with everyone who uses the repository.
 - `agents remove` leaves the services in place. Take one away with `claude plugin uninstall <id> --scope project` or `claude mcp remove <name> --scope project` (with `-g`: `--scope user`).
-- Windows is not tested. Other harnesses are not covered.
+- Windows is not tested. For Codex, see below.
+
+### agents connect --host codex
+
+```bash
+agents connect --host codex                     # tick services in a list
+agents connect --host codex context7 figma      # name them
+agents connect --host codex context7 --dry-run  # show the commands, run nothing
+```
+
+Sets up services in Codex, through Codex's own commands. Codex is still TBA for `agents add`: no team is installed for it, and none is needed here ([ADR 0149](adr/0149-codex-gets-its-services-first-and-stays-tba.md)). Without `--host`, or with `--host claude`, the command works as above.
+
+Each service takes the first route the program has: a plugin from OpenAI's catalogue (Figma, GitHub, Higgsfield), else from the publisher's own marketplace (Context7, Apify), else its hosted address (Firecrawl, Kling AI, ElevenLabs, Fish Audio), else a local server at a tested version (Playwright, Chrome DevTools, MarkItDown). Stitch and the image server take your key: what to add is printed, never run.
+
+Codex adds services for you, in all your projects, in `~/.codex/config.toml` (or under `CODEX_HOME`); `-g` changes nothing. The command shows the commands and asks once. With names and `-y`, or with names and no terminal, it does not ask. Without names, where it cannot ask, it only lists the services.
+
+- A hosted service opens your browser to sign in. Where nobody is at a terminal (without a terminal or with `CI` set), a hosted service is not run; its command is printed.
+- A service that is set up already is left as it is, also one that appears while the question is open. A switched-off server is left off, and the command says where to switch it on.
+- OpenAI's catalogue is there only after Codex was started once. Until then its services are not run.
+- What counts is what Codex lists afterwards. If it cannot be read, the result says "Could not be confirmed": run the same command again.
+- A chosen service that was not added, or an end that could not be confirmed, gives exit code 1. Without Codex on the computer, the command says how to get it and shows the commands it knows.
+
+Afterwards, start a new Codex session. Sign in with `codex mcp login <name>`. With a ChatGPT account, Figma and GitHub can be apps under `/plugins` instead. Take a service away with `codex plugin remove <name>@<marketplace>` or `codex mcp remove <name>`.
+
+Limits:
+
+- A claude.ai connector is nothing that Codex can use: Codex has its own apps, and this command does not set them up.
+- A plugin's version is its publisher's choice.
+- Open faults of Codex: subagents [without the MCP tools](https://github.com/openai/codex/issues/16475) of the main session, and in the desktop app a plugin [whose MCP tools are absent](https://github.com/openai/codex/issues/38342).
+- Tried with Codex CLI 0.180.0, signed out, on Linux only: no sign-in to a real service was finished and no tool was called. A ChatGPT sign-in, Windows and macOS were not tried.
 
 ## MCP servers
 

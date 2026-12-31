@@ -27,7 +27,15 @@ import { renderInstallPlan, renderInstallResult, renderStoppedInstall, renderRem
 import { CHECK_HOME, UPDATE_OR_REMOVE, WHICH_TEAM, homeMenu, renderHome, teamMenu, updateMenu, type HomeInput, type HomeRow } from './core/home-view.js';
 import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
 import { connectedLines, connectorLine, connectorLinks, ownCommandLines, ownLines, renderConnectPlan, renderConnectResult, renderNoClaude, renderServiceList, serviceOption } from './core/connect-view.js';
-import { connectable, connectedServices, findClaude, ownCommand, pick, planConnect, runConnect, translatedRoles, type ConnectStep } from './core/connect.js';
+import { connectable, connectedServices, findClaude, ownCommand, pick, planConnect, runConnect, translatedRoles, type ConnectStep, type ServiceState } from './core/connect.js';
+import {
+  codexConfigFile, codexService, codexServices, codexStatus, findCodex, ownCodexCommand, planCodex, readCodex, runCodex, signedOutOf,
+  type CodexService, type CodexState,
+} from './core/codex-connect.js';
+import {
+  CODEX_CONNECT, codexIntro, codexOwnLines, codexTbaLine, needsTerminalLines, noCatalogueLines, renderCodexList, renderCodexPlan, renderCodexResult, renderNoCodex,
+  signInOpenLines, switchedOffLines, lookFirstLines,
+} from './core/codex-connect-view.js';
 import { claudeServices } from './core/claude-mcp-routes.js';
 import { AgentHostAdapter } from './core/adapter.js';
 import { HeldByBundleError, NotInstalledError, UninstallEngine } from './core/uninstaller.js';
@@ -3507,6 +3515,161 @@ function claudeWrites(steps: readonly ConnectStep[], scope: InstallScope): strin
     : (scope === 'global' ? file('~/.claude.json', '.claude.json') : '.mcp.json'))))];
 }
 
+/** The host that `agents connect` sets services up for; anything else ends the command, with nothing changed. */
+function connectHost(value: unknown): 'claude' | 'codex' {
+  const word = String(Array.isArray(value) ? value.at(-1) : value ?? 'claude').trim().toLowerCase();
+  if (word === 'claude' || word === 'codex') return word;
+  intro(pc.cyan('Connect services'));
+  const harness = harnessFor(word);
+  stop(harness && !harness.ids.includes('claude') ? `agents connect works for Claude Code and Codex. ${harness.name} comes later.` : '--host takes claude or codex.');
+}
+
+/** Names that no service has: say which, and end. */
+function refuseUnknownServices(unknown: readonly string[], width: number): never {
+  const known = claudeServices().map(service => service.id);
+  for (const name of unknown) {
+    const near = closest(name, known);
+    log.message([`"${name}" is not a service that agents connect knows.`, ...(near ? [`Did you mean: ${near}`] : [])].join('\n'));
+  }
+  log.message(wrapText(`It knows: ${known.join(', ')}`, width, '').join('\n'));
+  stop('Error: nothing was changed.');
+}
+
+/**
+ * `agents connect --host codex`: the same choice and the same one question, each service added by Codex itself. Codex adds for the user only, so no scope
+ * and no installed team is read.
+ */
+async function connectCodex(typed: readonly string[], options: { yes?: boolean; dryRun?: boolean }): Promise<void> {
+  intro(pc.cyan('Connect services'));
+  const width = screenWidth();
+  const cwd = process.cwd();
+  const say = (lines: readonly string[]): void => {
+    if (lines.length > 0) log.message(lines.join('\n'));
+  };
+  say(codexIntro(width));
+  if (typed.length > 0) {
+    const unknown = typed.filter(name => !codexService(name));
+    if (unknown.length > 0) refuseUnknownServices(unknown, width);
+  }
+  const program = findCodex();
+  let codex: CodexState | undefined;
+  if (program.found) {
+    const read = await readCodex(program, { cwd });
+    if (!read.ok) {
+      say(wrapText(read.message, width, ''));
+      stop('Error: nothing was changed.');
+    }
+    codex = read.state;
+  }
+  const isOff = (service: CodexService): boolean => codex !== undefined && codexStatus(service, codex) === 'off';
+  const stateOf = (service: CodexService): ServiceState => {
+    const status = codex && codexStatus(service, codex);
+    return { service, needed: 'asked', ...(status && status !== 'off' ? { connected: status } : {}) };
+  };
+  const names = typed.length > 0 ? [...new Map(typed.map(name => [codexService(name)!.id, codexService(name)!])).values()] : codexServices();
+  let chosen = names.map(stateOf);
+  const offLines = (): string[] => switchedOffLines(chosen.map(one => one.service).filter(isOff), codexConfigFile(), width);
+  const already = (): string[] => [
+    ...connectedLines(chosen, width),
+    ...(codex ? signInOpenLines(signedOutOf(chosen, codex)) : []),
+  ];
+  const notFound = (commands: readonly string[], unknown: readonly CodexService[] = [], above: readonly string[] = []): void => {
+    if (program.found) return;
+    say(renderNoCodex(program.reason, commands, unknown, width, above));
+    if (!options.dryRun) process.exitCode = 1;
+  };
+
+  if (typed.length === 0) {
+    say(codexTbaLine(width));
+    if (!mayAsk(options.yes)) {
+      const services = chosen.map(state => ({
+        state, off: isOff(state.service),
+        commands: state.service.route === 'own' ? [ownCodexCommand(state.service)] : planCodex([state.service], codex).steps.flatMap(step => step.commands),
+      }));
+      say(renderCodexList({ services, asked: codex !== undefined, width }));
+      notFound([], [], services.flatMap(one => one.commands));
+      return outro('Nothing was changed.');
+    }
+    say(already());
+    say(offLines());
+    const listed = chosen.filter(state => !state.connected && !isOff(state.service) && state.service.route !== 'own');
+    const own = chosen.filter(state => !isOff(state.service));
+    if (listed.length === 0) {
+      say(ownLines(own, width, CODEX_CONNECT));
+      return outro('Nothing was changed.');
+    }
+    const answer = await multiselect<string>({ message: 'Which services do you want?', options: listed.map(serviceOption), required: false });
+    if (isCancel(answer) || !Array.isArray(answer)) return cancelled();
+    say(ownLines(own, width, CODEX_CONNECT));
+    chosen = listed.filter(state => answer.includes(state.service.id));
+    if (chosen.length === 0) return outro('Nothing was ticked. Nothing was changed.');
+  } else {
+    say(already());
+    say(offLines());
+  }
+
+  const off = chosen.filter(state => isOff(state.service)).length;
+  const open = chosen.filter(state => !state.connected && !isOff(state.service));
+  if (open.length === 0) {
+    if (off === 0) return outro(pc.green('✔ All that you named is set up already.'));
+    process.exitCode = 1;
+    return outro('Nothing was run.');
+  }
+  const own = open.filter(state => state.service.route === 'own');
+  say(codexOwnLines(own.map(state => state.service), codexConfigFile(), width));
+  const { steps, noCatalogue } = planCodex(open.map(state => state.service), codex);
+  const ownShown = own.map(state => ownCodexCommand(state.service));
+
+  if (!program.found) {
+    if (steps.length + noCatalogue.length === 0) {
+      say(lookFirstLines(ownShown, width));
+      return outro('Nothing was run.');
+    }
+    notFound(steps.flatMap(step => step.commands), noCatalogue, ownShown);
+    return outro(options.dryRun ? pc.yellow('[DRY RUN] Nothing was run.') : pc.red('Error: nothing was changed.'));
+  }
+  say(noCatalogueLines(noCatalogue, width));
+  // A sign-in needs a person: where nobody can be asked, a hosted service is only printed. A dry run shows it as part of the plan.
+  const held = options.dryRun || mayAsk(false) ? [] : steps.filter(step => step.kind === 'hosted');
+  say(needsTerminalLines(held, width));
+  const run = steps.filter(step => !held.includes(step));
+  const leftOut = noCatalogue.length + held.length + off;
+  if (run.length === 0) {
+    if (leftOut > 0) process.exitCode = 1;
+    return outro('Nothing was run.');
+  }
+  const plan = renderCodexPlan({ steps: run, file: codexConfigFile(), width });
+  say(plan.lines);
+  if (options.dryRun) {
+    if (leftOut > 0) process.exitCode = 1;
+    return outro(pc.yellow('[DRY RUN] Nothing was run.'));
+  }
+  if (mayAsk(options.yes)) {
+    const sure = await confirm({ message: plan.question, initialValue: true });
+    if (isCancel(sure) || sure !== true) return cancelled();
+  }
+
+  const running = spinner(() => `${CODEX_CONNECT} ${run.map(step => step.service.id).join(' ')}`);
+  running.start('Asking Codex...');
+  const outcomes = await runCodex(run, {
+    cwd,
+    program,
+    onStep: step => running.message(`Adding ${step.service.title}...`),
+    onSignIn: step => running.message(`Sign in to ${step.service.title} in your browser...`),
+    onAddress: (step, address) => {
+      running.stop(`Sign in to ${step.service.title} in your browser`);
+      say(['If no browser opened, open this address:', address]);
+      running.start(`Waiting for the sign-in to ${step.service.title}...`);
+    },
+  });
+  const result = renderCodexResult({ outcomes, steps: run, leftOut, width, color: pc.isColorSupported });
+  running.stop(result.heading);
+  say(result.lines);
+  if (!result.failed) return outro(pc.green(result.closing));
+  process.exitCode = 1;
+  outro(pc.red(result.closing));
+}
+
 /** `agents connect`: the services that the user ticks or names, each added by Claude Code itself. Nothing else is run, and no key is asked for. */
 async function connectServices(typed: readonly string[], options: { global?: boolean; yes?: boolean; dryRun?: boolean }): Promise<void> {
   intro(pc.cyan('Connect services'));
@@ -3523,15 +3686,7 @@ async function connectServices(typed: readonly string[], options: { global?: boo
   let chosen = states ?? [];
   if (typed.length > 0) {
     const picked = pick(typed, chosen, await connectedServices(scope, process.cwd()));
-    if (picked.unknown.length > 0) {
-      const known = claudeServices().map(service => service.id);
-      for (const name of picked.unknown) {
-        const near = closest(name, known);
-        say([`"${name}" is not a service that agents connect knows.`, ...(near ? [`Did you mean: ${near}`] : [])]);
-      }
-      say(wrapText(`It knows: ${known.join(', ')}`, width, ''));
-      stop('Error: nothing was changed.');
-    }
+    if (picked.unknown.length > 0) refuseUnknownServices(picked.unknown, width);
     chosen = picked.chosen;
   }
   const open = chosen.filter(state => !state.connected);
@@ -3602,11 +3757,12 @@ async function connectServices(typed: readonly string[], options: { global?: boo
 }
 
 cli
-  .command('connect [...services]', 'Add the services (optional MCP servers) that you choose to Claude Code')
-  .option('-g, --global', 'Add them for you, in your home folder')
+  .command('connect [...services]', 'Add the services (optional MCP servers) that you choose to Claude Code, or to Codex')
+  .option('-g, --global', 'Add them for you, in your home folder (Codex: always)')
   .option('-y, --yes', 'Skip the question (with names)')
-  .option('--dry-run', 'Show what Claude Code would run, and run nothing')
-  .action(async (services: string[] = [], options: any = {}) => connectServices(services, options));
+  .option('--dry-run', 'Show what would run, and run nothing')
+  .option('--host <name>', 'Set them up in claude (default) or codex')
+  .action(async (services: string[] = [], options: any = {}) => (connectHost(options.host) === 'codex' ? connectCodex : connectServices)(services, options));
 
 // Options that only the ended Cline lane read (`--start` of add and update, `--headless` and `--team` of start): still parsed, so that
 // they can be answered, and left out of the help.
