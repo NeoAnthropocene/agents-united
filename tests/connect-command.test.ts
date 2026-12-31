@@ -22,6 +22,7 @@ vi.mock('@clack/prompts', () => prompts);
 vi.mock('../src/core/connect.js', () => core);
 
 import { cli } from '../src/cli.js';
+import { BACK_CODE, MENU_ENV } from '../src/core/menu-sign.js';
 
 /** The questions of `agents connect`: one list with nothing ticked, one question, and nothing run without them. */
 
@@ -131,7 +132,7 @@ describe('the list and the question', () => {
     prompts.multiselect.mockResolvedValue(['figma']);
     prompts.confirm.mockResolvedValue(true);
     await run();
-    expect(prompts.confirm.mock.calls).toEqual([[{ message: 'Set up 1 service in this project?', initialValue: true }]]);
+    expect(prompts.confirm.mock.calls).toEqual([[{ message: 'Set up 1 service in this project? Esc goes back.', initialValue: true }]]);
     expect(said(prompts.log.message)).toContain('claude plugin install figma@m --scope project');
     expect(said(prompts.log.message)).toContain('  agents connect stitch');
     expect(ran()).toEqual(['figma']);
@@ -265,5 +266,45 @@ describe('what cannot be done', () => {
 
   it('is a command that typing errors are corrected to and that the help lists', () => {
     expect(cli.commands.map(command => command.name)).toContain('connect');
+  });
+});
+
+describe('the way back in agents connect', () => {
+  /** clack answers Esc and Ctrl+C with the same sign; the key before it tells them apart. */
+  const pressed = (key: { name: string; ctrl?: boolean }) => async (): Promise<symbol> => {
+    process.stdin.emit('keypress', '', key);
+    return CANCEL;
+  };
+  const esc = pressed({ name: 'escape' });
+  const ctrlC = pressed({ name: 'c', ctrl: true });
+
+  it('Esc in the question shows the list again, with the ticks kept', async () => {
+    prompts.multiselect.mockResolvedValueOnce(['figma']).mockImplementationOnce(ctrlC);
+    prompts.confirm.mockImplementationOnce(esc);
+    await run();
+    expect(prompts.multiselect).toHaveBeenCalledTimes(2);
+    expect(prompts.multiselect.mock.calls[1]![0].initialValues).toEqual(['figma']);
+    expect(core.runConnect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Esc in the list', () => prompts.multiselect.mockImplementationOnce(esc), BACK_CODE],
+    ['Ctrl+C in the list', () => prompts.multiselect.mockImplementationOnce(ctrlC), 0],
+    ['Ctrl+C in the question', () => (prompts.multiselect.mockResolvedValueOnce(['figma']), prompts.confirm.mockImplementationOnce(ctrlC)), 0],
+    ['No', () => (prompts.multiselect.mockResolvedValueOnce(['figma']), prompts.confirm.mockResolvedValueOnce(false)), BACK_CODE],
+  ])('under the menu, %s ends with code %s', async (_name, answers, code) => {
+    process.env[MENU_ENV] = '1';
+    answers();
+    await run();
+    expect(process.exitCode ?? 0).toBe(code);
+    expect(core.runConnect).not.toHaveBeenCalled();
+  });
+
+  it('named services: Esc in the question is one step out of the command', async () => {
+    process.env[MENU_ENV] = '1';
+    prompts.confirm.mockImplementationOnce(esc);
+    await run('figma');
+    expect(prompts.multiselect).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(BACK_CODE);
   });
 });

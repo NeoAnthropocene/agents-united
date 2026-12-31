@@ -12,6 +12,8 @@ This page writes `agents`. Without the global install, write `npx agents-univers
 
 `agents` alone opens a menu in a terminal, with what is installed and its health. Each choice runs one of these commands and names it. In a script, or with `CI` set, it prints what is installed and what to run next.
 
+In the menu and in every command that asks, Esc goes one step back and Ctrl+C ends the command. Under the menu that brings you back to the menu. In the first question of a typed command, Esc ends it, and nothing is changed.
+
 `--dry-run` on `add`, `start`, `connect`, `update` or `remove` previews and changes nothing. `update` and `start` understand the same short names as `add`. An unknown name is an error with exit code 1.
 
 | Command | What it does |

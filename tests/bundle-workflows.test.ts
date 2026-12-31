@@ -52,13 +52,13 @@ describe('the record', () => {
   });
   afterEach(() => fs.remove(WS));
 
-  it('names them per Bundle, directly after `installed`; a single item is not in the map', SLOW, async () => {
+  it('names them per Bundle, at the top, before `installed`; a single item is not in the map', SLOW, async () => {
     await add('marketing-media-production');
     await add('universal-orchestration');
     await add('workflow-build');
     const lock = await record();
     const keys = Object.keys(lock);
-    expect(keys[keys.indexOf('installed') + 1]).toBe('bundleWorkflows');
+    expect(keys[keys.indexOf('installed') - 1]).toBe('bundleWorkflows');
     const child = await bundleWorkflows(registry, 'marketing-media-production');
     expect(lock.bundleWorkflows).toEqual({ 'marketing-media-production': [...child.own, ...child.fromParent] });
     expect(lock.installed.items).toEqual(['workflow-build']);

@@ -178,7 +178,7 @@ describe('the choice', () => {
     expect([...marked.bundles, ...marked.items ?? []]).toEqual(expect.arrayContaining(['secops-application-security', 'domain:security']));
     expect(installed).toEqual(await contents());
     const members = await new RegistryResolver().membersOf('security');
-    expect(asked).toBe(`Install these ${members.length} Bundles?`);
+    expect(asked).toBe(`Install these ${members.length} Bundles? Esc goes back.`);
   });
 
   it.each([
@@ -207,7 +207,7 @@ describe('the choice', () => {
     const labels = list.options.map(option => option.label);
     expect(labels).toContain('[Skill] git-guardrails');
     expect(new Set(list.options.map(option => option.value)).size).toBe(list.options.length);
-    expect((prompts.select.mock.calls[1]![0] as Shown).message).toBe('Install it?');
+    expect((prompts.select.mock.calls[1]![0] as Shown).message).toBe('Install it? Esc goes back.');
     expect(await files()).toContain('skills/git-guardrails/SKILL.md');
   });
 });
@@ -219,7 +219,7 @@ describe('several Bundles', () => {
     expect(await run('add')).toBe(0);
     expect(said(prompts.intro)).toBe('Add Bundles');
     expect(prompts.select).toHaveBeenCalledTimes(2);
-    expect((prompts.select.mock.calls[1]![0] as Shown).message).toBe('Install these 2 Bundles?');
+    expect((prompts.select.mock.calls[1]![0] as Shown).message).toBe('Install these 2 Bundles? Esc goes back.');
     const plan = strip(String(prompts.log.message.mock.calls.find(call => String(call[0]).includes('Where'))![0]));
     expect(plan).toMatch(/Bundles +Software Engineering Team\n +Mobile Development Team\n/);
     expect(plan).toContain('git push --force');

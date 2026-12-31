@@ -61,6 +61,8 @@ import { displaySessionGuardPath, resolveSessionGuardFile, sessionGuardScriptPat
 import { nativeTeamNote, sessionGuardReach } from './core/native-teams.js';
 import { isKnownHost, HARNESS_LINEUP, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, fullName, asHostId, harnessLineupNote, recordedHostIds, retiredMessage, addBackCommand, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET, RETIRED_HOSTS } from './core/hosts.js';
 import type { RecordedInstall } from './core/hosts.js';
+import { dropKeys, keyboardHold, type KeyboardHold } from './core/keyboard-hold.js';
+import { BACK_CODE, MENU_ENV } from './core/menu-sign.js';
 import type { InstallScope, InstallMethod, InstallOptions, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport, ResolvedAssets, LockfileManifest } from './core/types.js';
 import { assetOwners, isEmptyContributorBundle } from './core/types.js';
 
@@ -248,6 +250,22 @@ function savedPaths(run: BackupRun): string[] {
   return run.saved.map(entry => (path.resolve(entry.root) === path.resolve(process.cwd()) ? entry.file : path.join(entry.root, ...entry.file.split('/'))));
 }
 
+let keyboardOfStdin: KeyboardHold | undefined;
+const keyboard = (): KeyboardHold => (keyboardOfStdin ??= keyboardHold(process.stdin));
+/** The running command was started by the home menu or the catalogue, which hold the keyboard. */
+let fromMenu = false;
+// A program of the menu leaves raw mode on, so that no gap opens before the menu reads again.
+process.on('exit', () => {
+  if (keyboardOfStdin?.held && !fromMenu) keyboardOfStdin.release();
+});
+
+/** The first thing of a command that the menu can start: who started it, and the keyboard held where it may ask. */
+function beginCommand(yes: unknown): void {
+  fromMenu = process.env[MENU_ENV] === '1';
+  delete process.env[MENU_ENV];
+  if (mayAsk(yes)) keyboard().hold();
+}
+
 /** Questions are asked only with a terminal on both sides, without -y, and not where CI is set: a runner can offer a terminal that nobody reads. */
 function mayAsk(yes: unknown): boolean {
   return process.stdin.isTTY === true && process.stdout.isTTY === true && !process.env.CI && !yes;
@@ -255,6 +273,45 @@ function mayAsk(yes: unknown): boolean {
 
 function cancelled(): void {
   outro(pc.yellow('Cancelled. Nothing was changed.'));
+}
+
+/** Esc, a "No" or a Cancel row ended the command with nothing changed: the menu is told so, and goes one step back. */
+function markBack(): void {
+  if (fromMenu) process.exitCode = BACK_CODE;
+}
+
+function stepOut(): void {
+  cancelled();
+  markBack();
+}
+
+/** A question with a step before it says so. Under the menu the first question of a command has one too. */
+const backHint = (message: string, stepBefore = true): string => (stepBefore || fromMenu ? `${message} Esc goes back.` : message);
+
+/**
+ * Work between two questions: no key reaches the next one, and Ctrl+C ends the command. `word`: shown with a spinner while it takes.
+ */
+async function whileBusy<T>(work: () => Promise<T>, word?: string, interrupt: () => void = cancelled): Promise<T> {
+  const shown = word === undefined ? undefined : clackSpinner({ withGuide: false });
+  const others = new Set(process.stdin.rawListeners('keypress'));
+  shown?.start(word);
+  // clack would end the program on Esc too; Ctrl+C is answered below.
+  for (const listener of process.stdin.rawListeners('keypress')) {
+    if (!others.has(listener)) process.stdin.removeListener('keypress', listener as () => void);
+  }
+  const stop = keyboardOfStdin?.held || fromMenu
+    ? dropKeys(process.stdin, () => {
+      shown?.clear?.();
+      interrupt();
+      process.exit(0);
+    })
+    : undefined;
+  try {
+    return await work();
+  } finally {
+    await stop?.();
+    shown?.clear?.();
+  }
 }
 
 /** The width of a screen: the terminal less the bar on the left. */
@@ -530,25 +587,42 @@ function statusBadge(bundle: BundleDefinition): string {
 /** Rows of a search list: what is left of the window below the question. */
 const listRows = (): number => Math.min(Math.max((process.stdout.rows || 24) - 10, 5), 12);
 
+/** How a question ended: answered, Esc (one step back) or Ctrl+C (end this command). */
+type Reply<T> = { key: 'answer'; value: T } | { key: 'back' } | { key: 'stop' };
+
 /** Asks, and tells Esc from Ctrl+C: clack answers both with the same cancel sign. */
-async function askWithEscape<T>(ask: () => Promise<T>): Promise<{ answer: T; back: boolean }> {
+async function ask<T>(question: () => Promise<T | symbol>): Promise<Reply<T>> {
   let last: string | undefined;
   const remember = (_text: string | undefined, key?: { name?: string }): void => { last = key?.name; };
   process.stdin.on('keypress', remember);
   try {
-    const answer = await ask();
-    return { answer, back: isCancel(answer) && last === 'escape' };
+    const value = await question();
+    if (!isCancel(value)) return { key: 'answer', value: value as T };
+    return { key: last === 'escape' ? 'back' : 'stop' };
   } finally {
     process.stdin.off('keypress', remember);
   }
 }
 
-/** Department, then the Bundles, or one single item; Esc in the second list goes back to the first. Undefined when the user cancelled. */
-async function pickIdentifiers(): Promise<string[] | undefined> {
-  for (;;) {
-    const picked = await pickOnce();
-    if (picked !== 'back') return picked;
+type Step = () => Promise<'next' | 'back' | 'stop' | 'skip'>;
+
+/** Questions one after the other; Esc goes to the one before that was asked. 'back': Esc in the first one. */
+async function inSteps(steps: readonly Step[]): Promise<'done' | 'back' | 'stop'> {
+  let direction = 1;
+  let at = 0;
+  while (at >= 0 && at < steps.length) {
+    const outcome = await steps[at]!();
+    if (outcome === 'stop') return 'stop';
+    if (outcome !== 'skip') direction = outcome === 'next' ? 1 : -1;
+    at += direction;
   }
+  return at < 0 ? 'back' : 'done';
+}
+
+/** What was picked for `add`, so that the lists open again as they were left. */
+interface Picking {
+  department: string;
+  chosen: string[];
 }
 
 /** The row for the `full` Bundle, the same in `add` and in the catalogue. */
@@ -557,7 +631,8 @@ async function everythingRow(): Promise<{ value: string; label: string; hint: st
   return { value: 'full', label: 'Add everything (the full Bundle)', hint: `${agents.length} agents, ${skills.length} Skills; most projects need one Bundle` };
 }
 
-async function pickOnce(): Promise<string[] | 'back' | undefined> {
+/** Department, then the Bundles, or one single item. `again`: where the user comes back from. */
+async function pickIdentifiers(again?: Picking): Promise<Reply<Picking>> {
   const bundles = await registry.listBundles();
   const inDomain = (domain: string): BundleDefinition[] =>
     bundles.filter(b => b.domain === domain || (domain === 'organization' && b.tier === 'organization'));
@@ -567,36 +642,56 @@ async function pickOnce(): Promise<string[] | 'back' | undefined> {
     if (domain === 'universal') return 'meta-skills baseline + full suite';
     return domain === 'organization' ? 'cross-functional teams with prerequisites' : `${count} specialized team${count > 1 ? 's' : ''}`;
   };
-  const domain = await select({
-    message: 'Department',
-    options: [
-      { value: '__search__', label: 'All departments', hint: 'type to search' },
-      ...Object.entries(DEPARTMENT_LABELS).map(([value, label]) => ({ value, label, hint: hint(value) })),
-      await everythingRow(),
-      { value: '__item__', label: 'One agent, Skill or workflow' },
-    ],
-  });
-  if (isCancel(domain) || typeof domain !== 'string') return undefined;
-  if (domain === 'full') return [domain];
-  // The one Bundle for contributors goes straight to its own question.
-  if (domain === 'contributor') return inDomain(domain).slice(0, 1).map(b => b.name);
-
-  if (domain === '__item__') {
-    const all = await registry.find('');
-    const kinds = [['Agent', all.agents], ['Skill', all.skills], ['Workflow', all.workflows]] as const;
-    const items = new Map(kinds.flatMap(([kind, names]) => names.map(name => [name.replace(/\.md$/, ''), `[${kind}] ${name.replace(/\.md$/, '')}`] as const)));
-    const { answer: item, back } = await askWithEscape(() => autocomplete({
-      message: 'Which one? Esc goes back.',
-      placeholder: 'type a name, for example: git',
-      maxItems: listRows(),
-      options: [...items].map(([value, label]) => ({ value, label })),
-      filter: (query, option) => query.toLowerCase().split(/\s+/).every(word => String(option.label).toLowerCase().includes(word)),
-    }));
-    if (back) return 'back';
-    return isCancel(item) || typeof item !== 'string' ? undefined : [item];
+  // The one Bundle for contributors, and `full`, have no second list.
+  const direct = (domain: string): string[] | undefined => {
+    if (domain === 'full') return [domain];
+    return domain === 'contributor' ? inDomain(domain).slice(0, 1).map(b => b.name) : undefined;
+  };
+  let department = again?.department;
+  let reopen = department !== undefined && direct(department) === undefined;
+  for (;;) {
+    if (!reopen) {
+      const reply = await ask<string>(async () => select({
+        message: backHint('Department', false),
+        initialValue: department,
+        options: [
+          { value: '__search__', label: 'All departments', hint: 'type to search' },
+          ...Object.entries(DEPARTMENT_LABELS).map(([value, label]) => ({ value, label, hint: hint(value) })),
+          await everythingRow(),
+          { value: '__item__', label: 'One agent, Skill or workflow' },
+        ],
+      }));
+      if (reply.key !== 'answer') return reply;
+      department = reply.value;
+    }
+    reopen = false;
+    const domain = department!;
+    const alone = direct(domain);
+    if (alone) return { key: 'answer', value: { department: domain, chosen: alone } };
+    const marked = domain === again?.department ? again.chosen : undefined;
+    const reply = domain === '__item__' ? await pickItem(marked?.[0]) : await pickBundles(domain, domain === '__search__' ? bundles : inDomain(domain), marked);
+    if (reply.key === 'back') continue;
+    return reply.key === 'answer' ? { key: 'answer', value: { department: domain, chosen: reply.value } } : reply;
   }
+}
 
-  const members = domain === '__search__' ? bundles : inDomain(domain);
+async function pickItem(before?: string): Promise<Reply<string[]>> {
+  const all = await registry.find('');
+  const kinds = [['Agent', all.agents], ['Skill', all.skills], ['Workflow', all.workflows]] as const;
+  const items = new Map(kinds.flatMap(([kind, names]) => names.map(name => [name.replace(/\.md$/, ''), `[${kind}] ${name.replace(/\.md$/, '')}`] as const)));
+  const reply = await ask<string>(() => autocomplete({
+    message: 'Which one? Esc goes back.',
+    placeholder: 'type a name, for example: git',
+    maxItems: listRows(),
+    initialValue: before,
+    options: [...items].map(([value, label]) => ({ value, label })),
+    filter: (query, option) => query.toLowerCase().split(/\s+/).every(word => String(option.label).toLowerCase().includes(word)),
+  }));
+  if (reply.key !== 'answer') return reply;
+  return typeof reply.value === 'string' ? { key: 'answer', value: [reply.value] } : { key: 'stop' };
+}
+
+async function pickBundles(domain: string, members: BundleDefinition[], marked?: string[]): Promise<Reply<string[]>> {
   const choices: BundleChoice[] = sortBundles(members.filter(b => b.status !== 'under-construction'), Object.keys(DEPARTMENT_LABELS)).map(b => ({
     name: b.name,
     title: `${bundleTitle(b.name)}${statusBadge(b)}`,
@@ -605,11 +700,12 @@ async function pickOnce(): Promise<string[] | 'back' | undefined> {
   }));
   const whole = `domain:${domain}`;
   const wholeLabel = `All ${members.length} Bundles of this department`;
-  const { answer: chosen, back } = await askWithEscape(() => autocompleteMultiselect({
+  const reply = await ask<string[]>(() => autocompleteMultiselect({
     message: 'Which Bundles? Mark with Tab. Esc goes back.',
     placeholder: 'type a name or a topic, for example: backend',
     maxItems: listRows(),
     required: true,
+    initialValues: marked,
     options: [
       // Only ordinary department domains offer a batch install.
       ...(domain !== '__search__' && canInstallEntireDomain(domain, members.length) ? [{ value: whole, label: wholeLabel }] : []),
@@ -620,9 +716,57 @@ async function pickOnce(): Promise<string[] | 'back' | undefined> {
       return choice ? matchesBundle(query, choice) : wholeLabel.toLowerCase().includes(query.trim().toLowerCase());
     },
   }));
-  if (back) return 'back';
-  if (isCancel(chosen) || !Array.isArray(chosen) || chosen.length === 0) return undefined;
-  return chosen;
+  if (reply.key !== 'answer') return reply;
+  return Array.isArray(reply.value) && reply.value.length > 0 ? reply : { key: 'stop' };
+}
+
+/** Where `add` installs, how, and with the session guard or not. */
+interface AddSettings {
+  scope: InstallScope;
+  method: InstallMethod;
+  guard: boolean;
+}
+
+/** "Where?", "Link or copy" and the guard. 'back': Esc in "Where?", with nothing changed. */
+async function askSettings(now: AddSettings, asks: { method(scope: InstallScope): boolean; guard(scope: InstallScope): Promise<boolean> }): Promise<Reply<AddSettings>> {
+  const draft = { ...now };
+  const outcome = await inSteps([
+    async () => {
+      const reply = await ask<InstallScope>(() => select({
+        message: backHint('Where?'),
+        initialValue: draft.scope,
+        options: [
+          { value: 'project', label: 'This project', hint: 'tracked in Git and shared with the team' },
+          { value: 'global', label: 'Your home folder', hint: 'available in all your projects' },
+        ],
+      }));
+      if (reply.key !== 'answer') return reply.key;
+      draft.scope = reply.value;
+      return 'next';
+    },
+    async () => {
+      if (!asks.method(draft.scope)) return 'skip';
+      const reply = await ask<InstallMethod>(() => select({
+        message: backHint('Link or copy the files?'),
+        initialValue: draft.method,
+        options: [
+          { value: 'symlink', label: 'Symlink', hint: 'one source; package updates show at once' },
+          { value: 'copy', label: 'Copy', hint: 'independent files that work offline' },
+        ],
+      }));
+      if (reply.key !== 'answer') return reply.key;
+      draft.method = reply.value;
+      return 'next';
+    },
+    async () => {
+      if (!await asks.guard(draft.scope)) return 'skip';
+      const reply = await ask<boolean>(() => confirm({ message: backHint('Add the session guard?'), initialValue: draft.guard }));
+      if (reply.key !== 'answer') return reply.key;
+      draft.guard = reply.value === true;
+      return 'next';
+    },
+  ]);
+  return outcome === 'done' ? { key: 'answer', value: draft } : { key: outcome };
 }
 
 /** Each name once, a parent Bundle before the ones that build on it. */
@@ -1148,138 +1292,185 @@ cli
   .option('--start', START_OPTION_HELP)
   .option('--dry-run', 'Simulate installation without writing files')
   .action(async (typed: string[], options: any = {}) => {
+    beginCommand(options.yes);
     intro(pc.cyan(typed.length === 1 ? 'Add a Bundle' : 'Add Bundles'));
+    let again: Picking | undefined;
+    do {
+      again = await addBundles(typed, options, again);
+    } while (again);
+  });
 
-    let identifiers = await installOrder(await Promise.all(typed.filter(Boolean).map(realName)));
-    let scope: InstallScope = options.global ? 'global' : 'project';
-    let method: InstallMethod = options.copy ? 'copy' : 'symlink';
-    const askedTarget = requestedIds(options.target);
-    const askedFanout = requestedIds(options.fanout);
-    const gated = gateHarnesses(
-      { target: askedTarget.length > 0 ? askedTarget : undefined, fanout: askedFanout },
-      { allowTba: options.allowTbaHosts === true, identifier: identifiers.join(' ') || undefined, flag: options.global ? ' -g' : '' },
+/** The options of `add`, as the command line gives them. */
+interface AddOptions {
+  global?: boolean;
+  copy?: boolean;
+  target?: string;
+  fanout?: string;
+  allowTbaHosts?: boolean;
+  plugin?: boolean;
+  native?: boolean;
+  canonicalStore?: boolean;
+  sessionGuard?: boolean | string;
+  permissionPreset?: boolean | string;
+  mode?: string;
+  allowMissingPrereqs?: boolean;
+  allowUnderConstruction?: boolean;
+  yes?: boolean;
+  force?: boolean;
+  followLinks?: boolean;
+  start?: boolean;
+  dryRun?: boolean;
+}
+
+/** `agents add`. The answer: where to pick again, after Esc in the first question after the picking. */
+async function addBundles(typed: readonly string[], options: AddOptions, again?: Picking): Promise<Picking | undefined> {
+  let identifiers = await installOrder(await Promise.all(typed.filter(Boolean).map(realName)));
+  let scope: InstallScope = options.global ? 'global' : 'project';
+  let method: InstallMethod = options.copy ? 'copy' : 'symlink';
+  const askedTarget = requestedIds(options.target);
+  const askedFanout = requestedIds(options.fanout);
+  const gated = gateHarnesses(
+    { target: askedTarget.length > 0 ? askedTarget : undefined, fanout: askedFanout },
+    { allowTba: options.allowTbaHosts === true, identifier: identifiers.join(' ') || undefined, flag: options.global ? ' -g' : '' },
+  );
+  if (options.start) stop(startRefusal(identifiers[0]));
+
+  // Turn the target list into a plan: the main library (.agents/) plus translated
+  // copies for each assistant that can't read it directly. Never installs
+  // untranslated Antigravity frontmatter into another assistant's folder.
+  // Plan 023 B (ADR 0022) — remember what the operator actually selected: the store-less
+  // decision is made once the final fan-out is known (right before install).
+  const selectedHosts: string[] = askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET];
+  const flagPlan = planInstallTargets(selectedHosts);
+  const hosts: AgentHost[] = flagPlan.hosts;
+  if (flagPlan.addedCanonicalStore) {
+    note(
+      'Added .agents/ — the main library your assistants share.\n' +
+        'Each assistant you picked gets its own files. Edit only .agents/.',
+      'Main library'
     );
-    if (options.start) stop(startRefusal(identifiers[0]));
+  }
+  const fanout: string[] = Array.from(new Set([...flagPlan.fanout, ...gated.fanout]));
 
-    // Turn the target list into a plan: the main library (.agents/) plus translated
-    // copies for each assistant that can't read it directly. Never installs
-    // untranslated Antigravity frontmatter into another assistant's folder.
-    // Plan 023 B (ADR 0022) — remember what the operator actually selected: the store-less
-    // decision is made once the final fan-out is known (right before install).
-    const selectedHosts: string[] = askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET];
-    const flagPlan = planInstallTargets(selectedHosts);
-    const hosts: AgentHost[] = flagPlan.hosts;
-    if (flagPlan.addedCanonicalStore) {
-      note(
-        'Added .agents/ — the main library your assistants share.\n' +
-          'Each assistant you picked gets its own files. Edit only .agents/.',
-        'Main library'
-      );
+  const isInteractive = mayAsk(options.yes);
+
+  // Plan 023 A (owner D2) — plain-session guard consent: an explicit flag wins; otherwise the one question of an interactive
+  // Claude-lane install includes it (default yes) unless a decision is already recorded.
+  // Non-interactive runs never write the user's settings file without the explicit flag.
+  let flagGuard: 'project' | 'local' | 'user' | false | undefined;
+  if (options.sessionGuard === false) {
+    flagGuard = false;
+  } else if (options.sessionGuard === true || options.sessionGuard === '') {
+    flagGuard = 'project';
+  } else if (typeof options.sessionGuard === 'string') {
+    const where = options.sessionGuard.trim().toLowerCase();
+    if (where !== 'project' && where !== 'local' && where !== 'user') {
+      note(`--session-guard accepts project, local or user (got "${options.sessionGuard}").`, 'Invalid option');
+      process.exit(1);
     }
-    const fanout: string[] = Array.from(new Set([...flagPlan.fanout, ...gated.fanout]));
+    flagGuard = where;
+  }
 
-    const isInteractive = mayAsk(options.yes);
-
-    // Plan 023 A (owner D2) — plain-session guard consent: an explicit flag wins; otherwise the one question of an interactive
-    // Claude-lane install includes it (default yes) unless a decision is already recorded.
-    // Non-interactive runs never write the user's settings file without the explicit flag.
-    let flagGuard: 'project' | 'local' | 'user' | false | undefined;
-    if (options.sessionGuard === false) {
-      flagGuard = false;
-    } else if (options.sessionGuard === true || options.sessionGuard === '') {
-      flagGuard = 'project';
-    } else if (typeof options.sessionGuard === 'string') {
-      const where = options.sessionGuard.trim().toLowerCase();
-      if (where !== 'project' && where !== 'local' && where !== 'user') {
-        note(`--session-guard accepts project, local or user (got "${options.sessionGuard}").`, 'Invalid option');
-        process.exit(1);
-      }
-      flagGuard = where;
+  // Plan 024 S4 (owner E2/E4) — opt-in command-permission preset: flag only, never a prompt and
+  // never implied by -y (a pre-approved command is attack surface, so consent must be explicit).
+  let permissionPreset: 'verify' | 'build' | false | undefined;
+  if (options.permissionPreset === false) {
+    permissionPreset = false;
+  } else if (options.permissionPreset === true || options.permissionPreset === '') {
+    permissionPreset = 'verify';
+  } else if (typeof options.permissionPreset === 'string') {
+    const tier = options.permissionPreset.trim().toLowerCase();
+    if (tier !== 'verify' && tier !== 'build') {
+      note(`--permission-preset accepts verify or build (got "${options.permissionPreset}").`, 'Invalid option');
+      process.exit(1);
     }
+    permissionPreset = tier;
+  }
 
-    // Plan 024 S4 (owner E2/E4) — opt-in command-permission preset: flag only, never a prompt and
-    // never implied by -y (a pre-approved command is attack surface, so consent must be explicit).
-    let permissionPreset: 'verify' | 'build' | false | undefined;
-    if (options.permissionPreset === false) {
-      permissionPreset = false;
-    } else if (options.permissionPreset === true || options.permissionPreset === '') {
-      permissionPreset = 'verify';
-    } else if (typeof options.permissionPreset === 'string') {
-      const tier = options.permissionPreset.trim().toLowerCase();
-      if (tier !== 'verify' && tier !== 'build') {
-        note(`--permission-preset accepts verify or build (got "${options.permissionPreset}").`, 'Invalid option');
-        process.exit(1);
-      }
-      permissionPreset = tier;
+  let picked: Picking | undefined;
+  if (identifiers.length === 0) {
+    if (!isInteractive) stop('Name the Bundle to install, for example: agents add software-engineering\nAll Bundles: agents list');
+    if (!again) log.message(pc.dim(harnessLineupNote().split('\n').flatMap(line => wrapText(line, screenWidth(), '')).join('\n')));
+    const reply = await pickIdentifiers(again);
+    if (reply.key === 'back') {
+      stepOut();
+      return;
     }
-
+    picked = reply.key === 'answer' ? reply.value : undefined;
+    identifiers = await installOrder(picked?.chosen ?? []);
     if (identifiers.length === 0) {
-      if (!isInteractive) stop('Name the Bundle to install, for example: agents add software-engineering\nAll Bundles: agents list');
-      log.message(pc.dim(harnessLineupNote().split('\n').flatMap(line => wrapText(line, screenWidth(), '')).join('\n')));
-      identifiers = await installOrder(await pickIdentifiers() ?? []);
-      if (identifiers.length === 0) {
-        cancelled();
-        return;
-      }
+      cancelled();
+      return;
     }
-    const several = identifiers.length > 1;
-    const definitions = new Map(await Promise.all(identifiers.map(async name => [name, await registry.getBundle(name)] as const)));
+  }
+  /** Esc in the first question after the picking: to the lists again, or out where the names were typed. */
+  const backFromFirst = (): Picking | undefined => {
+    if (picked) return picked;
+    stepOut();
+    return undefined;
+  };
+  const several = identifiers.length > 1;
+  const definitions = new Map(await Promise.all(identifiers.map(async name => [name, await registry.getBundle(name)] as const)));
 
-    let draftAllowed = false;
-    for (const targetBundleDef of definitions.values()) {
-      if (targetBundleDef && isEmptyContributorBundle(targetBundleDef)) {
-        outro(pc.red(`Unavailable: "${targetBundleDef.name}" is an empty contributor shell under construction, with no authoring entry points. --allow-under-construction and --force cannot make it installable.`));
-        if (!isInteractive) process.exit(1);
-        return;
-      }
+  let draftAllowed = false;
+  for (const targetBundleDef of definitions.values()) {
+    if (targetBundleDef && isEmptyContributorBundle(targetBundleDef)) {
+      outro(pc.red(`Unavailable: "${targetBundleDef.name}" is an empty contributor shell under construction, with no authoring entry points. --allow-under-construction and --force cannot make it installable.`));
+      if (!isInteractive) process.exit(1);
+      return;
+    }
 
-      // 1. Under Construction Gate Evaluation
-      if (targetBundleDef && targetBundleDef.status === 'under-construction') {
-        if (isInteractive) {
-          note(underConstructionNotice(targetBundleDef), 'Under Construction Gate');
+    // 1. Under Construction Gate Evaluation
+    if (targetBundleDef && targetBundleDef.status === 'under-construction') {
+      if (isInteractive) {
+        note(underConstructionNotice(targetBundleDef), 'Under Construction Gate');
 
-          const underConstructionChoice = await select({
-            message: pc.yellow(`"${targetBundleDef.name}" is currently under construction. How would you like to proceed?`),
-            options: [
-              { value: 'abort', label: 'Abort installation (Recommended)', hint: 'return without modifying workspace files' },
-              { value: 'allow', label: 'Install in-development draft anyway (--allow-under-construction)', hint: 'proceed with in-progress placeholder assets' },
-            ],
-          });
+        const reply = await ask<string>(() => select({
+          message: backHint(pc.yellow(`"${targetBundleDef.name}" is currently under construction. How would you like to proceed?`), picked !== undefined),
+          options: [
+            { value: 'abort', label: 'Abort installation (Recommended)', hint: 'return without modifying workspace files' },
+            { value: 'allow', label: 'Install in-development draft anyway (--allow-under-construction)', hint: 'proceed with in-progress placeholder assets' },
+          ],
+        }));
 
-          if (isCancel(underConstructionChoice) || typeof underConstructionChoice !== 'string') {
-            cancelled();
-            return;
-          }
-          if (underConstructionChoice === 'abort') {
-            outro(pc.yellow(`Installation cancelled. "${targetBundleDef.name}" is under construction.`));
-            return;
-          }
-          draftAllowed = true;
-        } else if (!options.allowUnderConstruction && !options.force) {
-          outro(
-            pc.red(
-              `Error: Cannot install "${targetBundleDef.name}" — this bundle is currently under construction.\n` +
-              `To bypass this gate and install draft assets anyway, pass: --allow-under-construction or --force`
-            )
-          );
-          process.exit(1);
+        if (reply.key === 'back') return backFromFirst();
+        if (reply.key === 'stop') {
+          cancelled();
+          return;
         }
+        if (reply.value === 'abort') {
+          outro(pc.yellow(`Installation cancelled. "${targetBundleDef.name}" is under construction.`));
+          markBack();
+          return;
+        }
+        draftAllowed = true;
+      } else if (!options.allowUnderConstruction && !options.force) {
+        outro(
+          pc.red(
+            `Error: Cannot install "${targetBundleDef.name}" — this bundle is currently under construction.\n` +
+            `To bypass this gate and install draft assets anyway, pass: --allow-under-construction or --force`
+          )
+        );
+        process.exit(1);
       }
     }
+  }
 
-    // Plan 023 B (ADR 0022, D4) — Claude alone is store-less: no `.agents/`, the machine state
-    // lives in the hidden `.claude/.agents-universe/` sidecar. `--canonical-store`, the plugin lane or
-    // any other assistant keeps the main library.
-    const targetPlan = planInstallTargets([...selectedHosts, ...fanout], {
-      canonicalStore: options.canonicalStore === true,
-      pluginLane: options.plugin === true,
-    });
-    const storeShape = targetPlan.storeShape;
+  // Plan 023 B (ADR 0022, D4) — Claude alone is store-less: no `.agents/`, the machine state
+  // lives in the hidden `.claude/.agents-universe/` sidecar. `--canonical-store`, the plugin lane or
+  // any other assistant keeps the main library.
+  const targetPlan = planInstallTargets([...selectedHosts, ...fanout], {
+    canonicalStore: options.canonicalStore === true,
+    pluginLane: options.plugin === true,
+  });
+  const storeShape = targetPlan.storeShape;
 
-    // 2. Prerequisite Gate Evaluation: it sets the mode; what is missing is said with the result (a dry run shows the whole panel).
-    const modes = new Map<string, ExecutionMode>();
-    const notFound = new Map<string, PrerequisiteItemCheck>();
+  // 2. Prerequisite Gate Evaluation: it sets the mode; what is missing is said with the result (a dry run shows the whole panel).
+  const modes = new Map<string, ExecutionMode>();
+  const notFound = new Map<string, PrerequisiteItemCheck>();
 
+  const needsCheck = [...definitions.values()].some(bundle => bundle && (bundle.prerequisites || bundle.tier === 'organization'));
+  await whileBusy(async () => {
     for (const [name, targetBundleDef] of definitions) {
       if (targetBundleDef && (targetBundleDef.prerequisites || targetBundleDef.tier === 'organization')) {
         const checker = new PrerequisiteChecker();
@@ -1308,260 +1499,249 @@ cli
         }
       }
     }
-    const missing = [...notFound.values()];
+  }, needsCheck && isInteractive && !options.dryRun ? 'Checking...' : undefined);
+  const missing = [...notFound.values()];
 
-    /** Such an install always copies, so there is no method to choose. */
-    const storeLess = (where: InstallScope): boolean =>
-      storeShape === 'sidecar' && isSidecarDir(resolveStateDir(where, undefined, { preferShape: 'sidecar' }));
+  /** Such an install always copies, so there is no method to choose. */
+  const storeLess = (where: InstallScope): boolean =>
+    storeShape === 'sidecar' && isSidecarDir(resolveStateDir(where, undefined, { preferShape: 'sidecar' }));
 
-    const nativeFlag = explicitNativeFlag(process.argv);
-    const claude = fanout.includes(DEFAULT_TARGET);
-    const asking = isInteractive && !options.dryRun;
-    // The Bundles behind the names; a single item is none.
-    const groups = await Promise.all(identifiers.map(async name => (name.startsWith('domain:') ? registry.membersOf(name.slice('domain:'.length)) : [definitions.get(name)])));
-    const planned = [...new Set(groups.flat().filter(bundle => !!bundle).map(bundle => bundle.name))];
-    const singles = identifiers.filter(name => !name.startsWith('domain:') && !definitions.get(name));
-    const count = planned.length + singles.length;
-    const question = singles.length === 0 ? (count === 1 ? 'Install this Bundle?' : `Install these ${count} Bundles?`) : count === 1 ? 'Install it?' : `Install these ${count}?`;
-    const tier = [...definitions.values()].some(bundle => bundle?.tier === 'organization') ? 'organization' as const : 'domain' as const;
+  const nativeFlag = explicitNativeFlag(process.argv);
+  const claude = fanout.includes(DEFAULT_TARGET);
+  const asking = isInteractive && !options.dryRun;
+  // The Bundles behind the names; a single item is none.
+  const groups = await Promise.all(identifiers.map(async name => (name.startsWith('domain:') ? registry.membersOf(name.slice('domain:'.length)) : [definitions.get(name)])));
+  const planned = [...new Set(groups.flat().filter(bundle => !!bundle).map(bundle => bundle.name))];
+  const singles = identifiers.filter(name => !name.startsWith('domain:') && !definitions.get(name));
+  const count = planned.length + singles.length;
+  const question = singles.length === 0 ? (count === 1 ? 'Install this Bundle?' : `Install these ${count} Bundles?`) : count === 1 ? 'Install it?' : `Install these ${count}?`;
+  const tier = [...definitions.values()].some(bundle => bundle?.tier === 'organization') ? 'organization' as const : 'domain' as const;
 
-    let guardAnswer = true;
-    let sessionGuard: 'project' | 'local' | 'user' | false | undefined;
-    /** The guard that a real run in this terminal would add: the plan of a dry run does not hold its files. */
-    let unplannedGuard: 'project' | 'local' | 'user' | undefined;
-    /** The word after --session-guard that an install in the home folder cannot follow. */
-    let unusedGuard: 'project' | 'local' | undefined;
-    // Read whatever the target: a recorded Claude Code install is written too, and it keeps its method.
-    let claudeBefore: RecordedInstall[] = [];
-    let checked: InstallRun | undefined;
+  let guardAnswer = true;
+  let sessionGuard: 'project' | 'local' | 'user' | false | undefined;
+  /** The guard that a real run in this terminal would add: the plan of a dry run does not hold its files. */
+  let unplannedGuard: 'project' | 'local' | 'user' | undefined;
+  /** The word after --session-guard that an install in the home folder cannot follow. */
+  let unusedGuard: 'project' | 'local' | undefined;
+  // Read whatever the target: a recorded Claude Code install is written too, and it keeps its method.
+  let claudeBefore: RecordedInstall[] = [];
+  let checked: InstallRun | undefined;
 
-    const optionsFor = (name: string, dryRun: boolean): InstallOptions => ({
-      scope,
-      method,
-      hosts,
-      fanout,
-      // Plan 016 decision 13 — opt-in Claude plugin lane (distribution-only; ignored unless the
-      // claude lane runs). `--plugin` opts in, `--no-plugin` opts out explicitly, and an omitted
-      // flag inherits the recorded choice so `agents update` cannot prune the package.
-      pluginLane: typeof options.plugin === 'boolean' ? options.plugin : undefined,
-      // Plan 032 Phase 7 — opt-in native-package lane; same sticky semantics as the plugin lane.
-      // Read from the arguments: with `--no-native` defined, the parsed `options.native` is `true` even when the user typed nothing.
-      nativeLane: nativeFlag,
-      claudeNativeDefault: claudeBefore.length === 0,
-      implicitStore,
-      canonicalStore: options.canonicalStore === true,
-      leaveHosts: RETIRED_HOSTS,
-      sessionGuard,
-      permissionPreset,
-      storeShape,
-      mode: modes.get(name) ?? ((options.mode as ExecutionMode) || 'operational'),
-      allowMissingPrereqs: options.allowMissingPrereqs,
-      yes: options.yes,
-      force: options.force,
-      followLinks: options.followLinks,
-      dryRun,
-    });
-    const refuse = async (error: any, refused: readonly string[], running?: ReturnType<typeof spinner>): Promise<never> => {
-      const s = running ?? spinner();
-      if (!running) s.start('Checking...');
-      const what = refused.length === 1 ? bundleTitle(refused[0]!) : `${refused.length} ${singles.length === 0 ? 'Bundles' : 'items'}`;
-      s.stop(pc.red(error instanceof InTheWayError ? `${what} cannot be installed` : 'Failed resolution'));
-      for (const name of identifiers) {
-        if (await registry.resolve(name).then(() => true, () => false)) continue;
-        const suggestion = await suggestedName(name);
-        if (suggestion) log.message(`Did you mean: ${suggestion}`);
-        if (name.startsWith('domain:')) log.message(wrapText(`Departments: ${addableDepartments().map(domain => `domain:${domain}`).join(', ')}`, screenWidth(), '').join('\n'));
-      }
-      closeWithError(backups, error);
-      process.exit(1);
-    };
-    /** A dry run of every name before the first write: when one is refused, none is installed, and all files in the way are named at once. */
-    const checkAll = async (): Promise<InstallRun> => {
-      implicitStore = await storeOfPlan();
-      const results: InstallRun[] = [];
-      const inTheWay: InTheWayError[] = [];
-      const refused: string[] = [];
-      for (const name of identifiers) {
-        try {
-          results.push(await new BackupRun().run(() => installer.install(name, optionsFor(name, true))));
-        } catch (error) {
-          if (!(error instanceof InTheWayError)) return refuse(error, [name]);
-          refused.push(name);
-          inTheWay.push(error);
-        }
-      }
-      if (refused.length > 0) return refuse(InTheWayError.join(inTheWay), refused);
-      return joinResults(results);
-    };
-    const backups = new BackupRun();
-    let implicitStore: boolean | undefined;
-    // Plan 032 close-out — a .agents/ store that no target asked for is a folder, not Antigravity: also the library of --canonical-store and
-    // of --plugin. A library added to an install that already counts Antigravity takes nothing from it: what it records stays.
-    // An install for Claude Code alone says nothing about a store that is there.
-    const storeOfPlan = async (): Promise<boolean | undefined> => {
-      const antigravityHere = targetPlan.addedCanonicalStore
-        && (await recordedInstalls(scope)).some(lock => recordedHostIds(lock).includes('agents'));
-      return storeShape === 'sidecar' || antigravityHere ? undefined : targetPlan.addedCanonicalStore;
-    };
-    for (;;) {
-      if (askedTarget.length === 0 && !gated.fanout.includes(DEFAULT_TARGET)) {
-        await refuseSecondInstall(scope, `agents add ${identifiers.join(' ')}`);
-      }
-      claudeBefore = await claudeInstalls(scope);
-      // Whatever the target: a recorded Claude Code install is written too, so the flag would switch a part of it.
-      await refuseMixedInstall(claudeBefore, nativeFlag, identifiers, scope);
-
-      const recorded = await fs.readJson(lockfilePathIn(resolveStateDir(scope))).catch(() => null);
-      const guardOpen = flagGuard === undefined && claude && !recorded?.sessionGuard;
-      // The word may be left out: then it is the one settings file that an install in this place can have.
-      sessionGuard = scope === 'global' && (options.sessionGuard === true || options.sessionGuard === '') ? 'user' : flagGuard;
-      unusedGuard = claude && scope === 'global' && (sessionGuard === 'project' || sessionGuard === 'local') ? sessionGuard : undefined;
-      unplannedGuard = unusedGuard ? undefined : sessionGuard || (isInteractive && guardOpen ? (scope === 'global' ? 'user' : 'project') : undefined);
-      if (asking && guardOpen) sessionGuard = guardAnswer ? (scope === 'global' ? 'user' : 'project') : false;
-      if (asking || several) checked = await checkAll();
-      if (!asking) break;
-
-      const nativeLane: boolean = nativeFlag ?? recorded?.nativeLane ?? claudeBefore.length === 0;
-      const stays = recorded?.sessionGuard ? ('off' in recorded.sessionGuard ? 'stays off' : 'stays on') : undefined;
-      // An install in the home folder has its guard only in the settings there.
-      const guardHere = scope === 'global' && sessionGuard !== 'user' ? undefined : sessionGuard;
-      log.message(renderInstallPlan({
-        bundles: planned.map(bundleTitle),
-        items: singles,
-        scope,
-        files: countByFolder((checked!.planned ?? []).filter(file => !file.startsWith(`${SIDECAR_DIR}/`))),
-        guard: !claude ? undefined : guardHere ? `on: ${sessionGuardReach({ where: guardHere, tier, nativeLane })}` : sessionGuard === false ? 'off' : stays ?? 'off',
-        width: screenWidth(),
-      }).join('\n'));
-      const answer = await select({
-        message: question,
-        options: [
-          { value: 'install', label: 'Install' },
-          { value: 'settings', label: 'Change settings (home folder, session guard)' },
-          { value: 'cancel', label: 'Cancel, change nothing' },
-        ],
-      });
-      if (isCancel(answer) || (answer !== 'install' && answer !== 'settings')) {
-        cancelled();
-        return;
-      }
-      if (answer === 'install') break;
-
-      const place = await select({
-        message: 'Where?',
-        initialValue: scope,
-        options: [
-          { value: 'project', label: 'This project', hint: 'tracked in Git and shared with the team' },
-          { value: 'global', label: 'Your home folder', hint: 'available in all your projects' },
-        ],
-      });
-      if (isCancel(place)) {
-        cancelled();
-        return;
-      }
-      scope = place as InstallScope;
-      if (!storeLess(scope)) {
-        const how = await select({
-          message: 'Link or copy the files?',
-          initialValue: method,
-          options: [
-            { value: 'symlink', label: 'Symlink', hint: 'one source; package updates show at once' },
-            { value: 'copy', label: 'Copy', hint: 'independent files that work offline' },
-          ],
-        });
-        if (isCancel(how)) {
-          cancelled();
-          return;
-        }
-        method = how as InstallMethod;
-      }
-      const recordedThere = await fs.readJson(lockfilePathIn(resolveStateDir(scope))).catch(() => null);
-      if (flagGuard === undefined && claude && !recordedThere?.sessionGuard) {
-        const guard = await confirm({ message: 'Add the session guard?', initialValue: true });
-        if (isCancel(guard)) {
-          cancelled();
-          return;
-        }
-        guardAnswer = guard === true;
-      }
-    }
-
-    implicitStore = await storeOfPlan();
-
-    const notes: string[] = [];
-    if (unusedGuard) {
-      const unused = `--session-guard ${unusedGuard} was not used: an install in your home folder has its guard only in your user settings file.`;
-      if (options.dryRun) log.message(wrapText(unused, screenWidth(), '').join('\n'));
-      else notes.push(unused);
-    }
-    if (nativeFlag === undefined && claude && claudeBefore.some(lock => lock.nativeLane === undefined)) {
-      const translated = `This Claude Code install uses translated copies, so ${several ? 'these Bundles do' : 'this bundle does'} too.\n\`agents update${scope === 'global' ? ' -g' : ''}\` moves it to the native package.`;
-      if (options.dryRun) note(translated, 'Translated copies');
-      else notes.push(translated);
-    }
-
-    const results: InstallRun[] = [];
-    /** The command for what is not installed yet. */
-    const rest = (): string => {
-      const answered = {
-        ...options,
-        ...(flagGuard === undefined && sessionGuard === false ? { sessionGuard: false } : {}),
-        ...(draftAllowed ? { allowUnderConstruction: true } : {}),
-      };
-      return ['agents add', ...identifiers.slice(results.length), ...finishingFlags(answered, scope, method === 'copy' && !storeLess(scope))].join(' ');
-    };
-    const s = spinner(options.dryRun ? undefined : rest);
-    s.start(`Resolving ${identifiers.map(name => `"${name}"`).join(', ')}...`);
-
-    try {
-      await backups.run(async () => {
-        for (const name of identifiers) {
-          const installOptions = optionsFor(name, options.dryRun === true);
-          // The first one records these choices, and the next ones keep what is recorded.
-          if (results.length > 0 && !options.dryRun) Object.assign(installOptions, { sessionGuard: undefined, permissionPreset: undefined });
-          results.push(await installer.install(name, installOptions));
-        }
-      });
-      const result = joinResults(results);
-
-      if (options.dryRun) {
-        s.stop(`Resolved assets for ${identifiers.map(name => `"${name}"`).join(', ')}`);
-        if (result.projections.length > 0) {
-          note(renderProjections(result.projections), 'File Plan (dry run)');
-        }
-        if (unplannedGuard && claude) {
-          const root = workspaceRootOf(result.targetDirs[0]!);
-          const settings = resolveSessionGuardFile(unplannedGuard, root);
-          const files = [settings, sessionGuardScriptPath(settings)].map(file => displaySessionGuardPath(file, root)).join(' and ');
-          log.message(wrapText(
-            `Not in the plan above: the session guard, in ${files}. ` +
-              (flagGuard ? 'You asked for it with --session-guard.' : 'The install question adds it by default; with -y it is not added.'),
-            screenWidth(), '').join('\n'));
-        }
-        closeWithSaved(backups, pc.yellow(`[DRY RUN] Would install ${result.installed.agents.length} agents, ${result.installed.skills.length} skills to ${result.targetDirs.join(', ')}`));
-        return;
-      }
-
-      const screen = await installScreen({ identifiers, scope, targets: Array.from(new Set([...selectedHosts, ...fanout])), result, missing, notes });
-      s.stop(screen.heading);
-      log.message(screen.lines.join('\n'));
-      closeWithSaved(backups, screen.closing);
-    } catch (err: any) {
-      if (!several || options.dryRun || results.length === identifiers.length) await refuse(err, [identifiers[results.length] ?? identifiers.at(-1)!], s);
-      const failed = renderStoppedInstall({
-        titles: identifiers.map(bundleTitle),
-        bundles: singles.length === 0,
-        done: results.length,
-        error: String(err.message),
-        command: rest(),
-        width: screenWidth(),
-      });
-      s.error(pc.red(failed.heading));
-      log.message(failed.lines.join('\n'));
-      closeWithSaved(backups, pc.red(failed.closing));
-      process.exit(1);
-    }
+  const optionsFor = (name: string, dryRun: boolean): InstallOptions => ({
+    scope,
+    method,
+    hosts,
+    fanout,
+    // Plan 016 decision 13 — opt-in Claude plugin lane (distribution-only; ignored unless the
+    // claude lane runs). `--plugin` opts in, `--no-plugin` opts out explicitly, and an omitted
+    // flag inherits the recorded choice so `agents update` cannot prune the package.
+    pluginLane: typeof options.plugin === 'boolean' ? options.plugin : undefined,
+    // Plan 032 Phase 7 — opt-in native-package lane; same sticky semantics as the plugin lane.
+    // Read from the arguments: with `--no-native` defined, the parsed `options.native` is `true` even when the user typed nothing.
+    nativeLane: nativeFlag,
+    claudeNativeDefault: claudeBefore.length === 0,
+    implicitStore,
+    canonicalStore: options.canonicalStore === true,
+    leaveHosts: RETIRED_HOSTS,
+    sessionGuard,
+    permissionPreset,
+    storeShape,
+    mode: modes.get(name) ?? ((options.mode as ExecutionMode) || 'operational'),
+    allowMissingPrereqs: options.allowMissingPrereqs,
+    yes: options.yes,
+    force: options.force,
+    followLinks: options.followLinks,
+    dryRun,
   });
+  const refuse = async (error: any, refused: readonly string[], running?: ReturnType<typeof spinner>): Promise<never> => {
+    const s = running ?? spinner();
+    if (!running) s.start('Checking...');
+    const what = refused.length === 1 ? bundleTitle(refused[0]!) : `${refused.length} ${singles.length === 0 ? 'Bundles' : 'items'}`;
+    s.stop(pc.red(error instanceof InTheWayError ? `${what} cannot be installed` : 'Failed resolution'));
+    for (const name of identifiers) {
+      if (await registry.resolve(name).then(() => true, () => false)) continue;
+      const suggestion = await suggestedName(name);
+      if (suggestion) log.message(`Did you mean: ${suggestion}`);
+      if (name.startsWith('domain:')) log.message(wrapText(`Departments: ${addableDepartments().map(domain => `domain:${domain}`).join(', ')}`, screenWidth(), '').join('\n'));
+    }
+    closeWithError(backups, error);
+    process.exit(1);
+  };
+  /** A dry run of every name before the first write: when one is refused, none is installed, and all files in the way are named at once. */
+  const checkAll = async (): Promise<InstallRun | { error: unknown; refused: string[] }> => {
+    implicitStore = await storeOfPlan();
+    const results: InstallRun[] = [];
+    const inTheWay: InTheWayError[] = [];
+    const refused: string[] = [];
+    for (const name of identifiers) {
+      try {
+        results.push(await new BackupRun().run(() => installer.install(name, optionsFor(name, true))));
+      } catch (error) {
+        if (!(error instanceof InTheWayError)) return { error, refused: [name] };
+        refused.push(name);
+        inTheWay.push(error);
+      }
+    }
+    if (refused.length > 0) return { error: InTheWayError.join(inTheWay), refused };
+    return joinResults(results);
+  };
+  const checkNames = async (): Promise<InstallRun> => {
+    const outcome = await whileBusy(checkAll, asking ? 'Checking...' : undefined);
+    return 'refused' in outcome ? refuse(outcome.error, outcome.refused) : outcome;
+  };
+  const backups = new BackupRun();
+  let implicitStore: boolean | undefined;
+  // Plan 032 close-out — a .agents/ store that no target asked for is a folder, not Antigravity: also the library of --canonical-store and
+  // of --plugin. A library added to an install that already counts Antigravity takes nothing from it: what it records stays.
+  // An install for Claude Code alone says nothing about a store that is there.
+  const storeOfPlan = async (): Promise<boolean | undefined> => {
+    const antigravityHere = targetPlan.addedCanonicalStore
+      && (await recordedInstalls(scope)).some(lock => recordedHostIds(lock).includes('agents'));
+    return storeShape === 'sidecar' || antigravityHere ? undefined : targetPlan.addedCanonicalStore;
+  };
+  /** The dry run is done again only for other settings. */
+  let stale = true;
+  for (;;) {
+    if (askedTarget.length === 0 && !gated.fanout.includes(DEFAULT_TARGET)) {
+      await refuseSecondInstall(scope, `agents add ${identifiers.join(' ')}`);
+    }
+    claudeBefore = await claudeInstalls(scope);
+    // Whatever the target: a recorded Claude Code install is written too, so the flag would switch a part of it.
+    await refuseMixedInstall(claudeBefore, nativeFlag, identifiers, scope);
+
+    const recorded = await fs.readJson(lockfilePathIn(resolveStateDir(scope))).catch(() => null);
+    const guardOpen = flagGuard === undefined && claude && !recorded?.sessionGuard;
+    // The word may be left out: then it is the one settings file that an install in this place can have.
+    sessionGuard = scope === 'global' && (options.sessionGuard === true || options.sessionGuard === '') ? 'user' : flagGuard;
+    unusedGuard = claude && scope === 'global' && (sessionGuard === 'project' || sessionGuard === 'local') ? sessionGuard : undefined;
+    unplannedGuard = unusedGuard ? undefined : sessionGuard || (isInteractive && guardOpen ? (scope === 'global' ? 'user' : 'project') : undefined);
+    if (asking && guardOpen) sessionGuard = guardAnswer ? (scope === 'global' ? 'user' : 'project') : false;
+    if (stale && (asking || several)) checked = await checkNames();
+    stale = false;
+    if (!asking) break;
+
+    const nativeLane: boolean = nativeFlag ?? recorded?.nativeLane ?? claudeBefore.length === 0;
+    const stays = recorded?.sessionGuard ? ('off' in recorded.sessionGuard ? 'stays off' : 'stays on') : undefined;
+    // An install in the home folder has its guard only in the settings there.
+    const guardHere = scope === 'global' && sessionGuard !== 'user' ? undefined : sessionGuard;
+    log.message(renderInstallPlan({
+      bundles: planned.map(bundleTitle),
+      items: singles,
+      scope,
+      files: countByFolder((checked!.planned ?? []).filter(file => !file.startsWith(`${SIDECAR_DIR}/`))),
+      guard: !claude ? undefined : guardHere ? `on: ${sessionGuardReach({ where: guardHere, tier, nativeLane })}` : sessionGuard === false ? 'off' : stays ?? 'off',
+      width: screenWidth(),
+    }).join('\n'));
+    const reply = await ask<string>(() => select({
+      message: backHint(question, picked !== undefined),
+      options: [
+        { value: 'install', label: 'Install' },
+        { value: 'settings', label: 'Change settings (home folder, session guard)' },
+        { value: 'cancel', label: 'Cancel, change nothing' },
+      ],
+    }));
+    if (reply.key === 'back') return backFromFirst();
+    if (reply.key === 'stop') {
+      cancelled();
+      return;
+    }
+    if (reply.value === 'install') break;
+    if (reply.value !== 'settings') {
+      stepOut();
+      return;
+    }
+
+    const settings = await askSettings({ scope, method, guard: guardAnswer }, {
+      method: where => !storeLess(where),
+      guard: async where => flagGuard === undefined && claude
+        && !(await fs.readJson(lockfilePathIn(resolveStateDir(where))).catch(() => null))?.sessionGuard,
+    });
+    if (settings.key === 'stop') {
+      cancelled();
+      return;
+    }
+    if (settings.key === 'answer') {
+      ({ scope, method, guard: guardAnswer } = settings.value);
+      stale = true;
+    }
+  }
+
+  implicitStore = await storeOfPlan();
+
+  const notes: string[] = [];
+  if (unusedGuard) {
+    const unused = `--session-guard ${unusedGuard} was not used: an install in your home folder has its guard only in your user settings file.`;
+    if (options.dryRun) log.message(wrapText(unused, screenWidth(), '').join('\n'));
+    else notes.push(unused);
+  }
+  if (nativeFlag === undefined && claude && claudeBefore.some(lock => lock.nativeLane === undefined)) {
+    const translated = `This Claude Code install uses translated copies, so ${several ? 'these Bundles do' : 'this bundle does'} too.\n\`agents update${scope === 'global' ? ' -g' : ''}\` moves it to the native package.`;
+    if (options.dryRun) note(translated, 'Translated copies');
+    else notes.push(translated);
+  }
+
+  const results: InstallRun[] = [];
+  /** The command for what is not installed yet. */
+  const rest = (): string => {
+    const answered = {
+      ...options,
+      ...(flagGuard === undefined && sessionGuard === false ? { sessionGuard: false } : {}),
+      ...(draftAllowed ? { allowUnderConstruction: true } : {}),
+    };
+    return ['agents add', ...identifiers.slice(results.length), ...finishingFlags(answered, scope, method === 'copy' && !storeLess(scope))].join(' ');
+  };
+  const s = spinner(options.dryRun ? undefined : rest);
+  s.start(`Resolving ${identifiers.map(name => `"${name}"`).join(', ')}...`);
+
+  try {
+    await backups.run(async () => {
+      for (const name of identifiers) {
+        const installOptions = optionsFor(name, options.dryRun === true);
+        // The first one records these choices, and the next ones keep what is recorded.
+        if (results.length > 0 && !options.dryRun) Object.assign(installOptions, { sessionGuard: undefined, permissionPreset: undefined });
+        results.push(await installer.install(name, installOptions));
+      }
+    });
+    const result = joinResults(results);
+
+    if (options.dryRun) {
+      s.stop(`Resolved assets for ${identifiers.map(name => `"${name}"`).join(', ')}`);
+      if (result.projections.length > 0) {
+        note(renderProjections(result.projections), 'File Plan (dry run)');
+      }
+      if (unplannedGuard && claude) {
+        const root = workspaceRootOf(result.targetDirs[0]!);
+        const settings = resolveSessionGuardFile(unplannedGuard, root);
+        const files = [settings, sessionGuardScriptPath(settings)].map(file => displaySessionGuardPath(file, root)).join(' and ');
+        log.message(wrapText(
+          `Not in the plan above: the session guard, in ${files}. ` +
+            (flagGuard ? 'You asked for it with --session-guard.' : 'The install question adds it by default; with -y it is not added.'),
+          screenWidth(), '').join('\n'));
+      }
+      closeWithSaved(backups, pc.yellow(`[DRY RUN] Would install ${result.installed.agents.length} agents, ${result.installed.skills.length} skills to ${result.targetDirs.join(', ')}`));
+      return;
+    }
+
+    const screen = await installScreen({ identifiers, scope, targets: Array.from(new Set([...selectedHosts, ...fanout])), result, missing, notes });
+    s.stop(screen.heading);
+    log.message(screen.lines.join('\n'));
+    closeWithSaved(backups, screen.closing);
+  } catch (err: any) {
+    if (!several || options.dryRun || results.length === identifiers.length) await refuse(err, [identifiers[results.length] ?? identifiers.at(-1)!], s);
+    const failed = renderStoppedInstall({
+      titles: identifiers.map(bundleTitle),
+      bundles: singles.length === 0,
+      done: results.length,
+      error: String(err.message),
+      command: rest(),
+      width: screenWidth(),
+    });
+    s.error(pc.red(failed.heading));
+    log.message(failed.lines.join('\n'));
+    closeWithSaved(backups, pc.red(failed.closing));
+    process.exit(1);
+  }
+}
 
 cli
   .command('remove [identifier]', 'Remove an installed bundle, agent, skill, or workflow')
@@ -1573,159 +1753,190 @@ cli
   .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .option('--dry-run', 'Simulate removal without unlinking files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
+    beginCommand(options.yes);
     intro(pc.cyan('Agents Universe — Remove Package'));
-    // `agents` is the state folder, so it covers an install for Claude Code.
-    const removeTarget = knownTargets(options.target) ?? ['agents'];
-
-    let identifier = targetIdentifier ? await realName(targetIdentifier) : undefined;
-    let selectedRecord: InstalledPackageRecord | undefined;
-    const isInteractive = mayAsk(options.yes);
-
-    if (!identifier) {
-      const inventory = await scanner.scan({
-        global: options.global,
-        target: removeTarget,
-      });
-
-      if (!isInteractive) {
-        stop(`Error: name what to remove, for example: agents remove ${inventory.records[0]?.name ?? 'software-engineering'}${options.global ? ' -g' : ''}`);
-      }
-
-      if (inventory.records.length === 0) {
-        outro(pc.yellow('No installed packages found in project or global configuration.'));
-        return;
-      }
-
-      const itemOptions = inventory.records.map(record => {
-        const meta = BUNDLE_DISPLAY_NAMES[record.name];
-        const title = meta?.title || record.title || record.name;
-        const typeLabel = record.type !== 'bundle' ? `[${record.type}] ` : '';
-        const badge = pc.cyan(record.displayLocation);
-        const versionTag = pc.dim(`(v${record.installedVersion})`);
-
-        return {
-          value: record.id,
-          label: `${typeLabel}${title} ${badge} ${versionTag}`,
-          hint: `${record.fileCount} file${record.fileCount > 1 ? 's' : ''} — ${record.description || record.name}`,
-        };
-      });
-
-      const selectedId = await select({
-        message: 'Select an installed package to remove:',
-        options: itemOptions,
-      });
-
-      if (isCancel(selectedId) || typeof selectedId !== 'string') {
-        cancelled();
-        return;
-      }
-
-      selectedRecord = inventory.records.find(r => r.id === selectedId);
-      if (selectedRecord) {
-        identifier = selectedRecord.name;
-      } else {
-        identifier = selectedId;
-      }
-    }
-
-    const removed = identifier;
-    const uninstallOptions = {
-      scope: selectedRecord?.scope || (options.global ? 'global' as const : 'project' as const),
-      global: options.global,
-      // A typed -t stays: it is what says which harness may lose the bundle.
-      target: selectedRecord && !options.target ? [selectedRecord.host] : removeTarget,
-      targetDir: selectedRecord?.targetDir,
-      yes: options.yes,
-      force: options.force,
-      followLinks: options.followLinks,
-    };
-
-    const refuse = async (run: BackupRun, err: any): Promise<never> => {
-      if (err instanceof HeldByBundleError) failOnHeldItem('remove', err.item, err.bundles.map(name => ({ name, scope: uninstallOptions.scope })));
-      if (err instanceof NotInstalledError) {
-        const here = await installedItems(uninstallOptions.scope);
-        // With -t the install can be there, in another folder than the one asked for.
-        if (!here.all.includes(removed)) await failOnName('remove', targetIdentifier ?? removed, removed, here.bundles, uninstallOptions.scope === 'global');
-      }
-      closeWithSaved(run, pc.red(`Error: ${err.message}`));
-      process.exit(1);
-    };
-
-    // What would happen is shown before the question: a dry run of the same removal.
-    if (isInteractive && !options.dryRun) {
-      const plan = new BackupRun();
-      let planned: Awaited<ReturnType<UninstallEngine['uninstall']>>;
-      try {
-        planned = await plan.run(() => uninstaller.uninstall(removed, { ...uninstallOptions, dryRun: true }));
-      } catch (err: any) {
-        return await refuse(plan, err);
-      }
-      const screen = renderRemovePlan({
-        title: bundleTitle(removed),
-        scope: uninstallOptions.scope,
-        deleted: planned.removed.length,
-        kept: planned.kept.length,
-        owners: planned.retainedOwners.map(bundleTitle),
-        edited: savedPaths(plan),
-        listAll: `agents remove ${removed}${uninstallOptions.scope === 'global' ? ' -g' : ''} --dry-run`,
-        width: screenWidth(),
-        color: pc.isColorSupported,
-      });
-      log.message(screen.lines.join('\n'));
-      const sure = await confirm({ message: screen.question, initialValue: false });
-      if (isCancel(sure) || sure !== true) {
-        cancelled();
-        return;
-      }
-    }
-
-    const s = spinner(options.dryRun ? undefined : () => ['agents remove', removed, ...typedOptions({ ...options, global: uninstallOptions.scope === 'global' || undefined })].join(' '));
-    s.start(`Removing "${identifier}"...`);
-
-    const backups = new BackupRun();
-    try {
-      const result = await backups.run(() => uninstaller.uninstall(removed, { ...uninstallOptions, dryRun: options.dryRun }));
-
-      s.stop(`Uninstall processed`);
-
-      if (options.dryRun) {
-        closeWithSaved(backups, pc.yellow(
-          `[DRY RUN] Would delete ${result.removed.length} and keep ${result.kept.length}` +
-          (result.kept.length > 0 ? ` (still owned by: ${result.retainedOwners.join(', ')})` : '') +
-          ` — ${result.targetDirs.join(', ')}`
-        ));
-        return;
-      }
-
-      // Honest accounting. `removed` counts only files that actually left the disk; when the
-      // identifier's assets are co-owned, most or all of them survive for their other owners. The
-      // old "Successfully removed 84 files" told the operator content vanished that did not — and
-      // never said WHAT was deleted, so a bundle package quietly disappearing under
-      // `.agents/plugins/` looked like nothing happened at all.
-      if (result.kept.length > 0) {
-        log.info(`${result.removed.length} deleted · ${result.kept.length} kept — still owned by: ${result.retainedOwners.join(', ')}`);
-      }
-      if (result.removed.length > 0) {
-        const sample = result.removed.slice(0, 3).join(', ');
-        const more = result.removed.length > 3 ? `, … +${result.removed.length - 3} more` : '';
-        log.info(`deleted: ${sample}${more}`);
-      }
-      if (result.staleRecords.length > 0) {
-        log.info(`${result.staleRecords.length} stale record(s) cleaned — bookkeeping only, those files were already gone`);
-      }
-      if (result.notes.length > 0) {
-        note(pc.yellow(result.notes.join('\n')), 'Session guard');
-      }
-      closeWithSaved(backups, pc.green(
-        result.removed.length === 0 && result.kept.length > 0
-          ? `✔ Removed "${identifier}" from this workspace — nothing was deleted, ${result.kept.length} co-owned assets kept`
-          : `✔ Removed "${identifier}" from this workspace — ${result.removed.length} deleted, ${result.kept.length} kept`
-      ));
-    } catch (err: any) {
-      s.stop(pc.red('Uninstall failed'));
-      await refuse(backups, err);
-    }
+    let previous: string | undefined;
+    do {
+      previous = await removePackage(targetIdentifier, options, previous);
+    } while (previous !== undefined);
   });
+
+/** The options of `remove`, as the command line gives them. */
+interface RemoveOptions {
+  global?: boolean;
+  target?: string;
+  yes?: boolean;
+  force?: boolean;
+  followLinks?: boolean;
+  dryRun?: boolean;
+}
+
+/** `agents remove`. The answer: the row to show the list on again, after Esc in the confirmation. */
+async function removePackage(targetIdentifier: string | undefined, options: RemoveOptions, previous?: string): Promise<string | undefined> {
+  // `agents` is the state folder, so it covers an install for Claude Code.
+  const removeTarget = knownTargets(options.target) ?? ['agents'];
+
+  let identifier = targetIdentifier ? await realName(targetIdentifier) : undefined;
+  let selectedRecord: InstalledPackageRecord | undefined;
+  const isInteractive = mayAsk(options.yes);
+
+  if (!identifier) {
+    const inventory = await scanner.scan({
+      global: options.global,
+      target: removeTarget,
+    });
+
+    if (!isInteractive) {
+      stop(`Error: name what to remove, for example: agents remove ${inventory.records[0]?.name ?? 'software-engineering'}${options.global ? ' -g' : ''}`);
+    }
+
+    if (inventory.records.length === 0) {
+      outro(pc.yellow('No installed packages found in project or global configuration.'));
+      return;
+    }
+
+    const itemOptions = inventory.records.map(record => {
+      const meta = BUNDLE_DISPLAY_NAMES[record.name];
+      const title = meta?.title || record.title || record.name;
+      const typeLabel = record.type !== 'bundle' ? `[${record.type}] ` : '';
+      const badge = pc.cyan(record.displayLocation);
+      const versionTag = pc.dim(`(v${record.installedVersion})`);
+
+      return {
+        value: record.id,
+        label: `${typeLabel}${title} ${badge} ${versionTag}`,
+        hint: `${record.fileCount} file${record.fileCount > 1 ? 's' : ''} — ${record.description || record.name}`,
+      };
+    });
+
+    const reply = await ask<string>(() => select({
+      message: backHint('Select an installed package to remove:', false),
+      options: itemOptions,
+      initialValue: previous,
+    }));
+
+    if (reply.key === 'back') {
+      stepOut();
+      return;
+    }
+    if (reply.key === 'stop') {
+      cancelled();
+      return;
+    }
+    const selectedId = reply.value;
+
+    selectedRecord = inventory.records.find(r => r.id === selectedId);
+    if (selectedRecord) {
+      identifier = selectedRecord.name;
+    } else {
+      identifier = selectedId;
+    }
+  }
+
+  const removed = identifier;
+  const uninstallOptions = {
+    scope: selectedRecord?.scope || (options.global ? 'global' as const : 'project' as const),
+    global: options.global,
+    // A typed -t stays: it is what says which harness may lose the bundle.
+    target: selectedRecord && !options.target ? [selectedRecord.host] : removeTarget,
+    targetDir: selectedRecord?.targetDir,
+    yes: options.yes,
+    force: options.force,
+    followLinks: options.followLinks,
+  };
+
+  const refuse = async (run: BackupRun, err: any): Promise<never> => {
+    if (err instanceof HeldByBundleError) failOnHeldItem('remove', err.item, err.bundles.map(name => ({ name, scope: uninstallOptions.scope })));
+    if (err instanceof NotInstalledError) {
+      const here = await installedItems(uninstallOptions.scope);
+      // With -t the install can be there, in another folder than the one asked for.
+      if (!here.all.includes(removed)) await failOnName('remove', targetIdentifier ?? removed, removed, here.bundles, uninstallOptions.scope === 'global');
+    }
+    closeWithSaved(run, pc.red(`Error: ${err.message}`));
+    process.exit(1);
+  };
+
+  // What would happen is shown before the question: a dry run of the same removal.
+  if (isInteractive && !options.dryRun) {
+    const plan = new BackupRun();
+    let planned: Awaited<ReturnType<UninstallEngine['uninstall']>>;
+    try {
+      planned = await whileBusy(() => plan.run(() => uninstaller.uninstall(removed, { ...uninstallOptions, dryRun: true })), 'Checking...');
+    } catch (err: any) {
+      return await refuse(plan, err);
+    }
+    const screen = renderRemovePlan({
+      title: bundleTitle(removed),
+      scope: uninstallOptions.scope,
+      deleted: planned.removed.length,
+      kept: planned.kept.length,
+      owners: planned.retainedOwners.map(bundleTitle),
+      edited: savedPaths(plan),
+      listAll: `agents remove ${removed}${uninstallOptions.scope === 'global' ? ' -g' : ''} --dry-run`,
+      width: screenWidth(),
+      color: pc.isColorSupported,
+    });
+    log.message(screen.lines.join('\n'));
+    const sure = await ask<boolean>(() => confirm({ message: backHint(screen.question, !targetIdentifier), initialValue: false }));
+    // Back to the list where the package was chosen there.
+    if (sure.key === 'back' && !targetIdentifier) return selectedRecord?.id ?? identifier;
+    if (sure.key === 'stop') {
+      cancelled();
+      return;
+    }
+    if (sure.key === 'back' || sure.value !== true) {
+      stepOut();
+      return;
+    }
+  }
+
+  const s = spinner(options.dryRun ? undefined : () => ['agents remove', removed, ...typedOptions({ ...options, global: uninstallOptions.scope === 'global' || undefined })].join(' '));
+  s.start(`Removing "${identifier}"...`);
+
+  const backups = new BackupRun();
+  try {
+    const result = await backups.run(() => uninstaller.uninstall(removed, { ...uninstallOptions, dryRun: options.dryRun }));
+
+    s.stop(`Uninstall processed`);
+
+    if (options.dryRun) {
+      closeWithSaved(backups, pc.yellow(
+        `[DRY RUN] Would delete ${result.removed.length} and keep ${result.kept.length}` +
+        (result.kept.length > 0 ? ` (still owned by: ${result.retainedOwners.join(', ')})` : '') +
+        ` — ${result.targetDirs.join(', ')}`
+      ));
+      return;
+    }
+
+    // Honest accounting. `removed` counts only files that actually left the disk; when the
+    // identifier's assets are co-owned, most or all of them survive for their other owners. The
+    // old "Successfully removed 84 files" told the operator content vanished that did not — and
+    // never said WHAT was deleted, so a bundle package quietly disappearing under
+    // `.agents/plugins/` looked like nothing happened at all.
+    if (result.kept.length > 0) {
+      log.info(`${result.removed.length} deleted · ${result.kept.length} kept — still owned by: ${result.retainedOwners.join(', ')}`);
+    }
+    if (result.removed.length > 0) {
+      const sample = result.removed.slice(0, 3).join(', ');
+      const more = result.removed.length > 3 ? `, … +${result.removed.length - 3} more` : '';
+      log.info(`deleted: ${sample}${more}`);
+    }
+    if (result.staleRecords.length > 0) {
+      log.info(`${result.staleRecords.length} stale record(s) cleaned — bookkeeping only, those files were already gone`);
+    }
+    if (result.notes.length > 0) {
+      note(pc.yellow(result.notes.join('\n')), 'Session guard');
+    }
+    closeWithSaved(backups, pc.green(
+      result.removed.length === 0 && result.kept.length > 0
+        ? `✔ Removed "${identifier}" from this workspace — nothing was deleted, ${result.kept.length} co-owned assets kept`
+        : `✔ Removed "${identifier}" from this workspace — ${result.removed.length} deleted, ${result.kept.length} kept`
+    ));
+  } catch (err: any) {
+    s.stop(pc.red('Uninstall failed'));
+    await refuse(backups, err);
+  }
+}
 
 cli
   .command('update [identifier]', 'Update installed packages to upstream registry versions')
@@ -1744,6 +1955,7 @@ cli
   .option('--session-guard [where]', 'Claude lane only: turn the settings-level session guard on again (where = project | local | user; default: where it was, else project). --no-session-guard removes our entries from the settings file (nothing else in it is touched) and the script file of the guard, and records the guard as off. Both reach only the install of the scope the command addresses (the current project; --global for the global install).')
   .option('--dry-run', 'Simulate update without writing files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
+    beginCommand(options.yes);
     intro(pc.cyan('Agents Universe — Package Update Engine'));
 
     // --session-guard [where] / --no-session-guard, parsed like the add command.
@@ -1811,6 +2023,8 @@ cli
 
     const isInteractive = mayAsk(options.yes) && !options.all;
     let targetsToUpdate: string[] | '__all__' = [];
+    /** The list of actions, asked where no name and no flag says what to update. */
+    let actions: Array<{ value: string; label: string; hint?: string }> | undefined;
 
     if (identifier) {
       targetsToUpdate = [identifier];
@@ -1869,21 +2083,39 @@ cli
         hint: 're-link or re-copy all packages to guarantee full integrity',
       });
 
-      const action = await select({
-        message: 'Select update action:',
-        options: menuOptions,
-      });
+      actions = menuOptions;
+    }
 
-      if (isCancel(action) || typeof action !== 'string') {
-        outro(pc.yellow('Update cancelled.'));
-        return;
-      }
+    const updateOptions = {
+      global: options.global,
+      target: updateTarget,
+      leaveHosts: RETIRED_HOSTS,
+      claudeNativeLane: explicitNativeFlag(process.argv),
+      moveToNative: true,
+      force: options.force,
+      fanout: updateFanout,
+      sessionGuard: updateSessionGuard,
+      followLinks: options.followLinks,
+    };
 
-      if (action === '__all_outdated__') {
-        targetsToUpdate = report.items.filter(i => i.hasUpdate).map(i => i.record.name);
-      } else if (action === '__resync_all__') {
-        targetsToUpdate = '__all__';
-      } else if (action === '__selective__') {
+    let action: string | undefined;
+    let marked: string[] | undefined;
+    const outcome = await inSteps([
+      async () => {
+        if (!actions) return 'skip';
+        const rows = actions;
+        const reply = await ask<string>(() => select({ message: backHint('Select update action:', false), options: rows, initialValue: action }));
+        if (reply.key !== 'answer') {
+          if (reply.key === 'stop') outro(pc.yellow('Update cancelled.'));
+          return reply.key;
+        }
+        action = reply.value;
+        if (action === '__all_outdated__') targetsToUpdate = report.items.filter(i => i.hasUpdate).map(i => i.record.name);
+        else if (action === '__resync_all__') targetsToUpdate = '__all__';
+        return 'next';
+      },
+      async () => {
+        if (action !== '__selective__') return 'skip';
         const itemOptions = report.items.map(item => {
           const meta = BUNDLE_DISPLAY_NAMES[item.record.name];
           const title = meta?.title || item.record.title || item.record.name;
@@ -1899,47 +2131,35 @@ cli
           };
         });
 
-        const initialValues = report.items.filter(i => i.hasUpdate).map(i => i.record.name);
+        const outdated = report.items.filter(i => i.hasUpdate).map(i => i.record.name);
 
-        const selection = await multiselect({
-          message: 'Select packages to update:',
+        const reply = await ask<string[]>(() => multiselect({
+          message: backHint('Select packages to update:'),
           options: itemOptions,
-          initialValues: initialValues.length > 0 ? initialValues : undefined,
+          initialValues: marked ?? (outdated.length > 0 ? outdated : undefined),
           required: true,
-        });
-
-        if (!Array.isArray(selection) || selection.length === 0) {
+        }));
+        if (reply.key === 'back') return 'back';
+        if (reply.key !== 'answer' || !Array.isArray(reply.value) || reply.value.length === 0) {
           outro(pc.yellow('No packages selected for update.'));
-          return;
+          return 'stop';
         }
-
-        targetsToUpdate = selection as string[];
-      }
-    }
-
-    const updateOptions = {
-      global: options.global,
-      target: updateTarget,
-      leaveHosts: RETIRED_HOSTS,
-      claudeNativeLane: explicitNativeFlag(process.argv),
-      moveToNative: true,
-      force: options.force,
-      fanout: updateFanout,
-      sessionGuard: updateSessionGuard,
-      followLinks: options.followLinks,
-    };
-
-    // Edited files that would be replaced are named before the question: a dry run of the same update.
-    if (isInteractive && !options.dryRun) {
-      const plan = new BackupRun();
-      try {
-        await plan.run(() => updater.update(targetsToUpdate, { ...updateOptions, dryRun: true }));
-      } catch (err: any) {
-        if (!(err instanceof InTheWayError)) err.message = String(err.message).replace('Nothing would be changed (dry run)', 'Nothing was changed');
-        closeWithError(plan, err);
-        process.exit(1);
-      }
-      if (plan.saved.length > 0) {
+        marked = reply.value;
+        targetsToUpdate = marked;
+        return 'next';
+      },
+      // Edited files that would be replaced are named before the question: a dry run of the same update.
+      async () => {
+        if (!isInteractive || options.dryRun) return 'skip';
+        const plan = new BackupRun();
+        try {
+          await whileBusy(() => plan.run(() => updater.update(targetsToUpdate, { ...updateOptions, dryRun: true })), 'Checking...');
+        } catch (err: any) {
+          if (!(err instanceof InTheWayError)) err.message = String(err.message).replace('Nothing would be changed (dry run)', 'Nothing was changed');
+          closeWithError(plan, err);
+          process.exit(1);
+        }
+        if (plan.saved.length === 0) return 'skip';
         const screen = renderUpdatePlan({
           edited: savedPaths(plan),
           listAll: `agents update${identifier ? ` ${identifier}` : ''}${options.global ? ' -g' : ''} --dry-run`,
@@ -1947,13 +2167,23 @@ cli
           color: pc.isColorSupported,
         });
         log.message(screen.lines.join('\n'));
-        const sure = await confirm({ message: screen.question, initialValue: false });
-        if (isCancel(sure) || sure !== true) {
+        const sure = await ask<boolean>(() => confirm({ message: backHint(screen.question, actions !== undefined), initialValue: false }));
+        if (sure.key === 'back') return 'back';
+        if (sure.key === 'stop') {
           cancelled();
-          return;
+          return 'stop';
         }
-      }
+        if (sure.value === true) return 'next';
+        stepOut();
+        return 'stop';
+      },
+    ]);
+    if (outcome === 'back') {
+      if (actions) outro(pc.yellow('Update cancelled.'));
+      else cancelled();
+      markBack();
     }
+    if (outcome !== 'done') return;
 
     const updateSpinner = spinner(options.dryRun ? undefined : () => {
       // What was picked in the list is named; `update` takes one name at a time.
@@ -2420,7 +2650,10 @@ function renderFullCatalogTree(bundles: BundleDefinition[]): void {
   outro(pc.cyan('\nRun "agents add <bundle>" or select interactively to install.'));
 }
 
-async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back_bundle__' | '__back_dept__' | '__exit__' | '__cancelled__'> {
+/** Where the detail view of a Bundle leads: `__esc__` is one step back, to whichever list opened it. */
+type DetailEnd = '__esc__' | '__back_bundle__' | '__back_dept__' | '__exit__' | '__cancelled__';
+
+async function handleBundleDetailView(bundle: BundleDefinition): Promise<DetailEnd> {
   const treeOutput = renderBundleDetailTree(bundle, await describedWorkflows(registry, bundle.name));
   console.log(`\n${pc.bold(pc.cyan('┌── 📋 Bundle Detail: ' + pc.green(bundle.name) + ' ' + '─'.repeat(Math.max(2, 40 - bundle.name.length))))}`);
   console.log(treeOutput);
@@ -2449,21 +2682,42 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
     },
   ];
 
-  const action = await select({
-    message: `Action for ${pc.bold(pc.green(bundle.name))}:`,
-    options: actionOptions,
-  });
+  let last: string | undefined;
+  for (;;) {
+    const reply = await ask<string>(() => select({
+      message: backHint(`Action for ${pc.bold(pc.green(bundle.name))}:`),
+      options: actionOptions,
+      initialValue: last,
+    }));
+    if (reply.key === 'back') return '__esc__';
+    if (reply.key === 'stop' || reply.value === 'exit') return '__exit__';
+    if (reply.value === 'back_dept') return '__back_dept__';
+    if (reply.value !== 'install') return '__back_bundle__';
+    last = reply.value;
+    const end = await installFromDetail(bundle);
+    if (end !== '__esc__') return end;
+  }
+}
 
-  if (action === 'install') {
+/** The questions of an install from the detail view, and the install. `__esc__`: back to the question before them. */
+async function installFromDetail(bundle: BundleDefinition): Promise<DetailEnd> {
+  // The install targets are worked out once, here, as the install then receives them (`agents` is always one of them, and Claude Code
+  // is a fan-out host), and the panel evaluates exactly those hosts.
+  let executionMode: ExecutionMode = 'operational';
+  let missing: PrerequisiteItemCheck[] = [];
+  const { hosts: installHosts, fanout: installFanout, storeShape } = planInstallTargets([DEFAULT_TARGET]);
+  for (;;) {
+    executionMode = 'operational';
     // 1. Under Construction Gate Evaluation
-    if (bundle.status === 'under-construction') {
+    const gated = bundle.status === 'under-construction';
+    if (gated) {
       note(
         underConstructionNotice(bundle),
         '🚧 Under Construction Gate'
       );
 
-      const underConstructionChoice = await select({
-        message: pc.yellow(`"${bundle.name}" is currently under construction. How would you like to proceed?`),
+      const reply = await ask<string>(() => select({
+        message: backHint(pc.yellow(`"${bundle.name}" is currently under construction. How would you like to proceed?`)),
         options: [
           {
             value: 'abort',
@@ -2476,29 +2730,25 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
             hint: 'proceed with in-progress placeholder assets',
           },
         ],
-      });
+      }));
 
-      if (typeof underConstructionChoice !== 'string') {
+      if (reply.key === 'back') return '__esc__';
+      if (reply.key === 'stop') {
         cancelled();
         return '__cancelled__';
       }
-      if (underConstructionChoice === 'abort') {
+      if (reply.value === 'abort') {
         outro(pc.yellow(`Installation cancelled. "${bundle.name}" is under construction.`));
         return '__back_bundle__';
       }
     }
 
     // 2. Prerequisite Gate Evaluation
-    let executionMode: ExecutionMode = 'operational';
-    let missing: PrerequisiteItemCheck[] = [];
-    // The install targets are worked out once, here, as the install then receives them (`agents` is always one of them, and Claude Code
-    // is a fan-out host), and the panel evaluates exactly those hosts.
     await refuseSecondInstall('project', `agents add ${bundle.name}`);
-    const { hosts: installHosts, fanout: installFanout, storeShape } = planInstallTargets([DEFAULT_TARGET]);
 
     if (bundle.prerequisites || bundle.tier === 'organization') {
       const checker = new PrerequisiteChecker();
-      const prereqEval = await checker.evaluate(bundle, { cwd: process.cwd(), targetHosts: installTargetHostKeys(installHosts, installFanout, storeShape) });
+      const prereqEval = await whileBusy(() => checker.evaluate(bundle, { cwd: process.cwd(), targetHosts: installTargetHostKeys(installHosts, installFanout, storeShape) }), 'Checking...');
 
       if (prereqEval.hasPrerequisites) {
         missing = prereqEval.items.filter(item => !item.satisfied && !item.optional);
@@ -2511,8 +2761,8 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
         );
 
         if (!prereqEval.allSatisfied) {
-          const gateChoice = await select({
-            message: pc.yellow(`Prerequisites not fully satisfied for "${bundle.name}". How would you like to proceed?`),
+          const reply = await ask<string>(() => select({
+            message: backHint(pc.yellow(`Prerequisites not fully satisfied for "${bundle.name}". How would you like to proceed?`)),
             options: [
               {
                 value: 'abort',
@@ -2530,12 +2780,18 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
                 hint: 'proceed despite missing prerequisites (may fail during runtime calls)',
               },
             ],
-          });
+          }));
 
-          if (typeof gateChoice !== 'string') {
+          // Back to the gate before this one, where there was one.
+          if (reply.key === 'back') {
+            if (gated) continue;
+            return '__esc__';
+          }
+          if (reply.key === 'stop') {
             cancelled();
             return '__cancelled__';
           }
+          const gateChoice = reply.value;
           if (gateChoice === 'abort') {
             outro(pc.yellow('Installation aborted. Please configure required MCPs and environment variables, then retry.'));
             return '__back_bundle__';
@@ -2551,43 +2807,38 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
         }
       }
     }
-
-    // 3. Workspace Host & Fan-out Configuration (worked out above, before the panel)
-
-    const installSpinner = spinner(() => ['agents add', bundle.name, ...(executionMode === 'brainstorming' ? ['--mode brainstorming'] : []), ...(bundle.status === 'under-construction' ? ['--allow-under-construction'] : [])].join(' '));
-    installSpinner.start(`Installing "${bundle.name}"...`);
-
-    const backups = new BackupRun();
-    try {
-      const claudeNativeDefault = (await claudeInstalls('project')).length === 0;
-      const result = await backups.run(() => installer.install(bundle.name, {
-        scope: 'project',
-        hosts: installHosts,
-        fanout: installFanout,
-        storeShape,
-        leaveHosts: RETIRED_HOSTS,
-        claudeNativeDefault,
-        mode: executionMode,
-        method: 'copy',
-      }));
-
-      const screen = await installScreen({ identifiers: [bundle.name], scope: 'project', targets: [DEFAULT_TARGET], result, missing });
-      installSpinner.stop(screen.heading);
-      log.message(screen.lines.join('\n'));
-      closeWithSaved(backups, screen.closing);
-    } catch (err: any) {
-      installSpinner.stop(pc.red('Installation failed'));
-      process.exitCode = 1;
-      closeWithError(backups, err);
-    }
-    return '__exit__';
-  } else if (action === 'back_dept') {
-    return '__back_dept__';
-  } else if (action === 'exit' || typeof action !== 'string') {
-    return '__exit__';
+    break;
   }
 
-  return '__back_bundle__';
+  // 3. Workspace Host & Fan-out Configuration (worked out above, before the panel)
+
+  const installSpinner = spinner(() => ['agents add', bundle.name, ...(executionMode === 'brainstorming' ? ['--mode brainstorming'] : []), ...(bundle.status === 'under-construction' ? ['--allow-under-construction'] : [])].join(' '));
+  installSpinner.start(`Installing "${bundle.name}"...`);
+
+  const backups = new BackupRun();
+  try {
+    const claudeNativeDefault = (await claudeInstalls('project')).length === 0;
+    const result = await backups.run(() => installer.install(bundle.name, {
+      scope: 'project',
+      hosts: installHosts,
+      fanout: installFanout,
+      storeShape,
+      leaveHosts: RETIRED_HOSTS,
+      claudeNativeDefault,
+      mode: executionMode,
+      method: 'copy',
+    }));
+
+    const screen = await installScreen({ identifiers: [bundle.name], scope: 'project', targets: [DEFAULT_TARGET], result, missing });
+    installSpinner.stop(screen.heading);
+    log.message(screen.lines.join('\n'));
+    closeWithSaved(backups, screen.closing);
+  } catch (err: any) {
+    installSpinner.stop(pc.red('Installation failed'));
+    process.exitCode = 1;
+    closeWithError(backups, err);
+  }
+  return '__exit__';
 }
 
 cli
@@ -2597,6 +2848,7 @@ cli
   .option('--tree', 'Output full static catalog tree')
   .option('--all', 'Output full static catalog tree')
   .action(async (options: any = {}) => {
+    beginCommand(options.json || options.tree || options.all);
     const bundles = await registry.listBundles();
 
     if (options.json) {
@@ -2628,10 +2880,81 @@ cli
     };
 
     let activeDomain: string | undefined;
-    /** The ordinary `add`, with its summary and its one question; the catalogue ends with it, as after any install. */
-    const addAndLeave = async (name: string): Promise<void> => {
+    /** The rows that the two lists open on: what was chosen there last. */
+    let departmentRow: string | undefined;
+    let bundleRow: string | undefined;
+    /** The ordinary `add`, with its summary and its one question. True where it came back with nothing changed. */
+    const addFromList = async (name: string): Promise<boolean> => {
       outro(`Same as: ${pc.cyan(`agents add ${name}`)}`);
-      process.exitCode = await runAgain(['add', name]) ?? STOPPED_CODE;
+      const code = await runAgain(['add', name]);
+      if (code === BACK_CODE) return true;
+      process.exitCode = code ?? STOPPED_CODE;
+      return false;
+    };
+    const close = (): void => outro(pc.cyan('Catalog explorer closed.'));
+    /** The search text, its results and the detail view of one. 'lists': back to the departments. */
+    const searchCatalogue = async (): Promise<'lists' | 'closed'> => {
+      let words: string | undefined;
+      for (;;) {
+        const typed = await ask<string>(() => text({
+          message: backHint('Enter keyword to search:'),
+          placeholder: 'e.g. mobile, playwright, react, backend, seo',
+          initialValue: words,
+        }));
+        if (typed.key === 'back') return 'lists';
+        if (typed.key === 'stop') {
+          close();
+          return 'closed';
+        }
+        words = typed.value;
+        const query = words?.trim();
+        if (!query) return 'lists';
+
+        const results = await registry.find(query);
+        if (results.bundles.length === 0 && results.agents.length === 0 && results.skills.length === 0 && results.workflows.length === 0) {
+          note(`No items found matching "${query}".`, 'Search Results');
+          return 'lists';
+        }
+
+        const searchOptions: Array<{ value: string; label: string; hint?: string }> = [
+          ...results.bundles.map((b: BundleDefinition) => ({
+            value: `bundle:${b.name}`,
+            label: `📦 [Bundle] ${BUNDLE_DISPLAY_NAMES[b.name]?.title || b.name} (${b.name})${unavailableBundleBadge(b)}`,
+            hint: b.description,
+          })),
+          {
+            value: '__back__',
+            label: '🔙 Back to Department Selection',
+            hint: '',
+          },
+        ];
+
+        if (searchOptions.length === 1) {
+          note(`Found related agents/skills for "${words}", but no top-level bundles. Try browsing by department.`, 'Search Results');
+          return 'lists';
+        }
+
+        let row: string | undefined;
+        for (;;) {
+          const chosen = await ask<string>(() => select({ message: backHint(`Search Results for "${query}":`), options: searchOptions, initialValue: row }));
+          if (chosen.key === 'back') break;
+          if (chosen.key === 'stop') {
+            close();
+            return 'closed';
+          }
+          row = chosen.value;
+          const b = row.startsWith('bundle:') ? await registry.getBundle(row.replace(/^bundle:/, '')) : undefined;
+          if (!b) return 'lists';
+          const action = await handleBundleDetailView(b);
+          if (action === '__esc__') continue;
+          if (action === '__cancelled__') return 'closed';
+          if (action === '__exit__') {
+            close();
+            return 'closed';
+          }
+          return 'lists';
+        }
+      }
     };
 
     while (true) {
@@ -2660,17 +2983,24 @@ cli
           hint: `expand all ${bundles.length} bundles and ${new Set(bundles.map(b => b.domain).filter(Boolean)).size} departments at once`,
         });
 
-        const selectedDomain = await select({
-          message: 'Select Department Domain to explore:',
+        const reply = await ask<string>(() => select({
+          message: backHint('Select Department Domain to explore:', false),
           options: domainOptions,
-        });
+          initialValue: departmentRow,
+        }));
 
-        if (typeof selectedDomain !== 'string') {
-          outro(pc.cyan('Catalog explorer closed.'));
+        if (reply.key !== 'answer') {
+          close();
+          if (reply.key === 'back') markBack();
           return;
         }
+        const selectedDomain = reply.value;
+        departmentRow = selectedDomain;
 
-        if (selectedDomain === 'full') return addAndLeave(selectedDomain);
+        if (selectedDomain === 'full') {
+          if (await addFromList(selectedDomain)) continue;
+          return;
+        }
 
         if (selectedDomain === '__full_tree__') {
           renderFullCatalogTree(bundles);
@@ -2678,67 +3008,11 @@ cli
         }
 
         if (selectedDomain === '__search__') {
-          const query = await text({
-            message: 'Enter keyword to search:',
-            placeholder: 'e.g. mobile, playwright, react, backend, seo',
-          });
-
-          if (typeof query !== 'string') {
-            outro(pc.cyan('Catalog explorer closed.'));
-            return;
-          }
-          if (!query.trim()) {
-            continue;
-          }
-
-          const results = await registry.find(query.trim());
-          if (results.bundles.length === 0 && results.agents.length === 0 && results.skills.length === 0 && results.workflows.length === 0) {
-            note(`No items found matching "${query.trim()}".`, 'Search Results');
-            continue;
-          }
-
-          const searchOptions: Array<{ value: string; label: string; hint?: string }> = [
-            ...results.bundles.map((b: BundleDefinition) => ({
-              value: `bundle:${b.name}`,
-              label: `📦 [Bundle] ${BUNDLE_DISPLAY_NAMES[b.name]?.title || b.name} (${b.name})${unavailableBundleBadge(b)}`,
-              hint: b.description,
-            })),
-            {
-              value: '__back__',
-              label: '🔙 Back to Department Selection',
-              hint: '',
-            },
-          ];
-
-          if (searchOptions.length === 1) {
-            note(`Found related agents/skills for "${query}", but no top-level bundles. Try browsing by department.`, 'Search Results');
-            continue;
-          }
-
-          const chosen = await select({
-            message: `Search Results for "${query.trim()}":`,
-            options: searchOptions,
-          });
-
-          if (typeof chosen !== 'string') {
-            outro(pc.cyan('Catalog explorer closed.'));
-            return;
-          }
-          if (chosen.startsWith('bundle:')) {
-            const bundleName = chosen.replace(/^bundle:/, '');
-            const b = await registry.getBundle(bundleName);
-            if (b) {
-              const action = await handleBundleDetailView(b);
-              if (action === '__cancelled__') return;
-              if (action === '__exit__') {
-                outro(pc.cyan('Catalog explorer closed.'));
-                return;
-              }
-            }
-          }
+          if (await searchCatalogue() === 'closed') return;
           continue;
         }
 
+        bundleRow = undefined;
         activeDomain = selectedDomain;
       }
 
@@ -2790,23 +3064,27 @@ cli
         hint: 'choose another department domain',
       });
 
-      const selectedBundleName = await select({
-        message: `${domainMeta[activeDomain]?.label || activeDomain} — Select bundle to open:`,
+      const reply = await ask<string>(() => select({
+        message: backHint(`${domainMeta[activeDomain!]?.label || activeDomain} — Select bundle to open:`),
         options: bundleOptions,
         // Enter opens a Bundle, as before; the row for all of them is one step up.
-        initialValue: sortedBundles[0]?.name,
-      });
+        initialValue: bundleRow ?? sortedBundles[0]?.name,
+      }));
 
-      if (typeof selectedBundleName !== 'string') {
-        outro(pc.cyan('Catalog explorer closed.'));
+      if (reply.key === 'stop') {
+        close();
         return;
       }
-
-      if (selectedBundleName === whole) return addAndLeave(whole);
-
-      if (selectedBundleName === '__back_domain__') {
+      if (reply.key === 'back' || reply.value === '__back_domain__') {
         activeDomain = undefined;
         continue;
+      }
+      const selectedBundleName = reply.value;
+      bundleRow = selectedBundleName;
+
+      if (selectedBundleName === whole) {
+        if (await addFromList(whole)) continue;
+        return;
       }
 
       const bundle = await registry.getBundle(selectedBundleName);
@@ -2816,13 +3094,13 @@ cli
       const action = await handleBundleDetailView(bundle);
       if (action === '__cancelled__') return;
       if (action === '__exit__') {
-        outro(pc.cyan('Catalog explorer closed.'));
+        close();
         return;
       }
       if (action === '__back_dept__') {
         activeDomain = undefined;
       }
-      // If action === '__back_bundle__', stays in activeDomain loop
+      // Esc and '__back_bundle__' stay in the list of this department.
     }
   });
 
@@ -2834,6 +3112,7 @@ cli
   .option('--json', 'Output results in JSON format')
   .option('-i, --interactive', 'Interactive selection to install matching item')
   .action(async (query?: string, options: any = {}) => {
+    beginCommand(!options.interactive || options.json);
     const q = query || '';
     const results = await registry.find(q, {
       domain: options.category || options.domain,
@@ -2895,12 +3174,14 @@ cli
         ...results.workflows.map((w: string) => ({ value: w.replace(/\.md$/, ''), label: `[Workflow] ${w}` })),
       ];
 
-      const selected = await select({
-        message: 'Select an item to install:',
+      const reply = await ask<string>(() => select({
+        message: backHint('Select an item to install:', false),
         options: items,
-      });
+      }));
+      if (reply.key === 'back') markBack();
 
-      if (typeof selected === 'string') {
+      if (reply.key === 'answer') {
+        const selected = reply.value;
         const s = spinner(() => `agents add ${selected}`);
         s.start(`Installing "${selected}"...`);
         const backups = new BackupRun();
@@ -2986,6 +3267,7 @@ cli
   .option('--plugin', 'Pass --plugin-dir with the bundle plugin root (claude host only)')
   .option('--dry-run', 'Print activation resolution and argv summary without launching')
   .action(async (typed: string, prompt?: string, options: any = {}) => {
+    beginCommand(true);
     intro(pc.cyan('Agents Universe — Runtime Activation'));
 
     const bundle = await realName(typed);
@@ -2998,7 +3280,7 @@ cli
       // ADR 0018 / Plan 016 (Step 6) + Plan 029 (Step 3): an explicit --host wins; otherwise inherit
       // the host recorded in the lockfile for the resolved scope/workspace. A host with no launcher is
       // reported honestly, and no other host's lane is launched in its place.
-      const effectiveHost = await resolveStartHost(bundle, options);
+      const effectiveHost = await whileBusy(() => resolveStartHost(bundle, options));
       if (effectiveHost === 'claude') {
         await runClaudeStart(bundle, prompt, options);
         return;
@@ -3029,6 +3311,7 @@ cli
   .option('--host <host>', 'Check one harness only (e.g. claude); default: every harness of the install')
   .option('--no-repair', 'Only report: do not ask whether to run a repair')
   .action(async (options: any = {}) => {
+    beginCommand(options.repair === false);
     intro(pc.cyan('🩺 Agents Universe — Health Doctor'));
     const requested = typeof options.host === 'string' ? asHostId(options.host.trim().toLowerCase()) : undefined;
     if (requested !== undefined && !isKnownHost(requested) && !harnessFor(requested)) {
@@ -3042,7 +3325,7 @@ cli
       color: pc.isColorSupported,
       requestedHost: requested,
     });
-    const view = await check();
+    const view = await whileBusy(check);
     const repairs = options.repair !== false && mayAsk(false) ? offeredRepairs(view) : [];
     console.log(renderDoctor({ ...view, asking: repairs.length > 0 }).join('\n'));
     if (!view.report.valid) process.exitCode = 1;
@@ -3061,7 +3344,7 @@ async function offerRepair(view: DoctorViewInput, repairs: readonly OfferedRepai
   };
   const plan = new BackupRun();
   try {
-    await plan.run(() => updateAll(true));
+    await whileBusy(() => plan.run(() => updateAll(true)), 'Checking...');
   } catch (err: any) {
     closeWithError(plan, err);
     process.exitCode = 1;
@@ -3069,9 +3352,11 @@ async function offerRepair(view: DoctorViewInput, repairs: readonly OfferedRepai
   }
   const edits = renderRepairEdits([...new Set(savedPaths(plan))], screenWidth());
   if (edits.length > 0) log.message(edits.join('\n'));
-  const sure = await confirm({ message: repairQuestion(view, repairs), initialValue: false });
-  if (isCancel(sure) || sure !== true) {
+  const sure = await ask<boolean>(() => confirm({ message: backHint(repairQuestion(view, repairs), false), initialValue: false }));
+  if (sure.key !== 'answer' || sure.value !== true) {
     outro('Nothing was changed.');
+    // A doctor that found a fault keeps its own exit code.
+    if (sure.key !== 'stop' && !process.exitCode) markBack();
     return;
   }
   const s = spinner(() => 'agents doctor');
@@ -3184,7 +3469,7 @@ async function runAntigravityStart(bundle: string, prompt: string | undefined, o
   const coordinatorName = AntigravityLauncher.resolveCoordinatorName(bundleDef?.orchestrator);
   const coordinatorRel = path.posix.join('.agents', 'agents', `${coordinatorName}.md`);
 
-  const probeReport = await probe.probe();
+  const probeReport = await whileBusy(() => probe.probe());
 
   if (!probeReport.installed) {
     note(
@@ -3270,6 +3555,7 @@ async function runAntigravityStart(bundle: string, prompt: string | undefined, o
     'Starting Antigravity Session'
   );
 
+  giveKeyboardBack();
   await launcher.launch(plan);
   outro(pc.green(`✔ Antigravity session finished.`));
 }
@@ -3367,7 +3653,7 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
     cwd: process.cwd(),
   });
 
-  const probeReport = await probe.probe();
+  const probeReport = await whileBusy(() => probe.probe());
   if (!probeReport.installed && !options.dryRun) {
     outro(pc.red(`Claude Code executable was not found on PATH or via CLAUDE_BIN_PATH. Please install Claude Code or ensure it is accessible.`));
     process.exit(1);
@@ -3481,6 +3767,7 @@ async function runClaudeStart(bundle: string, prompt: string | undefined, option
     process.exit(1);
   }
 
+  giveKeyboardBack();
   await launcher.launch(plan);
   outro(pc.green(`✔ Claude Code session finished.`));
 }
@@ -3565,6 +3852,7 @@ function refuseUnknownServices(unknown: readonly string[], width: number): never
  * and no installed team is read.
  */
 async function connectCodex(typed: readonly string[], options: { yes?: boolean; dryRun?: boolean }): Promise<void> {
+  beginCommand(options.yes);
   intro(pc.cyan('Connect services'));
   const width = screenWidth();
   const cwd = process.cwd();
@@ -3579,7 +3867,7 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
   const program = findCodex();
   let codex: CodexState | undefined;
   if (program.found) {
-    const read = await readCodex(program, { cwd });
+    const read = await whileBusy(() => readCodex(program, { cwd }));
     if (!read.ok) {
       say(wrapText(read.message, width, ''));
       stop('Error: nothing was changed.');
@@ -3604,6 +3892,9 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
     if (!options.dryRun) process.exitCode = 1;
   };
 
+  let listed: ServiceState[] = [];
+  /** What the user could choose, also the services that take a key of their own. */
+  let offered: ServiceState[] = [];
   if (typed.length === 0) {
     say(codexTbaLine(width));
     if (!mayAsk(options.yes)) {
@@ -3617,61 +3908,77 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
     }
     say(already());
     say(offLines());
-    const listed = chosen.filter(state => !state.connected && !isOff(state.service) && state.service.route !== 'own');
-    const own = chosen.filter(state => !isOff(state.service));
+    listed = chosen.filter(state => !state.connected && !isOff(state.service) && state.service.route !== 'own');
+    offered = chosen.filter(state => !isOff(state.service));
     if (listed.length === 0) {
-      say(ownLines(own, width, CODEX_CONNECT));
+      say(ownLines(offered, width, CODEX_CONNECT));
       return outro('Nothing was changed.');
     }
-    const answer = await multiselect<string>({ message: 'Which services do you want?', options: listed.map(serviceOption), required: false });
-    if (isCancel(answer) || !Array.isArray(answer)) return cancelled();
-    say(ownLines(own, width, CODEX_CONNECT));
-    chosen = listed.filter(state => answer.includes(state.service.id));
-    if (chosen.length === 0) return outro('Nothing was ticked. Nothing was changed.');
   } else {
     say(already());
     say(offLines());
   }
 
-  const off = chosen.filter(state => isOff(state.service)).length;
-  const open = chosen.filter(state => !state.connected && !isOff(state.service));
-  if (open.length === 0) {
-    if (off === 0) return outro(pc.green('✔ All that you named is set up already.'));
-    process.exitCode = 1;
-    return outro('Nothing was run.');
-  }
-  const own = open.filter(state => state.service.route === 'own');
-  say(codexOwnLines(own.map(state => state.service), codexConfigFile(), width));
-  const { steps, noCatalogue } = planCodex(open.map(state => state.service), codex);
-  const ownShown = own.map(state => ownCodexCommand(state.service));
-
-  if (!program.found) {
-    if (steps.length + noCatalogue.length === 0) {
-      say(lookFirstLines(ownShown, width));
+  let ticked: string[] | undefined;
+  let run: ReturnType<typeof planCodex>['steps'] = [];
+  let leftOut = 0;
+  for (;;) {
+    let picked = chosen;
+    if (typed.length === 0) {
+      const answer = await ask<string[]>(() => multiselect<string>({
+        message: backHint('Which services do you want?', false), options: listed.map(serviceOption), initialValues: ticked, required: false,
+      }));
+      if (answer.key === 'back') return stepOut();
+      if (answer.key === 'stop' || !Array.isArray(answer.value)) return cancelled();
+      const marked = ticked = answer.value;
+      say(ownLines(offered, width, CODEX_CONNECT));
+      picked = listed.filter(state => marked.includes(state.service.id));
+      if (picked.length === 0) return outro('Nothing was ticked. Nothing was changed.');
+    }
+    const off = picked.filter(state => isOff(state.service)).length;
+    const open = picked.filter(state => !state.connected && !isOff(state.service));
+    if (open.length === 0) {
+      if (off === 0) return outro(pc.green('✔ All that you named is set up already.'));
+      process.exitCode = 1;
       return outro('Nothing was run.');
     }
-    notFound(steps.flatMap(step => step.commands), noCatalogue, ownShown);
-    return outro(options.dryRun ? pc.yellow('[DRY RUN] Nothing was run.') : pc.red('Error: nothing was changed.'));
-  }
-  say(noCatalogueLines(noCatalogue, width));
-  // A sign-in needs a person: where nobody can be asked, a hosted service is only printed. A dry run shows it as part of the plan.
-  const held = options.dryRun || mayAsk(false) ? [] : steps.filter(step => step.kind === 'hosted');
-  say(needsTerminalLines(held, width));
-  const run = steps.filter(step => !held.includes(step));
-  const leftOut = noCatalogue.length + held.length + off;
-  if (run.length === 0) {
-    if (leftOut > 0) process.exitCode = 1;
-    return outro('Nothing was run.');
-  }
-  const plan = renderCodexPlan({ steps: run, file: codexConfigFile(), width });
-  say(plan.lines);
-  if (options.dryRun) {
-    if (leftOut > 0) process.exitCode = 1;
-    return outro(pc.yellow('[DRY RUN] Nothing was run.'));
-  }
-  if (mayAsk(options.yes)) {
-    const sure = await confirm({ message: plan.question, initialValue: true });
-    if (isCancel(sure) || sure !== true) return cancelled();
+    const own = open.filter(state => state.service.route === 'own');
+    say(codexOwnLines(own.map(state => state.service), codexConfigFile(), width));
+    const { steps, noCatalogue } = planCodex(open.map(state => state.service), codex);
+    const ownShown = own.map(state => ownCodexCommand(state.service));
+
+    if (!program.found) {
+      if (steps.length + noCatalogue.length === 0) {
+        say(lookFirstLines(ownShown, width));
+        return outro('Nothing was run.');
+      }
+      notFound(steps.flatMap(step => step.commands), noCatalogue, ownShown);
+      return outro(options.dryRun ? pc.yellow('[DRY RUN] Nothing was run.') : pc.red('Error: nothing was changed.'));
+    }
+    say(noCatalogueLines(noCatalogue, width));
+    // A sign-in needs a person: where nobody can be asked, a hosted service is only printed. A dry run shows it as part of the plan.
+    const held = options.dryRun || mayAsk(false) ? [] : steps.filter(step => step.kind === 'hosted');
+    say(needsTerminalLines(held, width));
+    run = steps.filter(step => !held.includes(step));
+    leftOut = noCatalogue.length + held.length + off;
+    if (run.length === 0) {
+      if (leftOut > 0) process.exitCode = 1;
+      return outro('Nothing was run.');
+    }
+    const plan = renderCodexPlan({ steps: run, file: codexConfigFile(), width });
+    say(plan.lines);
+    if (options.dryRun) {
+      if (leftOut > 0) process.exitCode = 1;
+      return outro(pc.yellow('[DRY RUN] Nothing was run.'));
+    }
+
+    if (mayAsk(options.yes)) {
+      const sure = await ask<boolean>(() => confirm({ message: backHint(plan.question, typed.length === 0), initialValue: true }));
+      if (sure.key === 'back' && typed.length === 0) continue;
+      if (sure.key === 'stop') return cancelled();
+      if (sure.key === 'back' || sure.value !== true) return stepOut();
+    }
+    break;
   }
 
   const running = spinner(() => `${CODEX_CONNECT} ${run.map(step => step.service.id).join(' ')}`);
@@ -3697,6 +4004,7 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
 
 /** `agents connect`: the services that the user ticks or names, each added by Claude Code itself. Nothing else is run, and no key is asked for. */
 async function connectServices(typed: readonly string[], options: { global?: boolean; yes?: boolean; dryRun?: boolean }): Promise<void> {
+  beginCommand(options.yes);
   intro(pc.cyan('Connect services'));
   // In the home folder the install there is the one that is meant.
   const scope: InstallScope = options.global || isHomeFolder() ? 'global' : 'project';
@@ -3705,12 +4013,12 @@ async function connectServices(typed: readonly string[], options: { global?: boo
   const say = (lines: readonly string[]): void => {
     if (lines.length > 0) log.message(lines.join('\n'));
   };
-  const states = await connectable(scope, process.cwd());
+  const states = await whileBusy(() => connectable(scope, process.cwd()));
   if (states === undefined && typed.length === 0) stop(`Nothing is installed here for Claude Code yet. Run: agents add${flag}`);
 
   let chosen = states ?? [];
   if (typed.length > 0) {
-    const picked = pick(typed, chosen, await connectedServices(scope, process.cwd()));
+    const picked = pick(typed, chosen, await whileBusy(() => connectedServices(scope, process.cwd())));
     if (picked.unknown.length > 0) refuseUnknownServices(picked.unknown, width);
     chosen = picked.chosen;
   }
@@ -3721,6 +4029,7 @@ async function connectServices(typed: readonly string[], options: { global?: boo
     return;
   }
 
+  let listed: ServiceState[] = [];
   if (typed.length === 0) {
     if (!mayAsk(options.yes)) {
       say(renderServiceList({
@@ -3731,38 +4040,54 @@ async function connectServices(typed: readonly string[], options: { global?: boo
       return outro('Nothing was changed.');
     }
     say(connectedLines(chosen, width));
-    const listed = open.filter(state => state.service.route !== 'own');
+    listed = open.filter(state => state.service.route !== 'own');
     if (listed.length === 0) {
       say(ownLines(chosen, width));
       return outro('Nothing was changed.');
     }
     say([...connectorLine(width), ...connectorLinks(listed, width)]);
-    const answer = await multiselect<string>({ message: 'Which services do you want?', options: listed.map(serviceOption), required: false });
-    if (isCancel(answer) || !Array.isArray(answer)) return cancelled();
-    say(ownLines(chosen, width));
-    chosen = listed.filter(state => answer.includes(state.service.id));
-    if (chosen.length === 0) return outro('Nothing was ticked. Nothing was changed.');
   } else {
     say(connectedLines(chosen, width));
     chosen = open;
   }
 
-  const own = chosen.filter(state => state.service.route === 'own');
-  say(ownCommandLines(own.map(({ service }) => ({ title: service.title, command: ownCommand(service, scope) })), width));
-  const steps = planConnect(chosen.map(state => state.service), scope);
-  if (steps.length === 0) return outro('Nothing was run.');
-  const plan = renderConnectPlan({ steps, scope, files: claudeWrites(steps, scope), width, translatedRoles: await translatedRoles(scope, process.cwd()) });
-  say(plan.lines);
-  if (options.dryRun) return outro(pc.yellow('[DRY RUN] Nothing was run.'));
-  const claude = findClaude();
-  if (!claude.found) {
-    say(renderNoClaude(claude.reason, steps, width));
-    process.exitCode = 1;
-    return outro(pc.red('Error: nothing was changed.'));
-  }
-  if (mayAsk(options.yes)) {
-    const sure = await confirm({ message: plan.question, initialValue: true });
-    if (isCancel(sure) || sure !== true) return cancelled();
+  let ticked: string[] | undefined;
+  let steps: ConnectStep[];
+  let claude: ReturnType<typeof findClaude>;
+  for (;;) {
+    let picked = chosen;
+    if (typed.length === 0) {
+      const answer = await ask<string[]>(() => multiselect<string>({
+        message: backHint('Which services do you want?', false), options: listed.map(serviceOption), initialValues: ticked, required: false,
+      }));
+      if (answer.key === 'back') return stepOut();
+      if (answer.key === 'stop' || !Array.isArray(answer.value)) return cancelled();
+      const marked = ticked = answer.value;
+      say(ownLines(chosen, width));
+      picked = listed.filter(state => marked.includes(state.service.id));
+      if (picked.length === 0) return outro('Nothing was ticked. Nothing was changed.');
+    }
+    const own = picked.filter(state => state.service.route === 'own');
+    say(ownCommandLines(own.map(({ service }) => ({ title: service.title, command: ownCommand(service, scope) })), width));
+    steps = planConnect(picked.map(state => state.service), scope);
+    if (steps.length === 0) return outro('Nothing was run.');
+    const plan = renderConnectPlan({ steps, scope, files: claudeWrites(steps, scope), width, translatedRoles: await translatedRoles(scope, process.cwd()) });
+    say(plan.lines);
+    if (options.dryRun) return outro(pc.yellow('[DRY RUN] Nothing was run.'));
+    claude = findClaude();
+    if (!claude.found) {
+      say(renderNoClaude(claude.reason, steps, width));
+      process.exitCode = 1;
+      return outro(pc.red('Error: nothing was changed.'));
+    }
+
+    if (mayAsk(options.yes)) {
+      const sure = await ask<boolean>(() => confirm({ message: backHint(plan.question, typed.length === 0), initialValue: true }));
+      if (sure.key === 'back' && typed.length === 0) continue;
+      if (sure.key === 'stop') return cancelled();
+      if (sure.key === 'back' || sure.value !== true) return stepOut();
+    }
+    break;
   }
 
   const running = spinner(() => `agents connect ${steps.map(step => step.service.id).join(' ')}${flag}`);
@@ -3874,46 +4199,103 @@ export async function runAgain(args: readonly string[], cwd: string = process.cw
   process.on('SIGINT', ignore);
   try {
     return await new Promise((resolve, reject) => {
-      const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...args], { cwd, stdio: 'inherit', shell: false });
+      const env = { ...process.env, [MENU_ENV]: '1' };
+      const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...args], { cwd, stdio: 'inherit', shell: false, env });
       child.on('error', reject);
       child.on('close', code => resolve(code !== null && STOPPED_CODES.includes(code) ? null : code));
     });
   } finally {
+    // A command that was stopped in a question or while it was busy cannot put the terminal back, and `start` gives it away itself.
+    // Before Ctrl+C is heeded again, so that it is a key once more.
+    if (keyboard().held) keyboard().hold();
+    else keyboard().release();
     process.off('SIGINT', ignore);
-    // A command that was stopped in a question or while it was busy cannot put the terminal back.
-    if (process.stdin.isTTY) {
-      // On first: our own record says "off" already, and a second "off" would do nothing.
-      process.stdin.setRawMode(true);
-      process.stdin.setRawMode(false);
-    }
     if (process.stdout.isTTY) process.stdout.write('\x1b[?25h');
   }
 }
 
+/** For a program that needs the terminal to itself: the harness that `start` opens. */
+function giveKeyboardBack(): void {
+  if (fromMenu || keyboardOfStdin?.held) keyboard().release();
+}
+
+/** A row of the home menu that was chosen: what it runs, and where it was, so that "back" opens the same list again. */
+interface HomeChoice {
+  args: string[];
+  /** The row of the first list. */
+  row: string[];
+  /** The second list that held it. */
+  list?: string;
+}
+
+/**
+ * The first list of the home menu, and the second one of a row that has one. Esc and Ctrl+C go from the second to the first; in the
+ * first they leave: undefined.
+ */
+async function chooseRow(menu: ReturnType<typeof homeMenu>, starts: HomeInput['starts'], back?: HomeChoice): Promise<HomeChoice | undefined> {
+  const askRow = async (message: string, options: HomeRow[], initialValue?: string[]): Promise<string[] | undefined> => {
+    const opened = options.find(option => option.value.join(' ') === initialValue?.join(' ')) ?? options[0]!;
+    const reply = await ask<string[]>(() => select<string[]>({ message, options, initialValue: opened.value }));
+    return reply.key === 'answer' && Array.isArray(reply.value) ? reply.value : undefined;
+  };
+  let row = back?.row ?? menu.initialValue;
+  let list = back?.list;
+  let inList = list ? back?.args : undefined;
+  for (;;) {
+    if (!list) {
+      const picked = await askRow(menu.message, menu.options, row);
+      if (picked === undefined || picked.length === 0) return undefined;
+      row = picked;
+      if (picked[0] !== WHICH_TEAM && picked[0] !== UPDATE_OR_REMOVE) return { args: picked, row };
+      list = picked[0];
+    }
+    const args = list === WHICH_TEAM
+      ? await askRow('Which team? Esc goes back.', teamMenu(starts), inList)
+      : await askRow('Update or remove? Esc goes back.', updateMenu(), inList);
+    if (args !== undefined && args.length > 0) return { args, row, list };
+    list = undefined;
+    inList = undefined;
+  }
+}
+
+/** What the home screen shows: what is installed, and what the doctor says about this folder. */
+async function readHomeState() {
+  const here = await whatIsHere();
+  // A state that cannot be read is what doctor explains; the menu still opens.
+  let unreadable: string | undefined;
+  const report = await DoctorEngine.runDoctor(undefined, undefined, { screen: true }).catch((error: Error) => {
+    unreadable = error.message;
+    return undefined;
+  });
+  unreadable ??= report?.issues.find(issue => issue.startsWith('Corrupt lockfile'));
+  // The words of doctor, with the path from this folder and only once.
+  unreadable = unreadable?.replaceAll(process.cwd() + path.sep, '').replaceAll('\\', '/').replace(/([^ ]+): \1: /, '$1: ');
+  return { ...here, unreadable, report };
+}
+
 /** The state and the menu of plain `agents` in a terminal, again after each command, until the user leaves (ADR 0147). */
 export async function runHome(run: (args: readonly string[], cwd?: string) => Promise<number | null> = runAgain): Promise<void> {
+  keyboard().hold();
+  try {
+    await showHome(run);
+  } finally {
+    keyboard().release();
+  }
+}
+
+async function showHome(run: (args: readonly string[], cwd?: string) => Promise<number | null>): Promise<void> {
   const leave = (): void => outro('To come back: agents');
-  const ask = async (message: string, options: HomeRow[], initialValue?: string[]): Promise<string[] | undefined> => {
-    const answer = await select<string[]>({ message, options, initialValue: options.find(option => option.value === initialValue)?.value ?? options[0]!.value });
-    return isCancel(answer) || !Array.isArray(answer) ? undefined : answer;
-  };
   let last: string | undefined;
   let before = 0;
   let trouble: string | undefined;
+  /** The row whose command came back with nothing changed. */
+  let back: HomeChoice | undefined;
   for (;;) {
     intro(last === undefined ? pc.cyan(`Agents Universe ${ownPackageVersion()}`) : pc.cyan('Home'));
-    const { bundles, inHome, homeBroken, project, home, starts } = await whatIsHere();
+    // Keys pressed while the state is read are dropped, so that none reaches the menu.
+    const { bundles, inHome, homeBroken, project, home, starts, unreadable, report } = await whileBusy(readHomeState, undefined, leave);
     const width = screenWidth();
     const color = pc.isColorSupported;
-    // A state that cannot be read is what doctor explains; the menu still opens.
-    let unreadable: string | undefined;
-    const report = await DoctorEngine.runDoctor(undefined, undefined, { screen: true }).catch((error: Error) => {
-      unreadable = error.message;
-      return undefined;
-    });
-    unreadable ??= report?.issues.find(issue => issue.startsWith('Corrupt lockfile'));
-    // The words of doctor, with the path from this folder and only once.
-    unreadable = unreadable?.replaceAll(process.cwd() + path.sep, '').replaceAll('\\', '/').replace(/([^ ]+): \1: /, '$1: ');
     const overview = report?.overview;
     const claude = report?.claudeCapability;
     const files = overview?.installed ? overview.files : undefined;
@@ -3932,21 +4314,16 @@ export async function runHome(run: (args: readonly string[], cwd?: string) => Pr
       added: last === 'add' && project.length + home.length > before,
     };
     if (trouble) log.message(pc.yellow(wrapText(trouble, width, '').join('\n')));
-    log.message(renderHome(input).join('\n'));
+    const keys = wrapText('Esc goes back. Ctrl+C ends a command and returns here.', width, '').map(line => pc.dim(line));
+    log.message([...renderHome(input), ...keys].join('\n'));
     before = project.length + home.length;
     trouble = undefined;
 
     const menu = homeMenu(input);
-    let args = await ask(menu.message, menu.options, menu.initialValue);
-    if (args === undefined || args.length === 0) return leave();
-    if (args[0] === WHICH_TEAM || args[0] === UPDATE_OR_REMOVE) {
-      args = args[0] === WHICH_TEAM ? await ask('Which team?', teamMenu(starts)) : await ask('Update or remove?', updateMenu());
-      if (args === undefined) return leave();
-      if (args.length === 0) {
-        outro('Back');
-        continue;
-      }
-    }
+    const chosen = await chooseRow(menu, starts, back);
+    if (!chosen) return leave();
+    back = undefined;
+    let { args } = chosen;
     // Doctor checks the folder that it runs in.
     const elsewhere = args[0] === CHECK_HOME;
     if (elsewhere) args = ['doctor'];
@@ -3957,7 +4334,8 @@ export async function runHome(run: (args: readonly string[], cwd?: string) => Pr
       return null;
     });
     // Doctor ends with 1 for a fault that it found and showed; the state says so too.
-    if (code === null) trouble ??= 'The last command was stopped. If it was writing, run it again to finish.';
+    if (code === BACK_CODE) back = chosen;
+    else if (code === null) trouble ??= 'The last command was stopped. If it was writing, run it again to finish.';
     else if (code !== 0 && last !== 'doctor') trouble = 'The last command ended with an error.';
     // The screens of the commands end with an empty line; the help does not.
     if (last === '--help') console.log('');

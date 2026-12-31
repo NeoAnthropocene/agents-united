@@ -14,7 +14,7 @@ The record also did not show which workflows, the Skills named `workflow-…` ([
 2. The record's `files` map still names, with hash and owners, the library file behind each agent, Skill and rule that Claude Code gets. Ownership between Bundles is read from it. A file that is written nowhere has no record.
 3. Copies from an earlier release are taken out by the next `add`, `update` or `remove`. An edited one is saved in `.agents-universe-backup/` first; since nothing reads it, the edit no longer stops the run. Files in the folder that the program did not write stay.
 4. A move into `.agents/` writes the library from the package, for every recorded Bundle and single item. The record is written there last, so a run that stops is finished by the next one. A recorded Bundle that the release no longer has stops the move before the first write.
-5. The record has a map `bundleWorkflows` after `installed`: the workflows each Bundle brings, its own first. `doctor`, the install result and the catalogue show them. An empty `installed.workflows` is no longer written.
+5. The record has a map `bundleWorkflows` at the top, before `installed`: the workflows each Bundle brings, its own first. `doctor`, the install result and the catalogue show them. An empty `installed.workflows` is no longer written.
 
 `.agents/` installs and Antigravity do not change.
 

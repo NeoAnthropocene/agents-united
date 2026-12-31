@@ -112,12 +112,12 @@ export async function writeStateFile(base: string, relPath: string, content: str
   await fs.writeFile(file, content, 'utf8');
 }
 
-/** `bundleWorkflows` stands directly after `installed`, where a reader of the file finds it. */
+/** `bundleWorkflows` stands before the long lists of `installed`, where a reader of the file finds it. */
 function inReadingOrder(lock: LockfileManifest): object {
   const { bundleWorkflows, ...rest } = lock;
   if (!bundleWorkflows) return lock;
   const entries: [string, unknown][] = Object.entries(rest);
-  entries.splice(entries.findIndex(([key]) => key === 'installed') + 1, 0, ['bundleWorkflows', bundleWorkflows]);
+  entries.splice(entries.findIndex(([key]) => key === 'installed'), 0, ['bundleWorkflows', bundleWorkflows]);
   return Object.fromEntries(entries);
 }
 
