@@ -169,7 +169,8 @@ describe('the copies an earlier release kept are taken out', () => {
     const keys = await asEarlierRelease();
     await fs.appendFile(path.join(SIDECAR, keys[0]!), '\nmine\n');
     const before = await filesBelow(SIDECAR);
-    for (const run of [() => add(SECOND, { dryRun: true }), () => remove(FIRST, true)]) {
+    const runs: (() => Promise<unknown>)[] = [() => add(SECOND, { dryRun: true }), () => remove(FIRST, true)];
+    for (const run of runs) {
       const { saved } = await withSaves(run);
       expect(saved).toEqual([`.claude/.agents-universe/${keys[0]}`]);
       expect(await filesBelow(SIDECAR)).toEqual(before);
