@@ -5,7 +5,7 @@ import { AgentHostAdapter } from './adapter.js';
 import { loadMcpCatalog } from './antigravity-mcp.js';
 import { ClaudeCapabilityProbe } from './claude-capabilities.js';
 import { CLAUDE_MCP_ROUTES, claudeService, type ClaudeService } from './claude-mcp-routes.js';
-import { installedClaudePlugins } from './claude-plugins.js';
+import { claudeUserConfigFile, installedClaudePlugins } from './claude-plugins.js';
 import { CLAUDE_SHIM_HOST, isCmdShimBridge } from './cmd-shim.js';
 import { HOSTED_SERVERS, claudeOwnCommand } from './mcp-add-commands.js';
 import { declaredServerNames } from './mcp-declarations.js';
@@ -68,7 +68,7 @@ export async function connectedServices(scope: InstallScope, cwd: string): Promi
   }
 
   if (scope === 'global') {
-    const user = await fs.readJson(path.join(root, '.claude.json')).catch(() => undefined);
+    const user = await fs.readJson(claudeUserConfigFile()).catch(() => undefined);
     for (const name of Object.keys(user?.mcpServers ?? {})) mark(name, 'config');
   } else {
     for (const location of await McpLocationRegistry.discoverForHosts(['claude'], root)) {
@@ -171,7 +171,7 @@ export function ownCommand(service: ClaudeService): string {
 
 export function findClaude(resolve: () => ResolvedClaudeCommand | null = () => new ClaudeCapabilityProbe().resolveExecutable()): ClaudeLocation {
   const command = resolve();
-  if (!command) return { found: false, reason: 'Claude Code was not found on PATH. Set CLAUDE_BIN_PATH to the full path of its program.' };
+  if (!command) return { found: false, reason: 'Claude Code was not found on PATH. Install it first: https://code.claude.com/docs/en/setup. If it is installed, set CLAUDE_BIN_PATH to the full path of its program.' };
   if (isCmdShimBridge(command.executable, command.prefixArgs)) {
     const shim = command.prefixArgs[command.prefixArgs.length - 1];
     return { found: false, reason: `Claude Code resolved to the Windows command shim "${shim}", which is not started through cmd.exe. ${CLAUDE_SHIM_HOST.advice}` };

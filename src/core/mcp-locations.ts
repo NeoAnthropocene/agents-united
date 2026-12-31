@@ -2,7 +2,7 @@ import path from 'node:path';
 import os from 'node:os';
 import fs from 'fs-extra';
 import { CLAUDE_MCP_ROUTES } from './claude-mcp-routes.js';
-import { claudePluginRecords, installedClaudePlugins } from './claude-plugins.js';
+import { claudePluginRecords, claudeUserConfigFile, installedClaudePlugins } from './claude-plugins.js';
 import type { AgentHost } from './types.js';
 
 export type McpClientCategory = 'cli' | 'extension' | 'desktop' | 'workspace';
@@ -164,7 +164,8 @@ export class McpLocationRegistry {
       host: 'claude',
       category: 'cli',
       label: 'Claude Code User & Local Config (~/.claude.json)',
-      resolvePath: (_, home) => path.join(home, '.claude.json'),
+      // `~/.claude.json`, or the file in `CLAUDE_CONFIG_DIR` when that is set.
+      resolvePath: () => claudeUserConfigFile(),
       // One file, two scopes: `mcpServers` is the user scope, `projects.<abs-path>.mcpServers` is
       // the local scope. A workspace can reach both, so discovery reports the union (a local entry
       // wins on a name collision). The project key is tried in its raw, resolved and forward-slash

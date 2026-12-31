@@ -2,7 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import fse from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { installedClaudePlugins } from '../src/core/claude-plugins.js';
+import { claudeUserConfigFile, installedClaudePlugins } from '../src/core/claude-plugins.js';
 import { McpLocationRegistry } from '../src/core/mcp-locations.js';
 import { PrerequisiteChecker } from '../src/core/prerequisites.js';
 import { claudeSandbox, type ClaudeSandbox } from './helpers/claude-sandbox.js';
@@ -93,6 +93,14 @@ describe('installedClaudePlugins', () => {
     await box.plugin(CONTEXT7, 'user');
     delete process.env.CLAUDE_CONFIG_DIR;
     expect(await installedClaudePlugins(box.project)).toEqual([CONTEXT7]);
+  });
+});
+
+describe('the file of the user-scope servers', () => {
+  it('stands in the config folder when CLAUDE_CONFIG_DIR is set, else in the home folder', () => {
+    expect(claudeUserConfigFile()).toBe(path.join(box.config, '.claude.json'));
+    delete process.env.CLAUDE_CONFIG_DIR;
+    expect(claudeUserConfigFile()).toBe(path.join(box.home, '.claude.json'));
   });
 });
 

@@ -154,6 +154,7 @@ describe('findClaude', () => {
 
   it('says that it was not found, and refuses a cmd.exe bridge', () => {
     expect(findClaude(() => null)).toMatchObject({ found: false, reason: expect.stringContaining('CLAUDE_BIN_PATH') });
+    expect(findClaude(() => null)).toMatchObject({ reason: expect.stringContaining('Install it first: https://code.claude.com/docs/en/setup') });
     const bridged = findClaude(() => ({ executable: 'cmd.exe', prefixArgs: ['/c', 'C:\\npm\\claude.cmd'], source: 'path-executable' }));
     expect(bridged).toMatchObject({ found: false, reason: expect.stringContaining('C:\\npm\\claude.cmd') });
     expect(bridged).toMatchObject({ reason: expect.stringContaining('claude.exe') });
@@ -203,10 +204,25 @@ describe('connectable', () => {
     await box.plugin('figma@claude-plugins-official', 'user');
     await box.plugin('context7@claude-plugins-official');
     await fse.outputJson(path.join(box.home, '.mcp.json'), { mcpServers: { github: {} } });
-    await fse.outputJson(path.join(box.home, '.claude.json'), { mcpServers: { playwright: {} }, projects: { [box.home]: { mcpServers: { firecrawl: {} } } } });
+    await fse.outputJson(path.join(box.config, '.claude.json'), { mcpServers: { playwright: {} }, projects: { [box.home]: { mcpServers: { firecrawl: {} } } } });
+    // With CLAUDE_CONFIG_DIR set, Claude Code does not read the file in the home folder.
+    await fse.outputJson(path.join(box.home, '.claude.json'), { mcpServers: { github: {} } });
     const states = (await connectable('global', box.project))!;
     expect(states.filter(s => s.connected).map(s => [s.service.id, s.connected])).toEqual([['figma', 'plugin'], ['playwright', 'config']]);
     expect(await connectable('project', box.project)).toBeUndefined();
+  });
+
+  it.each(['global', 'project'] as const)('reads the user servers from `~/.claude.json` when CLAUDE_CONFIG_DIR is not set (%s)', async scope => {
+    delete process.env.CLAUDE_CONFIG_DIR;
+    await fse.outputJson(path.join(box.home, '.claude.json'), { mcpServers: { playwright: {} } });
+    expect([...(await connectedServices(scope, box.project))]).toEqual([['playwright', 'config']]);
+  });
+
+  it('reads the user and local servers from the config folder when CLAUDE_CONFIG_DIR is set', async () => {
+    await fse.outputJson(path.join(box.config, '.claude.json'), { mcpServers: { playwright: {} }, projects: { [box.project]: { mcpServers: { firecrawl: {} } } } });
+    await fse.outputJson(path.join(box.home, '.claude.json'), { mcpServers: { github: {} } });
+    expect([...(await connectedServices('project', box.project)).keys()].sort()).toEqual(['firecrawl', 'playwright']);
+    expect([...(await connectedServices('global', box.project)).keys()]).toEqual(['playwright']);
   });
 
   it('does not count a server of the Claude Desktop app', async () => {

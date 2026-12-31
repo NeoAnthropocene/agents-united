@@ -567,7 +567,7 @@ describe('Plan 029 Group 4 — doctor declared-but-unconfigured MCP warnings (Ob
   let sandboxAppData: string;
 
   const originalCwd = process.cwd();
-  const ENV_KEYS = ['USERPROFILE', 'HOME', 'APPDATA', 'CLAUDE_BIN_PATH', 'CLINE_BIN_PATH'] as const;
+  const ENV_KEYS = ['USERPROFILE', 'HOME', 'APPDATA', 'CLAUDE_BIN_PATH', 'CLINE_BIN_PATH', 'CLAUDE_CONFIG_DIR'] as const;
   const originalEnv: Record<string, string | undefined> = {};
 
   const declaredButUnconfigured = (text: string, server: string): boolean =>
@@ -602,6 +602,7 @@ describe('Plan 029 Group 4 — doctor declared-but-unconfigured MCP warnings (Ob
     process.env.APPDATA = sandboxAppData;
     delete process.env.CLAUDE_BIN_PATH;
     delete process.env.CLINE_BIN_PATH;
+    delete process.env.CLAUDE_CONFIG_DIR;
     process.chdir(workspace);
   });
 

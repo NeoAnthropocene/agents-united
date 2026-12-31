@@ -15,6 +15,11 @@ export function claudeConfigDir(): string {
   return process.env.CLAUDE_CONFIG_DIR || path.join(process.env.USERPROFILE || process.env.HOME || os.homedir(), '.claude');
 }
 
+/** The file that holds the user-scope and local-scope servers: it moves with `CLAUDE_CONFIG_DIR`, else it is `~/.claude.json`. */
+export function claudeUserConfigFile(): string {
+  return path.join(process.env.CLAUDE_CONFIG_DIR ? claudeConfigDir() : path.dirname(claudeConfigDir()), '.claude.json');
+}
+
 /** The file that records which plugins are installed, and for which folder. */
 export function claudePluginRecords(): string {
   return path.join(claudeConfigDir(), 'plugins', 'installed_plugins.json');

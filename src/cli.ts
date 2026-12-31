@@ -1233,6 +1233,15 @@ cli
       }
     }
 
+    // Plan 023 B (ADR 0022, D4) — Claude alone is store-less: no `.agents/`, the machine state
+    // lives in the hidden `.claude/.agents-universe/` sidecar. `--canonical-store`, the plugin lane or
+    // any other assistant keeps the main library.
+    const targetPlan = planInstallTargets([...selectedHosts, ...fanout], {
+      canonicalStore: options.canonicalStore === true,
+      pluginLane: options.plugin === true,
+    });
+    const storeShape = targetPlan.storeShape;
+
     // 2. Prerequisite Gate Evaluation: it sets the mode; what is missing is said with the result (a dry run shows the whole panel).
     const modes = new Map<string, ExecutionMode>();
     const notFound = new Map<string, PrerequisiteItemCheck>();
@@ -1240,7 +1249,7 @@ cli
     for (const [name, targetBundleDef] of definitions) {
       if (targetBundleDef && (targetBundleDef.prerequisites || targetBundleDef.tier === 'organization')) {
         const checker = new PrerequisiteChecker();
-        const prereqEval = await checker.evaluate(targetBundleDef, { cwd: process.cwd(), targetHosts: installTargetHostKeys(hosts, fanout) });
+        const prereqEval = await checker.evaluate(targetBundleDef, { cwd: process.cwd(), targetHosts: installTargetHostKeys(hosts, fanout, storeShape) });
 
         if (prereqEval.hasPrerequisites) {
           for (const item of prereqEval.items) if (!item.satisfied && !item.optional) notFound.set(`${item.type}:${item.name}`, item);
@@ -1267,14 +1276,6 @@ cli
     }
     const missing = [...notFound.values()];
 
-    // Plan 023 B (ADR 0022, D4) — Claude alone is store-less: no `.agents/`, the machine state
-    // lives in the hidden `.claude/.agents-universe/` sidecar. `--canonical-store`, the plugin lane or
-    // any other assistant keeps the main library.
-    const targetPlan = planInstallTargets([...selectedHosts, ...fanout], {
-      canonicalStore: options.canonicalStore === true,
-      pluginLane: options.plugin === true,
-    });
-    const storeShape = targetPlan.storeShape;
     /** Such an install always copies, so there is no method to choose. */
     const storeLess = (where: InstallScope): boolean =>
       storeShape === 'sidecar' && isSidecarDir(resolveStateDir(where, undefined, { preferShape: 'sidecar' }));
@@ -2482,7 +2483,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
 
     if (bundle.prerequisites || bundle.tier === 'organization') {
       const checker = new PrerequisiteChecker();
-      const prereqEval = await checker.evaluate(bundle, { cwd: process.cwd(), targetHosts: installTargetHostKeys(installHosts, installFanout) });
+      const prereqEval = await checker.evaluate(bundle, { cwd: process.cwd(), targetHosts: installTargetHostKeys(installHosts, installFanout, storeShape) });
 
       if (prereqEval.hasPrerequisites) {
         missing = prereqEval.items.filter(item => !item.satisfied && !item.optional);
