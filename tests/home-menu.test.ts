@@ -16,6 +16,8 @@ vi.mock('@clack/prompts', () => prompts);
 
 import { cli, runAgain, runHome } from '../src/cli.js';
 import { ClaudeLauncher } from '../src/core/claude-launcher.js';
+import { AntigravityCapabilityProbe } from '../src/core/antigravity-capabilities.js';
+import { AntigravityLauncher } from '../src/core/antigravity-launcher.js';
 import { InventoryScanner } from '../src/core/inventory.js';
 import { BACK_CODE, MENU_ENV } from '../src/core/menu-sign.js';
 import { InstallEngine } from '../src/core/installer.js';
@@ -492,6 +494,19 @@ describe('the keyboard', () => {
     await new InstallEngine().install(SE, { targetDir: path.join(workspace, '.claude/.agents-universe'), method: 'copy', fanout: ['claude'], claudeNativeLane: true });
     process.env[MENU_ENV] = '1';
     cli.parse([process.execPath, 'agents', 'start', SE], { run: false });
+    await cli.runMatchedCommand();
+    expect(launched).toEqual([[true, false]]);
+  });
+
+  it('is given back before the harness of `start --host antigravity` is started', async () => {
+    const launched: boolean[][] = [];
+    await fs.outputFile(path.join(workspace, '.agents/agents/orchestrator-engineering.md'), '');
+    vi.spyOn(AntigravityLauncher.prototype, 'resolveInstallation').mockResolvedValue({ workspace, scope: 'project' } as never);
+    vi.spyOn(AntigravityCapabilityProbe.prototype, 'probe').mockResolvedValue({ installed: true, promptInteractive: true } as never);
+    vi.spyOn(AntigravityLauncher.prototype, 'planActivation').mockReturnValue({ argv: [], executable: 'agy', workspace, scope: 'project' } as never);
+    vi.spyOn(AntigravityLauncher.prototype, 'launch').mockImplementation(async () => { launched.push(modes.slice(-2)); });
+    process.env[MENU_ENV] = '1';
+    cli.parse([process.execPath, 'agents', 'start', SE, '--host', 'antigravity'], { run: false });
     await cli.runMatchedCommand();
     expect(launched).toEqual([[true, false]]);
   });

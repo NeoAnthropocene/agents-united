@@ -1295,8 +1295,30 @@ cli
     } while (again);
   });
 
+/** The options of `add`, as the command line gives them. */
+interface AddOptions {
+  global?: boolean;
+  copy?: boolean;
+  target?: string;
+  fanout?: string;
+  allowTbaHosts?: boolean;
+  plugin?: boolean;
+  native?: boolean;
+  canonicalStore?: boolean;
+  sessionGuard?: boolean | string;
+  permissionPreset?: boolean | string;
+  mode?: string;
+  allowMissingPrereqs?: boolean;
+  allowUnderConstruction?: boolean;
+  yes?: boolean;
+  force?: boolean;
+  followLinks?: boolean;
+  start?: boolean;
+  dryRun?: boolean;
+}
+
 /** `agents add`. The answer: where to pick again, after Esc in the first question after the picking. */
-async function addBundles(typed: readonly string[], options: any, again?: Picking): Promise<Picking | undefined> {
+async function addBundles(typed: readonly string[], options: AddOptions, again?: Picking): Promise<Picking | undefined> {
   let identifiers = await installOrder(await Promise.all(typed.filter(Boolean).map(realName)));
   let scope: InstallScope = options.global ? 'global' : 'project';
   let method: InstallMethod = options.copy ? 'copy' : 'symlink';
@@ -1734,8 +1756,18 @@ cli
     } while (previous !== undefined);
   });
 
+/** The options of `remove`, as the command line gives them. */
+interface RemoveOptions {
+  global?: boolean;
+  target?: string;
+  yes?: boolean;
+  force?: boolean;
+  followLinks?: boolean;
+  dryRun?: boolean;
+}
+
 /** `agents remove`. The answer: the row to show the list on again, after Esc in the confirmation. */
-async function removePackage(targetIdentifier: string | undefined, options: any, previous?: string): Promise<string | undefined> {
+async function removePackage(targetIdentifier: string | undefined, options: RemoveOptions, previous?: string): Promise<string | undefined> {
   // `agents` is the state folder, so it covers an install for Claude Code.
   const removeTarget = knownTargets(options.target) ?? ['agents'];
 
@@ -3452,7 +3484,7 @@ async function runAntigravityStart(bundle: string, prompt: string | undefined, o
   const coordinatorName = AntigravityLauncher.resolveCoordinatorName(bundleDef?.orchestrator);
   const coordinatorRel = path.posix.join('.agents', 'agents', `${coordinatorName}.md`);
 
-  const probeReport = await probe.probe();
+  const probeReport = await whileBusy(() => probe.probe());
 
   if (!probeReport.installed) {
     note(
@@ -3538,6 +3570,7 @@ async function runAntigravityStart(bundle: string, prompt: string | undefined, o
     'Starting Antigravity Session'
   );
 
+  giveKeyboardBack();
   await launcher.launch(plan);
   outro(pc.green(`✔ Antigravity session finished.`));
 }

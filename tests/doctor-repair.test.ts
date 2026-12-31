@@ -18,6 +18,7 @@ vi.mock('@clack/prompts', () => prompts);
 import { cli } from '../src/cli.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { UpdateEngine } from '../src/core/updater.js';
+import { BACK_CODE, MENU_ENV } from '../src/core/menu-sign.js';
 
 /** The repair that `agents doctor` offers (ADR 0144, point 14). The only program on the PATH is a stand-in for Claude Code. */
 
@@ -118,6 +119,19 @@ describe('agents doctor offers its repair', () => {
     expect(await doctor()).toBeUndefined();
     expect(await fs.pathExists(at(MISSING))).toBe(false);
     expect(said(prompts.outro)).toBe('Nothing was changed.');
+  });
+
+  it.each([
+    ['No', async () => false, BACK_CODE],
+    ['Esc', async () => (process.stdin.emit('keypress', '', { name: 'escape' }), CANCEL), BACK_CODE],
+    ['Ctrl+C', async () => (process.stdin.emit('keypress', '', { name: 'c', ctrl: true }), CANCEL), undefined],
+  ])('under the menu, %s changes nothing and ends with the code for it', async (_name, answer, code) => {
+    await install();
+    await fs.remove(at(MISSING));
+    process.env[MENU_ENV] = '1';
+    prompts.confirm.mockImplementationOnce(answer);
+    expect(await doctor()).toBe(code);
+    expect(await fs.pathExists(at(MISSING))).toBe(false);
   });
 
   it('names an edited file that the repair replaces, and saves it first', async () => {
