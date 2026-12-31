@@ -92,6 +92,21 @@ describe('a mistyped command or option', () => {
   });
 });
 
+describe('the mode of add', () => {
+  const MODES = 'operational, limited-operational or brainstorming';
+
+  it('the help names all three', () => {
+    expect(agents('add', '--help').stdout).toContain('operational | limited-operational | brainstorming');
+  });
+
+  it.each([[['--mode', 'nonsense', '-y']], [['--mode', 'nonsense', '--dry-run']]])('%j is refused before anything is written', async flags => {
+    const res = agents('add', 'software-engineering', ...flags);
+    expect(res.status, res.all).toBe(1);
+    expect(res.all).toContain(`Error: nothing was changed. --mode takes ${MODES} (got "nonsense").`);
+    expect(await fs.readdir(workspace)).toEqual([]);
+  });
+});
+
 describe('the result of add and init', () => {
   it.each([[['add', 'software-engineering', '-y']], [['init']]])('%j says what is there and what comes next', args => {
     const res = agents(...args);

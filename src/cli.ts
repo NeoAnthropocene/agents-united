@@ -64,7 +64,7 @@ import type { RecordedInstall } from './core/hosts.js';
 import { dropKeys, keyboardHold, type KeyboardHold } from './core/keyboard-hold.js';
 import { BACK_CODE, MENU_ENV } from './core/menu-sign.js';
 import type { InstallScope, InstallMethod, InstallOptions, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport, ResolvedAssets, LockfileManifest } from './core/types.js';
-import { assetOwners, isEmptyContributorBundle } from './core/types.js';
+import { EXECUTION_MODES, assetOwners, isEmptyContributorBundle } from './core/types.js';
 
 export const cli = cac('agents-universe');
 const registry = new RegistryResolver();
@@ -1291,7 +1291,7 @@ cli
   .option('--canonical-store', 'Keep the .agents/ main library (by default an install for Claude Code is store-less: its state lives in the hidden .claude/.agents-universe/ folder, ADR 0022)')
   .option('--session-guard [where]', 'Claude lane only: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-universe-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json, default and only place with -g). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
   .option('--permission-preset [tier]', 'Opt-in only, never implied by -y: pre-approve a small, fixed set of commands in .claude/settings.local.json (never the shared/committed settings.json) so background specialists are not refused command approval outside auto mode. tier = verify (default: git status/diff/log, npx tsc/vitest/eslint) | build (adds npm install/run/test — executes project code, request explicitly). Never includes git commit/push, rm, curl/wget, or any deploy/publish command. Workspace-scoped only (ignored for --global). Sticky; --no-permission-preset turns it off. Claude Code only.')
-  .option('--mode <mode>', 'Execution mode for organization bundles (operational | brainstorming)', { default: 'operational' })
+  .option('--mode <mode>', `Execution mode for organization bundles (${EXECUTION_MODES.join(' | ')})`, { default: 'operational' })
   .option('--allow-missing-prereqs', 'Proceed with installation even if some prerequisites are missing')
   .option('--allow-under-construction', 'Allow installation of bundles marked as under construction')
   .option('-y, --yes', 'Skip confirmation prompts')
@@ -1342,6 +1342,9 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
     { allowTba: options.allowTbaHosts === true, identifier: identifiers.join(' ') || undefined, flag: options.global ? ' -g' : '' },
   );
   if (options.start) stop(startRefusal(identifiers[0]));
+  if (options.mode !== undefined && !(EXECUTION_MODES as readonly string[]).includes(options.mode)) {
+    stop(`Error: nothing was changed. --mode takes ${EXECUTION_MODES.slice(0, -1).join(', ')} or ${EXECUTION_MODES.at(-1)} (got "${options.mode}").`);
+  }
 
   // Turn the target list into a plan: the main library (.agents/) plus translated
   // copies for each assistant that can't read it directly. Never installs

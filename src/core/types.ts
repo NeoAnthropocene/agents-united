@@ -42,7 +42,8 @@ export type Scope = InstallScope;
 
 export type BundleTier = 'domain' | 'organization';
 export type BundleStatus = 'stable' | 'experimental' | 'under-construction' | 'needs-audit' | 'deprecated';
-export type ExecutionMode = 'operational' | 'limited-operational' | 'brainstorming';
+export const EXECUTION_MODES = ['operational', 'limited-operational', 'brainstorming'] as const;
+export type ExecutionMode = typeof EXECUTION_MODES[number];
 
 export interface RequiredMcp {
   name: string;
