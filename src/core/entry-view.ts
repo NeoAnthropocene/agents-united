@@ -22,6 +22,12 @@ const TITLE_LIMIT = 3;
 /** Width of a label and the spaces after it. */
 const COLUMN = 17;
 
+/** The first three names and the number of the others. */
+export function shortList(names: readonly string[]): string {
+  const shown = names.slice(0, TITLE_LIMIT).join(', ');
+  return names.length > TITLE_LIMIT ? `${shown} and ${names.length - TITLE_LIMIT} more` : shown;
+}
+
 export function renderFirstScreen(input: FirstScreenInput): string[] {
   const { width, start } = input;
   const colors = pc.createColors(input.color);
@@ -30,10 +36,6 @@ export function renderFirstScreen(input: FirstScreenInput): string[] {
     const head = `  ${label.padEnd(COLUMN)}`;
     const [first, ...rest] = wrap(value, width, ' '.repeat(head.length), head);
     return [first.replace(label, paint(label)), ...rest];
-  };
-  const titles = (list: readonly string[]): string => {
-    const shown = list.slice(0, TITLE_LIMIT).join(', ');
-    return list.length > TITLE_LIMIT ? `${shown} and ${list.length - TITLE_LIMIT} more` : shown;
   };
   const command = (name: string, what: string): string[] => row(name, what, colors.cyan);
 
@@ -46,8 +48,8 @@ export function renderFirstScreen(input: FirstScreenInput): string[] {
   return [
     colors.bold(`Agents Universe ${input.version}`),
     '',
-    ...row('This project', input.project.length ? titles(input.project) : 'nothing installed yet'),
-    ...(input.home.length ? row('Home folder', titles(input.home)) : []),
+    ...row('This project', input.project.length ? shortList(input.project) : 'nothing installed yet'),
+    ...(input.home.length ? row('Home folder', shortList(input.home)) : []),
     '',
     ...command('agents add', 'install a team of agents'),
     ...command('agents list', `look through the ${input.bundleCount} Bundles`),

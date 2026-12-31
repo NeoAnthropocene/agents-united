@@ -1,6 +1,6 @@
 import { cac } from 'cac';
 import pc from 'picocolors';
-import { intro, outro, spinner, note as clackNote, log, select as clackSelect, multiselect as clackMultiselect, autocomplete, autocompleteMultiselect, confirm, text, isCancel } from '@clack/prompts';
+import { intro, outro, spinner as clackSpinner, note as clackNote, log, select as clackSelect, multiselect as clackMultiselect, autocomplete, autocompleteMultiselect, confirm, text, isCancel } from '@clack/prompts';
 import fs from 'fs-extra';
 import { realpathSync } from 'node:fs';
 import os from 'node:os';
@@ -24,10 +24,11 @@ import { SIDECAR_DIR, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRo
 import { InTheWayError } from './core/files-in-the-way.js';
 import { bundleRows, matchesBundle, sortBundles, type BundleChoice } from './core/choice-view.js';
 import { renderInstallPlan, renderInstallResult, renderStoppedInstall, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
+import { CHECK_HOME, UPDATE_OR_REMOVE, WHICH_TEAM, homeMenu, renderHome, teamMenu, updateMenu, type HomeInput, type HomeRow } from './core/home-view.js';
 import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
 import { AgentHostAdapter } from './core/adapter.js';
 import { HeldByBundleError, NotInstalledError, UninstallEngine } from './core/uninstaller.js';
-import { InventoryScanner, homeReachSentence } from './core/inventory.js';
+import { InventoryScanner, homeReachSentence, isHomeFolder } from './core/inventory.js';
 import { UpdateEngine } from './core/updater.js';
 import { DoctorEngine } from './core/doctor.js';
 import { claudeDiagnosticsToShow, claudeShimRefusal, offeredRepairs, renderChecked, renderDoctor, renderRepairEdits, repairQuestion, sessionGuardCommandLines, sessionGuardStateLabel, type DoctorViewInput, type OfferedRepair } from './core/doctor-view.js';
@@ -45,7 +46,7 @@ import { linkedSkillAdvice, listLinkedSkills } from './core/skill-links.js';
 import { installedClaudeWorkflows, nativeWorkflowNote } from './core/native-workflows.js';
 import { displaySessionGuardPath, resolveSessionGuardFile, sessionGuardScriptPath } from './core/session-guard.js';
 import { nativeTeamNote, sessionGuardReach } from './core/native-teams.js';
-import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, fullName, asHostId, harnessLineupNote, recordedHostIds, retiredMessage, addBackCommand, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET, RETIRED_HOSTS } from './core/hosts.js';
+import { isKnownHost, HARNESS_LINEUP, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, fullName, asHostId, harnessLineupNote, recordedHostIds, retiredMessage, addBackCommand, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET, RETIRED_HOSTS } from './core/hosts.js';
 import type { RecordedInstall } from './core/hosts.js';
 import type { InstallScope, InstallMethod, InstallOptions, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport, ResolvedAssets, LockfileManifest } from './core/types.js';
 import { assetOwners, isEmptyContributorBundle } from './core/types.js';
@@ -61,6 +62,39 @@ function closeWithSaved(backups: BackupRun, closing: string): void {
   const lines = savedFilesLines(backups.saved, backups.dryRun === true, process.cwd());
   if (lines.length > 0) console.log(`\n${lines.join('\n')}`);
   outro(closing);
+}
+/** The exit code of a program that Ctrl+C stopped, as a shell gives it. */
+const STOPPED_CODE = 130;
+/**
+ * Every spinner of ours. clack reads the keyboard while it turns and answers Ctrl+C, and Esc, with exit code 0, as if the work were done.
+ * A command that is stopped there ends with 130 and says how things stand. `finish`: the command that finishes the work, where this
+ * spinner stands for writing.
+ */
+function spinner(finish?: () => string): ReturnType<typeof clackSpinner> {
+  const drawn = clackSpinner();
+  const stopped = (code: number): void => {
+    if (code !== 0) return;
+    process.exitCode = STOPPED_CODE;
+    if (finish) log.message([...wrapText('Stopped. Some files may be missing or half written. To finish, run:', screenWidth(), ''), `  ${pc.cyan(finish())}`].join('\n'));
+    outro(pc.yellow(finish ? 'Stopped before the end.' : 'Stopped. Nothing was changed.'));
+  };
+  const ending = <Args extends unknown[]>(end: (...args: Args) => void) => (...args: Args): void => {
+    process.off('exit', stopped);
+    end(...args);
+  };
+  return {
+    ...drawn,
+    start: message => {
+      process.off('exit', stopped);
+      drawn.start(message);
+      // After clack's own listener, which draws the last line of the spinner.
+      process.on('exit', stopped);
+    },
+    stop: ending(message => drawn.stop(message)),
+    error: ending(message => drawn.error(message)),
+    cancel: ending(message => drawn.cancel(message)),
+    clear: ending(() => drawn.clear()),
+  };
 }
 /** Our lists without clack's line of key help: a short list says enough by itself. */
 const select: typeof clackSelect = options => clackSelect({ ...options, showInstructions: false });
@@ -568,20 +602,25 @@ async function installOrder(names: readonly string[]): Promise<string[]> {
  * joined (`-gf`) or hold their value (`--global=true`). The place and the method are those of the run, which a question can have changed.
  */
 function finishingFlags(options: Readonly<Record<string, unknown>>, scope: InstallScope, copy: boolean): string[] {
+  return [...typedOptions({ ...options, global: undefined, symlink: undefined, copy: undefined }), ...(scope === 'global' ? ['-g'] : []), ...(copy ? ['--copy'] : [])];
+}
+
+/** The options of the running command as they would be typed. */
+function typedOptions(options: Readonly<Record<string, unknown>>): string[] {
   const native = explicitNativeFlag(process.argv);
   const flags: string[] = native === undefined ? [] : [native ? '--native' : '--no-native'];
   for (const { name, rawName, config } of cli.matchedCommand?.options ?? []) {
     const value = options[name];
-    if (['global', 'symlink', 'copy', 'native'].includes(name) || value === undefined || value === config.default) continue;
+    if (name === 'native' || value === undefined || value === config.default) continue;
     const long = /--[\w-]+/.exec(rawName)![0];
     if (value === false) flags.push(long.replace('--', '--no-'));
-    else if (value === true || value === '') flags.push(name === 'yes' ? '-y' : long);
+    else if (value === true || value === '') flags.push(name === 'yes' ? '-y' : name === 'global' ? '-g' : long);
     else {
       const text = Array.isArray(value) ? value.join(',') : String(value);
       flags.push(long, /[\s"]/.test(text) ? JSON.stringify(text) : text);
     }
   }
-  return [...flags, ...(scope === 'global' ? ['-g'] : []), ...(copy ? ['--copy'] : [])];
+  return flags;
 }
 
 /** Several installs of one command as one result: every file and name once, and every warning. */
@@ -1060,7 +1099,7 @@ cli
   .option('--native', NATIVE_HELP)
   .option('--no-native', NO_NATIVE_HELP)
   .option('--canonical-store', 'Keep the .agents/ main library (by default an install for Claude Code is store-less: its state lives in the hidden .claude/.agents-universe/ folder, ADR 0022)')
-  .option('--session-guard [where]', 'Claude lane only: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-universe-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
+  .option('--session-guard [where]', 'Claude lane only: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-universe-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json, default and only place with -g). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
   .option('--permission-preset [tier]', 'Opt-in only, never implied by -y: pre-approve a small, fixed set of commands in .claude/settings.local.json (never the shared/committed settings.json) so background specialists are not refused command approval outside auto mode. tier = verify (default: git status/diff/log, npx tsc/vitest/eslint) | build (adds npm install/run/test — executes project code, request explicitly). Never includes git commit/push, rm, curl/wget, or any deploy/publish command. Workspace-scoped only (ignored for --global). Sticky; --no-permission-preset turns it off. Claude Code only.')
   .option('--mode <mode>', 'Execution mode for organization bundles (operational | brainstorming)', { default: 'operational' })
   .option('--allow-missing-prereqs', 'Proceed with installation even if some prerequisites are missing')
@@ -1148,6 +1187,7 @@ cli
     const several = identifiers.length > 1;
     const definitions = new Map(await Promise.all(identifiers.map(async name => [name, await registry.getBundle(name)] as const)));
 
+    let draftAllowed = false;
     for (const targetBundleDef of definitions.values()) {
       if (targetBundleDef && isEmptyContributorBundle(targetBundleDef)) {
         outro(pc.red(`Unavailable: "${targetBundleDef.name}" is an empty contributor shell under construction, with no authoring entry points. --allow-under-construction and --force cannot make it installable.`));
@@ -1176,6 +1216,7 @@ cli
             outro(pc.yellow(`Installation cancelled. "${targetBundleDef.name}" is under construction.`));
             return;
           }
+          draftAllowed = true;
         } else if (!options.allowUnderConstruction && !options.force) {
           outro(
             pc.red(
@@ -1249,6 +1290,8 @@ cli
     let sessionGuard: 'project' | 'local' | 'user' | false | undefined;
     /** The guard that a real run in this terminal would add: the plan of a dry run does not hold its files. */
     let unplannedGuard: 'project' | 'local' | 'user' | undefined;
+    /** The word after --session-guard that an install in the home folder cannot follow. */
+    let unusedGuard: 'project' | 'local' | undefined;
     // Read whatever the target: a recorded Claude Code install is written too, and it keeps its method.
     let claudeBefore: RecordedInstall[] = [];
     let checked: InstallRun | undefined;
@@ -1330,8 +1373,10 @@ cli
 
       const recorded = await fs.readJson(lockfilePathIn(resolveStateDir(scope))).catch(() => null);
       const guardOpen = flagGuard === undefined && claude && !recorded?.sessionGuard;
-      sessionGuard = flagGuard;
-      unplannedGuard = flagGuard || (isInteractive && guardOpen ? (scope === 'global' ? 'user' : 'project') : undefined);
+      // The word may be left out: then it is the one settings file that an install in this place can have.
+      sessionGuard = scope === 'global' && (options.sessionGuard === true || options.sessionGuard === '') ? 'user' : flagGuard;
+      unusedGuard = claude && scope === 'global' && (sessionGuard === 'project' || sessionGuard === 'local') ? sessionGuard : undefined;
+      unplannedGuard = unusedGuard ? undefined : sessionGuard || (isInteractive && guardOpen ? (scope === 'global' ? 'user' : 'project') : undefined);
       if (asking && guardOpen) sessionGuard = guardAnswer ? (scope === 'global' ? 'user' : 'project') : false;
       if (asking || several) checked = await checkAll();
       if (!asking) break;
@@ -1404,16 +1449,30 @@ cli
     implicitStore = await storeOfPlan();
 
     const notes: string[] = [];
+    if (unusedGuard) {
+      const unused = `--session-guard ${unusedGuard} was not used: an install in your home folder has its guard only in your user settings file.`;
+      if (options.dryRun) log.message(wrapText(unused, screenWidth(), '').join('\n'));
+      else notes.push(unused);
+    }
     if (nativeFlag === undefined && claude && claudeBefore.some(lock => lock.nativeLane === undefined)) {
       const translated = `This Claude Code install uses translated copies, so ${several ? 'these Bundles do' : 'this bundle does'} too.\n\`agents update${scope === 'global' ? ' -g' : ''}\` moves it to the native package.`;
       if (options.dryRun) note(translated, 'Translated copies');
       else notes.push(translated);
     }
 
-    const s = spinner();
+    const results: InstallRun[] = [];
+    /** The command for what is not installed yet. */
+    const rest = (): string => {
+      const answered = {
+        ...options,
+        ...(flagGuard === undefined && sessionGuard === false ? { sessionGuard: false } : {}),
+        ...(draftAllowed ? { allowUnderConstruction: true } : {}),
+      };
+      return ['agents add', ...identifiers.slice(results.length), ...finishingFlags(answered, scope, method === 'copy' && !storeLess(scope))].join(' ');
+    };
+    const s = spinner(options.dryRun ? undefined : rest);
     s.start(`Resolving ${identifiers.map(name => `"${name}"`).join(', ')}...`);
 
-    const results: InstallRun[] = [];
     try {
       await backups.run(async () => {
         for (const name of identifiers) {
@@ -1454,7 +1513,7 @@ cli
         bundles: singles.length === 0,
         done: results.length,
         error: String(err.message),
-        command: ['agents add', ...identifiers.slice(results.length), ...finishingFlags(options, scope, method === 'copy' && !storeLess(scope))].join(' '),
+        command: rest(),
         width: screenWidth(),
       });
       s.error(pc.red(failed.heading));
@@ -1580,7 +1639,7 @@ cli
       }
     }
 
-    const s = spinner();
+    const s = spinner(options.dryRun ? undefined : () => ['agents remove', removed, ...typedOptions({ ...options, global: uninstallOptions.scope === 'global' || undefined })].join(' '));
     s.start(`Removing "${identifier}"...`);
 
     const backups = new BackupRun();
@@ -1856,7 +1915,12 @@ cli
       }
     }
 
-    const updateSpinner = spinner();
+    const updateSpinner = spinner(options.dryRun ? undefined : () => {
+      // What was picked in the list is named; `update` takes one name at a time.
+      const flags = typedOptions(options);
+      if (targetsToUpdate === '__all__') return ['agents update', ...flags, ...(isInteractive ? ['--all'] : [])].join(' ');
+      return targetsToUpdate.map(name => ['agents update', name, ...flags].join(' ')).join('\n  ');
+    });
     updateSpinner.start('Updating packages...');
 
     const backups = new BackupRun();
@@ -1941,7 +2005,7 @@ cli
         }
         const screen = renderUpdateResult({
           items: result.updated.map(u => ({ title: bundleTitle(u.name), version: u.installedVersion, scope: u.scope })),
-          files: countByFolder((result.projections ?? []).map(projection => projection.path.replace(/\\/g, '/'))),
+          files: countByFolder(installedPaths(result.projections ?? [])),
           notes: [...new Set((result.projections ?? []).flatMap(projection => projection.warnings))],
           width: screenWidth(),
           color: pc.isColorSupported,
@@ -2470,7 +2534,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
 
     // 3. Workspace Host & Fan-out Configuration (worked out above, before the panel)
 
-    const installSpinner = spinner();
+    const installSpinner = spinner(() => ['agents add', bundle.name, ...(executionMode === 'brainstorming' ? ['--mode brainstorming'] : []), ...(bundle.status === 'under-construction' ? ['--allow-under-construction'] : [])].join(' '));
     installSpinner.start(`Installing "${bundle.name}"...`);
 
     const backups = new BackupRun();
@@ -2799,7 +2863,7 @@ cli
       });
 
       if (typeof selected === 'string') {
-        const s = spinner();
+        const s = spinner(() => `agents add ${selected}`);
         s.start(`Installing "${selected}"...`);
         const backups = new BackupRun();
         try {
@@ -2843,7 +2907,7 @@ cli
     const claudeBefore = await claudeInstalls('project');
     const nativeFlag = explicitNativeFlag(process.argv);
     await refuseMixedInstall(claudeBefore, nativeFlag, [bundle], 'project');
-    const s = spinner();
+    const s = spinner(() => ['agents init', ...typedOptions(options)].join(' '));
     s.start(`Initializing workspace with bundle "${bundle}"...`);
 
     const backups = new BackupRun();
@@ -2972,7 +3036,7 @@ async function offerRepair(view: DoctorViewInput, repairs: readonly OfferedRepai
     outro('Nothing was changed.');
     return;
   }
-  const s = spinner();
+  const s = spinner(() => 'agents doctor');
   s.start('Repairing...');
   const backups = new BackupRun();
   try {
@@ -3464,29 +3528,143 @@ async function startableBundles(scope: InstallScope): Promise<string[]> {
   return startable;
 }
 
-/** `agents` alone: what is installed here and what to run. */
-async function showFirstScreen(): Promise<void> {
-  const bundles = await registry.listBundles();
-  const atHome = path.resolve(process.cwd()) === path.resolve(os.homedir());
-  const namesIn = async (scope: InstallScope): Promise<string[]> => {
+/** What is installed here and in the home folder, and what can be started. */
+async function whatIsHere(): Promise<{ inHome: boolean; homeBroken?: string; bundles: BundleDefinition[]; project: string[]; home: string[]; starts: { title: string; args: string[] }[] }> {
+  const inHome = isHomeFolder();
+  const titlesIn = async (scope: InstallScope): Promise<string[]> => {
     const { bundles: teams, items } = await installedItems(scope);
-    return [...teams, ...items];
+    return [...teams, ...items].map(bundleTitle);
   };
-  const project = atHome ? [] : await namesIn('project');
-  const home = await namesIn('global');
-  const startIn = async (scope: InstallScope): Promise<string | undefined> => {
-    const [name] = await startableBundles(scope);
-    return name ? `agents start ${name}${scope === 'global' ? ' -g' : ''}` : undefined;
+  const startsIn = async (scope: InstallScope) =>
+    (await startableBundles(scope)).map(name => ({ title: bundleTitle(name), args: ['start', name, ...(scope === 'global' ? ['-g'] : [])] }));
+  const homeRecord = lockfilePathIn(resolveStateDir('global'));
+  return {
+    inHome,
+    homeBroken: !inHome && await fs.pathExists(homeRecord) && await fs.readJson(homeRecord).catch(() => null) === null
+      ? `~/${path.relative(os.homedir(), homeRecord).split(path.sep).join('/')}` : undefined,
+    bundles: (await registry.listBundles()).filter(bundle => bundle.domain !== 'contributor' && bundle.status !== 'under-construction'),
+    project: inHome ? [] : await titlesIn('project'),
+    home: await titlesIn('global'),
+    starts: [...(inHome ? [] : await startsIn('project')), ...await startsIn('global')],
   };
+}
+
+/** What `agents` alone answers in a script: what is here and what to type next. */
+async function showFirstScreen(): Promise<void> {
+  const { bundles, project, home, starts } = await whatIsHere();
+  const [start] = starts;
   console.log(renderFirstScreen({
     version: ownPackageVersion(),
-    bundleCount: bundles.filter(b => b.domain !== 'contributor' && b.status !== 'under-construction').length,
-    project: project.map(bundleTitle),
-    home: home.map(bundleTitle),
-    start: (atHome ? undefined : await startIn('project')) ?? await startIn('global'),
+    bundleCount: bundles.length,
+    project,
+    home,
+    start: start ? `agents ${start.args.join(' ')}` : undefined,
     width: Math.min(Math.max(process.stdout.columns || 80, 40), 100),
     color: pc.isColorSupported,
   }).join('\n'));
+}
+
+/** How a program ends that Ctrl+C stopped: a shell's 128 + SIGINT, and STATUS_CONTROL_C_EXIT on Windows. */
+const STOPPED_CODES: readonly number[] = [STOPPED_CODE, 0xC000013A];
+
+/**
+ * Runs a command of this program as a program of its own, in the same terminal: its errors and its Ctrl+C end only itself. The answer is
+ * its exit code, `null` when Ctrl+C or another signal stopped it.
+ */
+export async function runAgain(args: readonly string[], cwd: string = process.cwd()): Promise<number | null> {
+  const { spawn } = await import('node:child_process');
+  // Ctrl+C reaches both programs; it is for the command.
+  const ignore = (): void => {};
+  process.on('SIGINT', ignore);
+  try {
+    return await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...args], { cwd, stdio: 'inherit', shell: false });
+      child.on('error', reject);
+      child.on('close', code => resolve(code !== null && STOPPED_CODES.includes(code) ? null : code));
+    });
+  } finally {
+    process.off('SIGINT', ignore);
+    // A command that was stopped in a question or while it was busy cannot put the terminal back.
+    if (process.stdin.isTTY) {
+      // On first: our own record says "off" already, and a second "off" would do nothing.
+      process.stdin.setRawMode(true);
+      process.stdin.setRawMode(false);
+    }
+    if (process.stdout.isTTY) process.stdout.write('\x1b[?25h');
+  }
+}
+
+/** The state and the menu of plain `agents` in a terminal, again after each command, until the user leaves (ADR 0147). */
+export async function runHome(run: (args: readonly string[], cwd?: string) => Promise<number | null> = runAgain): Promise<void> {
+  const leave = (): void => outro('To come back: agents');
+  const ask = async (message: string, options: HomeRow[], initialValue?: string[]): Promise<string[] | undefined> => {
+    const answer = await select<string[]>({ message, options, initialValue: options.find(option => option.value === initialValue)?.value ?? options[0]!.value });
+    return isCancel(answer) || !Array.isArray(answer) ? undefined : answer;
+  };
+  let last: string | undefined;
+  let before = 0;
+  let trouble: string | undefined;
+  for (;;) {
+    intro(last === undefined ? pc.cyan(`Agents Universe ${ownPackageVersion()}`) : pc.cyan('Home'));
+    const { bundles, inHome, homeBroken, project, home, starts } = await whatIsHere();
+    const width = screenWidth();
+    const color = pc.isColorSupported;
+    // A state that cannot be read is what doctor explains; the menu still opens.
+    let unreadable: string | undefined;
+    const report = await DoctorEngine.runDoctor(undefined, undefined, { screen: true }).catch((error: Error) => {
+      unreadable = error.message;
+      return undefined;
+    });
+    unreadable ??= report?.issues.find(issue => issue.startsWith('Corrupt lockfile'));
+    // The words of doctor, with the path from this folder and only once.
+    unreadable = unreadable?.replaceAll(process.cwd() + path.sep, '').replaceAll('\\', '/').replace(/([^ ]+): \1: /, '$1: ');
+    const overview = report?.overview;
+    const claude = report?.claudeCapability;
+    const files = overview?.installed ? overview.files : undefined;
+    // An install for a harness that is TBA keeps working, so it is named as doctor names it.
+    const others = HARNESS_LINEUP.filter(harness => harness.status === 'tba' && harness.ids.some(id => overview?.hosts.includes(id)));
+    const claudeState = claude && (claude.installed ? `Claude Code ${/\d+\.\d+\.\d+/.exec(claude.version ?? '')?.[0] ?? ''} found`.replace('  ', ' ') : 'Claude Code not found on this computer');
+    const input: HomeInput = {
+      project, home, starts, inHome, width, color, unreadable, homeBroken,
+      harness: [claudeState, ...others.map(harness => `${harness.name} (TBA) installed here`)].filter(Boolean).join(' · ') || undefined,
+      health: files && { ok: report!.valid && files.ok === files.total, text: `${files.ok} of ${files.total} files ${files.compared ? 'unchanged' : 'present'}` },
+      bundleCount: bundles.length,
+      departmentCount: new Set(bundles.map(bundle => bundle.domain)).size,
+      mcp: overview?.mcp.some(entry => entry.host === 'claude' && entry.missing > 0) === true,
+      repair: report !== undefined && overview !== undefined && offeredRepairs({ report }).length > 0,
+      added: last === 'add' && project.length + home.length > before,
+    };
+    if (trouble) log.message(pc.yellow(wrapText(trouble, width, '').join('\n')));
+    log.message(renderHome(input).join('\n'));
+    before = project.length + home.length;
+    trouble = undefined;
+
+    const menu = homeMenu(input);
+    let args = await ask(menu.message, menu.options, menu.initialValue);
+    if (args === undefined || args.length === 0) return leave();
+    if (args[0] === WHICH_TEAM || args[0] === UPDATE_OR_REMOVE) {
+      args = args[0] === WHICH_TEAM ? await ask('Which team?', teamMenu(starts)) : await ask('Update or remove?', updateMenu());
+      if (args === undefined) return leave();
+      if (args.length === 0) {
+        outro('Back');
+        continue;
+      }
+    }
+    // Doctor checks the folder that it runs in.
+    const elsewhere = args[0] === CHECK_HOME;
+    if (elsewhere) args = ['doctor'];
+    outro(`Same as${elsewhere ? ', in your home folder' : ''}: ${pc.cyan(`agents ${args.join(' ')}`)}`);
+    last = args[0];
+    const code = await (elsewhere ? run(args, os.homedir()) : run(args)).catch((error: Error) => {
+      trouble = `This command could not be started: ${error.message}`;
+      return null;
+    });
+    // Doctor ends with 1 for a fault that it found and showed; the state says so too.
+    if (code === null) trouble ??= 'The last command was stopped. If it was writing, run it again to finish.';
+    else if (code !== 0 && last !== 'doctor') trouble = 'The last command ended with an error.';
+    // The screens of the commands end with an empty line; the help does not.
+    if (last === '--help') console.log('');
+  }
 }
 
 /** The words a mistyped command can be corrected to: the commands for people, not the `*-check` ones. */
@@ -3508,7 +3686,7 @@ async function runCommandLine(): Promise<void> {
     if (cli.options.help || cli.options.version) return;
     const typed = process.argv.slice(2);
     const word = cli.args[0];
-    if (typed.length === 0) await showFirstScreen();
+    if (typed.length === 0) await (mayAsk(false) ? runHome() : showFirstScreen());
     else if (word !== undefined) fail(unknownCommandLines(String(word), userCommands()));
     else fail(usageErrorLines(`Unknown option \`${typed[0]!.split('=')[0]}\``, undefined, [...await startableBundles('project'), ...await startableBundles('global')]));
   } catch (err: any) {

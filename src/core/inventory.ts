@@ -38,12 +38,23 @@ export async function recordingStateDir(
   return recorded.includes(host) ? { dir, others: recorded.filter(id => id !== host), lock } : undefined;
 }
 
+/** One spelling per folder: links are followed, and on Windows the letter case says nothing. */
+function sameFolder(dir: string): string {
+  const real = fs.existsSync(dir) ? fs.realpathSync(dir) : path.resolve(dir);
+  return process.platform === 'win32' ? real.toLowerCase() : real;
+}
+
+/** In the home folder the project and the global install are one install. */
+export function isHomeFolder(cwd: string = process.cwd()): boolean {
+  return sameFolder(cwd) === sameFolder(os.homedir());
+}
+
 /**
  * `update` without -g also reaches an install in the home folder: the sentence that says so, beside a printed command that would reach a
  * Claude Code install there; else nothing.
  */
 export async function homeReachSentence(scope: InstallScope | undefined, cwd: string = process.cwd()): Promise<string> {
-  if (scope === 'global' || path.resolve(cwd) === path.resolve(os.homedir())) return '';
+  if (scope === 'global' || isHomeFolder(cwd)) return '';
   const lock: RecordedInstall | null = await fs.readJson(lockfilePathIn(resolveStateDir('global'))).catch(() => null);
   return lock && recordedHostIds(lock).includes('claude') ? '\nWithout -g this command also reaches the install in your home folder.' : '';
 }
@@ -119,6 +130,16 @@ export class InventoryScanner {
       }
     }
 
+    // In the home folder both scopes are the same folder: an install there is listed once, with the scope that it records.
+    const twice = new Map<string, InstallScope>();
+    for (const dir of new Set(candidateDirs.map(item => item.dir))) {
+      const both = candidateDirs.filter(item => sameFolder(item.dir) === sameFolder(dir));
+      if (new Set(both.map(item => item.scope)).size < 2) continue;
+      const recorded = await fs.readJson(lockfilePathIn(dir)).catch(() => null) as LockfileManifest | null;
+      twice.set(sameFolder(dir), recorded?.scope === 'project' ? 'project' : 'global');
+    }
+    const counts = (dir: string, scope: InstallScope): boolean => (twice.get(sameFolder(dir)) ?? scope) === scope;
+
     const allRecords: InstalledPackageRecord[] = [];
     const bundleRecords: InstalledPackageRecord[] = [];
     const standaloneRecords: InstalledPackageRecord[] = [];
@@ -128,6 +149,7 @@ export class InventoryScanner {
     const home = os.homedir();
     for (const scope of scopes) {
       const canonicalDir = resolveStateDir(scope, options.targetDir, { cwd });
+      if (!counts(canonicalDir, scope)) continue;
       let displayLoc = canonicalDir;
       if (canonicalDir.startsWith(cwd)) {
         const rel = path.relative(cwd, canonicalDir);
@@ -145,7 +167,7 @@ export class InventoryScanner {
       });
     }
 
-    for (const item of candidateDirs) {
+    for (const item of candidateDirs.filter(entry => counts(entry.dir, entry.scope))) {
       const lockfilePath = lockfilePathIn(item.dir);
       if (!await fs.pathExists(lockfilePath)) {
         continue;

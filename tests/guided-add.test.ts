@@ -19,6 +19,8 @@ vi.mock('@clack/prompts', () => prompts);
 import { cli } from '../src/cli.js';
 import { bundleRows, matchesBundle, type BundleChoice } from '../src/core/choice-view.js';
 import { InstallEngine } from '../src/core/installer.js';
+import { UninstallEngine } from '../src/core/uninstaller.js';
+import { UpdateEngine } from '../src/core/updater.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import type { LockfileManifest } from '../src/core/types.js';
 
@@ -338,6 +340,43 @@ describe('what the flags and the questions say together', () => {
     expect(messages()).toMatch(new RegExp(`^agents add ${BACKEND}$`, 'm'));
   });
 
+  it.each([[false, ' --no-session-guard'], [true, '']])('the session guard answered with %s: the finishing command says "%s"', async (answer, rest) => {
+    stopAt(BACKEND);
+    prompts.select.mockResolvedValueOnce('settings').mockResolvedValueOnce('project').mockResolvedValueOnce('install');
+    prompts.confirm.mockResolvedValueOnce(answer);
+    expect(await run('add', SE, BACKEND)).toBe(1);
+    expect(messages()).toMatch(new RegExp(`^agents add ${BACKEND}${rest}$`, 'm'));
+  });
+
+  it('a draft that was allowed in a question is allowed in the finishing command', async () => {
+    stopAt('agent-factory');
+    prompts.select.mockResolvedValueOnce('allow').mockResolvedValueOnce('install');
+    expect(await run('add', SE, 'agent-factory')).toBe(1);
+    expect(messages().replace(/\s+/g, ' ')).toContain('agents add agent-factory --allow-under-construction');
+  });
+
+  it('the finishing command of an update names the packages that were picked', async () => {
+    await run('add', SE, MOBILE, '-y');
+    const lines: string[] = [];
+    const real = UpdateEngine.prototype.update;
+    const before = process.listeners('exit');
+    vi.spyOn(UpdateEngine.prototype, 'update').mockImplementation(async function (this: UpdateEngine, names, options) {
+      if (!options?.dryRun) {
+        prompts.log.message.mockClear();
+        for (const listener of process.listeners('exit').filter(entry => !before.includes(entry))) listener.call(process, 0);
+        process.exitCode = undefined;
+        lines.push(messages());
+      }
+      return real.call(this, names, options);
+    });
+    prompts.select.mockResolvedValueOnce('__selective__');
+    prompts.multiselect.mockResolvedValueOnce([MOBILE]);
+    await run('update');
+    prompts.select.mockResolvedValueOnce('__resync_all__');
+    await run('update');
+    expect(lines.map(text => text.split('To finish, run:\n')[1])).toEqual([`  agents update ${MOBILE}`, '  agents update --all']);
+  });
+
   it.each([
     [['-gf'], '--force'],
     [['-gs', '--global=true'], ''],
@@ -349,6 +388,40 @@ describe('what the flags and the questions say together', () => {
     expect(await run('add', SE, BACKEND, ...typed)).toBe(1);
     expect(messages().replace(/\s+/g, ' ')).toContain(`agents add ${BACKEND}${rest ? ` ${rest}` : ''}`);
     expect(messages()).not.toMatch(/ (-g\w*|--global\S*|-s)( |$)/m);
+  });
+
+  it.each<[string, string[], string]>([
+    ['add', ['add', SE, MOBILE, '-y', '--no-session-guard'], `agents add ${SE} ${MOBILE} --no-session-guard -y`],
+    ['remove', ['remove', SE, '-y'], `agents remove ${SE} -y`],
+    ['update', ['update', SE, '-y', '--force'], `agents update ${SE} -y --force`],
+    ['init', ['init', '-b', MOBILE], `agents init --bundle ${MOBILE}`],
+    ['add, in a dry run', ['add', SE, '--dry-run'], ''],
+  ])('%s: Ctrl+C under the spinner is exit code 130 with a sentence, and a finished run leaves nothing behind for it', async (_what, args, command) => {
+    if (['remove', 'update'].includes(args[0]!)) await run('add', SE, '-y');
+    const before = process.listeners('exit');
+    const codes: unknown[] = [];
+    let words = '';
+    // What clack does on Ctrl+C under a spinner is process.exit(0): the listeners of that moment answer it.
+    const stop = (): void => {
+      if (codes.length > 0) return;
+      const mine = process.listeners('exit').filter(entry => !before.includes(entry));
+      if (mine.length === 0) return;
+      for (const listener of mine) listener.call(process, 0);
+      codes.push(process.exitCode);
+      process.exitCode = undefined;
+      words = `${messages()}\n${said(prompts.outro)}`;
+    };
+    const [engine, method] = args[0] === 'remove' ? [UninstallEngine.prototype, 'uninstall'] as const : args[0] === 'update' ? [UpdateEngine.prototype, 'update'] as const : [InstallEngine.prototype, 'install'] as const;
+    const real = (engine as unknown as Record<string, (...all: unknown[]) => unknown>)[method]!;
+    vi.spyOn(engine as unknown as Record<string, (...all: unknown[]) => unknown>, method).mockImplementation(function (this: unknown, ...all) {
+      stop();
+      return real.apply(this, all);
+    });
+    expect(await run(...args)).toBe(0);
+    expect(codes).toEqual([130]);
+    if (command) expect(words).toContain(`To finish, run:\n  ${command}\n`);
+    expect(words).toContain(command ? 'Stopped before the end.' : 'Stopped. Nothing was changed.');
+    expect(process.listeners('exit')).toEqual(before);
   });
 
   it('a Skill that Claude Code cannot run is said and not counted among several names', async () => {
@@ -371,6 +444,30 @@ describe('what the flags and the questions say together', () => {
     prompts.select.mockResolvedValueOnce('cancel');
     await run('add', SE, '-g', '--session-guard', 'local');
     expect(messages()).toMatch(/Guard +off/);
+  });
+
+  it.each([['-y'], []])('-g --session-guard turns the guard on in the settings of the home folder %j', async (...yes) => {
+    if (yes.length === 0) prompts.select.mockResolvedValueOnce('install');
+    expect(await run('add', SE, '-g', '--session-guard', ...yes)).toBe(0);
+    expect(messages()).toMatch(/Guard +on: blocks/);
+    const settings = path.join(os.homedir(), '.claude/settings.json');
+    expect(await fs.readFile(settings, 'utf8')).toContain('session-guard');
+    expect((await fs.readJson(path.join(os.homedir(), '.claude/.agents-universe/agents-universe.json'))).sessionGuard.file).toBe(settings);
+    // The settings file is the user's: it is not counted, and no part of its full path is a folder of ours.
+    prompts.log.message.mockClear();
+    expect(await run('update', '-g', '--session-guard', '-y')).toBe(0);
+    expect(messages()).toMatch(/^Files +\d+ in \.claude\/$/m);
+  });
+
+  it.each(['local', 'project'])('-g --session-guard %s is not possible, and the result says what is', async where => {
+    expect(await run('add', SE, '-g', '--session-guard', where, '-y')).toBe(0);
+    const words = messages().replace(/\s+/g, ' ');
+    expect(words).toContain(`agents update ${SE} --session-guard -g`);
+    expect(words).toContain(`--session-guard ${where} was not used: an install in your home folder has its guard only in your user settings file.`);
+    expect(await fs.pathExists(path.join(os.homedir(), '.claude/settings.json'))).toBe(false);
+    prompts.log.message.mockClear();
+    await run('add', SE, '-g', '--session-guard', where, '--dry-run');
+    expect(messages()).not.toContain('You asked for it');
   });
 
   it('keeps the warning of every install', async () => {
