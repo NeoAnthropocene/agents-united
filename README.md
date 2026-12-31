@@ -21,10 +21,16 @@ You need [Node.js](https://nodejs.org) 24 or newer and [Claude Code](https://cod
 
 ### 1. Get the program
 
-> [!IMPORTANT]
-> **The first real release is still to come.** Version 0.1.0 on npm only holds the name. Until [npm](https://www.npmjs.com/package/agents-universe) shows a higher version, install from the source.
+```bash
+npm install -g agents-universe
+```
 
-From the source:
+This gives you the command `agents`. To look around first without installing it, run `npx agents-universe`.
+
+<details>
+<summary><b>From the source (for developers)</b></summary>
+
+Use this way if you want to improve a team, build your own, or contribute to this repository. You then have the newest state of the branch `dev`, which can be ahead of the release.
 
 ```bash
 git clone -b dev https://github.com/NeoAnthropocene/agents-universe.git
@@ -34,13 +40,9 @@ npm run build
 npm link
 ```
 
-From npm, after the first release:
+`npm link` makes `agents` run your own copy. What you can do next is in [For developers](#for-developers).
 
-```bash
-npm install -g agents-universe
-```
-
-Both ways give you the command `agents`.
+</details>
 
 ### 2. Add a team
 
@@ -98,19 +100,22 @@ This opens Claude Code with the lead of the team. The first time, Claude Code as
 
 A **Bundle** is one team with everything it needs. There are 36 Bundles in 9 departments. Most departments have one Bundle to start with and more to add later.
 
-| Department | Start with | More Bundles for |
+| Department | Start with | Add later |
 | :--- | :--- | :--- |
-| Software engineering | `software-engineering` | frontend, backend, mobile, testing, DevOps, AI and machine learning |
-| System architecture | `system-architecture` | cloud, data, reliability, cloud costs |
-| Product design | `product-design` | design systems, user research and testing |
-| Marketing | `growth-marketing` | SEO and content, paid ads, product-led growth, email, film and sound |
-| Security | `security-operations` | cloud, applications, compliance |
-| Research | `deep-research` | statistics, literature and patents |
-| Business | `business-strategy` | finance, market research, legal and operations |
-| Organization | `digital-agency` | 3D production |
-| Universal | `universal-skills` | `universal-orchestration` finds the right team for you |
+| Software engineering | `software-engineering` | `frontend-engineering`, `backend-distributed-systems`, `mobile-development`, `qa-automation`, `devops-engineering`, `ai-ml-engineering` |
+| System architecture | `system-architecture` | `sysops-sre`, `system-architecture-cloud`, `system-architecture-data`, `system-architecture-finops` |
+| Product design | `product-design` | `design-systems-ops`, `design-research-testing` |
+| Marketing | `growth-marketing` | `seo-content-marketing`, `performance-paid-acquisition`, `product-led-growth`, `lifecycle-email-marketing`, `marketing-media-production` |
+| Security | `security-operations` | `secops-cloud-security`, `secops-application-security`, `secops-compliance-grc` |
+| Research | `deep-research` | `deep-research-analytics` |
+| Business | `business-strategy` | `business-financial-modeling`, `business-market-intelligence`, `business-operations-legal` |
+| Organization | `digital-agency` | `agency-3d-production` |
+| Universal | `universal-skills` | `universal-orchestration`, `full` |
+| *For contributors* | `agent-factory` | Under construction. See [For developers](#for-developers) |
 
-`digital-agency` is a full agency in one Bundle: strategy, text, design, code, testing, film and sound. `universal-skills` has no agents, only Skills that help with any work. `full` holds almost everything; most projects do not need it.
+To add one, type its name after `agents add`, for example `agents add product-design`.
+
+`digital-agency` is a full agency in one Bundle: strategy, text, design, code, testing, film and sound. `universal-skills` has no agents, only Skills that help with any work. `universal-orchestration` finds the right team for you. `full` holds almost everything; most projects do not need it.
 
 Look around before you choose:
 
@@ -211,9 +216,24 @@ More about the guard, its limits and your backups is in [Safety](docs/safety.md)
 - [Harnesses](docs/harnesses.md): what is written where, and older installs
 - [Changelog](CHANGELOG.md) and [roadmap](ROADMAP.md)
 
-## Contribute
+## For developers
 
-Ideas, bug reports and new Skills are welcome. [Open an issue](https://github.com/NeoAnthropocene/agents-universe/issues), or read [CONTRIBUTING.md](CONTRIBUTING.md) to change something yourself. The reasons behind big decisions are in [docs/adr](docs/adr).
+There are three ways to take part:
+
+- **Improve a team:** change its agents, Skills or rules in `registry/`, and send a pull request.
+- **Build your own Bundle:** start from [the template for organization Bundles](docs/organization-bundles.md#build-your-own).
+- **Contribute to this repository:** [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the tests and the pull request route. Ideas and bug reports go to [the issues](https://github.com/NeoAnthropocene/agents-universe/issues).
+
+**The contributor Bundle `agent-factory`** is a team for this work. Its lead plans with you, and its workers create or change agents, Skills, workflows and Bundles, and test them. It can prepare a draft pull request; a person decides about the merge.
+
+It is still under construction, so you must allow that when you add it. Run this in your clone of this repository:
+
+```bash
+agents add agent-factory --allow-under-construction --copy --session-guard local
+agents start agent-factory "Improve the code reviewer"
+```
+
+[The artifact guide](docs/artifact-contribution.md) explains each part of the Bundle. The reasons behind big decisions are in [docs/adr](docs/adr).
 
 ## Thank you
 

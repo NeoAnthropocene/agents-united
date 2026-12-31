@@ -88,7 +88,7 @@ To go on with Claude Code, run `agents remove <bundle>`, then `agents add <bundl
 The project was called agents-united before. To move an install over:
 
 1. If you installed the old package globally, remove it: `npm uninstall -g agents-united`. Both packages bring the command `agents`. An install made with links pointed into that package, so it looks broken until step 3.
-2. [Install Agents Universe](../README.md#1-get-the-program). The first real release on npm is still to come, so until then install from the source.
+2. [Install Agents Universe](../README.md#1-get-the-program).
 3. Run `agents update --all` in each project with an install, and `agents update --all --global` for one in your home folder.
 
 `agents doctor` says when an install uses the old name; `add`, `update` and `remove` move it to the new names, and reading commands leave it. If the move would change an installed file that you edited, the command stops, names the file and changes nothing. Restore the file, or run again with `--force`: `add` and `update` can then replace it, and `remove` deletes it. Your version is [saved first](safety.md#your-own-changes). The command `agents-united` still works for now.

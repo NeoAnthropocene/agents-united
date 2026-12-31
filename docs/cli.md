@@ -1,6 +1,6 @@
 # Command reference
 
-The command is `agents`; the [README](../README.md#1-get-the-program) says how to install it. The first real release on npm is still to come, so these two work only after it:
+The command is `agents`; the [README](../README.md#1-get-the-program) says how to install it. You can also run it without a global install:
 
 ```bash
 npx agents-universe add            # without a global install

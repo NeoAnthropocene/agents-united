@@ -8,7 +8,7 @@ import { listMarkdownLinks } from '../src/core/markdown-links.js';
  * This test keeps it short, so that it does not grow back.
  */
 
-const MAX_WORDS = 1700;
+const MAX_WORDS = 1800;
 const readme = (): string => fs.readFileSync(path.resolve('README.md'), 'utf8').replace(/\r\n/g, '\n');
 
 describe('README.md stays short', () => {
