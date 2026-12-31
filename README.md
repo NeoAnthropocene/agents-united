@@ -677,7 +677,7 @@ Limits:
 
 - A claude.ai connector cannot be seen from outside a session. If you use one for a service, leave that service out.
 - Where a service has a connector, the command's list shows its link; only you can approve it.
-- Translated role copies cannot use a plugin's tools in their specialists, only the lead or main session can. `agents update --native` moves them to the native package.
+- Translated role copies, the lead included, cannot use a plugin's tools; only a session without a role can. `agents update --native` moves them to the native package.
 - A plugin that is switched off in `.claude/settings.local.json` stays off: switch it on there.
 - A plugin's version is the marketplace's choice, not ours.
 - In a project, Claude Code writes `.claude/settings.json` (plugins) and `.mcp.json` (servers). Both are shared with everyone who uses the repository.

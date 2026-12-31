@@ -28,7 +28,7 @@ ADR 0138 put the routes in one order for the lead in a session. The command line
 
 - A user gets a service without typing its command, and on the plugin route without a restart (`/reload-plugins --force`).
 - A claude.ai connector cannot be seen from outside a session. `connect` says so and never calls a connector missing or connected.
-- Translated role copies cannot use a plugin's tools in their specialists; the native package can.
+- Translated role copies, the lead included, cannot use a plugin's tools; the native package can.
 - A plugin that is switched off in `.claude/settings.local.json` stays off; the command does not report it as added.
 - A plugin's version is the marketplace's choice, not ours to pin.
 - Sign-ins stay with the user (`/mcp`), and so does the variable that the GitHub plugin reads. A service that was added can still need both before it has tools.
