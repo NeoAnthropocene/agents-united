@@ -2,8 +2,8 @@
  * The files an update leaves alone because the user changed them: the one rule of `agents update`, also read by the doctor so that it
  * offers `--force` only where a plain update would not write.
  */
-import crypto from 'node:crypto';
 import path from 'node:path';
+import { fileHasHash } from './backup.js';
 import fs from 'fs-extra';
 import { carriesManagedMarker } from './former-name.js';
 import { HostProjector } from './projector.js';
@@ -18,8 +18,6 @@ export interface HeldFile {
   projection: boolean;
 }
 
-const hashOf = async (file: string): Promise<string> => `sha256:${crypto.createHash('sha256').update(await fs.readFile(file)).digest('hex')}`;
-
 /**
  * Whether a copy is still ours: it carries the managed marker (AGENTS.md anywhere in its text), or, for a file that cannot carry one,
  * its bytes are the recorded ones (ADR 0017 amendment).
@@ -28,7 +26,7 @@ export async function isManagedCopy(absPath: string, isAgentsMd: boolean, record
   const content = await fs.readFile(absPath, 'utf8');
   if (isAgentsMd) return carriesManagedMarker(content);
   if (HostProjector.hasManagedMarker(content)) return true;
-  return recordedHash ? (await hashOf(absPath)) === recordedHash : false;
+  return recordedHash ? fileHasHash(absPath, recordedHash) : false;
 }
 
 /**
@@ -56,8 +54,7 @@ export async function heldFiles(
     if (!belongsTo(assetOwners(meta), relPath, bundle)) continue;
     const full = path.join(stateDir, relPath);
     if (!await fs.pathExists(full)) continue;
-    const current = await hashOf(full).catch(() => null);
-    if (current && current !== meta.hash) held.push({ path: relPath, projection: false });
+    if (!await fileHasHash(full, meta.hash).catch(() => true)) held.push({ path: relPath, projection: false });
   }
   const root = workspaceRootOf(stateDir);
   for (const [relPath, meta] of files) {

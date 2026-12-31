@@ -216,7 +216,8 @@ describe('a program that is watched', () => {
    * parent, so there it is detached. Elsewhere it stays in the group, so that a signal to the group would reach it.
    */
   const LEAVES_ONE_BEHIND = "const c=require('child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],"
-    + "{stdio:'inherit',detached:process.platform==='win32'});console.log(c.pid);c.unref()";
+    // Not in the test folder: Windows cannot remove a folder that a program still has as its own, and a killed one takes a moment to go.
+    + "{stdio:'inherit',detached:process.platform==='win32',cwd:require('os').tmpdir()});console.log(c.pid);c.unref()";
 
   it('a program that ended in time did not time out, also where the limit passes while its output is still open', async () => {
     const kill = vi.spyOn(process, 'kill');

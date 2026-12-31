@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { fileHasHash, hasHash } from './backup.js';
 import path from 'node:path';
 import fs from 'fs-extra';
 import crypto from 'node:crypto';
@@ -13,6 +14,7 @@ import { AntigravityProjector } from './antigravity-projector.js';
 import { RegistryResolver, loadTranslationLedger } from './registry.js';
 import { planClaude, planClaudeFor } from './claude-plan.js';
 import { adoptOldItems, itemOf, itemOwner, ownerName } from './single-items.js';
+import { inRelease, missingFromRelease, notInReleaseMessage } from './release.js';
 import { HOST_REGISTRY, isKnownHost, recordedHostIds, retiredMessage } from './hosts.js';
 import { claudeService } from './claude-mcp-routes.js';
 import { McpLocationRegistry } from './mcp-locations.js';
@@ -216,8 +218,7 @@ export class DoctorEngine {
     // references/**) cannot carry the marker — they are managed iff their bytes still hash
     // to the value recorded at install time.
     if (recordedHash) {
-      const bytes = await fs.readFile(absPath);
-      return `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}` === recordedHash;
+      return fileHasHash(absPath, recordedHash);
     }
     return false;
   }
@@ -472,6 +473,8 @@ export class DoctorEngine {
     let skillsCount = 0;
     let workflowsCount = 0;
     let manifest: LockfileManifest | undefined;
+    /** The recorded Bundles and items that this release no longer has. */
+    let gone: string[] = [];
     let claudeCapability: ClaudeCapabilityReport | undefined;
     let isInitialized = false;
 
@@ -489,6 +492,7 @@ export class DoctorEngine {
           manifest = parsed;
           // Read only: the single items of an earlier version are told apart as an update would.
           adoptOldItems(parsed);
+          gone = await missingFromRelease(new RegistryResolver(), parsed);
         }
         agentsCount = parsed.installed?.agents?.length || 0;
         // The native lanes replace the store's agent copies with role projections, so the store can list none while the roles are
@@ -736,7 +740,7 @@ export class DoctorEngine {
             // Content drift — edited after installation, marker left intact.
             if (proj.hash) {
               const diskHash = `sha256:${crypto.createHash('sha256').update(await fs.readFile(absPath)).digest('hex')}`;
-              if (diskHash !== proj.hash) {
+              if (!await fileHasHash(absPath, proj.hash)) {
                 const owner = proj.owners[0];
                 pushProjectionWarning(
                   projRelPath,
@@ -805,13 +809,15 @@ export class DoctorEngine {
         }
       }
       // 3c. Installed bundle with zero owned file records
-      for (const bundleName of installedBundles) {
+      for (const bundleName of installedBundles.filter(name => !gone.includes(name))) {
         const fileCount = Object.values(manifest.files)
           .filter(m => fileOwnersOf(m).includes(bundleName)).length;
         if (fileCount === 0) {
           warnings.push(`Installed bundle "${bundleName}" owns zero file records.`);
         }
       }
+      // 3d. What this release no longer has
+      warnings.push(...gone.map(name => notInReleaseMessage(name, manifest!.scope ?? 'project')));
     }
 
     // Plan 023 A — plain-session guard. Reported whenever a decision is recorded; repairs are
@@ -891,7 +897,8 @@ export class DoctorEngine {
         // ADR 0112: with a guard recorded, the leads' team limit sits beside it.
         const teams = await installedLeadTeams(workspaceRootOf(root), manifest!);
         const teamState = Object.keys(teams).length > 0 ? await inspectSessionTeamGuard(guardFile, teams) : 'wired';
-        if (teamState !== 'wired') {
+        // A settings file that is not valid JSON is named once, by the guard's own warning above.
+        if (teamState !== 'wired' && !(state === 'skipped-invalid' && teamState === 'skipped-invalid')) {
           warnings.push(`The leads' team limit in ${guardRecord.file} is ${teamState === 'skipped-invalid' ? 'not readable' : teamState}: ${teamState === 'outdated' ? 'a headless run may not hold every lead to its limit (an earlier form holds Agent calls but not Workflow calls)' : 'a headless run does not hold the leads to their teams'}. ${teamState === 'modified' ? 'agents-universe leaves a hand-edited entry or script as-is.' : `Run '${sessionGuardCommandsFor(reach).repair}' to write it again.`}`);
         }
         // The script's own warnings come in addition to the entries' state: they are independent.
@@ -952,7 +959,7 @@ export class DoctorEngine {
             const stillPresent = presetRecord.entries.every(e => allow.includes(e));
             permissionPreset = stillPresent ? 'wired' : 'missing';
             if (!stillPresent) {
-              const drop = `agents add ${manifest?.installed?.bundles?.[0] ?? '<bundle>'} --no-permission-preset${g}`;
+              const drop = `agents add ${manifest?.installed?.bundles?.find(name => !gone.includes(name)) ?? '<bundle>'} --no-permission-preset${g}`;
               warnings.push(tag(`Permission preset partially removed from ${presetRecord.file}. Run 'agents update${g}' to restore it, or '${drop}' to drop it for good.`, { fix: `agents update${g}` }));
             }
           }
@@ -1144,8 +1151,10 @@ export class DoctorEngine {
       }
     }
 
+    DoctorEngine.dropRepairsOf(gone, warnings, meta);
+
     // Plan 032 Phase 8: a skill folder installed as a link is not listed by agy 1.2.16 (probe b, 2026-10-03); the native lane installs copies.
-    const linkedAdvice = linkedSkillAdvice(await listLinkedSkills(path.join(root, 'skills')), manifest?.installed?.bundles?.[0],
+    const linkedAdvice = linkedSkillAdvice(await listLinkedSkills(path.join(root, 'skills')), manifest?.installed?.bundles?.find(name => !gone.includes(name)),
       recorded.includes('claude') && manifest?.nativeLane !== true && (manifest?.installed?.bundles?.length ?? 0) > 1);
     if (linkedAdvice) {
       // `add` refuses to join a Claude Code install to one that is for Antigravity only, so the command names that target.
@@ -1194,6 +1203,19 @@ export class DoctorEngine {
       declaredDeltas,
       ...(screen ? { overview, findings } : {}),
     };
+  }
+
+  /** `update` cannot restore what this release no longer has, so no warning names it as the repair. */
+  private static dropRepairsOf(gone: readonly string[], warnings: string[], meta: Map<string, Partial<DoctorFinding>>): void {
+    for (const [index, message] of warnings.entries()) {
+      const name = / (?:Run|run): agents update (\S+)/.exec(message)?.[1] ?? /^agents update (\S+)/.exec(meta.get(message)?.fix ?? '')?.[1];
+      if (!name || !gone.includes(name)) continue;
+      const finding = { ...meta.get(message) };
+      delete finding.fix;
+      const text = message.replace(/\s*(?:Run|Fix or remove it by hand, then run): agents update [^]*$/, '');
+      warnings[index] = text;
+      meta.set(text, finding);
+    }
   }
 
   /**
@@ -1323,7 +1345,7 @@ export class DoctorEngine {
     for (const [relPath, hash] of entries) {
       const bytes = await fs.readFile(path.join(base, relPath)).catch(() => undefined);
       const compared = hash !== undefined && relPath.startsWith('.claude/');
-      if (bytes && (!compared || `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}` === hash)) {
+      if (bytes && (!compared || hasHash(bytes, hash!))) {
         ok += 1;
         continue;
       }
@@ -1358,7 +1380,7 @@ export class DoctorEngine {
         .filter(([relPath, proj]) => proj.kind === 'role' && proj.owners?.includes(name) && path.posix.basename(relPath).startsWith('orchestrator-'))
         .map(([relPath]) => DoctorEngine.roleName(relPath));
       const lead = definition?.orchestrator?.replace(/\.md$/, '') ?? (new Set(leadRoles).size === 1 ? leadRoles[0] : undefined);
-      const starts = !hosts.includes('claude') || name === 'agent-factory'
+      const starts = !await inRelease(registry, name, true) ? false : !hosts.includes('claude') || name === 'agent-factory'
         || await fs.pathExists(path.join(root, ClaudeLauncher.coordinatorFile((await registry.leadingBundle(name))?.orchestrator)));
       const workflows = record ? await installedWorkflows(registry, record, name) : [];
       bundles.push({

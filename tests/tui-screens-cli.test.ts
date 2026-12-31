@@ -171,7 +171,7 @@ describe('a department and a single item reach Claude Code', () => {
     await fs.writeJson(bundles, manifest);
     try {
       // A visible organization Bundle under construction keeps its badge in the catalogue.
-      expect(agentsOf(path.join(pkg, 'dist/cli.js'), 'list').stdout).toContain('[Under Construction (TBA)]');
+      expect(agentsOf(path.join(pkg, 'dist/cli.js'), 'list').stdout).toContain('[Under Construction]');
       const res = agentsOf(path.join(pkg, 'dist/cli.js'), 'add', 'domain:organization', '-y');
       expect(res.status, res.all).toBe(0);
       expect(res.all.replace(/[\s│]+/g, ' ')).toContain('Left out: mock-organization-under-construction, which is under construction.');
@@ -355,5 +355,34 @@ describe('update and start with a name that is not there', () => {
     const res = agents('start', 'software-enginering', '--dry-run');
     expect(res.status, res.all).toBe(1);
     expect(res.stdout).toContain('Did you mean: software-engineering');
+  });
+});
+
+describe('-t for a harness that is not offered yet', () => {
+  const REFUSAL = 'Codex is TBA: it is not available yet';
+
+  it.each<[string, string[]]>([
+    ['update', ['update', '-t', 'codex']],
+    ['update by name', ['update', 'software-engineering', '-t', 'codex']],
+    ['remove', ['remove', '-t', 'codex']],
+  ])('%s is answered as add answers it where nothing of it is installed', (_name, args) => {
+    expect(agents('add', 'software-engineering', '-y').status).toBe(0);
+    const added = agents('add', 'software-engineering', '-t', 'codex');
+    const res = agents(...args);
+    expect(added.status).toBe(1);
+    expect(res.status, res.all).toBe(1);
+    expect(res.all).toContain(REFUSAL);
+    expect(res.all).not.toContain('No installed packages found');
+  });
+});
+
+describe('doctor and a settings file that is not valid JSON', () => {
+  it('names the file in one warning, not again for the team limit', async () => {
+    expect(agents('add', 'software-engineering', '-y', '--session-guard').status).toBe(0);
+    await fs.writeFile(path.join(workspace, '.claude/settings.json'), '{ // mine');
+    const res = agents('doctor').all.replace(/\s+/g, ' ');
+    expect(res).toContain('Session guard not wired: .claude/settings.json is not valid JSON');
+    expect(res).not.toContain("leads' team limit in");
+    expect(res).toContain('1 thing needs your attention');
   });
 });

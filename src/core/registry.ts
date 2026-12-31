@@ -20,6 +20,12 @@ export class AmbiguousNameError extends Error {
   }
 }
 
+export class NotInRegistryError extends Error {
+  constructor(identifier: string) {
+    super(`Item or bundle "${identifier}" not found in registry.`);
+  }
+}
+
 export class RegistryResolver {
   /**
    * Host entrypoint rules (Plan 015 §0/C7). `GEMINI.md` is always resolved so
@@ -278,7 +284,7 @@ export class RegistryResolver {
       };
     }
 
-    throw new Error(`Item or bundle "${identifier}" not found in registry.`);
+    throw new NotInRegistryError(identifier);
   }
 
   public async find(query: string = '', options?: SearchOptions): Promise<SearchResults> {

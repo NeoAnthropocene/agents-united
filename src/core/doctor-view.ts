@@ -71,6 +71,8 @@ const plain = (text: string): string =>
   text.replace(/\bcanonical\b/g, 'shared').replace(/\bprojection target\b/g, 'target').replace(/\bprojected\b/g, 'installed')
     .replace(/\bprojections?\b/g, 'copy').replace(/ \((?:Plan|ADR) [^)]*\)/g, '');
 
+const CLAUDE_CODE_LINK = 'https://claude.com/claude-code';
+
 const harnessName = (id: string): string => (id === 'antigravity' ? 'Antigravity' : harnessFor(id)?.name ?? id);
 
 /** The refusal text when Claude Code was found only as a cmd.exe shim bridge (cmd-shim.ts), else undefined. */
@@ -193,7 +195,7 @@ function harnessSection(input: DoctorViewInput, overview: InstallOverview, c: Co
   let mark = c.dim('-');
   if (capability) {
     if (!capability.installed) {
-      state = 'not found on this computer · get it at https://claude.com/claude-code';
+      state = `not found on this computer · get it at ${CLAUDE_CODE_LINK}`;
       mark = c.yellow('⚠');
     } else if (refusal) {
       state = 'Detected, but cannot be started (cmd.exe shim)';
@@ -462,6 +464,10 @@ function nextSection(input: DoctorViewInput, overview: InstallOverview, list: re
   if (!startable || !start) return [...out, '  Open this folder in your harness: the files are installed.'];
   // `agents start` picks Cline for a record that holds it without Claude Code, and refuses: name the harness that does start.
   const host = overview.hosts.includes('cline') && !overview.hosts.includes(DEFAULT_TARGET) ? ' --host antigravity' : '';
+  // Without Claude Code there is nothing to start yet.
+  if (overview.hosts.includes(DEFAULT_TARGET) && input.report.claudeCapability?.installed === false) {
+    return [...out, `  Install Claude Code: ${CLAUDE_CODE_LINK}`, `  then: ${typed('agents start')} ${start.name}${g}`];
+  }
   out.push(`  ${typed('agents start')} ${start.name}${g}${host}`);
   if (overview.hosts.includes(DEFAULT_TARGET)) {
     out.push(...wrap('or run claude in this folder: the roles and skills are already there.', input.width, '  '));

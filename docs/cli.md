@@ -109,6 +109,7 @@ agents update --all --no-native                     # stay on translated copies
 - Without `-g`, it reaches the installs in this project and also one in your home folder. With `-g`, only the home folder. The two session guard options act only on the scope you address.
 - `-t claude` limits it to the Claude Code install. Where one record holds Claude Code and another harness, it refuses and names the command without `-t`. The same holds for `agents remove`.
 - An older Claude Code install can [move to the native package](harnesses.md#existing-installs) during an update.
+- A recorded Bundle or item that this release no longer has is not updated: its files stay, the others update, and `agents remove <name>` takes it out. By name it is refused. While there is one, `--native` and `--no-native` are refused.
 - `--start` is not supported here or on `add`; use `agents start`.
 
 `-y`, `-f`, `--follow-links`, `--allow-tba-hosts`, `--native` and `--no-native` work as for `add`.

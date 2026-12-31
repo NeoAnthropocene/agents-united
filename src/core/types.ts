@@ -567,6 +567,8 @@ export interface UpdateCheckItem {
   installedVersion: string;
   upstreamVersion: string;
   reason?: string;
+  /** This release no longer has it, so it is never updated. */
+  notInRelease?: true;
 }
 
 export interface UpdateCheckReport {
@@ -593,6 +595,8 @@ export interface UpdateResult {
   sessionGuardChanged?: number;
   /** Bundles whose install holds copies of a harness that was left as it is (`leaveHosts`). */
   left?: string[];
+  /** Recorded Bundles and items that this release no longer has: left as they are. */
+  notInRelease?: Array<{ name: string; scope: InstallScope }>;
   leftBeside?: Array<{ name: string; scope: InstallScope; others: string[] }>;
   /** Bundles whose Claude Code install had no recorded choice and now uses the native package (`moveToNative`). */
   movedToNative?: string[];
