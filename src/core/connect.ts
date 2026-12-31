@@ -5,9 +5,9 @@ import { AgentHostAdapter } from './adapter.js';
 import { loadMcpCatalog } from './antigravity-mcp.js';
 import { ClaudeCapabilityProbe } from './claude-capabilities.js';
 import { CLAUDE_MCP_ROUTES, claudeService, type ClaudeService } from './claude-mcp-routes.js';
-import { claudeUserConfigFile, installedClaudePlugins } from './claude-plugins.js';
+import { claudePluginSwitchedOffIn, claudeUserConfigFile, installedClaudePlugins } from './claude-plugins.js';
 import { CLAUDE_SHIM_HOST, isCmdShimBridge } from './cmd-shim.js';
-import { HOSTED_SERVERS, claudeOwnCommand } from './mcp-add-commands.js';
+import { HOSTED_SERVERS, claudeOwnCommand, forHomeInstall } from './mcp-add-commands.js';
 import { declaredServerNames } from './mcp-declarations.js';
 import { McpLocationRegistry } from './mcp-locations.js';
 import { optionalMcpNames } from './prerequisites.js';
@@ -93,9 +93,19 @@ async function declaredByRoles(stateDir: string, manifest: LockfileManifest): Pr
   return names;
 }
 
-export async function connectable(scope: InstallScope, cwd: string): Promise<ServiceState[] | undefined> {
+async function installOf(scope: InstallScope, cwd: string): Promise<{ stateDir: string; manifest?: LockfileManifest }> {
   const stateDir = resolveStateDir(scope, undefined, { cwd, home: os.homedir() });
-  const manifest = await fs.readJson(AgentHostAdapter.getSubPaths(stateDir).lockfile).catch(() => undefined) as LockfileManifest | undefined;
+  return { stateDir, manifest: await fs.readJson(AgentHostAdapter.getSubPaths(stateDir).lockfile).catch(() => undefined) as LockfileManifest | undefined };
+}
+
+/** Whether this scope has roles written for Claude Code as translated copies: their `tools:` lines name no plugin's tools. */
+export async function translatedRoles(scope: InstallScope, cwd: string): Promise<boolean> {
+  const { manifest } = await installOf(scope, cwd);
+  return manifest?.nativeLane !== true && Object.values(manifest?.projections ?? {}).some(projection => projection.host === 'claude' && projection.kind === 'role');
+}
+
+export async function connectable(scope: InstallScope, cwd: string): Promise<ServiceState[] | undefined> {
+  const { stateDir, manifest } = await installOf(scope, cwd);
   const forClaude = manifest?.fanout?.includes('claude') || Object.values(manifest?.projections ?? {}).some(projection => projection.host === 'claude');
   if (!manifest || !forClaude) return undefined;
 
@@ -165,8 +175,9 @@ export function planConnect(services: readonly ClaudeService[], scope: InstallSc
 }
 
 /** The command of an `own` service, for the user to fill in and run. */
-export function ownCommand(service: ClaudeService): string {
-  return claudeOwnCommand(service.id) ?? '';
+export function ownCommand(service: ClaudeService, scope: InstallScope = 'project'): string {
+  const command = claudeOwnCommand(service.id) ?? '';
+  return scope === 'global' ? forHomeInstall(command) : command;
 }
 
 export function findClaude(resolve: () => ResolvedClaudeCommand | null = () => new ClaudeCapabilityProbe().resolveExecutable()): ClaudeLocation {
@@ -201,15 +212,31 @@ function pluginResult(stdout: string): { outcome?: unknown; message?: unknown } 
   return undefined;
 }
 
+/** Claude's own sentence for a server that is there under this name; no other text that says that something exists. */
+const addedAlready = (step: ConnectStep, output: string): boolean =>
+  output.split(/\r?\n/).some(line => new RegExp(`^MCP server ${step.service.id} already exists in (?:user config|\\.mcp\\.json)$`).test(line.trim()));
+
 function outcomeOf(step: ConnectStep, result: ProcessRunnerResult): ConnectOutcome {
+  if (result.timedOut) return { service: step.service, ok: false, message: `No answer from Claude Code after ${STEP_TIMEOUT_MS / 1000} seconds.` };
   const json = step.argv[0] === 'plugin' ? pluginResult(result.stdout) : undefined;
   const ok = step.argv[0] === 'plugin'
     ? result.exitCode === 0 && json?.outcome === 'ok'
-    : result.exitCode === 0 || /already exists/i.test(`${result.stderr}\n${result.stdout}`);
+    : result.exitCode === 0 || addedAlready(step, `${result.stderr}\n${result.stdout}`);
   // The runner's own text for a run that said nothing holds the whole command line.
   const said = (text: string): string | undefined => (text.startsWith('Command failed:') ? undefined : oneLine(text));
   const message = (typeof json?.message === 'string' ? oneLine(json.message) : undefined) ?? said(result.stderr) ?? said(result.stdout) ?? (ok ? undefined : SILENT);
   return { service: step.service, ok, ...(message ? { message } : {}) };
+}
+
+/** Claude Code says ok also where a switch of the user keeps the plugin off; then it is not added. */
+async function inForce(step: ConnectStep, outcome: ConnectOutcome, cwd: string): Promise<ConnectOutcome> {
+  if (!outcome.ok || step.argv[0] !== 'plugin') return outcome;
+  const id = step.argv[2]!;
+  const userOnly = step.argv[step.argv.indexOf('--scope') + 1] === 'user';
+  if ((await installedClaudePlugins(cwd, { userOnly })).includes(id)) return outcome;
+  const file = await claudePluginSwitchedOffIn(id, cwd, { userOnly });
+  const message = file ? `Installed, but switched off in ${file}. Switch it on there.` : 'Installed, but not switched on here. Look in /plugin in Claude Code.';
+  return { service: step.service, ok: false, message };
 }
 
 /** One after the other; a failure does not stop the next. */
@@ -220,8 +247,8 @@ export async function runConnect(steps: readonly ConnectStep[], options: RunConn
   const outcomes: ConnectOutcome[] = [];
   for (const step of steps) {
     options.onStep?.(step);
-    const result = await runner(claude.executable, [...claude.prefixArgs, ...step.argv], { cwd: options.cwd, timeoutMs: STEP_TIMEOUT_MS });
-    outcomes.push(outcomeOf(step, result));
+    const result = await runner(claude.executable, [...claude.prefixArgs, ...step.argv], { cwd: options.cwd, timeoutMs: STEP_TIMEOUT_MS, closeStdin: true });
+    outcomes.push(await inForce(step, outcomeOf(step, result), options.cwd));
   }
   return outcomes;
 }

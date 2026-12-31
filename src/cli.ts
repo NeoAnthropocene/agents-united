@@ -26,8 +26,8 @@ import { bundleRows, matchesBundle, sortBundles, type BundleChoice } from './cor
 import { renderInstallPlan, renderInstallResult, renderStoppedInstall, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
 import { CHECK_HOME, UPDATE_OR_REMOVE, WHICH_TEAM, homeMenu, renderHome, teamMenu, updateMenu, type HomeInput, type HomeRow } from './core/home-view.js';
 import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
-import { connectedLines, connectorLine, ownCommandLines, ownLines, renderConnectPlan, renderConnectResult, renderNoClaude, renderServiceList, serviceOption } from './core/connect-view.js';
-import { connectable, connectedServices, findClaude, ownCommand, pick, planConnect, runConnect, type ConnectStep } from './core/connect.js';
+import { connectedLines, connectorLine, connectorLinks, ownCommandLines, ownLines, renderConnectPlan, renderConnectResult, renderNoClaude, renderServiceList, serviceOption } from './core/connect-view.js';
+import { connectable, connectedServices, findClaude, ownCommand, pick, planConnect, runConnect, translatedRoles, type ConnectStep } from './core/connect.js';
 import { claudeServices } from './core/claude-mcp-routes.js';
 import { AgentHostAdapter } from './core/adapter.js';
 import { HeldByBundleError, NotInstalledError, UninstallEngine } from './core/uninstaller.js';
@@ -3532,7 +3532,7 @@ async function connectServices(typed: readonly string[], options: { global?: boo
       say(wrapText(`It knows: ${known.join(', ')}`, width, ''));
       stop('Error: nothing was changed.');
     }
-    chosen = [...new Map(picked.chosen.map(state => [state.service.id, state])).values()];
+    chosen = picked.chosen;
   }
   const open = chosen.filter(state => !state.connected);
   if (open.length === 0) {
@@ -3544,7 +3544,7 @@ async function connectServices(typed: readonly string[], options: { global?: boo
   if (typed.length === 0) {
     if (!mayAsk(options.yes)) {
       say(renderServiceList({
-        services: chosen.map(state => ({ state, command: state.service.route === 'own' ? ownCommand(state.service) : planConnect([state.service], scope)[0]?.command ?? '' })),
+        services: chosen.map(state => ({ state, command: state.service.route === 'own' ? ownCommand(state.service, scope) : planConnect([state.service], scope)[0]?.command ?? '' })),
         scope,
         width,
       }));
@@ -3556,7 +3556,7 @@ async function connectServices(typed: readonly string[], options: { global?: boo
       say(ownLines(chosen, width));
       return outro('Nothing was changed.');
     }
-    say(connectorLine(width));
+    say([...connectorLine(width), ...connectorLinks(listed, width)]);
     const answer = await multiselect<string>({ message: 'Which services do you want?', options: listed.map(serviceOption), required: false });
     if (isCancel(answer) || !Array.isArray(answer)) return cancelled();
     say(ownLines(chosen, width));
@@ -3568,10 +3568,10 @@ async function connectServices(typed: readonly string[], options: { global?: boo
   }
 
   const own = chosen.filter(state => state.service.route === 'own');
-  say(ownCommandLines(own.map(({ service }) => ({ title: service.title, command: ownCommand(service) })), width));
+  say(ownCommandLines(own.map(({ service }) => ({ title: service.title, command: ownCommand(service, scope) })), width));
   const steps = planConnect(chosen.map(state => state.service), scope);
   if (steps.length === 0) return outro('Nothing was run.');
-  const plan = renderConnectPlan({ steps, scope, files: claudeWrites(steps, scope), width });
+  const plan = renderConnectPlan({ steps, scope, files: claudeWrites(steps, scope), width, translatedRoles: await translatedRoles(scope, process.cwd()) });
   say(plan.lines);
   if (options.dryRun) return outro(pc.yellow('[DRY RUN] Nothing was run.'));
   const claude = findClaude();

@@ -45,6 +45,18 @@ function comparable(folder: string): string {
   return process.platform === 'win32' ? real.toLowerCase() : real;
 }
 
+/** The settings file that switches a plugin off for this folder, as a person would name it; undefined where none does. */
+export async function claudePluginSwitchedOffIn(id: string, cwd: string, options: { userOnly?: boolean } = {}): Promise<string | undefined> {
+  const user = { file: path.join(claudeConfigDir(), 'settings.json'), name: process.env.CLAUDE_CONFIG_DIR ? path.join(claudeConfigDir(), 'settings.json') : '~/.claude/settings.json' };
+  const folder = ['settings.local.json', 'settings.json'].map(name => ({ file: path.join(cwd, '.claude', name), name: `.claude/${name}` }));
+  // The first file that says anything about the plugin is the one that counts.
+  for (const { file, name } of [...(options.userOnly ? [] : folder), user]) {
+    const enabled = await mapKey(file, 'enabledPlugins');
+    if (Object.prototype.hasOwnProperty.call(enabled, id)) return enabled[id] === false ? name : undefined;
+  }
+  return undefined;
+}
+
 /**
  * Plugin ids that are switched on for this folder (local over project over user settings) and installed for it or for the user.
  * `userOnly` leaves out everything that belongs to one folder, for an install in the home folder.

@@ -5,12 +5,12 @@ import type { ProcessRunner, ProcessRunnerResult } from './types.js';
 export const defaultProcessRunner: ProcessRunner = (
   executable: string,
   args: string[],
-  options?: { cwd?: string; env?: Record<string, string>; timeoutMs?: number }
+  options?: { cwd?: string; env?: Record<string, string>; timeoutMs?: number; closeStdin?: boolean }
 ): Promise<ProcessRunnerResult> => {
   return new Promise((resolve) => {
     const timeout = options?.timeoutMs ?? 5000;
     try {
-      execFile(
+      const child = execFile(
         executable,
         args,
         {
@@ -26,6 +26,8 @@ export const defaultProcessRunner: ProcessRunner = (
               exitCode,
               stdout: (stdout || '').toString(),
               stderr: (stderr || error.message || '').toString(),
+              // `killed` is also set where the output grew too large, which has a code of its own.
+              ...(error.killed && typeof error.code !== 'string' ? { timedOut: true } : {}),
             });
           } else {
             resolve({
@@ -36,6 +38,7 @@ export const defaultProcessRunner: ProcessRunner = (
           }
         }
       );
+      if (options?.closeStdin) child.stdin?.end();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       resolve({

@@ -2,7 +2,10 @@ import path from 'node:path';
 import fse from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { claudeService, claudeServices } from '../src/core/claude-mcp-routes.js';
-import { connectable, connectedServices, findClaude, ownCommand, pick, planConnect, runConnect, type ConnectStep } from '../src/core/connect.js';
+import { connectable, connectedServices, findClaude, ownCommand, pick, planConnect, runConnect, translatedRoles, type ConnectStep } from '../src/core/connect.js';
+import { DoctorEngine } from '../src/core/doctor.js';
+import { McpLocationRegistry } from '../src/core/mcp-locations.js';
+import { defaultProcessRunner } from '../src/core/process-runner.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { planInstallTargets } from '../src/core/hosts.js';
 import { IMAGE_SERVER_ADD_COMMAND } from '../src/core/mcp-add-commands.js';
@@ -73,11 +76,21 @@ describe('planConnect', () => {
   });
 });
 
+describe('the command of your own in the home folder', () => {
+  it('is for the user scope', () => {
+    for (const id of ['stitch', 'image-gen']) {
+      expect(ownCommand(service(id), 'global'), id).toContain('claude mcp add --scope user ');
+      expect(ownCommand(service(id), 'global'), id).not.toContain('--scope local');
+    }
+  });
+});
+
 describe('runConnect', () => {
   const found = () => ({ found: true as const, executable: '/fake/claude', prefixArgs: ['cli.js'] });
   const json = (outcome: string, message: string) => JSON.stringify({ command: 'install', outcome, message });
   const run = async (results: Partial<ProcessRunnerResult>[], ...ids: string[]) => {
     const calls: { executable: string; args: string[]; cwd?: string; timeoutMs?: number }[] = [];
+    const closed: (boolean | undefined)[] = [];
     const seen: ConnectStep[] = [];
     const outcomes = await runConnect(planConnect(ids.map(service), 'project'), {
       cwd: box.project,
@@ -85,10 +98,14 @@ describe('runConnect', () => {
       onStep: step => seen.push(step),
       runner: async (executable, args, options) => {
         calls.push({ executable, args, cwd: options?.cwd, timeoutMs: options?.timeoutMs });
-        return { exitCode: 0, stdout: '', stderr: '', ...results[calls.length - 1] };
+        closed.push(options?.closeStdin);
+        const result = { exitCode: 0, stdout: '', stderr: '', ...results[calls.length - 1] };
+        // A successful install leaves its switch and its record, as Claude Code does.
+        if (result.exitCode === 0 && result.stdout.includes('"outcome":"ok"')) await box.plugin(args[3]!);
+        return result;
       },
     });
-    return { outcomes, calls, seen };
+    return { outcomes, calls, closed, seen };
   };
 
   it('starts Claude from an argument array, in the folder, with 180 seconds a step', async () => {
@@ -112,6 +129,43 @@ describe('runConnect', () => {
     for (const result of [{ exitCode: 1, stdout: json('ok', 'x') }, { stdout: json('failed', 'x') }, { stdout: 'done' }, {}]) {
       expect((await run([result], 'context7')).outcomes[0]!.ok, JSON.stringify(result)).toBe(false);
     }
+  });
+
+  it('does not call a plugin added that stays switched off, and names the file that switches it off', async () => {
+    await fse.outputJson(path.join(box.project, '.claude', 'settings.local.json'), { enabledPlugins: { 'context7@claude-plugins-official': false } });
+    const { outcomes } = await run([{ stdout: json('ok', 'Successfully installed plugin') }], 'context7');
+    expect(outcomes[0]).toMatchObject({ ok: false, message: 'Installed, but switched off in .claude/settings.local.json. Switch it on there.' });
+  });
+
+  it('names the user settings for an install in the home folder', async () => {
+    delete process.env.CLAUDE_CONFIG_DIR;
+    await fse.outputJson(path.join(box.home, '.claude', 'settings.json'), { enabledPlugins: { 'context7@claude-plugins-official': false } });
+    const outcomes = await runConnect(planConnect([service('context7')], 'global'), {
+      cwd: box.project, find: found, runner: async () => ({ exitCode: 0, stdout: json('ok', 'x'), stderr: '' }),
+    });
+    expect(outcomes[0]).toMatchObject({ ok: false, message: 'Installed, but switched off in ~/.claude/settings.json. Switch it on there.' });
+  });
+
+  it('does not call a plugin added that Claude Code does not show as switched on', async () => {
+    const outcomes = await runConnect(planConnect([service('context7')], 'project'), {
+      cwd: box.project, find: found, runner: async () => ({ exitCode: 0, stdout: json('ok', 'x'), stderr: '' }),
+    });
+    expect(outcomes[0]).toMatchObject({ ok: false, message: 'Installed, but not switched on here. Look in /plugin in Claude Code.' });
+  });
+
+  it("takes only Claude's own sentence about this server as added already", async () => {
+    for (const stderr of ['MCP server playwright already exists in user config', 'MCP server playwright already exists in .mcp.json']) {
+      expect((await run([{ exitCode: 1, stderr }], 'playwright')).outcomes[0]!.ok, stderr).toBe(true);
+    }
+    for (const stderr of ['EEXIST: file already exists, mkdir x', 'MCP server other already exists in .mcp.json', 'A lock already exists']) {
+      expect((await run([{ exitCode: 1, stderr }], 'playwright')).outcomes[0], stderr).toMatchObject({ ok: false, message: stderr });
+    }
+  });
+
+  it('closes the input of a step, and says that there was no answer when the time ran out', async () => {
+    const { outcomes, closed } = await run([{ exitCode: 1, stderr: 'Command failed: x', timedOut: true }], 'playwright');
+    expect(closed).toEqual([true]);
+    expect(outcomes[0]).toMatchObject({ ok: false, message: 'No answer from Claude Code after 180 seconds.' });
   });
 
   it('takes a server that exists already as added, and another failure of `mcp add` as one', async () => {
@@ -144,6 +198,31 @@ describe('runConnect', () => {
       runner: async () => { throw new Error('must not run'); },
     });
     expect(outcomes).toMatchObject([{ ok: false, message: 'not here' }]);
+  });
+});
+
+describe('the process runner', () => {
+  it('closes the input when asked, so that a question in the program does not wait', async () => {
+    const result = await defaultProcessRunner(process.execPath, ['-e', "process.stdin.on('end', () => console.log('closed')).resume()"], { closeStdin: true, timeoutMs: 30000 });
+    expect(result).toMatchObject({ exitCode: 0, stdout: 'closed\n' });
+    expect(result.timedOut).toBeUndefined();
+  });
+
+  it('says that a program ran into its time limit', async () => {
+    const result = await defaultProcessRunner(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { timeoutMs: 200 });
+    expect(result).toMatchObject({ timedOut: true });
+    expect(result.exitCode).not.toBe(0);
+  });
+});
+
+describe('translatedRoles', () => {
+  it.each([[false, true], [true, false]])('native %s: translated copies %s', async (native, translated) => {
+    expect(await translatedRoles('project', box.project)).toBe(false);
+    const { hosts, fanout, storeShape } = planInstallTargets(['claude']);
+    await new InstallEngine().install('software-engineering', {
+      scope: 'project', hosts, fanout, storeShape, nativeLane: native, targetDir: path.join(box.project, '.claude', '.agents-universe'),
+    });
+    expect(await translatedRoles('project', box.project)).toBe(translated);
   });
 });
 
@@ -223,6 +302,21 @@ describe('connectable', () => {
     await fse.outputJson(path.join(box.home, '.claude.json'), { mcpServers: { github: {} } });
     expect([...(await connectedServices('project', box.project)).keys()].sort()).toEqual(['firecrawl', 'playwright']);
     expect([...(await connectedServices('global', box.project)).keys()]).toEqual(['playwright']);
+  });
+
+  it('names the config folder in the label of the user servers when CLAUDE_CONFIG_DIR is set', async () => {
+    const label = async () => (await McpLocationRegistry.discoverForHosts(['claude'], box.project)).find(location => location.id === 'claude-user-local')!.label;
+    expect(await label()).toBe('Claude Code User & Local Config ($CLAUDE_CONFIG_DIR/.claude.json)');
+    delete process.env.CLAUDE_CONFIG_DIR;
+    expect(await label()).toBe('Claude Code User & Local Config (~/.claude.json)');
+  });
+
+  it('is one service for doctor too, whether the role or .mcp.json says chrome-devtools or chrome-devtools-mcp', async () => {
+    await add('software-engineering');
+    const state = path.join(box.project, '.claude', '.agents-universe');
+    const before = await DoctorEngine.mcpSetup(state, 'claude');
+    await fse.outputJson(path.join(box.project, '.mcp.json'), { mcpServers: { 'chrome-devtools': { command: 'npx' } } });
+    expect((await DoctorEngine.mcpSetup(state, 'claude')).missing).toBe(before.missing - 1);
   });
 
   it('does not count a server of the Claude Desktop app', async () => {

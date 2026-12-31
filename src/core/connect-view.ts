@@ -41,6 +41,16 @@ export function connectedLines(states: readonly ServiceState[], width: number): 
 export const connectorLine = (width: number): string[] =>
   flow('Already use one of these as a claude.ai connector? Leave it out here; /mcp in Claude Code shows it.', width);
 
+/** The connector page of each service that is not set up and has one; an address is never broken. */
+export function connectorLinks(states: readonly ServiceState[], width: number): string[] {
+  const linked = states.filter(state => !state.connected && state.service.connectorUrl);
+  if (linked.length === 0) return [];
+  return [
+    ...flow('Some also come as a claude.ai connector, which only you can approve, and then for all your projects:', width),
+    ...linked.map(({ service }) => `  ${service.title}  ${service.connectorUrl}`),
+  ];
+}
+
 /** Under the list: the services that need the user's own key in the command, which this command only prints. */
 export function ownLines(states: readonly ServiceState[], width: number): string[] {
   const own = states.filter(state => state.service.route === 'own' && !state.connected);
@@ -79,7 +89,7 @@ export function renderServiceList(input: {
     return [...flow(`${service.title}: ${what}`, width, '  ', ''), ...(state.connected ? [] : commandLines([command]))];
   });
   const flag = input.scope === 'global' ? ' -g' : '';
-  return [...out, '', ...connectorLine(width), '', 'Nothing was changed. To add some:', `  agents connect <name> <name>${flag}`];
+  return [...out, '', ...connectorLine(width), ...connectorLinks(input.services.map(entry => entry.state), width), '', 'Nothing was changed. To add some:', `  agents connect <name> <name>${flag}`];
 }
 
 /** What is about to be run, above the one question. `files`: the files that Claude Code writes for these steps. */
@@ -88,6 +98,8 @@ export function renderConnectPlan(input: {
   scope: Scope;
   files: readonly string[];
   width: number;
+  /** The roles installed in this scope are translated copies, which name no plugin's tools. */
+  translatedRoles?: boolean;
 }): { lines: string[]; question: string } {
   const { steps, scope, width } = input;
   const label = (name: string, value: string): string[] => flow(value, width, ' '.repeat(10), name.padEnd(10));
@@ -101,6 +113,11 @@ export function renderConnectPlan(input: {
       '',
       'Claude Code runs:',
       ...commandLines(steps.map(step => step.command)),
+      ...(input.translatedRoles && steps.some(step => step.argv[0] === 'plugin') ? [
+        '',
+        ...flow("The installed roles, the lead included, are translated copies that cannot use a plugin's tools; only a session without a role can.", width),
+        ...flow(`To move them to the native package: agents update --native${scope === 'global' ? ' -g' : ''}`, width),
+      ] : []),
     ],
     question: `Set up ${count} in ${placeName(scope)}?`,
   };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  connectedLines, connectorLine, ownCommandLines, ownLines, renderConnectPlan, renderConnectResult, renderNoClaude, renderServiceList, serviceOption,
+  connectedLines, connectorLine, connectorLinks, ownCommandLines, ownLines, renderConnectPlan, renderConnectResult, renderNoClaude, renderServiceList, serviceOption,
 } from '../src/core/connect-view.js';
 import type { ClaudeService } from '../src/core/claude-mcp-routes.js';
 import type { ConnectOutcome, ConnectStep, ServiceState } from '../src/core/connect.js';
@@ -56,6 +56,20 @@ describe('the list', () => {
     expect(ownLines([{ service: context7, needed: 'role' }], width)).toEqual([]);
   });
 
+  it.each(WIDTHS)('gives the connector page of each service that is not set up and has one, the address whole, at width %i', width => {
+    const linked = (of: ClaudeService): ClaudeService => ({ ...of, connectorUrl: `https://claude.ai/directory/${of.id}` });
+    const states: ServiceState[] = [
+      { service: linked(context7), needed: 'role' }, { service: linked(github), needed: 'role', connected: 'plugin' }, { service: playwright, needed: 'role' },
+    ];
+    const lines = connectorLinks(states, width);
+    expect(flat(lines.slice(0, -1))).toBe('Some also come as a claude.ai connector, which only you can approve, and then for all your projects:');
+    expect(lines.at(-1)).toBe('  Context7  https://claude.ai/directory/context7');
+    expect(connectorLinks(states.slice(1), width)).toEqual([]);
+    const listed = renderServiceList({ services: states.map(state => ({ state, command: 'claude x' })), scope: 'project', width });
+    expect(listed).toContain('  Context7  https://claude.ai/directory/context7');
+    expect(listed.join('\n')).not.toContain('directory/github');
+  });
+
   it('prints a command of your own whole, line by line', () => {
     const lines = ownCommandLines([{ title: 'Stitch', command: 'claude mcp add stitch --header "X-Goog-Api-Key: <your-key>"' }], 40);
     expect(lines.at(-1)).toBe('  claude mcp add stitch --header "X-Goog-Api-Key: <your-key>"');
@@ -106,6 +120,15 @@ describe('the summary', () => {
     const { lines } = renderConnectPlan({ steps: [plugin(context7), hosted, local], scope: 'project', files: ['.mcp.json'], width });
     fits(lines, width);
     for (const one of [plugin(context7), hosted, local]) expect(lines).toContain(`  ${one.command}`);
+  });
+
+  it.each(['project', 'global'] as const)('says what translated copies cannot do, and how to move them, where a plugin is among the steps (%s)', scope => {
+    const input = { scope, files: ['.mcp.json'], width: 80 };
+    const said = flat(renderConnectPlan({ ...input, steps: [plugin(context7), hosted], translatedRoles: true }).lines);
+    expect(said).toContain("The installed roles, the lead included, are translated copies that cannot use a plugin's tools; only a session without a role can.");
+    expect(said).toContain(`To move them to the native package: agents update --native${scope === 'global' ? ' -g' : ''}`);
+    expect(flat(renderConnectPlan({ ...input, steps: [hosted], translatedRoles: true }).lines)).not.toContain('translated');
+    expect(flat(renderConnectPlan({ ...input, steps: [plugin(context7)] }).lines)).not.toContain('translated');
   });
 
   it('without Claude Code: why, and the commands to type', () => {

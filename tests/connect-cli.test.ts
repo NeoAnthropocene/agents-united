@@ -19,6 +19,23 @@ if (args[0] === '--version') { console.log('2.1.358 (Claude Code)'); process.exi
 fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify(args) + '\\n');
 const fail = process.env.FAKE_FAIL && args.some(arg => arg.includes(process.env.FAKE_FAIL));
 if (args[0] === 'plugin') {
+  // As Claude Code does: the switch in the settings and the record under the config folder.
+  if (!fail) {
+    const path = require('path');
+    const config = process.env.CLAUDE_CONFIG_DIR;
+    const user = args.includes('user');
+    const edit = (file, change) => {
+      let value = {};
+      try { value = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+      change(value);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(value));
+    };
+    edit(path.join(user ? config : path.join(process.cwd(), '.claude'), 'settings.json'), value => { (value.enabledPlugins ||= {})[args[2]] = true; });
+    edit(path.join(config, 'plugins', 'installed_plugins.json'), value => {
+      ((value.plugins ||= {})[args[2]] ||= []).push(user ? { scope: 'user' } : { scope: 'project', projectPath: process.cwd() });
+    });
+  }
   console.log(JSON.stringify(fail ? { command: 'install', outcome: 'failed', message: 'Plugin not found in marketplace', failureCode: 'not_found' } : { command: 'install', outcome: 'ok' }));
 }
 process.exit(fail ? 1 : 0);
@@ -68,6 +85,14 @@ describe('agents connect', () => {
     expect(output).toContain('Added in this project');
     expect(output).toContain('/reload-plugins --force');
     expect(output).toContain('Sign in: type /mcp, then pick Context7 and Figma');
+  });
+
+  it('a plugin that stays switched off is not called added: exit 1, and no sign-in or reload', async () => {
+    await fs.outputJson(path.join(workspace, '.claude/settings.local.json'), { enabledPlugins: { 'context7@claude-plugins-official': false } });
+    const { status, output } = agents(['connect', 'context7', '-y']);
+    expect(status, output).toBe(1);
+    expect(output.replace(/[\s│]+/g, ' ')).toContain('Installed, but switched off in .claude/settings.local.json. Switch it on there.');
+    expect(output).not.toMatch(/Sign in:|reload-plugins/);
   });
 
   it('a local server at the pinned version, for the home folder', async () => {
