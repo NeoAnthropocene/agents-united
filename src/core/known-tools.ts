@@ -6,15 +6,16 @@
  */
 
 /**
- * Built-ins the host gave a main agent without a `tools` line (observed on Claude Code 2.1.346, 2026-12-22) that the catalogue does not
- * list: it is held to the host's documented tool table, which names none of them. No role holds one.
+ * Built-ins the host gave an agent without a `tools` line that the catalogue does not list: it is held to the host's documented tool table,
+ * which names none of them. No role holds one. Observed on Claude Code 2.1.346 (2026-12-22); `ReadMcpResourceDirTool` on 2.1.358 (2026-12-31).
  */
-export const UNCATALOGUED_TOOLS: readonly string[] = ['ArtifactComments', 'ArtifactData', 'DesignSync', 'McpTaskCheck'];
+export const UNCATALOGUED_TOOLS: readonly string[] = ['ArtifactComments', 'ArtifactData', 'DesignSync', 'McpTaskCheck', 'ReadMcpResourceDirTool'];
 
 export const KNOWN_BUILTIN_TOOLS: readonly string[] = [
   'Agent', 'Artifact', 'ArtifactComments', 'ArtifactData', 'AskUserQuestion', 'Bash', 'CronCreate', 'CronDelete', 'CronList', 'DesignSync',
   'Edit', 'EndConversation', 'EnterPlanMode', 'EnterWorktree', 'ExitPlanMode', 'ExitWorktree', 'Glob', 'Grep', 'LSP', 'ListAgents',
-  'ListMcpResourcesTool', 'McpTaskCheck', 'Monitor', 'NotebookEdit', 'PowerShell', 'PushNotification', 'Read', 'ReadMcpResourceTool',
+  'ListMcpResourcesTool', 'McpTaskCheck', 'Monitor', 'NotebookEdit', 'PowerShell', 'PushNotification', 'Read', 'ReadMcpResourceDirTool',
+  'ReadMcpResourceTool',
   'RemoteTrigger', 'ReportFindings', 'ScheduleWakeup', 'SendFeedback', 'SendMessage', 'SendUserFile', 'ShareOnboardingGuide', 'Skill',
   'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskOutput', 'TaskStop', 'TaskUpdate', 'TodoWrite', 'ToolSearch',
   'WaitForMcpServers', 'WebFetch', 'WebSearch', 'Workflow', 'Write',

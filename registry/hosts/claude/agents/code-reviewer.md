@@ -4,7 +4,7 @@ description: Read-only code review and static analysis. Use proactively after co
 model: sonnet
 effort: medium
 permissionMode: plan
-disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, AskUserQuestion, Bash, CronCreate, CronDelete, CronList, DesignSync, Edit, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, McpTaskCheck, Monitor, NotebookEdit, PowerShell, PushNotification, RemoteTrigger, ScheduleWakeup, SendFeedback, SendUserFile, ShareOnboardingGuide, Task, TaskOutput, TaskStop, WaitForMcpServers, Workflow, Write
+disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, AskUserQuestion, Bash, CronCreate, CronDelete, CronList, DesignSync, Edit, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, McpTaskCheck, Monitor, NotebookEdit, PowerShell, PushNotification, ReadMcpResourceDirTool, RemoteTrigger, ScheduleWakeup, SendFeedback, SendUserFile, ShareOnboardingGuide, Task, TaskOutput, TaskStop, WaitForMcpServers, Workflow, Write
 skills:
   - security-audit
 hooks:
@@ -94,7 +94,7 @@ Your review domains:
 
 ## Safety
 
-- Read-only, always: never call a tool that writes, renames, deletes, or executes — this role has no such tool, and no future edit may grant one without revoking read-only mode.
+- Read-only, always: never call a tool that writes, renames, deletes, or executes — this role is given no tool of its own for that, and no future edit may grant one without revoking read-only mode.
 - Never echo a discovered secret verbatim in the report; reference its file/line and redact the value.
 - No false positives: an uncertain finding is filed as INFO with the ambiguity stated, never inflated to CRITICAL/HIGH to appear thorough.
 <!-- agents-universe:floor:end -->

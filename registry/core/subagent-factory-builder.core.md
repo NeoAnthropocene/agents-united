@@ -9,5 +9,5 @@ invariants:
   - "Change only the files that the brief gives you."
   - "Generated blocks change only through their generator."
   - "Report what was not checked."
-capabilities: [read, search, edit, shell, report, handback]
+capabilities: [read, search, edit, shell, report, handback, mcp-discovery]
 ---

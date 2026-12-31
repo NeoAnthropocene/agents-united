@@ -9,5 +9,5 @@ invariants:
   - "Change only the files that the brief gives you."
   - "One rule has one wording in every place that loads it, held by a test."
   - "Report what was not checked."
-capabilities: [read, search, edit, shell, report, handback]
+capabilities: [read, search, edit, shell, report, handback, mcp-discovery]
 ---

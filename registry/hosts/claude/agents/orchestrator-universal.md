@@ -4,7 +4,7 @@ description: Prime Orchestrator, the front door. Run it as the main agent (claud
 model: opus
 effort: medium
 permissionMode: acceptEdits
-disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, DesignSync, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, LSP, McpTaskCheck, ReportFindings, SendFeedback, ShareOnboardingGuide, SubagentHandback, TaskOutput, WebFetch, WebSearch, Workflow
+disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, DesignSync, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, LSP, McpTaskCheck, ReadMcpResourceDirTool, ReportFindings, SendFeedback, ShareOnboardingGuide, SubagentHandback, TaskOutput, WebFetch, WebSearch, Workflow
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Agent|Task|Workflow","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-team-guard.js"],"onFailure":"block"}]}]

@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { deniedToolsForSpecialist, KNOWN_BUILTIN_TOOLS } from '../src/core/known-tools.js';
 import { CONNECTED_CONSENT_RULE, CONNECTED_DATA_RULE, FACTORY_CONNECTED_RULE, LEAD_CONNECTED_RULE, renderRequests } from '../src/core/native-requests.js';
-import { inspectNativeAgent, nativeGuardProblem, splitTools } from '../src/core/native-guard.js';
+import { inspectNativeAgent, nativeGuardProblem, splitTools, toolSearchProblem } from '../src/core/native-guard.js';
 
 const read = (file: string): string => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const unwrap = (file: string): string => read(file).replace(/\s+/g, ' ');
@@ -66,6 +66,25 @@ describe('which roles see every connected server (ADR 0155)', () => {
     expect(KNOWN_BUILTIN_TOOLS.filter(tool => !denied.includes(tool) && !BEFORE[role]!.includes(tool))).toEqual([]);
   });
 
+  // Measured on Claude Code 2.1.358: without ToolSearch every connected tool is loaded with its full description, over 700,000 tokens.
+  it.each([...specialists, ...fs.readdirSync(AGENTS).filter(file => file.startsWith('orchestrator-')).map(file => file.slice(0, -3))])('%s sees every server, so it holds ToolSearch', role => {
+    const facts = inspectNativeAgent(native(role));
+    expect([facts.seesAllServers, facts.tools.includes('ToolSearch')]).toEqual([true, true]);
+    expect(toolSearchProblem(facts)).toBeUndefined();
+  });
+
+  it('refuses a deny list that takes ToolSearch away, and says why', () => {
+    const file = (denied: string): string => `---\nname: probe\ndisallowedTools: ${denied}\n---\n`;
+    expect(toolSearchProblem(inspectNativeAgent(file('Agent, Task, ToolSearch, Workflow')))).toMatch(/denies ToolSearch.*loaded in full.*context window/);
+    expect(toolSearchProblem(inspectNativeAgent(file('Agent, Task, Workflow')))).toBeUndefined();
+    expect(toolSearchProblem(inspectNativeAgent('---\nname: probe\ntools: Read\n---\n'))).toBeUndefined();
+  });
+
+  it.each(specialists)('%s is not offered ReadMcpResourceDirTool', role => {
+    expect(KNOWN_BUILTIN_TOOLS).toContain('ReadMcpResourceDirTool');
+    expect(splitTools(inspectNativeAgent(native(role)).meta.disallowedTools)).toContain('ReadMcpResourceDirTool');
+  });
+
   it('counts a deny list without a team guard as bounded only when it names every way to start an agent', () => {
     const file = (denied: string): string => `---\nname: probe\ndisallowedTools: ${denied}\n---\n`;
     for (const denied of ['Agent, Workflow', 'Agent, Task', 'Task, Workflow']) expect(inspectNativeAgent(file(denied)).unbounded, denied).toBe(true);
@@ -94,11 +113,21 @@ describe('the shared wording (ADR 0155)', () => {
 
   it.each(specialists.filter(role => role.startsWith('factory-')))('%s carries the factory wording', role => {
     expect(native(role)).toContain(FACTORY_CONNECTED_RULE);
+    expect(FACTORY_CONNECTED_RULE).toContain('`ToolSearch`');
     expect(native(role)).not.toMatch(/call no connected server/);
   });
 
   it.each([...leads, 'orchestrator-universal'])('%s writes the yes into the brief', lead => {
     expect(native(lead)).toContain(LEAD_CONNECTED_RULE);
+  });
+
+  it('tells the factory lead that the yes goes into the brief', () => {
+    expect(native('orchestrator-agent-factory')).toContain('each need their own yes, put in the brief');
+  });
+
+  it.each(['code-reviewer', 'repo-index'])('%s no longer says it has no tool that changes anything', role => {
+    expect(native(role)).toContain('this role is given no tool of its own for that');
+    expect(native(role)).not.toContain('this role has no such tool');
   });
 
   it('is what the shared skills say too', () => {
@@ -114,7 +143,7 @@ describe('the shared wording (ADR 0155)', () => {
     const adr = read('docs/adr/0155-every-specialist-sees-every-connected-server.md');
     expect(adr).toContain('- **Status**: Proposed');
     expect(adr).toContain('- **Date**: 2026-12-31');
-    for (const part of ['Open all of them.', 'promise in text', "what the user's session allows", '49,000', 'Measured:']) expect(adr, part).toContain(part);
+    for (const part of ['Open all of them.', 'promise in text', "what the user's session allows", '49,000', 'Measured:', '738,704', '41,984', '6,808', '35,000']) expect(adr, part).toContain(part);
     for (const file of ['0112-the-leads-see-every-connected-server', '0129-any-connected-service-for-every-kind-of-creative-work']) {
       expect(read(`docs/adr/${file}.md`), file).toContain('ADR 0155');
     }

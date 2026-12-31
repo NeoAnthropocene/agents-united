@@ -59,7 +59,7 @@ const CONNECTED_TEXT: readonly string[] = [
 ];
 
 /** ADR 0155: the same rules for the factory's specialists, which have no requests block: written into their files by hand, pinned by a test. */
-export const FACTORY_CONNECTED_RULE = `**Connected services.** Every server that the session allows is open to you; use one only when the brief's work needs it. ${CONNECTED_DATA_RULE} ${CONNECTED_CONSENT_RULE} It reaches you only in the lead's brief ${BRIEF_HOLDS}; without it, make no such call and put the question to the lead.`;
+export const FACTORY_CONNECTED_RULE = `**Connected services.** Every server that the session allows is open to you; use one only when the brief's work needs it, and find its tools with \`ToolSearch\`. ${CONNECTED_DATA_RULE} ${CONNECTED_CONSENT_RULE} It reaches you only in the lead's brief ${BRIEF_HOLDS}; without it, make no such call and put the question to the lead.`;
 
 /** ADR 0155: what a lead writes into a brief. The generated lead block carries it; the leads outside that block say it in their own text. */
 export const LEAD_CONNECTED_RULE = `**Connected services.** Every specialist sees every server that the session allows and finds its service itself. ${CONNECTED_CONSENT_RULE} Write the yes into the brief ${BRIEF_HOLDS}; without it the specialist makes no such call.`;

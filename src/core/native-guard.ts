@@ -157,6 +157,15 @@ export function inspectNativeAgent(text: string): NativeAgentFacts {
   };
 }
 
+/**
+ * ADR 0155: a role without a `tools` line needs `ToolSearch`. Without it every connected tool is loaded with its full description (measured
+ * on Claude Code 2.1.358: over 700,000 tokens on an account with many connectors).
+ */
+export function toolSearchProblem(facts: NativeAgentFacts): string | undefined {
+  if ('tools' in facts.meta || facts.unbounded || facts.tools.includes('ToolSearch')) return undefined;
+  return 'has no `tools` line and denies ToolSearch, so every connected tool is loaded in full and can fill the context window';
+}
+
 /** A user-facing problem with the guard of an installed native agent, or `undefined` when it is as it should be. */
 export function nativeGuardProblem(facts: NativeAgentFacts): string | undefined {
   if (facts.holdsWriter && facts.guard === 'none') return 'holds a shell or file writer but carries no guard';

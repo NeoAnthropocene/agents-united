@@ -4,7 +4,7 @@ description: Application security engineer. Use to audit code for OWASP Top 10 v
 model: sonnet
 effort: medium
 permissionMode: acceptEdits
-disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, AskUserQuestion, CronCreate, CronDelete, CronList, DesignSync, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, LSP, McpTaskCheck, PushNotification, RemoteTrigger, ReportFindings, ScheduleWakeup, SendFeedback, SendUserFile, ShareOnboardingGuide, Task, TaskOutput, WaitForMcpServers, WebFetch, WebSearch, Workflow
+disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, AskUserQuestion, CronCreate, CronDelete, CronList, DesignSync, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, LSP, McpTaskCheck, PushNotification, ReadMcpResourceDirTool, RemoteTrigger, ReportFindings, ScheduleWakeup, SendFeedback, SendUserFile, ShareOnboardingGuide, Task, TaskOutput, WaitForMcpServers, WebFetch, WebSearch, Workflow
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]}]

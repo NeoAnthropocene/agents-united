@@ -4,7 +4,7 @@ description: Read-only codebase indexer. Use to map module dependency graphs, re
 model: sonnet
 effort: medium
 permissionMode: plan
-disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, AskUserQuestion, Bash, CronCreate, CronDelete, CronList, DesignSync, Edit, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, McpTaskCheck, Monitor, NotebookEdit, PowerShell, PushNotification, RemoteTrigger, ReportFindings, ScheduleWakeup, SendFeedback, SendUserFile, ShareOnboardingGuide, Task, TaskOutput, TaskStop, WaitForMcpServers, WebFetch, WebSearch, Workflow, Write
+disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, AskUserQuestion, Bash, CronCreate, CronDelete, CronList, DesignSync, Edit, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, McpTaskCheck, Monitor, NotebookEdit, PowerShell, PushNotification, ReadMcpResourceDirTool, RemoteTrigger, ReportFindings, ScheduleWakeup, SendFeedback, SendUserFile, ShareOnboardingGuide, Task, TaskOutput, TaskStop, WaitForMcpServers, WebFetch, WebSearch, Workflow, Write
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|Agent|Workflow|CronCreate|EnterWorktree|Artifact|SendUserFile|mcp__.*","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-readonly-guard.js"],"onFailure":"block"}]}]
@@ -82,7 +82,7 @@ Your capabilities:
 
 ## Safety
 
-- Read-only, always: never call a tool that writes, renames, deletes, or executes — this role has no such tool, and no future edit may grant one without revoking read-only mode.
+- Read-only, always: never call a tool that writes, renames, deletes, or executes — this role is given no tool of its own for that, and no future edit may grant one without revoking read-only mode.
 - Report a dead file or circular dependency as a candidate for removal; never delete or refactor it yourself.
 - Exclude index/barrel files and generated/vendored directories from dead-file and cycle detection to avoid false positives.
 <!-- agents-universe:floor:end -->

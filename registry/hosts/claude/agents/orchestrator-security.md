@@ -4,7 +4,7 @@ description: Lead security-operations orchestrator. Run it as the main agent (cl
 model: opus
 effort: medium
 permissionMode: acceptEdits
-disallowedTools: Artifact, ArtifactComments, ArtifactData, DesignSync, EndConversation, EnterPlanMode, ExitPlanMode, McpTaskCheck, ReportFindings, SendFeedback, ShareOnboardingGuide, SubagentHandback, TaskOutput, WebFetch, WebSearch
+disallowedTools: Artifact, ArtifactComments, ArtifactData, DesignSync, EndConversation, EnterPlanMode, ExitPlanMode, McpTaskCheck, ReadMcpResourceDirTool, ReportFindings, SendFeedback, ShareOnboardingGuide, SubagentHandback, TaskOutput, WebFetch, WebSearch
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Agent|Task|Workflow","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-team-guard.js","appsec-penetration-tester","cloud-security-architect","compliance-grc-specialist","security-engineer","workflow:workflow-test:specialist=security"],"onFailure":"block"}]}]

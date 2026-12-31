@@ -25,7 +25,7 @@ import { inspectAntigravityMcp, loadMcpCatalog } from './antigravity-mcp.js';
 import { installedServerNames } from './mcp-declarations.js';
 import { installedWorkflows } from './bundle-workflows.js';
 import { optionalMcpNames } from './prerequisites.js';
-import { inspectAntigravityNativeAgent, inspectNativeAgent, nativeGuardProblem } from './native-guard.js';
+import { inspectAntigravityNativeAgent, inspectNativeAgent, nativeGuardProblem, toolSearchProblem } from './native-guard.js';
 import { GUARD_ON_FAILURE_MIN_VERSION, NATIVE_GUARD_FILES, type NativeGuardKind } from './guard.js';
 import { installedClaudeWorkflows, userSettingsFile, workflowsDisabledBy } from './native-workflows.js';
 import { assetOwners } from './types.js';
@@ -1028,7 +1028,7 @@ export class DoctorEngine {
         if (!text.includes('profile: claude-native')) continue;
         const facts = inspectNativeAgent(text);
         roleGuards.roles += 1;
-        const problem = nativeGuardProblem(facts);
+        const problem = nativeGuardProblem(facts) ?? toolSearchProblem(facts);
         if (problem) {
           const owner = proj.owners[0];
           const fix = owner ? `agents update ${owner} --fanout claude${g}` : undefined;

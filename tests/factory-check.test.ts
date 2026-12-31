@@ -100,6 +100,12 @@ Report incomplete evidence plainly.
     await writeRole();
     blocked(['--artifact', artifact, '--coverage', coverage], reason);
   });
+  it('refuses a role without a tools line that denies ToolSearch, and says why (ADR 0155)', async () => {
+    delete meta.tools;
+    meta.disallowedTools = 'Agent, Task, ToolSearch, Workflow';
+    await writeRole();
+    blocked(['--artifact', artifact, '--coverage', coverage], /denies ToolSearch.*loaded in full.*context window/);
+  });
   it('rejects changed floor bytes', async () => {
     body = body.replace('Example reviewer.', 'Different reviewer.');
     await writeRole();

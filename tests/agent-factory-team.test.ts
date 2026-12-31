@@ -37,7 +37,7 @@ describe('the table of the factory team', () => {
       ['factory-triager', 'subagent-factory-triager', 'read-only'],
     ]);
     for (const row of FACTORY_TEAM_ROLES) {
-      expect([...row.capabilities].sort()).toEqual(row.role === 'factory-triager' ? ['handback', 'read', 'report', 'search'] : ['edit', 'handback', 'read', 'report', 'search', 'shell']);
+      expect([...row.capabilities].sort()).toEqual(row.role === 'factory-triager' ? ['handback', 'mcp-discovery', 'read', 'report', 'search'] : ['edit', 'handback', 'mcp-discovery', 'read', 'report', 'search', 'shell']);
     }
     expect(FACTORY_LEAD_TEAM).toEqual(TEAM);
     expect(FACTORY_SHARED_ROLES).toEqual(['code-reviewer', 'deep-research']);

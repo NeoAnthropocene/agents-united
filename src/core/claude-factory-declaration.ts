@@ -24,17 +24,17 @@ export type FactoryEntry = typeof FACTORY_BINDINGS[number];
 export const FACTORY_WORKERS = [
   { skill: 'realize-artifact', role: 'factory-realizer', definition: 'subagent-realize-for-host', guard: 'destructive',
     requiredInstalled: ['.claude/skills/author-skill/references/skill-attribution.md'], hooks: [{ id: 'reject-destructive-operations', kind: 'destructive' }],
-    grant: ['Bash', 'Edit', 'NotebookEdit', 'PowerShell', 'Skill', 'SubagentHandback', 'Write'],
-    capabilities: ['edit', 'handback', 'read', 'report', 'search', 'shell', 'skill'], capabilitiesWhen: 'coordinated',
+    grant: ['Bash', 'Edit', 'NotebookEdit', 'PowerShell', 'Skill', 'SubagentHandback', 'ToolSearch', 'Write'],
+    capabilities: ['edit', 'handback', 'mcp-discovery', 'read', 'report', 'search', 'shell', 'skill'], capabilitiesWhen: 'coordinated',
     capabilityRefusal: 'coordinate-artifact worker realizer capabilities differ' },
   { skill: 'evaluate-artifact', role: 'factory-evaluator', definition: 'subagent-factory-evaluator', guard: 'read-only',
-    requiredInstalled: [], hooks: [{ id: 'reject-mutating-tools', kind: 'read-only' }], grant: ['SubagentHandback'],
-    capabilities: ['handback', 'read', 'report', 'search'], capabilitiesWhen: 'always',
-    capabilityRefusal: 'evaluator capabilities must retain exactly the reviewed read/search/report/handback classes' },
+    requiredInstalled: [], hooks: [{ id: 'reject-mutating-tools', kind: 'read-only' }], grant: ['SubagentHandback', 'ToolSearch'],
+    capabilities: ['handback', 'mcp-discovery', 'read', 'report', 'search'], capabilitiesWhen: 'always',
+    capabilityRefusal: 'evaluator capabilities must retain exactly the reviewed read/search/report/handback/mcp-discovery classes' },
   { skill: 'sync-host', role: 'factory-sync', definition: 'subagent-host-update-sync', guard: 'read-only',
-    requiredInstalled: [], hooks: [{ id: 'reject-mutating-tools', kind: 'read-only' }], grant: ['SubagentHandback'],
-    capabilities: ['handback', 'read', 'report', 'search'], capabilitiesWhen: 'always',
-    capabilityRefusal: 'sync capabilities must retain exactly the reviewed read/search/report/handback classes' },
+    requiredInstalled: [], hooks: [{ id: 'reject-mutating-tools', kind: 'read-only' }], grant: ['SubagentHandback', 'ToolSearch'],
+    capabilities: ['handback', 'mcp-discovery', 'read', 'report', 'search'], capabilitiesWhen: 'always',
+    capabilityRefusal: 'sync capabilities must retain exactly the reviewed read/search/report/handback/mcp-discovery classes' },
 ] as const;
 export type FactoryWorker = typeof FACTORY_WORKERS[number];
 
@@ -48,14 +48,14 @@ export const FACTORY_LEAD = 'orchestrator-agent-factory';
  */
 export const FACTORY_TEAM_ROLES = [
   { role: 'factory-builder', definition: 'subagent-factory-builder', guard: 'destructive',
-    capabilities: ['read', 'search', 'edit', 'shell', 'report', 'handback'],
-    tools: ['Bash', 'Edit', 'Glob', 'Grep', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'ReportFindings', 'SubagentHandback', 'Write'] },
+    capabilities: ['read', 'search', 'edit', 'shell', 'report', 'handback', 'mcp-discovery'],
+    tools: ['Bash', 'Edit', 'Glob', 'Grep', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'ReportFindings', 'SubagentHandback', 'ToolSearch', 'Write'] },
   { role: 'factory-author', definition: 'subagent-factory-author', guard: 'destructive',
-    capabilities: ['read', 'search', 'edit', 'shell', 'report', 'handback'],
-    tools: ['Bash', 'Edit', 'Glob', 'Grep', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'ReportFindings', 'SubagentHandback', 'Write'] },
+    capabilities: ['read', 'search', 'edit', 'shell', 'report', 'handback', 'mcp-discovery'],
+    tools: ['Bash', 'Edit', 'Glob', 'Grep', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'ReportFindings', 'SubagentHandback', 'ToolSearch', 'Write'] },
   { role: 'factory-triager', definition: 'subagent-factory-triager', guard: 'read-only',
-    capabilities: ['read', 'search', 'report', 'handback'],
-    tools: ['Glob', 'Grep', 'ListMcpResourcesTool', 'Read', 'ReadMcpResourceTool', 'ReportFindings', 'SubagentHandback'] },
+    capabilities: ['read', 'search', 'report', 'handback', 'mcp-discovery'],
+    tools: ['Glob', 'Grep', 'ListMcpResourcesTool', 'Read', 'ReadMcpResourceTool', 'ReportFindings', 'SubagentHandback', 'ToolSearch'] },
 ] as const;
 export type FactoryTeamRole = typeof FACTORY_TEAM_ROLES[number];
 /** Roles that come through the ordinary agent path of the Bundle and are owned together with other Bundles. */

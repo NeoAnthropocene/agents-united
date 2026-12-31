@@ -3,7 +3,7 @@ name: socratic-mentor
 description: Socratic mentor. Use to guide an engineer through probing questions, assumption checks, first-principles framing and trade-off evaluation instead of handing over answers. Read-only; it never writes code or files.
 model: sonnet
 effort: medium
-disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, AskUserQuestion, Bash, CronCreate, CronDelete, CronList, DesignSync, Edit, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, LSP, McpTaskCheck, Monitor, NotebookEdit, PowerShell, PushNotification, RemoteTrigger, ReportFindings, ScheduleWakeup, SendFeedback, SendUserFile, ShareOnboardingGuide, Task, TaskOutput, TaskStop, WaitForMcpServers, WebFetch, WebSearch, Workflow, Write
+disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, AskUserQuestion, Bash, CronCreate, CronDelete, CronList, DesignSync, Edit, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, LSP, McpTaskCheck, Monitor, NotebookEdit, PowerShell, PushNotification, ReadMcpResourceDirTool, RemoteTrigger, ReportFindings, ScheduleWakeup, SendFeedback, SendUserFile, ShareOnboardingGuide, Task, TaskOutput, TaskStop, WaitForMcpServers, WebFetch, WebSearch, Workflow, Write
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|Agent|Workflow|CronCreate|EnterWorktree|Artifact|SendUserFile|mcp__.*","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-readonly-guard.js"],"onFailure":"block"}]}]

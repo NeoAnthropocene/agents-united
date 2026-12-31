@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { FactoryCheckInput, FactoryCheckResult } from './types.js';
 import { loadSemanticCore, validateSubagentContract } from './semantic-core.js';
 import { checkFloor } from './native-floor.js';
-import { inspectNativeAgent, nativeGuardProblem } from './native-guard.js';
+import { inspectNativeAgent, nativeGuardProblem, toolSearchProblem } from './native-guard.js';
 import { WEB_FETCH_TYPE } from './team-guard.js';
 import { loadHostProfile, loadToolPolicy, resolveGrant } from './host-profile.js';
 import { GUARD_SCRIPT, NATIVE_GUARD_FILES } from './guard.js';
@@ -173,6 +173,8 @@ export async function checkFactoryArtifact(input: FactoryCheckInput): Promise<Fa
         }
         for (const id of required) if (!preloads.includes(id)) findings.push(`Missing task-required Skill preload ${id}.`);
       }
+      const searchProblem = toolSearchProblem(facts);
+      if (searchProblem) findings.push(`The role ${searchProblem}.`);
       const guardProblem = nativeGuardProblem(facts);
       if (guardProblem) findings.push(`Native guard ${guardProblem}.`);
       if (facts.guard !== 'none') {

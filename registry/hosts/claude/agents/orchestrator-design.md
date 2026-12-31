@@ -4,7 +4,7 @@ description: Lead product-design orchestrator. Run it as the main agent (claude 
 model: opus
 effort: medium
 permissionMode: acceptEdits
-disallowedTools: ArtifactComments, ArtifactData, DesignSync, EndConversation, EnterPlanMode, ExitPlanMode, LSP, McpTaskCheck, ReportFindings, SendFeedback, ShareOnboardingGuide, SubagentHandback, TaskOutput, Workflow
+disallowedTools: ArtifactComments, ArtifactData, DesignSync, EndConversation, EnterPlanMode, ExitPlanMode, LSP, McpTaskCheck, ReadMcpResourceDirTool, ReportFindings, SendFeedback, ShareOnboardingGuide, SubagentHandback, TaskOutput, Workflow
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Agent|Task|Workflow","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-team-guard.js","design-ops-lead","design-researcher","design-systems-architect","designer-toolkit-expert","interaction-designer","prototype-tester","ui-designer","ux-strategist","web-fetch"],"onFailure":"block"}]}]

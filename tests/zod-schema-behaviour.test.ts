@@ -181,7 +181,7 @@ describe('binding declarations', () => {
   });
 
   it('refuses a role without hooks at the guard check, not at the posture check', () => {
-    const tools = 'Glob, Grep, ListMcpResourcesTool, Read, ReadMcpResourceTool, ReportFindings, SubagentHandback';
+    const tools = 'Glob, Grep, ListMcpResourcesTool, Read, ReadMcpResourceTool, ReportFindings, SubagentHandback, ToolSearch';
     const text = `---\n${YAML.stringify({ name: 'factory-sync', description: 'd', model: 'inherit', effort: 'medium', background: false, disallowedTools: deniedToolsForSpecialist(tools.split(', ')).join(', '), skills: ['sync-host'] })}---\n`;
     expect(() => assertClaudeFactoryRoleMechanics(text, 'factory-sync', 'sync-host', false)).toThrow(/critical guard registration differs/);
   });

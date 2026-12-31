@@ -4,7 +4,7 @@ description: Technical SEO specialist. Use to audit crawlability, indexation, me
 model: sonnet
 effort: medium
 permissionMode: acceptEdits
-disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, AskUserQuestion, CronCreate, CronDelete, CronList, DesignSync, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, LSP, McpTaskCheck, Monitor, PushNotification, RemoteTrigger, ReportFindings, ScheduleWakeup, SendFeedback, SendUserFile, ShareOnboardingGuide, Task, TaskOutput, TaskStop, WaitForMcpServers, Workflow
+disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData, AskUserQuestion, CronCreate, CronDelete, CronList, DesignSync, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, LSP, McpTaskCheck, Monitor, PushNotification, ReadMcpResourceDirTool, RemoteTrigger, ReportFindings, ScheduleWakeup, SendFeedback, SendUserFile, ShareOnboardingGuide, Task, TaskOutput, TaskStop, WaitForMcpServers, Workflow
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]}]

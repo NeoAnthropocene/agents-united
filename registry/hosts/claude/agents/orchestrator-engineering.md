@@ -4,7 +4,7 @@ description: Lead software-engineering orchestrator. Run it as the main agent (c
 model: opus
 effort: medium
 permissionMode: acceptEdits
-disallowedTools: Artifact, ArtifactComments, ArtifactData, DesignSync, EndConversation, EnterPlanMode, ExitPlanMode, McpTaskCheck, SendFeedback, ShareOnboardingGuide, SubagentHandback, TaskOutput
+disallowedTools: Artifact, ArtifactComments, ArtifactData, DesignSync, EndConversation, EnterPlanMode, ExitPlanMode, McpTaskCheck, ReadMcpResourceDirTool, SendFeedback, ShareOnboardingGuide, SubagentHandback, TaskOutput
 hooks:
   # agents-universe:hooks:start (generated from src/core guards, regenerate with UPDATE_NATIVE=1, do not edit)
   PreToolUse: [{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Write|Edit|MultiEdit|NotebookEdit","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-guard.js"],"onFailure":"block"}]},{"matcher":"Agent|Task|Workflow","hooks":[{"type":"command","command":"node","args":["${CLAUDE_PROJECT_DIR}/.claude/hooks/agents-universe-team-guard.js","accessibility-lead","ai-model-architect","android-architect","backend-architect","code-reviewer","cross-platform-specialist","data-engineer","devops-engineer","distributed-systems-architect","e2e-tester","frontend-architect","ios-architect","ml-platform-engineer","qa-automation-lead","repo-index","web-fetch","workflow:workflow-implement","workflow:workflow-review","workflow:workflow-test:specialist=|backend|frontend"],"onFailure":"block"}]}]
