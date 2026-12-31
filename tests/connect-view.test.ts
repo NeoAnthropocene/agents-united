@@ -3,7 +3,7 @@ import {
   connectedLines, connectorLine, ownCommandLines, ownLines, renderConnectPlan, renderConnectResult, renderNoClaude, renderServiceList, serviceOption,
 } from '../src/core/connect-view.js';
 import type { ClaudeService } from '../src/core/claude-mcp-routes.js';
-import type { ConnectStep, ServiceState } from '../src/core/connect.js';
+import type { ConnectOutcome, ConnectStep, ServiceState } from '../src/core/connect.js';
 
 /** The screens of `agents connect` as pure functions: data in, lines out. */
 
@@ -113,7 +113,7 @@ describe('the summary', () => {
 
 describe('the result', () => {
   const steps = [plugin(context7), plugin(github), hosted, local];
-  const all = steps.map(one => ({ service: one.service, ok: true }));
+  const all: ConnectOutcome[] = steps.map(one => ({ service: one.service, ok: true }));
   const result = (outcomes = all, width = 80, scope: 'project' | 'global' = 'project') => renderConnectResult({ outcomes, steps, scope, width, color: false });
 
   it('one line for each service, then what applies', () => {
@@ -160,6 +160,6 @@ describe('the result', () => {
   });
 
   it.each(WIDTHS)('fits width %i', width => {
-    fits(result([...all.slice(0, 3), { service: playwright, ok: false, message: 'word '.repeat(40).trim() } as never], width).lines, width);
+    fits(result([...all.slice(0, 3), { service: playwright, ok: false, message: 'word '.repeat(40).trim() }], width).lines, width);
   });
 });
