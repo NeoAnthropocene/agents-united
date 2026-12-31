@@ -30,7 +30,7 @@ import { assertStaysInside } from './preflight.js';
 import { canBeRead, isPlainFile, isProvenOurs, removeEmptyProjectionDirs, removeRecorded, unlinkAtItem, whyKept, writeLockfileAt, writeOwnFile, writeStateFile } from './recorded-removal.js';
 import { InTheWayError, InTheWayList, type InTheWay } from './files-in-the-way.js';
 import { FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
-import { SAVED_FIRST, attachBackups, backupsAlsoRecorded, backupsMoved, backupsWrote, forgetWrite, hasHash, hasWritten, noteWrite, planningSaves, sameText, saveBeforeChange, saveTreeBeforeChange, withBackups } from './backup.js';
+import { SAVED_FIRST, attachBackups, backupsAlsoRecorded, backupsMoved, backupsWrote, forgetWrite, hasHash, hasWritten, isUnfinished, noteWrite, planningSaves, sameText, saveBeforeChange, saveTreeBeforeChange, withBackups } from './backup.js';
 import { displaySessionGuardPath, sessionGuardScriptUsedBy, inspectSessionGuard, inspectSessionGuardScript, mergeSessionGuard, sameSessionGuardFile, undoSessionGuardScript, sameSessionGuardPath, sessionGuardEntriesKind, resolveSessionGuardFile, sessionGuardRestoreCommand, isForeignGuardFile, sessionGuardScriptLeftNote, sessionGuardScriptPath, variantOfRecordedFile, sessionGuardSnippet } from './session-guard.js';
 import { hasSessionTeamGuardEntry, installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
 import { mergePermissionPreset, SUPPORTED_PERMISSION_PRESET_HOSTS } from './permission-preset.js';
@@ -1732,7 +1732,7 @@ export class InstallEngine {
           if (standing !== null && !hasHash(standing, record.hash) && !sameText(standing, next)) found.add(source, 'edited');
         }
         const existing = await read(file);
-        if (existing === null || (record && !record.hash) || (record?.hash && hasHash(existing, record.hash)) || sameText(existing, next)) continue;
+        if (existing === null || (record && !record.hash) || (record?.hash && hasHash(existing, record.hash)) || sameText(existing, next) || (!record && isUnfinished(existing, next))) continue;
         // Before the move, our copy of it still stands in the private folder: this one is the user's.
         if (source !== file && await read(source) !== null) found.add(file, 'foreign');
         // Older versions recorded only the SKILL.md of a Skill, so its other files are ours without a record.
@@ -1749,7 +1749,7 @@ export class InstallEngine {
         if (existing === null || (artifact.managedMarker && HostProjector.hasManagedMarker(existing.toString('utf8')))) continue;
         // A file that already holds what would be written is not in the way.
         const next = artifact.content !== undefined ? Buffer.from(artifact.content, 'utf8') : artifact.sourceFilePath ? await fs.readFile(artifact.sourceFilePath) : undefined;
-        if (next === undefined || !sameText(existing, next)) found.add(file, 'foreign');
+        if (next === undefined || !(sameText(existing, next) || isUnfinished(existing, next))) found.add(file, 'foreign');
       } else {
         const recorded = lockfile.writtenHashes?.[this.toPosix(path.relative(root, file))] !== undefined;
         const existing = updating && recorded ? null : await read(file);

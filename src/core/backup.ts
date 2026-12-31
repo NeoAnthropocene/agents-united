@@ -44,6 +44,9 @@ const sha = (bytes: Buffer): string => `sha256:${crypto.createHash('sha256').upd
 const withLf = (bytes: Buffer): Buffer => Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+/** Holds the file only the beginning of our text? That is what a write that broke off leaves behind, for example on a full disk. */
+export const isUnfinished = (existing: Buffer, ours: Buffer): boolean => existing.length < ours.length && ours.subarray(0, existing.length).equals(existing);
+
 /** The same text, whatever its line endings: a Git checkout can change them. */
 export const sameText = (one: Buffer, other: Buffer): boolean => withLf(one).equals(withLf(other));
 
