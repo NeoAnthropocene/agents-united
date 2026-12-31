@@ -45,8 +45,6 @@ export interface InstallPlanInput {
   items: readonly string[];
   scope: 'project' | 'global';
   files: readonly { folder: string; count: number }[];
-  /** The `.agents/` main library is written too. */
-  library: boolean;
   /** Absent: this install has no session guard. */
   guard?: string;
   width: number;
@@ -224,7 +222,7 @@ export function renderInstallPlan(input: InstallPlanInput): string[] {
   return [
     ...names(bundles.length === 1 ? 'Bundle' : 'Bundles', bundles, width),
     ...names(items.length === 1 ? 'Item' : 'Items', items, width),
-    ...field('Where', [place(input.scope), ...files, ...(input.library ? ['the main library .agents/'] : [])].join(', '), width),
+    ...field('Where', [place(input.scope), ...files].join(', '), width),
     ...(input.guard ? field('Guard', input.guard, width) : []),
   ];
 }

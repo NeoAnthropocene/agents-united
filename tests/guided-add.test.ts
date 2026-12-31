@@ -276,10 +276,86 @@ describe('several Bundles', () => {
     expect(said(prompts.outro)).toBe('Error: 1 of 3 Bundles is installed.');
     expect((await lock()).installed.bundles).toEqual([SE]);
     const command = /^agents (add .*)$/m.exec(messages())![1]!;
-    expect(command).toBe(`add ${BACKEND} ${MOBILE} --copy -y`);
+    expect(command).toBe(`add ${BACKEND} ${MOBILE} -y --copy`);
     vi.mocked(InstallEngine.prototype.install).mockRestore();
     expect(await run(...command.split(' '))).toBe(0);
     expect((await lock()).installed.bundles).toHaveLength(3);
+  });
+});
+
+describe('what the flags and the questions say together', () => {
+  const stopAt = (failing: string) => {
+    const real = InstallEngine.prototype.install;
+    vi.spyOn(InstallEngine.prototype, 'install').mockImplementation(async function (this: InstallEngine, name, options) {
+      if (name === failing && !options?.dryRun) throw new Error('EACCES: permission denied');
+      return real.call(this, name, options);
+    });
+  };
+
+  it('the finishing command has the place that was chosen, not the one that was typed', async () => {
+    stopAt(BACKEND);
+    prompts.select.mockResolvedValueOnce('settings').mockResolvedValueOnce('project').mockResolvedValueOnce('install');
+    prompts.confirm.mockResolvedValueOnce(true);
+    expect(await run('add', SE, BACKEND, '-g')).toBe(1);
+    expect(messages()).toMatch(new RegExp(`^agents add ${BACKEND}$`, 'm'));
+  });
+
+  it('a guard that a home install cannot have is not promised', async () => {
+    prompts.select.mockResolvedValueOnce('cancel');
+    await run('add', SE, '-g', '--session-guard', 'local');
+    expect(messages()).toMatch(/Guard +off/);
+  });
+
+  it('keeps the warning of every install', async () => {
+    await run('add', SE, '-y', '--session-guard');
+    expect(await run('add', MOBILE, 'product-design', '-y', '--session-guard', 'local', '--permission-preset')).toBe(0);
+    expect(messages().replace(/\s+/g, ' ')).toContain('Session guard moved from');
+    expect((await lock()).sessionGuard).toMatchObject({ file: '.claude/settings.local.json' });
+  });
+
+  it('a department counts as its Bundles, and an item is not a Bundle', async () => {
+    expect(await run('add', 'domain:security', 'git-guardrails', '-y')).toBe(0);
+    const item = said(prompts.outro);
+    expect(item).toMatch(/^✔ \d+ items are installed\.$/);
+    await fs.emptyDir(workspace);
+    prompts.select.mockResolvedValueOnce('install');
+    expect(await run('add', 'domain:security', SE)).toBe(0);
+    const [, asked] = /Install these (\d+) Bundles\?/.exec((prompts.select.mock.calls[0]![0] as Shown).message)!;
+    expect(said(prompts.outro)).toBe(`✔ ${asked} Bundles are installed.`);
+  });
+
+  it('a dry run names the files in the way of every name', async () => {
+    for (const file of ['.claude/agents/distributed-systems-architect.md', '.claude/agents/ios-architect.md']) await fs.outputFile(at(file), 'mine');
+    expect(await run('add', BACKEND, MOBILE, '--dry-run')).toBe(1);
+    expect(messages()).toContain('distributed-systems-architect.md');
+    expect(messages()).toContain('ios-architect.md');
+  });
+
+  it('counts the main library as the result does', async () => {
+    prompts.select.mockResolvedValueOnce('install');
+    expect(await run('add', SE, '--canonical-store', '--copy', '--no-session-guard')).toBe(0);
+    const plan = /this project, (\d+) files in \.agents\/, (\d+) files in \.claude\//.exec(messages().replace(/\s+/g, ' '));
+    const result = /Files (\d+) in \.claude\/, (\d+) in \.agents\//.exec(messages().replace(/\s+/g, ' '));
+    expect([plan?.[1], plan?.[2]]).toEqual([result?.[2], result?.[1]]);
+    expect(plan).not.toBeNull();
+  });
+
+  it('a run that stops after part of the files is finished by the printed command', async () => {
+    const real = InstallEngine.prototype.install;
+    vi.spyOn(InstallEngine.prototype, 'install').mockImplementation(async function (this: InstallEngine, name, options) {
+      const result = await real.call(this, name, options);
+      if (name !== BACKEND || options?.dryRun) return result;
+      const record = await lock();
+      for (const [file, entry] of Object.entries(record.projections!)) if (entry.owners.every(owner => owner === BACKEND)) delete record.projections![file];
+      record.installed.bundles = record.installed.bundles.filter(bundle => bundle !== BACKEND);
+      await fs.writeJson(at('.claude/.agents-universe/agents-universe.json'), record);
+      throw new Error('ENOSPC: no space left on device');
+    });
+    expect(await run('add', SE, BACKEND, '-y')).toBe(1);
+    const command = /^agents (add .*)$/m.exec(messages())![1]!;
+    vi.mocked(InstallEngine.prototype.install).mockRestore();
+    expect(await run(...command.split(' '))).toBe(0);
+    expect((await lock()).installed.bundles).toContain(BACKEND);
   });
 });
 

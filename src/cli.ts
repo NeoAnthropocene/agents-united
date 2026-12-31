@@ -20,8 +20,8 @@ import { bundleCheckExitCode, bundleCheckUsageResult, runBundleCheck } from './c
 import { ruleCheckExitCode, ruleCheckUsageResult, runRuleCheck } from './core/rule-check.js';
 import { runWorkflowCheck, workflowCheckExitCode, workflowCheckUsageResult } from './core/workflow-check.js';
 import type { FactoryCheckResult } from './core/types.js';
-import { isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './core/state-dir.js';
-import { InTheWayError, type InTheWay } from './core/files-in-the-way.js';
+import { SIDECAR_DIR, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './core/state-dir.js';
+import { InTheWayError } from './core/files-in-the-way.js';
 import { bundleRows, matchesBundle, sortBundles, type BundleChoice } from './core/choice-view.js';
 import { renderInstallPlan, renderInstallResult, renderStoppedInstall, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
 import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
@@ -348,7 +348,10 @@ async function installScreen(input: {
   const domain = identifier.startsWith('domain:') ? identifier.slice('domain:'.length) : undefined;
   const bundle = domain ? null : await registry.getBundle(identifier).catch(() => null);
   const kind = domain ? 'department' : bundle ? 'bundle' : 'item';
-  const members = (await Promise.all(identifiers.map(async name => (name.startsWith('domain:') ? registry.membersOf(name.slice('domain:'.length)) : [await registry.getBundle(name)])))).flat().filter(member => member !== null);
+  const behind = await Promise.all(identifiers.map(async name => (name.startsWith('domain:') ? registry.membersOf(name.slice('domain:'.length)) : [await registry.getBundle(name)])));
+  const members = [...new Map(behind.flat().filter(member => member !== null).map(member => [member.name, member])).values()];
+  // As the question counted them: a department is its Bundles.
+  const singles = behind.filter(([member]) => !member).length;
   const title = kind === 'item' ? identifier : bundleTitle(bundle?.name ?? identifier);
   const claude = targets.includes(DEFAULT_TARGET);
 
@@ -406,10 +409,9 @@ async function installScreen(input: {
   const setup = state ? await DoctorEngine.mcpSetup(state.dir, claude ? 'claude' : 'antigravity') : { missing: 0 };
   const mcpMissing = Math.max(0, setup.missing - missing.filter(item => item.type === 'mcp').length);
 
-  const allBundles = members.length >= identifiers.length;
   const titles = identifiers.map(name => bundleTitle(name));
   const { heading, lines } = renderInstallResult({
-    title: several && !allBundles ? 'items' : title,
+    title: several && singles > 0 ? 'items' : title,
     name: identifier,
     kind: several ? 'several' : kind,
     scope,
@@ -432,7 +434,7 @@ async function installScreen(input: {
     color: pc.isColorSupported,
   });
   const closing = unsupported ? pc.yellow(`⚠ ${title} is installed, but Claude Code does not support it.`)
-    : pc.green(several ? `✔ ${identifiers.length} ${allBundles ? 'Bundles' : 'items'} are installed.` : `✔ ${title} is installed.`);
+    : pc.green(several ? `✔ ${members.length + singles} ${singles === 0 ? 'Bundles' : 'items'} are installed.` : `✔ ${title} is installed.`);
   return { heading, lines, closing };
 }
 
@@ -534,20 +536,26 @@ async function installOrder(names: readonly string[]): Promise<string[]> {
 
 /** The flags of the `agents add` that runs, for the command that finishes it, with what the questions changed. */
 function typedFlags(names: readonly string[], scope: InstallScope, copy: boolean): string[] {
-  const flags = cli.rawArgs.slice(3).filter(word => !names.includes(word)).map(word => (/[\s"]/.test(word) ? JSON.stringify(word) : word));
-  if (scope === 'global' && !flags.some(flag => flag === '-g' || flag === '--global')) flags.push('-g');
-  if (copy && !flags.includes('--copy')) flags.push('--copy');
-  return flags;
+  // The place and the method are those of the run: a question can have changed what was typed.
+  const asked = ['-g', '--global', '-s', '--symlink', '--copy'];
+  const flags = cli.rawArgs.slice(3).filter(word => !names.includes(word) && !asked.includes(word)).map(word => (/[\s"]/.test(word) ? JSON.stringify(word) : word));
+  return [...flags, ...(scope === 'global' ? ['-g'] : []), ...(copy ? ['--copy'] : [])];
 }
 
-/** Several installs of one command as one result: every file and name once. */
+/** Several installs of one command as one result: every file and name once, and every warning. */
 function joinResults(results: readonly InstallRun[]): InstallRun {
   const union = (key: 'agents' | 'skills' | 'workflows' | 'rules'): string[] => [...new Set(results.flatMap(result => result.installed[key]))];
   const leftOut = [...new Set(results.flatMap(result => result.installed.leftOut ?? []))];
+  const projections = new Map<string, ProjectionInfo>();
+  for (const projection of results.flatMap(result => result.projections)) {
+    const before = projections.get(projection.path);
+    projections.set(projection.path, before ? { ...before, kind: before.kind ?? projection.kind, warnings: [...new Set([...before.warnings, ...projection.warnings])] } : projection);
+  }
   return {
     ...results.at(-1)!,
     targetDirs: [...new Set(results.flatMap(result => result.targetDirs))],
-    projections: [...new Map(results.flatMap(result => result.projections).map(projection => [projection.path, projection])).values()],
+    projections: [...projections.values()],
+    planned: [...new Set(results.flatMap(result => result.planned ?? []))],
     installed: {
       ...results.at(-1)!.installed,
       agents: union('agents'), skills: union('skills'), workflows: union('workflows'), rules: union('rules'),
@@ -1246,7 +1254,7 @@ cli
     const checkAll = async (): Promise<InstallRun> => {
       implicitStore = await storeOfPlan();
       const results: InstallRun[] = [];
-      const inTheWay = new Map<string, InTheWay>();
+      const inTheWay: InTheWayError[] = [];
       const refused: string[] = [];
       for (const name of identifiers) {
         try {
@@ -1254,10 +1262,10 @@ cli
         } catch (error) {
           if (!(error instanceof InTheWayError)) return refuse(error, [name]);
           refused.push(name);
-          for (const file of error.files) inTheWay.set(file.path, file);
+          inTheWay.push(error);
         }
       }
-      if (refused.length > 0) return refuse(new InTheWayError([...inTheWay.values()], scope === 'global' ? '~/' : ''), refused);
+      if (refused.length > 0) return refuse(InTheWayError.join(inTheWay), refused);
       return joinResults(results);
     };
     const backups = new BackupRun();
@@ -1283,18 +1291,19 @@ cli
       sessionGuard = flagGuard;
       unplannedGuard = flagGuard || (isInteractive && guardOpen ? (scope === 'global' ? 'user' : 'project') : undefined);
       if (asking && guardOpen) sessionGuard = guardAnswer ? (scope === 'global' ? 'user' : 'project') : false;
-      if (asking || (several && !options.dryRun)) checked = await checkAll();
+      if (asking || several) checked = await checkAll();
       if (!asking) break;
 
       const nativeLane: boolean = nativeFlag ?? recorded?.nativeLane ?? claudeBefore.length === 0;
       const stays = recorded?.sessionGuard ? ('off' in recorded.sessionGuard ? 'stays off' : 'stays on') : undefined;
+      // An install in the home folder has its guard only in the settings there.
+      const guardHere = scope === 'global' && sessionGuard !== 'user' ? undefined : sessionGuard;
       log.message(renderInstallPlan({
         bundles: planned.map(bundleTitle),
         items: singles,
         scope,
-        files: countByFolder(installedPaths(checked!.projections)),
-        library: checked!.targetDirs.some(dir => !isSidecarDir(dir)),
-        guard: !claude ? undefined : sessionGuard ? `on: ${sessionGuardReach({ where: sessionGuard, tier, nativeLane })}` : sessionGuard === false ? 'off' : stays,
+        files: countByFolder((checked!.planned ?? []).filter(file => !file.startsWith(`${SIDECAR_DIR}/`))),
+        guard: !claude ? undefined : guardHere ? `on: ${sessionGuardReach({ where: guardHere, tier, nativeLane })}` : sessionGuard === false ? 'off' : stays ?? 'off',
         width: screenWidth(),
       }).join('\n'));
       const answer = await select({
