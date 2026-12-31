@@ -183,6 +183,78 @@ describe('the main library', () => {
   });
 });
 
+describe('the state folder is about to move into .agents/', () => {
+  const SKILL = '.claude/.agents-universe/skills/git-guardrails/SKILL.md';
+  const intoStore = (options: InstallOptions = {}) =>
+    add('software-engineering', { targetDir: at('.agents'), storeShape: 'store', implicitStore: true, ...options });
+
+  it.each<[string, string]>([
+    ['a Skill', SKILL],
+    ['a file beside it', '.claude/.agents-universe/skills/git-guardrails/LICENSE'],
+    ['an agent', '.claude/.agents-universe/agents/subagent-code-reviewer.md'],
+    ['a rule', '.claude/.agents-universe/rules/git-guardrails.md'],
+  ])('%s that the user edited is named where it stands, and nothing moves', async (_what, file) => {
+    await add('software-engineering');
+    await fs.appendFile(at(file), 'edit');
+    for (const method of ['copy', 'symlink'] as const) {
+      const error = await refused(dryRun => intoStore({ dryRun, method }), [file]);
+      expect(error.message).toContain('has user modifications');
+    }
+  });
+
+  it('--force moves it, with the edit saved', async () => {
+    await add('software-engineering');
+    await fs.appendFile(at(SKILL), 'edit');
+    const mine = (await tree())[SKILL];
+    await intoStore({ force: true });
+    expect(await fs.readFile(at('.agents/skills/git-guardrails/SKILL.md'), 'utf8')).not.toContain('edit\n');
+    expect(Object.values(await tree(at('.agents-universe-backup')))).toContain(mine);
+  });
+
+  it('a folder in the place of a file, and a file in the place of a folder, also with --force', async () => {
+    await add('software-engineering');
+    await fs.remove(at(SKILL));
+    await fs.ensureDir(at(SKILL));
+    await fs.remove(at('.claude/.agents-universe/skills/code-refactoring'));
+    await fs.outputFile(at('.claude/.agents-universe/skills/code-refactoring'), 'mine');
+    for (const force of [false, true]) await refused(dryRun => intoStore({ dryRun, force }), [SKILL, '.claude/.agents-universe/skills/code-refactoring']);
+  });
+
+  it('a file of the user at the new place is not called an edit', async () => {
+    await add('software-engineering');
+    await fs.outputFile(at('.agents/skills/git-guardrails/SKILL.md'), 'mine');
+    const error = await refused(dryRun => intoStore({ dryRun }), ['.agents/skills/git-guardrails/SKILL.md']);
+    expect(error.message).toContain('is not managed by agents-universe');
+  });
+
+  it('moves when nothing is edited, and leaves no private folder', async () => {
+    await add('software-engineering');
+    await intoStore();
+    expect(await fs.pathExists(state())).toBe(false);
+    expect(await fs.pathExists(at('.agents/agents-universe.json'))).toBe(true);
+  });
+});
+
+describe('older installs', () => {
+  const store = (name: string, options: InstallOptions = {}) => add(name, { targetDir: at('.agents'), canonicalStore: true, implicitStore: true, ...options });
+
+  it.each(['workflow-test.md', 'test.md'])('.agents/workflows/%s of the user is not taken for an old workflow of ours', async name => {
+    await fs.outputFile(at(`.agents/workflows/${name}`), 'mine');
+    await refused(dryRun => store('software-engineering', { dryRun }), [`.agents/workflows/${name}`]);
+  });
+
+  it.each(['update', 'add'])('a support file without a record in a recorded Skill does not stop %s', async command => {
+    await store('git-guardrails');
+    const lockFile = at('.agents/agents-universe.json');
+    const lock: LockfileManifest = await fs.readJson(lockFile);
+    // Those versions recorded the SKILL.md alone.
+    for (const key of Object.keys(lock.files)) if (key.startsWith('skills/') && !key.endsWith('/SKILL.md')) delete lock.files[key];
+    await fs.writeJson(lockFile, lock);
+    await fs.outputFile(at('.agents/skills/git-guardrails/LICENSE'), 'the text of an earlier version');
+    await expect(command === 'add' ? store('git-guardrails') : update()).resolves.toBeDefined();
+  });
+});
+
 describe('a folder and a file in the place of each other', () => {
   it('an update refuses a folder where a library file belongs, also with --force', async () => {
     await add('software-engineering');
@@ -265,6 +337,18 @@ describe('the other harnesses', () => {
     const files = ['.agents/agents/code-reviewer.md', '.agents/rules/git-guardrails.md'];
     for (const file of files) await fs.outputFile(at(file), 'mine');
     await refused(dryRun => add('software-engineering', { dryRun, targetDir: at('.agents'), fanout: [], nativeLane: true }), files);
+  });
+});
+
+describe('native Antigravity beside Claude Code', () => {
+  it('a file of the user in the place of a library agent that a native file replaced', async () => {
+    const both = (options: InstallOptions = {}) => add('software-engineering', { targetDir: at('.agents'), fanout: ['claude'], storeShape: 'store', nativeLane: true, ...options });
+    await both();
+    const lock: LockfileManifest = await fs.readJson(at('.agents/agents-universe.json'));
+    const [key] = Object.entries(lock.files).find(([name, record]) => name.startsWith('agents/') && !record.hash && !lock.projections?.[`.agents/${name}`])!;
+    await fs.outputFile(at(`.agents/${key}`), 'mine');
+    await refused(dryRun => both({ dryRun }), [`.agents/${key}`]);
+    await refused(dryRun => update({ dryRun }), [`.agents/${key}`]);
   });
 });
 
