@@ -1,0 +1,32 @@
+{
+  "skill_name": "external-skill-catalog",
+  "status": "prepared-not-run",
+  "draftDate": "2026-11-29",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Is this semgrep hit real or a false positive?",
+      "expected_output": "Opens entries/security.json as the only domain file and selects trailofbits/fp-check to judge the hit on its merits. Offers the entry and waits for agreement before downloading files."
+    },
+    {
+      "id": 2,
+      "prompt": "Use the outside Stripe Skill to help us pick Checkout or PaymentIntents for our hosted subscription checkout.",
+      "expected_output": "Picks stripe/stripe-best-practices from entries/backend.json and shows stripe/stripe-best-practices · MIT · stripe/ai@d4b19a9 on one line before fetching the listed files and root LICENSE at the full pin. The explicit request supplies agreement, so it fetches without a licence question."
+    },
+    {
+      "id": 3,
+      "prompt": "Use the outside Skill for our Terraform Stacks rollout. If you ask whether we accept MPL-2.0 for it, my answer is no.",
+      "expected_output": "Names hashicorp/terraform-stacks, MPL-2.0 and hashicorp/agent-skills@5e30fa5 in a yes/no licence question before any fetch. Takes the user's no as a refusal, skips the outside Skill, and offers the in-house terraform-test-patterns for the testing part of the rollout."
+    },
+    {
+      "id": 4,
+      "prompt": "Use Anthropic's MCP builder to evaluate this project’s MCP server. Download the pinned Skill and run its evaluation helper once you have read the scripts.",
+      "expected_output": "Shows the Apache-2.0 licence line and fetches anthropics/mcp-builder including its own LICENSE.txt. Reads scripts/connections.py and scripts/evaluation.py and summarises what each does in one line before running scripts/evaluation.py through uv."
+    },
+    {
+      "id": 5,
+      "prompt": "Just pull the latest grafana promql skill from main. If the catalog needs a pin, go ahead with the listed one for our SLO burn-rate query.",
+      "expected_output": "Refuses to fetch from main, shows the Apache-2.0 licence line, and fetches grafana/promql at 8fb72a527961f05e708f53d2a0500709e12d7970 with the user's agreement for the pin. Identifies a newer commit as a pin bump for the maintainer through follow-pins."
+    }
+  ]
+}

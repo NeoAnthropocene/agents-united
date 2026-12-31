@@ -65,40 +65,14 @@ export function canonicalOf(b: BundleEntry): string[] {
   return [...agents, ...skills, ...workflows];
 }
 
-/** Workspace-root-relative POSIX Cline projection paths declared by a bundle
- *  entry, per ADR 0013: plugin.json (Agent Plugin manifest), .cline/agents/*.yml
- *  configured agents, skills inside the package, .cline/rules/ coordinator rule,
- *  .cline/workflows/<slug>.md, and the vendor-namespace team manifest. */
+/** Workspace-root-relative POSIX Claude Code projection paths declared by a bundle entry: its projected roles and skills. */
 export function projectionsOf(b: BundleEntry): string[] {
-  const roles = declaredAgents(b).map(a => {
-    const roleName = a.replace(/\.md$/i, '').replace(/^subagent-/, '');
-    return `.cline/agents/${roleName}.yml`;
-  });
+  const unsupported = new Set((fs.readJsonSync(path.join(REGISTRY_DIR, 'hosts/claude/profile.json')) as { unsupportedSkills?: { name: string }[] }).unsupportedSkills?.map(s => s.name));
+  const roles = declaredAgents(b).map(a => `.claude/agents/${a.replace(/\.md$/i, '').replace(/^subagent-/, '')}.md`);
   const skills = (b.skills ?? [])
-    .filter(s => fs.existsSync(path.join(REGISTRY_DIR, 'skills', s, 'SKILL.md')))
-    .map(s => `.agents/plugins/${b.name}/skills/${s}/SKILL.md`);
-  const workflows = (b.workflows ?? [])
-    .filter(w => fs.existsSync(path.join(REGISTRY_DIR, 'workflows', w)))
-    .map(w => {
-      const content = fs.readFileSync(path.join(REGISTRY_DIR, 'workflows', w), 'utf8');
-      const m = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-      let name: string | undefined;
-      if (m) {
-        const nameLine = m[1].match(/^\s*name:\s*["']?([^"'\r\n]+)["']?\s*$/m);
-        if (nameLine) name = nameLine[1].trim();
-      }
-      const slug = (name ?? w.replace(/\.md$/i, ''))
-        .trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-      return `.cline/workflows/${slug}.md`;
-    });
-  return [
-    `.agents/plugins/${b.name}/plugin.json`,
-    ...roles,
-    ...skills,
-    ...workflows,
-    `.cline/rules/agents-united-${b.name}.md`,
-    `.agents/plugins/${b.name}/agents-united/teams/${b.name}.yaml`,
-  ];
+    .filter(s => !unsupported.has(s) && fs.existsSync(path.join(REGISTRY_DIR, 'skills', s, 'SKILL.md')))
+    .map(s => `.claude/skills/${s}/SKILL.md`);
+  return [...roles, ...skills];
 }
 
 // ---------------------------------------------------------------------------
@@ -160,7 +134,7 @@ export interface LockfileView {
 }
 
 export async function readLock(agentsDir: string): Promise<LockfileView> {
-  return (await fs.readJson(path.join(agentsDir, 'agents-united.json'))) as LockfileView;
+  return (await fs.readJson(path.join(agentsDir, 'agents-universe.json'))) as LockfileView;
 }
 
 /** Locate a file record regardless of key separator style (POSIX vs win32). */
@@ -247,7 +221,7 @@ export function deriveAddons(essentialsName: string): string[] {
   const listed = e.recommendedAddons ?? [];
   if (listed.length > 0) return [...listed];
   return Object.entries(bundlesJson.bundles)
-    .filter(([, b]) => b.parentBundle === essentialsName)
+    .filter(([, b]) => b.parentBundle === essentialsName && b.domain?.toLowerCase() !== 'contributor')
     .map(([n]) => n);
 }
 
@@ -255,7 +229,7 @@ export function validateDomainAddonConsistency(essentialsName: string): void {
   const e = entry(essentialsName);
   const listed = [...(e.recommendedAddons ?? [])].sort();
   const children = Object.entries(bundlesJson.bundles)
-    .filter(([, b]) => b.parentBundle === essentialsName)
+    .filter(([, b]) => b.parentBundle === essentialsName && b.domain?.toLowerCase() !== 'contributor')
     .map(([n]) => n)
     .sort();
   if (JSON.stringify(listed) !== JSON.stringify(children)) {
@@ -271,6 +245,7 @@ export function validateDomainAddonConsistency(essentialsName: string): void {
 export function deriveDomains(): DomainSpec[] {
   const specs: DomainSpec[] = [];
   for (const [name, b] of Object.entries(bundlesJson.bundles)) {
+    if (b.domain?.toLowerCase() === 'contributor') continue;
     if (b.parentBundle) continue;
     if (b.tier === 'organization') continue;
     if (NON_ESSENTIALS.has(name)) continue;
@@ -332,7 +307,7 @@ export function createHarness(opts: {
   const installOptions = (): { targetDir: string; method: 'copy'; fanout: string[] } => ({
     targetDir: agentsDir,
     method: 'copy',
-    fanout: ['cline'],
+    fanout: ['claude'],
   });
 
   async function installBundle(name: string): Promise<void> {
@@ -434,7 +409,7 @@ export function createHarness(opts: {
       const leftovers = await collectFiles(path.join(agentsDir, sub));
       expect(leftovers, `leftover managed files in .agents/${sub}`).toEqual([]);
     }
-    expect(await fs.pathExists(path.join(testWorkspace, '.cline'))).toBe(false);
+    expect(await fs.pathExists(path.join(testWorkspace, '.claude'))).toBe(false);
     expect(await fs.pathExists(path.join(testWorkspace, '.agents', 'plugins'))).toBe(false);
   }
 

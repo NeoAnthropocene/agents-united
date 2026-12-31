@@ -15,7 +15,7 @@ import { planInstallTargets } from '../src/core/hosts.js';
  * decisions D3–D4, approved 2026-09-26).
  *
  * D3: a store-less install keeps its machine state in a hidden, machine-owned SIDECAR
- *     `<root>/.claude/.agents-united/` — the lockfile plus an immutable snapshot of the canonical
+ *     `<root>/.claude/.agents-universe/` — the lockfile plus an immutable snapshot of the canonical
  *     assets it projected. The state machine is unchanged; only state-dir discovery and
  *     workspace-root derivation learn the sidecar (B0 inventory: 13 lookups, 6 derivations).
  * D4: store-less applies only when Claude is the sole selected host (no `agents`/`gemini`, no
@@ -30,7 +30,7 @@ import { planInstallTargets } from '../src/core/hosts.js';
  * `stateDirApi()` with a non-literal specifier (tsc stays green; a missing module is a descriptive
  * "MISSING API" failure, never a collection crash). Expected surface:
  *
- *   SIDECAR_DIR: string                                   // '.claude/.agents-united' (POSIX)
+ *   SIDECAR_DIR: string                                   // '.claude/.agents-universe' (POSIX)
  *   resolveStateDir(scope, overrideDir?, opts?: { cwd?: string; home?: string }): string
  *   workspaceRootOf(stateDir: string): string
  *
@@ -58,11 +58,11 @@ async function stateDirApi(): Promise<StateDirModule> {
 }
 
 const WS = path.resolve(process.cwd(), 'scratch/test-store-less-workspace');
-const SIDECAR = path.join(WS, '.claude', '.agents-united');
+const SIDECAR = path.join(WS, '.claude', '.agents-universe');
 const STORE = path.join(WS, '.agents');
 const BUNDLE = 'software-engineering';
 
-const lockfileAt = async (stateDir: string): Promise<Record<string, any>> => fs.readJson(path.join(stateDir, 'agents-united.json'));
+const lockfileAt = async (stateDir: string): Promise<Record<string, any>> => fs.readJson(path.join(stateDir, 'agents-universe.json'));
 const addSidecar = (opts: Record<string, unknown> = {}) =>
   new InstallEngine().install(BUNDLE, { targetDir: SIDECAR, method: 'copy', fanout: ['claude'], ...opts } as never);
 /** Doctor warnings that indicate a real defect (environment probes such as a missing Claude binary excluded). */
@@ -78,7 +78,7 @@ afterEach(async () => {
 
 describe('Plan 023 B — state-dir module (unit)', () => {
   it('names the sidecar', async () => {
-    expect((await stateDirApi()).SIDECAR_DIR).toBe('.claude/.agents-united');
+    expect((await stateDirApi()).SIDECAR_DIR).toBe('.claude/.agents-universe');
   });
 
   it('derives the workspace root for both shapes and both scopes', async () => {
@@ -87,21 +87,21 @@ describe('Plan 023 B — state-dir module (unit)', () => {
     expect(workspaceRootOf(SIDECAR)).toBe(WS);
     const home = path.join(WS, 'home');
     expect(workspaceRootOf(path.join(home, '.agents'))).toBe(home);
-    expect(workspaceRootOf(path.join(home, '.claude', '.agents-united'))).toBe(home);
+    expect(workspaceRootOf(path.join(home, '.claude', '.agents-universe'))).toBe(home);
   });
 
   it('discovers the state dir: override > existing store > existing sidecar > default store', async () => {
     const { resolveStateDir } = await stateDirApi();
     expect(resolveStateDir('project', undefined, { cwd: WS })).toBe(STORE); // nothing installed
-    await fs.outputJson(path.join(SIDECAR, 'agents-united.json'), { installed: { bundles: [] } });
+    await fs.outputJson(path.join(SIDECAR, 'agents-universe.json'), { installed: { bundles: [] } });
     expect(resolveStateDir('project', undefined, { cwd: WS })).toBe(SIDECAR);
-    await fs.outputJson(path.join(STORE, 'agents-united.json'), { installed: { bundles: [] } });
+    await fs.outputJson(path.join(STORE, 'agents-universe.json'), { installed: { bundles: [] } });
     expect(resolveStateDir('project', undefined, { cwd: WS })).toBe(STORE);
     const override = path.join(WS, 'elsewhere', '.agents');
     expect(resolveStateDir('project', override, { cwd: WS })).toBe(override);
     const home = path.join(WS, 'home');
-    await fs.outputJson(path.join(home, '.claude', '.agents-united', 'agents-united.json'), {});
-    expect(resolveStateDir('global', undefined, { home })).toBe(path.join(home, '.claude', '.agents-united'));
+    await fs.outputJson(path.join(home, '.claude', '.agents-universe', 'agents-universe.json'), {});
+    expect(resolveStateDir('global', undefined, { home })).toBe(path.join(home, '.claude', '.agents-universe'));
   });
 });
 
@@ -200,7 +200,7 @@ describe('Plan 023 B — store-less Claude install lifecycle (ADR 0022 acceptanc
   it('(3) a later store-requiring add moves the sidecar into .agents/ and reconciles the lockfile', async () => {
     await addSidecar();
     const before = await lockfileAt(SIDECAR);
-    await new InstallEngine().install(BUNDLE, { targetDir: STORE, method: 'copy', fanout: ['claude', 'cline'] } as never);
+    await new InstallEngine().install(BUNDLE, { targetDir: STORE, method: 'copy', fanout: ['claude', 'cursor'] } as never);
     expect(await fs.pathExists(SIDECAR)).toBe(false);
     const after = await lockfileAt(STORE);
     expect('storeShape' in after).toBe(false);
@@ -217,7 +217,7 @@ describe('Plan 023 B — store-less Claude install lifecycle (ADR 0022 acceptanc
   it('a half-finished move (sidecar content already in .agents/, shape not yet flipped) is completed', async () => {
     await addSidecar();
     await fs.move(SIDECAR, STORE); // crash after the move, before the lockfile flip
-    await new InstallEngine().install(BUNDLE, { targetDir: STORE, method: 'copy', fanout: ['claude', 'cline'] } as never);
+    await new InstallEngine().install(BUNDLE, { targetDir: STORE, method: 'copy', fanout: ['claude', 'cursor'] } as never);
     expect('storeShape' in (await lockfileAt(STORE))).toBe(false);
     expect(defectWarnings((await DoctorEngine.runDoctor(STORE)).warnings)).toEqual([]);
   });
@@ -231,7 +231,7 @@ describe('Plan 023 B — store-less Claude install lifecycle (ADR 0022 acceptanc
   it('global scope: the sidecar lives under the home .claude dir and the root is the home dir', async () => {
     const { workspaceRootOf } = await stateDirApi();
     const home = path.join(WS, 'home');
-    const globalSidecar = path.join(home, '.claude', '.agents-united');
+    const globalSidecar = path.join(home, '.claude', '.agents-universe');
     await new InstallEngine().install(BUNDLE, { targetDir: globalSidecar, scope: 'global', method: 'copy', fanout: ['claude'] } as never);
     expect(workspaceRootOf(globalSidecar)).toBe(home);
     expect(await fs.pathExists(path.join(home, '.claude', 'agents', 'orchestrator-engineering.md'))).toBe(true);

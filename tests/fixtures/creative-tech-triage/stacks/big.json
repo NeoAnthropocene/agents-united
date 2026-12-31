@@ -1,0 +1,194 @@
+{
+  "schema": "creative-tech-triage-stack/1",
+  "modality": "sound",
+  "readOn": "2026-11-29",
+  "runtimes": [
+    {
+      "id": "rt",
+      "name": "example/rt",
+      "pin": "example-rt",
+      "tag": "v1.0.0",
+      "commit": "cccccccccccccccccccccccccccccccccccccccc",
+      "card": "references/runtimes/rt.md",
+      "licence": "Apache-2.0",
+      "setupMinutes": 3,
+      "builds": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "cpu",
+          "asset": "rt-windows-x64-cpu.zip",
+          "bytes": 50000000,
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "cuda",
+          "asset": "rt-windows-x64-cuda.zip",
+          "bytes": 150000000,
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        {
+          "os": "windows",
+          "arch": "x64",
+          "backend": "vulkan",
+          "asset": "rt-windows-x64-vulkan.zip",
+          "bytes": 60000000,
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "cpu",
+          "asset": "rt-linux-x64-cpu.tar.gz",
+          "bytes": 40000000,
+          "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "backend": "vulkan",
+          "asset": "rt-linux-x64-vulkan.tar.gz",
+          "bytes": 45000000,
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+        },
+        {
+          "os": "macos",
+          "arch": "arm64",
+          "backend": "metal",
+          "asset": "rt-macos-arm64-metal.tar.gz",
+          "bytes": 70000000,
+          "sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "sound.a.music-big",
+      "option": "A",
+      "label": "Music Big",
+      "tasks": [
+        "music"
+      ],
+      "languages": [
+        "any"
+      ],
+      "runtime": "rt",
+      "maker": "makerco/music-big",
+      "makerGated": false,
+      "mode": null,
+      "packages": [
+        {
+          "id": "music_big_q8_0",
+          "precision": "q8_0",
+          "files": [
+            {
+              "repo": "audio-cpp/audio.cpp-gguf",
+              "revision": "1111111111111111111111111111111111111111",
+              "path": "music-big-q8_0.gguf",
+              "bytes": 25232932864,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            }
+          ]
+        }
+      ],
+      "licence": {
+        "name": "Example Open Licence",
+        "spdx": "Apache-2.0",
+        "url": "https://example.invalid/licence",
+        "commercial": "yes",
+        "condition": null,
+        "revenueLimitUsd": null,
+        "credit": null,
+        "excludesRegions": []
+      },
+      "speed": {
+        "cpu": "not measured",
+        "gpu": "not measured",
+        "evidence": "none"
+      },
+      "pilots": [],
+      "evidence": {
+        "status": "verified-listing",
+        "source": "synthetic fixture",
+        "readOn": "2026-11-29"
+      }
+    },
+    {
+      "id": "sound.b.elevenlabs",
+      "option": "B",
+      "label": "ElevenLabs",
+      "tasks": [
+        "speech",
+        "sfx",
+        "music"
+      ],
+      "server": "elevenlabs",
+      "connectStep": "connect ElevenLabs with your own key, about 5 minutes and a restart of the session",
+      "cost": null,
+      "costNote": "no price table yet; see the provider's price page"
+    },
+    {
+      "id": "sound.b.fish-audio",
+      "option": "B",
+      "label": "Fish Audio",
+      "tasks": [
+        "speech"
+      ],
+      "server": "fish-audio",
+      "connectStep": "connect Fish Audio with your own key, about 5 minutes and a restart of the session",
+      "cost": null,
+      "costNote": "no price table yet; see the provider's price page"
+    },
+    {
+      "id": "sound.c.music-skill",
+      "option": "C",
+      "label": "music-skill",
+      "tasks": [
+        "music"
+      ],
+      "catalog": {
+        "domain": "sound",
+        "entry": "example/music-banks"
+      }
+    },
+    {
+      "id": "sound.c.sfx-skill",
+      "option": "C",
+      "label": "sfx-skill",
+      "tasks": [
+        "sfx"
+      ],
+      "catalog": {
+        "domain": "sound",
+        "entry": "example/sfx-banks"
+      }
+    },
+    {
+      "id": "sound.d.bundled",
+      "option": "D",
+      "label": "Bundled helpers",
+      "tasks": [
+        "music",
+        "music-vocals",
+        "sfx",
+        "speech",
+        "isolation"
+      ],
+      "helpers": [
+        "audio-generation/scripts/synthesize.mjs",
+        "audio-generation/scripts/compose-bed.mjs"
+      ],
+      "qualityNote": "basic synthesized sound, good for placeholders",
+      "minutesPerAsset": [
+        2,
+        6
+      ]
+    }
+  ],
+  "notes": [
+    "synthetic fixture, not the real sound stack"
+  ]
+}

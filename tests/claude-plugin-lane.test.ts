@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import path from 'node:path';
 import fs from 'fs-extra';
+import { recordCline } from './helpers/cline-install.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { ClaudeLauncher } from '../src/core/claude-launcher.js';
 import type { ClaudeCapabilityReport, InstallOptions } from '../src/core/types.js';
@@ -8,15 +9,15 @@ import type { ClaudeCapabilityReport, InstallOptions } from '../src/core/types.j
 const BUNDLE = 'software-engineering';
 /** The artifact key set the Claude plugin manifest must carry — no extras, no omissions. */
 const MANIFEST_KEYS = ['author', 'description', 'homepage', 'license', 'name', 'repository', 'version'];
-const CLAUDE_PLUGIN_MARKER = 'managed-by: agents-united';
+const CLAUDE_PLUGIN_MARKER = 'managed-by: agents-universe';
 
 /**
  * Plan 016 Step 7 — the opt-in, flag-gated Claude plugin lane
  * (`.agents/plugins/<bundle>/.claude-plugin/plugin.json` + `agents/`) and the
- * non-regression guard that keeps Cline's `plugin.json` hard-stop intact.
+ * non-regression guard that keeps an earlier install's `plugin.json` intact.
  *
  * The lane is distribution-only (ADR 0018 decision 12): it is never the
- * behavioural source, and it stays inside the *cline* namespace
+ * behavioural source, and it stays outside the `.claude/` namespace
  * (`.agents/plugins/<bundle>/`) while being recorded as a `claude` projection.
  */
 describe('Plan 016 Step 7 — opt-in Claude plugin lane (`agents add --plugin`)', () => {
@@ -24,9 +25,9 @@ describe('Plan 016 Step 7 — opt-in Claude plugin lane (`agents add --plugin`)'
   const agentsDir = path.join(testWorkspace, '.agents');
   const pluginBase = path.join(agentsDir, 'plugins', BUNDLE);
   const claudeManifest = path.join(pluginBase, '.claude-plugin', 'plugin.json');
-  const clineManifest = path.join(pluginBase, 'plugin.json');
+  const earlierManifest = path.join(pluginBase, 'plugin.json');
   const pluginAgentsDir = path.join(pluginBase, 'agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
 
   async function installClaude(
     pluginLane: boolean,
@@ -126,31 +127,22 @@ describe('Plan 016 Step 7 — opt-in Claude plugin lane (`agents add --plugin`)'
   });
 
   // ------------------------------------------------------------------ (d)
-  it("d1 leaves Cline's plugin.json hard-stop discriminator byte-identical when the flag is on", async () => {
-    await installClaude(false, ['cline', 'claude']);
-    const withoutFlag = await fs.readFile(clineManifest);
-    const baseline = JSON.parse(withoutFlag.toString('utf8'));
+  it('d1 leaves the plugin.json of an earlier install byte-identical when the flag is on', async () => {
+    await recordCline(testWorkspace, 'mixed');
+    const before = await fs.readFile(earlierManifest);
 
-    await fs.remove(testWorkspace);
-    await fs.ensureDir(testWorkspace);
-    await installClaude(true, ['cline', 'claude']);
+    await installClaude(true);
 
-    expect(await fs.pathExists(clineManifest)).toBe(true);
-    const withFlag = await fs.readFile(clineManifest);
-    expect(withFlag.equals(withoutFlag)).toBe(true);
-
-    const after = JSON.parse(withFlag.toString('utf8'));
-    expect(after.$schema).toBe(baseline.$schema);
-    expect(after.name).toBe(baseline.name);
+    expect(await fs.pathExists(claudeManifest)).toBe(true);
+    expect((await fs.readFile(earlierManifest)).equals(before)).toBe(true);
   });
 
-  it('d2 still rejects a foreign .agents/plugins/<bundle>/plugin.json without --force, preserving it', async () => {
+  it('d2 rejects a foreign .agents/plugins/<bundle>/.claude-plugin/plugin.json without --force, preserving it', async () => {
     const foreignContent = '{"foreign":true}';
-    await fs.ensureDir(pluginBase);
-    await fs.writeFile(clineManifest, foreignContent, 'utf8');
+    await fs.outputFile(claudeManifest, foreignContent, 'utf8');
 
-    await expect(installClaude(true, ['cline', 'claude'])).rejects.toThrow(/--force/);
-    expect(await fs.readFile(clineManifest, 'utf8')).toBe(foreignContent);
+    await expect(installClaude(true)).rejects.toThrow(/--force/);
+    expect(await fs.readFile(claudeManifest, 'utf8')).toBe(foreignContent);
   });
 
   // ------------------------------------------------------------------ (e)
@@ -174,7 +166,7 @@ describe('Plan 016 Step 7 — opt-in Claude plugin lane (`agents add --plugin`)'
     expect(lockfile.projections[rel]?.host).toBe('claude');
     expect(lockfile.projections[rel]?.kind).toBe('role');
 
-    // ADR 0018 decision 12 — the lane is distribution-only: cline's `reconcileProjectedTo`
+    // ADR 0018 decision 12 — the lane is distribution-only: another host's `reconcileProjectedTo`
     // pass owns `.agents/plugins/<bundle>/` and would drop a claude pointer recorded there.
     const projectedTo: string[] = lockfile.files['agents/subagent-backend-architect.md']?.projectedTo ?? [];
     expect(projectedTo).toContain('.claude/agents/backend-architect.md');
@@ -249,7 +241,8 @@ describe('Plan 016 Step 7 — ephemeral `--teams` scaffold (no process spawned)'
   it('t1 injects the opt-in variable ephemerally when teams is true and omits it otherwise', () => {
     expect(plan(true).env[TEAMS_ENV]).toBe('1');
     expect(TEAMS_ENV in plan(false).env).toBe(false);
-    expect(Object.keys(plan(false).env)).toHaveLength(0);
+    // Session tracking is enabled independently of the optional teams flag.
+    expect(plan(false).env).toEqual({ CLAUDE_CODE_ENABLE_TODO_TOOLS: '1' });
   });
 
   it('t2 never lets the variable leak into argv and names a projected agent type in the prompt', async () => {
@@ -312,14 +305,14 @@ describe('Plan 016 Step 7 — the plugin-lane opt-in is recorded and survives an
   it('keeps the package when a later install omits the flag (the agents update path)', async () => {
     await install({ pluginLane: true });
     expect(await fs.pathExists(manifest)).toBe(true);
-    expect((await fs.readJson(path.join(agentsDir, 'agents-united.json'))).pluginLane).toBe(true);
+    expect((await fs.readJson(path.join(agentsDir, 'agents-universe.json'))).pluginLane).toBe(true);
 
     // Exactly what UpdateEngine.update does: re-run the installer without --plugin.
     await install();
 
     expect(await fs.pathExists(manifest)).toBe(true);
     expect(await fs.pathExists(path.join(agentsDir, 'plugins', BUNDLE, 'agents'))).toBe(true);
-    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
     expect(lockfile.pluginLane).toBe(true);
     expect(lockfile.projections[manifestRel]).toBeDefined();
   });
@@ -329,15 +322,15 @@ describe('Plan 016 Step 7 — the plugin-lane opt-in is recorded and survives an
     await install({ pluginLane: false });
 
     expect(await fs.pathExists(manifest)).toBe(false);
-    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
     expect(lockfile.pluginLane).toBeUndefined();
     expect(lockfile.projections[manifestRel]).toBeUndefined();
   });
 
   it('never enables the lane from the flag alone when the claude fanout is absent', async () => {
-    await install({ fanout: ['cline'], pluginLane: true });
+    await install({ fanout: ['cursor'], pluginLane: true });
 
-    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
     expect(lockfile.pluginLane).toBeUndefined();
     expect(await fs.pathExists(manifest)).toBe(false);
   });

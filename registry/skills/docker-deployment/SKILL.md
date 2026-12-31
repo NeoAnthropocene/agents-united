@@ -3,7 +3,7 @@ name: docker-deployment
 description: Production-grade Docker Deployment playbook for minimal footprint,
   rootless execution, and multi-stage builds.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 🐳
 disable-slash-command: true
@@ -12,7 +12,7 @@ disable-slash-command: true
 # Containerization, Dockerfile Hardening & Multi-Stage Deployment
 
 ## Overview & Purpose
-The Containerization, Dockerfile Hardening & Multi-Stage Deployment skill provides a deterministic, battle-tested framework for executing docker-deployment processes across the Agents United multi-agent ecosystem.
+The Containerization, Dockerfile Hardening & Multi-Stage Deployment skill provides a deterministic, battle-tested framework for executing docker-deployment processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -44,6 +44,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Specification Document | `docs/docker-deployment/spec.md` | Full technical specification and architectural plan |
 | Implementation Files | `src/docker-deployment/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/docker-deployment/summary.json` | Verification metrics, test results, and audit summary |
+
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
 
 ## Step-by-Step Execution Runbook
 
@@ -77,9 +81,9 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 
 ### Phase 5: Registry Publishing & Orchestrator Deployment
 1. Tag image with semantic version and git commit SHA: app:v2.0.0-sha123.
-2. Push image to container registry (ECR, GCR, Docker Hub) over TLS.
+2. Push the image to the named container registry (ECR, GCR, Docker Hub) over TLS only after the user's yes to this step.
 3. Update Kubernetes deployment manifests / ECS task definitions with immutable image digest.
-4. Execute rolling deployment with automated rollback on healthcheck failure.
+4. Execute the rolling deployment, with automated rollback on healthcheck failure, only after the user's yes to this step.
 5. Verify production workload stability.
 
 ## Code & Configuration Exemplars
@@ -136,7 +140,7 @@ export interface ContainerSpec {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

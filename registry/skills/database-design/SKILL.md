@@ -3,7 +3,7 @@ name: database-design
 description: Production-grade Database Design playbook for high-throughput
   transactional schemas, indexing, and migrations.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 🗄️
 disable-slash-command: true
@@ -12,7 +12,7 @@ disable-slash-command: true
 # Relational & NoSQL Database Schema Design
 
 ## Overview & Purpose
-The Relational & NoSQL Database Schema Design skill provides a deterministic, battle-tested framework for executing database-design processes across the Agents United multi-agent ecosystem.
+The Relational & NoSQL Database Schema Design skill provides a deterministic, battle-tested framework for executing database-design processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -44,6 +44,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Specification Document | `docs/database-design/spec.md` | Full technical specification and architectural plan |
 | Implementation Files | `src/database-design/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/database-design/summary.json` | Verification metrics, test results, and audit summary |
+
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
 
 ## Step-by-Step Execution Runbook
 
@@ -80,7 +84,7 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 2. Implement automated data corruption and constraint integrity checks.
 3. Update ORM entity schema mappings (Prisma, TypeORM, Drizzle) and generate typings.
 4. Commit schema migrations to version control.
-5. Deploy migrations to production database cluster.
+5. Deploy the migrations to the named database only after the user's yes to this step; without it, hand over the scripts and the exact commands.
 
 ## Code & Configuration Exemplars
 
@@ -127,7 +131,7 @@ export interface MigrationStep {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

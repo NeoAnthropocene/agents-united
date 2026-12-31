@@ -8,6 +8,8 @@
 
 ## 1. Vercel Prebuilt Deployment
 
+> ⚠️ **These commands change a live system.** Run one only after the user's yes to that exact action and target.
+
 ```bash
 # Build production assets using Vercel build engine
 npx vercel build

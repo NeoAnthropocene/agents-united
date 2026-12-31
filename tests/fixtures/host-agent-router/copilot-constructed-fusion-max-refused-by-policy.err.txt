@@ -1,0 +1,2 @@
+[constructed, not captured: the real refusal text for a Fusion Max disabled by policy is not known; this is the captured Free-plan line with the reason changed]
+Failed to initialize session: Error: session construction failed: model resolution leaf failed: Auto preference "hydrafusion-max" is disabled: One or more models required for this tier are disabled by your organization's policy.; choose an enabled Auto preference or another model

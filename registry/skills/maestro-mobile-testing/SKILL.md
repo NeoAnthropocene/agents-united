@@ -2,6 +2,16 @@
 name: maestro-mobile-testing
 description: Declarative mobile UI testing with Maestro, automated mobile
   regression flows, deep linking, and cross-platform verification.
+activation:
+  paths:
+    - '.maestro/**/*.yaml'
+    - '.maestro/**/*.yml'
+    - '.maestro/*.yaml'
+    - '.maestro/*.yml'
+    - '**/.maestro/**/*.yaml'
+    - '**/.maestro/**/*.yml'
+    - '**/.maestro/*.yaml'
+    - '**/.maestro/*.yml'
 metadata:
   author: tovimx (tovimx/maestro-mobile-testing-skill)
   version: 1.0.0

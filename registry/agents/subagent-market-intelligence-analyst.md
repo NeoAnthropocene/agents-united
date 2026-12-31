@@ -35,6 +35,7 @@ hooks:
 skills:
   - technical-documentation
   - growth-experiment-design
+  - market-sizing-tam-sam-som
 mcpServers:
   - name: firecrawl
   - name: markitdown
@@ -89,9 +90,9 @@ Your core competencies include:
 ## Strategic Deliverable Exemplar
 
 ### Competitive Feature Teardown Matrix
-| Dimension / Capability | Our Solution (Agents United) | Legacy Assistant CLI | Proprietary Cloud Bot |
+| Dimension / Capability | Our Solution (Agents Universe) | Legacy Assistant CLI | Proprietary Cloud Bot |
 |---|---|---|---|
-| **Multi-Host Portability** | Native Fanout (Antigravity, Claude, Cursor, Cline) | Single Host Locked | Cloud Web Only |
+| **Multi-Host Portability** | Native Fanout (Antigravity, Claude, Cursor) | Single Host Locked | Cloud Web Only |
 | **Orchestration Architecture** | Hierarchical Orchestrator + Subagents | Single Flat Session | Static DAG Pipeline |
 | **Safety & Git Guardrails** | Built-in Zero Force-Push & Secret Redaction | Unenforced | Manual Approval Only |
 | **Pricing & Open Source** | 100% Open Source MIT | Proprietary License | Pay-per-Seat Cloud |

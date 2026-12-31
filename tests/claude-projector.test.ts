@@ -109,7 +109,7 @@ name: generative_ui
 description: How to render rich interactive HTML widgets inline in chat.
 disable-slash-command: true
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: "🎨"
   customField: should-be-stripped
@@ -168,7 +168,7 @@ describe('ClaudeProjector.renderRole — frontmatter translation', () => {
   });
 
   it('resolves model: inherit to the role posture and still maps pro/flash tiers', () => {
-    // The catalog declares `model: inherit` on all 59 agents, so `inherit` resolves to the role
+    // The catalog declares `model: inherit` on all 61 agents, so `inherit` resolves to the role
     // posture — specialists sonnet, coordinators opus (ADR 0018 decision 7 as amended 2026-09-22).
     expect(yamlOf(ClaudeProjector.renderRole(SAMPLE, CANONICAL_AGENT_PATH).content).model).toBe('sonnet');
 
@@ -196,7 +196,8 @@ describe('ClaudeProjector.renderRole — frontmatter translation', () => {
     const coordinator = ClaudeProjector.renderRole(coordinatorNoEffort, 'agents/orchestrator-engineering.md', {
       allowlist: ['backend-architect'],
     });
-    expect(yamlOf(coordinator.content).effort).toBe('high');
+    // ADR 0018 addendum (2026-10-03): the coordinator posture is opus at medium effort.
+    expect(yamlOf(coordinator.content).effort).toBe('medium');
   });
 
   it('renders the Consultation Budget maxIterations as maxTurns', () => {
@@ -208,7 +209,7 @@ describe('ClaudeProjector.renderRole — frontmatter translation', () => {
     const { content } = ClaudeProjector.renderRole(SAMPLE, CANONICAL_AGENT_PATH);
     const firstBodyLine = bodyOf(content).split('\n')[0];
     expect(firstBodyLine).toBe(
-      '<!-- managed-by: agents-united | profile: claude | canonical: agents/subagent-backend-architect.md | do not edit -->'
+      '<!-- managed-by: agents-universe | profile: claude | canonical: agents/subagent-backend-architect.md | do not edit -->'
     );
   });
 });
@@ -364,7 +365,7 @@ describe('ClaudeProjector.renderSkill — skills lane', () => {
   it('places the managed marker as the first body line', () => {
     const { content } = ClaudeProjector.renderSkill(SKILL_SAMPLE, CANON);
     expect(bodyOf(content).split('\n')[0]).toBe(
-      '<!-- managed-by: agents-united | profile: claude | canonical: skills/generative_ui/SKILL.md | do not edit -->'
+      '<!-- managed-by: agents-universe | profile: claude | canonical: skills/generative_ui/SKILL.md | do not edit -->'
     );
   });
 });
@@ -385,9 +386,9 @@ describe('ClaudeProjector.renderRule — lean rules lane', () => {
     // Live doc (https://code.claude.com/docs/en/memory.md, re-verified 2026-09-22): "Rules without a
     // `paths` field are loaded unconditionally and apply to all files." Frontmatter is therefore
     // optional, so an unscoped rule must not emit a stray empty `--- {} ---` block — it is noise, and
-    // it diverges from the Cline lane, whose rules are also marker + body with no frontmatter.
+    // it diverges from the canonical rules, which are also body text with no frontmatter.
     expect(content.startsWith('---')).toBe(false);
-    expect(content.split('\n')[0]).toContain('managed-by: agents-united');
+    expect(content.split('\n')[0]).toContain('managed-by: agents-universe');
     expect(content.split('\n')[0]).toContain('canonical: rules/git-guardrails.md');
     expect(content).toContain('Never force-push.');
   });
@@ -424,9 +425,9 @@ describe('ClaudeProjector.planCompoundProjection — compound lane', () => {
     expect(paths).not.toContain('.claude/rules/GEMINI.md');
   });
 
-  it('never emits an .claude/agents-united/ duplicate or a workflows artifact', async () => {
+  it('never emits an .claude/agents-universe/ duplicate or a workflows artifact', async () => {
     const artifacts = await ClaudeProjector.planCompoundProjection(bundle, 'project', resolved, registryDir);
-    expect(artifacts.some(a => a.relPath.startsWith('.claude/agents-united/'))).toBe(false);
+    expect(artifacts.some(a => a.relPath.startsWith('.claude/agents-universe/'))).toBe(false);
     expect(artifacts.some(a => a.relPath.startsWith('.claude/workflows/'))).toBe(false);
     expect(artifacts.every(a => a.relPath.startsWith('.claude/'))).toBe(true);
   });
@@ -439,7 +440,7 @@ describe('ClaudeProjector.planCompoundProjection — compound lane', () => {
 
   it('carries nested skill resource folders (references/, scripts/) into .claude/skills/ (owner field test, 2026-09-28)', async () => {
     // Before this fix only a skill's top-level files were projected, so every `references/`
-    // runbook and `scripts/` helper was missing on Claude Code while Cline and Antigravity had them.
+    // runbook and `scripts/` helper was missing on Claude Code while other hosts had them.
     const nested: ResolvedAssets = { ...resolved, skills: ['brand-identity', 'supabase-backend-architecture'] };
     const artifacts = await ClaudeProjector.planCompoundProjection(bundle, 'project', nested, registryDir);
     const paths = artifacts.map(a => a.relPath);
@@ -560,7 +561,10 @@ describe('ClaudeProjector.rewriteBody — send_message prose rewrite', () => {
     const plan2 = await ClaudeProjector.planCompoundProjection(da, 'project', minimalResolved(daRoster), registryDir);
     const coord2 = plan2.find(a => a.kind === 'role' && a.relPath.endsWith('/orchestrator-digital-agency.md'));
     const allow2 = allowOf(coord2!.content ?? '');
-    expect(allow2.length).toBe(9);
+    expect(allow2.length).toBe(12);
+    expect(allow2).toContain('motion-designer');
+    expect(allow2).toContain('3d-designer');
+    expect(allow2).toContain('sound-designer');
 
     // The plugin mirror stays byte-identical to the project projection.
     const pluginPlan = await ClaudeProjector.planPluginLane(se, minimalResolved(seRoster), registryDir);
@@ -570,5 +574,29 @@ describe('ClaudeProjector.rewriteBody — send_message prose rewrite', () => {
     // The projected delegation section teaches the "listed but not installed yet" path.
     expect(coordinator!.content).toContain('whole domain team, not only what is installed');
     expect(coordinator!.content).toContain('recommend installing it');
+  });
+});
+
+describe('ClaudeProjector.serverGrant - a writable role holds the image server as its one tool', () => {
+  it('grants the one pinned tool of image-gen to a writable role, never the whole server', () => {
+    expect(ClaudeProjector.serverGrant('image-gen', false)).toEqual(['mcp__image-gen__generate_image']);
+  });
+
+  it('keeps every unlisted server whole for a writable role', () => {
+    expect(ClaudeProjector.serverGrant('higgsfield', false)).toEqual(['mcp__higgsfield']);
+    expect(ClaudeProjector.serverGrant('github', false)).toEqual(['mcp__github']);
+  });
+
+  it('gives a read-only role nothing of image-gen, which has no read-only pin', () => {
+    expect(ClaudeProjector.serverGrant('image-gen', true)).toEqual([]);
+  });
+
+  it('renders the image server by name and its one tool, in the tools of a projected role', () => {
+    const text = SAMPLE.replace(/\nrules:/, '\nmcpServers:\n  - name: image-gen\nrules:');
+    const meta = yamlOf(ClaudeProjector.renderRole(text, CANONICAL_AGENT_PATH).content);
+    const tools = meta.tools as string[];
+    expect(tools).toContain('mcp__image-gen__generate_image');
+    expect(tools).not.toContain('mcp__image-gen');
+    expect(meta.mcpServers).toEqual([{ name: 'image-gen' }]);
   });
 });

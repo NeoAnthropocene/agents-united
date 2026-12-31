@@ -1,0 +1,1874 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "video",
+  "entries": [
+    {
+      "id": "hyperframes/hyperframes",
+      "source": "hyperframes",
+      "path": "skills/hyperframes",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Composed video written as HTML and GSAP and rendered to MP4 by headless Chrome and FFmpeg: title cards, captions, data scenes, product films. HyperFrames is option C beside Remotion; read references/hyperframes.md first.",
+      "notFor": "Photoreal or live-action shots (Option A or B). A project that already runs Remotion under its licence review keeps remotion-production.",
+      "bundles": [
+        "digital-agency",
+        "marketing-media-production"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/",
+        "assets/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "a headless Chromium",
+        "ffmpeg",
+        "the hyperframes CLI installed inside the project at the exact version in references/hyperframes.md"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/bake-basemap.mjs",
+          "scripts/locate.mjs",
+          "scripts/plugin-cli.mjs",
+          "scripts/lib/link-safe-write.mjs",
+          "scripts/lib/literal-media-input.mjs",
+          "scripts/lib/main-module.mjs",
+          "scripts/lib/trusted-package.mjs",
+          "scripts/lib/windows-exe-search.mjs"
+        ]
+      },
+      "neighbours": [
+        "remotion-production",
+        "native-motion-production",
+        "motion-design-direction"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes/hyperframes-cli",
+      "source": "hyperframes",
+      "path": "skills/hyperframes-cli",
+      "visible": true,
+      "option": "C",
+      "useWhen": "The HyperFrames command line: create a project, preview, lint and render to MP4. Fetch with hyperframes/hyperframes.",
+      "notFor": "Any install that is not the exact CLI version in references/hyperframes.md.",
+      "bundles": [
+        "digital-agency",
+        "marketing-media-production"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "a headless Chromium",
+        "ffmpeg"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "remotion-production",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes/hyperframes-registry",
+      "source": "hyperframes",
+      "path": "skills/hyperframes-registry",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Adding blocks and components from the HyperFrames registry to a composition. Fetch with hyperframes/hyperframes.",
+      "notFor": "Registry items that load a script from a CDN: use the project's own pinned copy.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "examples/"
+      ],
+      "skip": [],
+      "needs": [
+        "node"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "remotion-production",
+        "motion-design-direction"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes/slideshow",
+      "source": "hyperframes",
+      "path": "skills/slideshow",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A slideshow video from images or slides: timing, transitions and captions in a HyperFrames composition.",
+      "notFor": "Photoreal footage. Motion that needs the rest of HyperFrames: fetch hyperframes/hyperframes too.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "a headless Chromium",
+        "ffmpeg"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "remotion-production",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes/style-sampling",
+      "source": "hyperframes",
+      "path": "skills/style-sampling",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Sampling a reference's visual style into a set of choices before a HyperFrames composition is built.",
+      "notFor": "Copying another brand's film. Credit every reference by name.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "needs": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "remotion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes/remotion-to-hyperframes",
+      "source": "hyperframes",
+      "path": "skills/remotion-to-hyperframes",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Moving an existing Remotion composition to HyperFrames, for a team that wants an Apache-2.0 renderer instead of Remotion's company licence review.",
+      "notFor": "A project with no Remotion code. Its test corpus and test scripts are skipped.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [
+        "assets/",
+        "scripts/tests/"
+      ],
+      "needs": [
+        "node",
+        "python through uv for scripts/lint_source.py"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/lint_source.py"
+        ]
+      },
+      "neighbours": [
+        "remotion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-community/camera-3d-captions",
+      "source": "hyperframes-community",
+      "path": "skills/camera-3d-captions",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Captions placed in 3D depth around a talking-head take from a locked camera, with words that pass behind the speaker. Fetch with hyperframes/hyperframes.",
+      "notFor": "Plain subtitles, a moving or handheld camera, extreme close-ups. Use the project's pins: replace the Skill's own `npx hyperframes@0.8.x` or `@latest` calls and its jsDelivr GSAP tag with the project's HyperFrames and GSAP. Ask before `hyperframes remove-background` downloads its person model, and before using it on private video.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "assets/",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "a headless Chromium",
+        "ffmpeg",
+        "python through uv with fonttools, brotli, numpy and pillow",
+        "the user's yes before `hyperframes remove-background` downloads its person model (about 170 MB)"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/prep-take.sh",
+          "scripts/font-metrics.py",
+          "scripts/frame-bounds.js",
+          "scripts/glyph-gaps.js",
+          "scripts/hand/build-sprites.py",
+          "scripts/hand/hand-word.anim.js"
+        ]
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "native-motion-production",
+        "audiovisual-review"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-community/p5-paint-animation",
+      "source": "hyperframes-community",
+      "path": "skills/p5-paint-animation",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Handwriting that writes itself, a photo repainted in brush strokes, or a short clip turned into a moving painting, rendered offline with p5.brush. HyperFrames is optional.",
+      "notFor": "Crisp brand type, photoreal output, clips over about 10 seconds. Run `scripts/setup.sh` (npm ci) only with the user's yes: it downloads Chrome for Testing, about 500 MB.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files. p5.js (LGPL-2.1) and p5.brush (MIT) are installed from the Skill's lockfile, not bundled.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "ffmpeg",
+        "Chrome for Testing through the Skill's puppeteer lockfile"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/setup.sh",
+          "scripts/render.mjs",
+          "scripts/render-anim.mjs",
+          "scripts/render-video.mjs",
+          "scripts/lib/inject.mjs",
+          "scripts/lib/page-safety.mjs",
+          "scripts/sketches/handwriting.anim.js",
+          "scripts/sketches/repaint.anim.js",
+          "scripts/sketches/repaint-video.js"
+        ]
+      },
+      "neighbours": [
+        "coded-art-production",
+        "native-motion-production",
+        "motion-design-direction"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-community/duo",
+      "source": "hyperframes-community",
+      "path": "skills/duo",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Two screens, apps or chats shown side by side on one photo of hands holding an open foldable phone, for a comparison video.",
+      "notFor": "Platform logos and icons (the two icon files are skipped), and screens the user may not show. Never fetch the x.com or twimg.com addresses in `assets/screen-spec.json` without the user's yes. Use the project's pins: replace the Skill's own `npx hyperframes@0.8.x` or `@latest` calls and its jsDelivr GSAP tag with the project's HyperFrames and GSAP.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files. The phone photo (assets/plate.png) has no separate credit.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "assets/",
+        "references/",
+        "scripts/",
+        "template/"
+      ],
+      "skip": [
+        "assets/icons-instagram.svg",
+        "assets/icons-tiktok.svg"
+      ],
+      "needs": [
+        "node",
+        "a headless Chromium",
+        "ffmpeg"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/build.mjs"
+        ]
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-community/prod-by-claude",
+      "source": "hyperframes-community",
+      "path": "skills/prod-by-claude",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A video of a Strudel live-coding music track in which each piece of code lights up on the note it plays.",
+      "notFor": "Other music sources or a talking head. `hyperframes cloud render` spends the user's credits. The Skill has no lockfile: install its exact versions and commit a lockfile before the first recording. Keep the recorder server on 127.0.0.1. Use the project's pins: replace the Skill's own `npx hyperframes@0.8.x` or `@latest` calls and its jsDelivr GSAP tag with the project's HyperFrames and GSAP.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files. Strudel (@strudel/web) is AGPL-3.0 and is installed from npm, not bundled: show that line and ask before installing it.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "assets/",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "ffmpeg",
+        "Chrome for Testing (about 150 MB) through the Skill's package.json"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/new-project.mjs",
+          "scripts/build-data.mjs",
+          "scripts/record.mjs",
+          "scripts/recorder.html"
+        ]
+      },
+      "neighbours": [
+        "audiovisual-review",
+        "coded-art-production",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-community/vox-explainer",
+      "source": "hyperframes-community",
+      "path": "skills/vox-explainer",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A 60 to 90 second collage explainer of a topic or supplied documents: research, script, voice timing and a numeric check of every cut.",
+      "notFor": "Vox logos or any claim of a link to Vox. Sending private documents, or a voice, to a service without the user's yes. It needs Node 22 or newer. Use the project's pins: replace the Skill's own `npx hyperframes@0.8.x` or `@latest` calls and its jsDelivr GSAP tag with the project's HyperFrames and GSAP.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "a headless Chromium",
+        "ffmpeg"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/seam-gate.mjs",
+          "scripts/seam-stamp.mjs"
+        ]
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "native-motion-production",
+        "audiovisual-review"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-community/day-in-my-life",
+      "source": "hyperframes-community",
+      "path": "skills/day-in-my-life",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A 60 to 75 second hand-drawn ink film of a day with the user's own coding agent, built from the user's own local agent history after the user's yes.",
+      "notFor": "Client work, anyone else's history, or quotes the history does not hold. Run `scripts/harvest.py` only after the user's yes; its output holds the user's own words and stays private, never committed or shared. Swap the Google Fonts link for a local font. Use the project's pins: replace the Skill's own `npx hyperframes@0.8.x` or `@latest` calls and its jsDelivr GSAP tag with the project's HyperFrames and GSAP.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files. p5.js (LGPL-2.1) and p5.brush (MIT) are installed from the Skill's lockfile.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "assets/",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "ffmpeg",
+        "python through uv with numpy and scipy",
+        "Chrome for Testing through the Skill's puppeteer lockfile"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/setup.sh",
+          "scripts/harvest.py",
+          "scripts/new-film.mjs",
+          "scripts/shoot.mjs",
+          "scripts/score.py",
+          "scripts/qc.py"
+        ]
+      },
+      "neighbours": [
+        "coded-art-production",
+        "native-motion-production",
+        "audiovisual-review"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-community/session-story",
+      "source": "hyperframes-community",
+      "path": "skills/session-story",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A 40 to 70 second watercolour film of one typical session between the user and their own coding agent, told with the user's own approved messages.",
+      "notFor": "Client work, anyone else's history, or invented quotes. Run `scripts/harvest.py` only after the user's yes, and never with `--all-projects` unless the user says so; its output stays private. Use the project's pins: replace the Skill's own `npx hyperframes@0.8.x` or `@latest` calls and its jsDelivr GSAP tag with the project's HyperFrames and GSAP.",
+      "licenceNote": "Apache-2.0, from the repository's LICENSE; keep it with the files. Its engine adapts ClaudeAnimationBase by John Heibel (MIT): keep assets/engine/NOTICE.md and assets/engine/LICENSE-ClaudeAnimationBase with the files. p5.js is LGPL-2.1.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "assets/",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "ffmpeg",
+        "python through uv",
+        "swift on macOS, or fluidsynth with a soundfont, for the score"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/setup.sh",
+          "scripts/harvest.py",
+          "scripts/new-project.mjs",
+          "scripts/schedule.mjs",
+          "scripts/score/build.sh",
+          "scripts/score/orchestra.py",
+          "scripts/score/qc.py",
+          "scripts/score/render.swift"
+        ]
+      },
+      "neighbours": [
+        "coded-art-production",
+        "native-motion-production",
+        "audiovisual-review"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "fframes/fframes-video",
+      "source": "fframes",
+      "path": "skills/fframes-video",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Many versions of one film (about ten or more) drawn in shapes and words, after the user's yes to the question in creative-tech-triage references/film-series.md. How to write the film in Rust and SVG. Read references/fframes.md first: it has our own set-up and render steps.",
+      "notFor": "Any other film: HyperFrames stays first. Do not follow sections 1 and 2 of the Skill (Install, Create a project): they run a script from a moving branch and install machine-wide. Our starter has no preview window, so skip its `preview` steps.",
+      "bundles": [
+        "digital-agency",
+        "marketing-media-production"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "needs": [
+        "Windows x64",
+        "a graphics card with Vulkan",
+        "Microsoft C++ build tools",
+        "node",
+        "the files in assets/fframes/downloads.json, through scripts/fframes.mjs"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "reelforge/reelforge",
+      "source": "reelforge",
+      "path": "skills/reelforge",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A brief-to-reel pipeline whose moves come only from a gallery of render-tested fragments; it renders one peak scene first, then checks a 1 fps strip. Korean and English triggers.",
+      "notFor": "A free-form look: the gallery limits the moves. Fetch only the Skill folder; read any repository script it names before a run, and use npm ci from the project's lockfile.",
+      "licenceNote": "Apache-2.0. Demo music is CC0 with per-track provenance and fonts are OFL with notices; keep the notices with the files.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "a headless Chromium",
+        "ffmpeg"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "native-motion-production",
+        "remotion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "animated-diagrams/animated-svg",
+      "source": "animated-diagrams",
+      "path": ".",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Architecture, sequence and flow diagrams that draw themselves: SVG and GSAP to MP4, GIF, SVG or interactive HTML, with voice-over cues from an SRT file, 12 styles and RTL. Also suits image work as a static SVG export.",
+      "notFor": "Photoreal footage. scripts/fetch_clipart.mjs downloads Iconify icons and the setup scripts install packages: each needs the user's yes first.",
+      "licenceNote": "Apache-2.0. Keep NOTICE and licenses/ with the files. Each Iconify icon set has its own licence, recorded per icon.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/",
+        "assets/",
+        "licenses/",
+        "NOTICE",
+        "package.json",
+        "package-lock.json"
+      ],
+      "skip": [
+        "docs/",
+        "examples/",
+        "assets/vendor/gsap/"
+      ],
+      "needs": [
+        "node",
+        "ffmpeg",
+        "python through uv",
+        "GSAP from the project's own pin, not a CDN"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/code_to_svg.py",
+          "scripts/export_svg.mjs",
+          "scripts/fetch_clipart.mjs",
+          "scripts/inline_html.mjs",
+          "scripts/new_project.sh",
+          "scripts/render.mjs",
+          "scripts/setup.sh",
+          "scripts/srt_to_cues.py",
+          "scripts/svg_prep.py"
+        ]
+      },
+      "neighbours": [
+        "native-motion-production",
+        "motion-design-direction"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-motion-library/hyperframes-motion-library",
+      "source": "hyperframes-motion-library",
+      "path": ".",
+      "visible": true,
+      "option": "C",
+      "useWhen": "27 parameterised information templates (charts, counters, chapter titles, explainers) in 4 house styles, landscape and portrait, rendered through HyperFrames. Docs and Skill are in Chinese.",
+      "notFor": "Work outside its templates. Its renders and its redskill-submission copy are skipped.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "AGENT_GUIDE.md",
+        "SYSTEM.md",
+        "catalog.json",
+        "director-rules.json",
+        "motion-plan.schema.json",
+        "package.json",
+        "package-lock.json",
+        "app/",
+        "references/",
+        "scripts/",
+        "styles/",
+        "templates/"
+      ],
+      "skip": [
+        "renders/",
+        "redskill-submission/"
+      ],
+      "needs": [
+        "node",
+        "a headless Chromium",
+        "ffmpeg",
+        "the project's own lockfile versions"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/audit-layout.mjs",
+          "scripts/build-pages.mjs",
+          "scripts/check-styles.mjs",
+          "scripts/check-templates.mjs",
+          "scripts/cleanup-renders.mjs",
+          "scripts/library.mjs",
+          "scripts/render.mjs",
+          "scripts/server.mjs",
+          "scripts/sync-redskill.mjs",
+          "scripts/sync-styles.mjs",
+          "scripts/validate-catalog.mjs",
+          "app/app.js",
+          "styles/runtime.js"
+        ]
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "remotion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "saas-motion-kit/saas-motion-video",
+      "source": "saas-motion-kit",
+      "path": "skills/saas-motion-video",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A 7-stage process for software promo films, with 110 themes, a 24-transition atlas and a variety audit that catches repeated effects before building. Its human layer (generated people through HeyGen, Seedance or Kling) is option B and never offered.",
+      "notFor": "Generated people. SKILL.md alone is only the outline: all it calls through KIT (playbook/, creative/, components/, templates/, docs/themes/ and tools/) lies outside this entry. A fetched copy has no KIT two folders above it, and KIT is never the user's project. When the user wants the process followed, fetch a copy of the repository at this pin: KIT is the root of that copy, and its tools are read first and run through uv.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "ffmpeg"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "remotion-production",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "product-launch-motion/product-launch-motion",
+      "source": "product-launch-motion",
+      "path": ".",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Version 2: a launch film from a website URL in plain HTML, with closed-form springs, a visible cursor, Playwright sub-frames, ffmpeg motion blur and grain, and sounds placed on measured peaks. It does not need HyperFrames.",
+      "notFor": "The paid done-for-you service its README links, which is ignored. The user brings the music. The legacy folder (version 1) and the 24 MB examples are skipped.",
+      "licenceNote": "MIT. Keep NOTICE with the files.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "NOTICE"
+      ],
+      "skip": [
+        "legacy/",
+        "examples/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version)",
+        "ffmpeg"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "native-motion-production",
+        "remotion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-student-kit/cut-silences",
+      "source": "hyperframes-student-kit",
+      "path": ".agents/skills/cut-silences",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Cutting silences out of talking-head footage. Word timings from a local Whisper first; ElevenLabs Scribe is option B.",
+      "notFor": "A transcript that must come from a paid service.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "ffmpeg"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/cut-silences.mjs"
+        ]
+      },
+      "neighbours": [
+        "audiovisual-review",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-student-kit/cut-mistakes",
+      "source": "hyperframes-student-kit",
+      "path": ".agents/skills/cut-mistakes",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Finding and cutting flubs and retakes in talking-head footage. Word timings from a local Whisper first; ElevenLabs Scribe is option B.",
+      "notFor": "A transcript that must come from a paid service.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "ffmpeg"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/apply-cuts.mjs",
+          "scripts/find-cut-candidates.mjs"
+        ]
+      },
+      "neighbours": [
+        "audiovisual-review",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-student-kit/edit-video",
+      "source": "hyperframes-student-kit",
+      "path": ".agents/skills/edit-video",
+      "visible": true,
+      "option": "C",
+      "useWhen": "The entry point of the student kit's editing Skills: choosing which cut, short-form or motion Skill a talking-head edit needs.",
+      "notFor": "Work outside talking-head editing.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "needs": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "audiovisual-review",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-student-kit/short-form-edit",
+      "source": "hyperframes-student-kit",
+      "path": ".agents/skills/short-form-edit",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A short-form vertical edit of talking-head footage, with a plan and a footage check before rendering. Word timings from a local Whisper first; ElevenLabs Scribe is option B.",
+      "notFor": "A transcript that must come from a paid service.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "ffmpeg",
+        "a headless Chromium"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/validate-footage.mjs",
+          "scripts/validate-plan.mjs"
+        ]
+      },
+      "neighbours": [
+        "audiovisual-review",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-student-kit/motion-showreel",
+      "source": "hyperframes-student-kit",
+      "path": ".agents/skills/motion-showreel",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A motion showreel cut to a music beat grid, with a reference analysis and an audio mix.",
+      "notFor": "Asset generation through Kie.ai, which is option B: scripts/kie.mjs is skipped. Templates that load a CDN script are repointed to the project's pinned copy.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/",
+        "templates/"
+      ],
+      "skip": [
+        "scripts/kie.mjs"
+      ],
+      "needs": [
+        "node",
+        "ffmpeg",
+        "a headless Chromium"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/analyze-reference.mjs",
+          "scripts/beatgrid.mjs",
+          "scripts/mix.mjs",
+          "scripts/music-grid.mjs",
+          "scripts/sfx.mjs",
+          "scripts/splice-music.mjs"
+        ]
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-student-kit/make-a-video",
+      "source": "hyperframes-student-kit",
+      "path": ".agents/skills/make-a-video",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Making a whole video from a brief, step by step, in HyperFrames.",
+      "notFor": "Generated footage or voices from a paid service.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "a headless Chromium",
+        "ffmpeg"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "native-motion-production",
+        "motion-design-direction"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-student-kit/video-storytelling",
+      "source": "hyperframes-student-kit",
+      "path": ".agents/skills/video-storytelling",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Story structure and pacing for a short video, with reference patterns.",
+      "notFor": "Rendering: it plans the story, and another Skill renders it.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "reference/"
+      ],
+      "skip": [],
+      "needs": [
+        "python through uv for the pattern scripts"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "reference/patterns/wall-of-slots/geom.py",
+          "reference/patterns/wall-of-slots/wall.py"
+        ]
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "audiovisual-review"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "hyperframes-student-kit/style-library",
+      "source": "hyperframes-student-kit",
+      "path": ".agents/skills/style-library",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Picking one of the student kit's two house motion styles for a draft motion card.",
+      "notFor": "A look outside its two styles.",
+      "licenceNote": "MIT. Third-party notices sit in THIRD_PARTY_NOTICES.md at the repository root; keep them with the files.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "needs": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "motion-design-direction"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "huashu-design/huashu-design",
+      "source": "huashu-design",
+      "path": ".",
+      "visible": true,
+      "option": "C",
+      "useWhen": "HTML prototypes, decks, infographics and launch animations exported to MP4 or GIF. Mostly design and image work: video is one export. Prompts are in Chinese.",
+      "notFor": "Cloud text-to-speech and AI review in scripts/cloud/, which are option B and skipped. Never install scripts/design-gate-hook.sh as a hook. The bundled audio sits in assets/, which is skipped.",
+      "licenceNote": "MIT. The bundled SFX and BGM files state no licence: do not reuse them in client work.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [
+        "scripts/cloud/",
+        "scripts/tests/",
+        "scripts/design-gate-hook.sh",
+        "assets/"
+      ],
+      "needs": [
+        "node",
+        "python through uv",
+        "ffmpeg",
+        "a headless Chromium"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/_pyenv.py",
+          "scripts/_ready.py",
+          "scripts/add-music.sh",
+          "scripts/appstore_render.py",
+          "scripts/appstore_shots.py",
+          "scripts/build_specimens.py",
+          "scripts/capabilities.py",
+          "scripts/convert-formats.sh",
+          "scripts/design_lint.py",
+          "scripts/export_deck_pdf.mjs",
+          "scripts/export_deck_pptx.mjs",
+          "scripts/export_deck_stage_pdf.mjs",
+          "scripts/fetch_images.py",
+          "scripts/gen_deck_thumbs.mjs",
+          "scripts/gen_image.py",
+          "scripts/html2pptx.js",
+          "scripts/learn.py",
+          "scripts/mix-voiceover.sh",
+          "scripts/mp_handoff.py",
+          "scripts/narrate-pipeline.mjs",
+          "scripts/offline.py",
+          "scripts/polish.py",
+          "scripts/pptx_from_rendered.py",
+          "scripts/ref_board.py",
+          "scripts/ref_card.py",
+          "scripts/render-narration.sh",
+          "scripts/render-video-seek.js",
+          "scripts/render-video.js",
+          "scripts/sfx-cues.sh",
+          "scripts/verify-video.sh",
+          "scripts/verify.py",
+          "scripts/xhs_render.py"
+        ]
+      },
+      "neighbours": [
+        "native-motion-production",
+        "motion-design-direction"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "design-engineering/design-engineering",
+      "source": "design-engineering",
+      "path": "skills/design-engineering",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Motion and film verbs of a UI design-engineering Skill graph: easing, timing and motion review. Use only those verbs; it suits UI and image work more than video.",
+      "notFor": "Sound generation, which calls ElevenLabs' text-to-SFX API (option B, passed to the sound work): its two sound scripts are skipped. Never run its piped installer; fetch the Skill folder only.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [
+        "agents/",
+        "evals/",
+        "pov-examples/",
+        "scripts/sound-family.mjs",
+        "scripts/sound-sheet.mjs"
+      ],
+      "needs": [
+        "node"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/council.mjs",
+          "scripts/grade.mjs",
+          "scripts/svg-flipbook.mjs"
+        ]
+      },
+      "neighbours": [
+        "motion-design-direction",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "seedance-camera-control/cinematic-previs",
+      "source": "seedance-camera-control",
+      "path": "skills/cinematic-previs",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Previs and camera vocabulary: 137 named camera moves as small Three.js templates, rendered as grey previs clips with faceless capsule figures, plus prompt anatomy and failure notes. Previs is option C. The Seedance 2.5 generation step (a paid key) is option B and never offered.",
+      "notFor": "Generation. The engine is Three.js inside Remotion 4.0.522, so the licence review of remotion-production applies, and Remotion fetches a headless Chrome on first render. Chain it with blockout/blockout when the user wants to edit a set by hand.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "a headless Chromium"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "remotion-production",
+        "video-generation"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "mengto/html-explainer-video",
+      "source": "mengto-skills",
+      "path": "agent-skills/media/html-explainer-video",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A one-minute explainer film whose HTML scenes land on the spoken words: script, voice file, word times, frame-by-frame render at 2x. scripts/preview.mjs renders the MP4 locally, so Fil's editor is not needed.",
+      "notFor": "Photoreal footage. A voice from a paid service is option B: the user brings the voice file.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/",
+        "sounds/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version)",
+        "ffmpeg",
+        "python through uv for scripts/words.py",
+        "a voice file"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/check-film.mjs",
+          "scripts/explainer.js",
+          "scripts/preview.mjs",
+          "scripts/read-look.mjs",
+          "scripts/render.mjs",
+          "scripts/sfx.mjs",
+          "scripts/words.py"
+        ]
+      },
+      "neighbours": [
+        "native-motion-production",
+        "remotion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "mengto/html-reel",
+      "source": "mengto-skills",
+      "path": "agent-skills/media/html-reel",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A 9:16 reel from a post, page or video, in the source's look, with every cut on a word.",
+      "notFor": "Downloading someone else's video: run the rights check of video-generation before yt-dlp. A voice from a paid service is option B. DreamCut and Fil are optional and not needed.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version)",
+        "ffmpeg",
+        "yt-dlp",
+        "python through uv (OpenCV)"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/bubble.mjs",
+          "scripts/choreo-example.mjs",
+          "scripts/decursor.py",
+          "scripts/fil-words.py",
+          "scripts/flash-crop.mjs",
+          "scripts/frame-video.mjs",
+          "scripts/join-takes.py",
+          "scripts/named-times.py",
+          "scripts/preview-reel.mjs",
+          "scripts/read-source.mjs",
+          "scripts/record-window.mjs",
+          "scripts/reel-clock.js",
+          "scripts/render-frames.mjs",
+          "scripts/split-flip.mjs",
+          "scripts/tighten-voice.py",
+          "scripts/timemap.py",
+          "scripts/verify-export.mjs",
+          "scripts/vo-words.py"
+        ]
+      },
+      "neighbours": [
+        "native-motion-production",
+        "remotion-production",
+        "video-generation"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "mengto/video-to-superprompt",
+      "source": "mengto-skills",
+      "path": "agent-skills/codex/video-to-superprompt",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Describing a reference video's look and motion as a detailed recreation or inspiration prompt at brief time. It needs only the agent's own video reading.",
+      "notFor": "Copying another brand's film: use it for inspiration and credit the reference.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "video-generation",
+        "motion-design-direction"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "mengto/browser-video-recording",
+      "source": "mengto-skills",
+      "path": "agent-skills/codex/browser-video-recording",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Polished 60 fps browser screen recordings with cursor choreography and zoom-follow, for product walk-throughs. Written for Codex's in-app browser and macOS cursor styling: skip the host-specific parts.",
+      "notFor": "A recording of a site the user has no right to capture.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "scripts/"
+      ],
+      "skip": [
+        "demo/"
+      ],
+      "needs": [
+        "ffmpeg",
+        "python through uv"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render_browser_demo.py"
+        ]
+      },
+      "neighbours": [
+        "native-motion-production",
+        "audiovisual-review"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "mengto/create-ai-avatar",
+      "source": "mengto-skills",
+      "path": "agent-skills/media/create-ai-avatar",
+      "visible": false,
+      "hiddenReason": "Paid services (HeyGen, ElevenLabs). The user's own likeness only, with consent recorded (video-generation).",
+      "option": "B",
+      "useWhen": "A talking avatar of the user: a HeyGen twin plus an ElevenLabs voice clone, with a consent step.",
+      "notFor": "Anyone's likeness but the user's own, and any work that needs no paid service.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "ffmpeg",
+        "a HeyGen account and an ElevenLabs account"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/balance.mjs",
+          "scripts/consent.mjs",
+          "scripts/hear.mjs",
+          "scripts/keys.mjs",
+          "scripts/mouths.sh",
+          "scripts/prep-footage.sh",
+          "scripts/render.mjs",
+          "scripts/train.mjs",
+          "scripts/upload.mjs",
+          "scripts/voice.mjs"
+        ]
+      },
+      "neighbours": [
+        "video-generation"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "mengto/digital-twin",
+      "source": "mengto-skills",
+      "path": "agent-skills/media/digital-twin",
+      "visible": false,
+      "hiddenReason": "Paid services (Seedream, Seedance, Higgsfield, ElevenLabs). The user's own likeness only, with consent recorded (video-generation). Swift scripts run on macOS only.",
+      "option": "B",
+      "useWhen": "Photoreal stills, talking clips and a voice of the user.",
+      "notFor": "Anyone's likeness but the user's own, and any work that needs no paid service.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "ffmpeg",
+        "python through uv",
+        "accounts for the paid services above"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/crops.sh",
+          "scripts/extract_frames.sh",
+          "scripts/faces.swift",
+          "scripts/film_grade.py",
+          "scripts/fix_still.py",
+          "scripts/hf_seedream_batch.sh",
+          "scripts/landmarks.swift",
+          "scripts/lmjson.swift",
+          "scripts/make_round.py",
+          "scripts/measure.py",
+          "scripts/measure_drafts.sh",
+          "scripts/numbered_sheet.py",
+          "scripts/run_round.sh",
+          "scripts/speakstats.swift",
+          "scripts/speaksummary.py",
+          "scripts/voice/build_ref.py",
+          "scripts/voice/el.sh",
+          "scripts/voice/make_dataset.py",
+          "scripts/voice/make_ivc.py",
+          "scripts/voice/scan_dataset.py",
+          "scripts/voice/score_voice.py",
+          "scripts/voice/tts_line.sh",
+          "scripts/voice/watch_train.sh",
+          "scripts/warp_face.py"
+        ]
+      },
+      "neighbours": [
+        "video-generation"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "mengto/long-video-to-short",
+      "source": "mengto-skills",
+      "path": "agent-skills/video-editing/long-video-to-short",
+      "visible": false,
+      "hiddenReason": "Paid services (HeyGen, Higgsfield) for the avatar. Consent rule of video-generation. Swift scripts run on macOS only; its caption timing and crop rules read as reference.",
+      "option": "B",
+      "useWhen": "A 60 s 9:16 short from a long video, with the creator as an avatar.",
+      "notFor": "Any work that needs no paid service.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/"
+      ],
+      "skip": [],
+      "needs": [
+        "ffmpeg",
+        "python through uv",
+        "accounts for the paid services above"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/align_phrases.py",
+          "scripts/base.sh",
+          "scripts/build_voice.py",
+          "scripts/check_export.sh",
+          "scripts/export.py",
+          "scripts/plates.py",
+          "scripts/reel_draw.py",
+          "scripts/scenes.py",
+          "scripts/segdir.swift",
+          "scripts/sync_check.py"
+        ]
+      },
+      "neighbours": [
+        "video-generation",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "mengto/room-short-9x16",
+      "source": "mengto-skills",
+      "path": "agent-skills/video-editing/room-short-9x16",
+      "visible": false,
+      "hiddenReason": "Paid services (a rented GPU and Seedance).",
+      "option": "B",
+      "useWhen": "A short set in the creator's 3D room: renders on a rented GPU plus Seedance clips.",
+      "notFor": "Any work that needs no paid service.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        "scripts/",
+        "assets/"
+      ],
+      "skip": [],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version)",
+        "accounts for the paid services above"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/anim.mjs",
+          "scripts/build.py",
+          "scripts/cover-overlay.mjs",
+          "scripts/cover-shot.mjs",
+          "scripts/export-glb.mjs",
+          "scripts/record-reference-audio.mjs",
+          "scripts/render.py",
+          "scripts/safe_area.py",
+          "scripts/scenes.py",
+          "scripts/shot.mjs"
+        ]
+      },
+      "neighbours": [
+        "video-generation"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "mengto/making-of-film",
+      "source": "mengto-skills",
+      "path": "agent-skills/video-editing/making-of-film",
+      "visible": false,
+      "hiddenReason": "Reference only: one creator's personal workflow (Fil, HeyGen). Read it for long-form structure and run nothing. Never run its committed .pyc files.",
+      "option": "reference",
+      "useWhen": "Long-form structure for a 4 to 5 minute how-it-was-made film: its script, structure and judging references.",
+      "notFor": "Running any of its scripts. Only SKILL.md and references/ are fetched.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "scripts/",
+        "assets/"
+      ],
+      "needs": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "mengto/landing-page-to-tutorial",
+      "source": "mengto-skills",
+      "path": "agent-skills/video-editing/landing-page-to-tutorial",
+      "visible": false,
+      "hiddenReason": "Reference only: one creator's personal workflow for a long tutorial run. Read its setup questions as a checklist and run nothing.",
+      "option": "reference",
+      "useWhen": "A checklist of up-front setup questions for a 15 to 25 minute tutorial video.",
+      "notFor": "Running any of its scripts. Only SKILL.md and references/ are fetched.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "scripts/"
+      ],
+      "needs": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "blockout/blockout",
+      "source": "blockout",
+      "path": "skills/blockout",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Video uses: a free previs animatic before a long download or a paid run; first and last frames for Wan 2.2 image-to-video or LTX-2.5's first-and-last-frame workflow. A full guide-video mode waits for a Wan VACE-Fun stack.",
+      "notFor": "A plugin install: it adds global Stop and UserPromptSubmit hooks, and a PreToolUse hook that catches AskUserQuestion and answers it from the browser tab. Use a sparse checkout (or the pinned archive) at this pin without docs/, then npm ci from its lockfile, and read its start script first. Never start a Claude session inside its folder, so its own hooks and settings never load, and leave canvas listening off. Image mode, /render and /upscale are paid and need the hidden recipe: use no other paid tool in their place. Its Seedance recipe is option B and hidden. API keys go only in Blockout's own key box, never in chat.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "needs": [
+        "node 20 or later",
+        "Chrome, Edge or Safari 17 or later",
+        "its own pinned Three.js and mediabunny from its lockfile, no CDN"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "video-generation",
+        "remotion-production",
+        "native-motion-production"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "shader-skills/shader-art-coding-video",
+      "source": "shader-skills",
+      "path": "skills/shader-art-coding",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Video uses: an animated procedural background, title plate, transition or abstract loop written as a GLSL shader, then rendered from its preview page at fixed times and placed in the HyperFrames or Remotion route as frames or a clip. In an fframes series place it as a loop or a picture: none of the 5 bundled example shaders ran there (references/fframes.md). A shader alone is no reason to choose fframes. Look for a ready study in the pinned glsl-studies/study-video entry first.",
+      "notFor": "Photographs, logos and text. Anything that must work without WebGL2: the preview and the checker assume a WebGL2 browser. HLSL, Unity ShaderLab, CSS-only graphics and non-graphics compute. The Skill's step 1 sends the reader to the GLSL Studies repository on a moving branch: never follow that link, and use the pinned glsl-studies entry (glsl-studies/study-video) instead. The library-wide check (glsl_tools.py check with no file), the multipass studies page and the showcase builder need the multipass/ and showcases/ folders, which are not fetched.",
+      "licenceNote": "Keep the root LICENSE (MIT, as the Skill's frontmatter says). The root CREDITS.md records the technique sources and states that no third-party shader source is copied: cite it when a shader is delivered. The repository's worlds/ folder has its own notices and is never fetched.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "glsl/",
+        "references/",
+        "templates/",
+        "viewer/viewer.html",
+        "viewer/viewer.js",
+        "scripts/glsl_tools.py",
+        "scripts/build_viewer.py",
+        "scripts/build_alpine_cache.py",
+        "scripts/build_sparse_volume.py"
+      ],
+      "skip": [
+        "agents/",
+        "multipass/",
+        "showcases/",
+        "viewer/showcases.html",
+        "viewer/showcase-buffer.js",
+        "viewer/terrain-lod.js",
+        "scripts/bake_curled_leaf.py",
+        "scripts/bake_mesh_sdf.py",
+        "scripts/build_showcases.py",
+        "scripts/salt_marsh_solver.js",
+        "scripts/salt_marsh_solver.py"
+      ],
+      "needs": [
+        "Python 3 standard library only, run through uv from the fetched folder: uv run --no-project python scripts/glsl_tools.py search|examples <name>, bundle in.glsl -o out.glsl, check out.glsl --standalone, and scripts/build_viewer.py preview.html --shader out.glsl. Do not add -I: build_viewer.py imports its sibling scripts from its own folder.",
+        "A WebGL2 browser to open the preview page. The page loads no CDN or network file.",
+        "glslangValidator is optional. Without it glsl_tools.py check only lints. Add --require-compiler when compilation must be proved."
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/glsl_tools.py",
+          "scripts/build_viewer.py",
+          "scripts/build_alpine_cache.py",
+          "scripts/build_sparse_volume.py",
+          "viewer/viewer.html",
+          "viewer/viewer.js"
+        ]
+      },
+      "neighbours": [
+        "coded-art-production",
+        "native-motion-production",
+        "remotion-production",
+        "motion-design-direction"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "glsl-studies/study-video",
+      "source": "glsl-studies",
+      "path": ".",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Video uses: a ready animated WebGL2 study as a background, plate or loop. Studies animate with uTime. Name the collection, fetch its README.md, choose one study, then fetch only that study file and the notices. HyperFrames can draw a study live in a WebGL2 canvas. In an fframes series place it as a loop or a picture: only 2 of 10 studies ran there as a shader (references/fframes.md). A shader alone is no reason to choose fframes.",
+      "notFor": "Photographs, logos and text. Anything that must work without WebGL2. The whole repository is about 380 MB, so never fetch it, an archive of it, a collection folder, the showcases/ folder or the previews. The Credits link in a study header and the guide in AGENTS.md point to a moving branch and need a full checkout: do not follow them. Showcase files use a different 16:9 host and are not part of this entry.",
+      "licenceNote": "Keep the root LICENSE (MIT) and THIRD_PARTY_NOTICES.md with every study file. The notices cover borrowed helpers under MIT, CC0 and public domain terms, for example the Hoskins hash, and a study header says when one applies. credit.md holds the per-file provenance (about 560 KB) and is skipped.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "THIRD_PARTY_NOTICES.md",
+        "<collection>/README.md",
+        "<collection>/lib/<study>.glsl",
+        "<collection>/animated/<study>.glsl"
+      ],
+      "skip": [
+        "README.md",
+        "AGENTS.md",
+        "credit.md",
+        "prompt.md",
+        "tools/",
+        "showcases/",
+        "common/",
+        ".github/",
+        "<collection>/gallery-*.md"
+      ],
+      "needs": [
+        "Fetch one study file. For sculpt, materials, volumes and interfaces take <collection>/animated/<study>.glsl, the complete playable file: the lib/ module of those collections needs 00_common.glsl and the upstream assembler. For every other collection take <collection>/lib/<study>.glsl, which is complete. Use the collection's README.md to choose the study name.",
+        "Collection folders at the pin: animal, astronomy, ceramics, collective, construction, coupled, deformation, electronics, everyday, fibres, fluids, foams, food, fungi_marine, fur, granular, growth, ice, interfaces, leaves, liquids, locomotion, materials, mechanical, memory, metals, microscopic, minerals, optics, plants, print, resonance, sculpt, skin, terrain, textiles, thermal, urban, vfx_animated, vfx_palette, vfx_realistic, vfx_stylized, volumes, wear.",
+        "A WebGL2 page that supplies the uniforms the file header lists, usually uResolution and uTime: examples/shader-film.html of coded-art-production draws the file inside a native film. Each file is one #version 300 es fragment with no texture or download."
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "coded-art-production",
+        "native-motion-production",
+        "remotion-production",
+        "motion-design-direction"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "bfl/flux-3-video",
+      "source": "bfl-skills",
+      "path": "skills/flux-3-video",
+      "visible": false,
+      "hiddenReason": "Paid hosted service (BFL API).",
+      "option": "B",
+      "useWhen": "FLUX.3 video on the Black Forest Labs hosted service.",
+      "notFor": "Local video runs and work that needs no paid hosted service.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "metadata.json"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "video-generation"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "bfl/flux-3-generate",
+      "source": "bfl-skills",
+      "path": "skills/flux-3-generate",
+      "visible": false,
+      "hiddenReason": "Paid hosted service (BFL API).",
+      "option": "B",
+      "useWhen": "Generating with FLUX.3 on the Black Forest Labs hosted service.",
+      "notFor": "Local runs and work that needs no paid hosted service.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "metadata.json",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "video-generation",
+        "image-generation"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "bfl/flux-3-prompt-doctor",
+      "source": "bfl-skills",
+      "path": "skills/flux-3-prompt-doctor",
+      "visible": false,
+      "hiddenReason": "Paid hosted service (BFL API).",
+      "option": "B",
+      "useWhen": "Diagnosing and repairing FLUX.3 prompts for the Black Forest Labs hosted service.",
+      "notFor": "Local runs and work that needs no paid hosted service.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "metadata.json",
+        "templates/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "video-generation",
+        "image-generation"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "bfl/flux-3-cinematic-inserts",
+      "source": "bfl-skills",
+      "path": "skills/flux-3-cinematic-inserts",
+      "visible": false,
+      "hiddenReason": "Paid hosted service (BFL API).",
+      "option": "B",
+      "useWhen": "Cinematic insert shots with FLUX.3 on the Black Forest Labs hosted service.",
+      "notFor": "Local runs and work that needs no paid hosted service.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "metadata.json",
+        "references/",
+        "templates/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "video-generation"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "bfl/flux-3-keyframes-continuation",
+      "source": "bfl-skills",
+      "path": "skills/flux-3-keyframes-continuation",
+      "visible": false,
+      "hiddenReason": "Paid hosted service (BFL API).",
+      "option": "B",
+      "useWhen": "Keyframes and shot-to-shot continuation with FLUX.3 on the Black Forest Labs hosted service.",
+      "notFor": "Local runs and work that needs no paid hosted service.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "metadata.json"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "video-generation"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "bfl/flux-3-archival-formats",
+      "source": "bfl-skills",
+      "path": "skills/flux-3-archival-formats",
+      "visible": false,
+      "hiddenReason": "Paid hosted service (BFL API).",
+      "option": "B",
+      "useWhen": "Archival-style film and photo formats with FLUX.3 on the Black Forest Labs hosted service.",
+      "notFor": "Local runs and work that needs no paid hosted service.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "metadata.json"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "video-generation",
+        "image-generation"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "bfl/flux-3-audio-dialogue",
+      "source": "bfl-skills",
+      "path": "skills/flux-3-audio-dialogue",
+      "visible": false,
+      "hiddenReason": "Paid hosted service (BFL API).",
+      "option": "B",
+      "useWhen": "Audio and dialogue with FLUX.3 video on the Black Forest Labs hosted service.",
+      "notFor": "Local runs and work that needs no paid hosted service.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "metadata.json"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "video-generation"
+      ],
+      "modality": "video"
+    },
+    {
+      "id": "bfl/flux-3-product-ads",
+      "source": "bfl-skills",
+      "path": "skills/flux-3-product-ads",
+      "visible": false,
+      "hiddenReason": "Paid hosted service (BFL API).",
+      "option": "B",
+      "useWhen": "Product ad films with FLUX.3 on the Black Forest Labs hosted service.",
+      "notFor": "Local runs and work that needs no paid hosted service.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "metadata.json",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "video-generation"
+      ],
+      "modality": "video"
+    }
+  ]
+}

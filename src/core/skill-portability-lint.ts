@@ -2,17 +2,16 @@
  * Plan 026 Objective 5 — portability lint for skills, run at catalog-validation time
  * (RegistryResolver) against the Host Primitive Matrix's name/size limits
  * (docs/host-primitive-matrix.md). A skill that fails this lint would silently break on
- * at least one active host (a name Claude/Cline refuse to load, or a body/script only a
+ * at least one active host (a name a host refuses to load, or a body/script only a
  * POSIX shell can run) — this module turns that into a build-time error instead of a
  * runtime surprise.
  *
  * Limits enforced (smallest-host-wins, so passing here means passing everywhere):
  * - Claude Code skill name: ≤64 chars, lowercase ASCII letters/digits/hyphens only, and
  *   must not contain "claude" or "anthropic" as a substring (platform naming rule).
- * - Cline skill name: must equal the skill's own directory name exactly (Cline's
- *   discovery loader keys skills by directory).
- * - Body size: Cline recommends SKILL.md stay under ~5k tokens (docs.cline.bot/
- *   customization/skills, "Keeping Skills Focused") and Claude Code wants the body under
+ * - Skill name: must equal the skill's own directory name exactly (discovery loaders
+ *   key skills by directory).
+ * - Body size: SKILL.md should stay under ~5k tokens, and Claude Code wants the body under
  *   ~500 lines (platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices).
  *   Token count is estimated at ~4 characters/token (a documented, order-of-magnitude-safe
  *   heuristic — this lint runs offline with no tokenizer dependency); either limit being
@@ -32,11 +31,39 @@ const RESERVED_NAME_SUBSTRINGS = ['claude', 'anthropic'];
 
 /** ~4 chars/token, the same order-of-magnitude heuristic used across this codebase's docs. */
 const CHARS_PER_TOKEN_ESTIMATE = 4;
-const CLINE_BODY_TOKEN_LIMIT = 5000;
+const BODY_TOKEN_LIMIT = 5000;
 const CLAUDE_BODY_LINE_LIMIT = 500;
 
 const BASH_ONLY_SHEBANG = /^#!.*\bbash\b/;
-const BASH_ONLY_SYNTAX = /\[\[.*\]\]|local\s+-[aA]\b|<\(/;
+/**
+ * Bash-only syntax other than the `[[ ... ]]` test: `local -a` / `local -A` and process substitution.
+ * Both alternatives scan forward only, so the expression is linear in the script size.
+ */
+const BASH_ONLY_SYNTAX = /local\s+-[aA]\b|<\(/;
+
+/**
+ * `[[ ... ]]` on one line: the first `[[` of a line followed by a `]]` later on that same line.
+ * The earlier expression `\[\[.*\]\]` meant the same but re-scanned the rest of the line from every
+ * `[[`, which is quadratic on a long line of brackets. Lines end at the characters `.` does not match
+ * (`\n`, `\r`, U+2028, U+2029), so a `[[` and its `]]` must sit between two of them. The first `[[` is
+ * enough to look at: any later `[[` leaves a shorter tail to search for the same `]]`.
+ */
+function hasBracketTest(content: string): boolean {
+  let lineStart = 0;
+  while (lineStart <= content.length) {
+    let lineEnd = lineStart;
+    while (lineEnd < content.length) {
+      const code = content.charCodeAt(lineEnd);
+      if (code === 0x0a || code === 0x0d || code === 0x2028 || code === 0x2029) break;
+      lineEnd += 1;
+    }
+    const line = content.slice(lineStart, lineEnd);
+    const open = line.indexOf('[[');
+    if (open !== -1 && line.indexOf(']]', open + 2) !== -1) return true;
+    lineStart = lineEnd + 1;
+  }
+  return false;
+}
 
 export interface SkillScriptFile {
   /** Path relative to the skill directory, e.g. "scripts/validate.sh". */
@@ -45,7 +72,7 @@ export interface SkillScriptFile {
 }
 
 export interface SkillPortabilityInput {
-  /** The skill's directory name (what Cline requires `name` to equal). */
+  /** The skill's directory name (what `name` must equal). */
   dirName: string;
   /** The `name` field from SKILL.md frontmatter. */
   name: string;
@@ -82,7 +109,7 @@ export function lintSkillPortability(input: SkillPortabilityInput): string[] {
   }
   if (name !== dirName) {
     violations.push(
-      `Skill "${name}": frontmatter name does not match its directory name "${dirName}" (Cline requires them to be identical).`
+      `Skill "${name}": frontmatter name does not match its directory name "${dirName}" (they must be identical).`
     );
   }
 
@@ -94,9 +121,9 @@ export function lintSkillPortability(input: SkillPortabilityInput): string[] {
     );
   }
   const estimatedTokens = Math.ceil(body.length / CHARS_PER_TOKEN_ESTIMATE);
-  if (estimatedTokens > CLINE_BODY_TOKEN_LIMIT) {
+  if (estimatedTokens > BODY_TOKEN_LIMIT) {
     violations.push(
-      `Skill "${name}": SKILL.md body is an estimated ${estimatedTokens} tokens, exceeding Cline's ~${CLINE_BODY_TOKEN_LIMIT}-token guidance. Split long material into references/ or docs/.`
+      `Skill "${name}": SKILL.md body is an estimated ${estimatedTokens} tokens, exceeding the ~${BODY_TOKEN_LIMIT}-token guidance. Split long material into references/ or docs/.`
     );
   }
 
@@ -106,7 +133,7 @@ export function lintSkillPortability(input: SkillPortabilityInput): string[] {
   );
   for (const script of scripts) {
     const isBashShebang = BASH_ONLY_SHEBANG.test(script.content.split('\n')[0] ?? '');
-    const isBashSyntax = BASH_ONLY_SYNTAX.test(script.content);
+    const isBashSyntax = hasBracketTest(script.content) || BASH_ONLY_SYNTAX.test(script.content);
     if (!isBashShebang && !isBashSyntax) continue;
     if (!script.relPath.endsWith('.sh')) continue; // only .sh carries the bash-only presumption
 

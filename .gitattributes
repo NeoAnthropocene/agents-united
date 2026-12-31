@@ -21,3 +21,22 @@ registry/bundles.json text eol=lf
 *.pdf   binary
 *.woff  binary
 *.woff2 binary
+*.mp4   binary
+
+# Cloud/CI helpers read by bash — must stay LF even when Windows checks out CRLF
+.nvmrc                          text eol=lf
+scripts/cloud-session-start.sh  text eol=lf
+
+# Host docs library (Plan 032): vendor doc snapshots and upstream skill folders are hashed data.
+# No line-ending conversion, so bytes (and lockfile hashes) match on every platform.
+host-library/** -text
+
+# Packaged frozen skill-quality corpus (Plan 033 P8a): skill-check pins its exact SHA-256, so the
+# bytes must be LF on every platform and in the npm package.
+registry/quality/skill-boilerplate-corpus.txt text eol=lf
+
+# A script with Windows line ends on every platform, for tests/script-line-ends.test.ts
+tests/fixtures/line-ends/crlf-hashbang.mjs text eol=crlf
+
+# Installs written by the release before the rename (tests/carry-over*.test.ts): the lockfiles record the hashes of these LF bytes.
+tests/fixtures/former-name/** text eol=lf

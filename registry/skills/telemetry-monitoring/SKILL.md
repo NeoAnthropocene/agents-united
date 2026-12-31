@@ -3,9 +3,9 @@ name: telemetry-monitoring
 description: Configures Prometheus metrics, Grafana dashboards, OpenTelemetry
   distributed tracing, log aggregation, and SLO/SLA alert thresholds.
 metadata:
-  author: Agents United Core Team
+  author: Agents Universe Core Team
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   icon: 📊
 disable-slash-command: true
 ---

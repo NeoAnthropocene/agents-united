@@ -14,7 +14,7 @@ describe('UpdateEngine (TDD)', () => {
   let updater: UpdateEngine;
 
   beforeEach(async () => {
-    testDir = path.join(os.tmpdir(), `agents-united-upd-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = path.join(os.tmpdir(), `agents-universe-upd-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
     await fs.ensureDir(testDir);
     registry = new RegistryResolver();
     installer = new InstallEngine(registry);
@@ -55,7 +55,7 @@ describe('UpdateEngine (TDD)', () => {
     });
 
     // Artificially downgrade version in lockfile
-    const lockfilePath = path.join(testDir, 'agents-united.json');
+    const lockfilePath = path.join(testDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = lockfile.bundleVersions || {};
     lockfile.bundleVersions['software-engineering'] = '0.9.0';
@@ -105,7 +105,7 @@ describe('UpdateEngine (TDD)', () => {
     });
 
     // Downgrade both
-    const lockfilePath = path.join(testDir, 'agents-united.json');
+    const lockfilePath = path.join(testDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = {
       'software-engineering': '0.9.0',
@@ -142,7 +142,7 @@ describe('UpdateEngine (TDD)', () => {
     await fs.writeFile(agentPath, '# Modified Content by User');
 
     // Downgrade version
-    const lockfilePath = path.join(testDir, 'agents-united.json');
+    const lockfilePath = path.join(testDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = { 'software-engineering': '0.9.0' };
     await fs.writeJson(lockfilePath, lockfile, { spaces: 2 });
@@ -184,7 +184,7 @@ describe('UpdateEngine (TDD)', () => {
       method: 'copy',
     });
 
-    const lockfilePath = path.join(testDir, 'agents-united.json');
+    const lockfilePath = path.join(testDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = { 'software-engineering': '0.9.0' };
     await fs.writeJson(lockfilePath, lockfile, { spaces: 2 });
@@ -209,7 +209,7 @@ describe('UpdateEngine (TDD)', () => {
       scope: 'project',
       hosts: ['agents'],
       method: 'copy',
-      fanout: ['cline'],
+      fanout: ['claude'],
     });
 
     const report = await updater.checkUpdates({
@@ -221,8 +221,8 @@ describe('UpdateEngine (TDD)', () => {
 
     expect(report.scannedScopes).toBeDefined();
     expect(report.scannedLocations).toBeDefined();
-    expect(report.items[0].record.fanout).toContain('cline');
-    expect(report.items[0].record.displayLocation).toContain('+ cline');
+    expect(report.items[0].record.fanout).toContain('claude');
+    expect(report.items[0].record.displayLocation).toContain('+ claude');
 
     // Run update with __all__ (e.g. Re-sync / Repair All Packages)
     const result = await updater.update('__all__', {
@@ -233,10 +233,10 @@ describe('UpdateEngine (TDD)', () => {
     });
 
     expect(result.updated).toHaveLength(1);
-    expect(result.updated[0].displayLocation).toContain('+ cline');
+    expect(result.updated[0].displayLocation).toContain('+ claude');
     expect(result.projections).toBeDefined();
     expect(result.projections.length).toBeGreaterThan(0);
-    expect(result.projections.some(p => p.host === 'cline')).toBe(true);
+    expect(result.projections.some(p => p.host === 'claude')).toBe(true);
 
     // Also verify dryRun returns simulated projections
     const dryResult = await updater.update('__all__', {

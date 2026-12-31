@@ -8,7 +8,6 @@ import fs from 'fs-extra';
 import yaml from 'yaml';
 
 import { ClaudeProjector } from '../src/core/claude-projector.js';
-import { ClineProjector } from '../src/core/cline-projector.js';
 import { DoctorEngine } from '../src/core/doctor.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { McpLocationRegistry } from '../src/core/mcp-locations.js';
@@ -27,7 +26,7 @@ import { GOLDEN_ROOT } from './helpers/golden.js';
  *            (plus an `mcp__<server>` tool grant) — with the owner's Option B ruling for the
  *            read-only (`permissionMode: plan`) roles: pinned exact `mcp__github__<read-only tool>`
  *            names, never the bare server-level `mcp__github` grant (Risk R1);
- *   Group 3  Risk R4 — no credential ever reaches a projected artifact (Claude lane, Cline lane,
+ *   Group 3  Risk R4 — no credential ever reaches a projected artifact (Claude lane,
  *            the Antigravity/canonical store, and the golden trees); servers are name-only;
  *   Group 4  `agents doctor --host <h>` warns for each declared-but-unconfigured server, printing
  *            that host's own add command, and never installs or writes anything;
@@ -66,7 +65,7 @@ const ROOT = process.cwd();
 const REGISTRY_DIR = path.resolve(ROOT, 'registry');
 const CANONICAL_AGENTS_DIR = path.join(REGISTRY_DIR, 'agents');
 const CANONICAL_SKILLS_DIR = path.join(REGISTRY_DIR, 'skills');
-const GOLDEN_TREES_DIR = path.dirname(GOLDEN_ROOT); // tests/golden (claude + claude-created lanes)
+const GOLDEN_TREES_DIR = path.dirname(GOLDEN_ROOT); // tests/golden (the legacy claude lane; the created lane is retired, ADR 0037)
 const CLI_PATH = path.resolve(ROOT, 'dist', 'cli.js');
 
 /** The owner-approved baseline set (Plan 029 Objective A1) every orchestrator must declare. */
@@ -301,18 +300,14 @@ describe('Plan 029 Group 2 — Claude projection exposes declared servers (Objec
     expect(violations).toEqual([]);
   });
 
-  it('registry/translation-ledger.json records claude/mcpServers as carried and cline as unsupported', () => {
+  it('registry/translation-ledger.json records claude/mcpServers as carried', () => {
     const entries = loadTranslationLedger();
     const claude = entries.find(entry => entry.feature === 'mcpServers' && entry.host === 'claude');
-    const cline = entries.find(entry => entry.feature === 'mcpServers' && entry.host === 'cline');
 
     expect(claude, 'the ledger must declare mcpServers for claude').toBeDefined();
     expect(['mapped', 'approximated'], 'claude/mcpServers needs a carried disposition')
       .toContain(claude!.disposition);
     expect(claude!.rationale.trim().length).toBeGreaterThan(0);
-
-    // Step 0(b): Cline Configured Agents inherit no session MCP tools, so this stays unsupported.
-    expect(cline?.disposition).toBe('unsupported');
   });
 });
 
@@ -394,6 +389,20 @@ const CREDENTIAL_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
 
 const PLACEHOLDER_VALUE = /(your|xxx|placeholder|example|sample|dummy|redact|\.\.\.)/i;
 
+/**
+ * Values that match a credential shape but are published verbatim in a vendored upstream skill. Each entry is bound to one
+ * exact value in one skill, so any other file carrying the same value, or any other key, still fails.
+ * remotion-docs: the Remotion documentation search request (Algolia application PLSDUOL1CA) ships verbatim in the
+ * official upstream skill, which is how that skill searches the docs. The key is the documentation site's
+ * search credential as published upstream; that it is search-only is the upstream's claim and has not been verified
+ * here, so it is recorded and bound, not waved through (Plan 041).
+ */
+const PUBLISHED_SEARCH_KEYS: ReadonlyArray<{ labelSuffix: string; value: string }> = [
+  { labelSuffix: '/skills/remotion-docs/SKILL.md', value: '3e42dbd4f895fe93ff5cf40d860c4a85' },
+];
+const isPublishedSearchKey = (label: string, match: string): boolean =>
+  PUBLISHED_SEARCH_KEYS.some(entry => label.endsWith(entry.labelSuffix) && match.endsWith(entry.value));
+
 interface ScannedArtifact {
   label: string;
   text: string;
@@ -412,11 +421,6 @@ function collectProjectedArtifacts(): ScannedArtifact[] {
       label: `.claude/agents/${file}`,
       text: ClaudeProjector.renderRole(content, canonicalRel).content,
     });
-    // Cline lane.
-    artifacts.push({
-      label: `.cline/agents/${file}`,
-      text: ClineProjector.renderConfiguredAgent(content, canonicalRel),
-    });
     // Antigravity lane — Antigravity reads the canonical store natively.
     artifacts.push({ label: `registry/${canonicalRel}`, text: content });
   }
@@ -429,10 +433,6 @@ function collectProjectedArtifacts(): ScannedArtifact[] {
     artifacts.push({
       label: `.claude/${canonicalRel}`,
       text: ClaudeProjector.renderSkill(content, canonicalRel).content,
-    });
-    artifacts.push({
-      label: `.cline/skills/${dir}/SKILL.md`,
-      text: ClineProjector.renderSkillMd(content, canonicalRel),
     });
     artifacts.push({ label: `registry/${canonicalRel}`, text: content });
   }
@@ -454,8 +454,8 @@ describe('Plan 029 Group 3 — Risk R4: no credentials in any projected artifact
     const lanes = new Set(artifacts.map(artifact => artifact.label.split('/')[0]));
     expect(
       [...lanes].sort(),
-      'the scan must cover the Claude lane, the Cline lane, the Antigravity/canonical store and the goldens'
-    ).toEqual(expect.arrayContaining(['.claude', '.cline', 'registry', 'tests']));
+      'the scan must cover the Claude lane, the Antigravity/canonical store and the goldens'
+    ).toEqual(expect.arrayContaining(['.claude', 'registry', 'tests']));
     expect(artifacts.length, 'a lane silently scanned nothing').toBeGreaterThan(100);
   });
 
@@ -488,6 +488,7 @@ describe('Plan 029 Group 3 — Risk R4: no credentials in any projected artifact
       for (const [kind, pattern] of CREDENTIAL_PATTERNS) {
         for (const match of artifact.text.match(pattern) ?? []) {
           if (PLACEHOLDER_VALUE.test(match)) continue;
+          if (isPublishedSearchKey(artifact.label, match)) continue;
           hits.push(`${artifact.label}: ${kind} -> ${match.slice(0, 24)}…`);
         }
       }
@@ -566,7 +567,7 @@ describe('Plan 029 Group 4 — doctor declared-but-unconfigured MCP warnings (Ob
   let sandboxAppData: string;
 
   const originalCwd = process.cwd();
-  const ENV_KEYS = ['USERPROFILE', 'HOME', 'APPDATA', 'CLAUDE_BIN_PATH', 'CLINE_BIN_PATH'] as const;
+  const ENV_KEYS = ['USERPROFILE', 'HOME', 'APPDATA', 'CLAUDE_BIN_PATH', 'CLINE_BIN_PATH', 'CLAUDE_CONFIG_DIR'] as const;
   const originalEnv: Record<string, string | undefined> = {};
 
   const declaredButUnconfigured = (text: string, server: string): boolean =>
@@ -601,6 +602,7 @@ describe('Plan 029 Group 4 — doctor declared-but-unconfigured MCP warnings (Ob
     process.env.APPDATA = sandboxAppData;
     delete process.env.CLAUDE_BIN_PATH;
     delete process.env.CLINE_BIN_PATH;
+    delete process.env.CLAUDE_CONFIG_DIR;
     process.chdir(workspace);
   });
 
@@ -651,13 +653,6 @@ describe('Plan 029 Group 4 — doctor declared-but-unconfigured MCP warnings (Ob
     const text = reportText(report);
     expect(text).toMatch(/context7/);
     expect(text, "doctor must print antigravity's own add command").toMatch(/agy mcp add/);
-  });
-
-  it('prints the Cline settings path when the Cline host has no server configured', async () => {
-    const report = await DoctorEngine.runDoctor(agentsDir, 'cline');
-    const text = reportText(report);
-    expect(text).toMatch(/context7/);
-    expect(text, "doctor must point at Cline's settings file").toMatch(/cline_mcp_settings\.json/);
   });
 
   it('prints the host add command through the CLI (`agents doctor --host claude`)', () => {
@@ -1189,7 +1184,6 @@ describe('Plan 029 Group 7 — host primitive matrix records the findings (Objec
     expect(note.length, 'the `mcpServers` note must exist').toBeGreaterThan(0);
     const clean = squash(note);
     expect(clean, 'the note must still describe the Claude disposition').toContain('claude');
-    expect(clean, 'the Cline disposition stays unsupported (Step 0(b))').toContain('unsupported');
 
     // Clause-level: no sentence may still tie Claude to a `degraded` disposition (Objective A2).
     const claudeClauses = clean.split(/[.;:]/).filter(clause => clause.includes('claude'));

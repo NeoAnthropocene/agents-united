@@ -6,26 +6,26 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for helping improve Agents United!
+        Thank you for helping improve Agents Universe!
         
         Before submitting:
-        - Check existing issues and discussions to avoid duplicate requests.
-        - Review existing [Architectural Decision Records (ADRs)](https://github.com/NeoAnthropocene/agents-united/tree/dev/docs/adr) to ensure alignment with architectural contracts and host conformance targets.
+        - Check existing issues to avoid duplicate requests.
+        - Review existing [Architectural Decision Records (ADRs)](https://github.com/NeoAnthropocene/agents-universe/tree/dev/docs/adr) to ensure alignment with architectural contracts and host conformance targets.
 
   - type: dropdown
     id: subsystem
     attributes:
       label: Target Subsystem / Area
-      description: Which area of Agents United does this enhancement relate to?
+      description: Which area of Agents Universe does this enhancement relate to?
       options:
         - "CLI & TUI Wizard (src/cli.ts, @clack/prompts, interactive UX)"
-        - "Host Projection Engine (src/core/projector.ts, cline-projector.ts, AGENTS.md bridge)"
+        - "Host Projection Engine (src/core/projector.ts, claude-projector.ts, AGENTS.md bridge)"
         - "Doctor & Diagnostics (src/core/doctor.ts, schema & hook validation)"
         - "Installer, Uninstaller & Lockfile (src/core/installer.ts, uninstaller.ts, lockfile)"
         - "Inventory & Update Engine (src/core/inventory.ts, updater.ts, drift detection)"
         - "Continuous Evaluation Harness (tests/e2e-evals/, stream-json judge & gatekeeper)"
         - "MCP Prerequisite Engine & Registry (src/core/prerequisites.ts, mcp-locations.ts)"
-        - "Cross-Host Activation & Launcher (src/core/cline-launcher.ts, cline-capabilities.ts)"
+        - "Cross-Host Activation & Launcher (src/core/claude-launcher.ts, antigravity-launcher.ts)"
         - "Developer Experience, CI/CD, Documentation"
         - "Other"
     validations:
@@ -76,7 +76,7 @@ body:
     attributes:
       label: Contributor Checklist
       options:
-        - label: "I have searched existing issues and discussions for similar requests."
+        - label: "I have searched existing issues for similar requests."
           required: true
         - label: "This proposal adheres to the core philosophy (Essentials-first, zero-trust, canonical .agents/ store)."
           required: true

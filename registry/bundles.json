@@ -1,7 +1,57 @@
 {
-  "$schema": "https://agents-united.dev/schema/bundles.v1.json",
+  "$schema": "https://github.com/NeoAnthropocene/agents-universe/schema/bundles.v1.json",
   "version": 1,
   "bundles": {
+    "agent-factory": {
+      "name": "agent-factory",
+      "tier": "domain",
+      "domain": "contributor",
+      "category": "Developers only: contribute to Agents Universe",
+      "status": "under-construction",
+      "description": "Development of this repository through a factory lead with builder, author, triager, code review and research workers, and a checked draft way: contributor Skill/shared-contract authoring, reviewable Bundle proposals, Skill comparisons with and without the Skill, live tries of a change in real sessions, bounded Claude agent drafts, read-only evaluator opinions and read-only host-update sync planning with caller-checked records. Claude Code CLI workspace native installs only; orchestration, actual invocation and the usefulness of the workers remain unverified.",
+      "agents": [
+        "subagent-code-reviewer.md",
+        "subagent-deep-research.md"
+      ],
+      "skills": [
+        "author-skill",
+        "author-rule",
+        "author-workflow",
+        "realize-artifact",
+        "author-contract",
+        "evaluate-artifact",
+        "author-bundle",
+        "coordinate-artifact",
+        "sync-host",
+        "repo-doctor",
+        "skill-host-eval",
+        "live-try",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog",
+        "workflow-follow-pins",
+        "security-audit",
+        "receiving-code-review",
+        "requesting-code-review",
+        "code-refactoring",
+        "technical-documentation",
+        "domain-modeling",
+        "design-artifact-publishing"
+      ],
+      "workflows": [],
+      "rules": [
+        "skill-attribution.md"
+      ],
+      "hostAvailability": {
+        "claude": {
+          "lane": "native",
+          "scopes": [
+            "workspace"
+          ]
+        }
+      }
+    },
     "software-engineering": {
       "name": "software-engineering",
       "tier": "domain",
@@ -41,6 +91,7 @@
         "performance-optimization",
         "receiving-code-review",
         "requesting-code-review",
+        "pr-context-review",
         "security-audit",
         "subagent-driven-development",
         "systematic-debugging",
@@ -65,7 +116,11 @@
         "modern-web-guidance",
         "react-best-practices",
         "to-spec",
-        "to-tickets"
+        "to-tickets",
+        "ui-library-triage",
+        "role-session",
+        "host-agent-router",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -115,7 +170,12 @@
         "workflow-grill",
         "workflow-spec",
         "grill-me",
-        "performance-optimization"
+        "performance-optimization",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -148,6 +208,7 @@
       ],
       "skills": [
         "ui-component-spec",
+        "ui-library-triage",
         "user-flow-mapping",
         "mobile-first-design",
         "responsive-design-audit",
@@ -165,10 +226,16 @@
         "workflow-interaction-design-map-states",
         "design-system-tokens",
         "frontend-design",
-        "generative_ui",
+        "generative-ui",
         "grill-me",
         "stitch-design-taste",
-        "ux-writing"
+        "ux-writing",
+        "commercial-stock-sourcer",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -191,9 +258,44 @@
         "seo-content-marketing",
         "performance-paid-acquisition",
         "product-led-growth",
-        "lifecycle-email-marketing"
+        "lifecycle-email-marketing",
+        "marketing-media-production"
       ],
       "description": "Growth strategists, visual creative designer, copywriters, and launch playbooks",
+      "prerequisites": {
+        "requiredMcps": [
+          {
+            "name": "image-gen",
+            "purpose": "Photographic images for the creative designer: Gemini, OpenAI or Seedream through the user's own keys",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "higgsfield",
+            "purpose": "Image/video generation and editing",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "klingai",
+            "purpose": "Video/image generation, task queries/downloads and membership/credit queries",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "elevenlabs",
+            "purpose": "Speech, transcription, dubbing, music, sound effects, images and video",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "fish-audio",
+            "purpose": "Narration, voice casting, transcription and image generation",
+            "optionalForBrainstorming": true,
+            "optional": true
+          }
+        ]
+      },
       "orchestrator": "orchestrator-marketing.md",
       "agents": [
         "subagent-marketing-growth-strategist.md",
@@ -215,23 +317,33 @@
         "seo-audit",
         "signup-flow-cro",
         "social-media-campaign",
+        "image-creation",
+        "image-generation",
+        "mcp-setup",
         "workflow-marketing-panel",
         "workflow-marketing-audit",
         "workflow-marketing-campaign-builder",
         "workflow-marketing-content-pipeline",
         "workflow-marketing-growth-experiment",
         "workflow-marketing-launch",
+        "workflow-creative-production",
         "design-system-tokens",
         "domain-modeling",
         "email-drip-sequences",
         "frontend-design",
-        "generative_ui",
+        "generative-ui",
         "grill-me",
         "onboarding-cro",
         "stitch-design-taste",
         "viral-referral-loops",
         "banner-design",
-        "brand-identity"
+        "brand-identity",
+        "commercial-stock-sourcer",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -272,7 +384,12 @@
         "debug-optimize-lcp",
         "domain-modeling",
         "grill-me",
-        "growth-experiment-design"
+        "growth-experiment-design",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -297,6 +414,40 @@
         "paid-media"
       ],
       "description": "Multi-channel PPC (Google Ads, Meta Ads, LinkedIn Ads), ROAS/CAC attribution modeling, and ad copy testing",
+      "prerequisites": {
+        "requiredMcps": [
+          {
+            "name": "image-gen",
+            "purpose": "Photographic images for the creative designer: Gemini, OpenAI or Seedream through the user's own keys",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "higgsfield",
+            "purpose": "Image/video generation and editing",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "klingai",
+            "purpose": "Video/image generation, task queries/downloads and membership/credit queries",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "elevenlabs",
+            "purpose": "Speech, transcription, dubbing, music, sound effects, images and video",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "fish-audio",
+            "purpose": "Narration, voice casting, transcription and image generation",
+            "optionalForBrainstorming": true,
+            "optional": true
+          }
+        ]
+      },
       "orchestrator": "orchestrator-marketing.md",
       "agents": [
         "subagent-paid-acquisition-specialist.md",
@@ -317,12 +468,13 @@
         "workflow-paid-campaign-launch",
         "workflow-marketing-campaign-builder",
         "workflow-marketing-growth-experiment",
+        "workflow-creative-production",
         "copywriting-frameworks",
         "design-system-tokens",
         "email-drip-sequences",
         "email-marketing-automation",
         "frontend-design",
-        "generative_ui",
+        "generative-ui",
         "grill-me",
         "growth-experiment-design",
         "marketing-creative-design",
@@ -330,7 +482,16 @@
         "product-launch-playbook",
         "seo-audit",
         "signup-flow-cro",
-        "stitch-design-taste"
+        "stitch-design-taste",
+        "commercial-stock-sourcer",
+        "image-creation",
+        "image-generation",
+        "mcp-setup",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -373,7 +534,12 @@
         "copywriting-frameworks",
         "grill-me",
         "product-launch-playbook",
-        "seo-audit"
+        "seo-audit",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -415,8 +581,66 @@
         "growth-experiment-design",
         "product-launch-playbook",
         "seo-audit",
-        "social-media-campaign"
+        "social-media-campaign",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
+      "version": "1.0.0",
+      "planningLoop": {
+        "enabled": true,
+        "mode": "planner-orchestrator"
+      }
+    },
+    "marketing-media-production": {
+      "name": "marketing-media-production",
+      "tier": "domain",
+      "domain": "marketing",
+      "category": "Marketing Media Production (Motion and Sound)",
+      "parentBundle": "growth-marketing",
+      "aliases": [
+        "marketing-media",
+        "marketing-motion",
+        "marketing-sound",
+        "campaign-film"
+      ],
+      "description": "Motion designer and sound designer for marketing pieces made of several crafts: film, music, voice and effects",
+      "orchestrator": "orchestrator-marketing.md",
+      "agents": [
+        "subagent-motion-designer.md",
+        "subagent-sound-designer.md"
+      ],
+      "skills": [
+        "motion-design-direction",
+        "native-motion-production",
+        "remotion-production",
+        "video-generation",
+        "sound-design-direction",
+        "audio-generation",
+        "audio-post-production",
+        "audiovisual-review",
+        "workflow-agency-motion-production",
+        "workflow-creative-production",
+        "creative-tech-triage",
+        "generative-media-prompting",
+        "product-label-wrap",
+        "design-artifact-publishing",
+        "growth-experiment-design",
+        "copywriting-frameworks",
+        "seo-audit",
+        "conversion-funnel-optimization",
+        "grill-me",
+        "handoff",
+        "host-agent-router",
+        "git-guardrails",
+        "external-skill-catalog"
+      ],
+      "nativeRoles": {
+        "subagent-motion-designer.md": "agency-motion-designer",
+        "subagent-sound-designer.md": "agency-sound-designer"
+      },
       "version": "1.0.0",
       "planningLoop": {
         "enabled": true,
@@ -454,7 +678,11 @@
         "codeql-scanning",
         "sarif-triage",
         "supply-chain-risk-audit",
-        "security-diff-review"
+        "variant-analysis",
+        "security-diff-review",
+        "host-agent-router",
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "recommendedAddons": [
@@ -493,7 +721,11 @@
         "workflow-research",
         "workflow-brainstorm",
         "workflow-explain",
-        "workflow-grill"
+        "workflow-grill",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "recommendedAddons": [
@@ -528,7 +760,13 @@
         "workflow-recommend",
         "workflow-estimate",
         "domain-modeling",
-        "grill-me"
+        "grill-me",
+        "grill-with-docs",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "recommendedAddons": [
@@ -561,6 +799,7 @@
         "ci-cd-pipeline-automation",
         "docker-deployment",
         "git-guardrails",
+        "release-preflight",
         "workflow-deploy-staging",
         "workflow-build",
         "workflow-git",
@@ -572,7 +811,10 @@
         "subagent-driven-development",
         "test-driven-development",
         "terraform-test-patterns",
-        "terraform-style-guide"
+        "terraform-style-guide",
+        "host-agent-router",
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -608,7 +850,13 @@
         "grill-me",
         "grill-with-docs",
         "microservices-architecture",
-        "sentry-incident-triage"
+        "sentry-incident-triage",
+        "slo-error-budget-setup",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -644,6 +892,7 @@
         "mobile-first-design",
         "workflow-mobile-build",
         "workflow-app-store-release",
+        "release-preflight",
         "react-best-practices",
         "test-driven-development",
         "architecture-design",
@@ -652,7 +901,10 @@
         "grill-me",
         "grill-with-docs",
         "subagent-driven-development",
-        "expo-cicd-workflows"
+        "expo-cicd-workflows",
+        "host-agent-router",
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -694,13 +946,18 @@
         "performance-optimization",
         "responsive-design-audit",
         "ui-component-spec",
+        "ui-library-triage",
+        "ui-sdk-on-demand",
         "architecture-design",
         "code-refactoring",
         "git-guardrails",
         "grill-me",
         "grill-with-docs",
         "subagent-driven-development",
-        "test-driven-development"
+        "test-driven-development",
+        "host-agent-router",
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -744,7 +1001,10 @@
         "grill-with-docs",
         "subagent-driven-development",
         "test-driven-development",
-        "postgres-best-practices"
+        "postgres-best-practices",
+        "host-agent-router",
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -787,7 +1047,10 @@
         "grill-with-docs",
         "subagent-driven-development",
         "property-based-testing",
-        "mutation-testing"
+        "mutation-testing",
+        "host-agent-router",
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -835,7 +1098,10 @@
         "subagent-driven-development",
         "test-driven-development",
         "hf-model-training",
-        "hf-managed-jobs"
+        "hf-managed-jobs",
+        "host-agent-router",
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -853,7 +1119,41 @@
         "complete",
         "full-suite"
       ],
-      "description": "Complete suite with all 7 lead orchestrators, 38 subagents, and all skills and workflows",
+      "description": "Complete end-user suite of lead orchestrators, subagents, skills and workflows; contributor tooling is excluded",
+      "prerequisites": {
+        "requiredMcps": [
+          {
+            "name": "image-gen",
+            "purpose": "Photographic images for the creative designer: Gemini, OpenAI or Seedream through the user's own keys",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "higgsfield",
+            "purpose": "Image/video generation and editing",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "klingai",
+            "purpose": "Video/image generation, task queries/downloads and membership/credit queries",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "elevenlabs",
+            "purpose": "Speech, transcription, dubbing, music, sound effects, images and video",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "fish-audio",
+            "purpose": "Narration, voice casting, transcription and image generation",
+            "optionalForBrainstorming": true,
+            "optional": true
+          }
+        ]
+      },
       "orchestrator": "orchestrator-engineering.md",
       "agents": [
         "orchestrator-business.md",
@@ -912,8 +1212,14 @@
         "subagent-sysops-sre-lead.md",
         "subagent-system-architect.md",
         "subagent-ui-designer.md",
-        "subagent-ux-strategist.md"
+        "subagent-ux-strategist.md",
+        "subagent-motion-designer.md",
+        "subagent-sound-designer.md"
       ],
+      "nativeRoles": {
+        "subagent-motion-designer.md": "agency-motion-designer",
+        "subagent-sound-designer.md": "agency-sound-designer"
+      },
       "skills": [
         "a11y-debugging",
         "ab-test-setup",
@@ -929,9 +1235,11 @@
         "ci-cd-pipeline-automation",
         "clickable-prototype-spec",
         "code-refactoring",
+        "compliance-control-evidence-mapping",
         "component-library-management",
         "component-playground-setup",
         "content-calendar-strategy",
+        "contract-clause-review",
         "conversion-funnel-optimization",
         "copywriting-frameworks",
         "database-design",
@@ -951,7 +1259,7 @@
         "finishing-a-development-branch",
         "frontend-component-design",
         "frontend-design",
-        "generative_ui",
+        "generative-ui",
         "git-guardrails",
         "google-ads-optimization",
         "graphql-schema-design",
@@ -960,10 +1268,13 @@
         "growth-experiment-design",
         "handoff",
         "hf-model-evaluation",
+        "role-session",
+        "host-agent-router",
         "interaction-pattern-library",
         "interactive-prototype-builder",
         "local-llm-inference",
         "maestro-mobile-testing",
+        "market-sizing-tam-sam-som",
         "marketing-creative-design",
         "mcp-setup",
         "meta-ad-creative-testing",
@@ -976,27 +1287,36 @@
         "modal-serverless-python",
         "modern-web-guidance",
         "onboarding-cro",
+        "oss-license-compliance-audit",
         "paid-acquisition-ppc",
         "performance-optimization",
         "playwright-best-practices",
+        "pr-context-review",
         "product-launch-playbook",
         "programmatic-seo",
         "rag-vector-pipeline",
         "react-best-practices",
         "receiving-code-review",
+        "release-preflight",
         "replicate-model-inference",
         "requesting-code-review",
         "responsive-design-audit",
         "runpod-gpu-orchestration",
+        "saas-financial-model",
         "schema-markup-strategy",
         "security-audit",
         "seo-audit",
         "signup-flow-cro",
+        "slo-error-budget-setup",
         "social-media-campaign",
         "state-driven-ui-animation",
         "stitch-design-taste",
         "subagent-driven-development",
         "supabase-backend-architecture",
+        "system-specs",
+        "creative-tech-triage",
+        "generative-media-prompting",
+        "story-animation",
         "systematic-debugging",
         "technical-documentation",
         "technical-seo-audit",
@@ -1006,6 +1326,8 @@
         "to-tickets",
         "turso-distributed-sqlite",
         "ui-component-spec",
+        "ui-library-triage",
+        "ui-sdk-on-demand",
         "usability-testing-protocol",
         "user-flow-mapping",
         "user-journey-mapping",
@@ -1102,7 +1424,29 @@
         "security-diff-review",
         "terraform-style-guide",
         "property-based-testing",
-        "mutation-testing"
+        "mutation-testing",
+        "agency-brief-and-premises",
+        "design-artifact-publishing",
+        "color-theory",
+        "image-creation",
+        "brand-consistency-audit",
+        "image-generation",
+        "commercial-stock-sourcer",
+        "motion-design-direction",
+        "native-motion-production",
+        "remotion-production",
+        "video-generation",
+        "product-label-wrap",
+        "sound-design-direction",
+        "audio-generation",
+        "audio-post-production",
+        "audiovisual-review",
+        "workflow-agency-motion-production",
+        "workflow-agency-image-production",
+        "workflow-creative-production",
+        "coded-art-production",
+        "creative-direction",
+        "external-skill-catalog"
       ],
       "version": "1.0.0"
     },
@@ -1110,33 +1454,83 @@
       "name": "mock-organization-under-construction",
       "tier": "organization",
       "status": "under-construction",
+      "internal": true,
       "domain": "organization",
-      "category": "Mock Testing Bundle",
+      "category": "Template for contributors",
       "aliases": [
         "mock-tba"
       ],
-      "description": "A dummy under-construction bundle for testing the CLI gate",
-      "prerequisites": {},
-      "modes": {},
+      "description": "The template for contributors who build an organization Bundle. Copy it and replace the example values; it is not a real team.",
+      "prerequisites": {
+        "requiredMcps": [
+          {
+            "name": "github",
+            "purpose": "Example of a required service: repositories and pull requests",
+            "optionalForBrainstorming": true
+          },
+          {
+            "name": "markitdown",
+            "purpose": "Example of an optional extra: read PDF and DOCX files",
+            "optionalForBrainstorming": true,
+            "optional": true
+          }
+        ],
+        "requiredPackages": [
+          "@playwright/test"
+        ],
+        "requiredEnvVars": []
+      },
+      "modes": {
+        "operational": "Example: the full work with signed-in services",
+        "limited-operational": "Example: real work with local tools and services without sign-in",
+        "brainstorming": "Example: plans and texts without any service"
+      },
+      "planningLoop": {
+        "enabled": true,
+        "budget": {
+          "maxPlanningRounds": 2,
+          "maxPeerExchangesPerPair": 2,
+          "summaryWordCap": 1000,
+          "maxIterations": 100
+        },
+        "sidekicks": {
+          "max": 2
+        },
+        "mode": "subagent-first"
+      },
+      "personaAliases": {
+        "example-reviewer": "subagent-code-reviewer"
+      },
+      "nativeRoles": {
+        "subagent-code-reviewer.md": "code-reviewer"
+      },
       "orchestrator": "orchestrator-universal.md",
-      "agents": [],
+      "agents": [
+        "subagent-code-reviewer.md"
+      ],
       "skills": [
+        "git-guardrails",
         "grill-me",
         "handoff",
-        "mcp-setup"
+        "host-agent-router",
+        "mcp-setup",
+        "external-skill-catalog",
+        "security-audit",
+        "receiving-code-review",
+        "requesting-code-review",
+        "code-refactoring"
       ],
       "version": "1.0.0"
     },
     "digital-agency": {
       "name": "digital-agency",
       "tier": "organization",
-      "status": "experimental",
       "domain": "organization",
-      "category": "Cross-Functional Digital Agency (Experimental)",
+      "category": "Cross-Functional Digital Agency",
       "aliases": [
         "agency"
       ],
-      "description": "Full-service digital product agency powered by the AstrolabsAI persona team (Chris, Ava, Jamileh, Kaan). Features dynamic DAG orchestration and Tri-Tier Execution Modes with 8 MCP servers.",
+      "description": "A capable, full-service digital product agency: strategy, copy, design, web, film, sound and 3D.",
       "prerequisites": {
         "requiredMcps": [
           {
@@ -1162,7 +1556,8 @@
           {
             "name": "markitdown",
             "purpose": "Ingestion of client PDF/DOCX pitch decks",
-            "optionalForBrainstorming": true
+            "optionalForBrainstorming": true,
+            "optional": true
           },
           {
             "name": "chrome-devtools-mcp",
@@ -1172,12 +1567,43 @@
           {
             "name": "stitch",
             "purpose": "AI UI generation and design token construction",
-            "optionalForBrainstorming": true
+            "optionalForBrainstorming": true,
+            "optional": true
           },
           {
             "name": "figma",
             "purpose": "Extraction of design systems and canvas frames",
             "optionalForBrainstorming": true
+          },
+          {
+            "name": "image-gen",
+            "purpose": "Photographic images for the creative designer: Gemini, OpenAI or Seedream through the user's own keys",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "higgsfield",
+            "purpose": "Image/video generation and editing",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "klingai",
+            "purpose": "Video/image generation, task queries/downloads and membership/credit queries",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "elevenlabs",
+            "purpose": "Speech, transcription, dubbing, music, sound effects, images and video",
+            "optionalForBrainstorming": true,
+            "optional": true
+          },
+          {
+            "name": "fish-audio",
+            "purpose": "Narration, voice casting, transcription and image generation",
+            "optionalForBrainstorming": true,
+            "optional": true
           }
         ],
         "requiredPackages": [
@@ -1209,7 +1635,28 @@
         "kaan-copy": "subagent-marketing-conversion-specialist",
         "jamileh-design": "subagent-marketing-creative-designer",
         "yavuz-content": "subagent-marketing-content-strategist",
-        "jale-social": "subagent-marketing-campaign-specialist"
+        "jale-social": "subagent-marketing-campaign-specialist",
+        "selin-seo": "subagent-seo-specialist",
+        "deniz-frontend": "subagent-frontend-architect",
+        "emre-qa": "subagent-qa-automation-lead",
+        "defne-grc": "subagent-compliance-grc-specialist",
+        "motion-designer": "subagent-motion-designer",
+        "sound-designer": "subagent-sound-designer",
+        "arda-3d": "subagent-3d-designer"
+      },
+      "nativeRoles": {
+        "subagent-marketing-growth-strategist.md": "agency-growth-strategist",
+        "subagent-marketing-creative-designer.md": "agency-creative-designer",
+        "subagent-marketing-conversion-specialist.md": "agency-conversion-specialist",
+        "subagent-marketing-content-strategist.md": "agency-content-strategist",
+        "subagent-marketing-campaign-specialist.md": "agency-campaign-specialist",
+        "subagent-seo-specialist.md": "agency-seo-specialist",
+        "subagent-qa-automation-lead.md": "agency-qa-automation-lead",
+        "subagent-compliance-grc-specialist.md": "agency-compliance-grc-specialist",
+        "subagent-frontend-architect.md": "agency-frontend-architect",
+        "subagent-motion-designer.md": "agency-motion-designer",
+        "subagent-sound-designer.md": "agency-sound-designer",
+        "subagent-3d-designer.md": "agency-3d-designer"
       },
       "orchestrator": "orchestrator-digital-agency.md",
       "agents": [
@@ -1221,7 +1668,10 @@
         "subagent-seo-specialist.md",
         "subagent-frontend-architect.md",
         "subagent-qa-automation-lead.md",
-        "subagent-compliance-grc-specialist.md"
+        "subagent-compliance-grc-specialist.md",
+        "subagent-motion-designer.md",
+        "subagent-sound-designer.md",
+        "subagent-3d-designer.md"
       ],
       "skills": [
         "mcp-setup",
@@ -1241,6 +1691,7 @@
         "a11y-debugging",
         "accessibility-audit",
         "ad-creative-design",
+        "compliance-control-evidence-mapping",
         "content-calendar-strategy",
         "debug-optimize-lcp",
         "design-system-tokens",
@@ -1249,12 +1700,13 @@
         "email-marketing-automation",
         "frontend-component-design",
         "frontend-design",
-        "generative_ui",
+        "generative-ui",
         "grill-me",
         "grill-with-docs",
         "growth-experiment-design",
         "modern-web-guidance",
         "onboarding-cro",
+        "oss-license-compliance-audit",
         "performance-optimization",
         "playwright-best-practices",
         "product-launch-playbook",
@@ -1271,12 +1723,46 @@
         "technical-seo-audit",
         "test-driven-development",
         "ui-component-spec",
+        "ui-library-triage",
         "viral-referral-loops",
         "banner-design",
         "brand-identity",
         "ux-writing",
         "property-based-testing",
-        "mutation-testing"
+        "mutation-testing",
+        "agency-brief-and-premises",
+        "design-artifact-publishing",
+        "color-theory",
+        "image-creation",
+        "brand-consistency-audit",
+        "image-generation",
+        "commercial-stock-sourcer",
+        "motion-design-direction",
+        "native-motion-production",
+        "remotion-production",
+        "video-generation",
+        "product-label-wrap",
+        "sound-design-direction",
+        "audio-generation",
+        "audio-post-production",
+        "audiovisual-review",
+        "workflow-agency-motion-production",
+        "workflow-agency-image-production",
+        "workflow-creative-production",
+        "coded-art-production",
+        "creative-direction",
+        "system-specs",
+        "creative-tech-triage",
+        "generative-media-prompting",
+        "story-animation",
+        "role-session",
+        "host-agent-router",
+        "git-guardrails",
+        "external-skill-catalog",
+        "3d-design-direction",
+        "threejs-scene-production",
+        "3d-asset-review",
+        "workflow-agency-3d-production"
       ],
       "version": "1.0.0"
     },
@@ -1295,7 +1781,11 @@
       "skills": [
         "mcp-setup",
         "handoff",
-        "grill-me"
+        "git-guardrails",
+        "grill-me",
+        "grill-with-docs",
+        "host-agent-router",
+        "external-skill-catalog"
       ],
       "version": "1.0.0"
     },
@@ -1317,7 +1807,10 @@
         "domain-modeling",
         "to-spec",
         "to-tickets",
-        "handoff"
+        "handoff",
+        "host-agent-router",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0"
     },
@@ -1357,7 +1850,13 @@
         "mobile-first-design",
         "stitch-design-taste",
         "ui-component-spec",
-        "user-flow-mapping"
+        "ui-library-triage",
+        "user-flow-mapping",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1404,7 +1903,12 @@
         "mobile-first-design",
         "stitch-design-taste",
         "ui-component-spec",
-        "user-flow-mapping"
+        "user-flow-mapping",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1447,7 +1951,11 @@
         "codeql-scanning",
         "sarif-triage",
         "supply-chain-risk-audit",
-        "security-diff-review"
+        "variant-analysis",
+        "security-diff-review",
+        "host-agent-router",
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1491,7 +1999,11 @@
         "sarif-triage",
         "supply-chain-risk-audit",
         "variant-analysis",
-        "security-diff-review"
+        "security-diff-review",
+        "pr-context-review",
+        "host-agent-router",
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1519,6 +2031,7 @@
       ],
       "skills": [
         "security-audit",
+        "compliance-control-evidence-mapping",
         "technical-documentation",
         "domain-modeling",
         "to-spec",
@@ -1529,12 +2042,17 @@
         "grill-me",
         "grill-with-docs",
         "threat-modeling",
+        "oss-license-compliance-audit",
         "security-best-practices",
         "semgrep-scanning",
         "codeql-scanning",
         "sarif-triage",
         "supply-chain-risk-audit",
-        "security-diff-review"
+        "variant-analysis",
+        "security-diff-review",
+        "host-agent-router",
+        "handoff",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1564,9 +2082,15 @@
         "architecture-design",
         "technical-documentation",
         "workflow-estimate",
+        "saas-financial-model",
         "workflow-business-panel",
         "domain-modeling",
-        "grill-me"
+        "grill-me",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1596,11 +2120,17 @@
         "architecture-design",
         "technical-documentation",
         "domain-modeling",
+        "market-sizing-tam-sam-som",
         "workflow-recommend",
         "workflow-business-panel",
         "workflow-spec-panel",
         "grill-me",
-        "growth-experiment-design"
+        "growth-experiment-design",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1635,8 +2165,14 @@
         "workflow-business-panel",
         "workflow-spec-panel",
         "git-guardrails",
+        "oss-license-compliance-audit",
         "grill-me",
-        "to-tickets"
+        "to-tickets",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "contract-clause-review",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1672,7 +2208,11 @@
         "workflow-explain",
         "grill-me",
         "growth-experiment-design",
-        "handoff"
+        "handoff",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1711,7 +2251,12 @@
         "grill-me",
         "grill-with-docs",
         "telemetry-monitoring",
-        "terraform-style-guide"
+        "terraform-style-guide",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1751,7 +2296,12 @@
         "supabase-backend-architecture",
         "turso-distributed-sqlite",
         "postgres-best-practices",
-        "clickhouse-architecture-advisor"
+        "clickhouse-architecture-advisor",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {
@@ -1788,7 +2338,12 @@
         "grill-with-docs",
         "microservices-architecture",
         "runpod-gpu-orchestration",
-        "telemetry-monitoring"
+        "telemetry-monitoring",
+        "design-artifact-publishing",
+        "host-agent-router",
+        "handoff",
+        "git-guardrails",
+        "external-skill-catalog"
       ],
       "version": "1.0.0",
       "planningLoop": {

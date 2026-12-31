@@ -7,6 +7,7 @@ metadata:
   version: 1.0.0
   source: https://skills.sh/wshobson/agents/mobile-ios-design
   icon: 🍏
+  license: MIT
 disable-slash-command: true
 ---
 
@@ -14,6 +15,11 @@ disable-slash-command: true
 
 ## Overview & Purpose
 `mobile-ios-design` provides systemic guidance for designing native iOS applications adhering to Apple's Human Interface Guidelines (HIG) and SwiftUI architectural standards.
+
+
+### Reference files
+
+Restored upstream guides: [`references/`](references/) (`hig-patterns`, `ios-navigation`, `swiftui-components`). Read the one for your task.
 
 ## Rules & Constraints
 1. **Follow Apple HIG Standards** — Respect safe area insets, navigation bar titles, dynamic type, and native gestures.

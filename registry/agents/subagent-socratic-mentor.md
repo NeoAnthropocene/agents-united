@@ -37,6 +37,8 @@ skills:
   - technical-documentation
 mcpServers:
   - name: context7
+  - name: firecrawl
+  - name: apify
 rules:
   - clean-code-and-architecture.md
 ---

@@ -1,11 +1,13 @@
 {
-  "name": "agents-united",
-  "version": "0.14.0",
-  "description": "The universal package manager for AI agents.",
+  "name": "agents-universe",
+  "version": "0.15.0",
+  "description": "Expert agent teams for your harness, curated by AI engineers. Each team brings a lead, specialists, skills and guardrails.",
   "main": "./dist/cli.js",
   "bin": {
+    "agents-universe": "./dist/cli.js",
     "agents-united": "./dist/cli.js",
-    "agents": "./dist/cli.js"
+    "agents": "./dist/cli.js",
+    "agents-session-report": "./dist/session-report.js"
   },
   "type": "module",
   "engines": {
@@ -16,11 +18,25 @@
     "pretest": "npm run build",
     "dev": "tsup --watch",
     "start": "node dist/cli.js",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=30000 --hookTimeout=30000",
+    "pretest:quick": "npm run build",
+    "test:quick": "node scripts/test-quick.mjs",
     "test:evals": "vitest run tests/e2e-evals/",
     "test:watch": "vitest",
-    "typecheck": "npm run build && tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
-    "lint": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json"
+    "typecheck": "npm run build && tsc --noEmit && tsc --noEmit -p tsconfig.test.json && tsc -p scripts/hostlib/tsconfig.json && tsc -p scripts/skill-quality/tsconfig.json",
+    "lint": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json && tsc -p scripts/hostlib/tsconfig.json && tsc -p scripts/skill-quality/tsconfig.json",
+    "skills:quality": "node scripts/skill-quality/measure.ts report",
+    "skills:remotion-release": "node registry/skills/remotion-production/scripts/check-release.mjs",
+    "hostlib:check": "node scripts/hostlib/cli.ts check",
+    "hostlib:refresh": "node scripts/hostlib/cli.ts refresh",
+    "hostlib:ingest": "node scripts/hostlib/cli.ts ingest",
+    "hostlib:verify": "node scripts/hostlib/cli.ts verify",
+    "hostlib:audit": "node scripts/hostlib/cli.ts audit",
+    "hostlib:provenance": "node scripts/hostlib/cli.ts provenance",
+    "hostlib:candidates": "node scripts/hostlib/cli.ts candidates",
+    "hostlib:restore": "node scripts/hostlib/cli.ts restore",
+    "hostlib:licences": "node scripts/hostlib/cli.ts licences",
+    "hostlib:session": "node scripts/hostlib/cli.ts session"
   },
   "keywords": [
     "antigravity",
@@ -39,39 +55,40 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/NeoAnthropocene/agents-united.git"
+    "url": "https://github.com/NeoAnthropocene/agents-universe.git"
   },
   "bugs": {
-    "url": "https://github.com/NeoAnthropocene/agents-united/issues"
+    "url": "https://github.com/NeoAnthropocene/agents-universe/issues"
   },
-  "homepage": "https://github.com/NeoAnthropocene/agents-united#readme",
+  "homepage": "https://github.com/NeoAnthropocene/agents-universe#readme",
   "publishConfig": {
     "access": "public"
   },
   "files": [
     "dist",
-    "registry"
+    "registry",
+    "CREDITS.md"
   ],
   "dependencies": {
-    "@clack/prompts": "^0.9.1",
+    "@clack/prompts": "1.9.0",
     "cac": "^6.7.14",
     "fast-glob": "^3.3.3",
     "fs-extra": "^11.3.0",
     "picocolors": "^1.1.1",
     "yaml": "^2.7.0",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/exec": "^7.1.0",
     "@semantic-release/git": "^10.0.1",
-    "@semantic-release/github": "^11.0.1",
-    "@semantic-release/npm": "^12.0.1",
+    "@semantic-release/github": "^12.0.10",
+    "@semantic-release/npm": "^13.2.0",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^22.13.4",
-    "semantic-release": "^24.2.3",
-    "tsup": "^8.3.6",
+    "semantic-release": "^25.0.9",
+    "tsup": "^9.0.0",
     "typescript": "^5.7.3",
-    "vitest": "^3.0.5"
+    "vitest": "^4.1.12"
   }
 }

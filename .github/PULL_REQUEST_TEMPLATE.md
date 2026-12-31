@@ -28,7 +28,7 @@
 
 - [ ] **TDD Followed**: Failing tests written first (Red), minimal code implemented (Green), followed by refactoring
 - [ ] `npm run typecheck` passes with zero TypeScript errors
-- [ ] `npm test` passes 100% across all test suites
+- [ ] `npm run test:quick` passes, and CI on this pull request runs the whole suite
 - [ ] `npm run build` succeeds cleanly
 - [ ] `git diff --cached` checked to prevent committing secrets, `.env`, or scratch files
 
@@ -36,6 +36,6 @@
 
 - [ ] **Agents**: Complies with Antigravity 2.0 schema, lifecycle hooks, and scoped AI safety
 - [ ] **Skills**: Includes all 7 mandatory sections and `metadata` in YAML frontmatter (author, version, source, license)
-- [ ] **Attribution**: External creator credited in `README.md` under `## Credits & Acknowledgments`
+- [ ] **Attribution**: External creator credited in `CREDITS.md`
 - [ ] **Workflows**: Includes Mermaid flowchart, deterministic phase gates, and rollback protocol
 - [ ] **Domain Dictionary**: New terms and primitives added to `CONTEXT.md`

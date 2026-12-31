@@ -1,6 +1,8 @@
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'fs-extra';
+import { CLAUDE_MCP_ROUTES } from './claude-mcp-routes.js';
+import { claudePluginRecords, claudeUserConfigFile, installedClaudePlugins } from './claude-plugins.js';
 import type { AgentHost } from './types.js';
 
 export type McpClientCategory = 'cli' | 'extension' | 'desktop' | 'workspace';
@@ -31,7 +33,7 @@ function isServerMap(value: unknown): value is Record<string, any> {
 
 export interface McpLocationDescriptor {
   id: string;
-  host: AgentHost | 'gemini' | 'cline' | 'claude' | 'cursor' | 'opencode' | 'windsurf' | 'zed' | 'custom';
+  host: AgentHost | 'gemini' | 'claude' | 'cursor' | 'opencode' | 'windsurf' | 'zed' | 'custom';
   category: McpClientCategory;
   label: string;
   resolvePath: (cwd: string, homeDir: string, appData: string) => string;
@@ -43,6 +45,21 @@ export interface McpLocationDescriptor {
    * "`mcpServers` at the top level" reader would miss the local scope entirely.
    */
   selectServers?: (config: any, cwd: string) => Record<string, any> | undefined;
+  /** For servers that do not come from the file at `resolvePath` alone: reads them for the folder. */
+  readServers?: (cwd: string) => Promise<Record<string, any> | undefined>;
+}
+
+/** The id of the source that stands for the installed plugins of Claude Code. */
+const CLAUDE_PLUGINS_LOCATION = 'claude-plugins';
+
+/** ADR 0148 - each installed plugin of a service we know, as a server under the service name. A plugin of another marketplace is not the publisher's. */
+async function pluginServers(cwd: string): Promise<Record<string, any> | undefined> {
+  const installed = new Set(await installedClaudePlugins(cwd));
+  const servers = Object.entries(CLAUDE_MCP_ROUTES).flatMap(([name, { plugin }]) => {
+    const id = plugin && `${plugin.name}@${plugin.marketplace}`;
+    return id && installed.has(id) ? [[name, { plugin: id }] as const] : [];
+  });
+  return servers.length > 0 ? Object.fromEntries(servers) : undefined;
 }
 
 export interface DiscoveredMcpConfig {
@@ -86,6 +103,14 @@ export class McpLocationRegistry {
       resolvePath: (cwd) => path.join(cwd, '.gemini', 'config', 'mcp_config.json'),
     },
     {
+      // Plan 032 Phase 8 / ADR 0032 — the workspace file the Antigravity docs name and the native lane merges its servers into.
+      id: 'antigravity-agents-workspace',
+      host: 'gemini',
+      category: 'workspace',
+      label: 'Google Antigravity Workspace Config (.agents/mcp_config.json)',
+      resolvePath: (cwd) => path.join(cwd, '.agents', 'mcp_config.json'),
+    },
+    {
       id: 'gemini-appdata',
       host: 'gemini',
       category: 'cli',
@@ -93,73 +118,21 @@ export class McpLocationRegistry {
       resolvePath: (_, __, appData) => path.join(appData, 'gemini', 'config', 'mcp_config.json'),
     },
 
-    // --- Cline CLI & VS Code Extension ---
-    {
-      id: 'cline-cli-settings',
-      host: 'cline',
-      category: 'cli',
-      label: 'Cline CLI MCP Settings',
-      resolvePath: (_, home) => path.join(home, '.cline', 'data', 'settings', 'cline_mcp_settings.json'),
-      isPrimary: true,
-    },
-    {
-      id: 'cline-extension-settings',
-      host: 'cline',
-      category: 'extension',
-      label: 'Cline VS Code Extension Global Settings',
-      resolvePath: (_, __, appData) => path.join(appData, 'Code', 'User', 'globalStorage', 'saoudrizwan.claude-dev', 'settings', 'cline_mcp_settings.json'),
-    },
-    {
-      id: 'cline-insiders-extension-settings',
-      host: 'cline',
-      category: 'extension',
-      label: 'Cline VS Code Insiders Extension Settings',
-      resolvePath: (_, __, appData) => path.join(appData, 'Code - Insiders', 'User', 'globalStorage', 'saoudrizwan.claude-dev', 'settings', 'cline_mcp_settings.json'),
-    },
-    {
-      id: 'cline-legacy-settings',
-      host: 'cline',
-      category: 'cli',
-      label: 'Cline Home Legacy Settings',
-      resolvePath: (_, home) => path.join(home, '.cline', 'settings', 'cline_mcp_settings.json'),
-    },
-    {
-      id: 'cline-home-flat',
-      host: 'cline',
-      category: 'cli',
-      label: 'Cline Home Flat Settings',
-      resolvePath: (_, home) => path.join(home, 'cline_mcp_settings.json'),
-    },
-    {
-      id: 'cline-workspace-flat',
-      host: 'cline',
-      category: 'workspace',
-      label: 'Cline Workspace Settings',
-      resolvePath: (cwd) => path.join(cwd, 'cline_mcp_settings.json'),
-    },
-    {
-      id: 'cline-workspace-dot',
-      host: 'cline',
-      category: 'workspace',
-      label: 'Cline Workspace .cline/mcp.json',
-      resolvePath: (cwd) => path.join(cwd, '.cline', 'mcp.json'),
-    },
-
     // --- Roo Code Extension ---
     {
       id: 'roo-code-extension-settings',
-      host: 'cline',
+      host: 'custom',
       category: 'extension',
       label: 'Roo Code VS Code Extension Settings',
       resolvePath: (_, __, appData) => path.join(appData, 'Code', 'User', 'globalStorage', 'rooveterinaryinc.roo-cline', 'settings', 'cline_mcp_settings.json'),
     },
 
-    // --- Cursor IDE / CLI ---
+    // --- Grok, formerly Cursor (IDE and CLI) ---
     {
       id: 'cursor-workspace',
       host: 'cursor',
       category: 'workspace',
-      label: 'Cursor Workspace Config',
+      label: 'Grok (formerly Cursor) Workspace Config',
       resolvePath: (cwd) => path.join(cwd, '.cursor', 'mcp.json'),
       isPrimary: true,
     },
@@ -167,7 +140,7 @@ export class McpLocationRegistry {
       id: 'cursor-global',
       host: 'cursor',
       category: 'desktop',
-      label: 'Cursor Global User Config',
+      label: 'Grok (formerly Cursor) Global User Config',
       resolvePath: (_, home) => path.join(home, '.cursor', 'mcp.json'),
     },
 
@@ -190,8 +163,9 @@ export class McpLocationRegistry {
       id: 'claude-user-local',
       host: 'claude',
       category: 'cli',
-      label: 'Claude Code User & Local Config (~/.claude.json)',
-      resolvePath: (_, home) => path.join(home, '.claude.json'),
+      get label() { return `Claude Code User & Local Config (${process.env.CLAUDE_CONFIG_DIR ? '$CLAUDE_CONFIG_DIR/.claude.json' : '~/.claude.json'})`; },
+      // `~/.claude.json`, or the file in `CLAUDE_CONFIG_DIR` when that is set.
+      resolvePath: () => claudeUserConfigFile(),
       // One file, two scopes: `mcpServers` is the user scope, `projects.<abs-path>.mcpServers` is
       // the local scope. A workspace can reach both, so discovery reports the union (a local entry
       // wins on a name collision). The project key is tried in its raw, resolved and forward-slash
@@ -211,6 +185,14 @@ export class McpLocationRegistry {
         const merged = { ...user, ...local };
         return Object.keys(merged).length > 0 ? merged : undefined;
       },
+    },
+    {
+      id: CLAUDE_PLUGINS_LOCATION,
+      host: 'claude',
+      category: 'cli',
+      label: 'Claude Code Plugins',
+      resolvePath: () => claudePluginRecords(),
+      readServers: pluginServers,
     },
     {
       id: 'claude-desktop-global',
@@ -277,12 +259,17 @@ export class McpLocationRegistry {
 
       if (exists) {
         try {
-          const config = await fs.readJson(resolved);
           // Plan 029 A4 — a descriptor may own a scope-aware reader (Claude's `~/.claude.json`
           // holds the user scope and the local `projects.<abs-path>` scope in one file).
-          const rawServers = desc.selectServers
-            ? desc.selectServers(config, cwd)
-            : config?.mcpServers || config?.servers || config;
+          let rawServers: any;
+          if (desc.readServers) {
+            rawServers = await desc.readServers(cwd);
+          } else {
+            const config = await fs.readJson(resolved);
+            rawServers = desc.selectServers
+              ? desc.selectServers(config, cwd)
+              : config?.mcpServers || config?.servers || config;
+          }
           if (rawServers && typeof rawServers === 'object') {
             servers = rawServers;
             serverCount = Object.keys(rawServers).length;

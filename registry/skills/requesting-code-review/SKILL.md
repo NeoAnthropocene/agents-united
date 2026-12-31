@@ -3,7 +3,7 @@ name: requesting-code-review
 description: Production-grade Requesting Code Review playbook for authoring
   high-context PRs, reviewer routing, and accelerating velocity.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 📨
 disable-slash-command: true
@@ -12,7 +12,7 @@ disable-slash-command: true
 # Requesting Code Review & Authoring High-Context Pull Requests
 
 ## Overview & Purpose
-The Requesting Code Review & Authoring High-Context Pull Requests skill provides a deterministic, battle-tested framework for executing requesting-code-review processes across the Agents United multi-agent ecosystem.
+The Requesting Code Review & Authoring High-Context Pull Requests skill provides a deterministic, battle-tested framework for executing requesting-code-review processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -45,6 +45,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Implementation Files | `src/requesting-code-review/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/requesting-code-review/summary.json` | Verification metrics, test results, and audit summary |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1: Pre-Submission Self-Review & Diff Scrutiny
@@ -72,14 +76,14 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 1. Assign code owners and subject-matter experts based on modified file paths (CODEOWNERS).
 2. Add inline comments on complex or non-obvious algorithms explaining the rationale.
 3. Tag security or architecture specialists if sensitive boundaries were touched.
-4. Ping assigned reviewers in team chat with a one-sentence summary and urgency level.
+4. Ping the assigned reviewers in team chat, with a one-sentence summary and urgency level, only after the user's yes to this step.
 5. Monitor PR for incoming comments.
 
 ### Phase 5: Review Coordination & Handoff
 1. Respond promptly to incoming reviewer questions and feedback.
 2. Keep PR branch updated with main during extended review cycles.
 3. Coordinate final sign-off once all review requirements are satisfied.
-4. Merge PR according to repository merge strategy (Squash and Merge).
+4. Merge the PR by the repository's merge strategy (Squash and Merge) only after the user's yes to this step.
 5. Confirm deployment in staging / production.
 
 ## Code & Configuration Exemplars
@@ -129,7 +133,7 @@ export interface PullRequestMetadata {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

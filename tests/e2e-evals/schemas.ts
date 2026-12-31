@@ -21,10 +21,10 @@ export const StreamJsonEventSchema = z.object({
   agent: z.string().optional(),
   recipient: z.string().optional(),
   tool: z.string().optional(),
-  tool_args: z.record(z.any()).optional(),
+  tool_args: z.record(z.string(), z.any()).optional(),
   payload: z.string().optional(),
   execution_mode: z.enum(['fully-operational', 'limited-operational', 'fallback-brainstorming']).optional(),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
 });
 
 export type StreamJsonEvent = z.infer<typeof StreamJsonEventSchema>;

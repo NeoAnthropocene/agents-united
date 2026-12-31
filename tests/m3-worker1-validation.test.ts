@@ -179,13 +179,13 @@ describe('Milestone 3 (Worker 1) Deliverables Validation', () => {
 
   describe('7 AI/ML Skills Validation', () => {
     const skills = [
-      { name: 'modal-serverless-python', author: 'Modal Labs / agents-united' },
-      { name: 'replicate-model-inference', author: 'Replicate / agents-united' },
-      { name: 'runpod-gpu-orchestration', author: 'RunPod / agents-united' },
-      { name: 'local-llm-inference', author: 'Ollama & vLLM Community / agents-united' },
-      { name: 'rag-vector-pipeline', author: 'LangChain & LlamaIndex / agents-united' },
-      { name: 'hf-model-evaluation', author: 'Hugging Face / agents-united' },
-      { name: 'vector-database-design', author: 'Qdrant & Pinecone Community / agents-united' },
+      { name: 'modal-serverless-python', author: 'Modal Labs / agents-universe' },
+      { name: 'replicate-model-inference', author: 'Replicate / agents-universe' },
+      { name: 'runpod-gpu-orchestration', author: 'RunPod / agents-universe' },
+      { name: 'local-llm-inference', author: 'Ollama & vLLM Community / agents-universe' },
+      { name: 'rag-vector-pipeline', author: 'LangChain & LlamaIndex / agents-universe' },
+      { name: 'hf-model-evaluation', author: 'Hugging Face / agents-universe' },
+      { name: 'vector-database-design', author: 'Qdrant & Pinecone Community / agents-universe' },
     ];
 
     for (const skill of skills) {

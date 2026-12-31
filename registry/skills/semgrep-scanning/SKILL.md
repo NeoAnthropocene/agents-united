@@ -7,7 +7,7 @@ description: Runs a Semgrep security scan over a codebase - detects languages,
   Semgrep or run a first-pass SAST scan; not for writing custom rules or for
   parsing SARIF that already exists.
 metadata:
-  author: Trail of Bits / agents-united
+  author: Trail of Bits / agents-universe
   version: 1.0.0
   source: https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/static-analysis/skills/semgrep
   commit: 0cc1c73a5e96749ab32d7ea5e14892fafa6972ae

@@ -34,6 +34,8 @@ skills:
 mcpServers:
   - name: github
   - name: context7
+  - name: firecrawl
+  - name: apify
 rules:
   - clean-code-and-architecture.md
 ---

@@ -44,16 +44,18 @@ describe('Skill runbook doctor command (Plan 015 Step 3)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('cites the portable npx agents-united doctor command in every affected runbook', () => {
-    const withDoctor = files.filter((f) => fs.readFileSync(f, 'utf8').includes('npx agents-united doctor'));
+  it('cites the portable npx agents-universe doctor command in every affected runbook', () => {
+    const withDoctor = files.filter((f) => fs.readFileSync(f, 'utf8').includes('npx agents-universe doctor'));
 
     // Measured scope at Plan 015 execution time: 91 of 160 runbooks gate a phase
-    // transition on the doctor check.
-    expect(withDoctor.length).toBe(91);
+    // transition on the doctor check. Plan 035 rewrites the templated skills, which drop that
+    // gate (a campaign is not a code repository), so the count can only fall from 91.
+    expect(withDoctor.length).toBeLessThanOrEqual(91);
+    expect(withDoctor.length).toBeGreaterThan(0);
 
     for (const file of withDoctor) {
       const content = fs.readFileSync(file, 'utf8');
-      expect(content).toContain('npx agents-united doctor');
+      expect(content).toContain('npx agents-universe doctor');
     }
   });
 

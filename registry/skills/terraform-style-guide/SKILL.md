@@ -5,8 +5,21 @@ description: Writing and reviewing Terraform HCL to HashiCorp's style
   for_each over count, version pinning and secure defaults. Use when
   generating new Terraform, reviewing a Terraform change, or tidying an
   existing configuration before it grows.
+activation:
+  paths:
+    - '**/*.tf'
+    - '**/.tflint.hcl'
+    - '**/*.tfstate'
+    - '**/*.tfstate.backup'
+    - '**/.terraform/**'
+    - '**/*.tfplan'
+    - '**/*.tfvars'
+    - '**/.terraform.lock.hcl'
+    - '**/.checkov.yaml'
+    - '**/.checkov.yml'
+    - '**/trivy.yaml'
 metadata:
-  author: HashiCorp / agents-united
+  author: HashiCorp / agents-universe
   version: 1.0.0
   source: https://github.com/hashicorp/agent-skills/tree/516354c484b43fa5469567485113dd0c769c3d24/plugins/terraform/skills/terraform-style-guide
   commit: 516354c484b43fa5469567485113dd0c769c3d24

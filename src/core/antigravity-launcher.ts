@@ -2,8 +2,10 @@ import path from 'node:path';
 import os from 'node:os';
 import fs from 'fs-extra';
 import { AntigravityCapabilityProbe } from './antigravity-capabilities.js';
-import { defaultProcessRunner } from './cline-capabilities.js';
-import { resolveStateDir } from './state-dir.js';
+import { defaultProcessRunner } from './process-runner.js';
+import { ANTIGRAVITY_SHIM_HOST } from './cmd-shim.js';
+import { assertNoCmdShimBridge, cmdShimRefusalField } from './host-binary.js';
+import { resolveStateDir, lockfilePathIn, teamManifestRel } from './state-dir.js';
 import type {
   AntigravityCapabilityReport,
   InstallScope,
@@ -22,6 +24,8 @@ export interface AntigravityActivationPlan {
   argv: string[];
   bootstrapPrompt: string;
   env: Record<string, string>;
+  /** Set when the plan would start `agy` through `cmd.exe /c <shim>`: the real start refuses with this text (see cmd-shim.ts). */
+  cmdShimRefusal?: string;
 }
 
 export interface PlanAntigravityActivationOptions {
@@ -113,12 +117,12 @@ export class AntigravityLauncher {
       scope = 'project';
     }
 
-    const lockfilePath = path.join(targetDir, 'agents-united.json');
+    const lockfilePath = lockfilePathIn(targetDir);
     if (!await fs.pathExists(lockfilePath)) {
       if (!isGlobal) {
         // Check if global installation exists as fallback
         const globalTarget = resolveStateDir('global');
-        const globalLockfile = path.join(globalTarget, 'agents-united.json');
+        const globalLockfile = lockfilePathIn(globalTarget);
         if (await fs.pathExists(globalLockfile)) {
           const gLock: LockfileManifest = await fs.readJson(globalLockfile);
           if (gLock.installed?.bundles?.includes(bundleName)) {
@@ -134,7 +138,7 @@ export class AntigravityLauncher {
       throw new Error(`Bundle '${bundleName}' is not installed in ${scope} scope.`);
     }
 
-    const manifestRel = `.agents/plugins/${bundleName}/agents-united/teams/${bundleName}.yaml`;
+    const manifestRel = teamManifestRel(workspace, bundleName);
 
     return {
       scope,
@@ -163,16 +167,14 @@ export class AntigravityLauncher {
     const coordinatorName = AntigravityLauncher.resolveCoordinatorName(orchestrator);
     const coordinatorCanonical = `.agents/agents/${coordinatorName}.md`;
 
-    const manifestRel = scope === 'global'
-      ? `~/.agents/plugins/${bundleName}/agents-united/teams/${bundleName}.yaml`
-      : `.agents/plugins/${bundleName}/agents-united/teams/${bundleName}.yaml`;
+    const manifestRel = `${scope === 'global' ? '~/' : ''}${teamManifestRel(workspace, bundleName)}`;
 
     const taskText = prompt && prompt.trim().length > 0
       ? `User task: ${prompt.trim()}`
-      : 'Please introduce your coordinator role to the user and ask for their first task.';
+      : 'Please ask the user for their first task.';
 
     const bootstrapPrompt = [
-      `You are coordinating the "${bundleName}" team in Agents United.`,
+      `You are coordinating the "${bundleName}" team in Agents Universe.`,
       `Read the Team Manifest at "${manifestRel}" and your coordinator role definition at "${coordinatorCanonical}" before acting.`,
       `Delegate specialist work with the invoke_subagent tool; register a specialist with define_subagent only when it is not already reachable by name, and pass the canonical role body verbatim rather than a summary.`,
       `Use specialist roles only when necessary.`,
@@ -203,6 +205,7 @@ export class AntigravityLauncher {
       argv,
       bootstrapPrompt,
       env,
+      ...cmdShimRefusalField(ANTIGRAVITY_SHIM_HOST, command.executable, command.prefixArgs),
     };
   }
 
@@ -212,6 +215,8 @@ export class AntigravityLauncher {
    * and the plan's ephemeral env merged over `process.env`.
    */
   public async launch(plan: AntigravityActivationPlan): Promise<void> {
+    // `cmd.exe /c <shim>` cuts the multi-line first message (cmd-shim.ts): refuse from the plan's own shape, so a fabricated plan is refused too.
+    assertNoCmdShimBridge(ANTIGRAVITY_SHIM_HOST, plan.executable, plan.argv);
     const { spawn } = await import('node:child_process');
     const child = spawn(plan.executable, plan.argv, {
       cwd: plan.workspace,

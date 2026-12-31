@@ -7,7 +7,7 @@ description: Configures and runs mutation-testing campaigns with mewt or
   hunting bugs in code the tests never really checked; not for plain line
   coverage questions.
 metadata:
-  author: Trail of Bits / agents-united
+  author: Trail of Bits / agents-universe
   version: 1.0.0
   source: https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/mutation-testing
   commit: 0cc1c73a5e96749ab32d7ea5e14892fafa6972ae

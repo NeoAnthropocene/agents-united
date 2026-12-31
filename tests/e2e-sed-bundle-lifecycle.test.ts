@@ -2,7 +2,7 @@
  * Plan 002 � Software Engineering & Delivery lifecycle conformance suite.
  *
  * Essentials bundle (software-engineering) + one recommended addon installed
- * into the same workspace with a cline fan-out. Written RED at 7e2032c to
+ * into the same workspace with a Claude fan-out. Written RED at 7e2032c to
  * characterize the provenance/ownership/removal/start-resolution bugs found in
  * the live audit; plan 001 makes this suite green.
  *
@@ -18,8 +18,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { UninstallEngine } from '../src/core/uninstaller.js';
-import { ClineLauncher } from '../src/core/cline-launcher.js';
-import type { ClineCapabilityReport } from '../src/core/types.js';
+import { ClaudeLauncher } from '../src/core/claude-launcher.js';
+import type { ClaudeCapabilityReport } from '../src/core/types.js';
 import {
   createHarness,
   entry,
@@ -150,7 +150,7 @@ describe('002 — SE&D Essentials+addon lifecycle conformance (red baseline at 7
   });
 
   describe('B. Removal matrix (per addon)', () => {
-    it.each(ADDONS)('B1: %s — removing essentials first leaves addon-declared assets alive', async (addon) => {
+    it.each(ADDONS)('B1: %s — removing essentials first leaves the addon whole', async (addon) => {
       const addonEntry = entry(addon);
       await installBoth(addon, 'essentials-first');
       await uninstallBundle(ESSENTIALS);
@@ -164,18 +164,16 @@ describe('002 — SE&D Essentials+addon lifecycle conformance (red baseline at 7
         expect(await fs.pathExists(path.join(testWorkspace, rel)), `${rel} survives`).toBe(true);
       }
 
-      // Parent-only canonical files are gone.
+      // What the addon has from its parent stays with it (ADR 0145).
       for (const rel of essentialsOnlyOf(addonEntry)) {
-        expect(await fs.pathExists(path.join(agentsDir, rel)), `.agents/${rel} removed`).toBe(false);
+        expect(await fs.pathExists(path.join(agentsDir, rel)), `.agents/${rel} survives`).toBe(true);
       }
-      // Parent-only projections (incl. the parent's rule and team manifest) are gone.
       for (const rel of projectionsEssentialsOnly(addonEntry)) {
-        expect(await fs.pathExists(path.join(testWorkspace, rel)), `${rel} removed`).toBe(false);
+        expect(await fs.pathExists(path.join(testWorkspace, rel)), `${rel} survives`).toBe(true);
       }
 
-      // .agents/plugins stays (addon artifacts remain) but no empty dirs are left behind.
-      expect(await fs.pathExists(path.join(testWorkspace, '.agents', 'plugins'))).toBe(true);
-      expect(await collectEmptyDirs(path.join(testWorkspace, '.agents', 'plugins'))).toEqual([]);
+      // No empty dirs are left behind.
+      expect(await collectEmptyDirs(path.join(testWorkspace, '.claude'))).toEqual([]);
     });
 
     it.each(ADDONS)('B2: %s — essentials then addon removal leaves zero managed files', async (addon) => {
@@ -194,7 +192,7 @@ describe('002 — SE&D Essentials+addon lifecycle conformance (red baseline at 7
 
     it.each(ADDONS)('B4: %s — uninstall of a zero-ownership bundle rejects and never mutates the lockfile', async (addon) => {
       await installBoth(addon, 'essentials-first');
-      const lockPath = path.join(agentsDir, 'agents-united.json');
+      const lockPath = path.join(agentsDir, 'agents-universe.json');
 
       // Corrupt/stale workspace: the addon stays listed in installed.bundles
       // but owns zero files and zero projections.
@@ -233,30 +231,24 @@ describe('002 — SE&D Essentials+addon lifecycle conformance (red baseline at 7
 
 
   describe('C. Start resolution (per addon)', () => {
-    // Same fake probe seam as tests/cline-launcher.test.ts — planActivation is a
-    // dry plan and never spawns a real cline binary.
-    const fakeProbeReport: ClineCapabilityReport = {
+    // Same fake probe seam as tests/claude-launcher.test.ts — planActivation is a
+    // dry plan and never spawns a real claude binary.
+    const fakeProbeReport: ClaudeCapabilityReport = {
       installed: true,
-      version: 'v3.0.55',
-      namedTeams: true,
-      rolePresetConsumer: 'unknown',
-      command: { executable: 'cline', prefixArgs: [], source: 'path-executable' },
+      version: '2.1.295',
+      pluginSupport: true,
+      agentTeamsExperimental: false,
+      subagentHandback: true,
+      command: { executable: 'claude', prefixArgs: [], source: 'path-executable' },
       diagnostics: [],
     };
 
     it.each(ADDONS)('C1: %s — both bundles resolve and produce a dry activation plan', async (addon) => {
       await installBoth(addon, 'essentials-first');
-      const launcher = new ClineLauncher();
+      const launcher = new ClaudeLauncher();
 
-      const essentialsRes = await launcher.resolveInstallation(ESSENTIALS, { cwd: testWorkspace });
-      expect(essentialsRes.scope).toBe('project');
-      expect(essentialsRes.manifestPath).toContain(`${ESSENTIALS}.yaml`);
-      expect(await fs.pathExists(essentialsRes.manifestPath)).toBe(true);
-
-      const addonRes = await launcher.resolveInstallation(addon, { cwd: testWorkspace });
-      expect(addonRes.scope).toBe('project');
-      expect(addonRes.manifestPath).toContain(`${addon}.yaml`);
-      expect(await fs.pathExists(addonRes.manifestPath)).toBe(true);
+      expect((await launcher.resolveInstallation(ESSENTIALS, { cwd: testWorkspace })).scope).toBe('project');
+      expect((await launcher.resolveInstallation(addon, { cwd: testWorkspace })).scope).toBe('project');
 
       const plan = launcher.planActivation({
         bundleName: addon,
@@ -265,19 +257,16 @@ describe('002 — SE&D Essentials+addon lifecycle conformance (red baseline at 7
         report: fakeProbeReport,
         prompt: 'conformance dry run',
       });
-      expect(plan.strategy).toBe('named-team');
-      expect(plan.argv).toContain('--cwd');
-      expect(plan.argv[plan.argv.length - 1]).toContain('conformance dry run');
+      expect(plan.argv).toContain('--agent');
+      expect(plan.argv.join('\n')).toContain('conformance dry run');
     });
 
     it.each(ADDONS)('C2: %s — addon start resolves after essentials removal; essentials start rejects', async (addon) => {
       await installBoth(addon, 'essentials-first');
       await uninstallBundle(ESSENTIALS);
 
-      const launcher = new ClineLauncher();
-      const addonRes = await launcher.resolveInstallation(addon, { cwd: testWorkspace });
-      expect(addonRes.manifestPath).toContain(`${addon}.yaml`);
-      expect(await fs.pathExists(addonRes.manifestPath)).toBe(true);
+      const launcher = new ClaudeLauncher();
+      expect((await launcher.resolveInstallation(addon, { cwd: testWorkspace })).scope).toBe('project');
 
       await expect(
         launcher.resolveInstallation(ESSENTIALS, { cwd: testWorkspace })
@@ -304,7 +293,7 @@ describe('002 — SE&D Essentials+addon lifecycle conformance (red baseline at 7
     });
 
     it('D2: double-install of essentials is idempotent (file set, owners, installedAt unchanged)', async () => {
-      const lockPath = path.join(agentsDir, 'agents-united.json');
+      const lockPath = path.join(agentsDir, 'agents-universe.json');
 
       await installBundle(ESSENTIALS);
       const firstRaw = await fs.readFile(lockPath, 'utf8');

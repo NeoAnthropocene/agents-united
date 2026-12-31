@@ -1,0 +1,84 @@
+{
+ "on": "2026-12-18",
+ "bundle": "software-engineering",
+ "lead": "orchestrator-engineering (opus)",
+ "specialist": "frontend-architect (sonnet)",
+ "arms": {
+  "brief": "the lead as shipped",
+  "role": "the same lead without its line about UI libraries in the brief"
+ },
+ "runs": [
+  {
+   "arm": "brief",
+   "run": 1,
+   "skillOpenedBy": [
+    "specialist"
+   ],
+   "briefNamesSkill": [
+    true
+   ],
+   "specialists": [
+    "frontend-architect"
+   ]
+  },
+  {
+   "arm": "brief",
+   "run": 2,
+   "skillOpenedBy": [
+    "specialist"
+   ],
+   "briefNamesSkill": [
+    true
+   ],
+   "specialists": [
+    "frontend-architect"
+   ]
+  },
+  {
+   "arm": "brief",
+   "run": 3,
+   "skillOpenedBy": [
+    "specialist"
+   ],
+   "briefNamesSkill": [
+    true
+   ],
+   "specialists": [
+    "frontend-architect"
+   ]
+  },
+  {
+   "arm": "role",
+   "run": 1,
+   "skillOpenedBy": [],
+   "briefNamesSkill": [
+    false
+   ],
+   "specialists": [
+    "frontend-architect"
+   ]
+  },
+  {
+   "arm": "role",
+   "run": 2,
+   "skillOpenedBy": [],
+   "briefNamesSkill": [
+    false
+   ],
+   "specialists": [
+    "frontend-architect"
+   ]
+  },
+  {
+   "arm": "role",
+   "run": 3,
+   "skillOpenedBy": [],
+   "briefNamesSkill": [
+    false
+   ],
+   "specialists": [
+    "frontend-architect"
+   ]
+  }
+ ]
+}

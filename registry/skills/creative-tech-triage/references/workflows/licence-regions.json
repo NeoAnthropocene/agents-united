@@ -1,0 +1,48 @@
+{
+  "regions": {
+    "eu": {
+      "name": "the European Union",
+      "field": "regionEuUkKr"
+    },
+    "uk": {
+      "name": "the United Kingdom",
+      "field": "regionEuUkKr"
+    },
+    "kr": {
+      "name": "South Korea",
+      "field": "regionEuUkKr"
+    },
+    "us": {
+      "name": "the USA",
+      "field": "regionUs"
+    }
+  },
+  "licences": [
+    {
+      "name": "MiniMax H3 Community License Agreement",
+      "model": "MiniMax H3",
+      "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE",
+      "readOn": "2026-12-24",
+      "files": [
+        "minimax_h3",
+        "fasth3",
+        "pika_h3",
+        "h3_image_character_swap"
+      ],
+      "excludesRegions": [
+        "eu",
+        "uk",
+        "kr",
+        "us"
+      ],
+      "counts": "made, used or shown",
+      "instead": "LTX 2.5 instead. It is faster, but a thing in a moving hand smears or breaks more easily, and it makes one shot per clip, no cut inside it.",
+      "insteadWorkflows": [
+        "clip-first-look",
+        "clip-to-a-place",
+        "video_ltx2_5_t2v"
+      ],
+      "ownLicence": "https://platform.minimax.io/h3-license"
+    }
+  ]
+}

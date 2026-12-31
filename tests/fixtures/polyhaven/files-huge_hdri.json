@@ -1,0 +1,11 @@
+{
+  "hdri": {
+    "1k": {
+      "hdr": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/huge_hdri_1k.hdr",
+        "size": 62914560,
+        "md5": "900150983cd24fb0d6963f7d28e17f72"
+      }
+    }
+  }
+}

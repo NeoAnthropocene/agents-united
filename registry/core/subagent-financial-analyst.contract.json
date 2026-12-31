@@ -1,0 +1,10 @@
+{
+  "definition": "subagent-financial-analyst",
+  "workflows": [],
+  "skills": [
+    "technical-documentation",
+    "domain-modeling",
+    "saas-financial-model"
+  ],
+  "hooks": []
+}

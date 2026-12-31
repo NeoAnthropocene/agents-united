@@ -3,7 +3,7 @@ name: receiving-code-review
 description: Production-grade Receiving Code Review playbook for processing
   feedback, addressing revisions, and maintaining codebase standards.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 👀
 disable-slash-command: true
@@ -12,7 +12,7 @@ disable-slash-command: true
 # Receiving Code Review Feedback & Constructive Revision
 
 ## Overview & Purpose
-The Receiving Code Review Feedback & Constructive Revision skill provides a deterministic, battle-tested framework for executing receiving-code-review processes across the Agents United multi-agent ecosystem.
+The Receiving Code Review Feedback & Constructive Revision skill provides a deterministic, battle-tested framework for executing receiving-code-review processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -45,6 +45,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Implementation Files | `src/receiving-code-review/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/receiving-code-review/summary.json` | Verification metrics, test results, and audit summary |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1: Feedback Ingestion & Categorization
@@ -72,14 +76,14 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 1. Reply to each PR comment thread with a concise summary and reference to the commit SHA.
 2. Mark resolved conversation threads on GitHub / GitLab.
 3. If a suggestion was intentionally omitted, explain the technical rationale respectfully.
-4. Push updated commits to the PR branch.
+4. Push the updated commits to the PR branch only after the user's yes to this step.
 5. Re-request review from original reviewers.
 
 ### Phase 5: Approval Verification & Merge Finalization
 1. Verify all required reviewer approvals are received.
 2. Ensure branch is up-to-date with base branch without conflicts.
-3. Squash and merge pull request following repository commit conventions.
-4. Delete merged feature branch from remote.
+3. Squash and merge the pull request, following the repository's commit conventions, only after the user's yes to this step.
+4. Delete the merged feature branch from the remote only after the user's yes to this step.
 5. Verify deployment pipeline completes successfully.
 
 ## Code & Configuration Exemplars
@@ -122,7 +126,7 @@ export interface ReviewFeedbackItem {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

@@ -1,0 +1,51 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "sre",
+  "entries": [
+    {
+      "id": "grafana/promql",
+      "source": "grafana-skills",
+      "path": "skills/grafana-core/promql",
+      "visible": true,
+      "useWhen": "Write or speed up PromQL, including SLO burn-rate queries.",
+      "bundles": [
+        "sysops-sre"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "telemetry-monitoring"
+      ],
+      "modality": "sre"
+    },
+    {
+      "id": "grafana/loki-label-analyzer",
+      "source": "grafana-skills",
+      "path": "skills/grafana-cloud/loki-label-analyzer",
+      "visible": true,
+      "useWhen": "Loki label cardinality and cost audit.",
+      "bundles": [
+        "sysops-sre",
+        "system-architecture-finops"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "telemetry-monitoring"
+      ],
+      "modality": "sre"
+    }
+  ]
+}

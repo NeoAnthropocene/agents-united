@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for proposing a workflow for Agents United!
+        Thank you for proposing a workflow for Agents Universe!
         
-        Workflows in Agents United (`registry/workflows/workflow-<task>.md`) are multi-step procedural templates defining deterministic phase transitions, verification gates, human review checkpoints, and rollback protocols.
+        Workflows in Agents Universe (`registry/workflows/workflow-<task>.md`) are multi-step procedural templates defining deterministic phase transitions, verification gates, human review checkpoints, and rollback protocols.
 
   - type: input
     id: workflow_name

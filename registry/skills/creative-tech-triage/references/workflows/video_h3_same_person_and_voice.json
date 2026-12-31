@@ -1,0 +1,1030 @@
+{
+ "id": "5c1e9b1a-2f0d-4b7e-8d1f-3a56e0560005",
+ "revision": 0,
+ "last_node_id": 36,
+ "last_link_id": 24,
+ "nodes": [
+  {
+   "id": 1,
+   "type": "LoadImage",
+   "title": "The person",
+   "pos": [
+    0,
+    0
+   ],
+   "size": [
+    330,
+    92
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      8
+     ]
+    },
+    {
+     "name": "MASK",
+     "type": "MASK",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "LoadImage",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "person.png",
+    "image"
+   ]
+  },
+  {
+   "id": 2,
+   "type": "LoadAudio",
+   "title": "Their voice (2 to 15 seconds, clean)",
+   "pos": [
+    0,
+    142
+   ],
+   "size": [
+    330,
+    92
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "AUDIO",
+     "type": "AUDIO",
+     "links": [
+      9
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "LoadAudio",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "voice.wav",
+    "image"
+   ]
+  },
+  {
+   "id": 3,
+   "type": "ResolutionSelector",
+   "title": "Size of the clip",
+   "pos": [
+    0,
+    284
+   ],
+   "size": [
+    330,
+    118
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "width",
+     "type": "INT",
+     "links": [
+      3
+     ]
+    },
+    {
+     "name": "height",
+     "type": "INT",
+     "links": [
+      4
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "ResolutionSelector",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "16:9 (Widescreen)",
+    0.4,
+    32
+   ]
+  },
+  {
+   "id": 20,
+   "type": "UNETLoader",
+   "pos": [
+    0,
+    452
+   ],
+   "size": [
+    330,
+    92
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      10,
+      12
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "UNETLoader",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+    "default"
+   ]
+  },
+  {
+   "id": 21,
+   "type": "CLIPLoader",
+   "pos": [
+    0,
+    594
+   ],
+   "size": [
+    330,
+    118
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "CLIP",
+     "type": "CLIP",
+     "links": [
+      2
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "CLIPLoader",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+    "minimax",
+    "default"
+   ]
+  },
+  {
+   "id": 22,
+   "type": "VAELoader",
+   "title": "Picture VAE",
+   "pos": [
+    0,
+    762
+   ],
+   "size": [
+    330,
+    90
+   ],
+   "flags": {},
+   "order": 5,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "VAE",
+     "type": "VAE",
+     "links": [
+      6,
+      19
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VAELoader",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "minimax_h3_video_vae_fp16.safetensors"
+   ]
+  },
+  {
+   "id": 23,
+   "type": "VAELoader",
+   "title": "Sound VAE",
+   "pos": [
+    0,
+    902
+   ],
+   "size": [
+    330,
+    90
+   ],
+   "flags": {},
+   "order": 6,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "VAE",
+     "type": "VAE",
+     "links": [
+      7,
+      21
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VAELoader",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "minimax_h3_audio_vae_fp32.safetensors"
+   ]
+  },
+  {
+   "id": 24,
+   "type": "PrimitiveFloat",
+   "title": "Seconds",
+   "pos": [
+    0,
+    1042
+   ],
+   "size": [
+    330,
+    90
+   ],
+   "flags": {},
+   "order": 7,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "FLOAT",
+     "type": "FLOAT",
+     "links": [
+      1
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PrimitiveFloat",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    5
+   ]
+  },
+  {
+   "id": 25,
+   "type": "ComfyMathExpression",
+   "title": "Frames on the 17k+5 grid",
+   "pos": [
+    380,
+    0
+   ],
+   "size": [
+    330,
+    90
+   ],
+   "flags": {},
+   "order": 8,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "values.a",
+     "type": "FLOAT",
+     "link": 1
+    }
+   ],
+   "outputs": [
+    {
+     "name": "FLOAT",
+     "type": "FLOAT",
+     "links": null
+    },
+    {
+     "name": "INT",
+     "type": "INT",
+     "links": [
+      5
+     ]
+    },
+    {
+     "name": "BOOL",
+     "type": "BOOLEAN",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "ComfyMathExpression",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "round(a * 24) + (5 - (round(a * 24) % 17)) % 17"
+   ]
+  },
+  {
+   "id": 26,
+   "type": "MiniMaxH3ReferenceToVideo",
+   "title": "The scene, with <Picture 1> and <Audio 1>",
+   "pos": [
+    760,
+    0
+   ],
+   "size": [
+    330,
+    346
+   ],
+   "flags": {},
+   "order": 9,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "clip",
+     "type": "CLIP",
+     "link": 2
+    },
+    {
+     "name": "width",
+     "type": "INT",
+     "link": 3,
+     "widget": {
+      "name": "width"
+     }
+    },
+    {
+     "name": "height",
+     "type": "INT",
+     "link": 4,
+     "widget": {
+      "name": "height"
+     }
+    },
+    {
+     "name": "length",
+     "type": "INT",
+     "link": 5,
+     "widget": {
+      "name": "length"
+     }
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": 6
+    },
+    {
+     "name": "audio_vae",
+     "type": "VAE",
+     "link": 7
+    },
+    {
+     "name": "ref_images.ref_image_0",
+     "type": "IMAGE",
+     "link": 8
+    },
+    {
+     "name": "ref_audios.ref_audio_0",
+     "type": "AUDIO",
+     "link": 9
+    }
+   ],
+   "outputs": [
+    {
+     "name": "positive",
+     "type": "CONDITIONING",
+     "links": [
+      11
+     ]
+    },
+    {
+     "name": "LATENT",
+     "type": "LATENT",
+     "links": [
+      17
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ReferenceToVideo",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "The scene, with <Picture 1> and <Audio 1>",
+    1344,
+    768,
+    124,
+    "match"
+   ]
+  },
+  {
+   "id": 27,
+   "type": "RandomNoise",
+   "pos": [
+    0,
+    1182
+   ],
+   "size": [
+    330,
+    92
+   ],
+   "flags": {},
+   "order": 10,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "NOISE",
+     "type": "NOISE",
+     "links": [
+      13
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "RandomNoise",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    1,
+    "fixed"
+   ]
+  },
+  {
+   "id": 28,
+   "type": "BasicGuider",
+   "pos": [
+    1140,
+    0
+   ],
+   "size": [
+    330,
+    90
+   ],
+   "flags": {},
+   "order": 11,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "model",
+     "type": "MODEL",
+     "link": 10
+    },
+    {
+     "name": "conditioning",
+     "type": "CONDITIONING",
+     "link": 11
+    }
+   ],
+   "outputs": [
+    {
+     "name": "GUIDER",
+     "type": "GUIDER",
+     "links": [
+      14
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "BasicGuider",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": []
+  },
+  {
+   "id": 29,
+   "type": "KSamplerSelect",
+   "pos": [
+    0,
+    1324
+   ],
+   "size": [
+    330,
+    90
+   ],
+   "flags": {},
+   "order": 12,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "SAMPLER",
+     "type": "SAMPLER",
+     "links": [
+      15
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "KSamplerSelect",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "res_multistep"
+   ]
+  },
+  {
+   "id": 30,
+   "type": "BasicScheduler",
+   "pos": [
+    380,
+    140
+   ],
+   "size": [
+    330,
+    140
+   ],
+   "flags": {},
+   "order": 13,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "model",
+     "type": "MODEL",
+     "link": 12
+    }
+   ],
+   "outputs": [
+    {
+     "name": "SIGMAS",
+     "type": "SIGMAS",
+     "links": [
+      16
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "BasicScheduler",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "simple",
+    20,
+    1
+   ]
+  },
+  {
+   "id": 31,
+   "type": "SamplerCustomAdvanced",
+   "pos": [
+    1520,
+    0
+   ],
+   "size": [
+    330,
+    150
+   ],
+   "flags": {},
+   "order": 14,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "noise",
+     "type": "NOISE",
+     "link": 13
+    },
+    {
+     "name": "guider",
+     "type": "GUIDER",
+     "link": 14
+    },
+    {
+     "name": "sampler",
+     "type": "SAMPLER",
+     "link": 15
+    },
+    {
+     "name": "sigmas",
+     "type": "SIGMAS",
+     "link": 16
+    },
+    {
+     "name": "latent_image",
+     "type": "LATENT",
+     "link": 17
+    }
+   ],
+   "outputs": [
+    {
+     "name": "output",
+     "type": "LATENT",
+     "links": [
+      18,
+      20
+     ]
+    },
+    {
+     "name": "denoised_output",
+     "type": "LATENT",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "SamplerCustomAdvanced",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": []
+  },
+  {
+   "id": 32,
+   "type": "VAEDecode",
+   "pos": [
+    1900,
+    0
+   ],
+   "size": [
+    330,
+    90
+   ],
+   "flags": {},
+   "order": 15,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "samples",
+     "type": "LATENT",
+     "link": 18
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": 19
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      22
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VAEDecode",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": []
+  },
+  {
+   "id": 33,
+   "type": "VAEDecodeAudio",
+   "pos": [
+    1900,
+    140
+   ],
+   "size": [
+    330,
+    90
+   ],
+   "flags": {},
+   "order": 16,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "samples",
+     "type": "LATENT",
+     "link": 20
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": 21
+    }
+   ],
+   "outputs": [
+    {
+     "name": "AUDIO",
+     "type": "AUDIO",
+     "links": [
+      23
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VAEDecodeAudio",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": []
+  },
+  {
+   "id": 34,
+   "type": "CreateVideo",
+   "pos": [
+    2280,
+    0
+   ],
+   "size": [
+    330,
+    214
+   ],
+   "flags": {},
+   "order": 17,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 22
+    },
+    {
+     "name": "audio",
+     "type": "AUDIO",
+     "link": 23
+    }
+   ],
+   "outputs": [
+    {
+     "name": "VIDEO",
+     "type": "VIDEO",
+     "links": [
+      24
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "CreateVideo",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    24,
+    "auto",
+    "sRGB",
+    "auto",
+    "none"
+   ]
+  },
+  {
+   "id": 35,
+   "type": "SaveVideo",
+   "pos": [
+    2660,
+    0
+   ],
+   "size": [
+    330,
+    166
+   ],
+   "flags": {},
+   "order": 18,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "video",
+     "type": "VIDEO",
+     "link": 24
+    }
+   ],
+   "outputs": [
+    {
+     "name": "video",
+     "type": "VIDEO",
+     "links": null
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "SaveVideo",
+    "cnr_id": "comfy-core"
+   },
+   "widgets_values": [
+    "video/same_person",
+    "auto",
+    "auto",
+    "auto"
+   ]
+  },
+  {
+   "id": 36,
+   "type": "MarkdownNote",
+   "pos": [
+    0,
+    -260
+   ],
+   "size": [
+    700,
+    220
+   ],
+   "flags": {},
+   "order": 19,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {},
+   "widgets_values": [
+    "## The same person and the same voice in a new scene\n\nIn the text, <Picture 1> is the person and <Audio 1> is the voice. Put the words to speak in quotation marks.\n\nUse a voice only with its owner's permission.\n\nAfter the reference mode of MiniMax H3 in The_frizzy1 workflows (MIT, github.com/Thefrizzy1/The_frizzy1-Workflows), built new with ComfyUI's own nodes."
+   ]
+  }
+ ],
+ "links": [
+  [
+   1,
+   24,
+   0,
+   25,
+   0,
+   "FLOAT"
+  ],
+  [
+   2,
+   21,
+   0,
+   26,
+   0,
+   "CLIP"
+  ],
+  [
+   3,
+   3,
+   0,
+   26,
+   1,
+   "INT"
+  ],
+  [
+   4,
+   3,
+   1,
+   26,
+   2,
+   "INT"
+  ],
+  [
+   5,
+   25,
+   1,
+   26,
+   3,
+   "INT"
+  ],
+  [
+   6,
+   22,
+   0,
+   26,
+   4,
+   "VAE"
+  ],
+  [
+   7,
+   23,
+   0,
+   26,
+   5,
+   "VAE"
+  ],
+  [
+   8,
+   1,
+   0,
+   26,
+   6,
+   "IMAGE"
+  ],
+  [
+   9,
+   2,
+   0,
+   26,
+   7,
+   "AUDIO"
+  ],
+  [
+   10,
+   20,
+   0,
+   28,
+   0,
+   "MODEL"
+  ],
+  [
+   11,
+   26,
+   0,
+   28,
+   1,
+   "CONDITIONING"
+  ],
+  [
+   12,
+   20,
+   0,
+   30,
+   0,
+   "MODEL"
+  ],
+  [
+   13,
+   27,
+   0,
+   31,
+   0,
+   "NOISE"
+  ],
+  [
+   14,
+   28,
+   0,
+   31,
+   1,
+   "GUIDER"
+  ],
+  [
+   15,
+   29,
+   0,
+   31,
+   2,
+   "SAMPLER"
+  ],
+  [
+   16,
+   30,
+   0,
+   31,
+   3,
+   "SIGMAS"
+  ],
+  [
+   17,
+   26,
+   1,
+   31,
+   4,
+   "LATENT"
+  ],
+  [
+   18,
+   31,
+   0,
+   32,
+   0,
+   "LATENT"
+  ],
+  [
+   19,
+   22,
+   0,
+   32,
+   1,
+   "VAE"
+  ],
+  [
+   20,
+   31,
+   0,
+   33,
+   0,
+   "LATENT"
+  ],
+  [
+   21,
+   23,
+   0,
+   33,
+   1,
+   "VAE"
+  ],
+  [
+   22,
+   32,
+   0,
+   34,
+   0,
+   "IMAGE"
+  ],
+  [
+   23,
+   33,
+   0,
+   34,
+   1,
+   "AUDIO"
+  ],
+  [
+   24,
+   34,
+   0,
+   35,
+   0,
+   "VIDEO"
+  ]
+ ],
+ "groups": [],
+ "config": {},
+ "extra": {},
+ "version": 0.4
+}

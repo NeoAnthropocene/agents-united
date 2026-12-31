@@ -103,6 +103,8 @@ export async function createSupabaseServerClient() {
 
 ## 4. Supabase CI/CD — Database Branch per Pull Request
 
+> ⚠️ **These commands change a live system.** Run one only after the user's yes to that exact action and target.
+
 ```yaml
 # .github/workflows/supabase-preview.yml
 name: Supabase Preview Branch

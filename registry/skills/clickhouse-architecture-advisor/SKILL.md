@@ -7,7 +7,7 @@ description: Prescriptive ClickHouse and ClickHouse Cloud architecture
   self-hosted ReplicatedMergeTree and Cloud SharedMergeTree, or diagnosing
   slow ClickHouse queries.
 metadata:
-  author: ClickHouse / agents-united
+  author: ClickHouse / agents-universe
   version: 1.0.0
   source: https://github.com/ClickHouse/agent-skills
   commit: 2f6ec4b17a81a435dd116f9ac19d7b45d44dbd61
@@ -26,6 +26,10 @@ Apache-2.0): prescriptive schema and system design guidance for analytical
 + ClickHouse Keeper) and ClickHouse Cloud (`SharedMergeTree`). It focuses on
 the decisions that are expensive to change after data has landed: the
 `ORDER BY` key, the partition key, and per-column compression.
+
+### Reference files
+
+Read only what the workload needs. [`rules/`](rules/) holds one `decision-<topic>.md` per topic (`ingestion-strategy`, `real-time-preaggregation`, `partitioning-timeseries`, `join-enrichment`, `late-arriving-upserts`); [`examples/`](examples/) has three worked recommendations; [`mappings/doc_links.yaml`](mappings/doc_links.yaml) maps topics to official documentation links; [`schemas/recommendation_schema.yaml`](schemas/recommendation_schema.yaml) gives the recommendation shape.
 
 ## Execution Triggers & Prerequisites
 ### Execution Triggers

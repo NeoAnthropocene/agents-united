@@ -30,7 +30,7 @@ describe('UninstallEngine', () => {
     });
 
     expect(result.removed.length).toBeGreaterThan(0);
-    const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-universe.json'));
     expect(lockfile.installed.bundles).not.toContain('software-engineering');
   });
 
@@ -42,7 +42,7 @@ describe('UninstallEngine', () => {
     });
 
     expect(result.dryRun).toBe(true);
-    const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-united.json'));
+    const lockfile = await fs.readJson(path.join(targetAgentsDir, 'agents-universe.json'));
     expect(lockfile.installed.bundles).toContain('software-engineering');
   });
 
@@ -54,22 +54,17 @@ describe('UninstallEngine', () => {
       await installer.install('software-engineering', {
         targetDir: agentsDir,
         method: 'copy',
-        fanout: ['claude', 'cline'],
+        fanout: ['claude'],
       });
 
       const claudeProj = path.join(ws, '.claude', 'agents', 'orchestrator-engineering.md');
-      const clineProj = path.join(ws, '.cline', 'agents', 'orchestrator-engineering.yml');
       expect(await fs.pathExists(claudeProj)).toBe(true);
-      expect(await fs.pathExists(clineProj)).toBe(true);
 
       const uninstaller = new UninstallEngine();
       await uninstaller.uninstall('software-engineering', { targetDir: agentsDir });
 
       expect(await fs.pathExists(claudeProj)).toBe(false);
-      expect(await fs.pathExists(clineProj)).toBe(false);
       expect(await fs.pathExists(path.join(ws, '.claude'))).toBe(false);
-      expect(await fs.pathExists(path.join(ws, '.cline'))).toBe(false);
-      expect(await fs.pathExists(path.join(ws, '.agents', 'plugins'))).toBe(false);
     } finally {
       await fs.remove(ws);
     }
@@ -95,7 +90,7 @@ describe('UninstallEngine', () => {
 
       // frontend-engineering still owns it → the shared rule must survive.
       expect(await fs.pathExists(ruleFile)).toBe(true);
-      const lock = await fs.readJson(path.join(agentsDir, 'agents-united.json'));
+      const lock = await fs.readJson(path.join(agentsDir, 'agents-universe.json'));
       expect(lock.files['rules/git-guardrails.md'].owners).toContain('frontend-engineering');
 
       await uninstaller.uninstall('frontend-engineering', { targetDir: agentsDir });

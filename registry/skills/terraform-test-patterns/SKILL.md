@@ -5,8 +5,16 @@ description: Writing and running Terraform's native tests (`terraform test`,
   for modules and root configurations. Use when creating or reviewing test
   files, choosing plan-mode unit tests versus apply-mode integration tests,
   mocking providers, or wiring Terraform tests into CI.
+activation:
+  paths:
+    - '**/*.tftest.hcl'
+    - '**/*.tftest.json'
+    - '**/*.tf'
+    - '.github/workflows/*.yml'
+    - '.github/workflows/*.yaml'
+    - '.gitlab-ci.yml'
 metadata:
-  author: HashiCorp / agents-united
+  author: HashiCorp / agents-universe
   version: 2.0.0
   source: https://github.com/hashicorp/agent-skills/tree/516354c484b43fa5469567485113dd0c769c3d24/plugins/terraform/skills/terraform-test
   commit: 516354c484b43fa5469567485113dd0c769c3d24

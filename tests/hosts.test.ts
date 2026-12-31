@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import path from 'node:path';
 import os from 'node:os';
-import { HOST_REGISTRY, KNOWN_HOST_IDS, isKnownHost, planInstallTargets, SUPPORTED_HOST_IDS, UNDER_DEVELOPMENT_HOST_IDS, PLANNED_HOSTS, hostAvailabilityNotice, splitHostList } from '../src/core/hosts.js';
+import { HOST_REGISTRY, KNOWN_HOST_IDS, isKnownHost, planInstallTargets, HARNESS_LINEUP, harnessLineupNote, splitHostList } from '../src/core/hosts.js';
 import { AgentHostAdapter } from '../src/core/adapter.js';
 
 describe('Host Registry', () => {
@@ -132,31 +132,29 @@ describe('planInstallTargets (Option B — main library + translated copies)', (
   });
 });
 
-describe('Host availability (product focus: Antigravity, Cline, Claude Code)', () => {
-  it('marks exactly the supported focus hosts as supported', () => {
-    expect([...SUPPORTED_HOST_IDS].sort()).toEqual(['agents', 'claude', 'cline', 'gemini']);
+describe('Host availability (Claude Code is the pilot)', () => {
+  it('makes Claude Code the one pilot host and Cline retired; every other host is TBA', () => {
+    const byStatus = (status: string): string[] => Object.values(HOST_REGISTRY).filter(h => h.status === status).map(h => h.id).sort();
+    expect(byStatus('pilot')).toEqual(['claude']);
+    expect(byStatus('retired')).toEqual(['cline']);
+    expect(byStatus('tba')).toEqual(['agents', 'codex', 'cursor', 'gemini', 'opencode']);
   });
 
-  it('tags cursor, opencode and codex as under development', () => {
-    expect([...UNDER_DEVELOPMENT_HOST_IDS].sort()).toEqual(['codex', 'cursor', 'opencode']);
-  });
-
-  it('lists Kimi / Moonshot as planned, display-only (never in HOST_REGISTRY)', () => {
-    expect(PLANNED_HOSTS.map((h) => h.id)).toEqual(['kimi']);
-    expect(isKnownHost('kimi')).toBe(false);
-  });
-
-  it('renders the TUI availability notice with tags and the planning-list note', () => {
-    const notice = hostAvailabilityNotice();
-    expect(notice).toContain('✅ Supported:');
-    expect(notice).toContain('🚧 Under Development (unavailable):');
-    expect(notice).toContain('🗓 Planned: Kimi / Moonshot (projector on the planning list)');
-  });
-
-  it('every host carries a status', () => {
-    for (const host of Object.values(HOST_REGISTRY)) {
-      expect(['supported', 'under-development']).toContain(host.status);
+  it('agrees with the line-up, which shows Grok under the id cursor, DeepSeek and Kimi without an entry in HOST_REGISTRY and Cline nowhere', () => {
+    for (const harness of HARNESS_LINEUP) {
+      for (const id of harness.ids) expect(HOST_REGISTRY[id]!.status).toBe(harness.status);
     }
+    expect(HARNESS_LINEUP.filter(h => h.ids.length === 0).map(h => h.name)).toEqual(['DeepSeek', 'Kimi']);
+    expect(HARNESS_LINEUP.find(h => h.name === 'Grok')!.ids).toEqual(['cursor']);
+    expect(isKnownHost('grok')).toBe(false);
+    expect(isKnownHost('deepseek')).toBe(false);
+    expect(isKnownHost('kimi')).toBe(false);
+    expect(JSON.stringify(HARNESS_LINEUP)).not.toMatch(/cline/i);
+  });
+
+  it('renders the line-up note', () => {
+    expect(harnessLineupNote()).toContain('Claude Code (pilot)');
+    expect(harnessLineupNote()).toContain('TBA: Codex → Antigravity → OpenCode → Grok · later: DeepSeek, Kimi');
   });
 });
 

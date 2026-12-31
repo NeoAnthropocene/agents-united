@@ -1,0 +1,165 @@
+{
+  "changelog": {
+    "checkedAt": "2026-11-07T19:58:45.713Z",
+    "lastSeen": {
+      "Antigravity 2.0": "2.18.1",
+      "Antigravity CLI": "1.2.11",
+      "Antigravity CLI (agy changelog)": "1.5.1",
+      "Antigravity IDE": "2.5.5",
+      "Antigravity SDK": "0.1.18"
+    }
+  },
+  "files": {
+    "changelog-agy.md": {
+      "fetchedAt": "2026-11-07T19:50:37.032Z",
+      "sha256": "sha256:7ae5a825725f938f0d61907c2400e155b687817e6a666cbca9f16c8d4f5f6e0e",
+      "url": "command:agy changelog",
+      "via": "command"
+    },
+    "changelog.md": {
+      "fetchedAt": "2026-09-30T08:10:02.812Z",
+      "sha256": "sha256:5158578c4e9b42a67e60516484a81992018ff6d458aa1e83d5462a832d29d35b",
+      "url": "https://antigravity.google/docs/changelog.md",
+      "via": "firecrawl-mcp"
+    },
+    "llms.txt": {
+      "fetchedAt": "2026-11-06T08:45:41.224Z",
+      "sha256": "sha256:4b4944d378de4f5d7aa8bb465403f02677374bde9fd4c34593e920f6b17fc328",
+      "url": "https://antigravity.google/llms.txt",
+      "via": "firecrawl-mcp"
+    },
+    "pages/agent/agent-settings.md": {
+      "fetchedAt": "2026-11-06T08:45:41.668Z",
+      "sha256": "sha256:37b20fa36296b4e993eda6a5958eb178eeec3e8ebe5bf36eb55461e2fec31955",
+      "url": "https://antigravity.google/docs/agent-settings.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/agent/sdk-subagents.md": {
+      "fetchedAt": "2026-11-06T08:45:41.887Z",
+      "sha256": "sha256:7718384e9e1ba5af86ab9cd2fdd8c75b42fe2120012fd2cd0a2bd0249c1d08cb",
+      "url": "https://antigravity.google/docs/sdk/subagents.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/agent/subagents.md": {
+      "fetchedAt": "2026-11-06T08:45:41.459Z",
+      "sha256": "sha256:2538bd3bdb0dccc072ccd43bb5b7584c4d47675334033a839ef28d14d57a91ed",
+      "url": "https://antigravity.google/docs/subagents.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/command/cli-agents-command.md": {
+      "fetchedAt": "2026-11-06T08:45:44.037Z",
+      "sha256": "sha256:9ba5a39ae3dced5202fd29f5a4aee8322ca91d63ec0aed5f10963d560743cae0",
+      "url": "https://antigravity.google/docs/cli/commands/agents.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/command/slash-commands.md": {
+      "fetchedAt": "2026-11-06T08:45:43.757Z",
+      "sha256": "sha256:c14b9dbf3ff0c7da3d8ee5b21650f30ffeb218c2d33ae80eb8fe30fa15adb7cb",
+      "url": "https://antigravity.google/docs/slash-commands.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/hook/hooks.md": {
+      "fetchedAt": "2026-11-06T08:45:42.341Z",
+      "sha256": "sha256:72697f1a322640fdd5b97b44ba67eafffa38ed64b9dcd592d9d354b3e8e5573c",
+      "url": "https://antigravity.google/docs/hooks.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/hook/sdk-lifecycle.md": {
+      "fetchedAt": "2026-11-06T08:45:42.601Z",
+      "sha256": "sha256:b5eccf2ac17a171897bee1f280252fbe6d87456f02d857a3f77b74e349e7a193",
+      "url": "https://antigravity.google/docs/sdk/lifecycle.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/mcp/mcp.md": {
+      "fetchedAt": "2026-11-06T08:45:42.830Z",
+      "sha256": "sha256:b2212036e58a502aeaa258030181b1c6dce6f58da6c84ac08f9891e6a60fd432",
+      "url": "https://antigravity.google/docs/mcp.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/orchestration/ide-workflows.md": {
+      "fetchedAt": "2026-11-06T08:45:45.995Z",
+      "sha256": "sha256:7c01822aac186c60958879d15c8679883394c6965e76ce38f5966ff4cce09021",
+      "url": "https://antigravity.google/docs/ide/workflows.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/orchestration/plan.md": {
+      "fetchedAt": "2026-11-06T08:45:46.241Z",
+      "sha256": "sha256:c96054b69f3b607865259af48ba8b3e6e0b16524550a0e5608aeddfcf2d74d2c",
+      "url": "https://antigravity.google/docs/plan.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/orchestration/sidecars.md": {
+      "fetchedAt": "2026-11-06T08:45:56.673Z",
+      "sha256": "sha256:98cdf0a908f93ffae4802e815bf9f335a9d0d7283d5fa2edd1efc8c3595436b1",
+      "url": "https://antigravity.google/docs/sidecars.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/orchestration/teamwork.md": {
+      "fetchedAt": "2026-11-06T08:45:45.778Z",
+      "sha256": "sha256:4ef70038510a2a539c12ddd5b48aab9dc8c6e5c06a34a15c7cdca013c774d9d6",
+      "url": "https://antigravity.google/docs/teamwork.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/permissions/permissions.md": {
+      "fetchedAt": "2026-11-06T08:45:44.315Z",
+      "sha256": "sha256:8d074d613c5a4b3631488d3e9fb3644dcbf4b2dd628539620c9575b21e729f80",
+      "url": "https://antigravity.google/docs/permissions.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/permissions/sandbox.md": {
+      "fetchedAt": "2026-11-06T08:45:44.552Z",
+      "sha256": "sha256:8b3f818fd1f156cd92692f24192eb62c64fca483394f4a6be4dc7cfeb1dc6bfb",
+      "url": "https://antigravity.google/docs/sandbox.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/plugin/marketplace.md": {
+      "fetchedAt": "2026-11-06T08:45:43.292Z",
+      "sha256": "sha256:8791b91f329f7fff8786dce9745af6de4d9570c7b29609abcf2b55c194394895",
+      "url": "https://antigravity.google/docs/marketplace.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/plugin/plugins.md": {
+      "fetchedAt": "2026-11-06T08:45:43.061Z",
+      "sha256": "sha256:4ca0d8c28097f93fbb108f28e0e34fe5018948fdae27a5ec8f862a0f74ec2f7f",
+      "url": "https://antigravity.google/docs/plugins.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/rule/rules.md": {
+      "fetchedAt": "2026-11-06T08:45:43.528Z",
+      "sha256": "sha256:e2e00cabcab8de6a9425d8d1e44d45f4376e89a3a8e2b9589046ab1c1d213dd4",
+      "url": "https://antigravity.google/docs/rules.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/settings/cli-reference.md": {
+      "fetchedAt": "2026-11-06T08:45:45.085Z",
+      "sha256": "sha256:67286c8e5fe27f4adec8569e4397e9fa4761f9bfc7253ab110f2270d411b161b",
+      "url": "https://antigravity.google/docs/cli/reference.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/settings/settings.md": {
+      "fetchedAt": "2026-11-06T08:45:44.831Z",
+      "sha256": "sha256:97732cdb790d3649e7d09267bfd7b7d16ea2b4590abc0902d85b4a6bb70fbd26",
+      "url": "https://antigravity.google/docs/settings.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/skill/skills.md": {
+      "fetchedAt": "2026-11-06T08:45:42.106Z",
+      "sha256": "sha256:0540c880fb18592535ca10a6b72d52ab828b09dcf1ccc7fe9f840e618679b039",
+      "url": "https://antigravity.google/docs/skills.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/tools/sdk-policies.md": {
+      "fetchedAt": "2026-11-06T08:45:45.569Z",
+      "sha256": "sha256:2ec4297147330c23d5701f1b29048f1c437c0e79daaa5ecd061fdfae622e8b2f",
+      "url": "https://antigravity.google/docs/sdk/policies.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/tools/sdk-tools.md": {
+      "fetchedAt": "2026-11-06T08:45:45.349Z",
+      "sha256": "sha256:411f186e4e2ea68eb7f4f9416e03964a8ff8931e881a90a512a22ddb01b5a607",
+      "url": "https://antigravity.google/docs/sdk/tools.md",
+      "via": "firecrawl-mcp"
+    }
+  },
+  "host": "antigravity"
+}

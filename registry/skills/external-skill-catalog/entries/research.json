@@ -1,0 +1,28 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "research",
+  "entries": [
+    {
+      "id": "anthropic-kw/statistical-analysis",
+      "source": "anthropic-knowledge-work",
+      "path": "data/skills/statistical-analysis",
+      "visible": true,
+      "useWhen": "Choose and run a statistical test; report effect sizes and intervals.",
+      "bundles": [
+        "deep-research-analytics"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "ab-test-setup",
+        "growth-experiment-design"
+      ],
+      "modality": "research"
+    }
+  ]
+}

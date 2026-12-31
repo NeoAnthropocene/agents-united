@@ -75,6 +75,8 @@ export async function GET() {
 
 ## 3. Turso — Database Branch per Feature Branch (CI)
 
+> ⚠️ **These commands change a live system.** Run one only after the user's yes to that exact action and target.
+
 ```bash
 # Create isolated Turso database branch for each feature PR
 turso db branch production-db feature/new-schema --wait

@@ -65,6 +65,8 @@ export function AnalyticsCard({ title, metric, trend, trendValue }: AnalyticsCar
 
 ## 3. Lovable / v0 — Environment Promotion Pipeline (CI)
 
+> ⚠️ **These commands change a live system.** Run one only after the user's yes to that exact action and target.
+
 ```yaml
 # .github/workflows/promote-prototype.yml
 # Promotes a Lovable/v0 prototype export to staging with real env vars

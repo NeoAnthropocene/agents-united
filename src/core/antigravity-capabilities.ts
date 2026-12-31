@@ -1,11 +1,15 @@
-import path from 'node:path';
-import fs from 'fs-extra';
-import { defaultProcessRunner } from './cline-capabilities.js';
+import { defaultProcessRunner } from './process-runner.js';
+import { ANTIGRAVITY_SHIM_HOST, cmdShimRefusalFor } from './cmd-shim.js';
+import { resolveHostBinary } from './host-binary.js';
+import type { PlainHostBinarySpec } from './host-binary.js';
 import type {
   AntigravityCapabilityReport,
   ProcessRunner,
   ResolvedAgyCommand,
 } from './types.js';
+
+/** `agy`: a native binary or `.cmd`/`.bat` shims; no node-wrapper branch, so a shim found on PATH is a path-executable whatever it starts. */
+const AGY_BINARY: PlainHostBinarySpec = { binaryName: 'agy', envVar: 'AGY_BIN_PATH' };
 
 export interface AntigravityProbeResolverOptions {
   resolveExecutable?: () => ResolvedAgyCommand | null;
@@ -32,8 +36,9 @@ export interface AntigravityProbeResolverOptions {
  *
  * Executable resolution order: an absolute, existing `AGY_BIN_PATH` wins, then a PATH scan
  * (`agy.exe` / `agy.cmd` / `agy.bat` / `agy` on Windows, `agy` on POSIX). A `.cmd`/`.bat` hit is
- * bridged through `cmd.exe` exactly like the Cline/Claude probes (ADR 0013 §5): Node >= 18.20 /
- * 20.12 / 24 rejects spawning shell shims with `shell: false` (EINVAL). There is deliberately **no**
+ * read like the Claude probe reads its own (ADR 0013 §5, cmd-shim.ts): Node >= 18.20 /
+ * 20.12 / 24 rejects spawning shell shims with `shell: false` (EINVAL), so the program the shim starts
+ * is spawned directly, and a shim that cannot be read is a refused `cmd.exe` bridge. There is deliberately **no**
  * hard-coded install-location fallback — a machine-specific path would make the probe's answer
  * depend on whose machine it runs on; `AGY_BIN_PATH` is the documented escape hatch for an `agy`
  * that is not on PATH.
@@ -42,7 +47,8 @@ export interface AntigravityProbeResolverOptions {
 /**
  * The live-verified floor: `agy 1.2.12` (Windows, probed 2026-09-28) is the release on which
  * `--agent <name>`, `-i, --prompt-interactive` and `--mode <accept-edits|plan>` were confirmed.
- * Reported as data, never as a gate — the probe's `installed` flag stays a pure `--version` signal.
+ * Reported as data, never as a gate. The probe's `installed` flag comes from `--version`, except for a Windows command shim
+ * that cannot be read: that is reported as installed without running it, with the refusal in `diagnostics`.
  */
 const AGY_MIN_VERSION = { major: 1, minor: 2, patch: 12 } as const;
 
@@ -89,59 +95,7 @@ export class AntigravityCapabilityProbe {
       return this.customResolver();
     }
 
-    // 1. Explicit AGY_BIN_PATH (mirrors CLAUDE_BIN_PATH: absolute + existing wins).
-    const envBin = process.env.AGY_BIN_PATH;
-    if (envBin && path.isAbsolute(envBin) && fs.existsSync(envBin)) {
-      return {
-        executable: envBin,
-        prefixArgs: [],
-        source: 'env-binary',
-      };
-    }
-
-    // 2. PATH scanning
-    const pathEnv = process.env.PATH || '';
-    const pathSeparator = process.platform === 'win32' ? ';' : ':';
-    const dirs = pathEnv.split(pathSeparator).filter(Boolean);
-
-    if (process.platform === 'win32') {
-      const exeNames = ['agy.exe', 'agy.cmd', 'agy.bat', 'agy'];
-      for (const dir of dirs) {
-        for (const exeName of exeNames) {
-          const fullPath = path.join(dir, exeName);
-          if (!fs.existsSync(fullPath)) continue;
-
-          // Windows hardening (ADR 0013 §5): route .cmd/.bat shims through cmd.exe while keeping
-          // the argv array shell-safe.
-          const ext = path.extname(fullPath).toLowerCase();
-          if (ext === '.cmd' || ext === '.bat') {
-            return {
-              executable: 'cmd.exe',
-              prefixArgs: ['/c', fullPath],
-              source: 'path-executable',
-            };
-          }
-          return {
-            executable: fullPath,
-            prefixArgs: [],
-            source: 'path-executable',
-          };
-        }
-      }
-    } else {
-      for (const dir of dirs) {
-        const fullPath = path.join(dir, 'agy');
-        if (fs.existsSync(fullPath)) {
-          return {
-            executable: fullPath,
-            prefixArgs: [],
-            source: 'path-executable',
-          };
-        }
-      }
-    }
-
-    return null;
+    return resolveHostBinary(AGY_BINARY);
   }
 
 
@@ -157,6 +111,23 @@ export class AntigravityCapabilityProbe {
       diagnostics.push('Antigravity CLI (agy) not found on PATH or via AGY_BIN_PATH.');
       return {
         installed: false,
+        agentFlag: false,
+        promptInteractive: false,
+        modes: [],
+        meetsVersionFloor: false,
+        diagnostics,
+      };
+    }
+
+    // A cmd.exe bridge is never run, not even for `--version`: through cmd.exe a path with `&`, `^` or `@` breaks
+    // the probe too, and the start would be refused anyway. Report the executable as found, carry the refusal text;
+    // the flag fields are false only because nothing was probed (the renderers say "unknown").
+    const refusal = cmdShimRefusalFor(ANTIGRAVITY_SHIM_HOST, cmd.executable, cmd.prefixArgs);
+    if (refusal) {
+      diagnostics.push(refusal);
+      return {
+        installed: true,
+        command: cmd,
         agentFlag: false,
         promptInteractive: false,
         modes: [],

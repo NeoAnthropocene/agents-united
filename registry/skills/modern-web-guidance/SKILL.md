@@ -34,7 +34,7 @@ description: >
 
   - Generic: Local scripts (Python/Go tools), ESLint, Git.
 metadata:
-  author: Google Chrome Team / agents-united
+  author: Google Chrome Team / agents-universe
   version: 2.0.0
   source: https://github.com/GoogleChrome/devtools-mcp
   license: Apache-2.0

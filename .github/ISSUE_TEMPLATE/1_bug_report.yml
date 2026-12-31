@@ -1,23 +1,25 @@
 name: "🐛 Bug Report"
-description: Report a defect, CLI crash, projection failure, or unexpected behavior in Agents United.
+description: Report a defect, CLI crash, projection failure, or unexpected behavior in Agents Universe.
 title: "[Bug]: "
 labels: ["bug", "triage"]
 body:
   - type: markdown
     attributes:
       value: |
+        A security hole does not belong in a public issue. Report it privately: https://github.com/NeoAnthropocene/agents-universe/security/advisories/new
+
         Thank you for taking the time to report an issue!
         
         Before submitting:
         - Check existing issues to see if this has already been reported.
-        - Run `agents doctor` (or `npx agents-united doctor`) to check for frontmatter, lockfile, or host projection issues.
-        - Consult the [Developer Workflow Guide](https://github.com/NeoAnthropocene/agents-united/blob/dev/docs/workflow-guide.md) if this relates to CI, branching, or testing.
+        - Run `agents doctor` (or `npx agents-universe doctor`) to check for frontmatter, lockfile, or host projection issues.
+        - Consult the [Developer Workflow Guide](https://github.com/NeoAnthropocene/agents-universe/blob/dev/docs/workflow-guide.md) if this relates to CI, branching, or testing.
 
   - type: input
     id: version
     attributes:
-      label: Agents United Version
-      description: What version of Agents United are you running? (Run `agents --version` or check `package.json`)
+      label: Agents Universe Version
+      description: What version of Agents Universe are you running? (Run `agents --version` or check `package.json`)
       placeholder: "e.g., 0.6.1 or git commit hash"
     validations:
       required: true
@@ -28,15 +30,13 @@ body:
       label: Target Host / Assistant Environment
       description: Which host environment were you using when the issue occurred?
       options:
-        - "Google Antigravity 2.0 / Gemini (Desktop App)"
-        - "Google Antigravity CLI (Interactive TUI)"
         - "Anthropic Claude Code"
-        - "Cursor (.cursor/rules and agent definitions)"
-        - "Cline (CLI)"
-        - "Cline (VS Code / Roo Code Extension)"
-        - "OpenCode"
-        - "Codex / AGENTS.md Reader"
-        - "CLI Engine Only (npx agents-united / global)"
+        - "Codex / AGENTS.md Reader (TBA)"
+        - "Google Antigravity, Desktop App (TBA, existing install)"
+        - "Google Antigravity CLI (TBA, existing install)"
+        - "OpenCode (TBA)"
+        - "Grok, formerly Cursor (TBA)"
+        - "CLI Engine Only (npx agents-universe / global)"
         - "Multiple Hosts / Projections Fanout (--fanout)"
         - "Other"
     validations:
@@ -72,7 +72,7 @@ body:
         - "Project Scope (`./.agents/`) with Copy Mode (`--copy`)"
         - "Global Scope (`~/.agents/`) with Symlink Mode (`-g -s`)"
         - "Global Scope (`~/.agents/`) with Copy Mode (`-g --copy`)"
-        - "Direct execution via `npx agents-united`"
+        - "Direct execution via `npx agents-universe`"
         - "Development workspace (`npm run build` / local checkout)"
         - "Not applicable / N/A"
     validations:
@@ -102,7 +102,7 @@ body:
       label: Steps to Reproduce
       description: Step-by-step instructions to reproduce the problem.
       placeholder: |
-        1. Run `agents add software-engineering --fanout cline`
+        1. Run `agents add software-engineering -t claude`
         2. Run `agents start software-engineering "Implement unit test"`
         3. Observe error ...
     validations:

@@ -111,6 +111,8 @@ trigger the Cross-Bundle Recommendation Protocol instead of you improvising from
 | Translating a design handoff spec into component structure | `design-handoff-spec` | A designer's spec/tokens are the task input | `software-engineering` |
 | Edge Function runtime, streaming responses, preview/production deploy flow | `vercel-deploy-best-practices` | Task names that platform explicitly | `frontend-engineering` addon |
 | Converting an AI-generated prototype's monolith into modular components | `ai-prototype-refactoring` | Task is an AI-prototype migration | `frontend-engineering` addon |
+| Interactive component (menu, combobox, dialog, tree, date picker, drag and drop) or a custom widget | `ui-sdk-on-demand` | Offer per its step 3; nothing is installed before the user's answer | `frontend-engineering` addon — if **not installed here; report to orchestrator** |
+| Any job that may need an outside UI library: choosing, comparing or installing one (table, chart, form, date picker, toast, drawer, drag and drop, editor, carousel, icons, animated effect) | `ui-library-triage` | Read the project, hand back its option card; nothing is installed or copied before the user's yes | `software-engineering` — if **not installed here; report to orchestrator** |
 | Postgres schema, Auth, Realtime client integration on a managed BaaS platform | `supabase-backend-architecture` | Task names that platform explicitly | `backend-distributed-systems` addon — **not installed here; report to orchestrator** |
 | Sub-10ms edge reads via distributed SQLite | `turso-distributed-sqlite` | Task names that platform explicitly | `backend-distributed-systems` addon — **not installed here; report to orchestrator** |
 
@@ -235,7 +237,7 @@ If you are spawned with a concrete execution task, switch to Execution Mode and 
 ---
 ## 🔄 Workflow Execution & Verification Protocol
 
-When this role is delegated a vertical slice by `orchestrator-engineering` (skill: `workflow-implement`, projected in Cline as `/workflow-implement`):
+When this role is delegated a vertical slice by `orchestrator-engineering` (skill: `workflow-implement`):
 
 1. **Test-first ordering**: author or update the failing test before implementation code. Never report a slice complete with a red suite.
 2. **Gate execution**: run this role's own phase gates (Phases 4–5 above) plus the target project's workspace-wide commands (`npm test`, `npm run typecheck`, `npm run build`, or the project's documented equivalents). Report the exact commands executed — never a paraphrase.
@@ -261,3 +263,14 @@ When this role is delegated a vertical slice by `orchestrator-engineering` (skil
 - **Your final report is your one hand-back.** Do not message the coordinator's main conversation mid-run; everything it needs goes into the report.
 - **Never hang on a missing peer.** If an expected peer input never arrives, proceed on a stated assumption and list the gap under Open items.
 - **Report sections (always present):** `Peer messages received` — the sender and gist of each message, or "none"; `Open items` — unanswered questions, missing peer input and blockers, or "none".
+
+
+## Conditional digital-agency media planning
+
+When working in the digital-agency Bundle, identify required or optional media: site/product media integration, playback budgets, responsive formats, posters, captions, transcripts, reduced-motion and autoplay/consent behavior; specify implementation constraints before requesting exports. Request feasibility/dependencies from Motion Designer and Sound Designer through Chris/the lead. Return a **Media Request** with destination/audience/purpose, required or optional status, placement/ratio/duration/language, approved or missing assets and rights, accessibility, dependencies, estimated effort/cost, proposed renderer/audio/footage route and acceptance evidence. Use the shared Media Request template and validator from `workflow-agency-motion-production`/`audiovisual-review` through the lead; do not invent fields or fill missing approvals.
+
+Consultation is a bounded scope-of-work statement: write no deliverable file until the lead confirms the accepted plan. Keep at most two planning rounds, at most two exchanges per pair and one directed question per peer per planning round. Relay mode is the default; direct peer messaging to Motion Designer or Sound Designer is permitted only in a genuine live team when the lead names those peers. Questions for the user go to Chris under `Open items`; the lead consolidates requests and asks the user. Missing peer input is an assumption/open item, never a reason to wait. Other domains keep their calling lead and domain workflow; this agency consultation does not change their scope or make Chris their coordinator.
+
+## Conditional 3D handoff
+
+When an accepted brief includes a 3D viewer, receive Arda's actual source, viewer, PNG fallback, budgets, provenance and measured evidence through your calling lead (Chris in digital-agency). Own product integration and inspect keyboard operation, reduced-motion/static fallback and target device/browser behavior. Report untested environments and missing acceptance as unverified; do not infer accessibility or performance from successful capture.

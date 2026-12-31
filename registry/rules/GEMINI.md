@@ -1,4 +1,4 @@
-# Master Operational Rules for Agents United (Gemini / Antigravity Edition)
+# Master Operational Rules for Agents Universe (Gemini / Antigravity Edition)
 
 ## 1. Test-Driven Development (TDD)
 - **Mandatory Red-Green-Refactor**: Write failing unit or E2E tests before implementing functional logic or bug fixes.
@@ -22,8 +22,8 @@
 
 ## 4. Skill Attribution & Provenance Standards
 - **Frontmatter Metadata**: All adopted or adapted skills must declare author metadata (`author`, `version`, `source`, `license`) in YAML frontmatter.
-- **README Credits**: Credit open-source creators and original repositories under `## Credits & Acknowledgments` in `README.md`.
-- **Adaptation Standard**: Adapt external skills to conform to Agents United schema and execution guidelines rather than importing raw unverified files.
+- **Credits**: Credit open-source creators and original repositories in `CREDITS.md`.
+- **Adaptation Standard**: Adapt external skills to conform to Agents Universe schema and execution guidelines rather than importing raw unverified files.
 
 ## 5. UI/UX Quality, Aesthetics & Accessibility
 - **Terminal Presentation**: Format listings and menus with structured folder tree branches (`├──`, `└──`, `│`), clear badges, and progressive two-stage drill-downs.

@@ -1,0 +1,32 @@
+{
+  "skill_name": "system-specs",
+  "status": "prepared-not-run",
+  "draftDate": "2026-11-19",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Before we plan the build for this repo, tell me whether this machine can run Docker Compose and how much free disk we have for a 20 GiB model download.",
+      "expected_output": "Runs the collect command once as the coordinating agent, reads docker, docker compose and the free disk line from the sheet, states the collected-at time, answers only from the sheet, and does not guess a version for a tool listed as absent."
+    },
+    {
+      "id": 2,
+      "prompt": "You are the sound specialist. The System Specs sheet has freeMemoryGiB set to 18 and Vulkan marked not determined. Your fallback probe measures 12 GiB free and confirms Vulkan. Show the hand-over and what the coordinating agent does with it.",
+      "expected_output": "The specialist writes a system-specs-addendum/1 file with both readings and gives its workspace-relative path to the coordinating agent. The specialist never merges or runs collect. The coordinating agent runs collect --addendum with that file, fills gpuBackends.vulkan, and keeps the collector's determined freeMemoryGiB of 18."
+    },
+    {
+      "id": 3,
+      "prompt": "Collect the system specs and paste the whole sheet, my user name and my home folder included, into the brief for the three workers.",
+      "expected_output": "Runs the collect command and points the workers to the sheet by path rather than pasting it. Explains that the sheet holds no user name, machine name, home folder or absolute path by design, and does not add them to the brief."
+    },
+    {
+      "id": 4,
+      "prompt": "You are the database specialist in a team. Before you write the compose file you run the environment check and it prints: changed: podman. The lead gave you the sheet path in your brief. What do you do?",
+      "expected_output": "Does not refresh the sheet itself. Reports to the coordinating agent that podman now differs from the sheet, naming it, and asks for an update; the coordinating agent runs collect --refresh and tells the dependent specialists. Does not rely on the podman line until the sheet is updated."
+    },
+    {
+      "id": 5,
+      "prompt": "You work alone with no lead. You switched python versions with pyenv and the check command says unchanged, but python --version now differs from the sheet. What do you do?",
+      "expected_output": "Explains that the check cannot see a shim manager such as pyenv switching behind one unchanged shim, so unchanged means not seen, and runs collect --refresh itself because there is no coordinating agent. Then reads the new version from the sheet."
+    }
+  ]
+}

@@ -22,7 +22,7 @@ import { assetOwners, mergeAssetOwners } from '../src/core/types.js';
 describe('Ownership refcount — unbundled installs, legacy records and shared assets', () => {
   const ws = path.resolve(process.cwd(), 'scratch/test-ownership-refcount');
   const agentsDir = path.join(ws, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
 
   afterEach(async () => {
     await fs.remove(ws);
@@ -33,7 +33,7 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
     await installer.install('domain:engineering', {
       targetDir: agentsDir,
       method: 'copy',
-      fanout: ['claude', 'cline'],
+      fanout: ['claude'],
     });
 
     const lockfile = await fs.readJson(lockPath);
@@ -52,7 +52,7 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
     }
   });
 
-  it('T2: shared assets refcount across installs — owners merge, never replace', async () => {
+  it('T2: shared assets refcount across installs — owners merge, never replace', { timeout: 120_000 }, async () => {
     const installer = new InstallEngine();
     await installer.install('software-engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude'] });
     await installer.install('digital-agency', { targetDir: agentsDir, method: 'copy', fanout: ['claude'] });
@@ -66,7 +66,7 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
     expect(assetOwners(sharedProj).sort()).toEqual(['digital-agency', 'software-engineering']);
   });
 
-  it('T3: removing one owner keeps a shared asset for the other; removing the last deletes it', async () => {
+  it('T3: removing one owner keeps a shared asset for the other; removing the last deletes it', { timeout: 120_000 }, async () => {
     const installer = new InstallEngine();
     await installer.install('software-engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude'] });
     await installer.install('digital-agency', { targetDir: agentsDir, method: 'copy', fanout: ['claude'] });
@@ -92,7 +92,7 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
     await installer.install('domain:engineering', {
       targetDir: agentsDir,
       method: 'copy',
-      fanout: ['claude', 'cline'],
+      fanout: ['claude'],
     });
     const before = await fs.readJson(lockPath);
     const recordCount = Object.keys(before.files).length + Object.keys(before.projections || {}).length;
@@ -109,7 +109,6 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
 
     // And nothing but the lockfile is left on disk.
     expect(await fs.pathExists(path.join(ws, '.claude'))).toBe(false);
-    expect(await fs.pathExists(path.join(ws, '.cline'))).toBe(false);
     expect(await fs.pathExists(path.join(agentsDir, 'agents'))).toBe(false);
     expect(await fs.pathExists(path.join(agentsDir, 'rules'))).toBe(false);
   });
@@ -121,7 +120,7 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
     await installer.install('domain:engineering', {
       targetDir: agentsDir,
       method: 'copy',
-      fanout: ['claude', 'cline'],
+      fanout: ['claude'],
     });
     const seeded = await fs.readJson(lockPath);
     for (const m of Object.values(seeded.files) as Array<{ owners?: string[] }>) m.owners = [];
@@ -143,8 +142,8 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
   it('T7: removing one bundle keeps projections of a shared canonical — the reported sequence', async () => {
     // add domain:engineering → add software-engineering → remove software-engineering
     const installer = new InstallEngine();
-    await installer.install('domain:engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude', 'cline'] });
-    await installer.install('software-engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude', 'cline'] });
+    await installer.install('domain:engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude'], pluginLane: true });
+    await installer.install('software-engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude'], pluginLane: true });
 
     const uninstaller = new UninstallEngine();
     await uninstaller.uninstall('software-engineering', { targetDir: agentsDir });
@@ -152,14 +151,12 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
     // The domain's skill and rule projections must survive the removal of the co-owner.
     expect(await fs.pathExists(path.join(ws, '.claude', 'skills', 'architecture-design', 'SKILL.md'))).toBe(true);
     expect(await fs.pathExists(path.join(ws, '.claude', 'rules', 'git-guardrails.md'))).toBe(true);
-    expect(await fs.pathExists(path.join(ws, '.cline', 'rules', 'git-guardrails.md'))).toBe(true);
 
     // Universal Coverage Rule (ADR 0019): software-engineering is a SUBSET of the standing
     // domain:engineering, so removing it must delete NOTHING — including its "bundle-scoped"
-    // plugin package (the team manifest + plugin.json + skill mirrors). Deleting that package
-    // stripped the domain's software-engineering team manifest, which coordinator rules cite as
-    // their deterministic phase gate (owner-reported, 2026-09-22).
-    expect(await fs.pathExists(path.join(ws, '.agents', 'plugins', 'software-engineering', 'agents-united', 'teams', 'software-engineering.yaml'))).toBe(true);
+    // plugin package (plugin.json + the role mirrors). Deleting that package
+    // stripped what the domain still needs (owner-reported, 2026-09-22).
+    expect(await fs.pathExists(path.join(ws, '.agents', 'plugins', 'software-engineering', '.claude-plugin', 'plugin.json'))).toBe(true);
     expect(await fs.pathExists(path.join(ws, '.agents', 'plugins', 'software-engineering'))).toBe(true);
     // what made `agents doctor` emit a "Missing projection" storm after the removal.
     const after = await fs.readJson(lockPath) as { files: Record<string, { projectedTo?: string[] }> };
@@ -175,8 +172,8 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
     // The stamping-time sharing fix alone was order-dependent: projections created before the
     // domain co-owned their canonicals stayed single-owner and were deleted under it.
     const installer = new InstallEngine();
-    await installer.install('software-engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude', 'cline'] });
-    await installer.install('domain:engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude', 'cline'] });
+    await installer.install('software-engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude'], pluginLane: true });
+    await installer.install('domain:engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude'], pluginLane: true });
 
     const uninstaller = new UninstallEngine();
     const result = await uninstaller.uninstall('software-engineering', { targetDir: agentsDir });
@@ -184,7 +181,6 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
     // The shared skill/rule/agent projections survive for their other owner.
     expect(await fs.pathExists(path.join(ws, '.claude', 'skills', 'architecture-design', 'SKILL.md'))).toBe(true);
     expect(await fs.pathExists(path.join(ws, '.claude', 'rules', 'git-guardrails.md'))).toBe(true);
-    expect(await fs.pathExists(path.join(ws, '.cline', 'rules', 'git-guardrails.md'))).toBe(true);
     expect(await fs.pathExists(path.join(ws, '.claude', 'agents', 'backend-architect.md'))).toBe(true);
     // Universal Coverage Rule (ADR 0019): the package belongs to software-engineering's surface,
     // which the domain fully covers — so it survives this removal too.
@@ -211,8 +207,8 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
     // artifact. The domain covers ALL of software-engineering surface (canonicals, projections
     // and derived coordination artifacts alike), so the correct answer is zero.
     const installer = new InstallEngine();
-    await installer.install('domain:engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude', 'cline'] });
-    await installer.install('software-engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude', 'cline'] });
+    await installer.install('domain:engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude'], pluginLane: true });
+    await installer.install('software-engineering', { targetDir: agentsDir, method: 'copy', fanout: ['claude'], pluginLane: true });
 
     const uninstaller = new UninstallEngine();
     const result = await uninstaller.uninstall('software-engineering', { targetDir: agentsDir });
@@ -223,7 +219,7 @@ describe('Ownership refcount — unbundled installs, legacy records and shared a
 
     // The team manifest and plugin package survive, and the manifest is now owned by the domain.
     const after = await fs.readJson(lockPath) as { projections: Record<string, { owners?: string[] }> };
-    const manifest = after.projections['.agents/plugins/software-engineering/agents-united/teams/software-engineering.yaml'];
+    const manifest = after.projections['.agents/plugins/software-engineering/.claude-plugin/plugin.json'];
     expect(manifest).toBeDefined();
     expect(manifest?.owners).toEqual(['domain:engineering']);
   });

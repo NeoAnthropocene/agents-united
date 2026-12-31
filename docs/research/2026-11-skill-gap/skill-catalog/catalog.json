@@ -1,0 +1,773 @@
+{
+  "$comment": "Merge-ready entries for the shared external-skill-catalog (person's decision 2026-11-29 17:52, supersedes the sibling plan). Same schema as creative-skill-catalog section 3; 'modality' holds a non-media type (security, cloud, frontend, ...); no media 'option'. Pins verified 2026-11-29.",
+  "sources": {
+    "trailofbits-skills": {
+      "repo": "trailofbits/skills",
+      "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "licence": "CC-BY-SA-4.0"
+    },
+    "stripe-ai": {
+      "repo": "stripe/ai",
+      "commit": "d4b19a989bf12bdbd4d42de1f9bfd3aec56fd9da",
+      "licence": "MIT"
+    },
+    "mattpocock-skills": {
+      "repo": "mattpocock/skills",
+      "commit": "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777",
+      "licence": "MIT"
+    },
+    "anthropics-skills": {
+      "repo": "anthropics/skills",
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "licence": "per-skill (no top-level LICENSE)"
+    },
+    "awslabs-agent-plugins": {
+      "repo": "awslabs/agent-plugins",
+      "commit": "75bc18083908882369791b98b2ae9a855cc5e4b0",
+      "licence": "Apache-2.0"
+    },
+    "cloudflare-skills": {
+      "repo": "cloudflare/skills",
+      "commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
+      "licence": "Apache-2.0"
+    },
+    "hashicorp-agent-skills": {
+      "repo": "hashicorp/agent-skills",
+      "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f",
+      "licence": "MPL-2.0"
+    },
+    "huggingface-skills": {
+      "repo": "huggingface/skills",
+      "commit": "aafb3adfb80951cc90836cc6fd17bb345aa49eef",
+      "licence": "Apache-2.0"
+    },
+    "expo-skills": {
+      "repo": "expo/skills",
+      "commit": "8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2",
+      "licence": "MIT"
+    },
+    "vercel-agent-skills": {
+      "repo": "vercel-labs/agent-skills",
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "licence": "MIT (claimed in frontmatter/README; no LICENSE file in repo)"
+    },
+    "grafana-skills": {
+      "repo": "grafana/skills",
+      "commit": "8fb72a527961f05e708f53d2a0500709e12d7970",
+      "licence": "Apache-2.0"
+    },
+    "marketingskills": {
+      "repo": "coreyhaines31/marketingskills",
+      "commit": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "licence": "MIT"
+    },
+    "anthropic-knowledge-work": {
+      "repo": "anthropics/knowledge-work-plugins",
+      "commit": "5e504ae11498f2b8daa30d86b7dab97b2ecd8092",
+      "licence": "Apache-2.0"
+    }
+  },
+  "entries": [
+    {
+      "id": "trailofbits/fp-check",
+      "source": "trailofbits-skills",
+      "path": "plugins/fp-check/skills/fp-check",
+      "visible": true,
+      "useWhen": "A scanner or reviewer flagged a possible security bug; decide true or false positive with evidence before reporting.",
+      "bundles": [
+        "secops-application-security",
+        "security-operations"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "agents/",
+        "assets/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "sarif-triage",
+        "semgrep-scanning",
+        "security-diff-review"
+      ],
+      "modality": "security"
+    },
+    {
+      "id": "trailofbits/agentic-actions-auditor",
+      "source": "trailofbits-skills",
+      "path": "plugins/agentic-actions-auditor/skills/agentic-actions-auditor",
+      "visible": true,
+      "useWhen": "GitHub Actions workflows that run an AI agent (Claude Code Action, Codex, Gemini CLI): check for prompt injection via issues, PRs and env vars.",
+      "bundles": [
+        "secops-application-security",
+        "devops-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "agents/",
+        "assets/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "supply-chain-risk-audit",
+        "ci-cd-pipeline-automation"
+      ],
+      "modality": "security"
+    },
+    {
+      "id": "trailofbits/cvss-scoring",
+      "source": "trailofbits-skills",
+      "path": "plugins/cvss-scoring/skills/cvss-scoring",
+      "visible": true,
+      "useWhen": "Score a confirmed vulnerability as a CVSS v4.0 vector with justifications.",
+      "bundles": [
+        "security-operations",
+        "secops-compliance-grc"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/",
+        ".calcifier/recipe.py"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": [
+          ".calcifier/recipe.py"
+        ]
+      },
+      "neighbours": [
+        "sarif-triage",
+        "security-audit"
+      ],
+      "modality": "security"
+    },
+    {
+      "id": "trailofbits/vulnerability-triage-brocards",
+      "source": "trailofbits-skills",
+      "path": "plugins/vulnerability-triage-brocards/skills/vulnerability-triage-brocards",
+      "visible": true,
+      "useWhen": "Accept, dismiss or ask for more on an incoming vulnerability report.",
+      "bundles": [
+        "security-operations"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "sarif-triage"
+      ],
+      "modality": "security"
+    },
+    {
+      "id": "stripe/stripe-best-practices",
+      "source": "stripe-ai",
+      "path": "skills/stripe-best-practices",
+      "visible": true,
+      "useWhen": "Any Stripe integration choice: Checkout vs PaymentIntents, Billing, Connect, Tax, Treasury.",
+      "bundles": [
+        "backend-distributed-systems",
+        "product-led-growth"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "backend-api-design"
+      ],
+      "modality": "backend"
+    },
+    {
+      "id": "mattpocock/writing-for-agents",
+      "source": "mattpocock-skills",
+      "path": "skills/productivity/writing-for-agents",
+      "visible": true,
+      "useWhen": "Writing or reviewing a Skill, AGENTS.md or CLAUDE.md.",
+      "bundles": [
+        "agent-factory",
+        "universal-skills"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "SKILL-MECHANICS.md"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "author-skill",
+        "author-rule"
+      ],
+      "modality": "agent-authoring"
+    },
+    {
+      "id": "mattpocock/triage",
+      "source": "mattpocock-skills",
+      "path": "skills/engineering/triage",
+      "visible": true,
+      "useWhen": "Inbound issues and outside PRs need sorting and agent-ready briefs.",
+      "bundles": [
+        "software-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "AGENT-BRIEF.md",
+        "OUT-OF-SCOPE.md"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "to-tickets"
+      ],
+      "modality": "engineering"
+    },
+    {
+      "id": "mattpocock/improve-codebase-architecture",
+      "source": "mattpocock-skills",
+      "path": "skills/engineering/improve-codebase-architecture",
+      "visible": true,
+      "useWhen": "Find deep-module refactors and produce an HTML report; fetch together with mattpocock/codebase-design.",
+      "bundles": [
+        "system-architecture",
+        "software-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "HTML-REPORT.md"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "architecture-design",
+        "code-refactoring",
+        "domain-modeling"
+      ],
+      "modality": "engineering"
+    },
+    {
+      "id": "mattpocock/codebase-design",
+      "source": "mattpocock-skills",
+      "path": "skills/engineering/codebase-design",
+      "visible": true,
+      "useWhen": "Shared design vocabulary (deepening, design it twice) used by improve-codebase-architecture.",
+      "bundles": [
+        "system-architecture",
+        "software-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "DEEPENING.md",
+        "DESIGN-IT-TWICE.md"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "architecture-design"
+      ],
+      "modality": "engineering"
+    },
+    {
+      "id": "anthropics/mcp-builder",
+      "source": "anthropics-skills",
+      "path": "skills/mcp-builder",
+      "visible": true,
+      "useWhen": "Build an MCP server (Python FastMCP, TypeScript SDK v1/v2) and evaluate it.",
+      "bundles": [
+        "agent-factory",
+        "ai-ml-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "LICENSE.txt",
+        "reference/",
+        "scripts/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/connections.py",
+          "scripts/evaluation.py"
+        ]
+      },
+      "neighbours": [
+        "mcp-setup"
+      ],
+      "modality": "agent-authoring"
+    },
+    {
+      "id": "awslabs/deploy-on-aws",
+      "source": "awslabs-agent-plugins",
+      "path": "plugins/deploy-on-aws/skills/deploy",
+      "visible": true,
+      "useWhen": "Pick an AWS architecture for a codebase, estimate cost and generate IaC.",
+      "bundles": [
+        "devops-engineering",
+        "system-architecture-cloud",
+        "system-architecture-finops"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "azure-infrastructure-bicep",
+        "docker-deployment"
+      ],
+      "modality": "cloud"
+    },
+    {
+      "id": "cloudflare/workers-best-practices",
+      "source": "cloudflare-skills",
+      "path": "skills/workers-best-practices",
+      "visible": true,
+      "useWhen": "Production Cloudflare Workers code and configuration.",
+      "bundles": [
+        "backend-distributed-systems",
+        "devops-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "edge-security-audit"
+      ],
+      "modality": "cloud"
+    },
+    {
+      "id": "cloudflare/web-perf",
+      "source": "cloudflare-skills",
+      "path": "skills/web-perf",
+      "visible": true,
+      "useWhen": "Core Web Vitals and render-blocking resource audit.",
+      "bundles": [
+        "frontend-engineering"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "debug-optimize-lcp",
+        "performance-optimization"
+      ],
+      "modality": "frontend"
+    },
+    {
+      "id": "hashicorp/refactor-module",
+      "source": "hashicorp-agent-skills",
+      "path": "plugins/terraform/skills/refactor-module",
+      "visible": true,
+      "useWhen": "Split monolithic Terraform into modules.",
+      "bundles": [
+        "devops-engineering"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "terraform-style-guide"
+      ],
+      "modality": "cloud"
+    },
+    {
+      "id": "hashicorp/terraform-stacks",
+      "source": "hashicorp-agent-skills",
+      "path": "plugins/terraform/skills/terraform-stacks",
+      "visible": true,
+      "useWhen": "Author Terraform Stacks.",
+      "bundles": [
+        "devops-engineering",
+        "system-architecture-cloud"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "terraform-test-patterns"
+      ],
+      "modality": "cloud"
+    },
+    {
+      "id": "huggingface/hf-mem",
+      "source": "huggingface-skills",
+      "path": "skills/hf-mem",
+      "visible": true,
+      "useWhen": "Will this model fit on this GPU, at what context or quantisation, without downloading it.",
+      "bundles": [
+        "ai-ml-engineering"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "local-llm-inference",
+        "runpod-gpu-orchestration"
+      ],
+      "modality": "ai-ml"
+    },
+    {
+      "id": "huggingface/trl-training",
+      "source": "huggingface-skills",
+      "path": "skills/trl-training",
+      "visible": true,
+      "useWhen": "SFT, DPO, GRPO, KTO or reward-model training with TRL.",
+      "bundles": [
+        "ai-ml-engineering"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "hf-model-training"
+      ],
+      "modality": "ai-ml"
+    },
+    {
+      "id": "expo/eas-workflows",
+      "source": "expo-skills",
+      "path": "plugins/expo/skills/eas-workflows",
+      "visible": true,
+      "useWhen": "EAS workflow YAML for Expo builds and deploys.",
+      "bundles": [
+        "mobile-development",
+        "devops-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "scripts/"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/fetch.js"
+        ]
+      },
+      "neighbours": [
+        "expo-cicd-workflows"
+      ],
+      "modality": "mobile"
+    },
+    {
+      "id": "expo/expo-design-system",
+      "source": "expo-skills",
+      "path": "plugins/expo/skills/expo-design-system",
+      "visible": true,
+      "useWhen": "Theme, tokens and style-drift audit in an Expo app.",
+      "bundles": [
+        "mobile-development",
+        "design-systems-ops"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "design-system-tokens"
+      ],
+      "modality": "mobile"
+    },
+    {
+      "id": "vercel/web-design-guidelines",
+      "source": "vercel-agent-skills",
+      "path": "skills/web-design-guidelines",
+      "visible": true,
+      "useWhen": "Review UI code against the Web Interface Guidelines (fetches guideline text live).",
+      "bundles": [
+        "frontend-engineering",
+        "product-design"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "accessibility-audit",
+        "workflow-frontend-audit"
+      ],
+      "modality": "frontend"
+    },
+    {
+      "id": "vercel/composition-patterns",
+      "source": "vercel-agent-skills",
+      "path": "skills/composition-patterns",
+      "visible": true,
+      "useWhen": "React composition: compound components, no boolean-prop sprawl, React 19 APIs.",
+      "bundles": [
+        "frontend-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "rules/"
+      ],
+      "skip": [
+        "README.md",
+        "metadata.json"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "react-best-practices",
+        "frontend-component-design"
+      ],
+      "modality": "frontend"
+    },
+    {
+      "id": "vercel/react-view-transitions",
+      "source": "vercel-agent-skills",
+      "path": "skills/react-view-transitions",
+      "visible": true,
+      "useWhen": "View Transition API in React and Next.js.",
+      "bundles": [
+        "frontend-engineering",
+        "product-design"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "README.md",
+        "metadata.json"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "micro-interaction-design",
+        "state-driven-ui-animation"
+      ],
+      "modality": "frontend"
+    },
+    {
+      "id": "grafana/promql",
+      "source": "grafana-skills",
+      "path": "skills/grafana-core/promql",
+      "visible": true,
+      "useWhen": "Write or speed up PromQL, including SLO burn-rate queries.",
+      "bundles": [
+        "sysops-sre"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "telemetry-monitoring"
+      ],
+      "modality": "sre"
+    },
+    {
+      "id": "grafana/loki-label-analyzer",
+      "source": "grafana-skills",
+      "path": "skills/grafana-cloud/loki-label-analyzer",
+      "visible": true,
+      "useWhen": "Loki label cardinality and cost audit.",
+      "bundles": [
+        "sysops-sre",
+        "system-architecture-finops"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "telemetry-monitoring"
+      ],
+      "modality": "sre"
+    },
+    {
+      "id": "marketingskills/pricing",
+      "source": "marketingskills",
+      "path": "skills/pricing",
+      "visible": true,
+      "useWhen": "Pricing model, tier structure and pricing-page teardown.",
+      "bundles": [
+        "business-financial-modeling",
+        "product-led-growth"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "evals/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "conversion-funnel-optimization"
+      ],
+      "modality": "business"
+    },
+    {
+      "id": "marketingskills/competitor-profiling",
+      "source": "marketingskills",
+      "path": "skills/competitor-profiling",
+      "visible": true,
+      "useWhen": "Dated competitor profiles from public sources.",
+      "bundles": [
+        "business-market-intelligence"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "evals/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "workflow-ux-strategy-benchmark"
+      ],
+      "modality": "business"
+    },
+    {
+      "id": "anthropic-kw/variance-analysis",
+      "source": "anthropic-knowledge-work",
+      "path": "finance/skills/variance-analysis",
+      "visible": true,
+      "useWhen": "Budget versus actual variance with a narrative.",
+      "bundles": [
+        "business-financial-modeling"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [],
+      "modality": "business"
+    },
+    {
+      "id": "anthropic-kw/audit-support",
+      "source": "anthropic-knowledge-work",
+      "path": "finance/skills/audit-support",
+      "visible": true,
+      "useWhen": "SOX 404 control testing and sample selection.",
+      "bundles": [
+        "secops-compliance-grc"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "security-audit"
+      ],
+      "modality": "compliance"
+    },
+    {
+      "id": "anthropic-kw/statistical-analysis",
+      "source": "anthropic-knowledge-work",
+      "path": "data/skills/statistical-analysis",
+      "visible": true,
+      "useWhen": "Choose and run a statistical test; report effect sizes and intervals.",
+      "bundles": [
+        "deep-research-analytics"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "ab-test-setup",
+        "growth-experiment-design"
+      ],
+      "modality": "research"
+    }
+  ]
+}

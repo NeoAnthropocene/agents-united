@@ -4,7 +4,7 @@ description: Uses Chrome DevTools MCP for accessibility (a11y) debugging and
   auditing based on web.dev guidelines. Use when testing semantic HTML, ARIA
   labels, focus states, keyboard navigation, tap targets, and color contrast.
 metadata:
-  author: Google Chrome DevTools / agents-united
+  author: Google Chrome DevTools / agents-universe
   version: 2.0.0
   source: https://github.com/GoogleChrome/devtools-mcp
   license: Apache-2.0

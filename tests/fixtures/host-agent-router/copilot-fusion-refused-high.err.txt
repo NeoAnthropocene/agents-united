@@ -1,0 +1,1 @@
+Failed to initialize session: Error: session construction failed: model resolution leaf failed: Auto preference "hydrafusion" is disabled: This tier is not available for the user's Copilot plan.; choose an enabled Auto preference or another model

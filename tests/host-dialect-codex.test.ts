@@ -73,7 +73,7 @@ const MEASURED_12 = [
 const VALID_DISPOSITIONS: LedgerDisposition[] = ['mapped', 'approximated', 'degraded', 'unsupported'];
 
 /** Re-evaluation note 4 — foreign-host section residue that must never survive a projection. */
-const SECTION_RESIDUE = [/Nested Subagent Delegation/, /Host Routing/, /language_server/, /Cline & CLI/];
+const SECTION_RESIDUE = [/Nested Subagent Delegation/, /Host Routing/, /language_server/];
 
 interface HostDialectSpecLike {
   id: string;
@@ -525,7 +525,7 @@ describe('Body lint — section residue (re-evaluation note 4)', () => {
       '',
       'Deep recursion into sub-subagents is described here.',
       '',
-      'Runtime note for Cline & CLI operators: route via the host bridge.',
+      'Runtime note for operators: route via the host bridge.',
       'Upstream limitation: language_server.exe on one host.',
       '',
       '## Host Routing',

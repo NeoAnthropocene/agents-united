@@ -3,7 +3,7 @@ name: modal-serverless-python
 description: Serverless Python applications, GPU function definitions (A10G,
   H100), cold-start caching, and volume mounts on Modal.com.
 metadata:
-  author: Modal Labs / agents-united
+  author: Modal Labs / agents-universe
   version: 2.0.0
   license: MIT
   icon: ⚡
@@ -25,6 +25,10 @@ Trigger this skill whenever:
 ## Input & Output Requirements
 - **Inputs**: Model identifier (Hugging Face ID or local weights path), target GPU tier (`T4`, `A10G`, `A100`, `H100`), concurrency parameters, and environment secrets.
 - **Outputs**: Fully functional Modal Python scripts (`modal.App`), persistent volume definitions, deployment runbooks, and endpoint latency benchmarks.
+
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
 
 ## Step-by-Step Execution Runbook
 

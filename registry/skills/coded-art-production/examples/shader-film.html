@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>A shader in a native motion film</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas aria-label="Animated shader background"></canvas>
+<script src="/assets/shader-host.js"></script>
+<script>
+// For native-motion-production: copy this file over media/native/index.html, shader-host.js and the shader to media/assets/.
+// The shader is stored as JSON text ({"source": "..."}), because the film's local server sends no .glsl file.
+window.motion = { meta: null, seek: null, ready: null };
+window.motion.ready = Promise.all(['/timeline.json', '/assets/shader.json'].map(url => fetch(url).then(r => {
+  if (!r.ok) throw Error(`Missing ${url}`);
+  return r.json();
+}))).then(([timeline, shader]) => {
+  const { revision, fps, totalFrames, width, height } = timeline;
+  const host = createShaderHost(document.querySelector('canvas'), shader.source, { fps, uniforms: shader.uniforms });
+  window.motion.meta = { timelineRevision: revision, fps, totalFrames, width, height, loop: false };
+  window.motion.seek = async seconds => host.draw(seconds + (shader.startSeconds ?? 0), width, height, 256);
+  return window.motion.seek(0);
+});
+</script>
+</html>

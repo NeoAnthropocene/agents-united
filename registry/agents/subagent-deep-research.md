@@ -69,7 +69,7 @@ release notes, and web sources into high-density, structured technical research 
 - Extract code examples, API parameters, version compatibility, and deprecation notices.
 
 ### Phase 3 — Synthesis & Report Authoring
-- Author structured research report using `write_to_file` (`docs/research/[TOPIC]-[DATE].md`).
+- Author structured research report using `write_to_file` (`docs/research/notes/[TOPIC]-[DATE].md`).
 
 ## Tool Selection & Usage Rules
 

@@ -1,0 +1,131 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "frontend",
+  "entries": [
+    {
+      "id": "cloudflare/web-perf",
+      "source": "cloudflare-skills",
+      "path": "skills/web-perf",
+      "visible": true,
+      "useWhen": "Core Web Vitals and render-blocking resource audit.",
+      "bundles": [
+        "frontend-engineering"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "debug-optimize-lcp",
+        "performance-optimization"
+      ],
+      "modality": "frontend"
+    },
+    {
+      "id": "vercel/web-design-guidelines",
+      "source": "vercel-agent-skills",
+      "path": "skills/web-design-guidelines",
+      "visible": true,
+      "useWhen": "Review UI code against the Web Interface Guidelines (fetches guideline text live).",
+      "bundles": [
+        "frontend-engineering",
+        "product-design"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "accessibility-audit",
+        "workflow-frontend-audit"
+      ],
+      "modality": "frontend"
+    },
+    {
+      "id": "vercel/composition-patterns",
+      "source": "vercel-agent-skills",
+      "path": "skills/composition-patterns",
+      "visible": true,
+      "useWhen": "React composition: compound components, no boolean-prop sprawl, React 19 APIs.",
+      "bundles": [
+        "frontend-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "rules/"
+      ],
+      "skip": [
+        "README.md",
+        "metadata.json"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "react-best-practices",
+        "frontend-component-design"
+      ],
+      "modality": "frontend"
+    },
+    {
+      "id": "vercel/react-view-transitions",
+      "source": "vercel-agent-skills",
+      "path": "skills/react-view-transitions",
+      "visible": true,
+      "useWhen": "View Transition API in React and Next.js.",
+      "bundles": [
+        "frontend-engineering",
+        "product-design"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "README.md",
+        "metadata.json"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "micro-interaction-design",
+        "state-driven-ui-animation"
+      ],
+      "modality": "frontend"
+    },
+    {
+      "id": "vercel-ui/ui-sdk",
+      "source": "vercel-ui",
+      "path": "packages/core/skills/ui-sdk",
+      "visible": false,
+      "hiddenReason": "Opened only through ui-sdk-on-demand, which asks the user first. It reads the installed package's own Skill when there is one, otherwise the pinned commit.",
+      "useWhen": "Interactive components (select, combobox, dialog, menu, tree, date picker, drag and drop) in React 19+, Vue 3.5+, Svelte 5.33+, Solid 2 or plain HTML, opened through the in-house Skill ui-sdk-on-demand.",
+      "bundles": [
+        "frontend-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "preferLocal": "node_modules/@ui-sdk/core/skills/ui-sdk/",
+      "overrides": "registry/skills/ui-sdk-on-demand/references/overrides.md",
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "ui-sdk-on-demand",
+        "frontend-component-design"
+      ],
+      "modality": "frontend"
+    }
+  ]
+}

@@ -3,7 +3,7 @@ name: interactive-prototype-builder
 description: Production-grade Interactive Prototype Builder playbook with live
   URL preview cards, Storybook/Vite sandboxes, and visual side-by-side diffing.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 🛠️
 disable-slash-command: true
@@ -63,7 +63,7 @@ Following this skill ensures high usability, visual consistency, rapid iteration
 
 ### Phase 2: Input Contract Validation & Strategy Selection
 1. Validate input parameters against technical feasibility and design system guidelines.
-2. Select implementation pattern matching component architecture (e.g. Radix UI primitives, Tailwind styling, Framer Motion transitions).
+2. Select implementation pattern matching component architecture (the project's headless layer, if any; e.g. Tailwind styling, Framer Motion transitions).
 3. Establish verification rules and accessibility / conversion thresholds.
 4. Formulate atomic step-by-step execution sequence.
 5. Create temporary working directory if needed.
@@ -93,7 +93,7 @@ Following this skill ensures high usability, visual consistency, rapid iteration
 4. Verify zero accessibility violations (WCAG 2.2 AA) and zero broken layout references.
 5. Execute CLI health doctor check.
    ```bash
-   npx agents-united doctor
+   npx agents-universe doctor
    ```
 
 ### Phase 5: Post-Execution Cleanup & Artifact Generation
@@ -113,7 +113,7 @@ Following this skill ensures high usability, visual consistency, rapid iteration
 version: "2.0.0"
 metadata:
   skill: "interactive-prototype-builder"
-  author: "agents-united"
+  author: "agents-universe"
 rules:
   strictValidation: true
   livePreview:
@@ -149,7 +149,7 @@ export function runInteractivePrototypeBuilder(scope: string): boolean {
    - Step 3: Re-capture snapshot and assert zero visual regression.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

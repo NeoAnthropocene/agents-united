@@ -1,0 +1,14 @@
+ROCk module is loaded
+=====================
+HSA System Attributes
+=====================
+Runtime Version:         1.1
+==========
+HSA Agents
+==========
+*******
+Agent 2
+*******
+  Name:                    gfx1032
+  Marketing Name:          AMD Radeon RX 6600
+  Device Type:             GPU

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
 import { RegistryResolver } from '../src/core/registry.js';
+import { contributorCatalogFixture } from './helpers/contributor-catalog.js';
 
 describe('RegistryResolver', () => {
   let resolver: RegistryResolver;
@@ -15,6 +16,45 @@ describe('RegistryResolver', () => {
     expect(manifest.version).toBe(1);
     expect(manifest.bundles['software-engineering']).toBeDefined();
     expect(manifest.bundles['product-design']).toBeDefined();
+  });
+
+  it('declares the Claude workspace native contributor authoring toolkit as under construction', async () => {
+    const bundle = await resolver.getBundle('agent-factory');
+    expect(bundle).toMatchObject({
+      name: 'agent-factory',
+      domain: 'contributor',
+      tier: 'domain',
+      status: 'under-construction',
+      agents: ['subagent-code-reviewer.md', 'subagent-deep-research.md'],
+      workflows: [],
+      rules: ['skill-attribution.md'],
+      hostAvailability: { claude: { lane: 'native', scopes: ['workspace'] } },
+    });
+    expect([...(bundle?.skills ?? [])].sort()).toEqual(['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'code-refactoring', 'coordinate-artifact', 'design-artifact-publishing', 'domain-modeling', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'live-try', 'realize-artifact', 'receiving-code-review', 'repo-doctor', 'requesting-code-review', 'security-audit', 'skill-host-eval', 'sync-host', 'technical-documentation', 'workflow-follow-pins']);
+    expect(bundle?.orchestrator).toBeUndefined();
+    expect(bundle?.parentBundle).toBeUndefined();
+  });
+
+  it('resolves the explicit contributor toolkit without adding it to end-user inventories', async () => {
+    const authoring = await resolver.resolve('agent-factory');
+    expect([...authoring.skills].sort()).toEqual(['author-bundle', 'author-contract', 'author-rule', 'author-skill', 'author-workflow', 'code-refactoring', 'coordinate-artifact', 'design-artifact-publishing', 'domain-modeling', 'evaluate-artifact', 'external-skill-catalog', 'git-guardrails', 'handoff', 'host-agent-router', 'live-try', 'realize-artifact', 'receiving-code-review', 'repo-doctor', 'requesting-code-review', 'security-audit', 'skill-host-eval', 'sync-host', 'technical-documentation', 'workflow-follow-pins']);
+    expect(authoring.agents).toEqual(['subagent-code-reviewer.md', 'subagent-deep-research.md']);
+    expect(authoring.workflows).toEqual([]);
+    expect([...authoring.rules].sort()).toEqual(['GEMINI.md', 'clean-code-and-architecture.md', 'skill-attribution.md']);
+    for (const identifier of ['full', 'domain:engineering', 'digital-agency']) {
+      const ordinary = await resolver.resolve(identifier);
+      expect(ordinary.skills).not.toContain('author-skill');
+      expect(ordinary.skills).not.toContain('author-rule');
+      expect(ordinary.skills).not.toContain('author-workflow');
+      expect(ordinary.skills).not.toContain('realize-artifact');
+      expect(ordinary.skills).not.toContain('author-contract');
+      expect(ordinary.skills).not.toContain('evaluate-artifact');
+      expect(ordinary.skills).not.toContain('author-bundle');
+      expect(ordinary.skills).not.toContain('coordinate-artifact');
+      expect(ordinary.skills).not.toContain('sync-host');
+      expect(ordinary.rules).not.toContain('skill-attribution.md');
+      expect(ordinary.skills).toEqual(expect.arrayContaining(['host-agent-router', 'handoff', 'git-guardrails']));
+    }
   });
 
   it('should resolve software-engineering bundle assets', async () => {
@@ -126,6 +166,122 @@ describe('RegistryResolver', () => {
   });
 });
 
+describe('contributor catalog isolation (Plan 033 slice 2)', () => {
+  it('keeps populated contributor content discoverable and explicitly resolvable while preserving shared end-user assets', async () => {
+    const fixture = await contributorCatalogFixture();
+    try {
+      await expect(fixture.resolver.loadBundles()).resolves.toBeDefined();
+      expect((await fixture.resolver.getBundlesByDomain('contributor')).map(bundle => bundle.name)).toEqual(['fixture-factory']);
+      expect((await fixture.resolver.find('', { domain: 'contributor', type: 'bundle' })).bundles.map(bundle => bundle.name)).toEqual(['fixture-factory']);
+      const contributor = await fixture.resolver.resolve('fixture-authoring');
+      expect(contributor.skills).toContain('fixture-contribute');
+      expect(contributor.agents).toContain('fixture-contributor-lead.md');
+      for (const identifier of ['full', 'domain:engineering']) {
+        const ordinary = await fixture.resolver.resolve(identifier);
+        expect(ordinary.agents).not.toContain('fixture-contributor-lead.md');
+        expect(ordinary.agents).not.toContain('fixture-contributor.md');
+        expect(ordinary.skills).not.toContain('fixture-contribute');
+        expect(ordinary.workflows).not.toContain('fixture-contribute.md');
+        expect(ordinary.rules).not.toContain('contributor-rule.md');
+        expect(ordinary.agents).toContain('fixture-engineer.md');
+        expect(ordinary.workflows).toContain('fixture-build.md');
+        expect(ordinary.rules).toContain('shared-rule.md');
+        expect(ordinary.skills).toEqual(expect.arrayContaining(['color-theory', 'image-creation', 'brand-consistency-audit']));
+      }
+    } finally {
+      await fixture.remove();
+    }
+  });
+
+  it.each([
+    ['agents', 'fixture-contributor.md'],
+    ['workflows', 'fixture-contribute.md'],
+    ['rules', 'contributor-rule.md'],
+  ] as const)('rejects contributor-only %s in full', async (kind, asset) => {
+    const fixture = await contributorCatalogFixture(manifest => {
+      manifest.bundles.full[kind]!.push(asset);
+    });
+    try {
+      await expect(fixture.resolver.loadBundles()).rejects.toThrow(`full includes contributor-only ${kind} "${asset}"`);
+    } finally {
+      await fixture.remove();
+    }
+  });
+
+  it('rejects a contributor-only orchestrator declared as the full leader', async () => {
+    const fixture = await contributorCatalogFixture(manifest => {
+      manifest.bundles.full.orchestrator = 'fixture-contributor-lead.md';
+    });
+    try {
+      await expect(fixture.resolver.loadBundles()).rejects.toThrow('full includes contributor-only agents "fixture-contributor-lead.md"');
+    } finally {
+      await fixture.remove();
+    }
+  });
+
+  it('does not make an empty contributor bundle available through a status change or alias', async () => {
+    const fixture = await contributorCatalogFixture(manifest => {
+      manifest.bundles['fixture-factory'] = {
+        name: 'fixture-factory',
+        domain: 'contributor',
+        description: 'Empty shell',
+        status: 'stable',
+        aliases: ['fixture-authoring'],
+      };
+    });
+    try {
+      await expect(fixture.resolver.resolve('fixture-authoring')).rejects.toThrow('unavailable empty contributor shell');
+    } finally {
+      await fixture.remove();
+    }
+  });
+
+  it('rejects ordinary bundle inheritance from a contributor alias', async () => {
+    const fixture = await contributorCatalogFixture(manifest => {
+      manifest.bundles['fixture-engineering'].parentBundle = 'fixture-authoring';
+    });
+    try {
+      await expect(fixture.resolver.loadBundles()).rejects.toThrow('cannot inherit contributor bundle "fixture-factory"');
+    } finally {
+      await fixture.remove();
+    }
+  });
+
+  it('rejects contributor-only skills in the explicit full inventory', async () => {
+    const fixture = await contributorCatalogFixture(manifest => {
+      manifest.bundles.full.skills!.push('fixture-contribute');
+    });
+    try {
+      await expect(fixture.resolver.loadBundles()).rejects.toThrow('full includes contributor-only skills "fixture-contribute"');
+    } finally {
+      await fixture.remove();
+    }
+  });
+
+  it('keeps a rejected contributor catalog unavailable on subsequent public reads', async () => {
+    const fixture = await contributorCatalogFixture(manifest => {
+      manifest.bundles.full.skills!.push('fixture-contribute');
+    });
+    try {
+      await expect(fixture.resolver.loadBundles()).rejects.toThrow('contributor-only skills');
+      await expect(fixture.resolver.loadBundles()).rejects.toThrow('contributor-only skills');
+      await expect(fixture.resolver.getBundle('full')).rejects.toThrow('contributor-only skills');
+      await expect(fixture.resolver.resolve('full')).rejects.toThrow('contributor-only skills');
+    } finally {
+      await fixture.remove();
+    }
+  });
+
+  it('refuses installing a populated contributor domain as an ordinary department', async () => {
+    const fixture = await contributorCatalogFixture();
+    try {
+      await expect(fixture.resolver.resolve('domain:contributor')).rejects.toThrow('contributor is not an end-user department');
+    } finally {
+      await fixture.remove();
+    }
+  });
+});
+
 describe('digital-agency planning loop registry contract (Plan 012 / ADR 0014)', () => {
   let resolver: RegistryResolver;
 
@@ -153,7 +309,7 @@ describe('digital-agency planning loop registry contract (Plan 012 / ADR 0014)',
     expect(bundle).toBeDefined();
 
     const personas = bundle?.personaAliases ?? {};
-    // The six personas referenced by the workflow-agency-*.md files.
+    // The six personas referenced by the workflow-agency-*.md files, and the four the maintainer named on 2026-10-04 (ADR 0039).
     for (const persona of [
       'chris-director',
       'ava-manager',
@@ -161,9 +317,21 @@ describe('digital-agency planning loop registry contract (Plan 012 / ADR 0014)',
       'jamileh-design',
       'yavuz-content',
       'jale-social',
+      'selin-seo',
+      'emre-qa',
+      'defne-grc',
+      'deniz-frontend',
     ]) {
       expect(personas[persona], `missing persona alias: ${persona}`).toBeDefined();
     }
+
+    // Each of the four new aliases points at the canonical role it plays.
+    expect(personas).toMatchObject({
+      'selin-seo': 'subagent-seo-specialist',
+      'emre-qa': 'subagent-qa-automation-lead',
+      'defne-grc': 'subagent-compliance-grc-specialist',
+      'deniz-frontend': 'subagent-frontend-architect',
+    });
 
     // Every alias target must exist in the bundle roster (orchestrator or agent, .md stripped).
     const roster = new Set(
@@ -176,30 +344,37 @@ describe('digital-agency planning loop registry contract (Plan 012 / ADR 0014)',
     }
   });
 
-  it('should keep planningLoop opt-in: 30 Tier-1 bundles declare planner-orchestrator, digital-agency declares subagent-first', async () => {
+  it('should keep planningLoop opt-in: 31 Tier-1 bundles declare planner-orchestrator, digital-agency declares subagent-first', async () => {
     const manifest = await resolver.loadBundles();
     const enabled = Object.values(manifest.bundles).filter((b) => b.planningLoop?.enabled === true);
 
-    // digital-agency: subagent-first with budget/sidekicks
+    // digital-agency and the template for organization Bundles: subagent-first with budget/sidekicks
     const da = enabled.find((b) => b.name === 'digital-agency');
     expect(da).toBeDefined();
     expect(da!.planningLoop?.mode).toBe('subagent-first');
     expect(da!.planningLoop?.budget).toBeDefined();
     expect(da!.planningLoop?.sidekicks).toBeDefined();
 
-    // 30 Tier-1 bundles: planner-orchestrator without budget/sidekicks
-    const tier1 = enabled.filter((b) => b.name !== 'digital-agency');
-    expect(tier1.length).toBe(30);
+    // 31 Tier-1 bundles (ADR 0109 added marketing-media-production): planner-orchestrator without budget/sidekicks
+    const tier2 = enabled.filter((b) => b.tier === 'organization');
+    expect(tier2.map(b => b.name).sort()).toEqual(['digital-agency', 'mock-organization-under-construction']);
+    for (const b of tier2) expect(b.planningLoop?.mode).toBe('subagent-first');
+    const tier1 = enabled.filter((b) => b.tier !== 'organization');
+    expect(tier1.length).toBe(31);
     for (const b of tier1) {
       expect(b.planningLoop?.mode).toBe('planner-orchestrator');
       expect(b.planningLoop?.budget).toBeUndefined();
       expect(b.planningLoop?.sidekicks).toBeUndefined();
     }
 
-    // excluded bundles (universal-orchestration, universal-skills, full,
-    // mock-organization-under-construction)
+    // The contributor task toolkit has no end-user planning loop.
     const excluded = Object.values(manifest.bundles).filter((b) => b.planningLoop?.enabled !== true);
-    expect(excluded.length).toBe(4);
+    expect(excluded.map(b => b.name).sort()).toEqual([
+      'agent-factory',
+      'full',
+      'universal-orchestration',
+      'universal-skills',
+    ]);
   });
 
   it('should reject planner-orchestrator bundle with budget', () => {
@@ -369,12 +544,14 @@ describe('digital-agency planning loop registry contract (Plan 012 / ADR 0014)',
       expect(() => (r as any).validateBundles(good)).not.toThrow();
     });
 
-    it('confirms no bundle in the real manifest declares a `rules` key yet (inert branch)', async () => {
+    it('declares attribution at bundle level only for the contributor toolkit', async () => {
       const manifest = await resolver.loadBundles();
       const declaring = Object.values(manifest.bundles).filter(
         (b) => Array.isArray(b.rules) && b.rules.length > 0
       );
-      expect(declaring).toEqual([]);
+      expect(declaring.map(bundle => ({ name: bundle.name, rules: bundle.rules }))).toEqual([
+        { name: 'agent-factory', rules: ['skill-attribution.md'] },
+      ]);
     });
   });
 });

@@ -4,7 +4,7 @@ description: Refactoring rapid AI-generated prototypes from Lovable, v0, and
   Bolt into production-ready modular React components, typed design tokens, and
   clean architectures.
 metadata:
-  author: Agents United Frontend Group
+  author: Agents Universe Frontend Group
   version: 1.0.0
   license: MIT
   icon: 🧩
@@ -23,6 +23,10 @@ disable-slash-command: true
 ## Input/Output Requirements
 - **Input**: the exported prototype file(s), the target production data source (e.g. Supabase table), and the design tokens the codebase already uses.
 - **Output**: decomposed atomic components with typed props, a typed repository/API client replacing the mock array, and/or a CI promotion workflow — plus the type-check and test results.
+
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
 
 ## Step-by-Step Runbook
 1. Identify every hardcoded mock array, inline style, and untyped prop in the exported file.

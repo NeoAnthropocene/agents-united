@@ -35,6 +35,7 @@ function extractAtlasSection(content: string): string | null {
 }
 
 interface AtlasRow {
+  trigger: string;
   department: string;
   essentials: string;
   command: string;
@@ -65,7 +66,7 @@ function extractAtlasRows(content: string): AtlasRow[] {
       continue;
     }
     if (!collecting) continue;
-    rows.push({ department: cells[1], essentials: cells[2], command: cells[3] });
+    rows.push({ trigger: cells[0], department: cells[1], essentials: cells[2], command: cells[3] });
   }
   return rows;
 }
@@ -74,6 +75,7 @@ function extractAtlasRows(content: string): AtlasRow[] {
 function expectedRoutableBundles(manifest: { bundles: Record<string, any> }): string[] {
   const essentials: string[] = [];
   for (const [name, b] of Object.entries(manifest.bundles as Record<string, any>)) {
+    if (b.domain?.toLowerCase() === 'contributor') continue;
     if (b.tier === 'organization') continue;
     if (b.parentBundle) continue;
     // Universal has three non-parent bundles; only universal-skills & full are
@@ -91,6 +93,9 @@ function atlasCommandNames(rows: AtlasRow[]): string[] {
     .filter((n): n is string => !!n);
   return Array.from(new Set(names));
 }
+
+/** The one addon with a row of its own: no department Bundle can make a film. */
+const FILM_BUNDLE = 'marketing-media-production';
 
 describe('Domain Atlas contract (universal-orchestration / Prime Orchestrator)', () => {
   let content: string;
@@ -118,8 +123,14 @@ describe('Domain Atlas contract (universal-orchestration / Prime Orchestrator)',
       expect(row).toBeDefined();
       expect(row!.command).toBe(`agents add ${name}`);
     }
-    // Nothing extra beyond what the registry declares as routable destinations.
-    expect(new Set(atlasNames)).toEqual(new Set(expected));
+    // Nothing extra beyond what the registry declares as routable destinations, but the film addon (ADR 0116).
+    expect(new Set(atlasNames)).toEqual(new Set([...expected, FILM_BUNDLE]));
+  });
+
+  it('C6: sends films to a Bundle that really contains the motion designer', () => {
+    const films = rows.filter(r => /\bfilms?\b|\bclips?\b/i.test(r.trigger));
+    expect(films.map(r => r.essentials)).toEqual([FILM_BUNDLE]);
+    for (const row of films) expect(manifestFile.bundles[row.essentials]?.agents).toContain('subagent-motion-designer.md');
   });
 
   it('C2: Organizational Bundles are NEVER auto-recommended by the Atlas', () => {
@@ -129,6 +140,24 @@ describe('Domain Atlas contract (universal-orchestration / Prime Orchestrator)',
     // If more org bundles appear later, ensure none are routable either.
     for (const [name, b] of Object.entries(manifestFile.bundles) as any) {
       if (b.tier === 'organization') expect(atlasCommandNames(rows)).not.toContain(name);
+    }
+  });
+
+  it('C2: the organizational table states no status that registry/bundles.json does not declare, and keeps the opt-in rule', () => {
+    const text = content.replace(/\r\n/g, '\n');
+    expect(text.includes('under-construction')).toBe(manifestFile.bundles['digital-agency']?.status === 'under-construction');
+    const table = /### 2\. Organizational Bundles[^\n]*\n([\s\S]*?)(?=\n---\n|\n## )/.exec(text)![1]!;
+    expect(table).not.toContain('| Status |');
+    expect(table).toContain('| `digital-agency` | Opt-in only — route to it only if the user explicitly asks for a full-service agency team, and only after explaining the runtime prerequisites. |');
+  });
+
+  it('C5: contributor bundles are never ordinary Atlas recommendations', () => {
+    const names = atlasCommandNames(rows);
+    for (const bundle of Object.values(manifestFile.bundles)) {
+      if (bundle.domain?.toLowerCase() === 'contributor') {
+        expect(names).not.toContain(bundle.name);
+        for (const alias of bundle.aliases ?? []) expect(names).not.toContain(alias);
+      }
     }
   });
 

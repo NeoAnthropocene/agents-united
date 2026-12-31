@@ -1,0 +1,6 @@
+{
+  "definition": "subagent-factory-author",
+  "workflows": [],
+  "skills": [],
+  "hooks": ["reject-destructive-operations"]
+}

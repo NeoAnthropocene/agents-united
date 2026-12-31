@@ -1,6 +1,7 @@
 import YAML from 'yaml';
 import type { ProjectionProfile } from './hosts.js';
-import { ClineProjector } from './cline-projector.js';
+import { hostSections } from './host-sections.js';
+import { carriesManagedMarker } from './former-name.js';
 
 /**
  * Error raised by {@link HostProjector} when a canonical file cannot be projected:
@@ -120,8 +121,9 @@ export class HostProjector {
   ): ProjectionResult {
     const { meta, body } = HostProjector.parseFrontmatter(md, canonicalRelPath);
     const warnings: string[] = [];
-    const normalizedBody = body.replace(/\r\n/g, '\n');
-    const marker = `<!-- managed-by: agents-united | profile: ${profile} | canonical: ${canonicalRelPath} | do not edit -->`;
+    // ADR 0079: a canonical body is read for one host: the antigravity profile keeps the sections of Antigravity, every other profile drops them, and a malformed body is refused.
+    const normalizedBody = hostSections(body, profile === 'antigravity' ? 'antigravity' : profile).replace(/\r\n/g, '\n');
+    const marker = `<!-- managed-by: agents-universe | profile: ${profile} | canonical: ${canonicalRelPath} | do not edit -->`;
 
     // agentsmd: AGENTS.md bridge entry (name -> link text, description -> table cell,
     // body -> link to the canonical path).
@@ -143,13 +145,6 @@ export class HostProjector {
         marker,
         '',
       ].join('\n');
-      return { content, warnings };
-    }
-
-    if (profile === 'cline') {
-      // ADR 0013: Cline consumes configured-agent YAML (.cline/agents/<role>.yml),
-      // not markdown role copies.
-      const content = ClineProjector.renderConfiguredAgent(md, canonicalRelPath);
       return { content, warnings };
     }
 
@@ -214,9 +209,9 @@ export class HostProjector {
     if (match) {
       const rest = content.slice(match[0].length).replace(/^\r?\n/, '');
       const firstLine = rest.split(/\r?\n/)[0] || '';
-      return firstLine.includes('managed-by: agents-united');
+      return carriesManagedMarker(firstLine);
     }
-    return content.includes('managed-by: agents-united');
+    return carriesManagedMarker(content);
   }
 
   /**
@@ -228,12 +223,12 @@ export class HostProjector {
   ): string {
     const sections: Array<'agent' | 'skill' | 'workflow'> = ['agent', 'skill', 'workflow'];
     const lines: string[] = [];
-    lines.push('# agents-united — Managed Agents Index');
+    lines.push('# agents-universe — Managed Agents Index');
     lines.push('');
-    lines.push('<!-- managed-by: agents-united | profile: agentsmd | do not edit -->');
+    lines.push('<!-- managed-by: agents-universe | profile: agentsmd | do not edit -->');
     lines.push('');
     lines.push(
-      'This index links the canonical `.agents/` store for runtimes without a subagent loader. Files under `.claude/`, `.cursor/`, `.cline/`, and `.opencode/` are machine-managed projections (see marker lines).'
+      'This index links the canonical `.agents/` store for runtimes without a subagent loader. Files under `.claude/`, `.cursor/`, and `.opencode/` are machine-managed projections (see marker lines).'
     );
     lines.push('');
     for (const type of sections) {

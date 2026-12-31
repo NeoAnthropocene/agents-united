@@ -1,0 +1,257 @@
+{
+  "$schema": "https://agents-united.dev/schema/lockfile.v1.json",
+  "version": 1,
+  "installed": {
+    "bundles": [
+      "universal-orchestration"
+    ],
+    "agents": [
+      "orchestrator-universal.md"
+    ],
+    "skills": [
+      "handoff"
+    ],
+    "workflows": []
+  },
+  "files": {
+    "agents/orchestrator-universal.md": {
+      "hash": "sha256:826f44f49c783c15fdb30010d20ac0b3eca4fee0e9622a2a2275b41182b72fa5",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:37.930Z",
+      "projectedTo": [
+        ".cline/agents/orchestrator-universal.yml"
+      ]
+    },
+    "skills/handoff/SKILL.md": {
+      "hash": "sha256:6f6e5822a12818067e547a65a355bcf6a3e9e62cd9eb8f21c023f424823f5e0c",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:37.930Z",
+      "projectedTo": [
+        ".agents/plugins/universal-orchestration/skills/handoff/SKILL.md"
+      ]
+    },
+    "skills/handoff/LICENSE": {
+      "hash": "sha256:0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:37.930Z",
+      "projectedTo": [
+        ".agents/plugins/universal-orchestration/skills/handoff/LICENSE"
+      ]
+    },
+    "skills/handoff/NOTICE.md": {
+      "hash": "sha256:e5c586591df01c38d1089bb3a200de20d01b2299d224551d3bd041c7180abd4c",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:37.930Z",
+      "projectedTo": [
+        ".agents/plugins/universal-orchestration/skills/handoff/NOTICE.md"
+      ]
+    },
+    "rules/GEMINI.md": {
+      "hash": "sha256:1d2ee6069e1f53f4de887bab36adf48be15c6cf10fd818488873079b98b26304",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:37.930Z"
+    },
+    "rules/clean-code-and-architecture.md": {
+      "hash": "sha256:e4b16c195103aa92c034888d24727f1d8c624e76eac20b28edc0ec48e218d71b",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:37.930Z",
+      "projectedTo": [
+        ".cline/rules/clean-code-and-architecture.md"
+      ]
+    },
+    "rules/domain-modeling-and-adr.md": {
+      "hash": "sha256:6ddf8acf0ca732700ce85cccd3fc5d457cc4a629aa6d56c8f0dfd12cc29d31ce",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:37.930Z",
+      "projectedTo": [
+        ".cline/rules/domain-modeling-and-adr.md"
+      ]
+    },
+    "rules/git-guardrails.md": {
+      "hash": "sha256:5bb7db37ee911653744bc239fcf42e4534550a581e0fae0b7d178475eb9501bd",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:37.930Z",
+      "projectedTo": [
+        ".cline/rules/git-guardrails.md"
+      ]
+    },
+    "rules/multi-agent-coordination.md": {
+      "hash": "sha256:01fd1e9d2e13ba0a0d697dc85e35b6a459c644f0c0e985768c8d4536118ec4e8",
+      "bundle": "universal-orchestration",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "method": "copy",
+      "installedAt": "2026-12-27T16:17:37.930Z",
+      "projectedTo": [
+        ".cline/rules/multi-agent-coordination.md"
+      ]
+    }
+  },
+  "scope": "project",
+  "method": "copy",
+  "hosts": [
+    "agents"
+  ],
+  "fanout": [
+    "cline"
+  ],
+  "implicitStore": true,
+  "bundleVersions": {
+    "universal-orchestration": "1.0.0"
+  },
+  "bundleModes": {
+    "universal-orchestration": "operational"
+  },
+  "nativeLanes": {
+    "cline": true
+  },
+  "projections": {
+    ".agents/plugins/universal-orchestration/plugin.json": {
+      "host": "cline",
+      "kind": "plugin-manifest",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:65cbf44c20a5da38b92e590a17f724bb3853ec1a714c35b221bafd03906ce696",
+      "installedAt": "2026-12-27T16:17:38.171Z",
+      "managedMarker": false
+    },
+    ".cline/agents/orchestrator-universal.yml": {
+      "host": "cline",
+      "kind": "role",
+      "canonical": "agents/orchestrator-universal.md",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:b36be1327603bc2331bb3ca14685fcf82cfb44ebb87a7746de369a50c6735eef",
+      "installedAt": "2026-12-27T16:17:38.171Z",
+      "managedMarker": true
+    },
+    ".agents/plugins/universal-orchestration/skills/handoff/LICENSE": {
+      "host": "cline",
+      "kind": "skill",
+      "canonical": "skills/handoff/LICENSE",
+      "owners": [],
+      "hash": "sha256:0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+      "installedAt": "2026-12-27T16:17:38.171Z",
+      "managedMarker": false
+    },
+    ".agents/plugins/universal-orchestration/skills/handoff/NOTICE.md": {
+      "host": "cline",
+      "kind": "skill",
+      "canonical": "skills/handoff/NOTICE.md",
+      "owners": [],
+      "hash": "sha256:e5c586591df01c38d1089bb3a200de20d01b2299d224551d3bd041c7180abd4c",
+      "installedAt": "2026-12-27T16:17:38.171Z",
+      "managedMarker": false
+    },
+    ".agents/plugins/universal-orchestration/skills/handoff/SKILL.md": {
+      "host": "cline",
+      "kind": "skill",
+      "canonical": "skills/handoff/SKILL.md",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:478a7556fb855c7cccf3a2209125f0d09bbfede46e7ce2daf283f24ec0e6cbda",
+      "installedAt": "2026-12-27T16:17:38.171Z",
+      "managedMarker": true
+    },
+    ".cline/rules/agents-united-universal-orchestration.md": {
+      "host": "cline",
+      "kind": "rule",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:e748ba94bd90f6e23cde693c6a3488b493e6f9af3355db2522824bdfd5245e12",
+      "installedAt": "2026-12-27T16:17:38.171Z",
+      "managedMarker": true
+    },
+    ".cline/rules/clean-code-and-architecture.md": {
+      "host": "cline",
+      "kind": "rule",
+      "canonical": "rules/clean-code-and-architecture.md",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:51cb682b159a2c6ea584d0812e3357b92a728dbe9a2d9dd7d9b4d0f19a17cb28",
+      "installedAt": "2026-12-27T16:17:38.171Z",
+      "managedMarker": true
+    },
+    ".cline/rules/domain-modeling-and-adr.md": {
+      "host": "cline",
+      "kind": "rule",
+      "canonical": "rules/domain-modeling-and-adr.md",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:dae2b089a4aa715e88fff2fb7e47540fd042e8e2300242549fdd6dc9fe403e3e",
+      "installedAt": "2026-12-27T16:17:38.171Z",
+      "managedMarker": true
+    },
+    ".cline/rules/git-guardrails.md": {
+      "host": "cline",
+      "kind": "rule",
+      "canonical": "rules/git-guardrails.md",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:ab3e3d6851d4f6203e031908d1e316835c0067d75d07ae501b93319cca0f2e1c",
+      "installedAt": "2026-12-27T16:17:38.171Z",
+      "managedMarker": true
+    },
+    ".cline/rules/multi-agent-coordination.md": {
+      "host": "cline",
+      "kind": "rule",
+      "canonical": "rules/multi-agent-coordination.md",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:a7e9d58a0517ff0abf2ec023111dcfca78d4cf5f843eeeeb7a20917360ded931",
+      "installedAt": "2026-12-27T16:17:38.171Z",
+      "managedMarker": true
+    },
+    ".agents/plugins/universal-orchestration/agents-united/teams/universal-orchestration.yaml": {
+      "host": "cline",
+      "kind": "team-manifest",
+      "owners": [
+        "universal-orchestration"
+      ],
+      "hash": "sha256:af230bfcd45bbb6868836029a1a41ad8f6c3534867f6f214bdef0f3719a52ba2",
+      "installedAt": "2026-12-27T16:17:38.171Z",
+      "managedMarker": false
+    }
+  }
+}

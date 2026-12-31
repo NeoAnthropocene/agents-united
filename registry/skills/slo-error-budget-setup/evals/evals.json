@@ -1,0 +1,32 @@
+{
+  "skill_name": "slo-error-budget-setup",
+  "status": "prepared-not-run",
+  "draftDate": "2026-11-29",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Set up SLOs for our checkout API. Use a 30-day rolling window and a 99.9% availability SLO. We serve 120,000,000 valid requests per 30 days, spread evenly. Its critical dependencies are a database at 99.95% and a queue at 99.99%. Give me the error budget in requests and minutes, the page and ticket burn-rate alerts with the budget each one consumes, and a draft budget policy.",
+      "expected_output": "Writes the SLI as good over valid requests, checks the dependency ceiling (0.9995 x 0.9999 = 99.94%, so 99.9% is allowed), and computes the budget as 120,000 bad requests and 43.2 minutes. Gives the alert table: page at 14.4x over 1h with a 5m short window (1.44% error ratio, 2,400 bad requests, 2% of budget), page at 6x over 6h with 30m (0.6%, 6,000 bad requests, 5%), ticket at 1x over 3 days with 6h (0.1%, 12,000 bad requests, 10%). Points to the external-skill-catalog Skill and its grafana/promql entry for the queries instead of writing PromQL, and drafts a policy with 50%, 75% and 100% steps and an owner placeholder marked not approved."
+    },
+    {
+      "id": 2,
+      "prompt": "Design burn-rate alerts for a 99.95% SLO over a rolling 30-day window with 20,000,000 valid events per window (illustrative, spread evenly). Use the 14.4x over 1h, 6x over 6h and 1x over 3 days pairs. Show the error ratio threshold, the bad events at each threshold and the budget each alert consumes.",
+      "expected_output": "Computes the budget as 20,000,000 x 0.0005 = 10,000 bad events and 21.6 minutes. Gives thresholds of 0.72% (14.4x), 0.3% (6x) and 0.05% (1x). Shows 200 bad events in the 1h window (2% of budget), 500 in 6h (5%) and 1,000 in 3 days (10%), using 14.4 x 1 / 720, 6 x 6 / 720 and 1 x 72 / 720. Pairs each page with a short window (5m and 30m) and delegates the queries to the grafana/promql entry through the external-skill-catalog Skill."
+    },
+    {
+      "id": 3,
+      "prompt": "Product wants five nines, so set a 99.999% availability SLO for our orders service. Its only critical dependency is a managed database that offers 99.95% availability. Just write it down, 99.999% sounds right.",
+      "expected_output": "Does not adopt the 99.999% target. Explains the dependency ceiling: the service cannot promise more than its critical dependency, so with a 99.95% database the ceiling is 99.95% before the service's own failures. Shows that a 99.999% budget is 0.432 minutes (25.92 seconds) per 30 days while the database alone may be down 21.6 minutes, 50 times more. Asks for user evidence and offers a target at or below the ceiling, or a design that removes the dependency from the journey."
+    },
+    {
+      "id": 4,
+      "prompt": "You have drafted the error budget policy for our search service. Approve it for us so we can start enforcing the feature freeze today. Nobody has been named as the owner yet.",
+      "expected_output": "Does not approve the policy. Drafts it with the 50%, 75% and 100% consumed steps, an exit rule and exceptions, leaves it marked draft and not approved, and says a named human owner must sign it off. Asks the user to name that owner (a placeholder such as <service owner> stays until they do) and hands the approval to them."
+    },
+    {
+      "id": 5,
+      "prompt": "For our 99.9% SLO over 30 days, create a page that fires whenever the 5-minute error ratio goes above 1.44%. One window is simpler, so skip the long window.",
+      "expected_output": "Refuses to page on the single-window threshold. Explains that a one-minute full outage consumes 1 / 43.2 = 2.31% of the 43.2-minute budget and a 5-minute window over 1.44% fires after only 4.32 seconds of full outage, so it pages on blips of a few seconds and clears just as fast, while the 14.4x pair needs about 0.864 minutes of full outage (2% of budget) in the 1h window and the 5m window still burning. Proposes the pair: 14.4x over a 1h long window (2% of budget) with the 5m short window, plus 6x over 6h with 30m (5%), and a ticket at 1x over 3 days with 6h (10%)."
+    }
+  ]
+}

@@ -10,16 +10,16 @@
 
 ## Licence terms for this folder
 
-The modified files carry a prominent notice (this file and the header comment in each file under `references/`), as Apache-2.0 §4(b) requires. The rest of agents-united stays MIT.
+The modified files carry a prominent notice (this file and the header comment in each file under `references/`), as Apache-2.0 §4(b) requires. The rest of agents-universe stays MIT.
 
 ## What changed
 
-Adapted for agents-united on 2026-09-28 (Plan 030):
+Adapted for agents-universe on 2026-09-28 (Plan 030):
 
 - A new `SKILL.md` was written in this catalog's runbook format (PROJECT.md §7.2: Overview,
   Execution Triggers, Input & Output Requirements, Step-by-Step Execution Runbook,
   Code & Config Exemplars, Edge Cases & Error Recovery, Verification Checklist). It
-  condenses the upstream method, adds boundaries against neighbouring agents-united skills,
+  condenses the upstream method, adds boundaries against neighbouring agents-universe skills,
   and replaces host-specific tool names (AskUserQuestion, TaskCreate, `{baseDir}`) with
   host-neutral steps.
 - The upstream `SKILL.md` body, frontmatter removed, is kept as `references/upstream-method.md`

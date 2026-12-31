@@ -6,7 +6,7 @@ description: Sets up Sentry error/performance alerting and triages incoming
   workflow engine. Use when configuring Sentry alerts, triaging a spike in
   errors, or deciding whether to resolve, ignore, or escalate a Sentry issue.
 metadata:
-  author: Sentry / agents-united
+  author: Sentry / agents-universe
   version: 1.0.0
   source: https://github.com/getsentry/sentry-for-ai
   commit: f2792883d466b74ee65323312314e8b1bc138677

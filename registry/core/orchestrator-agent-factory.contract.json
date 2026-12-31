@@ -1,0 +1,12 @@
+{
+  "definition": "orchestrator-agent-factory",
+  "workflows": [
+    "workflow-follow-pins"
+  ],
+  "skills": [
+    "coordinate-artifact"
+  ],
+  "hooks": [
+    "reject-destructive-operations"
+  ]
+}

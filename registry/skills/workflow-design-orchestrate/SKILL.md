@@ -5,9 +5,9 @@ description: Master orchestration workflow coordinating UI designers, UX
   design initiatives. Use when executing multi-agent design orchestration
   workflows, phase transitions, and verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---
@@ -40,7 +40,7 @@ graph TD
 - Design system token and component specs
 
 ## Phase 1: Context & Reconnaissance
-- Deconstruct epic into domain-specific subagent assignments (UX Strategy -> Visual Design -> Micro-Interactions -> Tokens).
+- Deconstruct epic into domain-specific subagent assignments (UX Strategy -> Tokens -> Visual Design -> Micro-Interactions). Tokens come before the screens and components that use them.
 - Establish subagent input/output file contracts and state passing conventions.
 - Verify subagent environment readiness.
 
@@ -57,7 +57,7 @@ graph TD
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-united doctor` | Doctor health check succeeds with 0 errors |
+| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-universe doctor` | Doctor health check succeeds with 0 errors |
 | Phase 2 -> Phase 3 | Execution steps complete | `npm run test --if-present` | Orchestration test suite confirms all subagent deliverables meet quality gates |
 | Phase 3 -> Completion | Verification complete & artifacts signed off | `npm run build --if-present` | Master design documentation builds cleanly |
 

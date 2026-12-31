@@ -3,7 +3,7 @@ name: performance-optimization
 description: Production-grade Performance Optimization playbook for Core Web
   Vitals, Node.js event-loop tuning, and caching layers.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: ⚡
 disable-slash-command: true
@@ -12,7 +12,7 @@ disable-slash-command: true
 # Full-Stack Performance Profiling & Latency Optimization
 
 ## Overview & Purpose
-The Full-Stack Performance Profiling & Latency Optimization skill provides a deterministic, battle-tested framework for executing performance-optimization processes across the Agents United multi-agent ecosystem.
+The Full-Stack Performance Profiling & Latency Optimization skill provides a deterministic, battle-tested framework for executing performance-optimization processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -45,6 +45,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Implementation Files | `src/performance-optimization/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/performance-optimization/summary.json` | Verification metrics, test results, and audit summary |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1: Baseline Measurement & Bottleneck Profiling
@@ -71,7 +75,7 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 ### Phase 4: Multi-Tier Caching Architecture
 1. Configure HTTP Cache-Control headers: public, max-age=31536000, immutable for hashed assets.
 2. Implement Redis caching layer for expensive database queries with TTL and cache invalidation hooks.
-3. Deploy Edge CDN caching (Cloudflare / Fastly) with stale-while-revalidate policies.
+3. Write the edge CDN caching (Cloudflare / Fastly) with stale-while-revalidate policies. Deploy it only after the user's yes to this step.
 4. Implement browser local storage / IndexedDB caching for static client state.
 5. Verify cache hit ratio exceeds 90% under production-like traffic.
 
@@ -133,7 +137,7 @@ export interface PerformanceBudgets {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

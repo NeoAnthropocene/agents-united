@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "universal-orchestration",
+  "version": "1.0.0",
+  "description": "Prime Orchestrator front door: grills ambiguous requests, consults the Domain Atlas to route to the correct department Essentials bundle, installs with consent, and hands off (Route & Instruct)"
+}

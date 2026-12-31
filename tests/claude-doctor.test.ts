@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'fs-extra';
 import { InstallEngine } from '../src/core/installer.js';
 import { DoctorEngine } from '../src/core/doctor.js';
+import { clineInstall } from './helpers/cline-install.js';
 import type { LockfileManifest } from '../src/core/types.js';
 
 /**
@@ -18,7 +19,7 @@ describe('Plan 016 Step 5 — doctor and the Claude projection lane', () => {
   const suiteRoot = path.resolve(process.cwd(), 'scratch/test-claude-doctor');
   const workspace = path.join(suiteRoot, 'ws');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
   const claudeAgents = path.join(workspace, '.claude', 'agents');
 
   /** The recorded file-record key for a canonical, tolerant of the platform separator. */
@@ -190,13 +191,9 @@ describe('Plan 016 Step 5 — doctor and the Claude projection lane', () => {
   });
 
   it('keeps a Cline-only install free of any Claude-lane warning', async () => {
-    await new InstallEngine().install('software-engineering', {
-      targetDir: agentsDir,
-      method: 'copy',
-      fanout: ['cline'],
-    });
+    const install = await clineInstall(path.join(workspace, 'old'), 'only');
 
-    const report = await DoctorEngine.runDoctor(agentsDir);
+    const report = await DoctorEngine.runDoctor(path.join(install.ws, '.agents'));
 
     expect(report.warnings.filter(w => w.includes('.claude/'))).toEqual([]);
   });

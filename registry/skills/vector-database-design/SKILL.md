@@ -4,7 +4,7 @@ description: Designing vector database schemas, HNSW index parameter tuning,
   metadata filtering, and collection partitioning on Qdrant, Pinecone, and
   Chroma.
 metadata:
-  author: Qdrant & Pinecone Community / agents-united
+  author: Qdrant & Pinecone Community / agents-universe
   version: 2.0.0
   license: MIT
   icon: 🎯

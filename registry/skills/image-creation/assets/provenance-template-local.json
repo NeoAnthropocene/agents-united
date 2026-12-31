@@ -1,0 +1,26 @@
+{
+  "file": "example-hero-a1.png",
+  "asset": "example-hero",
+  "attempt": 1,
+  "createdAt": "2026-11-30T09:12:41Z",
+  "route": "local",
+  "server": "local (stable-diffusion.cpp master-1117-0d71f96)",
+  "model": "Z-Image Turbo (text to image)",
+  "modelRevision": "c61c0e422dc8b541b7548cf33a4ef8302b0f8085",
+  "runtime": "master-1117-0d71f96",
+  "prompt": "<the exact prompt sent, character for character, at most 4,000 characters>",
+  "seed": 42,
+  "parameters": {
+    "aspectRatio": "4:5",
+    "imageSize": "1K",
+    "width": 816,
+    "height": 1024,
+    "steps": 8
+  },
+  "approvedBy": "<who said go, and their words, for example: the user: go, one image, local>",
+  "estimatedCostUsd": 0,
+  "disclosure": "Generated locally with Z-Image Turbo (text to image); no provider mark. Platform label: <the label the placement requires, or: label rule not checked>.",
+  "inputImages": [],
+  "usedIn": ["<project-relative path to the design file that places the image>"],
+  "notes": "<placeholder example numbers above: attempt (1), seed (42), width (816), height (1024; at most 1024 px on the long side, other sizes unverified) and steps (8) must be replaced with the run's real values; write what you saw when you opened it, what a downscaled copy could not show, what you would change>"
+}

@@ -1,5 +1,10 @@
 import yaml from 'yaml';
-import { managedGuardHooks } from './guard.js';
+import { managedGuardHooks, nativeGuardHooks, NATIVE_GUARD_FILES, type NativeGuardKind } from './guard.js';
+import { readOnlyGuardHooks } from './readonly-guard.js';
+import { syncHooks } from './native-floor.js';
+import { inspectNativeAgent } from './native-guard.js';
+import { READ_ONLY_MCP_TOOL_GRANTS } from './read-only-mcp-tools.js';
+import { teamGuardInlineHooks } from './team-guard.js';
 import path from 'node:path';
 import fs from 'fs-extra';
 import type {
@@ -10,11 +15,20 @@ import type {
   LedgerDisposition,
   ProjectionKind,
   ResolvedAssets,
+  SkillFrontmatter,
   TranslationLedgerEntry,
 } from './types.js';
 import type { ClaudeDialect } from './types.js';
 import { RESIDUE_PATTERNS_BY_HOST } from './residue-patterns.js';
 import { CLAUDE_FIELD_POLICY, validateProjectionOverlays } from './overlays.js';
+import { nativeHookSource, nativeRoleSource, nativeSkillSource, nativeWorkflowSource, renderNativeHook, renderNativeRole, renderNativeSkill, renderNativeWorkflow } from './native-package.js';
+import { isMaintainerOnlySkillPath } from './skill-folder.js';
+import { assertClaudeSkillBindings } from './claude-skill-binding.js';
+import { assertClaudeContractTaskBinding, assertClaudeContractTaskDelivery, planClaudeContractTaskArtifacts } from './claude-contract-binding.js';
+import { assertClaudeFactoryDelivery, planClaudeFactoryArtifacts } from './claude-factory-binding.js';
+import { unsupportedSkillNames } from './host-profile.js';
+import { hostSections } from './host-sections.js';
+import { validateSkillKeys } from './skill-keys.js';
 
 /** Result of rendering one canonical asset into the Claude dialect. */
 export interface ClaudeRenderResult {
@@ -33,6 +47,8 @@ export interface PlannedClaudeArtifact {
   distributionOnly?: boolean;
 
   managedMarker: boolean;
+  /** A native-only file with no canonical asset, still owned by the bundle that installs it (see `PlannedProjectionArtifact`). */
+  ownedByBundle?: boolean;
 }
 
 /** Canonical frontmatter keys that map 1:1 into a Claude field (no loss, no ledger row). */
@@ -70,8 +86,24 @@ const FEATURE_LEDGER: Record<string, { disposition: LedgerDisposition; rationale
   ask_question: { disposition: 'approximated', rationale: 'Claude exposes AskUserQuestion only in the main conversation (excluded from subagents by default).' },
   generate_image: { disposition: 'unsupported', rationale: 'Claude Code exposes no image-generation tool; asset creation must happen outside the agent run.' },
   skills: { disposition: 'degraded', rationale: 'Claude subagents discover project skills and can invoke them; the canonical preload list is not injected to avoid paying its token cost on every spawn.' },
-  mcpServers: { disposition: 'mapped', rationale: 'Plan 029 A2 — a canonical `mcpServers:` entry projects into the Claude subagent `mcpServers:` field as a server NAME reference (`- name: <server>`), and the matching grant lands in `tools:` (`mcp__<server>`, or pinned read-only tool names for a read-only role). Credentials, `env` blocks and inline server definitions are never projected (Risk R4).' },
+  mcpServers: { disposition: 'mapped', rationale: 'Plan 029 A2 — a canonical `mcpServers:` entry projects into the Claude subagent `mcpServers:` field as a server NAME reference (`- name: <server>`), and the matching grant lands in `tools:` (`mcp__<server>`, its one pinned tool where the server is pinned (ADR 0079: `image-gen` is granted as `mcp__image-gen__generate_image`), or pinned read-only tool names for a read-only role). Credentials, `env` blocks and inline server definitions are never projected (Risk R4).' },
 };
+
+const SKILL_FEATURE_LEDGER: typeof FEATURE_LEDGER = {
+  'invocation': { disposition: 'mapped', rationale: 'user-only emits disable-model-invocation: true; model-only emits user-invocable: false (ADR 0087).' },
+  'activation.paths': { disposition: 'mapped', rationale: 'Projects to the Claude skill paths list (automatic activation only on matching files; ADR 0087).' },
+  'tools.allow': { disposition: 'mapped', rationale: 'Each bundled .mjs script becomes one allowed-tools Bash(node ${CLAUDE_SKILL_DIR}/scripts/<path> *) pre-approval for the invoking turn; it pre-approves and does not restrict (ADR 0087).' },
+  'arguments': { disposition: 'mapped', rationale: 'Ordered positional names for Claude $name substitution (ADR 0087).' },
+  'argumentHint': { disposition: 'mapped', rationale: 'Projects to argument-hint, the autocomplete hint (ADR 0087).' },
+  'run': { disposition: 'mapped', rationale: 'run: isolated projects to context: fork, a fresh subagent context; agent and background are left at their defaults (ADR 0087).' },
+  'liveContext': { disposition: 'mapped', rationale: 'Each command becomes a generated !`command` line in the projected body only; a non-zero exit aborts the invocation, no || true is added (ADR 0087).' },
+  'disable-slash-command': { disposition: 'mapped', rationale: 'Hidden from the / palette while staying model-invocable (Claude polarity: user-invocable, never disable-model-invocation).' },
+};
+
+const NESTED_SKILL_FEATURES = new Map([
+  ['activation', 'activation.paths'],
+  ['tools', 'tools.allow'],
+]);
 
 const MARKER_PROFILE = 'claude';
 /**
@@ -79,10 +111,10 @@ const MARKER_PROFILE = 'claude';
  * the JSON plugin manifest (which cannot carry the HTML-comment form) must contain exactly this
  * substring to be recognised as ours by both `applyCompoundLane` and `agents doctor`.
  */
-const MARKER_PREFIX = 'managed-by: agents-united';
+export const MARKER_PREFIX = 'managed-by: agents-universe';
 
 const HOST = 'claude';
-const ENTRYPOINT_RULES = new Set(['CLAUDE.md', 'CLAUDE.local.md', 'GEMINI.md', 'AGENTS.md', 'CURSOR.md']);
+export const ENTRYPOINT_RULES: ReadonlySet<string> = new Set(['CLAUDE.md', 'CLAUDE.local.md', 'GEMINI.md', 'AGENTS.md', 'CURSOR.md']);
 
 /**
  * ADR 0018 decision 3 — a coordinator is the delegation hub, so its projected tool set is the
@@ -102,26 +134,13 @@ const READ_ONLY_EXCLUDED_TOOLS: ReadonlySet<string> = new Set(['Write', 'Edit', 
 const MCP_SERVERS_KEY = 'mcpServers';
 
 /**
- * Plan 029 A2 / Risk R1 (owner decision: Option B) — what a READ-ONLY (`plan`) role receives for
- * each server it declares. A bare `mcp__<server>` grant resolves to EVERY tool that server
- * exposes — write tools included — and `READ_ONLY_EXCLUDED_TOOLS` only strips the built-ins, so a
- * read-only role never takes a server-level grant. It takes these exact read-only tool names
- * instead. A server absent from this table gets NO grant at all (fail closed): the role keeps the
- * `mcpServers:` name reference and the grant is withheld deliberately — a posture, not a
- * translation loss — so nothing is dropped silently.
+ * ADR 0079 - what a WRITABLE role receives for a server that is granted as its pinned tools and not as the whole server. A bare `mcp__<server>` grant resolves to every tool the
+ * server exposes now and in any later version, so a server whose one tool is all the role needs is pinned to that tool. `image-gen` (the `mcp-image` package, one tool today, ADR 0049
+ * decision 4) is granted as `mcp__image-gen__generate_image`; the server stays a name-only entry in the canonical agent and in the `mcpServers:` field. A server absent from this table is
+ * granted whole, as before. A read-only role never uses this table: it takes `READ_ONLY_MCP_TOOL_GRANTS` and gets nothing of a server that has no read-only pin.
  */
-const READ_ONLY_MCP_TOOL_GRANTS: Record<string, readonly string[]> = {
-  // Only GitHub tools whose names are read-only verbs (`search_*`, `get_*`, `list_*`, `*_read`).
-  github: [
-    'mcp__github__search_code',
-    'mcp__github__get_file_contents',
-    'mcp__github__list_pull_requests',
-    'mcp__github__pull_request_read',
-  ],
-  // Context7 is documentation lookup only, so its published tools are read-only by construction.
-  // Plan 029 Step 3 pin correction: `get-library-docs` is Context7's DEPRECATED tool name; the
-  // current surface is `resolve-library-id` + `query-docs` (verified against the live MCP server).
-  context7: ['mcp__context7__resolve-library-id', 'mcp__context7__query-docs'],
+const WRITABLE_MCP_TOOL_PINS: Record<string, readonly string[]> = {
+  'image-gen': ['mcp__image-gen__generate_image'],
 };
 
 const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
@@ -205,7 +224,7 @@ export class ClaudeProjector {
       // would corrupt sentences. Its loss is recorded once at frontmatter level instead.
     },
     commandVocabulary: {
-      team_command: 'Agent Teams (opt-in: agents start --host claude --teams)',
+      team_command: 'Agent Teams (opt-in: agents start <bundle> --host claude --teams)',
       deep_planning_command: '/workflow-grill',
       interview_command: '/grill-me',
     },
@@ -226,12 +245,12 @@ export class ClaudeProjector {
     // than coded around: Opus is unavailable on some plans, so a workspace may need a different anchor;
     // and `xhigh`/`max` exist only on newer models. Both are one-constant changes here.
     roleModelDefaults: { coordinator: 'opus', specialist: 'sonnet' },
-    roleEffortDefaults: { coordinator: 'high', specialist: 'medium' },
+    roleEffortDefaults: { coordinator: 'medium', specialist: 'medium' },
     bodySectionOverrides: [
       {
         // Plan 019 escape hatch (2026-09-25): the old anchor — "Subagent Delegation & Host
         // Routing" — was residue (it described OTHER runtimes: Antigravity's language_server.exe
-        // limitation and Cline's subagent_* tools) and the G1 purge deleted it. Its Claude-side
+        // limitation and another host's tools) and the G1 purge deleted it. Its Claude-side
         // rendering survives as this per-host overlay, keyed on the neutral "Delegation
         // Mechanics" stub in canonical; hosts without an overlay render the stub itself.
         heading: /^#{2,3}\s*.*Delegation Mechanics/m,
@@ -240,7 +259,7 @@ export class ClaudeProjector {
           '',
           '- **Delegation tool**: spawn specialists with the `Agent` tool. Your `tools` allowlist names exactly the specialist types you may call (the projected definitions in `.claude/agents/`, with the `subagent-` prefix stripped); calling any other type fails, so send work only to those names. There are no `TypeName`/`Role`/`Prompt` fields — `Agent` takes the specialist type and one self-contained prompt, so put the role, the scope boundaries and the acceptance criteria inside that prompt.',
           '- **Parallel work**: spawn independent specialists in one turn — each runs in its own context window and returns its result to you (delivered by `SubagentHandback` on Claude Code v2.1.271+ in auto mode). You are the single synthesis and relay point: name who reported what, and never let one specialist wait on another.',
-          '- **Your allowlist is the whole domain team, not only what is installed.** A listed type whose definition is not in this workspace yet will fail to spawn: say so, recommend installing it (`agents add <addon>`), and handle that slice yourself if the user declines. Never delegate to a type outside your allowlist.',
+          '- **Your allowlist is the whole domain team, not only what is installed.** A listed type whose definition is not in this workspace yet will fail to spawn: say so, and recommend installing it (`agents add <addon>`). If the user declines to install, you do not do that slice. You may write a specification of it, and the report names the slice as not done. If the user then asks you in their own words to do it yourself, that is the user\'s choice, and the report says that you did it. Never delegate to a type outside your allowlist.',
           '- **Agent Teams (opt-in, `--teams`)**: the lead can spawn *teammates* instead of subagents and message them directly with `SendMessage`. The scaffold is experimental — one team per session, a fixed lead, no nested teams — so never make it load-bearing.',
         ].join('\n'),
       },
@@ -248,6 +267,65 @@ export class ClaudeProjector {
     budgets: { skillDescriptionChars: 1536, agentDescriptionTokens: 15000 },
     maxRuleLines: 200,
   };
+
+  /**
+   * Plan 032 Phase 7 — the installed bytes of a role's committed native agent (`registry/hosts/claude/agents/<role>.md`
+   * behind the managed marker), or `undefined` when the role has none and keeps the legacy projection.
+   *
+   * The committed file names its guard as a script file under `.claude/hooks/` (`NATIVE_GUARD_FILES`). A GLOBAL install cannot name
+   * one portably, so it passes `guardForm: 'inline'` and the role carries the same guard as `node -e <script>`. The managed marker
+   * hashes the committed source either way, so freshness is judged the same in both scopes.
+   */
+  public static nativeRoleContent(registryDir: string, roleName: string, canonicalRel: string, guardForm: 'file' | 'inline' = 'file'): string | undefined {
+    const source = nativeRoleSource(registryDir, 'claude', roleName);
+    if (source === undefined) return undefined;
+    const text = fs.readFileSync(source, 'utf8');
+    const rendered = renderNativeRole(text, canonicalRel);
+    if (guardForm === 'file') return rendered;
+    const { guard, teamTypes, teamWorkflows = [] } = inspectNativeAgent(rendered);
+    if (guard === 'none') return rendered;
+    const hooks = guard === 'read-only' ? readOnlyGuardHooks() : nativeGuardHooks();
+    const team = teamTypes === undefined ? [] : teamGuardInlineHooks([...teamTypes, ...teamWorkflows]).PreToolUse;
+    return syncHooks(rendered, { PreToolUse: [...hooks.PreToolUse, ...team] });
+  }
+
+  /** The guard script files the given native roles name (project scope), read from their committed files, in a stable order. */
+  public static nativeGuardKinds(registryDir: string, roleNames: string[]): NativeGuardKind[] {
+    const kinds = new Set<NativeGuardKind>();
+    for (const roleName of roleNames) {
+      const source = nativeRoleSource(registryDir, 'claude', roleName);
+      if (source !== undefined) for (const kind of inspectNativeAgent(fs.readFileSync(source, 'utf8')).guardFiles) kinds.add(kind);
+    }
+    return (Object.keys(NATIVE_GUARD_FILES) as NativeGuardKind[]).filter(kind => kinds.has(kind));
+  }
+
+  /**
+   * The guard scripts as tracked projections (`registry/hosts/claude/hooks/<name>.js` to `.claude/hooks/<name>.js`): code the host runs,
+   * copied unchanged with the marker as a trailing comment. A script belongs to the bundle that installs a role naming it, and is
+   * refcounted like the roles are.
+   */
+  public static nativeGuardArtifacts(registryDir: string, kinds: NativeGuardKind[]): PlannedClaudeArtifact[] {
+    const artifacts: PlannedClaudeArtifact[] = [];
+    for (const kind of kinds) {
+      const { name, rel } = NATIVE_GUARD_FILES[kind];
+      const source = nativeHookSource(registryDir, 'claude', name);
+      if (source === undefined) continue;
+      artifacts.push({
+        kind: 'hook',
+        relPath: rel,
+        content: renderNativeHook(fs.readFileSync(source, 'utf8'), `hosts/claude/hooks/${name}.js`, 'claude'),
+        managedMarker: true,
+        ownedByBundle: true,
+      });
+    }
+    return artifacts;
+  }
+
+  /** The installed bytes of a committed native workflow (`registry/hosts/claude/workflows/<name>.js`), or `undefined` when there is none. */
+  public static nativeWorkflowContent(registryDir: string, name: string, canonicalRel: string): string | undefined {
+    const source = nativeWorkflowSource(registryDir, 'claude', name);
+    return source === undefined ? undefined : renderNativeWorkflow(fs.readFileSync(source, 'utf8'), canonicalRel);
+  }
 
   /** `subagent-backend-architect` -> `backend-architect` (Step 0 proved zero collisions). */
   public static stripSubagentPrefix(name: string): string {
@@ -257,7 +335,7 @@ export class ClaudeProjector {
   /** Uniform managed-projection marker; always the first line of the projected body. */
   private static marker(canonicalRelPath: string): string {
     const norm = canonicalRelPath.replace(/\\/g, '/');
-    return `<!-- managed-by: agents-united | profile: ${MARKER_PROFILE} | canonical: ${norm} | do not edit -->`;
+    return `<!-- managed-by: agents-universe | profile: ${MARKER_PROFILE} | canonical: ${norm} | do not edit -->`;
   }
 
   /** `generative_ui` -> `generative-ui`: every dialect requires lowercase-hyphen names. */
@@ -285,6 +363,26 @@ export class ClaudeProjector {
         ? (parsed as Record<string, unknown>)
         : {};
     return { meta, body: match[2].replace(/^\r?\n/, '') };
+  }
+
+  /** The tools one declared server grants: for a writable role its pinned tools (ADR 0079) or else the server itself; for a read-only role its pinned read-only tools (none when unpinned). */
+  public static serverGrant(server: string, readOnly: boolean): readonly string[] {
+    return readOnly ? READ_ONLY_MCP_TOOL_GRANTS[server] ?? [] : WRITABLE_MCP_TOOL_PINS[server] ?? [`mcp__${server}`];
+  }
+
+  /** The server tools a canonical agent's frontmatter yields, in declaration order: one rule for the projector and the repository checks (ADR 0072). */
+  public static serverToolsOf(meta: Record<string, unknown>, canonicalRelPath: string): string[] {
+    const readOnly = typeof meta.permissionMode === 'string' && (ClaudeProjector.CLAUDE_DIALECT.permissionModeMap[meta.permissionMode] ?? 'default') === 'plan';
+    const tools: string[] = [];
+    for (const server of ClaudeProjector.declaredMcpServers(meta, canonicalRelPath)) {
+      for (const grant of ClaudeProjector.serverGrant(server, readOnly)) if (!tools.includes(grant)) tools.push(grant);
+    }
+    return tools;
+  }
+
+  /** `serverToolsOf` for a canonical agent's text. */
+  public static serverToolsOfAgent(canonicalContent: string, canonicalRelPath: string): string[] {
+    return ClaudeProjector.serverToolsOf(ClaudeProjector.parse(canonicalContent, canonicalRelPath).meta, canonicalRelPath);
   }
 
   /**
@@ -336,15 +434,19 @@ export class ClaudeProjector {
     return names;
   }
 
-  private static ledgerEntry(feature: string): TranslationLedgerEntry | undefined {
-    const known = FEATURE_LEDGER[feature];
+  private static ledgerEntry(feature: string, overrides?: typeof FEATURE_LEDGER): TranslationLedgerEntry | undefined {
+    const known = overrides?.[feature] ?? FEATURE_LEDGER[feature];
     if (!known) return undefined;
     return { feature, host: HOST, disposition: known.disposition, rationale: known.rationale };
   }
 
   /** Guard: an unmapped feature must never be dropped without a recorded disposition. */
-  private static requireDisposition(feature: string, canonicalRelPath: string): TranslationLedgerEntry {
-    const entry = ClaudeProjector.ledgerEntry(feature);
+  private static requireDisposition(
+    feature: string,
+    canonicalRelPath: string,
+    overrides?: typeof FEATURE_LEDGER,
+  ): TranslationLedgerEntry {
+    const entry = ClaudeProjector.ledgerEntry(feature, overrides);
     if (!entry) {
       throw new Error(
         `No translation-ledger disposition recorded for feature "${feature}" in ${canonicalRelPath}. ` +
@@ -389,25 +491,63 @@ export class ClaudeProjector {
     interview_command: { disposition: 'mapped', rationale: 'Rewritten to the host interview command.' },
   };
 
-  /** Plan 019 safety net: residue-headed sections never survive into a projection body. */
-  private static dropResidueSections(body: string): string {
+  /**
+   * Plan 019 safety net: residue-headed sections never survive into a projection body.
+   * When `dropped` is given, the heading line of each removed section is pushed onto it (the removal itself is unchanged).
+   */
+  private static dropResidueSections(body: string, dropped?: string[]): string {
     let out = body;
     for (const pattern of RESIDUE_PATTERNS_BY_HOST.claude) {
       out = out.replace(
         new RegExp(`(^|\\n)#{1,6}[^\\n]*${pattern.source}[^\\n]*\\n[\\s\\S]*?(?=\\n#{1,6} |$)`, 'g'),
-        '$1'
+        (section: string, lead: string) => {
+          dropped?.push(section.slice(lead.length).split('\n')[0].trimEnd());
+          return lead;
+        }
       );
     }
     return out;
   }
 
-  /** Plan 019 safety net: residual residue phrases in prose are neutralized deterministically. */
-  private static scrubResiduePhrases(body: string): string {
-    return body
-      .replace(/Cline & CLI/g, 'other hosts')
-      .replace(/language_server(\.exe)?/g, 'the runtime')
-      .replace(/Nested Subagent Delegation/g, 'peer delegation')
-      .replace(/Host Routing/g, 'host delegation');
+  /** The residue phrases the safety net replaces in prose, and what each becomes. */
+  private static readonly RESIDUE_PHRASE_SCRUBS: ReadonlyArray<readonly [RegExp, string]> = [
+    [/language_server(\.exe)?/g, 'the runtime'],
+    [/Nested Subagent Delegation/g, 'peer delegation'],
+    [/Host Routing/g, 'host delegation'],
+  ];
+
+  /**
+   * Plan 019 safety net: residual residue phrases in prose are neutralized deterministically.
+   * When `scrubbed` is given, each phrase that was replaced is pushed onto it once (the replacement itself is unchanged).
+   */
+  private static scrubResiduePhrases(body: string, scrubbed?: string[]): string {
+    let out = body;
+    for (const [phrase, replacement] of ClaudeProjector.RESIDUE_PHRASE_SCRUBS) {
+      for (const hit of out.match(phrase) ?? []) {
+        if (scrubbed && !scrubbed.includes(hit)) scrubbed.push(hit);
+      }
+      out = out.replace(phrase, replacement);
+    }
+    return out;
+  }
+
+  /**
+   * What `rewriteBody` removes or replaces beyond the ordinary tool and command vocabulary pass: the residue-headed
+   * sections it drops, the residue phrases it replaces and the headed sections its overrides replace.
+   * Pure and read-only; it runs the same three steps in the same order as `rewriteBody`, so the two cannot disagree.
+   */
+  public static bodyRewriteLosses(body: string): { droppedSections: string[]; scrubbedPhrases: string[]; overriddenSections: string[] } {
+    const droppedSections: string[] = [];
+    const scrubbedPhrases: string[] = [];
+    const overriddenSections: string[] = [];
+    let text = ClaudeProjector.dropResidueSections(body, droppedSections);
+    text = ClaudeProjector.scrubResiduePhrases(text, scrubbedPhrases);
+    for (const override of ClaudeProjector.CLAUDE_DIALECT.bodySectionOverrides) {
+      const line = text.split('\n').find(candidate => override.heading.test(candidate));
+      if (line !== undefined) overriddenSections.push(line.trimEnd());
+      text = ClaudeProjector.replaceSection(text, override.heading, override.replacement);
+    }
+    return { droppedSections, scrubbedPhrases, overriddenSections };
   }
 
   /** Whole-word canonical tokens surviving OUTSIDE code fences after the rewrite pass. */
@@ -470,7 +610,10 @@ export class ClaudeProjector {
     canonicalRelPath: string,
     opts: { allowlist?: string[]; maxTurns?: number } = {}
   ): ClaudeRenderResult {
-    const { meta, body } = ClaudeProjector.parse(canonicalContent, canonicalRelPath);
+    const parsed = ClaudeProjector.parse(canonicalContent, canonicalRelPath);
+    const meta = parsed.meta;
+    // ADR 0079: the sections of other hosts leave the body here, and a body that is not well formed is refused.
+    const body = hostSections(parsed.body, 'claude');
     const ledger = new Map<string, TranslationLedgerEntry>();
 
     // 1. Every canonical key either maps inline or carries a recorded disposition.
@@ -564,11 +707,11 @@ export class ClaudeProjector {
     // `mcpServers:` name references (the documented "a name that references a server you already
     // configured" form) and the matching grant in `tools:`. A name reference alone does not survive
     // an explicit `tools:` allowlist, which is why every declared server also gets its grant — the
-    // server-level `mcp__<server>` for a writable role, pinned read-only tool names for a `plan`
+    // server-level `mcp__<server>` for a writable role (its one pinned tool where the server is pinned, ADR 0079), pinned read-only tool names for a `plan`
     // role (Risk R1, owner Option B). Servers are referenced BY NAME ONLY (Risk R4).
     const declaredServers = ClaudeProjector.declaredMcpServers(meta, canonicalRelPath);
     for (const server of declaredServers) {
-      const grants = permission === 'plan' ? READ_ONLY_MCP_TOOL_GRANTS[server] ?? [] : [`mcp__${server}`];
+      const grants = ClaudeProjector.serverGrant(server, permission === 'plan');
       for (const grant of grants) {
         if (!tools.includes(grant)) tools.push(grant);
       }
@@ -623,6 +766,11 @@ export class ClaudeProjector {
   /** Render `.claude/skills/<name>/SKILL.md` from a canonical skill. */
   public static renderSkill(canonicalContent: string, canonicalRelPath: string): ClaudeRenderResult {
     const { meta, body } = ClaudeProjector.parse(canonicalContent, canonicalRelPath);
+    const errors = validateSkillKeys(meta);
+    if (errors.length > 0) {
+      throw new Error(`Cannot project ${canonicalRelPath}: invalid Skill frontmatter\n- ${errors.join('\n- ')}`);
+    }
+    const keys = meta as Partial<SkillFrontmatter>;
     const ledger = new Map<string, TranslationLedgerEntry>();
 
     const rawName =
@@ -643,15 +791,12 @@ export class ClaudeProjector {
     if (typeof meta.description === 'string' && meta.description.trim().length > 0) {
       out.description = meta.description.trim();
     }
-    if (meta['disable-slash-command'] === true || meta.disableSlashCommand === true) {
-      out['user-invocable'] = false;
-      ledger.set('disable-slash-command', {
-        feature: 'disable-slash-command',
-        host: HOST,
-        disposition: 'mapped',
-        rationale:
-          'Hidden from the / palette while staying model-invocable (Claude polarity: user-invocable, never disable-model-invocation).',
-      });
+    const aliasEnabled = keys['disable-slash-command'] === true || keys.disableSlashCommand === true;
+    if (keys.invocation === 'user-only') out['disable-model-invocation'] = true;
+    else if (keys.invocation === 'model-only' || aliasEnabled) out['user-invocable'] = false;
+    if (aliasEnabled) {
+      const entry = ClaudeProjector.requireDisposition('disable-slash-command', canonicalRelPath, SKILL_FEATURE_LEDGER);
+      ledger.set(entry.feature, entry);
     }
     const metadata = meta.metadata;
     if (metadata && typeof metadata === 'object' && !Array.isArray(metadata)) {
@@ -673,6 +818,13 @@ export class ClaudeProjector {
       if (Object.keys(kept).length > 0) out.metadata = kept;
     }
     if (typeof meta.license === 'string') out.license = meta.license;
+    if (keys.activation) out.paths = keys.activation.paths;
+    if (keys.tools) {
+      out['allowed-tools'] = keys.tools.allow.map(({ script }) => `Bash(node \${CLAUDE_SKILL_DIR}/${script} *)`);
+    }
+    if (keys.arguments) out.arguments = keys.arguments;
+    if (keys.argumentHint) out['argument-hint'] = keys.argumentHint;
+    if (keys.run === 'isolated') out.context = 'fork';
 
     // Any other canonical skill key needs a recorded disposition (never a silent drop).
     const HANDLED_SKILL_KEYS = new Set([
@@ -685,7 +837,7 @@ export class ClaudeProjector {
     ]);
     for (const key of Object.keys(meta)) {
       if (HANDLED_SKILL_KEYS.has(key)) continue;
-      const entry = ClaudeProjector.requireDisposition(key, canonicalRelPath);
+      const entry = ClaudeProjector.requireDisposition(NESTED_SKILL_FEATURES.get(key) ?? key, canonicalRelPath, SKILL_FEATURE_LEDGER);
       ledger.set(entry.feature, entry);
     }
 
@@ -697,8 +849,11 @@ export class ClaudeProjector {
     const rewritten = ClaudeProjector.rewriteBody(rewrittenBody);
     for (const entry of rewritten.ledger) ledger.set(entry.feature, entry);
 
+    const liveContext = keys.liveContext
+      ? ['## Live context', '', ...keys.liveContext.map(command => '!`' + command + '`'), '', ''].join('\n')
+      : '';
     const yamlStr = yaml.stringify(out).replace(/\r\n/g, '\n').trimEnd();
-    const content = `---\n${yamlStr}\n---\n${ClaudeProjector.marker(canonicalRelPath)}\n\n${rewritten.body.trim()}\n`;
+    const content = `---\n${yamlStr}\n---\n${ClaudeProjector.marker(canonicalRelPath)}\n\n${liveContext}${rewritten.body.trim()}\n`;
     return { content, ledger: [...ledger.values()] };
   }
 
@@ -709,8 +864,8 @@ export class ClaudeProjector {
    * The `paths:` block is the ONLY frontmatter field this lane emits, so it is emitted only when a
    * rule is actually scoped. The live doc is explicit — "Rules without a `paths` field are loaded
    * unconditionally and apply to all files" — which makes frontmatter optional; an unscoped rule is
-   * therefore rendered marker-first with no frontmatter block at all, matching the Cline lane's shape
-   * instead of emitting a stray empty `--- {} ---`.
+   * therefore rendered marker-first with no frontmatter block at all, instead of emitting a stray
+   * empty `--- {} ---`.
    */
   public static renderRule(
     canonicalContent: string,
@@ -757,7 +912,7 @@ export class ClaudeProjector {
       const raw = fs.readFileSync(path.join(registryDir, 'bundles.json'), 'utf8');
       const bundles = (JSON.parse(raw).bundles ?? {}) as Record<string, BundleDefinition>;
       for (const candidate of Object.values(bundles)) {
-        if (!bundle.domain || candidate.domain !== bundle.domain) continue;
+        if (candidate.internal || !bundle.domain || candidate.domain !== bundle.domain) continue;
         for (const agentFile of candidate.agents || []) {
           if (agentFile === coordinatorFile) continue;
           names.add(ClaudeProjector.stripSubagentPrefix(agentFile.replace(/\.md$/i, '')));
@@ -780,10 +935,20 @@ export class ClaudeProjector {
     scope: InstallScope,
     resolved: ResolvedAssets,
     registryDir: string,
-    _excludeAddons?: string[]
+    _excludeAddons?: string[],
+    nativeLane = false
   ): Promise<PlannedClaudeArtifact[]> {
-    void scope;
+    const contractBinding = assertClaudeContractTaskBinding(bundle, resolved, registryDir, scope, nativeLane);
+    const skillBindings = assertClaudeSkillBindings(bundle, resolved, registryDir, scope, nativeLane);
+    // A global install writes its roles into `~/.claude/agents`, where `${CLAUDE_PROJECT_DIR}` cannot name a script, so the native
+    // roles keep the inline guard there and no script file is planned (see `nativeRoleContent`).
+    const guardForm = scope === 'global' ? 'inline' : 'file';
+    const nativeRoleNames: string[] = [];
     const artifacts: PlannedClaudeArtifact[] = [];
+    artifacts.push(...planClaudeContractTaskArtifacts(contractBinding, registryDir));
+    const factoryArtifacts = await planClaudeFactoryArtifacts(bundle, resolved, registryDir, scope, nativeLane);
+    artifacts.push(...factoryArtifacts);
+    nativeRoleNames.push(...factoryArtifacts.filter(item => item.kind === 'role').map(item => path.posix.basename(item.relPath, '.md')));
     const coordinatorFile = bundle.orchestrator || `${bundle.name}.md`;
     // A coordinator delegates to its domain team, not just this bundle's declared slice of it.
     const domainRoster = ClaudeProjector.resolveDomainRoster(bundle, coordinatorFile, registryDir);
@@ -800,35 +965,65 @@ export class ClaudeProjector {
       const content = await fs.readFile(src, 'utf8');
       const isCoordinator = coordinatorFile === agentFile;
       const roleName = ClaudeProjector.stripSubagentPrefix(agentFile.replace(/\.md$/i, ''));
-      const rendered = ClaudeProjector.renderRole(content, canonicalRel, {
+      // ADR 0036 — a bundle-scoped native role name: this bundle installs its own native copy under another name.
+      const nativeName = bundle.nativeRoles?.[agentFile] ?? roleName;
+      const native = nativeLane ? ClaudeProjector.nativeRoleContent(registryDir, nativeName, canonicalRel, guardForm) : undefined;
+      if (native !== undefined) nativeRoleNames.push(nativeName);
+      // A bundle-scoped native copy is not the projection of the canonical agent for every owner of it: other bundles keep theirs. So it
+      // is owned by this bundle alone and records no canonical pointer (like a native-only file); its marker still names the canonical.
+      const scoped = native !== undefined && nativeName !== roleName;
+      const rendered = native ?? ClaudeProjector.renderRole(content, canonicalRel, {
         allowlist: isCoordinator ? specialistNames : undefined,
         maxTurns: isCoordinator ? maxTurns : undefined,
-      });
+      }).content;
       artifacts.push({
         kind: 'role',
-        canonical: canonicalRel,
-        relPath: `.claude/agents/${roleName}.md`,
-        content: rendered.content,
+        canonical: scoped ? undefined : canonicalRel,
+        relPath: `.claude/agents/${native !== undefined ? nativeName : roleName}.md`,
+        content: rendered,
         managedMarker: true,
+        ...(scoped ? { ownedByBundle: true } : {}),
       });
     }
+    // The guard scripts the native roles name travel with them (project scope only).
+    if (guardForm === 'file') artifacts.push(...ClaudeProjector.nativeGuardArtifacts(registryDir, ClaudeProjector.nativeGuardKinds(registryDir, nativeRoleNames)));
 
     // 2. Skills, plus every auxiliary resource copied byte-for-byte.
+    // Plan 036 S1b — a skill the Claude profile lists as unsupported (written for another host) is not projected; the canonical store keeps it.
+    // The doctor plans with this method too, so it never expects the projection, and `applyCompoundLane` prunes a copy an earlier release made.
+    const unsupported = unsupportedSkillNames(registryDir, 'claude');
     for (const skillName of resolved.skills || []) {
+      if (unsupported.has(skillName)) continue;
       const skillDir = path.join(registryDir, 'skills', skillName);
       const skillFile = path.join(skillDir, 'SKILL.md');
       if (!(await fs.pathExists(skillFile))) continue;
       const canonicalRel = `skills/${skillName}/SKILL.md`;
       const normalized = ClaudeProjector.normalizeSkillName(skillName);
+      // Plan 032 Phase 7 — with the native lane on, a committed host workflow stands in for the skill of the same name
+      // (both own the slash command `/<name>`), so neither the skill nor its resources are projected.
+      const nativeWorkflow = nativeLane ? ClaudeProjector.nativeWorkflowContent(registryDir, skillName, canonicalRel) : undefined;
+      if (nativeWorkflow !== undefined) {
+        artifacts.push({
+          kind: 'workflow',
+          canonical: canonicalRel,
+          relPath: `.claude/workflows/${skillName}.js`,
+          content: nativeWorkflow,
+          managedMarker: true,
+        });
+        continue;
+      }
+      const nativeSkill = nativeLane ? nativeSkillSource(registryDir, 'claude', skillName) : undefined;
       artifacts.push({
         kind: 'skill',
         canonical: canonicalRel,
         relPath: `.claude/skills/${normalized}/SKILL.md`,
-        content: ClaudeProjector.renderSkill(await fs.readFile(skillFile, 'utf8'), canonicalRel).content,
+        content: nativeSkill
+          ? renderNativeSkill(await fs.readFile(nativeSkill, 'utf8'), canonicalRel, 'claude')
+          : ClaudeProjector.renderSkill(await fs.readFile(skillFile, 'utf8'), canonicalRel).content,
         managedMarker: true,
       });
       // Recursive: `references/`, `scripts/` (and deeper, e.g. `scripts/lib/`) must reach Claude
-      // Code too, matching the Cline lane and the canonical `.agents/` store.
+      // Code too, matching the canonical `.agents/` store.
       const resourceRels = (await ClaudeProjector.listSkillResources(skillDir))
         .filter(rel => rel !== 'SKILL.md');
       for (const rel of resourceRels) {
@@ -849,27 +1044,35 @@ export class ClaudeProjector {
       if (!(await fs.pathExists(src))) continue;
       const canonicalRel = `rules/${ruleFile}`;
       const content = await fs.readFile(src, 'utf8');
-      if (content.split(/\r?\n/).length > ClaudeProjector.CLAUDE_DIALECT.maxRuleLines) continue;
-      artifacts.push({
-        kind: 'rule',
-        canonical: canonicalRel,
-        relPath: `.claude/rules/${ruleFile}`,
-        content: ClaudeProjector.renderRule(content, canonicalRel).content,
-        managedMarker: true,
-      });
+      // A bound rule is installed under every bound Skill that consults it, and never in `.claude/rules/`.
+      const boundTargets = [...new Set(skillBindings.filter(binding => binding.rule.source === canonicalRel).map(binding => binding.rule.installed))];
+      // The required on-demand rule must never disappear behind the ordinary rule budget.
+      if (boundTargets.length === 0 && content.split(/\r?\n/).length > ClaudeProjector.CLAUDE_DIALECT.maxRuleLines) continue;
+      for (const relPath of boundTargets.length > 0 ? boundTargets : [`.claude/rules/${ruleFile}`]) {
+        artifacts.push({
+          kind: 'rule',
+          canonical: canonicalRel,
+          relPath,
+          content: ClaudeProjector.renderRule(content, canonicalRel).content,
+          managedMarker: true,
+        });
+      }
     }
 
+    assertClaudeContractTaskDelivery(contractBinding, registryDir, artifacts);
+    assertClaudeFactoryDelivery(resolved, registryDir, artifacts);
     return artifacts;
   }
 
   /**
-   * Every file under a skill folder, as sorted POSIX-style paths relative to it
+   * Every installable file under a skill folder (not the maintainer-only `evals/`), as sorted POSIX-style paths relative to it
    * (deterministic across platforms, so projection plans and lockfile keys never differ).
    */
   private static async listSkillResources(skillDir: string, prefix = ''): Promise<string[]> {
     const out: string[] = [];
     for (const entry of await fs.readdir(path.join(skillDir, ...prefix.split('/').filter(Boolean)), { withFileTypes: true })) {
       const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (isMaintainerOnlySkillPath(rel)) continue;
       if (entry.isDirectory()) out.push(...await ClaudeProjector.listSkillResources(skillDir, rel));
       else if (entry.isFile()) out.push(rel);
     }
@@ -894,14 +1097,14 @@ export class ClaudeProjector {
       );
     }
 
-    // JSON cannot carry the `<!-- managed-by: agents-united ... -->` comment the markdown
+    // JSON cannot carry the `<!-- managed-by: agents-universe ... -->` comment the markdown
     // renderers use, yet BOTH `InstallEngine.applyCompoundLane` (regeneration of our own
     // artifact) and `agents doctor` (drift/marker integrity) classify an artifact by that
     // marker *string* (`HostProjector.hasManagedMarker`). The manifest is declared
     // `managedMarker: true` — a machine-generated file we own and must be able to
     // regenerate and drift-check — so the marker travels inside `description`, the only
     // free-text field of the seven. Without it the second flagged install would refuse
-    // with "not managed by agents-united" and doctor would report a false
+    // with "not managed by agents-universe" and doctor would report a false
     // "user-modified projection" on every run.
     const markerText = `${MARKER_PREFIX} | profile: ${MARKER_PROFILE} | do not edit`;
     const description = bundle.description
@@ -941,8 +1144,12 @@ export class ClaudeProjector {
   public static async planPluginLane(
     bundle: BundleDefinition,
     resolved: ResolvedAssets,
-    registryDir: string
+    registryDir: string,
+    nativeLane = false
   ): Promise<PlannedClaudeArtifact[]> {
+    if (resolved.skills.includes('author-contract')) throw new Error('Claude author-contract plugin distribution is unavailable; use the workspace native lane.');
+    if (resolved.skills.includes('author-bundle')) throw new Error('Claude author-bundle plugin distribution is unavailable; use the workspace native lane.');
+    if (['realize-artifact', 'evaluate-artifact', 'sync-host', 'coordinate-artifact'].some(skill => resolved.skills.includes(skill))) throw new Error('Claude factory worker plugin distribution is unavailable; use the workspace native lane.');
     const artifacts: PlannedClaudeArtifact[] = [];
     const baseDir = `.agents/plugins/${bundle.name}`;
 
@@ -971,15 +1178,17 @@ export class ClaudeProjector {
       if (!(await fs.pathExists(src))) continue;
       const isCoordinator = coordinatorFile === agentFile;
       const roleName = ClaudeProjector.stripSubagentPrefix(agentFile.replace(/\.md$/i, ''));
-      const rendered = ClaudeProjector.renderRole(await fs.readFile(src, 'utf8'), canonicalRel, {
+      const nativeName = bundle.nativeRoles?.[agentFile] ?? roleName;
+      const native = nativeLane ? ClaudeProjector.nativeRoleContent(registryDir, nativeName, canonicalRel) : undefined;
+      const rendered = native ?? ClaudeProjector.renderRole(await fs.readFile(src, 'utf8'), canonicalRel, {
         allowlist: isCoordinator ? specialistNames : undefined,
         maxTurns: isCoordinator ? maxTurns : undefined,
-      });
+      }).content;
       artifacts.push({
         kind: 'role',
         canonical: canonicalRel,
-        relPath: `${baseDir}/agents/${roleName}.md`,
-        content: rendered.content,
+        relPath: `${baseDir}/agents/${native !== undefined ? nativeName : roleName}.md`,
+        content: rendered,
         managedMarker: true,
         distributionOnly: true,
       });
@@ -989,6 +1198,3 @@ export class ClaudeProjector {
   }
 
 }
-
-
-

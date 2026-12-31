@@ -2,11 +2,15 @@ import path from 'node:path';
 import os from 'node:os';
 import fs from 'fs-extra';
 import { McpLocationRegistry, type DiscoveredMcpConfig } from './mcp-locations.js';
+import { claudeAddCommand, hasNoStdioDefinition, mcpAddCommand } from './mcp-add-commands.js';
+import { loadMcpCatalog } from './antigravity-mcp.js';
+import { RegistryResolver } from './registry.js';
 import type {
   BundleDefinition,
   PrerequisiteEvaluation,
   PrerequisiteItemCheck,
   BundlePrerequisites,
+  RequiredMcp,
   AgentHost,
 } from './types.js';
 
@@ -17,7 +21,7 @@ export interface PrerequisiteCheckOptions {
 }
 
 export interface DiscoveredConfigFile {
-  host: 'gemini' | 'cursor' | 'cline' | 'claude' | 'opencode' | 'custom' | string;
+  host: 'gemini' | 'cursor' | 'claude' | 'opencode' | 'custom' | string;
   label: string;
   path: string;
   exists: boolean;
@@ -120,7 +124,7 @@ export class PrerequisiteChecker {
 
   /**
    * Discovers whether an MCP server is configured across supported host runtimes
-   * (Antigravity/Gemini, Cursor, Cline, Claude Code, etc.)
+   * (Antigravity/Gemini, Cursor, Claude Code, etc.)
    */
   public static async isMcpConfigured(
     mcpName: string,
@@ -297,7 +301,8 @@ export class PrerequisiteChecker {
     const tier = bundle.tier || 'domain';
     const prereqs: BundlePrerequisites = bundle.prerequisites || {};
 
-    const targetHosts = options.targetHosts || ['agents'];
+    // A retired harness is no target: nothing is set up for it.
+    const targetHosts = (options.targetHosts || ['agents']).filter(h => h !== 'cline');
     const targetHostKeys = new Set(targetHosts.map(h => (h === 'agents' ? 'gemini' : h)));
 
     const items: PrerequisiteItemCheck[] = [];
@@ -312,11 +317,12 @@ export class PrerequisiteChecker {
         const hostCleanNames: Record<string, string> = {
           gemini: 'Google Antigravity',
           agents: 'Google Antigravity',
-          cline: 'Cline',
-          cursor: 'Cursor',
+          cursor: 'Grok (formerly Cursor)',
           claude: 'Claude Code',
           opencode: 'OpenCode',
           windsurf: 'Windsurf',
+          // The one location filed as `custom` (mcp-locations.ts).
+          custom: 'Roo Code',
         };
 
         const detectedHostLabels = Array.from(new Set(relevantFound.map(c => hostCleanNames[c.host] || c.host)));
@@ -342,6 +348,16 @@ export class PrerequisiteChecker {
           status = 'partial';
           details = `Detected in ${otherLabels.join(', ')}; Missing in target (${Array.from(targetHostKeys).map(h => hostCleanNames[h] || h).join(', ')})`;
         }
+        // ADR 0079: a server of the media set (hosted HTTP or the image server) has one command that the mcp-setup references give, and the panel prints it for Claude Code.
+        // ADR 0138: GitHub's hosted server has a form of its own on every host, so each missing host is told what to do.
+        if (!satisfied && mcp.name.toLowerCase() === 'github') {
+          for (const key of missingHostKeys) {
+            details += `; ${hostCleanNames[key] || key}: ${mcpAddCommand(key === 'gemini' ? 'antigravity' : key, mcp.name, cwd)}`;
+          }
+        } else if (!satisfied && missingHostKeys.includes('claude')) {
+          const addCommand = claudeAddCommand(mcp.name);
+          if (addCommand !== undefined) details += `; add it with: ${addCommand}`;
+        }
 
         items.push({
           type: 'mcp',
@@ -351,6 +367,7 @@ export class PrerequisiteChecker {
           status,
           details,
           optionalForBrainstorming: mcp.optionalForBrainstorming ?? true,
+          ...(mcp.optional === true ? { optional: true } : {}),
           detectedInHosts: detectedHostLabels,
           missingInHosts: missingHostLabels,
         });
@@ -388,7 +405,8 @@ export class PrerequisiteChecker {
     }
 
     const hasPrerequisites = items.length > 0;
-    const allSatisfied = items.length === 0 || items.every(i => i.satisfied);
+    // An optional extra is shown but never stops the gate (Plan 035 N1): the lead reports it when callable and does not count it.
+    const allSatisfied = items.length === 0 || items.every(i => i.satisfied || i.optional === true);
     const operationalPossible = allSatisfied;
 
     return {
@@ -403,73 +421,22 @@ export class PrerequisiteChecker {
   }
 
   /**
-   * Returns canonical command and environment definitions for known MCP servers
+   * The command of a known local MCP server, or undefined for a server that has none to write (ADR 0079, ADR 0138): a hosted server is added by its address, and the image server
+   * needs the user's own key, so none of them may fall through to `npx -y <name>`; their add command is printed instead (`mcp-add-commands.ts`). The local tools are started as the
+   * packaged catalog in `registry/` starts them, so their version stands there only.
    */
-  public static getMcpDefinition(
-    mcpName: string,
-    mode: 'operational' | 'limited-operational' = 'operational',
-    envVars: Record<string, string | undefined> = {}
-  ): { command: string; args: string[]; env?: Record<string, string> } {
+  public static getMcpDefinition(mcpName: string): { command: string; args: string[] } | undefined {
     const norm = mcpName.trim().toLowerCase();
+    if (hasNoStdioDefinition(norm)) return undefined;
     switch (norm) {
-      case 'github':
-        return {
-          command: 'npx',
-          args: ['-y', '@modelcontextprotocol/server-github'],
-          ...(mode === 'operational' && (envVars.GITHUB_PERSONAL_ACCESS_TOKEN || process.env.GITHUB_PERSONAL_ACCESS_TOKEN)
-            ? { env: { GITHUB_PERSONAL_ACCESS_TOKEN: envVars.GITHUB_PERSONAL_ACCESS_TOKEN || process.env.GITHUB_PERSONAL_ACCESS_TOKEN || '' } }
-            : {}),
-        };
-      case 'firecrawl':
-        return {
-          command: 'npx',
-          args: ['-y', 'firecrawl-mcp'],
-          ...(mode === 'operational' && (envVars.FIRECRAWL_API_KEY || process.env.FIRECRAWL_API_KEY)
-            ? { env: { FIRECRAWL_API_KEY: envVars.FIRECRAWL_API_KEY || process.env.FIRECRAWL_API_KEY || '' } }
-            : mode === 'limited-operational' && envVars.FIRECRAWL_API_URL
-            ? { env: { FIRECRAWL_API_URL: envVars.FIRECRAWL_API_URL } }
-            : {}),
-        };
-      case 'context7':
-        return {
-          command: 'npx',
-          args: ['-y', '@upstash/context7-mcp'],
-          ...(mode === 'operational' && envVars.UPSTASH_REDIS_REST_URL && envVars.UPSTASH_REDIS_REST_TOKEN
-            ? { env: { UPSTASH_REDIS_REST_URL: envVars.UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN: envVars.UPSTASH_REDIS_REST_TOKEN } }
-            : {}),
-        };
       case 'playwright':
-        return {
-          command: 'npx',
-          args: ['-y', '@executeautomation/playwright-mcp-server'],
-        };
       case 'markitdown':
-        return {
-          command: 'uvx',
-          args: ['markitdown-mcp'],
-        };
       case 'chrome-devtools-mcp':
-      case 'chrome-devtools':
-        return {
-          command: 'npx',
-          args: ['-y', 'chrome-devtools-mcp'],
-        };
-      case 'stitch':
-        return {
-          command: 'npx',
-          args: ['-y', 'mcp-remote', 'https://stitch.googleapis.com/mcp'],
-          ...(mode === 'operational' && (envVars.STITCH_API_KEY || process.env.STITCH_API_KEY)
-            ? { env: { STITCH_API_KEY: envVars.STITCH_API_KEY || process.env.STITCH_API_KEY || '' } }
-            : {}),
-        };
-      case 'figma':
-        return {
-          command: 'npx',
-          args: ['-y', 'ai-figma-mcp'],
-          ...(mode === 'operational' && (envVars.FIGMA_ACCESS_TOKEN || process.env.FIGMA_ACCESS_TOKEN)
-            ? { env: { FIGMA_ACCESS_TOKEN: envVars.FIGMA_ACCESS_TOKEN || process.env.FIGMA_ACCESS_TOKEN || '' } }
-            : {}),
-        };
+      case 'chrome-devtools': {
+        const catalog = loadMcpCatalog(new RegistryResolver().getRegistryDir());
+        const { entry } = catalog[norm === 'chrome-devtools' ? 'chrome-devtools-mcp' : norm]!;
+        return { command: entry.command as string, args: [...(entry.args as string[])] };
+      }
       default:
         return {
           command: 'npx',
@@ -479,27 +446,18 @@ export class PrerequisiteChecker {
   }
 
   /**
-   * Generates client-specific MCP configuration objects for Cursor, Cline, Claude, or Antigravity
+   * Generates client-specific MCP configuration objects for Cursor, Claude, or Antigravity
    */
   public static generateClientConfig(
-    client: 'cursor' | 'cline' | 'claude' | 'antigravity',
-    mcpNames: string[],
-    mode: 'operational' | 'limited-operational' = 'operational',
-    envVars: Record<string, string | undefined> = {}
+    client: 'cursor' | 'claude' | 'antigravity',
+    mcpNames: string[]
   ): Record<string, any> {
     const servers: Record<string, any> = {};
 
     for (const name of mcpNames) {
-      const def = PrerequisiteChecker.getMcpDefinition(name, mode, envVars);
-      if (client === 'cline') {
-        servers[name] = {
-          ...def,
-          disabled: false,
-          autoApprove: [],
-        };
-      } else {
-        servers[name] = def;
-      }
+      const def = PrerequisiteChecker.getMcpDefinition(name);
+      if (def === undefined) continue;
+      servers[name] = def;
     }
 
     return { mcpServers: servers };
@@ -532,10 +490,8 @@ export class PrerequisiteChecker {
    */
   public static async autoConfigureConfigFile(
     targetFilePath: string,
-    mcpNames: string[],
-    mode: 'operational' | 'limited-operational' = 'operational',
-    envVars: Record<string, string | undefined> = {}
-  ): Promise<{ success: boolean; targetFile: string; addedServers: string[]; enabledServers: string[] }> {
+    mcpNames: string[]
+  ): Promise<{ success: boolean; targetFile: string; addedServers: string[]; enabledServers: string[]; skippedServers: string[] }> {
     await fs.ensureDir(path.dirname(targetFilePath));
     let existingConfig: any = {};
     if (await fs.pathExists(targetFilePath)) {
@@ -550,6 +506,7 @@ export class PrerequisiteChecker {
     const existingServers = (isServersProp ? existingConfig.servers : existingConfig.mcpServers) || {};
     const addedServers: string[] = [];
     const enabledServers: string[] = [];
+    const skippedServers: string[] = [];
 
     for (const mcp of mcpNames) {
       let foundKey: string | null = null;
@@ -565,7 +522,11 @@ export class PrerequisiteChecker {
       }
 
       if (!foundKey) {
-        const def = PrerequisiteChecker.getMcpDefinition(mcp, mode, envVars);
+        const def = PrerequisiteChecker.getMcpDefinition(mcp);
+        if (def === undefined) {
+          skippedServers.push(mcp);
+          continue;
+        }
         existingServers[mcp] = def;
         addedServers.push(mcp);
       }
@@ -583,6 +544,7 @@ export class PrerequisiteChecker {
       targetFile: targetFilePath,
       addedServers,
       enabledServers,
+      skippedServers,
     };
   }
 
@@ -592,16 +554,15 @@ export class PrerequisiteChecker {
   public static async autoConfigureHost(
     host: string,
     mcpNames: string[],
-    cwd: string = process.cwd(),
-    mode: 'operational' | 'limited-operational' = 'operational',
-    envVars: Record<string, string | undefined> = {}
-  ): Promise<{ configured: boolean; targetFile: string; addedServers: string[] }> {
+    cwd: string = process.cwd()
+  ): Promise<{ configured: boolean; targetFile: string; addedServers: string[]; skippedServers: string[] }> {
     const targetFile = McpLocationRegistry.getPrimaryWritePath(host as AgentHost, cwd);
-    const res = await PrerequisiteChecker.autoConfigureConfigFile(targetFile, mcpNames, mode, envVars);
+    const res = await PrerequisiteChecker.autoConfigureConfigFile(targetFile, mcpNames);
     return {
       configured: res.success,
       targetFile: res.targetFile,
       addedServers: [...res.addedServers, ...res.enabledServers],
+      skippedServers: res.skippedServers,
     };
   }
 
@@ -621,4 +582,33 @@ export class PrerequisiteChecker {
       return { success: false, output: err.message || String(err) };
     }
   }
+}
+
+/**
+ * Plan 035 N1 — the servers that no installed bundle requires and at least one lists as an optional extra, lower-cased. The doctor leaves them out of its
+ * missing-server warnings. A server another installed bundle requires is not here, and neither is one that no bundle lists: the doctor keeps warning for those.
+ */
+export function optionalMcpNames(bundles: readonly BundleDefinition[]): Set<string> {
+  const optional = new Set<string>();
+  const required = new Set<string>();
+  for (const bundle of bundles) {
+    for (const mcp of bundle.prerequisites?.requiredMcps ?? []) {
+      (mcp.optional === true ? optional : required).add(mcp.name.toLowerCase());
+    }
+  }
+  for (const name of required) optional.delete(name);
+  return optional;
+}
+
+/** How the install panel labels one evaluated item. An unmet optional extra is neither a failure nor a warning. */
+export function prerequisiteStatusLabel(item: PrerequisiteItemCheck): { label: string; tone: 'ok' | 'partial' | 'missing' | 'optional' } {
+  if (item.satisfied) return { label: 'Detected', tone: 'ok' };
+  if (item.optional === true) return { label: 'Optional, not configured', tone: 'optional' };
+  if (item.status === 'partial') return { label: 'Partial', tone: 'partial' };
+  return { label: 'Missing', tone: 'missing' };
+}
+
+/** The MCP names of a bundle's prerequisites for a list line, an optional extra marked as such. */
+export function describeRequiredMcps(requiredMcps: readonly RequiredMcp[]): string {
+  return requiredMcps.map(mcp => (mcp.optional === true ? `${mcp.name} (optional)` : mcp.name)).join(', ');
 }

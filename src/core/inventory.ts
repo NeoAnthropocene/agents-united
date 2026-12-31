@@ -3,8 +3,9 @@ import os from 'node:os';
 import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
-import { KNOWN_HOST_IDS } from './hosts.js';
-import { resolveStateDir } from './state-dir.js';
+import { KNOWN_HOST_IDS, recordedHostIds, type RecordedInstall } from './hosts.js';
+import { adoptOldItems, itemOwner } from './single-items.js';
+import { lockfilePathIn, resolveStateDir } from './state-dir.js';
 import type {
   InventoryOptions,
   PackageInventory,
@@ -15,6 +16,48 @@ import type {
   VersionDriftStatus,
   ScannedLocationSummary,
 } from './types.js';
+
+/**
+ * Where `-t <harness>` leads when the harness has no lockfile in a folder of its own: its copies are then recorded by the state folder
+ * (`.claude/.agents-universe/` or `.agents/`), as every install for Claude Code is. `others` are the harnesses that record shares.
+ */
+export async function recordingStateDir(
+  scope: InstallScope,
+  host: AgentHost,
+  opts: { cwd?: string; targetDir?: string } = {},
+): Promise<{ dir: string; others: string[]; lock: RecordedInstall } | undefined> {
+  if (host === 'agents') return undefined;
+  const own = opts.targetDir ?? (scope === 'global'
+    ? AgentHostAdapter.resolveHostDir(scope, host)
+    : path.resolve(opts.cwd ?? process.cwd(), AgentHostAdapter.resolveHostDir(scope, host)));
+  const dir = resolveStateDir(scope, opts.targetDir, { cwd: opts.cwd });
+  if (path.resolve(own) !== path.resolve(dir) && await fs.pathExists(lockfilePathIn(own))) return undefined;
+  const lock: RecordedInstall | null = await fs.readJson(lockfilePathIn(dir)).catch(() => null);
+  if (!lock) return undefined;
+  const recorded = recordedHostIds(lock);
+  return recorded.includes(host) ? { dir, others: recorded.filter(id => id !== host), lock } : undefined;
+}
+
+/** One spelling per folder: links are followed, and on Windows the letter case says nothing. */
+function sameFolder(dir: string): string {
+  const real = fs.existsSync(dir) ? fs.realpathSync(dir) : path.resolve(dir);
+  return process.platform === 'win32' ? real.toLowerCase() : real;
+}
+
+/** In the home folder the project and the global install are one install. */
+export function isHomeFolder(cwd: string = process.cwd()): boolean {
+  return sameFolder(cwd) === sameFolder(os.homedir());
+}
+
+/**
+ * `update` without -g also reaches an install in the home folder: the sentence that says so, beside a printed command that would reach a
+ * Claude Code install there; else nothing.
+ */
+export async function homeReachSentence(scope: InstallScope | undefined, cwd: string = process.cwd()): Promise<string> {
+  if (scope === 'global' || isHomeFolder(cwd)) return '';
+  const lock: RecordedInstall | null = await fs.readJson(lockfilePathIn(resolveStateDir('global'))).catch(() => null);
+  return lock && recordedHostIds(lock).includes('claude') ? '\nWithout -g this command also reaches the install in your home folder.' : '';
+}
 
 export class InventoryScanner {
   private registry: RegistryResolver;
@@ -74,17 +117,28 @@ export class InventoryScanner {
       });
     } else {
       for (const scope of scopes) {
-        for (const host of hosts) {
+        for (const asked of hosts) {
+          const host: AgentHost = options.target && await recordingStateDir(scope, asked, { cwd }) ? 'agents' : asked;
           // Plan 023 B (ADR 0022) — the `agents` host's directory is the discovered state dir (the
-          // `.agents/` store or the store-less `.claude/.agents-united/` sidecar), so a sidecar
+          // `.agents/` store or the store-less `.claude/.agents-universe/` sidecar), so a sidecar
           // install is listed under host `agents` and `update` re-installs into it.
           const dir = host === 'agents'
             ? resolveStateDir(scope, undefined, { cwd })
             : AgentHostAdapter.resolveHostDir(scope, host);
-          candidateDirs.push({ dir, scope, host });
+          if (!candidateDirs.some(item => item.dir === dir && item.scope === scope)) candidateDirs.push({ dir, scope, host });
         }
       }
     }
+
+    // In the home folder both scopes are the same folder: an install there is listed once, with the scope that it records.
+    const twice = new Map<string, InstallScope>();
+    for (const dir of new Set(candidateDirs.map(item => item.dir))) {
+      const both = candidateDirs.filter(item => sameFolder(item.dir) === sameFolder(dir));
+      if (new Set(both.map(item => item.scope)).size < 2) continue;
+      const recorded = await fs.readJson(lockfilePathIn(dir)).catch(() => null) as LockfileManifest | null;
+      twice.set(sameFolder(dir), recorded?.scope === 'project' ? 'project' : 'global');
+    }
+    const counts = (dir: string, scope: InstallScope): boolean => (twice.get(sameFolder(dir)) ?? scope) === scope;
 
     const allRecords: InstalledPackageRecord[] = [];
     const bundleRecords: InstalledPackageRecord[] = [];
@@ -95,6 +149,7 @@ export class InventoryScanner {
     const home = os.homedir();
     for (const scope of scopes) {
       const canonicalDir = resolveStateDir(scope, options.targetDir, { cwd });
+      if (!counts(canonicalDir, scope)) continue;
       let displayLoc = canonicalDir;
       if (canonicalDir.startsWith(cwd)) {
         const rel = path.relative(cwd, canonicalDir);
@@ -112,8 +167,8 @@ export class InventoryScanner {
       });
     }
 
-    for (const item of candidateDirs) {
-      const lockfilePath = path.join(item.dir, 'agents-united.json');
+    for (const item of candidateDirs.filter(entry => counts(entry.dir, entry.scope))) {
+      const lockfilePath = lockfilePathIn(item.dir);
       if (!await fs.pathExists(lockfilePath)) {
         continue;
       }
@@ -126,6 +181,7 @@ export class InventoryScanner {
         continue;
       }
 
+      adoptOldItems(lockfile);
       const lockfileFanout = lockfile.fanout || [];
       const displayLocation = InventoryScanner.formatDisplayLocation(item.scope, item.host, item.dir, lockfileFanout);
 
@@ -165,7 +221,7 @@ export class InventoryScanner {
         // Count associated files
         let fileCount = 0;
         if (lockfile.files) {
-          fileCount = Object.values(lockfile.files).filter(f => f.bundle === bundleName).length;
+          fileCount = Object.values(lockfile.files).filter(f => f?.bundle === bundleName).length;
         }
 
         if (resolvedBundle) {
@@ -220,10 +276,37 @@ export class InventoryScanner {
         bundleRecords.push(record);
       }
 
-      // 2. Process Standalone Skills
+      // 2. Process single items (ADR 0145): their own records, also when a Bundle brings the same files.
+      const items = lockfile.installed?.items ?? [];
+      for (const name of items) {
+        const type = (await this.registry.resolve(name).catch(() => null))?.agents.length ? 'agent' : 'skill';
+        locSummary.packageCount++;
+        const record: InstalledPackageRecord = {
+          id: `${type}:${name}@${item.scope}:${item.host}`,
+          name,
+          type,
+          scope: item.scope,
+          host: item.host,
+          targetDir: item.dir,
+          displayLocation,
+          installedVersion: '1.0.0',
+          upstreamVersion: '1.0.0',
+          driftStatus: 'up-to-date',
+          method: lockfile.method || 'symlink',
+          fileCount: Object.values(lockfile.files ?? {}).filter(file => file.owners?.includes(itemOwner(name))).length,
+          title: name,
+          description: `Standalone ${type} (${name})`,
+          fanout: lockfileFanout,
+          projections: lockfileFanout,
+        };
+        allRecords.push(record);
+        standaloneRecords.push(record);
+      }
+
+      // 3. What a lockfile lists without an owner to go by: Skills
       const installedSkills = lockfile.installed?.skills || [];
       for (const skillName of installedSkills) {
-        if (bundleOwnedSkills.has(skillName)) continue;
+        if (bundleOwnedSkills.has(skillName) || items.includes(skillName)) continue;
 
         locSummary.packageCount++;
 
@@ -250,11 +333,12 @@ export class InventoryScanner {
         standaloneRecords.push(record);
       }
 
-      // 3. Process Standalone Agents
+      // ... and agents
       const installedAgents = lockfile.installed?.agents || [];
       for (const agentFile of installedAgents) {
         if (bundleOwnedAgents.has(agentFile)) continue;
         const agentName = agentFile.replace(/\.md$/, '');
+        if (items.includes(agentName)) continue;
 
         locSummary.packageCount++;
 

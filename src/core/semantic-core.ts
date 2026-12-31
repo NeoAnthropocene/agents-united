@@ -7,7 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'yaml';
-import type { DeclaredDelta, SemanticCore, ValidateDeclaredDeltasInput } from './types.js';
+import { CLASS_DEFINITIONS, isCapabilityClass } from './capability-classes.js';
+import type { CapabilityClass, DeclaredDelta, SemanticCore, SubagentContract, ValidateDeclaredDeltasInput } from './types.js';
 
 /**
  * Gate 2's corpus: the 18 canonical tool tokens + the 3 command tokens (Plan 020 note 7) +
@@ -39,7 +40,6 @@ export const FORBIDDEN_TOKEN_CORPUS: readonly string[] = [
   'Nested Subagent Delegation',
   'Host Routing',
   'language_server',
-  'Cline & CLI',
 ];
 
 const VALID_DISPOSITIONS: ReadonlySet<string> = new Set(['mapped', 'approximated', 'degraded', 'unsupported']);
@@ -76,6 +76,8 @@ export function validateCoreSchema(core: unknown): SemanticCore {
   }
   const invariants = rawInvariants.map((entry, index) => requireNonEmptyString(entry, `invariants[${index}]`));
 
+  const capabilities = validateCapabilities(record.capabilities);
+
   const pieces = [...CORE_STRING_FIELDS.map(field => validated[field] as string), ...invariants];
   const hits = pieces.flatMap(piece => scanCoreForHostTokens(piece));
   if (hits.length > 0) {
@@ -88,7 +90,57 @@ export function validateCoreSchema(core: unknown): SemanticCore {
     output_contract: validated.output_contract as string,
     safety: validated.safety as string,
     invariants,
+    ...(capabilities ? { capabilities } : {}),
   };
+}
+
+/** ADR 0045 — opt-in declaration validation; no loading, host dispatch or installation. */
+export function validateSubagentContract(raw: unknown, definitions: ReadonlyMap<string, SemanticCore>): SubagentContract {
+  const fail = (message: string): never => { throw new Error(`Subagent Contract schema violation: ${message}.`); };
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return fail('expected an object');
+  const record = raw as Record<string, unknown>;
+  const fields = ['definition', 'workflows', 'skills', 'hooks'];
+  for (const key of Object.keys(record)) {
+    if (!fields.includes(key)) fail(`unknown field ${key}`);
+  }
+  for (const field of fields) {
+    if (!Object.hasOwn(record, field)) fail(`${field} must be explicitly declared`);
+  }
+  const identifier = (value: unknown, field: string): string => {
+    if (typeof value !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) return fail(`${field} must be a semantic identifier`);
+    return value;
+  };
+  const definition = identifier(record.definition, 'definition');
+  const core = definitions.get(definition);
+  if (!core) return fail(`definition ${definition} is not in the supplied core map`);
+  validateCoreSchema(core);
+  const list = (field: string): string[] => {
+    const value = record[field];
+    if (!Array.isArray(value)) return fail(`${field} must be an explicit array`);
+    const entries = Array.from(value, (entry, index) => identifier(entry, `${field}[${index}]`));
+    if (new Set(entries).size !== entries.length) fail(`${field} contains duplicate identifiers`);
+    return entries;
+  };
+  return { definition, workflows: list('workflows'), skills: list('skills'), hooks: list('hooks') };
+}
+
+/** Plan 032 Phase 5 — optional host-neutral capability classes; unknown, duplicate or non-grantable ones reject. */
+function validateCapabilities(raw: unknown): CapabilityClass[] | undefined {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw) || raw.length === 0) {
+    throw new Error('Semantic Core schema violation: capabilities must be a non-empty array of capability class names.');
+  }
+  const seen = new Set<string>();
+  const classes: CapabilityClass[] = [];
+  raw.forEach((entry, index) => {
+    const name = requireNonEmptyString(entry, `capabilities[${index}]`);
+    if (!isCapabilityClass(name)) throw new Error(`Semantic Core schema violation: unknown capability class "${name}".`);
+    if (!CLASS_DEFINITIONS[name].grantable) throw new Error(`Semantic Core schema violation: capability class "${name}" is not grantable.`);
+    if (seen.has(name)) throw new Error(`Semantic Core schema violation: duplicate capability class "${name}".`);
+    seen.add(name);
+    classes.push(name);
+  });
+  return classes;
 }
 
 /**

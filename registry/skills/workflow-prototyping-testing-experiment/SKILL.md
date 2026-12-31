@@ -5,9 +5,9 @@ description: Workflow for building low/medium-fidelity experimental prototypes
   rapid prototyping experimentation workflows, phase transitions, and
   verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---
@@ -39,6 +39,10 @@ graph TD
 - Rapid prototyping template library
 - Interactive prototyping framework
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Phase 1: Context & Reconnaissance
 - Define core test hypothesis (e.g. "Simplified 2-step checkout increases completion speed by 25%").
 - Isolate key variables required to test hypothesis while stripping non-essential features.
@@ -51,13 +55,13 @@ graph TD
 
 ## Phase 3: Verification & Closure
 - Conduct internal dry-run walkthrough to verify test scenario flows.
-- Deploy experiment prototype to staging environment for user testing.
+- Deploy the experiment prototype to the staging environment for user testing only after the user's yes to this step.
 - Document Experiment Setup Spec.
 
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-united doctor` | Doctor health check succeeds with 0 errors |
+| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-universe doctor` | Doctor health check succeeds with 0 errors |
 | Phase 2 -> Phase 3 | Execution steps complete | `npm run test --if-present` | Prototype link verification test confirms 0 broken interactive pathways |
 | Phase 3 -> Completion | Verification complete & artifacts signed off | `npm run build --if-present` | Prototype code compiles cleanly into preview build |
 

@@ -1,0 +1,9 @@
+[
+  { "name": "triage", "color": "fbca04", "description": "Not yet looked at by a maintainer" },
+  { "name": "proposal", "color": "c2e0c6", "description": "An idea to discuss before any work starts" },
+  { "name": "catalog", "color": "0e8a16", "description": "Adds or changes an item in the catalog" },
+  { "name": "agent", "color": "1d76db", "description": "About an agent" },
+  { "name": "skill", "color": "006b75", "description": "About a skill" },
+  { "name": "workflow", "color": "f9d0c4", "description": "About a workflow" },
+  { "name": "bundle", "color": "d93f0b", "description": "About a bundle" }
+]

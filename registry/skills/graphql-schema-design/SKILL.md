@@ -3,7 +3,7 @@ name: graphql-schema-design
 description: Production-grade GraphQL Schema Design playbook for scalable type
   systems, DataLoader batching, and Apollo Federation.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 🕸️
 disable-slash-command: true
@@ -12,7 +12,7 @@ disable-slash-command: true
 # GraphQL Schema Architecture, Resolvers & Federation
 
 ## Overview & Purpose
-The GraphQL Schema Architecture, Resolvers & Federation skill provides a deterministic, battle-tested framework for executing graphql-schema-design processes across the Agents United multi-agent ecosystem.
+The GraphQL Schema Architecture, Resolvers & Federation skill provides a deterministic, battle-tested framework for executing graphql-schema-design processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -44,6 +44,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Specification Document | `docs/graphql-schema-design/spec.md` | Full technical specification and architectural plan |
 | Implementation Files | `src/graphql-schema-design/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/graphql-schema-design/summary.json` | Verification metrics, test results, and audit summary |
+
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
 
 ## Step-by-Step Execution Runbook
 
@@ -77,8 +81,8 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 
 ### Phase 5: Client Code Generation & Gateway Deployment
 1. Generate TypeScript types and React Apollo hooks using @graphql-codegen/cli.
-2. Publish updated subgraph schemas to supergraph gateway.
-3. Deploy updated GraphQL service to production cluster.
+2. Publish the updated subgraph schemas to the supergraph gateway only after the user's yes to this step.
+3. Deploy the updated GraphQL service to the production cluster only after the user's yes to this step.
 4. Monitor query performance and error rates in gateway analytics dashboard.
 5. Update public GraphQL documentation.
 
@@ -138,7 +142,7 @@ export interface GraphQLResolverContext {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

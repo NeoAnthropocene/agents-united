@@ -1,0 +1,71 @@
+{
+  "note": "Packaged MCP server entries for the Antigravity native lane (ADR 0032, ADR 0138): one per server name the registry agents declare in `mcpServers:`, except image-gen. A service with its own hosted server is its `serverUrl`; a tool without one is a command at the tested pin (registry/tested-pins.json). Each `entry` is merged as-is into .agents/mcp_config.json under its name, unless the user's global ~/.gemini/config/mcp_config.json already has a server of that name. No entry carries `env`, `headers` or `oauth`: a credential is never written. A server that needs one (`requiresEnv` is not empty) is not written at all (ADR 0032 addendum 2): the install prints the entry with a header for the user to fill in, `Authorization` unless `keyHeader` names another.",
+  "servers": {
+    "apify": {
+      "entry": { "serverUrl": "https://mcp.apify.com" },
+      "requiresEnv": [],
+      "optionalEnv": []
+    },
+    "chrome-devtools-mcp": {
+      "entry": { "command": "npx", "args": ["-y", "chrome-devtools-mcp@1.10.1"] },
+      "requiresEnv": [],
+      "optionalEnv": []
+    },
+    "context7": {
+      "entry": { "serverUrl": "https://mcp.context7.com/mcp" },
+      "requiresEnv": [],
+      "optionalEnv": []
+    },
+    "figma": {
+      "entry": { "serverUrl": "https://mcp.figma.com/mcp" },
+      "requiresEnv": [],
+      "optionalEnv": []
+    },
+    "firecrawl": {
+      "entry": { "serverUrl": "https://mcp.firecrawl.dev/v2/mcp-oauth", "disabledTools": ["firecrawl_save_skill"] },
+      "requiresEnv": [],
+      "optionalEnv": []
+    },
+    "github": {
+      "entry": { "serverUrl": "https://api.githubcopilot.com/mcp/" },
+      "requiresEnv": ["GITHUB_PERSONAL_ACCESS_TOKEN"],
+      "optionalEnv": []
+    },
+    "elevenlabs": {
+      "entry": { "serverUrl": "https://api.elevenlabs.io/v1/mcp" },
+      "requiresEnv": [],
+      "optionalEnv": []
+    },
+    "fish-audio": {
+      "entry": { "serverUrl": "https://api.fish.audio/mcp" },
+      "requiresEnv": [],
+      "optionalEnv": []
+    },
+    "higgsfield": {
+      "entry": { "serverUrl": "https://mcp.higgsfield.ai/mcp" },
+      "requiresEnv": [],
+      "optionalEnv": []
+    },
+    "klingai": {
+      "entry": { "serverUrl": "https://kling.ai/mcp" },
+      "requiresEnv": [],
+      "optionalEnv": []
+    },
+    "markitdown": {
+      "entry": { "command": "uvx", "args": ["markitdown-mcp@0.0.1a7"] },
+      "requiresEnv": [],
+      "optionalEnv": []
+    },
+    "playwright": {
+      "entry": { "command": "npx", "args": ["-y", "@playwright/mcp@0.0.83"] },
+      "requiresEnv": [],
+      "optionalEnv": []
+    },
+    "stitch": {
+      "entry": { "serverUrl": "https://stitch.googleapis.com/mcp" },
+      "requiresEnv": ["STITCH_API_KEY"],
+      "optionalEnv": [],
+      "keyHeader": "X-Goog-Api-Key"
+    }
+  }
+}

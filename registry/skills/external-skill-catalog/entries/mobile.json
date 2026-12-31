@@ -1,0 +1,58 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "mobile",
+  "entries": [
+    {
+      "id": "expo/eas-workflows",
+      "source": "expo-skills",
+      "path": "plugins/expo/skills/eas-workflows",
+      "visible": true,
+      "useWhen": "EAS workflow YAML for Expo builds and deploys.",
+      "bundles": [
+        "mobile-development",
+        "devops-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "scripts/"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/fetch.js"
+        ]
+      },
+      "neighbours": [
+        "expo-cicd-workflows"
+      ],
+      "modality": "mobile"
+    },
+    {
+      "id": "expo/expo-design-system",
+      "source": "expo-skills",
+      "path": "plugins/expo/skills/expo-design-system",
+      "visible": true,
+      "useWhen": "Theme, tokens and style-drift audit in an Expo app.",
+      "bundles": [
+        "mobile-development",
+        "design-systems-ops"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "design-system-tokens"
+      ],
+      "modality": "mobile"
+    }
+  ]
+}

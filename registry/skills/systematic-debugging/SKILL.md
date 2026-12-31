@@ -3,7 +3,7 @@ name: systematic-debugging
 description: Production-grade Systematic Debugging playbook for isolating
   elusive bugs, root-cause analysis, and regression prevention.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 🐞
 disable-slash-command: true
@@ -12,7 +12,7 @@ disable-slash-command: true
 # Hypothesis-Driven Systematic Debugging & Root Cause Isolation
 
 ## Overview & Purpose
-The Hypothesis-Driven Systematic Debugging & Root Cause Isolation skill provides a deterministic, battle-tested framework for executing systematic-debugging processes across the Agents United multi-agent ecosystem.
+The Hypothesis-Driven Systematic Debugging & Root Cause Isolation skill provides a deterministic, battle-tested framework for executing systematic-debugging processes across the Agents Universe multi-agent ecosystem.
 
 Following this skill ensures high quality, zero-regression execution, rigorous testing gates, and seamless cross-functional team alignment.
 
@@ -44,6 +44,10 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 | Specification Document | `docs/systematic-debugging/spec.md` | Full technical specification and architectural plan |
 | Implementation Files | `src/systematic-debugging/*` | Production-ready source code, tests, and configurations |
 | Execution Report | `reports/systematic-debugging/summary.json` | Verification metrics, test results, and audit summary |
+
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
 
 ## Step-by-Step Execution Runbook
 
@@ -80,7 +84,7 @@ Following this skill ensures high quality, zero-regression execution, rigorous t
 2. Document root cause analysis, timeline, and remediation in post-mortem record.
 3. Implement preventative measures: improved input validation, lint rules, or type narrowing.
 4. Clean up temporary diagnostic log statements.
-5. Commit fix and deploy to production.
+5. Commit the fix. Deploy it to production only after the user's yes to this step; without it, hand over the commit and the exact deploy steps.
 
 ## Code & Configuration Exemplars
 
@@ -130,7 +134,7 @@ export interface DebugHypothesis {
    - Step 3: Resume runbook from Phase 1.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Code exemplars provided with valid syntax fencing.

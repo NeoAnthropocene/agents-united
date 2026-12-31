@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import path from 'node:path';
 import fs from 'fs-extra';
+import { recordCline } from './helpers/cline-install.js';
 import { ClaudeLauncher } from '../src/core/claude-launcher.js';
 import { InstallEngine } from '../src/core/installer.js';
 import type { ClaudeCapabilityReport } from '../src/core/types.js';
@@ -8,7 +9,7 @@ import type { ClaudeCapabilityReport } from '../src/core/types.js';
 /**
  * Plan 016 Step 6 — ClaudeLauncher.
  *
- * Mirrors tests/cline-launcher.test.ts: the capability report is injected, so no `claude`
+ * The capability report is injected, so no `claude`
  * process is ever spawned and every assertion is deterministic. The argv discipline is the
  * point of this suite — each value must be its own array element with `shell: false`.
  */
@@ -17,6 +18,7 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
   const agentsDir = path.join(testWorkspace, '.agents');
 
   const TEAMS_ENV = 'CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS';
+  const TODO_ENV = 'CLAUDE_CODE_ENABLE_TODO_TOOLS';
 
   const capabilityReport: ClaudeCapabilityReport = {
     installed: true,
@@ -52,10 +54,11 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
 
       expect(activation.argv[0]).toBe('--agent');
       expect(activation.argv[1]).toBe('orchestrator-engineering');
-      expect(activation.argv[2]).toBe('--add-dir');
-      expect(activation.argv[3]).toBe(testWorkspace);
-      // --agent + name, --add-dir + workspace, the prompt. Nothing else.
-      expect(activation.argv).toHaveLength(5);
+      // `--add-dir` is variadic on the host, so its value rides inside the same element (see
+      // tests/claude-launcher-variadic-add-dir.test.ts).
+      expect(activation.argv[2]).toBe(`--add-dir=${testWorkspace}`);
+      // --agent + name, --add-dir=workspace, the prompt. Nothing else.
+      expect(activation.argv).toHaveLength(4);
       expect(activation.executable).toBe('claude');
       expect(activation.argv.every(entry => typeof entry === 'string')).toBe(true);
     });
@@ -112,7 +115,7 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
 
       const background = plan({ background: true });
       expect(background.argv).toContain('--bg');
-      expect(background.argv.indexOf('--bg')).toBe(4);
+      expect(background.argv.indexOf('--bg')).toBe(3);
     });
 
     it('carries the plugin root as its own --plugin-dir element when a plugin dir is set', () => {
@@ -135,9 +138,41 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
       expect(teams.argv.join('\u0000')).not.toContain('CLAUDE_CODE_EXPERIMENTAL');
     });
 
-    it('leaves env empty when teams is not requested', () => {
-      expect(Object.keys(plan().env)).toHaveLength(0);
+    it('offers session task tools without enabling experimental teams', () => {
+      expect(plan().env).toEqual({ [TODO_ENV]: '1' });
       expect(TEAMS_ENV in plan({ teams: false }).env).toBe(false);
+      expect(plan({ teams: false }).env[TODO_ENV]).toBe('1');
+      expect(plan().argv.join('\u0000')).not.toContain(TODO_ENV);
+      expect(plan().bootstrapPrompt).not.toContain(TODO_ENV);
+      expect(plan().bootstrapPrompt).toContain('TaskCreate');
+      expect(plan().bootstrapPrompt).toContain('TodoWrite');
+    });
+
+    it('supports an explicit tracking opt-out without changing the teams choice', () => {
+      expect(plan({ taskTracking: false }).env).toEqual({});
+      expect(plan({ teams: true, taskTracking: false }).env).toEqual({ [TEAMS_ENV]: '1' });
+    });
+
+    it('preserves an inherited tracking opt-out unless explicitly requested', () => {
+      const previous = process.env[TODO_ENV];
+      process.env[TODO_ENV] = '0';
+      try {
+        expect(plan().env).not.toHaveProperty(TODO_ENV);
+        expect(plan({ taskTracking: true }).env[TODO_ENV]).toBe('1');
+      } finally {
+        if (previous === undefined) delete process.env[TODO_ENV];
+        else process.env[TODO_ENV] = previous;
+      }
+    });
+
+    // Observed on Claude Code 2.1.289 (2026-10-04, claude-sonnet-5-5): the shared Task tools are absent from a session unless this variable
+    // is set, and a team's lead and teammates plan, claim and finish work through them. The same ephemeral rules as the teams variable.
+    it('also injects the variable that offers the shared Task tools, with the teams variable and nothing else', () => {
+      const teams = plan({ teams: true });
+      expect(teams.env[TODO_ENV]).toBe('1');
+      expect(Object.keys(teams.env).sort()).toEqual([TEAMS_ENV, TODO_ENV].sort());
+      expect(teams.argv.join('\u0000')).not.toContain(TODO_ENV);
+      expect(teams.bootstrapPrompt).not.toContain(TODO_ENV);
     });
 
     it('asks the lead to spawn teammates by projected agent type name only when teams is on', () => {
@@ -157,13 +192,14 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
       const activation = plan({ orchestrator: 'orchestrator-engineering.md' });
 
       expect(activation.bootstrapPrompt).toContain(
-        '.agents/plugins/software-engineering/agents-united/teams/software-engineering.yaml'
+        '.agents/plugins/software-engineering/agents-universe/teams/software-engineering.yaml'
       );
       expect(activation.bootstrapPrompt).toContain('.claude/agents/orchestrator-engineering.md');
       expect(activation.bootstrapPrompt).toContain('--agent orchestrator-engineering');
-      // No prompt supplied ⇒ the documented opener is used instead of a task line.
+      // No prompt supplied ⇒ the documented opener is used instead of a task line. It asks for the user's first task and for nothing else: no introduction of the coordinator (ADR 0053).
       expect(activation.bootstrapPrompt).not.toContain('User task:');
-      expect(activation.bootstrapPrompt).toContain('ask for their first task');
+      expect(activation.bootstrapPrompt).toContain('Please ask the user for their first task.');
+      expect(activation.bootstrapPrompt).not.toMatch(/introduce/i);
     });
 
     it('prefixes the global-scope manifest and coordinator references with ~/', () => {
@@ -177,7 +213,7 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
       const withManifest = plan({ manifestAvailable: true });
       expect(withManifest.bootstrapPrompt).toContain('Read the Team Manifest at');
       expect(withManifest.bootstrapPrompt).toContain(
-        '.agents/plugins/software-engineering/agents-united/teams/software-engineering.yaml'
+        '.agents/plugins/software-engineering/agents-universe/teams/software-engineering.yaml'
       );
       // Omitted ⇒ unchanged established behaviour.
       expect(plan().bootstrapPrompt).toContain('Read the Team Manifest at');
@@ -186,7 +222,8 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
       expect(withoutManifest.bootstrapPrompt).not.toContain('Read the Team Manifest at');
       expect(withoutManifest.bootstrapPrompt).toContain('discoverable by name and description');
       expect(withoutManifest.bootstrapPrompt).toContain('.claude/agents/');
-      expect(withoutManifest.bootstrapPrompt).toContain('--fanout cline');
+      expect(withoutManifest.bootstrapPrompt).toContain('there is no host-neutral team manifest');
+      expect(withoutManifest.bootstrapPrompt).not.toContain('cline');
       // The coordinator definition is still named — that is the instruction that must never dangle.
       expect(withoutManifest.bootstrapPrompt).toContain('.claude/agents/orchestrator-engineering.md');
     });
@@ -225,31 +262,29 @@ describe('Plan 016 Step 6 — ClaudeLauncher', () => {
       expect(resolved.workspace).toBe(testWorkspace);
       expect(resolved.lockfile.fanout).toContain('claude');
       // ADR 0018 decision 6: exactly ONE host-neutral team manifest, under the organization package
-      // and never duplicated into `.claude/`. It is written by the Cline half of the compound lane,
+      // and never duplicated into `.claude/`. Only an earlier install holds it,
       // so a claude-only fanout has none on disk — the recorded fanout is what resolves the lane,
       // and `runClaudeStart` then passes `manifestAvailable: false` so the prompt cannot dangle.
       expect(resolved.manifestPath).toBe(
-        path.join(testWorkspace, '.agents/plugins/software-engineering/agents-united/teams/software-engineering.yaml')
+        path.join(testWorkspace, '.agents/plugins/software-engineering/agents-universe/teams/software-engineering.yaml')
       );
       expect(await fs.pathExists(resolved.manifestPath)).toBe(false);
-      expect(await fs.pathExists(path.join(testWorkspace, '.claude/agents-united'))).toBe(false);
+      expect(await fs.pathExists(path.join(testWorkspace, '.claude/agents-universe'))).toBe(false);
     });
 
-    it('resolves through the host-neutral team manifest when the cline lane emitted it', async () => {
-      await new InstallEngine().install('software-engineering', {
-        targetDir: agentsDir,
-        method: 'copy',
-        fanout: ['claude', 'cline'],
-      });
+    it('resolves through the host-neutral team manifest when an earlier install holds it', async () => {
+      await recordCline(testWorkspace, 'mixed');
 
       const resolved = await new ClaudeLauncher().resolveInstallation('software-engineering', {
         cwd: testWorkspace,
       });
 
       expect(await fs.pathExists(resolved.manifestPath)).toBe(true);
-      // The manifest is host-neutral and lives outside the Claude namespace.
-      expect(resolved.manifestPath).toContain(`.agents${path.sep}plugins`);
-      expect(resolved.manifestPath).not.toContain(`.claude${path.sep}`);
+      // The manifest is host-neutral and lives outside the Claude namespace. The exact path holds
+      // wherever the checkout sits, also under `.claude/worktrees/`.
+      expect(resolved.manifestPath).toBe(
+        path.join(testWorkspace, '.agents/plugins/software-engineering/agents-universe/teams/software-engineering.yaml')
+      );
     });
   });
 });

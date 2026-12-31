@@ -11,14 +11,14 @@ import yaml from 'yaml';
  * Acceptance gates pinned in this file:
  *   - Gate 2 (corpus completeness): core schema rejects 100% of the forbidden-pattern corpus —
  *     the 18 canonical tool tokens + 3 command tokens + 4 Plan-019 residue patterns = exactly
- *     25 entries, no duplicates.
+ *     24 entries, no duplicates.
  *   - Gate 3 (Contract Floor): zero floor divergence on a conforming realization; ONE seeded
  *     floor mutation (removing exactly one safety sentence) fails exactly one assertion,
  *     naming the `safety` field.
  *   - Gate 4 (declared deltas): undeclared delta → conformance failure; declared delta
  *     (`mapped|approximated|degraded|unsupported` + rationale) → pass; a delta without a
  *     rationale or with an invalid disposition is itself a violation.
- *   (Gate 5 — creation byte-determinism — lives in tests/creation-engine-claude.test.ts.)
+ *   (Gate 5, creation byte-determinism, went with the retired created lane, ADR 0037.)
  *
  * RED-PHASE CONTRACT — `../src/core/semantic-core.js` lands in Plan 021 Step 2 and does not
  * exist yet. ALL module access is wrapped in `semanticCoreApi()` below (the `dialectsApi()`
@@ -28,13 +28,13 @@ import yaml from 'yaml';
  *
  *   `../src/core/semantic-core.js` (new — Step 2):
  *     - FORBIDDEN_TOKEN_CORPUS: readonly string[]
- *         exactly 25 entries, no duplicates: the 18 canonical tool tokens (view_file,
+ *         exactly 24 entries, no duplicates: the 18 canonical tool tokens (view_file,
  *         write_to_file, replace_file_content, multi_replace_file_content, run_command,
  *         grep_search, find_by_name, list_dir, ask_question, invoke_subagent, define_subagent,
  *         manage_subagents, send_message, schedule, manage_task, search_web, read_url_content,
  *         generate_image) + the 3 command tokens (team_command, deep_planning_command,
- *         interview_command) + the 4 Plan-019 residue patterns as literal strings
- *         ("Nested Subagent Delegation", "Host Routing", "language_server", "Cline & CLI").
+ *         interview_command) + the 3 Plan-019 residue patterns as literal strings
+ *         ("Nested Subagent Delegation", "Host Routing", "language_server").
  *     - scanCoreForHostTokens(text: string): string[]
  *         [] = clean; otherwise the matched corpus entries.
  *     - validateCoreSchema(core: unknown): SemanticCore
@@ -144,7 +144,6 @@ const EXPECTED_CORPUS = [
   'Nested Subagent Delegation',
   'Host Routing',
   'language_server',
-  'Cline & CLI',
 ] as const;
 
 const VALID_DISPOSITIONS: DeltaDisposition[] = ['mapped', 'approximated', 'degraded', 'unsupported'];
@@ -223,18 +222,18 @@ function coreFileContent(fields: unknown): string {
   return ['---', yaml.stringify(fields).trimEnd(), '---', '', 'Tool-neutral behavioural core fixture body.', ''].join('\n');
 }
 describe('Forbidden-token corpus (gate 2 — 100% rejection)', () => {
-  it('pins exactly the 25-entry corpus with no duplicates', async () => {
+  it('pins exactly the 24-entry corpus with no duplicates', async () => {
     const { FORBIDDEN_TOKEN_CORPUS } = await semanticCoreApi();
     expect([...FORBIDDEN_TOKEN_CORPUS].sort(), 'corpus membership must match EXPECTED_CORPUS').toEqual(
       [...EXPECTED_CORPUS].sort(),
     );
-    expect(FORBIDDEN_TOKEN_CORPUS.length, 'corpus must be exactly 25 entries').toBe(25);
-    expect(new Set(FORBIDDEN_TOKEN_CORPUS).size, 'corpus must carry no duplicates').toBe(25);
+    expect(FORBIDDEN_TOKEN_CORPUS.length, 'corpus must be exactly 24 entries').toBe(24);
+    expect(new Set(FORBIDDEN_TOKEN_CORPUS).size, 'corpus must carry no duplicates').toBe(24);
   });
 
   it('(a) flags every corpus token and rejects it from every core field', async () => {
     const { FORBIDDEN_TOKEN_CORPUS, scanCoreForHostTokens, validateCoreSchema } = await semanticCoreApi();
-    expect(FORBIDDEN_TOKEN_CORPUS.length).toBe(25);
+    expect(FORBIDDEN_TOKEN_CORPUS.length).toBe(24);
     for (const [index, token] of FORBIDDEN_TOKEN_CORPUS.entries()) {
       expect(scanCoreForHostTokens(`alpha ${token} omega`), `scan must flag ${token}`).toContain(token);
 

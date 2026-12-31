@@ -1,0 +1,747 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "image",
+  "entries": [
+    {
+      "id": "mengto/illustration-flat",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-flat",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Slim, long-limbed people with one hero prop. No outlines on big shapes, thin white fold strokes, lavender, indigo, yellow, coral and mint, and floating confetti. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/flat-kit.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "mengto/illustration-outlined-cartoon",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-outlined-cartoon",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Big-headed characters in a warm ink outline weighted 2.5 / 2 / 1.5 px, with huge white eyes, blob hair and \"+\" sparkle crosses. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/outline-kit.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "mengto/illustration-bold-pop",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-bold-pop",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A dense cluster of chunky props on solid navy extrusions, with saturated fills textured by navy hatching and dots. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/pop.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "mengto/illustration-line-interior",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-line-interior",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Wide, airy rooms in one thin indigo line around white fills, with flat colour on under 7% of the card. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/interior.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "mengto/illustration-flat-with-black",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-flat-with-black",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Tall people in flat denim, leaf green, sun yellow and tomato, held together by big solid black shapes and one thin ground line. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/parts.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "mengto/illustration-framed-panel",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-framed-panel",
+      "visible": true,
+      "option": "C",
+      "useWhen": "A violet panel framed in navy on a pastel card, with bubbles, UI cards and bushes breaking out across the frame. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/panel-kit.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "mengto/illustration-grainy-gouache",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-grainy-gouache",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Cosy animals on hot pink, with soft gradient shading, a fine multiply grain gathered at the edges and a chalky pooled shadow. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/gouache.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "mengto/illustration-ink-sketch",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-ink-sketch",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Googly-eyed critters in tapered brush-pen outlines, with loose marker fills, hatched shadows and stray ink hairs. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/ink-kit.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "mengto/illustration-vintage-emblem",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-vintage-emblem",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Screen-print badges: one hero object on a terracotta sun disc, a splash band and a heavy condensed wordmark. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/emblem-kit.mjs",
+          "scripts/wordmark.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "mengto/illustration-halftone-line",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-halftone-line",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Black open-contour line on warm paper, where every grey is a field of halftone dots. No colour. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/halftone.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "mengto/illustration-one-line",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-one-line",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Action figures drawn as one continuous black line, over coral and periwinkle patches knocked out of register. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/oneline.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "mengto/illustration-isometric-mono",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-isometric-mono",
+      "visible": true,
+      "option": "C",
+      "useWhen": "True-isometric developer workspaces on one bevelled slab, with every face shaded from a single green ramp. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/iso.mjs",
+          "scripts/dev-stack.gen.mjs",
+          "scripts/ramp-check.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "mengto/illustration-teal-spot",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-teal-spot",
+      "visible": true,
+      "option": "C",
+      "useWhen": "One hero object in an oblique 3/4 view, white with teal sides and a hard deep-teal drop shadow. No people. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/teal3d.mjs",
+          "scripts/starter.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "mengto/illustration-two-colour-brush",
+      "source": "mengto-skills",
+      "path": "agent-skills/illustration/illustration-two-colour-brush",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Chunky characters in a fat, wobbly black marker line, with a mint second ink slipped off the line and squiggle camo. Vector spot illustration for empty states, onboarding, 404 pages, blog headers, feature spots or marketing cards.",
+      "notFor": "Photoreal or painterly raster images (Option A or B). One style per page.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject and the one action that shows it",
+      "output": "SVG card 480x360 plus responsive variants (wide header 1440x480, banner 960x540, square 480x480, portrait 480x600; references/svg-illustration-variants.md); PNG through scripts/render.mjs",
+      "fetch": [
+        "SKILL.md",
+        "style.json",
+        "references/",
+        "scripts/",
+        "examples/"
+      ],
+      "skip": [
+        "demo/",
+        "agents/"
+      ],
+      "needs": [
+        "node",
+        "playwright (the project's pinned version) for scripts/render.mjs only"
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/render.mjs",
+          "scripts/lint.mjs",
+          "scripts/brush.mjs"
+        ]
+      },
+      "neighbours": [
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "shader-skills/shader-art-coding",
+      "source": "shader-skills",
+      "path": "skills/shader-art-coding",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Pictures made with code: a procedural GLSL fragment shader for a still, a poster, a texture or a looping scene (SDF raymarching, terrain, water, clouds, patterns), written for Shadertoy mainImage or as a WebGL2 fragment. Offer it when the brief wants a generated look with exact control over size and time. Look for a ready study in the pinned glsl-studies/study entry first, then use this Skill's library, checker and offline preview.",
+      "notFor": "Photographs, logos and text. Anything that must work without WebGL2: the preview and the checker assume a WebGL2 browser. HLSL, Unity ShaderLab, CSS-only graphics and non-graphics compute. The Skill's step 1 sends the reader to the GLSL Studies repository on a moving branch: never follow that link, and use the pinned glsl-studies entry (glsl-studies/study) instead. The library-wide check (glsl_tools.py check with no file), the multipass studies page and the showcase builder need the multipass/ and showcases/ folders, which are not fetched.",
+      "licenceNote": "Keep the root LICENSE (MIT, as the Skill's frontmatter says). The root CREDITS.md records the technique sources and states that no third-party shader source is copied: cite it when a shader is delivered. The repository's worlds/ folder has its own notices and is never fetched.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject, a frame size and a time, or a shader to fix or port",
+      "output": "a GLSL source file plus an offline preview page; stills come from rendering that page in a browser",
+      "fetch": [
+        "SKILL.md",
+        "glsl/",
+        "references/",
+        "templates/",
+        "viewer/viewer.html",
+        "viewer/viewer.js",
+        "scripts/glsl_tools.py",
+        "scripts/build_viewer.py",
+        "scripts/build_alpine_cache.py",
+        "scripts/build_sparse_volume.py"
+      ],
+      "skip": [
+        "agents/",
+        "multipass/",
+        "showcases/",
+        "viewer/showcases.html",
+        "viewer/showcase-buffer.js",
+        "viewer/terrain-lod.js",
+        "scripts/bake_curled_leaf.py",
+        "scripts/bake_mesh_sdf.py",
+        "scripts/build_showcases.py",
+        "scripts/salt_marsh_solver.js",
+        "scripts/salt_marsh_solver.py"
+      ],
+      "needs": [
+        "Python 3 standard library only, run through uv from the fetched folder: uv run --no-project python scripts/glsl_tools.py search|examples <name>, bundle in.glsl -o out.glsl, check out.glsl --standalone, and scripts/build_viewer.py preview.html --shader out.glsl. Do not add -I: build_viewer.py imports its sibling scripts from its own folder.",
+        "A WebGL2 browser to open the preview page. The page loads no CDN or network file.",
+        "glslangValidator is optional. Without it glsl_tools.py check only lints. Add --require-compiler when compilation must be proved."
+      ],
+      "scripts": {
+        "readBeforeRun": [
+          "scripts/glsl_tools.py",
+          "scripts/build_viewer.py",
+          "scripts/build_alpine_cache.py",
+          "scripts/build_sparse_volume.py",
+          "viewer/viewer.html",
+          "viewer/viewer.js"
+        ]
+      },
+      "neighbours": [
+        "coded-art-production",
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "glsl-studies/study",
+      "source": "glsl-studies",
+      "path": ".",
+      "visible": true,
+      "option": "C",
+      "useWhen": "Pictures made with code: a ready single-file WebGL2 study from a library of procedural scenes (materials, creatures, fluids, terrain, effects) to use as a still, a loop or the start of a shader. Name the collection, fetch its README.md, choose one study, then fetch only that study file and the notices.",
+      "notFor": "Photographs, logos and text. Anything that must work without WebGL2. The whole repository is about 380 MB, so never fetch it, an archive of it, a collection folder, the showcases/ folder or the previews. The Credits link in a study header and the guide in AGENTS.md point to a moving branch and need a full checkout: do not follow them. Showcase files use a different 16:9 host and are not part of this entry.",
+      "licenceNote": "Keep the root LICENSE (MIT) and THIRD_PARTY_NOTICES.md with every study file. The notices cover borrowed helpers under MIT, CC0 and public domain terms, for example the Hoskins hash, and a study header says when one applies. credit.md holds the per-file provenance (about 560 KB) and is skipped.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "input": "a subject that matches a collection and a study name",
+      "output": "one fragment shader file to run in a project-local WebGL2 page",
+      "fetch": [
+        "THIRD_PARTY_NOTICES.md",
+        "<collection>/README.md",
+        "<collection>/lib/<study>.glsl",
+        "<collection>/animated/<study>.glsl"
+      ],
+      "skip": [
+        "README.md",
+        "AGENTS.md",
+        "credit.md",
+        "prompt.md",
+        "tools/",
+        "showcases/",
+        "common/",
+        ".github/",
+        "<collection>/gallery-*.md"
+      ],
+      "needs": [
+        "Fetch one study file. For sculpt, materials, volumes and interfaces take <collection>/animated/<study>.glsl, the complete playable file: the lib/ module of those collections needs 00_common.glsl and the upstream assembler. For every other collection take <collection>/lib/<study>.glsl, which is complete. Use the collection's README.md to choose the study name.",
+        "Collection folders at the pin: animal, astronomy, ceramics, collective, construction, coupled, deformation, electronics, everyday, fibres, fluids, foams, food, fungi_marine, fur, granular, growth, ice, interfaces, leaves, liquids, locomotion, materials, mechanical, memory, metals, microscopic, minerals, optics, plants, print, resonance, sculpt, skin, terrain, textiles, thermal, urban, vfx_animated, vfx_palette, vfx_realistic, vfx_stylized, volumes, wear.",
+        "A WebGL2 page that supplies the uniforms the file header lists, usually uResolution and uTime: coded-art-production renders the file to PNG. Each file is one #version 300 es fragment with no texture or download."
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "coded-art-production",
+        "image-creation",
+        "banner-design"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "bfl/bfl-api",
+      "source": "bfl-skills",
+      "path": "skills/bfl-api",
+      "visible": false,
+      "hiddenReason": "Paid hosted service (BFL API); local FLUX runs use the repository's own cards (D46).",
+      "option": "B",
+      "useWhen": "Calling the Black Forest Labs hosted FLUX API: API key setup, endpoints, polling and webhooks, rate limits and error handling, with curl, Python and TypeScript clients.",
+      "notFor": "Local FLUX runs, which use the repository's own FLUX cards. Work that needs no paid hosted service.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": [
+          "references/code-examples/curl-examples.sh",
+          "references/code-examples/python-client.py",
+          "references/code-examples/typescript-client.ts"
+        ]
+      },
+      "neighbours": [
+        "image-generation"
+      ],
+      "modality": "image"
+    },
+    {
+      "id": "bfl/flux-image-best-practices",
+      "source": "bfl-skills",
+      "path": "skills/flux-image-best-practices",
+      "visible": false,
+      "hiddenReason": "Paid hosted service (BFL API); local FLUX runs use the repository's own cards (D46).",
+      "option": "B",
+      "useWhen": "Prompt and parameter rules for FLUX image models on the Black Forest Labs hosted service.",
+      "notFor": "Local FLUX runs, which use the repository's own FLUX cards. The AGENTS.md file repeats the rules and is skipped.",
+      "bundles": [
+        "digital-agency"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "rules/"
+      ],
+      "skip": [
+        "AGENTS.md"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "image-generation"
+      ],
+      "modality": "image"
+    }
+  ]
+}

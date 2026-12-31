@@ -4,7 +4,7 @@ description: Edge-distributed SQLite databases with LibSQL, embedded replicas,
   multi-tenant database-per-user architectures, and low-latency replication on
   Turso.
 metadata:
-  author: Agents United Backend Group
+  author: Agents Universe Backend Group
   version: 1.0.0
   license: MIT
   icon: 🪶
@@ -23,6 +23,10 @@ disable-slash-command: true
 ## Input/Output Requirements
 - **Input**: the target read-latency budget, tenancy model (shared DB vs. database-per-tenant), and any existing `@libsql/client` configuration.
 - **Output**: a configured LibSQL client (embedded replica or edge-direct), a Drizzle migration, and/or a CI branch-provisioning step — plus the sync/latency verification performed.
+
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
 
 ## Step-by-Step Runbook
 1. Confirm the latency requirement actually needs an embedded replica (vs. a direct edge connection) before adding sync complexity.

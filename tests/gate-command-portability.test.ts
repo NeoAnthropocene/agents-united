@@ -15,7 +15,7 @@ import path from 'node:path';
  * Permanent guard: every script-invoking gate literal must be absent-tolerant
  * (`--if-present`) and every git-based rollback line must carry a non-git
  * fallback. Built-in commands (`npm audit`) and third-party runners
- * (`npx agents-united doctor`, `npx playwright test`, `git ...`) stay untouched.
+ * (`npx agents-universe doctor`, `npx playwright test`, `git ...`) stay untouched.
  */
 const skillsDir = path.resolve(process.cwd(), 'registry', 'skills');
 

@@ -1,0 +1,161 @@
+{
+  "changelog": {
+    "checkedAt": "2026-11-06T08:45:29.460Z",
+    "lastSeen": {
+      "": "2.1.285"
+    }
+  },
+  "files": {
+    "changelog.md": {
+      "fetchedAt": "2026-11-07T15:08:35.775Z",
+      "sha256": "sha256:7c124cc46a362ab85dddb66b6b9b18efef761578def15c761c164447a125ad03",
+      "url": "https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md",
+      "via": "http-quarantine"
+    },
+    "llms-platform.txt": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:7be9893a9cdb9c131e9a353b72c03efcab56febf4a713acff1461a70b76f77ac",
+      "url": "https://platform.claude.com/llms.txt",
+      "via": "http"
+    },
+    "llms.txt": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:b7e6c125bcbc45d24383d431589fca0532a1c361d717719a869402386bb1cde7",
+      "url": "https://code.claude.com/docs/llms.txt",
+      "via": "http"
+    },
+    "pages/agent/sub-agents.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:db8a532d4c04d8cec27622b3afd68f86f8d96efa121f4b498dcb430e2bc543b8",
+      "url": "https://code.claude.com/docs/en/sub-agents.md",
+      "via": "http"
+    },
+    "pages/command/commands.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:de2453f1ab84d75480ccaff768eb4a4511735d4efd3b0ce079b62d0d1ea182cf",
+      "url": "https://code.claude.com/docs/en/commands.md",
+      "via": "http"
+    },
+    "pages/hook/hooks-guide.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:a137a70720739938d89001a688a3e33f4516374dac8a1c2afbece1df61d37fb3",
+      "url": "https://code.claude.com/docs/en/hooks-guide.md",
+      "via": "http"
+    },
+    "pages/hook/hooks.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:b83110d73194c09b1c314098c98dd4f4a309631b7df2fcd17ddc059c0dd64ae2",
+      "url": "https://code.claude.com/docs/en/hooks.md",
+      "via": "http"
+    },
+    "pages/mcp/desktop.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:35b7c1ee8b3512849a8652bddb08a049d15682dfe6ca06dc99ef1d7447a54b9f",
+      "url": "https://code.claude.com/docs/en/desktop.md",
+      "via": "http"
+    },
+    "pages/mcp/mcp.md": {
+      "fetchedAt": "2026-09-30T08:09:20.121Z",
+      "sha256": "sha256:743ddae4ed693e5386f9651e9bde7689d9f35cb00d9a51e74e4cca298cc4d79f",
+      "url": "https://code.claude.com/docs/en/mcp.md",
+      "via": "http"
+    },
+    "pages/mcp/vs-code.md": {
+      "fetchedAt": "2026-10-14T10:57:13.066Z",
+      "sha256": "sha256:707d0adea02c6e267f532eb893d683164e4f9193fdac6d03463443abf92b73b6",
+      "url": "https://code.claude.com/docs/en/vs-code.md",
+      "via": "vendor-docs"
+    },
+    "pages/orchestration/agent-sdk-todo-tracking.md": {
+      "fetchedAt": "2026-11-06T08:45:56.339Z",
+      "sha256": "sha256:2d25f3fe661522b672736b7102166a7c5cdf137a591270c9349986f76fc9cdb1",
+      "url": "https://code.claude.com/docs/en/agent-sdk/todo-tracking.md",
+      "via": "firecrawl-mcp"
+    },
+    "pages/orchestration/agent-teams.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:fdbb78401f8731b26e865a8eb57f433805bbae0ef931bbda47f92fa09ab860b9",
+      "url": "https://code.claude.com/docs/en/agent-teams.md",
+      "via": "http"
+    },
+    "pages/orchestration/features-overview.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:41ddb642f22cb4ae27db36bce20c87ff4145380450c410948d01efd77918fa5d",
+      "url": "https://code.claude.com/docs/en/features-overview.md",
+      "via": "http"
+    },
+    "pages/orchestration/workflow-authoring.md": {
+      "fetchedAt": "2026-10-01T11:18:00.828Z",
+      "sha256": "sha256:e2d96a4379db2144f4b1dc4e08cfbf60bddd75453b61885db1c6bbee4b2462ed",
+      "url": "bundled:Claude Code bundled skill /workflow-authoring (the script-writing reference Claude works from)",
+      "via": "claude-session"
+    },
+    "pages/orchestration/workflows.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:b940968734f59d5e7f3b58c9513d1b90c69c9a429436eadf6b9d1d95873bf4c5",
+      "url": "https://code.claude.com/docs/en/workflows.md",
+      "via": "http"
+    },
+    "pages/permissions/permission-modes.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:921fd90f71c6d867e89c41cd25f43a8228bb866c9851328904c432dcaaf9b1a9",
+      "url": "https://code.claude.com/docs/en/permission-modes.md",
+      "via": "http"
+    },
+    "pages/permissions/permissions.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:70a451a0e032374fd76562607b8b5cdffd8896c2ff52b69e90c644118df42384",
+      "url": "https://code.claude.com/docs/en/permissions.md",
+      "via": "http"
+    },
+    "pages/plugin/plugins-components.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:4e824b70bbe00db2d487ab5aeac1c63575fdc151b0d0a3eff573f461ce6f6d4b",
+      "url": "https://code.claude.com/docs/en/plugins/components.md",
+      "via": "http"
+    },
+    "pages/plugin/plugins-manifest-reference.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:b0f8e2f9c1e5c05b3fd975f15a6c85fb9bae15cc81b07b90137b065af09b7fce",
+      "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
+      "via": "http"
+    },
+    "pages/plugin/plugins-overview.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:9124d73faba1ae251d9f4229d03e19bd9fc0cd811a43aefc014c75a9d34e64ad",
+      "url": "https://code.claude.com/docs/en/plugins/overview.md",
+      "via": "http"
+    },
+    "pages/rule/claude-directory.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:9880e3f6486d03d0ded58c3eb6f82655cc5eee554f029f59169d182df0af8d04",
+      "url": "https://code.claude.com/docs/en/claude-directory.md",
+      "via": "http"
+    },
+    "pages/rule/memory.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:275fe39e8501741ad308ab8ecd4552327cf34e53654841d7a121de80fbe6b595",
+      "url": "https://code.claude.com/docs/en/memory.md",
+      "via": "http"
+    },
+    "pages/settings/settings.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:448f49ae3a98bdf9510dd6b2f609ff34bf1d2811e25e949d3b471dcd635c7433",
+      "url": "https://code.claude.com/docs/en/settings.md",
+      "via": "http"
+    },
+    "pages/skill/skills.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:977bb9f8d6a004c37e6731afd94bc3ad7bba1e64a2b2d7e7f22df910d4b06287",
+      "url": "https://code.claude.com/docs/en/skills.md",
+      "via": "http"
+    },
+    "pages/tools/tools-reference.md": {
+      "fetchedAt": "2026-11-06T08:45:29.460Z",
+      "sha256": "sha256:fa3802969f81cca7ef50e86b5104667fa69cedf0a299d384d3f209387b63d875",
+      "url": "https://code.claude.com/docs/en/tools-reference.md",
+      "via": "http"
+    }
+  },
+  "host": "claude"
+}

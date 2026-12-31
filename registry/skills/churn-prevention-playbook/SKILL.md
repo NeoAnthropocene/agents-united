@@ -4,7 +4,7 @@ description: Production-grade Churn Prevention Playbook for customer health
   scoring, early warning detection, automated retention workflows, and exit
   survey salvage offers.
 metadata:
-  author: agents-united
+  author: agents-universe
   version: 2.0.0
   icon: 🛡️
 disable-slash-command: true
@@ -171,7 +171,7 @@ export async function handleInvoicePaymentFailed(event: StripeInvoiceEvent): Pro
    - Step 3: Implement admin logging and threshold alerts if salvage claim rate exceeds 15% of cancellation attempts.
 
 ## Verification & Validation Checklist
-- [ ] Frontmatter conforms strictly to `author: "agents-united"` and `version: "2.0.0"`.
+- [ ] Frontmatter conforms strictly to `author: "agents-universe"` and `version: "2.0.0"`.
 - [ ] All 7 mandatory sections present with explicit headers.
 - [ ] Step-by-Step Execution Runbook body contains >= 50 lines.
 - [ ] Customer Health Score formula and Red/Yellow/Green tier cutoffs defined.

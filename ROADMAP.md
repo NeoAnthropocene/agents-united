@@ -1,7 +1,7 @@
-# Agents United — Roadmap
+# Agents Universe — Roadmap
 
 > Living document tracking planned improvements, design tasks, and architectural decisions.
-> See also: `CONTEXT.md` (domain vocabulary) and `README.md` (contributor guidelines).
+> See also: `CONTEXT.md` (domain vocabulary) and `CONTRIBUTING.md` (contributor guidelines).
 
 ---
 
@@ -13,6 +13,29 @@
 | `🔄` | In Progress |
 | `✅` | Complete |
 | `❄️` | On Hold |
+
+---
+
+## Harness Line-up (ADR 0141)
+
+Claude Code is the pilot harness and the only one a user can choose. The others are TBA: no date is given and none is promised.
+
+Next, in this order:
+
+- [ ] Codex
+- [ ] Antigravity (it has a working install lane in the code; it stays TBA until its native bundles are ready)
+- [ ] OpenCode
+- [ ] Grok (the former Cursor; the code for the id `cursor` and the folder `.cursor/` exists and stays)
+
+After those: DeepSeek (it has no code) and Kimi / Moonshot (it has no code; its `.kimi/` layout is unverified, and Plan 017 Step 0's docs spike is the entry point).
+
+Open, the last step, after the harness list has moved to native packages:
+
+- [ ] Remove the translated copies and `--no-native`. A native package per harness, made from one golden base, is then the only method.
+
+Done, the second job ([ADR 0143](./docs/adr/0143-cline-is-removed-from-the-code.md)):
+
+- [x] Delete the code of the retired Cline harness: projector, launcher, native package, host docs library, MCP locations, text in Skills and the Cline route of the host agent router.
 
 ---
 
@@ -72,16 +95,16 @@ agents add domain:marketing --dry-run    # Must show only growth-marketing
 **Status**: `🔲 Planned`
 **Priority**: Medium
 **Effort**: Large (L)
-**URL**: https://neoanthropocene.github.io/agents-united
+**URL**: https://neoanthropocene.github.io/agents-universe
 **Domain**: Design + Frontend
 
 ### Problem Statement
 
-Agents United has no public-facing documentation or marketing site. Developers discovering the project via npm or GitHub have only the README as entry point. A purpose-built site improves adoption, reduces time-to-first-install, and communicates the value proposition visually.
+Agents Universe has no public-facing documentation or marketing site. Developers discovering the project via npm or GitHub have only the README as entry point. A purpose-built site improves adoption, reduces time-to-first-install, and communicates the value proposition visually.
 
 ### Design Brief
 
-**Audience**: Developers building with AI agents (Antigravity/Gemini, Claude Code, Cursor), team leads evaluating agent tooling, open-source contributors.
+**Audience**: Developers building with AI agents (Claude Code first), team leads evaluating agent tooling, open-source contributors.
 
 **Core message**: *"Start lean. Grow on demand. The right agents for every job."*
 
@@ -116,7 +139,7 @@ Full wireframe detail to be produced in a dedicated design session.
 
 #### Verification
 ```bash
-npx lighthouse https://neoanthropocene.github.io/agents-united --only-categories=performance,seo,accessibility
+npx lighthouse https://neoanthropocene.github.io/agents-universe --only-categories=performance,seo,accessibility
 # Target: Performance >= 90, SEO = 100, Accessibility >= 95
 ```
 
@@ -158,9 +181,42 @@ To protect the user experience and prevent broken runtime executions, Organizati
 ```bash
 npm run build && npm test
 agents list # Shows distinct Organization Bundles section and status badges
-agents add digital-agency -y --dry-run # Blocked by Under-Construction Gate
+agents add digital-agency -y --dry-run # Previews the install (the bundle left the under-construction state)
 agents add digital-agency --allow-under-construction --mode brainstorming --dry-run # Passes
 ```
+
+---
+
+## Milestone 4 — Image Route: Real Generation Tests for the Providers Without a Tested Key
+
+**Status**: `🔲 Planned` (the wiring is checked; no image was made with OpenAI or Seedream)
+**Priority**: Medium
+**Effort**: Small (S) for each provider, once a key is at hand
+**Domain**: Creative Designer + MCP Integration (Plan 036 S19, ADR 0049)
+
+### Problem Statement
+
+The optional image server (`image-gen`, package `mcp-image@0.20.1`) makes images with three providers: Google Gemini, OpenAI and BytePlus Seedream. Every live test so far (Plan 036, Sittings L to W) used the maintainer's own Gemini key, because Gemini is the only provider whose key anyone on the project holds. OpenAI and Seedream are wired in the `mcp-setup` reference, offered by the digital-agency lead and priced in the `image-generation` skill, but no image has been made with either: their prices, size limits, reference-image limits and failure messages come from documentation and from the package, not from a run.
+
+What is checked already, without a key of either provider, with version 0.18.0 (2026-10-13, `host-library/claude/observations/2026-10-13-mcp-image-0.18.0-provider-wiring-smoke.md`): the server starts and lists one tool whose `provider` field takes `gemini`, `openai` or `seedream`; a call that names a provider without its key is refused with `CONFIG_ERROR`, a request for that key and a restart; a call with a made-up key reaches the provider and gets its 401; `IMAGE_PROVIDER` picks the default and the provider named in a call wins. That shows the calls are wired. It shows nothing about an image.
+
+### Tasks
+
+- [x] Wiring smoke test of the pinned server for the three providers with made-up keys: the tool list, the missing-key refusal, the provider's refusal, the default and the named provider (2026-10-13; no image, no real key).
+- [ ] **OpenAI**: one real image, from the lead's printed command for an OpenAI-only user through to Jamileh's call and her record, on an account with billing. Read the first image's price from the bill (OpenAI publishes no price per image), check the size and aspect-ratio limits, whether a GPT Image model needs organization verification, and what the refusal looks like when the account lacks it.
+- [ ] **Seedream**: one real image with a BytePlus ModelArk key made in the AP region, through the same chain. Check the price table of `image-generation` ($0.045 and $0.09), the `1K` and `2K` limits, and the prompt optimisation that Seedream still does on BytePlus's side.
+- [ ] A reference-image edit (`inputImagePaths`) with each of the three providers, under the path rules of `image-generation`.
+- [x] Gemini end to end in one session (H10n of `docs/live-test-protocol.md`, Sitting X, run 2026-10-13, `host-library/claude/observations/2026-10-13-claude-2.1.296-gemini-end-to-end.md`): the lead's offer, the command run by the user with their own key, the restart, the tool listed by the lead and by Jamileh, one image and her record, all seen. The printed block lacked a `cd` into the project folder, which cost a second run: fixed and pinned, not yet run live. Her record had the long file name (open).
+- [ ] Record each run as a sitting of `docs/live-test-protocol.md` (H10d with the provider switched), with the cost of the images read from the provider's bill and not from the price table.
+- [ ] Decide what the designer's report does with OpenAI's refusal, which echoes the first characters and the last characters of the key.
+
+#### Verification
+```bash
+node host-library/claude/observations/2026-10-13-provider-wiring-smoke-records/mcp-smoke.mjs <an empty folder>   # the wiring check: needs no key and makes no image
+npm run build && npm test
+```
+
+**Blocked by**: someone with an OpenAI API key (billing on) and a BytePlus ModelArk key. The maintainer has a Gemini key only; until a key is at hand the OpenAI and Seedream parts of the skills stay "not seen".
 
 ---
 
@@ -176,9 +232,7 @@ agents add digital-agency --allow-under-construction --mode brainstorming --dry-
 | `agents chat` — conversational TUI routing to the right orchestrator by intent | CLI | Reduces time-to-delegation. The in-session counterpart is the `universal-orchestration` bundle (Prime Orchestrator / Domain Atlas). |
 | VS Code / Cursor extension — sidebar for browsing and installing bundles | IDE Integration | Wider discoverability surface |
 | Webhook-driven self-update — agents self-update when registry publishes new version | Automation | Reduces manual `agents update` friction |
-| Antigravity CLI activation launcher — `agents start --host antigravity` should spawn a session in the Antigravity CLI. Today `resolveStartHost()` treats every host other than `cline`/`claude` as `unsupported` and falls back to the Cline lane with a note, so Antigravity users get a Cline session; the `antigravity` host id already exists in the `AgentHost` union while its registry entry is keyed `agents` (`profile: 'antigravity'`), so the work is an alias plus a launcher that mirrors `ClineLauncher`/`ClaudeLauncher` (argv array, `shell: false`, capability probe) | CLI / Runtime Integration | Surfaced 2026-09-22 while verifying the Tier-1/Tier-2 parallel-work posture: Tier-2 (`tier: organization`) bundles are report-only on Antigravity because there is no launcher to spawn |
-| Kimi / Moonshot host projection — listed on the TUI as 🗓 Planned (display only: the `.kimi/` layout is UNVERIFIED and is never stubbed, per Plan 017 R3). Its projector is planning-list work: a `HostDialectSpec` entry to be authored after the Plan 017 codex lands — entry point is Plan 017 Step 0's Kimi / Moonshot docs spike | CLI / Runtime Integration | Directed 2026-09-22: product focus is Antigravity, Cline and Claude Code; cursor / opencode / codex are TUI-tagged "Under Development"; Kimi / Moonshot is the next new host — listed, not implemented |
 
 ---
 
-*Last updated: 2026-09-22 | Maintained by: NeoAnthropocene*
+*Last updated: 2026-10-13 | Maintained by: NeoAnthropocene*

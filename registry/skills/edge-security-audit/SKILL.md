@@ -7,7 +7,7 @@ description: Multi-phase security audit methodology for edge/Workers
   configuration for exposed secrets, or verifying edge-layer access controls
   before shipping.
 metadata:
-  author: Cloudflare / agents-united
+  author: Cloudflare / agents-universe
   version: 1.0.0
   source: https://github.com/cloudflare/security-audit-skill
   commit: c1c8a8c1471069fb0e188eeaff69b8e8db6564a8
@@ -27,6 +27,11 @@ Cloudflare Access (Zero Trust), WAF custom rules, and Turnstile. It is
 distinct from the catalog's generic `security-audit` skill (OWASP Top 10 /
 SAST checklist): this skill is a *process* for avoiding both false positives
 and missed findings, applied to the edge-specific attack surface.
+
+
+### Reference files
+
+Restored upstream files sit at the skill root, one topic each. Workflow: `RECONNAISSANCE.md`, `HUNTING.md`, `VALIDATION-AND-REPORTING.md`. `ATTACK-CLASSES.md` helps choose which class files apply (`WEB-PROTOCOL-AND-AUTH.md`, `CLOUD-AND-DEPLOYMENT.md`, `CLIENT-SIDE.md`, `DATA-ISOLATION-AND-LIFECYCLE.md`, `AI-AND-LLM.md`, and others); `report-schema.json` is the findings schema. List the folder and read only what the target needs.
 
 ## Execution Triggers & Prerequisites
 ### Execution Triggers
@@ -66,6 +71,10 @@ and missed findings, applied to the edge-specific attack surface.
 | `findings.json` | JSON, schema-validated | One entry per finding: `confirmed` / `needs_validation` / `rejected` |
 | `REPORT.md` | Markdown | Target-neutral summary for the team, generated last |
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Step-by-Step Execution Runbook
 
 ### Phase 1 — Reconnaissance
@@ -75,6 +84,7 @@ and missed findings, applied to the edge-specific attack surface.
 2. Flag any secret-shaped value (API key, token, connection string) present
    as a plaintext `var` instead of a `wrangler secret` — plaintext vars are
    readable from the dashboard and in `wrangler.toml` if committed.
+   **Search for secrets without showing them**, also where a restored document only lists the words to look for: for secrets, use `rg -n -o -r '[hidden]' '<pattern>'` for the file and line number only, or `Grep` with `output_mode: "files_with_matches"` for file names only. Never print the matching line.
 3. Map every route/route pattern to the Worker(s) handling it, and note which
    routes are public vs behind Cloudflare Access.
 4. Record trust boundaries in `architecture.md`: what the Worker trusts from

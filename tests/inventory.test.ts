@@ -14,7 +14,7 @@ describe('InventoryScanner (TDD)', () => {
   let scanner: InventoryScanner;
 
   beforeEach(async () => {
-    testDir = path.join(os.tmpdir(), `agents-united-inv-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = path.join(os.tmpdir(), `agents-universe-inv-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
     await fs.ensureDir(testDir);
     registry = new RegistryResolver();
     installer = new InstallEngine(registry);
@@ -73,7 +73,7 @@ describe('InventoryScanner (TDD)', () => {
     });
 
     // Artificially downgrade installed version in lockfile
-    const lockfilePath = path.join(testDir, 'agents-united.json');
+    const lockfilePath = path.join(testDir, 'agents-universe.json');
     const lockfile: LockfileManifest = await fs.readJson(lockfilePath);
     lockfile.bundleVersions = lockfile.bundleVersions || {};
     lockfile.bundleVersions['software-engineering'] = '0.9.0';
@@ -133,7 +133,7 @@ describe('InventoryScanner (TDD)', () => {
       scope: 'project',
       hosts: ['agents'],
       method: 'copy',
-      fanout: ['cline'],
+      fanout: ['claude'],
     });
 
     const inv = await scanner.scan({
@@ -144,14 +144,14 @@ describe('InventoryScanner (TDD)', () => {
     });
 
     expect(inv.bundles).toHaveLength(1);
-    expect(inv.bundles[0].fanout).toEqual(['cline']);
-    expect(inv.bundles[0].displayLocation).toContain('+ cline');
+    expect(inv.bundles[0].fanout).toEqual(['claude']);
+    expect(inv.bundles[0].displayLocation).toContain('+ claude');
     expect(inv.scannedScopes).toContain('project');
     expect(inv.scannedLocations).toBeDefined();
     expect(inv.scannedLocations?.length).toBeGreaterThan(0);
     const loc = inv.scannedLocations?.find(l => l.scope === 'project');
     expect(loc?.packageCount).toBe(1);
-    expect(loc?.fanout).toContain('cline');
+    expect(loc?.fanout).toContain('claude');
   });
 });
 

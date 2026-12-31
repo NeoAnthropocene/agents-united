@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for contributing to the Agents United agent roster!
+        Thank you for contributing to the Agents Universe agent roster!
         
-        All agents in Agents United follow the **Antigravity 2.0 Agent Specification** ([ADR 0002](https://github.com/NeoAnthropocene/agents-united/blob/dev/docs/adr/0002-antigravity-2-agent-specification.md) & [ADR 0011](https://github.com/NeoAnthropocene/agents-united/blob/dev/docs/adr/0011-antigravity-august-features-and-department-expansion.md)), including structured YAML frontmatter, scoped AI safety policies, declarative lifecycle hooks, and projection compatibility.
+        All agents in Agents Universe follow the **Antigravity 2.0 Agent Specification** ([ADR 0002](https://github.com/NeoAnthropocene/agents-universe/blob/dev/docs/adr/0002-antigravity-2-agent-specification.md) & [ADR 0011](https://github.com/NeoAnthropocene/agents-universe/blob/dev/docs/adr/0011-antigravity-august-features-and-department-expansion.md)), including structured YAML frontmatter, scoped AI safety policies, declarative lifecycle hooks, and projection compatibility.
         
         Naming conventions:
         - Lead Orchestrators: `registry/agents/orchestrator-<domain>.md`

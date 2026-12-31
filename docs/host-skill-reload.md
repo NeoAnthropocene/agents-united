@@ -18,8 +18,7 @@ the skill is a file (`Read`/`view_file` on `<host skills dir>/<name>/SKILL.md`) 
 | **Claude Code** | User types **`/reload-skills`** (feature tracked in [anthropics/claude-code#58733](https://github.com/anthropics/claude-code/issues/58733); verify availability on your version) | Fallback: start a new session, or have the agent read `.claude/skills/<name>/SKILL.md` directly |
 | **Antigravity CLI** | User types **`/skills reload`** | Asynchronously reloads discovered skills and slash commands without restarting the session or blocking input |
 | **Antigravity Desktop App** | No reload command — **close and reopen the app** | Workaround without restart: reference the skill explicitly with `@<skill_name>` |
-| **Cline** | No reload command — the agent reads the skills folder directly (`.cline/skills/`, or the global Cline skills folder for global installs) | Projected skills are plain files; content is available immediately even before Cline's picker updates |
-| **Cursor / OpenCode / Codex** | Restart the session (skills are scanned at startup) | Same file-read fallback applies |
+| **Grok (formerly Cursor) / OpenCode / Codex** | Restart the session (skills are scanned at startup) | Same file-read fallback applies |
 
 ## What the installer tells you
 

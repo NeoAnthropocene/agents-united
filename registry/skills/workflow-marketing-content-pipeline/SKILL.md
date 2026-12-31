@@ -4,9 +4,9 @@ description: Workflow for keyword research, content drafting, SEO optimization,
   editorial review, and content publishing. Use when executing content engine &
   seo pipeline workflows, phase transitions, and verification gates.
 metadata:
-  author: Agents United
+  author: Agents Universe
   version: 1.0.0
-  source: https://github.com/NeoAnthropocene/agents-united
+  source: https://github.com/NeoAnthropocene/agents-universe
   license: MIT
   icon: 🔄
 ---
@@ -38,6 +38,10 @@ graph TD
 - Editorial style guide and content guidelines
 - SEO optimization scanner & Schema.org validator
 
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
+
 ## Phase 1: Context & Reconnaissance
 - Identify target search queries, search intent, and top-ranking competitor content.
 - Develop article outline featuring target primary keyword and supporting LSI keywords.
@@ -51,12 +55,12 @@ graph TD
 ## Phase 3: Verification & Closure
 - Perform readability check (Flesch-Kincaid score) and verify keyword density (1-2%).
 - Validate Schema.org JSON-LD structured data using rich result validator tools.
-- Publish article to CMS repository.
+- Publish the article to the named CMS site and page only after the user's yes to this step. Without a yes, give the user the staged article, metadata and exact steps to publish.
 
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-united doctor` | Doctor health check succeeds with 0 errors |
+| Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-universe doctor` | Doctor health check succeeds with 0 errors |
 | Phase 2 -> Phase 3 | Execution steps complete | `npm run test --if-present` | SEO content test suite validates Schema.org JSON-LD syntax |
 | Phase 3 -> Completion | Verification complete & artifacts signed off | `npm run build --if-present` | CMS static site generator builds page cleanly |
 

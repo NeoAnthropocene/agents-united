@@ -8,8 +8,9 @@ metadata:
   version: 1.0.0
   icon: 🛡️
   source: https://github.com/mattpocock/skills
+  license: MIT
 ---
-<!-- managed-by: agents-united | profile: claude | canonical: skills/git-guardrails/SKILL.md | do not edit -->
+<!-- managed-by: agents-universe | profile: claude | canonical: skills/git-guardrails/SKILL.md | do not edit -->
 
 # Git Safety & Guardrails Playbook
 

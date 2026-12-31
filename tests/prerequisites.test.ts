@@ -40,7 +40,9 @@ describe('PrerequisiteChecker & Organization Bundles', () => {
     const agencyBundle = await registry.getBundle('digital-agency');
     expect(agencyBundle).toBeDefined();
     expect(agencyBundle?.tier).toBe('organization');
-    expect(agencyBundle?.status).toBe('experimental');
+    // Plan 035 S9: the experimental label is removed after the live hardening; no status claims more than that.
+    expect(agencyBundle?.status).toBeUndefined();
+    expect(agencyBundle?.category).not.toMatch(/experimental/i);
     expect(agencyBundle?.prerequisites?.requiredMcps).toBeDefined();
     expect(agencyBundle?.modes?.operational).toBeDefined();
     expect(agencyBundle?.modes?.brainstorming).toBeDefined();
@@ -77,21 +79,6 @@ describe('PrerequisiteChecker & Organization Bundles', () => {
     expect(check.host).toBe('cursor');
   });
 
-  it('should detect MCP when configured in cline_mcp_settings.json', async () => {
-    await fs.writeJson(path.join(testWorkspace, 'cline_mcp_settings.json'), {
-      mcpServers: {
-        'custom-cline-mcp': {
-          command: 'npx',
-          args: ['-y', 'custom-cline-mcp'],
-        },
-      },
-    });
-
-    const check = await PrerequisiteChecker.isMcpConfigured('custom-cline-mcp', testWorkspace);
-    expect(check.configured).toBe(true);
-    expect(check.host).toBe('cline');
-  });
-
   it('should detect environment variable in process.env and local .env.local', async () => {
     // Custom env
     const check1 = await PrerequisiteChecker.isEnvVarSet('TEST_API_TOKEN', testWorkspace, {
@@ -121,17 +108,16 @@ describe('PrerequisiteChecker & Organization Bundles', () => {
   it('should auto-configure host MCP settings file in workspace via autoConfigureHost', async () => {
     const res = await PrerequisiteChecker.autoConfigureHost(
       'cursor',
-      ['github', 'firecrawl', 'context7'],
-      testWorkspace,
-      'operational'
+      ['github', 'firecrawl', 'context7', 'playwright'],
+      testWorkspace
     );
     expect(res.configured).toBe(true);
-    expect(res.addedServers).toEqual(['github', 'firecrawl', 'context7']);
+    // ADR 0138: a hosted server is added by the user with its printed command, so no entry is written for it and it is reported as skipped.
+    expect([res.addedServers, res.skippedServers]).toEqual([['playwright'], ['github', 'firecrawl', 'context7']]);
 
     const targetJson = await fs.readJson(path.join(testWorkspace, '.cursor', 'mcp.json'));
-    expect(targetJson.mcpServers.github).toBeDefined();
-    expect(targetJson.mcpServers.firecrawl).toBeDefined();
-    expect(targetJson.mcpServers.context7).toBeDefined();
+    expect(targetJson.mcpServers.github).toBeUndefined();
+    expect(Object.keys(targetJson.mcpServers)).toEqual(['playwright']);
   });
 
   it('should match MCP servers using multi-signal hybrid matching (aliases, docker, URLs)', async () => {
@@ -174,15 +160,15 @@ describe('PrerequisiteChecker & Organization Bundles', () => {
       },
     });
 
-    const res = await PrerequisiteChecker.autoConfigureConfigFile(configPath, ['stitch', 'figma'], 'operational');
+    const res = await PrerequisiteChecker.autoConfigureConfigFile(configPath, ['stitch', 'playwright']);
     expect(res.success).toBe(true);
     expect(res.enabledServers).toContain('StitchMCP');
-    expect(res.addedServers).toContain('figma');
+    expect(res.addedServers).toContain('playwright');
 
     const updated = await fs.readJson(configPath);
     expect(updated.mcpServers.StitchMCP.disabled).toBe(false);
     expect(updated.mcpServers.StitchMCP.args).toContain('X-Goog-Api-Key: secret123');
-    expect(updated.mcpServers.figma).toBeDefined();
+    expect(updated.mcpServers.playwright).toBeDefined();
   });
 
   it('should discover host config files across workspace and system candidates', async () => {
@@ -195,9 +181,6 @@ describe('PrerequisiteChecker & Organization Bundles', () => {
   it('should resolve primary write path for hosts in McpLocationRegistry', () => {
     const geminiPath = McpLocationRegistry.getPrimaryWritePath('gemini', testWorkspace);
     expect(geminiPath).toContain('mcp_config.json');
-
-    const clinePath = McpLocationRegistry.getPrimaryWritePath('cline', testWorkspace);
-    expect(clinePath).toContain('cline_mcp_settings.json');
 
     const cursorPath = McpLocationRegistry.getPrimaryWritePath('cursor', testWorkspace);
     expect(cursorPath).toContain('.cursor');
@@ -247,11 +230,13 @@ describe('CLI Organization Bundles, Lifecycle Badges & Gates', () => {
 
   it('should list Organization Bundles in a separate dedicated section with status badges', () => {
     const stdout = execSync(`node "${cliPath}" list`, { encoding: 'utf8' });
-    expect(stdout).toContain('Organization Bundles (Experimental / Cross-Functional)');
+    expect(stdout).toContain('Organization Bundles (Cross-Functional)');
     expect(stdout).toContain('digital-agency');
-    expect(stdout).toContain('[Experimental]');
-    expect(stdout).toContain('mock-organization-under-construction');
-    expect(stdout).toContain('[Under Construction (TBA)]');
+    // Plan 035 S9: no bundle is experimental any more, so the badge no longer appears for digital-agency.
+    expect(stdout).not.toContain('[Experimental]');
+    // The internal template is not listed; the badge belongs to the contributor Bundle that is under construction.
+    expect(stdout).not.toContain('mock-organization-under-construction');
+    expect(stdout).toMatch(/agent-factory.*\[Under Construction/);
     expect(stdout).toContain('[Prerequisites Required]');
     expect(stdout).toContain('universal-skills');
     expect(stdout).toContain('[Recommended]');
@@ -270,14 +255,13 @@ describe('CLI Organization Bundles, Lifecycle Badges & Gates', () => {
 
     expect(agency).toBeDefined();
     expect(agency.tier).toBe('organization');
-    expect(agency.status).toBe('experimental');
+    expect(agency.status).toBeUndefined();
     expect(agency.prerequisites.requiredMcps.length).toBeGreaterThan(0);
     expect(agency.modes.operational).toBeDefined();
     expect(agency.modes.limitedOperational || agency.modes['limited-operational']).toBeDefined();
     expect(agency.modes.brainstorming).toBeDefined();
     
-    expect(mock).toBeDefined();
-    expect(mock.status).toBe('under-construction');
+    expect(mock).toBeUndefined();
 
     expect(engineering).toBeDefined();
     expect(engineering.status).toBe('stable');

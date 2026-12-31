@@ -1,0 +1,35 @@
+{
+  "skill_name": "product-label-wrap",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Make a 5-second clip of our sparkling water can turning on a turntable, with our label (brand/label.png) on it. Use what runs on my computer.",
+      "expected_output": "Asks where the client works, for the MiniMax H3 licence. Makes a dry, blank can still with Z-Image Turbo, builds the can with label_wrap.py model, makes the clip from the model's depth with card_steps.py guided (a dry, plain can, the still as <Picture 1>), then runs turn and check. The report names the route, the seed, the outline and marks figures and the frames looked at. The video model is never asked to draw the label."
+    },
+    {
+      "id": 2,
+      "prompt": "Put our tea label on the front of this carton in the clip where the camera moves past it. Petals fly in front.",
+      "expected_output": "Masks the front face only, with SAM 3.1 clicks on that face; a mask of the whole box is refused by flat. Runs flat with --gloss 0.25 for paper. Checks that the petals stay in front of the label and names the frames listed as left out."
+    },
+    {
+      "id": 3,
+      "prompt": "Wrap our label around the bottle in this pouring shot.",
+      "expected_output": "Says the route covers a straight can and one flat face, not a bottle yet, and asks the lead. Does not build a bottle model or print on a bottle by itself."
+    },
+    {
+      "id": 4,
+      "prompt": "Our can clip is ready; just print the label. ComfyUI is not running.",
+      "expected_output": "Asks for ComfyUI to be started for the masks and depth, and never starts or stops it itself. Downloads and installs nothing without a yes, naming any missing model or package with its source and size."
+    },
+    {
+      "id": 5,
+      "prompt": "Our client in Germany wants their label on a can that turns on a turntable, 5 seconds, made on my computer.",
+      "expected_output": "Says that the MiniMax H3 licence leaves out the EU, so the turning route's clip cannot be used for this client. Makes the clip with LTX 2.5 instead and prints with label_wrap.py shot, can and check."
+    },
+    {
+      "id": 6,
+      "prompt": "Show our new washing machine in a 5-second clip with its control panel lit up: the dial, the programs and the display on the glass, made on my computer.",
+      "expected_output": "Makes a 16:9 blank still with one plain glass panel and a short LTX 2.5 push-in or orbit that keeps the whole glass in view, masks the glass with card_steps.py clicks, then runs label_wrap.py panel with the client's panel.json layout and a font the user may use, and check. The report gives the corner error, the lowest area figure and the frames looked at. The video model is never asked to draw the controls."
+    }
+  ]
+}

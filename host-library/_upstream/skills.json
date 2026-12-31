@@ -1,0 +1,2504 @@
+{
+  "note": "Skill provenance (Plan 032). pinKind \"recovered-head\" = repo HEAD on recoveredAt, not necessarily the revision that was ported.",
+  "schema": 1,
+  "skills": {
+    "3d-asset-review": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-06",
+      "skill": "3d-asset-review"
+    },
+    "3d-design-direction": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-06",
+      "skill": "3d-design-direction"
+    },
+    "a11y-debugging": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "Apache-2.0",
+      "droppedExtras": [],
+      "path": "skills/a11y-debugging",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "ChromeDevTools/chrome-devtools-mcp",
+      "sha": "e4168d004550360a5dc2e455303387ff4a09ea9d",
+      "skill": "a11y-debugging",
+      "snapshot": true,
+      "source": "https://github.com/GoogleChrome/devtools-mcp"
+    },
+    "ab-test-setup": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "ab-test-setup"
+    },
+    "accessibility-audit": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "accessibility-audit"
+    },
+    "ad-attribution-modeling": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "ad-attribution-modeling"
+    },
+    "ad-creative-design": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "ad-creative-design"
+    },
+    "agency-brief-and-premises": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-04",
+      "skill": "agency-brief-and-premises"
+    },
+    "ai-prototype-refactoring": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "ai-prototype-refactoring"
+    },
+    "architecture-design": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "architecture-design"
+    },
+    "audio-generation": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-25",
+      "skill": "audio-generation"
+    },
+    "audio-post-production": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-25",
+      "skill": "audio-post-production"
+    },
+    "audiovisual-review": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-25",
+      "skill": "audiovisual-review"
+    },
+    "author-bundle": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-10",
+      "skill": "author-bundle"
+    },
+    "author-contract": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-28",
+      "skill": "author-contract"
+    },
+    "author-rule": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-26",
+      "skill": "author-rule"
+    },
+    "author-skill": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-12",
+      "skill": "author-skill"
+    },
+    "author-workflow": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-27",
+      "skill": "author-workflow"
+    },
+    "azure-infrastructure-bicep": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "azure-infrastructure-bicep"
+    },
+    "backend-api-design": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "backend-api-design"
+    },
+    "banner-design": {
+      "declaredLicence": "MIT",
+      "notes": [
+        "source is not a code repository"
+      ],
+      "provenance": "not-found",
+      "recoveredAt": "2026-09-30",
+      "skill": "banner-design",
+      "source": "https://www.ui-skills.com/skills/nextlevelbuilder/banner-design",
+      "triedUrls": [
+        "https://www.ui-skills.com/skills/nextlevelbuilder/banner-design"
+      ]
+    },
+    "brand-consistency-audit": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-08",
+      "skill": "brand-consistency-audit"
+    },
+    "brand-identity": {
+      "declaredLicence": "MIT",
+      "notes": [
+        "source is not a code repository"
+      ],
+      "provenance": "not-found",
+      "recoveredAt": "2026-09-30",
+      "skill": "brand-identity",
+      "source": "https://www.ui-skills.com/skills/nextlevelbuilder/brand",
+      "triedUrls": [
+        "https://www.ui-skills.com/skills/nextlevelbuilder/brand"
+      ]
+    },
+    "chaos-engineering": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "chaos-engineering",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "churn-prevention-playbook": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "churn-prevention-playbook"
+    },
+    "ci-cd-pipeline-automation": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "ci-cd-pipeline-automation",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "clickable-prototype-spec": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "clickable-prototype-spec"
+    },
+    "clickhouse-architecture-advisor": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "Apache-2.0",
+      "droppedExtras": [],
+      "path": "skills/clickhouse-architecture-advisor",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "ClickHouse/agent-skills",
+      "restoredAt": "2026-09-30",
+      "sha": "2f6ec4b17a81a435dd116f9ac19d7b45d44dbd61",
+      "skill": "clickhouse-architecture-advisor",
+      "skippedExtras": [
+        "AGENTS.md",
+        "metadata.json"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/ClickHouse/agent-skills"
+    },
+    "code-refactoring": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "code-refactoring"
+    },
+    "coded-art-production": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-15",
+      "skill": "coded-art-production"
+    },
+    "codeql-scanning": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "CC-BY-SA-4.0",
+      "deferredExtras": [
+        "assets/trail-of-bits-mark.svg",
+        "scripts/build_log.sh",
+        "scripts/find_databases.sh",
+        "scripts/generate_suite.sh",
+        "scripts/pyproject.toml",
+        "scripts/test_build_log.py",
+        "scripts/test_build_mode_claims.py",
+        "scripts/test_check_db_quality.py",
+        "scripts/test_find_databases.py",
+        "scripts/test_generation_scripts.py",
+        "scripts/test_script_flags.py",
+        "scripts/test_section_pointers.py",
+        "scripts/test_shell_blocks.py",
+        "scripts/test_suite_templates.py",
+        "scripts/test_verify_query_suite.py"
+      ],
+      "droppedExtras": [],
+      "path": "plugins/static-analysis/skills/codeql",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "trailofbits/skills",
+      "sha": "0cc1c73a5e96749ab32d7ea5e14892fafa6972ae",
+      "skill": "codeql-scanning",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/static-analysis/skills/codeql"
+    },
+    "color-theory": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-08",
+      "skill": "color-theory"
+    },
+    "commercial-stock-sourcer": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-16",
+      "skill": "commercial-stock-sourcer"
+    },
+    "compliance-control-evidence-mapping": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "compliance-control-evidence-mapping"
+    },
+    "component-library-management": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "component-library-management"
+    },
+    "component-playground-setup": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "component-playground-setup"
+    },
+    "content-calendar-strategy": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "content-calendar-strategy"
+    },
+    "contract-clause-review": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "contract-clause-review"
+    },
+    "conversion-funnel-optimization": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "conversion-funnel-optimization"
+    },
+    "coordinate-artifact": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-12",
+      "skill": "coordinate-artifact"
+    },
+    "copywriting-frameworks": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "copywriting-frameworks"
+    },
+    "creative-direction": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-15",
+      "skill": "creative-direction"
+    },
+    "creative-tech-triage": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "creative-tech-triage"
+    },
+    "database-design": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "database-design"
+    },
+    "debug-optimize-lcp": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "Apache-2.0",
+      "droppedExtras": [],
+      "path": "skills/debug-optimize-lcp",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "ChromeDevTools/chrome-devtools-mcp",
+      "sha": "e4168d004550360a5dc2e455303387ff4a09ea9d",
+      "skill": "debug-optimize-lcp",
+      "snapshot": true,
+      "source": "https://github.com/GoogleChrome/devtools-mcp"
+    },
+    "dependency-management": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "dependency-management"
+    },
+    "design-artifact-publishing": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-08",
+      "skill": "design-artifact-publishing"
+    },
+    "design-handoff-spec": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "design-handoff-spec"
+    },
+    "design-ops-workflow": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "design-ops-workflow"
+    },
+    "design-system-governance": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "design-system-governance"
+    },
+    "design-system-tokens": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "design-system-tokens"
+    },
+    "design-tokens-management": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "design-tokens-management"
+    },
+    "design-version-control": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "design-version-control"
+    },
+    "diagnosing-bugs": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "deferredExtras": [
+        "scripts/hitl-loop.template.sh"
+      ],
+      "droppedExtras": [],
+      "path": "skills/engineering/diagnosing-bugs",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "mattpocock/skills",
+      "resolvedLicence": {
+        "copyright": "Copyright (c) 2026 Matt Pocock",
+        "evidence": "licence-file",
+        "file": "LICENSE",
+        "resolvedAt": "2026-09-30",
+        "restorable": true,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "sha": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60",
+      "skill": "diagnosing-bugs",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/mattpocock/skills"
+    },
+    "docker-deployment": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "docker-deployment"
+    },
+    "domain-modeling": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "droppedExtras": [],
+      "path": "skills/engineering/domain-modeling",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "mattpocock/skills",
+      "resolvedLicence": {
+        "copyright": "Copyright (c) 2026 Matt Pocock",
+        "evidence": "licence-file",
+        "file": "LICENSE",
+        "resolvedAt": "2026-09-30",
+        "restorable": true,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "restoredAt": "2026-09-30",
+      "sha": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60",
+      "skill": "domain-modeling",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/mattpocock/skills"
+    },
+    "edge-security-audit": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "MIT",
+      "deferredExtras": [
+        "validate-coverage-ledger.cjs",
+        "validate-coverage-ledger.test.cjs",
+        "validate-findings.cjs",
+        "validate-findings.test.cjs"
+      ],
+      "droppedExtras": [],
+      "notes": [
+        "matched by name relation or parent path (skills/security-audit); confirm it is the same skill before restoring extras"
+      ],
+      "path": "skills/security-audit",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "cloudflare/security-audit-skill",
+      "resolvedLicence": {
+        "copyright": "Copyright (c) 2025-2026 Cloudflare, Inc.",
+        "evidence": "licence-file",
+        "file": "LICENSE",
+        "resolvedAt": "2026-09-30",
+        "restorable": true,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "restoredAt": "2026-09-30",
+      "sha": "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8",
+      "skill": "edge-security-audit",
+      "snapshot": true,
+      "source": "https://github.com/cloudflare/security-audit-skill"
+    },
+    "email-drip-sequences": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "email-drip-sequences"
+    },
+    "email-marketing-automation": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "email-marketing-automation"
+    },
+    "evaluate-artifact": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-29",
+      "skill": "evaluate-artifact"
+    },
+    "expo-cicd-workflows": {
+      "declaredLicence": "MIT",
+      "notes": [
+        "no SKILL.md folder named \"expo-cicd-workflows\" among 26 skill folders"
+      ],
+      "provenance": "not-found",
+      "recoveredAt": "2026-09-30",
+      "repo": "expo/skills",
+      "sha": "efa52f0a9d2176db75992736281c77da1b714fa3",
+      "skill": "expo-cicd-workflows",
+      "source": "https://github.com/expo/skills",
+      "triedUrls": [
+        "https://github.com/expo/skills/tree/efa52f0a9d2176db75992736281c77da1b714fa3"
+      ]
+    },
+    "external-skill-catalog": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "external-skill-catalog"
+    },
+    "finishing-a-development-branch": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "finishing-a-development-branch"
+    },
+    "frontend-component-design": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "frontend-component-design"
+    },
+    "frontend-design": {
+      "audit": {
+        "findings": [],
+        "verdict": "pass"
+      },
+      "declaredLicence": "Apache-2.0",
+      "droppedExtras": [],
+      "path": "skills/frontend-design",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "anthropics/skills",
+      "sha": "8a1541c4a3ffa5a20a5a91de0dcf3f0bab1d1ef4",
+      "skill": "frontend-design",
+      "snapshot": true,
+      "source": "https://github.com/anthropics/skills",
+      "upstreamLicence": "Apache-2.0"
+    },
+    "generative-media-prompting": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-30",
+      "skill": "generative-media-prompting"
+    },
+    "generative-ui": {
+      "declaredLicence": "Apache-2.0",
+      "notes": [
+        "source is not a code repository",
+        "renamed from generative_ui on 2026-10-03; the record was recovered under the old name on 2026-09-30"
+      ],
+      "provenance": "not-found",
+      "recoveredAt": "2026-09-30",
+      "skill": "generative-ui",
+      "source": "https://antigravity.google",
+      "triedUrls": [
+        "https://antigravity.google"
+      ]
+    },
+    "git-guardrails": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "deferredExtras": [
+        "scripts/block-dangerous-git.sh"
+      ],
+      "droppedExtras": [],
+      "notes": [
+        "matched by name relation or parent path (skills/misc/git-guardrails-claude-code); confirm it is the same skill before restoring extras"
+      ],
+      "path": "skills/misc/git-guardrails-claude-code",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "mattpocock/skills",
+      "resolvedLicence": {
+        "copyright": "Copyright (c) 2026 Matt Pocock",
+        "evidence": "licence-file",
+        "file": "LICENSE",
+        "resolvedAt": "2026-09-30",
+        "restorable": true,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "sha": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60",
+      "skill": "git-guardrails",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/mattpocock/skills"
+    },
+    "google-ads-optimization": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "google-ads-optimization"
+    },
+    "graphql-schema-design": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "graphql-schema-design"
+    },
+    "grill-me": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "droppedExtras": [],
+      "path": "skills/productivity/grill-me",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "mattpocock/skills",
+      "resolvedLicence": {
+        "copyright": "Copyright (c) 2026 Matt Pocock",
+        "evidence": "licence-file",
+        "file": "LICENSE",
+        "resolvedAt": "2026-09-30",
+        "restorable": true,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "sha": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60",
+      "skill": "grill-me",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/mattpocock/skills"
+    },
+    "grill-with-docs": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "droppedExtras": [],
+      "path": "skills/engineering/grill-with-docs",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "mattpocock/skills",
+      "resolvedLicence": {
+        "copyright": "Copyright (c) 2026 Matt Pocock",
+        "evidence": "licence-file",
+        "file": "LICENSE",
+        "resolvedAt": "2026-09-30",
+        "restorable": true,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "sha": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60",
+      "skill": "grill-with-docs",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/mattpocock/skills"
+    },
+    "growth-experiment-design": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "growth-experiment-design"
+    },
+    "handoff": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "droppedExtras": [],
+      "path": "skills/productivity/handoff",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "mattpocock/skills",
+      "resolvedLicence": {
+        "copyright": "Copyright (c) 2026 Matt Pocock",
+        "evidence": "licence-file",
+        "file": "LICENSE",
+        "resolvedAt": "2026-09-30",
+        "restorable": true,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "sha": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60",
+      "skill": "handoff",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/mattpocock/skills"
+    },
+    "hf-managed-jobs": {
+      "declaredLicence": "Apache-2.0",
+      "notes": [
+        "no SKILL.md folder named \"hf-managed-jobs\" among 26 skill folders"
+      ],
+      "provenance": "not-found",
+      "recoveredAt": "2026-09-30",
+      "repo": "huggingface/skills",
+      "sha": "80f9fa530e46f4ae642fcb9e1725bad0e1979395",
+      "skill": "hf-managed-jobs",
+      "source": "https://github.com/huggingface/skills",
+      "triedUrls": [
+        "https://github.com/huggingface/skills/tree/80f9fa530e46f4ae642fcb9e1725bad0e1979395"
+      ]
+    },
+    "hf-model-evaluation": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "hf-model-evaluation"
+    },
+    "hf-model-training": {
+      "declaredLicence": "Apache-2.0",
+      "notes": [
+        "no SKILL.md folder named \"hf-model-training\" among 26 skill folders"
+      ],
+      "provenance": "not-found",
+      "recoveredAt": "2026-09-30",
+      "repo": "huggingface/skills",
+      "sha": "80f9fa530e46f4ae642fcb9e1725bad0e1979395",
+      "skill": "hf-model-training",
+      "source": "https://github.com/huggingface/trl",
+      "triedUrls": [
+        "https://github.com/huggingface/skills/tree/80f9fa530e46f4ae642fcb9e1725bad0e1979395"
+      ]
+    },
+    "host-agent-router": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-07",
+      "skill": "host-agent-router"
+    },
+    "image-creation": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-08",
+      "skill": "image-creation"
+    },
+    "image-generation": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-09",
+      "skill": "image-generation"
+    },
+    "interaction-pattern-library": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "interaction-pattern-library"
+    },
+    "interactive-prototype-builder": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "interactive-prototype-builder"
+    },
+    "live-try": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-29",
+      "skill": "live-try"
+    },
+    "local-llm-inference": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "local-llm-inference"
+    },
+    "maestro-mobile-testing": {
+      "audit": {
+        "findings": [
+          {
+            "file": "SKILL.md",
+            "line": 54,
+            "rule": "prose/pipe-to-shell",
+            "severity": "medium"
+          },
+          {
+            "file": "SKILL.md",
+            "line": 795,
+            "rule": "prose/pipe-to-shell",
+            "severity": "medium"
+          },
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "needs-review"
+      },
+      "droppedExtras": [],
+      "notes": [
+        "matched by name relation or parent path (.); confirm it is the same skill before restoring extras",
+        "security audit needs-review: not snapshotted; keep the current version until reviewed"
+      ],
+      "path": ".",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "tovimx/maestro-mobile-testing-skill",
+      "resolvedLicence": {
+        "evidence": "frontmatter",
+        "file": "SKILL.md",
+        "resolvedAt": "2026-09-30",
+        "restorable": false,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "sha": "d4c0be2c1e75735712fa01398fa43d74bcf8ccc7",
+      "skill": "maestro-mobile-testing",
+      "source": "https://skills.sh/tovimx/maestro-mobile-testing-skill/maestro-mobile-testing"
+    },
+    "market-sizing-tam-sam-som": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "market-sizing-tam-sam-som"
+    },
+    "marketing-creative-design": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "marketing-creative-design"
+    },
+    "mcp-setup": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "mcp-setup"
+    },
+    "meta-ad-creative-testing": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "meta-ad-creative-testing"
+    },
+    "micro-interaction-design": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "micro-interaction-design"
+    },
+    "microservices-architecture": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "microservices-architecture"
+    },
+    "mobile-android-design": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "droppedExtras": [],
+      "path": "plugins/ui-design/skills/mobile-android-design",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "wshobson/agents",
+      "resolvedLicence": {
+        "copyright": "Copyright (c) 2024 Seth Hobson",
+        "evidence": "licence-file",
+        "file": "LICENSE",
+        "resolvedAt": "2026-09-30",
+        "restorable": true,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "restoredAt": "2026-09-30",
+      "sha": "156b7a5e7a8b93642628a339ee4039c925b34c7f",
+      "skill": "mobile-android-design",
+      "snapshot": true,
+      "source": "https://skills.sh/wshobson/agents/mobile-android-design"
+    },
+    "mobile-first-design": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "mobile-first-design"
+    },
+    "mobile-ios-design": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "droppedExtras": [],
+      "path": "plugins/ui-design/skills/mobile-ios-design",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "wshobson/agents",
+      "resolvedLicence": {
+        "copyright": "Copyright (c) 2024 Seth Hobson",
+        "evidence": "licence-file",
+        "file": "LICENSE",
+        "resolvedAt": "2026-09-30",
+        "restorable": true,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "restoredAt": "2026-09-30",
+      "sha": "156b7a5e7a8b93642628a339ee4039c925b34c7f",
+      "skill": "mobile-ios-design",
+      "snapshot": true,
+      "source": "https://skills.sh/wshobson/agents/mobile-ios-design"
+    },
+    "mobile-platform-offline-validate": {
+      "ambiguousMatches": [
+        "plugins/builder/mobile-development/skills/mobile-platform-offline-validate"
+      ],
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "deferredExtras": [
+        "scripts/komaci.config.mjs",
+        "scripts/package.json",
+        "scripts/run-komaci.sh"
+      ],
+      "droppedExtras": [],
+      "path": "skills/mobile-platform-offline-validate",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "forcedotcom/sf-skills",
+      "resolvedLicence": {
+        "copyright": "Copyright (c) 2026 Salesforce, Inc.",
+        "evidence": "licence-file",
+        "file": "LICENSE.txt",
+        "resolvedAt": "2026-09-30",
+        "restorable": true,
+        "spdx": "Apache-2.0",
+        "tier": "permissive"
+      },
+      "restoredAt": "2026-09-30",
+      "sha": "d4a9aa448c7b743c1f1da41f41aa9723a6621232",
+      "skill": "mobile-platform-offline-validate",
+      "snapshot": true,
+      "source": "https://skills.sh/forcedotcom/sf-skills/mobile-platform-offline-validate"
+    },
+    "modal-serverless-python": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "modal-serverless-python"
+    },
+    "modern-web-guidance": {
+      "declaredLicence": "Apache-2.0",
+      "notes": [
+        "no SKILL.md folder named \"modern-web-guidance\" among 7 skill folders"
+      ],
+      "provenance": "not-found",
+      "recoveredAt": "2026-09-30",
+      "repo": "ChromeDevTools/chrome-devtools-mcp",
+      "sha": "e4168d004550360a5dc2e455303387ff4a09ea9d",
+      "skill": "modern-web-guidance",
+      "source": "https://github.com/GoogleChrome/devtools-mcp",
+      "triedUrls": [
+        "https://github.com/ChromeDevTools/chrome-devtools-mcp"
+      ]
+    },
+    "motion-design-direction": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-25",
+      "skill": "motion-design-direction"
+    },
+    "mutation-testing": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "CC-BY-SA-4.0",
+      "deferredExtras": [
+        "assets/trail-of-bits-mark.svg"
+      ],
+      "droppedExtras": [],
+      "path": "plugins/mutation-testing/skills/mutation-testing",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "trailofbits/skills",
+      "sha": "0cc1c73a5e96749ab32d7ea5e14892fafa6972ae",
+      "skill": "mutation-testing",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/mutation-testing"
+    },
+    "native-motion-production": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-25",
+      "skill": "native-motion-production"
+    },
+    "onboarding-cro": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "onboarding-cro"
+    },
+    "oss-license-compliance-audit": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "oss-license-compliance-audit"
+    },
+    "paid-acquisition-ppc": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "paid-acquisition-ppc"
+    },
+    "performance-optimization": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "performance-optimization"
+    },
+    "playwright-best-practices": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "droppedExtras": [],
+      "path": "playwright-best-practices",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "currents-dev/playwright-best-practices-skill",
+      "resolvedLicence": {
+        "copyright": "Copyright © 2026 Currents Software Inc.",
+        "evidence": "licence-file",
+        "file": "LICENSE.md",
+        "resolvedAt": "2026-09-30",
+        "restorable": true,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "restoredAt": "2026-09-30",
+      "sha": "283d5cbc5d11aac1abda058b16ad22c317d54dc0",
+      "skill": "playwright-best-practices",
+      "snapshot": true,
+      "source": "https://skills.sh/currents-dev/playwright-best-practices-skill/playwright-best-practices"
+    },
+    "postgres-best-practices": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "MIT",
+      "droppedExtras": [],
+      "notes": [
+        "matched by name relation or parent path (skills/supabase-postgres-best-practices); confirm it is the same skill before restoring extras"
+      ],
+      "path": "skills/supabase-postgres-best-practices",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "supabase/agent-skills",
+      "restoredAt": "2026-09-30",
+      "sha": "551274ed2fe97c8fea1325f7ceb05803a542f8df",
+      "skill": "postgres-best-practices",
+      "skippedExtras": [
+        "CHANGELOG.md",
+        "references/_contributing.md",
+        "references/_sections.md",
+        "references/_template.md"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/supabase/agent-skills"
+    },
+    "pr-context-review": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "pr-context-review"
+    },
+    "product-label-wrap": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-21",
+      "skill": "product-label-wrap"
+    },
+    "product-launch-playbook": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "product-launch-playbook"
+    },
+    "programmatic-seo": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "programmatic-seo"
+    },
+    "property-based-testing": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "CC-BY-SA-4.0",
+      "deferredExtras": [
+        "assets/trail-of-bits-mark.svg"
+      ],
+      "droppedExtras": [],
+      "path": "plugins/property-based-testing/skills/property-based-testing",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "trailofbits/skills",
+      "sha": "0cc1c73a5e96749ab32d7ea5e14892fafa6972ae",
+      "skill": "property-based-testing",
+      "skippedExtras": [
+        "README.md",
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/property-based-testing"
+    },
+    "rag-vector-pipeline": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "rag-vector-pipeline"
+    },
+    "react-best-practices": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "droppedExtras": [],
+      "path": "skills/react-best-practices",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "vercel-labs/agent-skills",
+      "resolvedLicence": {
+        "evidence": "frontmatter",
+        "file": "skills/react-best-practices/SKILL.md",
+        "ownerAcceptance": {
+          "by": "owner (NeoAnthropocene)",
+          "date": "2026-09-30",
+          "reason": "Upstream (vercel-labs/agent-skills) declares MIT in the skill's SKILL.md frontmatter and in README.md but publishes no licence file or copyright notice; the owner accepted that declaration on 2026-09-30 so the skill's upstream documents can be restored."
+        },
+        "resolvedAt": "2026-09-30",
+        "restorable": false,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "restoredAt": "2026-09-30",
+      "sha": "063bee94c3f4df8453406c830b0a7df0f2860278",
+      "skill": "react-best-practices",
+      "skippedExtras": [
+        "AGENTS.md",
+        "README.md",
+        "metadata.json",
+        "rules/_sections.md",
+        "rules/_template.md"
+      ],
+      "snapshot": true,
+      "source": "https://skills.sh/vercel-labs/agent-skills/react-best-practices"
+    },
+    "realize-artifact": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-28",
+      "skill": "realize-artifact"
+    },
+    "receiving-code-review": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "receiving-code-review"
+    },
+    "release-preflight": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "release-preflight"
+    },
+    "remotion-production": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-25",
+      "skill": "remotion-production"
+    },
+    "replicate-model-inference": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "replicate-model-inference"
+    },
+    "repo-doctor": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-26",
+      "skill": "repo-doctor"
+    },
+    "requesting-code-review": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "requesting-code-review"
+    },
+    "responsive-design-audit": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "responsive-design-audit"
+    },
+    "role-session": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-22",
+      "skill": "role-session"
+    },
+    "runpod-gpu-orchestration": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "runpod-gpu-orchestration"
+    },
+    "saas-financial-model": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "saas-financial-model"
+    },
+    "sarif-triage": {
+      "audit": {
+        "findings": [
+          {
+            "file": "resources/fixtures/codeql-no-level.sarif",
+            "line": 0,
+            "rule": "hygiene/unknown-file-type",
+            "severity": "low"
+          },
+          {
+            "file": "resources/fixtures/levels-on-results.sarif",
+            "line": 0,
+            "rule": "hygiene/unknown-file-type",
+            "severity": "low"
+          },
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "CC-BY-SA-4.0",
+      "deferredExtras": [
+        "assets/trail-of-bits-mark.svg",
+        "resources/fixtures/codeql-no-level.sarif",
+        "resources/fixtures/levels-on-results.sarif",
+        "resources/test_sarif_helpers.py"
+      ],
+      "droppedExtras": [],
+      "path": "plugins/static-analysis/skills/sarif-parsing",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "trailofbits/skills",
+      "sha": "0cc1c73a5e96749ab32d7ea5e14892fafa6972ae",
+      "skill": "sarif-triage",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/static-analysis/skills/sarif-parsing"
+    },
+    "schema-markup-strategy": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "schema-markup-strategy"
+    },
+    "security-audit": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "security-audit"
+    },
+    "security-best-practices": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "Apache-2.0",
+      "droppedExtras": [],
+      "notes": [
+        "matched by name relation or parent path (plugins/openai-security-best-practices/skills/openai-security-best-practices); confirm it is the same skill before restoring extras"
+      ],
+      "path": "plugins/openai-security-best-practices/skills/openai-security-best-practices",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "trailofbits/skills-curated",
+      "sha": "6d05be4889017b06fb15069f371afd220daffb62",
+      "skill": "security-best-practices",
+      "snapshot": true,
+      "source": "https://github.com/trailofbits/skills-curated/tree/6d05be4889017b06fb15069f371afd220daffb62/plugins/openai-security-best-practices"
+    },
+    "security-diff-review": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "CC-BY-SA-4.0",
+      "deferredExtras": [
+        "assets/trail-of-bits-mark.svg"
+      ],
+      "droppedExtras": [],
+      "notes": [
+        "matched by name relation or parent path (plugins/differential-review/skills/differential-review); confirm it is the same skill before restoring extras"
+      ],
+      "path": "plugins/differential-review/skills/differential-review",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "trailofbits/skills",
+      "sha": "0cc1c73a5e96749ab32d7ea5e14892fafa6972ae",
+      "skill": "security-diff-review",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/differential-review"
+    },
+    "semgrep-scanning": {
+      "audit": {
+        "findings": [
+          {
+            "file": "scripts/run-scans.sh",
+            "line": 649,
+            "rule": "script/network-egress",
+            "severity": "medium"
+          },
+          {
+            "file": "scripts/run-scans.sh",
+            "line": 660,
+            "rule": "script/network-egress",
+            "severity": "medium"
+          },
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "needs-review"
+      },
+      "declaredLicence": "CC-BY-SA-4.0",
+      "deferredExtras": [
+        "assets/trail-of-bits-mark.svg",
+        "scripts/run-scans.sh",
+        "scripts/test_merge_sarif.py"
+      ],
+      "droppedExtras": [
+        "workflows/scan-workflow.md"
+      ],
+      "notes": [
+        "security audit needs-review: not snapshotted; keep the current version until reviewed"
+      ],
+      "path": "plugins/static-analysis/skills/semgrep",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "trailofbits/skills",
+      "sha": "0cc1c73a5e96749ab32d7ea5e14892fafa6972ae",
+      "skill": "semgrep-scanning",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "source": "https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/static-analysis/skills/semgrep"
+    },
+    "sentry-incident-triage": {
+      "declaredLicence": "MIT",
+      "notes": [
+        "no SKILL.md folder named \"sentry-incident-triage\" among 34 skill folders"
+      ],
+      "provenance": "not-found",
+      "recoveredAt": "2026-09-30",
+      "repo": "getsentry/sentry-for-ai",
+      "sha": "f2792883d466b74ee65323312314e8b1bc138677",
+      "skill": "sentry-incident-triage",
+      "source": "https://github.com/getsentry/sentry-for-ai",
+      "triedUrls": [
+        "https://github.com/getsentry/sentry-for-ai/tree/f2792883d466b74ee65323312314e8b1bc138677"
+      ]
+    },
+    "seo-audit": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "seo-audit"
+    },
+    "signup-flow-cro": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "signup-flow-cro"
+    },
+    "skill-host-eval": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-26",
+      "skill": "skill-host-eval"
+    },
+    "slo-error-budget-setup": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "slo-error-budget-setup"
+    },
+    "social-media-campaign": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "social-media-campaign"
+    },
+    "sound-design-direction": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-25",
+      "skill": "sound-design-direction"
+    },
+    "state-driven-ui-animation": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "state-driven-ui-animation"
+    },
+    "stitch-design-taste": {
+      "declaredLicence": "MIT",
+      "notes": [
+        "source is not a code repository"
+      ],
+      "provenance": "not-found",
+      "recoveredAt": "2026-09-30",
+      "skill": "stitch-design-taste",
+      "source": "https://labs.google/stitch",
+      "triedUrls": [
+        "https://labs.google/stitch"
+      ]
+    },
+    "story-animation": {
+      "declaredLicence": "Apache-2.0",
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-21",
+      "skill": "story-animation"
+    },
+    "subagent-driven-development": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "subagent-driven-development"
+    },
+    "supabase-backend-architecture": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "supabase-backend-architecture"
+    },
+    "supply-chain-risk-audit": {
+      "audit": {
+        "findings": [
+          {
+            "file": "scripts/collect.py",
+            "line": 1372,
+            "rule": "script/network-egress",
+            "severity": "medium"
+          },
+          {
+            "file": "scripts/model.py",
+            "line": 112,
+            "rule": "script/network-egress",
+            "severity": "medium"
+          },
+          {
+            "file": "scripts/render.py",
+            "line": 435,
+            "rule": "script/network-egress",
+            "severity": "medium"
+          },
+          {
+            "file": "scripts/sources.py",
+            "line": 35,
+            "rule": "script/network-egress",
+            "severity": "medium"
+          },
+          {
+            "file": "scripts/sources.py",
+            "line": 103,
+            "rule": "script/network-egress",
+            "severity": "medium"
+          },
+          {
+            "file": "scripts/sources.py",
+            "line": 206,
+            "rule": "script/network-egress",
+            "severity": "medium"
+          },
+          {
+            "file": "scripts/uv.lock",
+            "line": 0,
+            "rule": "hygiene/unknown-file-type",
+            "severity": "low"
+          },
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "needs-review"
+      },
+      "declaredLicence": "CC-BY-SA-4.0",
+      "deferredExtras": [
+        "assets/trail-of-bits-mark.svg",
+        "scripts/test_collect.py",
+        "scripts/test_model.py",
+        "scripts/test_render.py",
+        "scripts/test_sources.py"
+      ],
+      "droppedExtras": [],
+      "notes": [
+        "matched by name relation or parent path (plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor); confirm it is the same skill before restoring extras",
+        "security audit needs-review: not snapshotted; keep the current version until reviewed"
+      ],
+      "path": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "trailofbits/skills",
+      "sha": "0cc1c73a5e96749ab32d7ea5e14892fafa6972ae",
+      "skill": "supply-chain-risk-audit",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "source": "https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/supply-chain-risk-auditor"
+    },
+    "sync-host": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-15",
+      "skill": "sync-host"
+    },
+    "system-specs": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-19",
+      "skill": "system-specs"
+    },
+    "systematic-debugging": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "systematic-debugging"
+    },
+    "technical-documentation": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "technical-documentation"
+    },
+    "technical-seo-audit": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "technical-seo-audit"
+    },
+    "telemetry-monitoring": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "telemetry-monitoring",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "terraform-style-guide": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "MPL-2.0",
+      "droppedExtras": [],
+      "path": "plugins/terraform/skills/terraform-style-guide",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "hashicorp/agent-skills",
+      "sha": "516354c484b43fa5469567485113dd0c769c3d24",
+      "skill": "terraform-style-guide",
+      "snapshot": true,
+      "source": "https://github.com/hashicorp/agent-skills/tree/516354c484b43fa5469567485113dd0c769c3d24/plugins/terraform/skills/terraform-style-guide"
+    },
+    "terraform-test-patterns": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "MPL-2.0",
+      "droppedExtras": [],
+      "path": "plugins/terraform/skills/terraform-test",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "hashicorp/agent-skills",
+      "sha": "516354c484b43fa5469567485113dd0c769c3d24",
+      "skill": "terraform-test-patterns",
+      "snapshot": true,
+      "source": "https://github.com/hashicorp/agent-skills/tree/516354c484b43fa5469567485113dd0c769c3d24/plugins/terraform/skills/terraform-test"
+    },
+    "test-driven-development": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "test-driven-development"
+    },
+    "threat-modeling": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "Apache-2.0",
+      "droppedExtras": [],
+      "notes": [
+        "matched by name relation or parent path (plugins/openai-security-threat-model/skills/openai-security-threat-model); confirm it is the same skill before restoring extras"
+      ],
+      "path": "plugins/openai-security-threat-model/skills/openai-security-threat-model",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "trailofbits/skills-curated",
+      "sha": "6d05be4889017b06fb15069f371afd220daffb62",
+      "skill": "threat-modeling",
+      "snapshot": true,
+      "source": "https://github.com/trailofbits/skills-curated/tree/6d05be4889017b06fb15069f371afd220daffb62/plugins/openai-security-threat-model"
+    },
+    "threejs-scene-production": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-06",
+      "skill": "threejs-scene-production"
+    },
+    "to-spec": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "droppedExtras": [],
+      "path": "skills/engineering/to-spec",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "mattpocock/skills",
+      "resolvedLicence": {
+        "copyright": "Copyright (c) 2026 Matt Pocock",
+        "evidence": "licence-file",
+        "file": "LICENSE",
+        "resolvedAt": "2026-09-30",
+        "restorable": true,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "sha": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60",
+      "skill": "to-spec",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/mattpocock/skills"
+    },
+    "to-tickets": {
+      "audit": {
+        "findings": [
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "droppedExtras": [],
+      "path": "skills/engineering/to-tickets",
+      "pinKind": "recovered-head",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "mattpocock/skills",
+      "resolvedLicence": {
+        "copyright": "Copyright (c) 2026 Matt Pocock",
+        "evidence": "licence-file",
+        "file": "LICENSE",
+        "resolvedAt": "2026-09-30",
+        "restorable": true,
+        "spdx": "MIT",
+        "tier": "permissive"
+      },
+      "sha": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60",
+      "skill": "to-tickets",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/mattpocock/skills"
+    },
+    "turso-distributed-sqlite": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "turso-distributed-sqlite"
+    },
+    "ui-component-spec": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "ui-component-spec"
+    },
+    "ui-library-triage": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-18",
+      "skill": "ui-library-triage"
+    },
+    "ui-sdk-on-demand": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "ui-sdk-on-demand"
+    },
+    "usability-testing-protocol": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "usability-testing-protocol"
+    },
+    "user-flow-mapping": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "user-flow-mapping"
+    },
+    "user-journey-mapping": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "user-journey-mapping"
+    },
+    "ux-writing": {
+      "declaredLicence": "Apache-2.0",
+      "notes": [
+        "source is not a code repository"
+      ],
+      "provenance": "not-found",
+      "recoveredAt": "2026-09-30",
+      "skill": "ux-writing",
+      "source": "https://www.ui-skills.com/skills/mrstev3n/balise-ux-writing",
+      "triedUrls": [
+        "https://www.ui-skills.com/skills/mrstev3n/balise-ux-writing"
+      ]
+    },
+    "variant-analysis": {
+      "audit": {
+        "findings": [
+          {
+            "file": "resources/codeql/cpp.ql",
+            "line": 0,
+            "rule": "hygiene/unknown-file-type",
+            "severity": "low"
+          },
+          {
+            "file": "resources/codeql/go.ql",
+            "line": 0,
+            "rule": "hygiene/unknown-file-type",
+            "severity": "low"
+          },
+          {
+            "file": "resources/codeql/java.ql",
+            "line": 0,
+            "rule": "hygiene/unknown-file-type",
+            "severity": "low"
+          },
+          {
+            "file": "resources/codeql/javascript.ql",
+            "line": 0,
+            "rule": "hygiene/unknown-file-type",
+            "severity": "low"
+          },
+          {
+            "file": "resources/codeql/python.ql",
+            "line": 0,
+            "rule": "hygiene/unknown-file-type",
+            "severity": "low"
+          },
+          {
+            "file": ".",
+            "line": 0,
+            "rule": "hygiene/license-missing",
+            "severity": "low"
+          }
+        ],
+        "verdict": "pass"
+      },
+      "declaredLicence": "CC-BY-SA-4.0",
+      "deferredExtras": [
+        "assets/trail-of-bits-mark.svg"
+      ],
+      "droppedExtras": [],
+      "path": "plugins/variant-analysis/skills/variant-analysis",
+      "pinKind": "declared",
+      "provenance": "third-party-pinned",
+      "recoveredAt": "2026-09-30",
+      "repo": "trailofbits/skills",
+      "sha": "0cc1c73a5e96749ab32d7ea5e14892fafa6972ae",
+      "skill": "variant-analysis",
+      "skippedExtras": [
+        "agents/openai.yaml"
+      ],
+      "snapshot": true,
+      "source": "https://github.com/trailofbits/skills/tree/0cc1c73a5e96749ab32d7ea5e14892fafa6972ae/plugins/variant-analysis"
+    },
+    "vector-database-design": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "vector-database-design"
+    },
+    "vercel-deploy-best-practices": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "vercel-deploy-best-practices"
+    },
+    "video-generation": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-25",
+      "skill": "video-generation"
+    },
+    "viral-referral-loops": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "viral-referral-loops"
+    },
+    "workflow-agency-3d-production": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-06",
+      "skill": "workflow-agency-3d-production"
+    },
+    "workflow-agency-ad-creative-sprint": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-agency-ad-creative-sprint",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-agency-brand-design-system": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-agency-brand-design-system",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-agency-client-pitch-proposal": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-agency-client-pitch-proposal",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-agency-cro-funnel-teardown": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-agency-cro-funnel-teardown",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-agency-full-campaign": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-agency-full-campaign",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-agency-image-production": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-14",
+      "skill": "workflow-agency-image-production"
+    },
+    "workflow-agency-motion-production": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-10-25",
+      "skill": "workflow-agency-motion-production"
+    },
+    "workflow-agency-seo-content-engine": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-agency-seo-content-engine",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-analyze": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-analyze",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-api-contract-design": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-api-contract-design",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-app-store-release": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-app-store-release",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-brainstorm": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-brainstorm",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-build": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-build",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-business-panel": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-business-panel",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-cleanup": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-cleanup",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-creative-production": {
+      "provenance": "in-house",
+      "recoveredAt": "2026-12-19",
+      "skill": "workflow-creative-production"
+    },
+    "workflow-deploy-staging": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-deploy-staging",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-design-code": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-design-code",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-design-ops-handoff": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-design-ops-handoff",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-design-ops-plan-sprint": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-design-ops-plan-sprint",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-design-ops-setup-workflow": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-design-ops-setup-workflow",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-design-orchestrate": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-design-orchestrate",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-design-systems-audit-system": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-design-systems-audit-system",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-design-systems-create-component": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-design-systems-create-component",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-design-systems-tokenize": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-design-systems-tokenize",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-diagnose": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-diagnose",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-e2e-testing": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-e2e-testing",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-email-drip-sequence": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-email-drip-sequence",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-estimate": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-estimate",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-explain": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-explain",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-follow-pins": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-11-29",
+      "skill": "workflow-follow-pins"
+    },
+    "workflow-frontend-audit": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-frontend-audit",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-git": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-git",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-grill": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-grill",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-implement": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-implement",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-incident-triage": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-incident-triage",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-interaction-design-design-interaction": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-interaction-design-design-interaction",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-interaction-design-error-flow": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-interaction-design-error-flow",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-interaction-design-map-states": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-interaction-design-map-states",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-marketing-audit": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-marketing-audit",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-marketing-campaign-builder": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-marketing-campaign-builder",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-marketing-content-pipeline": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-marketing-content-pipeline",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-marketing-growth-experiment": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-marketing-growth-experiment",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-marketing-launch": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-marketing-launch",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-marketing-panel": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-marketing-panel",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-ml-eval": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-ml-eval",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-mobile-build": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-mobile-build",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-onboarding-funnel-cro": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-onboarding-funnel-cro",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-paid-acquisition-campaign": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-paid-acquisition-campaign",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-paid-campaign-launch": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-paid-campaign-launch",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-plan": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-plan",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-prototyping-testing-evaluate": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-prototyping-testing-evaluate",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-prototyping-testing-experiment": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-prototyping-testing-experiment",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-prototyping-testing-prototype-plan": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-prototyping-testing-prototype-plan",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-prototyping-testing-test-plan": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-prototyping-testing-test-plan",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-rag-pipeline-deploy": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-rag-pipeline-deploy",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-recommend": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-recommend",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-research": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-research",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-review": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-review",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-seo-audit-pipeline": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-seo-audit-pipeline",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-seo-content-pipeline": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-seo-content-pipeline",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-serverless-gpu-deploy": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-serverless-gpu-deploy",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-spec": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-spec",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-spec-panel": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-spec-panel",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-test": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-test",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-troubleshoot": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-troubleshoot",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-ui-design-color-palette": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-ui-design-color-palette",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-ui-design-design-screen": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-ui-design-design-screen",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-ui-design-responsive-audit": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-ui-design-responsive-audit",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-ui-design-type-system": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-ui-design-type-system",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-ux-strategy-benchmark": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-ux-strategy-benchmark",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-ux-strategy-frame-problem": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-ux-strategy-frame-problem",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    },
+    "workflow-ux-strategy-strategize": {
+      "declaredLicence": "MIT",
+      "provenance": "in-house",
+      "recoveredAt": "2026-09-30",
+      "skill": "workflow-ux-strategy-strategize",
+      "source": "https://github.com/NeoAnthropocene/agents-united"
+    }
+  }
+}

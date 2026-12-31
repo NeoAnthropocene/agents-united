@@ -1,0 +1,5 @@
+AvxVnni
+Sse42
+Avx
+Avx2
+Fma

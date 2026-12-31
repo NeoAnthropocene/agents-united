@@ -1,0 +1,29 @@
+# Model cards
+
+- [Z-Image Turbo](z-image-turbo.md) covers text-to-image.
+- [FLUX.2 klein 4B](flux2-klein-4b.md) covers text-to-image, image-to-image, and single- and multi-reference editing.
+- [FLUX 3 Image Klein (distilled)](flux3-klein.md) covers text-to-image with layout boxes and single- and multi-reference editing in ComfyUI.
+- [Qwen-Image](qwen-image.md) covers text-to-image and image-to-image.
+- [Qwen-Image-Edit](qwen-image-edit.md) covers single- and multi-reference editing, inpainting, and outpainting.
+- [SDXL base 1.0](sdxl.md) covers text-to-image, image-to-image, inpainting, outpainting, and control.
+- [Wan 2.2 A14B](wan22-a14b.md) covers text-to-video, image-to-video, first and last frames, and VACE editing.
+- [Wan 2.1 1.3B](wan21-1-3b.md) covers text-to-video, reference-to-video, and VACE editing.
+- [LTX-2.5](ltx25.md) covers text-to-video, image-to-video, video with audio, and multiple shots.
+- [MiniMax H3](minimax-h3.md) covers text-to-video, image-to-video, first and last frames, reference-to-video and video with audio in ComfyUI (not for use in the EU, UK, South Korea or USA).
+- [Chroma](chroma.md) covers text-to-image.
+- [ERNIE-Image](ernie-image.md) covers text-to-image.
+- [LongCat-Image](longcat-image.md) covers text-to-image.
+- [Qwen-Image 2.1](qwen-image-21.md) covers text-to-image, single- and multi-reference editing, and transparent RGBA.
+- [Qwen-Image-Layered](qwen-image-layered.md) covers layer decomposition, related to transparent RGBA and single-reference editing.
+- [SD-Turbo](sd-turbo.md) covers text-to-image and image-to-image.
+- [SDXL-Turbo](sdxl-turbo.md) covers text-to-image and image-to-image.
+- [SDXS](sdxs.md) covers text-to-image.
+- [Z-Image](z-image.md) covers text-to-image.
+- [Ovis-Image](ovis-image.md) covers text-to-image.
+- [LLaDA-Image](llada-image.md) covers text-to-image and single-reference editing.
+- [MOSS Image](moss-image.md) covers text-to-image.
+- [Ideogram 4.6 dev](ideogram-46.md) covers text-to-image and editing with one or more reference pictures (ComfyUI only); its playbook goes from the request to the function.
+- [MiniMax Music 3](minimax-music-3.md) covers songs with lyrics and instrumental music in ComfyUI.
+- [ACE Music V1 Flash](ace-music-v1-flash.md) covers songs with lyrics and instrumental music in ComfyUI.
+- [YuE2 3B](yue2-3b.md) covers songs with lyrics and melody-based covers in ComfyUI for personal use only.
+- [Stable Audio 3 Medium](stable-audio-3-medium.md) covers instrumental music, solo parts and sound effects in ComfyUI.

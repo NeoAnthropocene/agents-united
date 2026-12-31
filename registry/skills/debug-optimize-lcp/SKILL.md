@@ -7,7 +7,7 @@ description: Guides debugging and optimizing Largest Contentful Paint (LCP)
   when the user mentions "largest contentful paint", "page load speed", "CWV",
   or wants to improve how fast their hero image or main content renders.
 metadata:
-  author: Google Chrome DevTools / agents-united
+  author: Google Chrome DevTools / agents-universe
   version: 2.0.0
   source: https://github.com/GoogleChrome/devtools-mcp
   license: Apache-2.0

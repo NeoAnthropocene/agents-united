@@ -5,23 +5,21 @@ import yaml from 'yaml';
 import { InstallEngine } from '../src/core/installer.js';
 
 /**
- * Plan 016 follow-up — the unbundled Claude fallback.
+ * Plan 016 follow-up — Claude Code roles of an install without a Bundle definition of its own (`domain:<name>`).
  *
- * A fanout whose identifier has no bundle definition (`domain:<name>` pseudo-entries, addon
- * identifiers, bundles absent from bundles.json) cannot use the compound lane, so it lands in the
- * generic fallback. That path used to render `.claude/agents/*.md` with the legacy generic
+ * Such an install once took a generic path that used to render `.claude/agents/*.md` with the legacy generic
  * TOOL_NAME_MAP, which dropped `invoke_subagent` and `send_message` outright — leaving a coordinator
  * with NO `Agent` tool at all, so it could not delegate — and the ADR-0017 guard ("any role entry
  * exists") then froze that degraded file forever, because re-projection always skipped it.
  *
- * These assertions cover the three behaviours that fix it: the dialect renderer, the repair of a
- * fallback-written role, and the continued protection of a compound-owned one.
+ * ADR 0145: it is planned as its Bundles are. These assertions keep what was repaired then: the dialect, the same role beside a
+ * Bundle, and the repair of a role that an earlier version wrote.
  */
-describe('Claude fallback for fanouts without a bundle definition', () => {
+describe('Claude Code roles of an install without a bundle definition', () => {
   const suiteRoot = path.resolve(process.cwd(), 'scratch/test-claude-unbundled-fallback');
   const workspace = path.join(suiteRoot, 'ws');
   const agentsDir = path.join(workspace, '.agents');
-  const lockPath = path.join(agentsDir, 'agents-united.json');
+  const lockPath = path.join(agentsDir, 'agents-universe.json');
 
   const claudeAgent = (role: string) => path.join(workspace, '.claude', 'agents', `${role}.md`);
 
@@ -89,34 +87,35 @@ describe('Claude fallback for fanouts without a bundle definition', () => {
     expect(raw).toContain('`Agent` takes the specialist type and one self-contained prompt');
   });
 
-  it('never replaces a compound-owned role with the fallback rendering', async () => {
+  it('leaves the role of a Bundle as it is when its department is added', async () => {
     // 1. the bundle's own compound lane first: an allowlist, and no bare Agent beside it
     await install('software-engineering');
     const compound = await toolsOf('orchestrator-engineering');
     expect(compound.some(tool => tool.startsWith('Agent('))).toBe(true);
     expect(compound).not.toContain('Agent');
 
-    // 2. a bundle-less fanout then runs over the same role
+    // 2. the department then writes the same role
     await install('domain:engineering');
 
-    // The compound projection is authoritative and must be left alone.
     const after = await toolsOf('orchestrator-engineering');
     expect(after.some(tool => tool.startsWith('Agent('))).toBe(true);
     expect(after).toEqual(compound);
   });
 
-  it('re-renders a role this fallback previously degraded instead of freezing it', async () => {
+  it('writes a role again that an earlier version degraded', async () => {
     await install('domain:engineering');
 
     const rel = '.claude/agents/backend-architect.md';
     const lock = await fs.readJson(lockPath);
-    // The fallback records the `.agents/`-prefixed canonical, which is what marks it as repair-able.
-    expect(lock.projections[rel].canonical.startsWith('.agents/')).toBe(true);
+    expect(lock.projections[rel].canonical).toBe('agents/subagent-backend-architect.md');
+    // The earlier version spelled it with `.agents/` in front.
+    lock.projections[rel].canonical = '.agents/agents/subagent-backend-architect.md';
+    await fs.writeJson(lockPath, lock);
 
     // Simulate the historical degradation: a managed file stripped back to the legacy tool set.
     await fs.writeFile(
       claudeAgent('backend-architect'),
-      '<!-- managed-by: agents-united | profile: claude | canonical: .agents/agents/subagent-backend-architect.md | do not edit -->\n\nlegacy body\n',
+      '<!-- managed-by: agents-universe | profile: claude | canonical: .agents/agents/subagent-backend-architect.md | do not edit -->\n\nlegacy body\n',
       'utf8'
     );
 

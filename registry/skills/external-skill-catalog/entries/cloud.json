@@ -1,0 +1,98 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "cloud",
+  "entries": [
+    {
+      "id": "awslabs/deploy-on-aws",
+      "source": "awslabs-agent-plugins",
+      "path": "plugins/deploy-on-aws/skills/deploy",
+      "visible": true,
+      "useWhen": "Pick an AWS architecture for a codebase, estimate cost and generate IaC.",
+      "bundles": [
+        "devops-engineering",
+        "system-architecture-cloud",
+        "system-architecture-finops"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "azure-infrastructure-bicep",
+        "docker-deployment"
+      ],
+      "modality": "cloud"
+    },
+    {
+      "id": "cloudflare/workers-best-practices",
+      "source": "cloudflare-skills",
+      "path": "skills/workers-best-practices",
+      "visible": true,
+      "useWhen": "Production Cloudflare Workers code and configuration.",
+      "bundles": [
+        "backend-distributed-systems",
+        "devops-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "edge-security-audit"
+      ],
+      "modality": "cloud"
+    },
+    {
+      "id": "hashicorp/refactor-module",
+      "source": "hashicorp-agent-skills",
+      "path": "plugins/terraform/skills/refactor-module",
+      "visible": true,
+      "useWhen": "Split monolithic Terraform into modules.",
+      "bundles": [
+        "devops-engineering"
+      ],
+      "fetch": [
+        "SKILL.md"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "terraform-style-guide"
+      ],
+      "modality": "cloud"
+    },
+    {
+      "id": "hashicorp/terraform-stacks",
+      "source": "hashicorp-agent-skills",
+      "path": "plugins/terraform/skills/terraform-stacks",
+      "visible": true,
+      "useWhen": "Author Terraform Stacks.",
+      "bundles": [
+        "devops-engineering",
+        "system-architecture-cloud"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "references/"
+      ],
+      "skip": [],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "terraform-test-patterns"
+      ],
+      "modality": "cloud"
+    }
+  ]
+}

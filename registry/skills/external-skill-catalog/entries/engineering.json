@@ -1,0 +1,84 @@
+{
+  "schema": "external-skill-entries/1",
+  "domain": "engineering",
+  "entries": [
+    {
+      "id": "mattpocock/triage",
+      "source": "mattpocock-skills",
+      "path": "skills/engineering/triage",
+      "visible": true,
+      "useWhen": "Inbound issues and outside PRs need sorting and agent-ready briefs.",
+      "bundles": [
+        "software-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "AGENT-BRIEF.md",
+        "OUT-OF-SCOPE.md"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "to-tickets"
+      ],
+      "modality": "engineering"
+    },
+    {
+      "id": "mattpocock/improve-codebase-architecture",
+      "source": "mattpocock-skills",
+      "path": "skills/engineering/improve-codebase-architecture",
+      "visible": true,
+      "useWhen": "Find deep-module refactors and produce an HTML report; fetch together with mattpocock/codebase-design.",
+      "bundles": [
+        "system-architecture",
+        "software-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "HTML-REPORT.md"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "architecture-design",
+        "code-refactoring",
+        "domain-modeling"
+      ],
+      "modality": "engineering"
+    },
+    {
+      "id": "mattpocock/codebase-design",
+      "source": "mattpocock-skills",
+      "path": "skills/engineering/codebase-design",
+      "visible": true,
+      "useWhen": "Shared design vocabulary (deepening, design it twice) used by improve-codebase-architecture.",
+      "bundles": [
+        "system-architecture",
+        "software-engineering"
+      ],
+      "fetch": [
+        "SKILL.md",
+        "DEEPENING.md",
+        "DESIGN-IT-TWICE.md"
+      ],
+      "skip": [
+        "agents/"
+      ],
+      "scripts": {
+        "readBeforeRun": []
+      },
+      "neighbours": [
+        "architecture-design"
+      ],
+      "modality": "engineering"
+    }
+  ]
+}

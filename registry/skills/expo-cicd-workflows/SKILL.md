@@ -6,7 +6,7 @@ description: EAS Build/Submit CI pipelines for Expo/React Native apps —
   an Expo app, configuring development/preview/production build profiles, or
   automating app store submission.
 metadata:
-  author: Expo / agents-united
+  author: Expo / agents-universe
   version: 1.0.0
   source: https://github.com/expo/skills
   commit: efa52f0a9d2176db75992736281c77da1b714fa3
@@ -60,6 +60,10 @@ and `react-best-practices` skills.
 | `.eas/workflows/*.yml` | YAML | CI/CD pipeline definition (build → test → submit → update) |
 | Build artifact | `.ipa`/`.aab` | Produced by `eas build`, downloadable or auto-submitted |
 | OTA update | Published via `eas update` | JS/asset update pushed to a channel without a store review |
+
+## Nothing goes out without a yes
+
+Before a push, a public post, a mail send, a paid launch, or a change to live infrastructure or a shared database, name the exact action and its target and wait for the user's yes to that step. An accepted plan is not that yes, unless the user's own words name the action. A worker that cannot ask the user hands the step to its lead.
 
 ## Step-by-Step Execution Runbook
 
