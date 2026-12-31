@@ -403,7 +403,8 @@ export function createHarness(opts: {
     expect(lock.installed.bundles).toEqual([]);
     expect(lock.installed.agents).toEqual([]);
     expect(lock.installed.skills).toEqual([]);
-    expect(lock.installed.workflows).toEqual([]);
+    // Not written when empty (ADR 0153).
+    expect(lock.installed.workflows).toBeUndefined();
 
     for (const sub of ['agents', 'skills', 'workflows', 'rules', 'plugins']) {
       const leftovers = await collectFiles(path.join(agentsDir, sub));

@@ -98,7 +98,7 @@ describe('ADR 0016: Workflows to Skills Auto-Migration Suite (Tier 1-4)', () => 
       // 5. Verify lockfile synchronization
       const updatedLockfile: LockfileManifest = await fs.readJson(lockfilePath);
       expect(updatedLockfile.installed.skills).toContain('workflow-deploy');
-      expect(updatedLockfile.installed.workflows).toEqual([]);
+      expect(updatedLockfile.installed.workflows).toBeUndefined();
     });
   });
 
