@@ -24,6 +24,8 @@ export interface HomeInput {
   departmentCount: number;
   /** Some optional MCP servers are not set up. */
   mcp: boolean;
+  /** The install that lacks them is the one in the home folder. */
+  mcpHome?: boolean;
   /** Doctor can repair something. */
   repair: boolean;
   /** The last choice installed something. */
@@ -73,7 +75,7 @@ export function homeMenu(input: HomeInput): { message: string; options: HomeRow[
     ...(starts.length === 1 ? [{ value: starts[0].args, label: 'Start the team' }] : starts.length > 1 ? [{ value: [WHICH_TEAM], label: 'Start a team' }] : []),
     { value: add, label: empty ? `Set up a team: add a Bundle (${input.bundleCount} in ${input.departmentCount} departments)` : 'Add another Bundle' },
     ...(empty ? [catalogue] : []),
-    ...(input.mcp ? [{ value: ['doctor', '--host', 'claude', '--no-repair'], label: 'See the optional MCP servers' }] : []),
+    ...(input.mcp ? [{ value: ['connect', ...(input.mcpHome || input.inHome ? ['-g'] : [])], label: 'Connect services (optional MCP servers)' }] : []),
     ...(broken ? [] : [doctor]),
     ...(empty ? [] : [...(nothing ? [] : [{ value: [UPDATE_OR_REMOVE], label: 'Update or remove' }]), catalogue]),
     { value: ['--help'], label: 'Help and all commands' },

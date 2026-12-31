@@ -258,7 +258,9 @@ function checkSection(input: DoctorViewInput, overview: InstallOverview, c: Colo
     const label = overview.mcp.length > 1 ? `MCP (${harnessName(host)})` : 'MCP servers';
     row(missing > 0 ? skipped : ok, label, `${declared - missing} of ${declared} set up${missing > 0 ? ', optional' : ''}`);
     // Not wrapped: the command stays whole.
-    if (missing > 0 && !input.requestedHost) rows.push(`${' '.repeat(26)}See them: agents doctor --host ${host}`);
+    if (missing > 0 && !input.requestedHost) {
+      rows.push(`${' '.repeat(26)}${host === DEFAULT_TARGET ? `Add them: ${connectCommand(overview)}` : `See them: agents doctor --host ${host}`}`);
+    }
   }
   const out = [c.bold('Checks'), ...rows];
   const commands = sessionGuardCommandLines(report.sessionGuardCommands);
@@ -271,12 +273,16 @@ function checkSection(input: DoctorViewInput, overview: InstallOverview, c: Colo
   return out;
 }
 
+const connectCommand = (overview: InstallOverview): string => `agents connect${overview.scope === 'global' ? ' -g' : ''}`;
+
 interface Entry {
   severity: 'issue' | 'warning';
   what: string;
   means?: string;
   items: { name?: string; fix?: string; note?: string }[];
   fix?: string;
+  /** MCP servers of Claude Code: one command adds them. */
+  connect?: boolean;
   /** The command takes the install away instead of repairing it. */
   remove?: boolean;
   /** The files that a `--force` repair writes over. */
@@ -310,6 +316,7 @@ function entries(findings: readonly DoctorFinding[]): Entry[] {
       const host = harnessName(/--host (\S+?)\./.exec(head.message)?.[1] ?? '');
       return {
         severity: head.severity,
+        connect: /--host (\S+?)\./.exec(head.message)?.[1] === DEFAULT_TARGET,
         what: `${plural(group.length, 'MCP server')} not set up for ${host}`,
         means: 'The roles that use them work with fewer tools. Add the ones you want; agents-universe never writes a credential. '
           + 'Where asked, sign in through /mcp. Put your own token or key in place of <...>.',
@@ -345,6 +352,7 @@ function problemSection(list: readonly Entry[], input: DoctorViewInput, c: Color
     // A block that must be pasted keeps its own lines.
     if (rest.some(line => /^\s*[{}[\]"]/.test(line))) out.push(...rest.map(line => `    ${line}`));
     else for (const line of rest) out.push(...wrap(line, width, '    '));
+    if (entry.connect) out.push(`    Add them: ${connectCommand(overview)}`);
     if (entry.means) out.push(...wrap(entry.means, width, '    '));
     if (entry.remove && shared) {
       out.push(...wrap('The command removes the bundle for every harness of this install. Afterwards add it again for the ones you keep:', width, '    '));

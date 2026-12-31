@@ -71,9 +71,15 @@ describe('the menu', () => {
   });
 
   it('with an install: start is first, and the question after an add is "What next?"', () => {
-    expect(commands(installed)).toEqual([`start ${SE}`, 'add', 'doctor --host claude --no-repair', 'doctor', 'update-or-remove', 'list', '--help', '']);
+    expect(commands(installed)).toEqual([`start ${SE}`, 'add', 'connect', 'doctor', 'update-or-remove', 'list', '--help', '']);
     expect(homeMenu(installed).options.map(option => option.label)).toContain('Start the team');
     expect(homeMenu({ ...installed, added: true }).message).toBe('What next?');
+  });
+
+  it('services that are not set up: one row that runs connect, in the home folder where the install is only there', () => {
+    expect(homeMenu(installed).options).toContainEqual({ value: ['connect'], label: 'Connect services (optional MCP servers)' });
+    expect(commands({ ...installed, mcpHome: true })).toContain('connect -g');
+    expect(commands({ ...installed, mcp: false })).not.toContain('connect');
   });
 
   it('something to repair: that row is chosen', () => {

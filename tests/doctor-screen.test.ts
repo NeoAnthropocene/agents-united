@@ -69,7 +69,7 @@ describe('agents doctor', () => {
     expect(plain.output).toContain('native package');
     expect(plain.output).toMatch(/(\d+) of \1 unchanged/);
     expect(plain.output).not.toContain('claude mcp add');
-    expect(plain.output).toContain('See them: agents doctor --host claude');
+    expect(plain.output).toContain('Add them: agents connect');
     expect(plain.output).toContain('Everything that was checked is healthy.');
     expect(plain.output).not.toMatch(/projected|Declared Deltas|canonical store/);
     const asked = runIn(dir, env, 'doctor', '--host', 'claude');

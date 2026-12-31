@@ -28,6 +28,8 @@ export interface InstallResultInput {
   reload: readonly string[];
   /** MCP servers not set up. */
   mcpMissing: number;
+  /** A Claude Code install: `agents connect` adds them. */
+  connect?: boolean;
   /** Names of required things not found. */
   missing?: readonly string[];
   /** Names of the installed dynamic workflows. */
@@ -185,16 +187,17 @@ function nextStep(input: InstallResultInput): string[] {
 function optional(input: InstallResultInput): string[] {
   const { width, mcpMissing, dynamicWorkflows, missing = [] } = input;
   const out: string[] = [];
+  const add = input.connect ? `agents connect${input.scope === 'global' ? ' -g' : ''}` : undefined;
+  const command = add ?? 'agents doctor --host claude';
   if (mcpMissing > 0) {
     out.push(...flow(`${plural(mcpMissing, 'MCP server')} ${mcpMissing === 1 ? 'gives' : 'give'} some roles more tools.`, width));
-    const command = 'agents doctor --host claude';
-    out.push(...flow(`See ${mcpMissing === 1 ? 'it' : 'them'}: ${command}`, width, '', '', [command]));
+    out.push(...flow(`${add ? 'Add' : 'See'} ${mcpMissing === 1 ? 'it' : 'them'}: ${command}`, width, '', '', [command]));
   }
   if (missing.length > 0) {
     const subject = input.kind === 'item' ? 'It works' : 'The team works';
     out.push(...flow(`Not found yet: ${missing.join(', ')}. ${subject} without them, with fewer tools.`, width));
     // The count above already names the command.
-    if (mcpMissing === 0) out.push(...flow('MCP servers: agents doctor --host claude', width, '', '', ['agents doctor --host claude']));
+    if (mcpMissing === 0) out.push(...flow(`MCP servers: ${command}`, width, '', '', [command]));
   }
   if (dynamicWorkflows.length > 0) {
     const one = dynamicWorkflows.length === 1;

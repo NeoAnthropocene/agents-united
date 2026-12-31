@@ -177,7 +177,7 @@ describe('the doctor screen', () => {
 
     it('without --host: one quiet row with the way to the commands, and the install stays healthy', () => {
       const out = text(missing);
-      expect(out).toMatch(/^ {2}- MCP servers {11}0 of 6 set up, optional\n {26}See them: agents doctor --host claude$/m);
+      expect(out).toMatch(/^ {2}- MCP servers {11}0 of 6 set up, optional\n {26}Add them: agents connect$/m);
       expect(out).not.toContain('claude mcp add');
       expect(out).not.toContain('not set up for');
       expect(out).not.toContain('What needs attention');
@@ -190,6 +190,7 @@ describe('the doctor screen', () => {
       expect(out).toContain('claude mcp add context7');
       expect(out).toContain('claude mcp add github');
       expect(out).toMatch(/- MCP servers {11}0 of 6 set up, optional/);
+      expect(out).toMatch(/2 MCP servers not set up for Claude Code\n {4}Add them: agents connect\n/);
       expect(out).not.toContain('See them:');
       expect(out.split('\n').at(-1)).toBe('⚠ 1 thing needs your attention.');
     });
@@ -198,10 +199,23 @@ describe('the doctor screen', () => {
       const out = text({ overview: overview({ mcp: [{ host: 'claude', declared: 6, missing: 0 }] }) });
       expect(out).toMatch(/✔ MCP servers {11}6 of 6 set up$/m);
       expect(out).not.toContain('See them:');
+      expect(out).not.toContain('agents connect');
     });
 
     it('keeps the command whole in a narrow window', () => {
-      expect(text(missing, { width: 40 })).toContain('See them: agents doctor --host claude');
+      expect(text(missing, { width: 40 })).toContain('Add them: agents connect');
+    });
+
+    it('a home install: the command reaches it', () => {
+      const home = { ...missing, overview: overview({ scope: 'global', mcp: [{ host: 'claude', declared: 6, missing: 6 }] }) };
+      expect(text(home)).toContain('Add them: agents connect -g\n');
+      expect(text(home, { requestedHost: 'claude' })).toContain('Add them: agents connect -g\n');
+    });
+
+    it('another harness keeps the way through doctor', () => {
+      const other = { overview: overview({ mcp: [{ host: 'agents', declared: 6, missing: 6 }] }) };
+      expect(text(other)).toContain('See them: agents doctor --host agents');
+      expect(text(other)).not.toContain('agents connect');
     });
   });
 
