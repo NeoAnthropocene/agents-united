@@ -2,6 +2,8 @@
 
 Use the existing `BundlesManifest` envelope (`version`, `bundles` keyed by name) and `BundleDefinition` fields from the pinned validation checkout. Replace template placeholders; a parseable template is not an installable manifest. Do not add secret values, native tool names or invented prerequisite fields. The existing resolver validates selected invariants and rule sources, not complete native delivery or actual runtime availability.
 
+The worked example of a complete organization Bundle is `mock-organization-under-construction` in `registry/bundles.json`. The Organization template has the same fields: fill each one, and remove an example entry that does not apply. The worked example is `internal`, so no list shows it; a real Bundle is not internal, so a proposal has no `internal` field.
+
 Domain uses `tier: domain`, explicit domain/status and any applicable essentials/addon relationship. A leader follows the reviewed planner-orchestrator posture and Planning Aid Boundary; do not copy Tier-2 consultation caps. Identify applicable prerequisites even when none exist. Organization uses `tier: organization`, a cross-functional roster and leader, and the reviewed subagent-first posture/budget where selected. Its leader brief always records provisioning responsibility, even when the present list is empty.
 
 Every proposed Bundle declares `host-agent-router`, `handoff` and `git-guardrails` exactly once. They are available under declared ownership; do not preload the router or imply permission to use another Host. Cross-Host execution requires the user's explicit request, the named proposed Hosts and an account-spending explanation; retain consent already given for that same scope. Live non-invocation without a request remains unverified.

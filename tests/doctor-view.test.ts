@@ -42,7 +42,7 @@ describe('the doctor screen', () => {
     expect(out).toContain('native package · copied');
     expect(out).toContain('207 of 207 unchanged');
     expect(out).toContain('pilot · 2.1.358 found');
-    expect(out).toContain('Codex → Antigravity → OpenCode → Grok · later: Kimi');
+    expect(out).toContain('Codex → Antigravity → OpenCode → Grok · later: DeepSeek, Kimi');
     expect(out).toContain('agents start software-engineering');
     const order = ['Info', 'Harnesses', 'Checks', 'Next step'].map(heading => out.indexOf(heading));
     expect([...order].sort((a, b) => a - b)).toEqual(order);

@@ -141,6 +141,11 @@ function unavailableBundleBadge(bundle: BundleDefinition): string {
 
 export function underConstructionNotice(bundle: BundleDefinition): string {
   const heading = `The bundle "${bundle.name}" is currently under active construction (status: under-construction).\n`;
+  if (bundle.internal) {
+    return heading
+      + 'It is the template for contributors who build an organization Bundle, not a team to work with.\n'
+      + 'Copy its entry in registry/bundles.json and replace the example values. See docs/organization-bundles.md.';
+  }
   if (bundle.name === 'agent-factory') {
     return heading
       + '`author-skill` creates or repairs one skill folder and prepares draft evidence.\n'
@@ -258,8 +263,17 @@ async function installedItems(...scopes: InstallScope[]): Promise<{ bundles: str
   return { bundles: [...new Set(bundles)], items: [...new Set(items)], all: [...new Set([...bundles, ...others, ...others.map(name => name.replace(/\.md$/, ''))])] };
 }
 
+/** The departments that `add domain:<name>` takes. */
+const addableDepartments = (): string[] => Object.keys(DEPARTMENT_LABELS).filter(domain => domain !== 'contributor');
+
 /** The full name nearest to a typed one; short names and aliases count, letter case and a slash at the end do not. */
 async function suggestedName(typed: string): Promise<string | undefined> {
+  if (typed.startsWith('domain:')) {
+    // Often the name of a Bundle: its department is meant.
+    const name = typed.slice('domain:'.length).toLowerCase().replace(/[\\/]+$/, '');
+    const domain = (await registry.getBundle(name))?.domain ?? closest(name, addableDepartments());
+    return domain && addableDepartments().includes(domain) ? `domain:${domain}` : undefined;
+  }
   const all = await registry.find('');
   const items = [...all.agents, ...all.skills, ...all.workflows].map(entry => entry.replace(/\.md$/, ''));
   const short = new Map(items.map(name => [name.replace(/^(subagent|workflow)-/, ''), name]));
@@ -524,6 +538,12 @@ async function pickIdentifiers(): Promise<string[] | undefined> {
   }
 }
 
+/** The row for the `full` Bundle, the same in `add` and in the catalogue. */
+async function everythingRow(): Promise<{ value: string; label: string; hint: string }> {
+  const { agents, skills } = await registry.resolve('full');
+  return { value: 'full', label: 'Add everything (the full Bundle)', hint: `${agents.length} agents, ${skills.length} Skills; most projects need one Bundle` };
+}
+
 async function pickOnce(): Promise<string[] | 'back' | undefined> {
   const bundles = await registry.listBundles();
   const inDomain = (domain: string): BundleDefinition[] =>
@@ -539,10 +559,12 @@ async function pickOnce(): Promise<string[] | 'back' | undefined> {
     options: [
       { value: '__search__', label: 'All departments', hint: 'type to search' },
       ...Object.entries(DEPARTMENT_LABELS).map(([value, label]) => ({ value, label, hint: hint(value) })),
+      await everythingRow(),
       { value: '__item__', label: 'One agent, Skill or workflow' },
     ],
   });
   if (isCancel(domain) || typeof domain !== 'string') return undefined;
+  if (domain === 'full') return [domain];
   // The one Bundle for contributors goes straight to its own question.
   if (domain === 'contributor') return inDomain(domain).slice(0, 1).map(b => b.name);
 
@@ -887,7 +909,7 @@ const BUNDLE_DISPLAY_NAMES: Record<string, { title: string; summary?: string }> 
   },
   'digital-agency': {
     title: 'Digital Agency',
-    summary: 'Full-service digital product agency with web dev, mobile, design, SEO, and growth marketing',
+    summary: 'A capable, full-service digital product agency: strategy, copy, design, web, film, sound and 3D',
   },
   'universal-orchestration': {
     title: 'Universal Orchestration',
@@ -920,7 +942,6 @@ const BUNDLE_DISPLAY_NAMES: Record<string, { title: string; summary?: string }> 
   'system-architecture-cloud': { title: 'Cloud Architecture Team' },
   'system-architecture-data': { title: 'Data Architecture Team' },
   'system-architecture-finops': { title: 'Cloud FinOps Team' },
-  'agency-3d-production': { title: '3D Production' },
   'marketing-media-production': { title: 'Marketing Media Production Team' },
 };
 
@@ -1181,7 +1202,7 @@ cli
 
     if (identifiers.length === 0) {
       if (!isInteractive) stop('Name the Bundle to install, for example: agents add software-engineering\nAll Bundles: agents list');
-      log.message(pc.dim(harnessLineupNote()));
+      log.message(pc.dim(harnessLineupNote().split('\n').flatMap(line => wrapText(line, screenWidth(), '')).join('\n')));
       identifiers = await installOrder(await pickIdentifiers() ?? []);
       if (identifiers.length === 0) {
         cancelled();
@@ -1336,6 +1357,7 @@ cli
         if (await registry.resolve(name).then(() => true, () => false)) continue;
         const suggestion = await suggestedName(name);
         if (suggestion) log.message(`Did you mean: ${suggestion}`);
+        if (name.startsWith('domain:')) log.message(wrapText(`Departments: ${addableDepartments().map(domain => `domain:${domain}`).join(', ')}`, screenWidth(), '').join('\n'));
       }
       closeWithError(backups, error);
       process.exit(1);
@@ -2613,6 +2635,11 @@ cli
     };
 
     let activeDomain: string | undefined;
+    /** The ordinary `add`, with its summary and its one question; the catalogue ends with it, as after any install. */
+    const addAndLeave = async (name: string): Promise<void> => {
+      outro(`Same as: ${pc.cyan(`agents add ${name}`)}`);
+      process.exitCode = await runAgain(['add', name]) ?? STOPPED_CODE;
+    };
 
     while (true) {
       // Stage 1: Department Domain Selection (if none selected)
@@ -2625,6 +2652,8 @@ cli
             hint: domainKey === 'contributor' ? CONTRIBUTOR_GUIDANCE : domainKey === 'universal' ? 'meta-skills baseline + full suite' : domainKey === 'organization' ? 'cross-functional teams with prerequisites' : `${count} specialized bundle${count > 1 ? 's' : ''}`,
           };
         });
+
+        domainOptions.push(await everythingRow());
 
         domainOptions.push({
           value: '__search__',
@@ -2647,6 +2676,8 @@ cli
           outro(pc.cyan('Catalog explorer closed.'));
           return;
         }
+
+        if (selectedDomain === 'full') return addAndLeave(selectedDomain);
 
         if (selectedDomain === '__full_tree__') {
           renderFullCatalogTree(bundles);
@@ -2755,6 +2786,11 @@ cli
         };
       });
 
+      const whole = `domain:${activeDomain}`;
+      if (canInstallEntireDomain(activeDomain, domainBundles.length)) {
+        bundleOptions.unshift({ value: whole, label: `Add all ${domainBundles.length} Bundles of this department` });
+      }
+
       bundleOptions.push({
         value: '__back_domain__',
         label: '🔙 Back to Department Selection',
@@ -2764,12 +2800,16 @@ cli
       const selectedBundleName = await select({
         message: `${domainMeta[activeDomain]?.label || activeDomain} — Select bundle to open:`,
         options: bundleOptions,
+        // Enter opens a Bundle, as before; the row for all of them is one step up.
+        initialValue: sortedBundles[0]?.name,
       });
 
       if (typeof selectedBundleName !== 'string') {
         outro(pc.cyan('Catalog explorer closed.'));
         return;
       }
+
+      if (selectedBundleName === whole) return addAndLeave(whole);
 
       if (selectedBundleName === '__back_domain__') {
         activeDomain = undefined;

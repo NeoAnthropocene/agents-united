@@ -1,6 +1,6 @@
 # Agents Universe
 
-The universal package manager for AI agents. Curated teams of orchestrators, sub-agents, skills, and workflows for AI agent harnesses. Claude Code is the pilot harness; Codex, Antigravity, OpenCode, Grok and Kimi are TBA ([ADR 0141](docs/adr/0141-claude-code-is-the-pilot-harness.md)).
+The universal package manager for AI agents. Curated teams of orchestrators, sub-agents, skills, and workflows for AI agent harnesses. Claude Code is the pilot harness; Codex, Antigravity, OpenCode, Grok, DeepSeek and Kimi are TBA ([ADR 0141](docs/adr/0141-claude-code-is-the-pilot-harness.md)).
 
 ## Language & Ubiquitous Domain Dictionary
 
@@ -15,7 +15,7 @@ The one harness a user can choose today: Claude Code. It is the default target o
 _Avoid_: Supported harnesses (plural), calling Antigravity a second pilot
 
 **TBA Harness**:
-A harness that is announced and not offered: next Codex, Antigravity, OpenCode, Grok (in this order), then Kimi. `add`, `init` and `update --fanout` refuse it. Contributors can pass `--allow-tba-hosts`, which is unsupported and does nothing for Kimi, which has no code. Existing installs keep working. No date is given.
+A harness that is announced and not offered: next Codex, Antigravity, OpenCode, Grok (in this order), then DeepSeek and Kimi. `add`, `init` and `update --fanout` refuse it. Contributors can pass `--allow-tba-hosts`, which is unsupported and does nothing for DeepSeek and Kimi, which have no code. Existing installs keep working. No date is given.
 _Avoid_: Under development, coming soon, supported
 
 **Retired Harness**:
@@ -175,7 +175,7 @@ _Avoid_: Auto-launch promise, in-session takeover, silent reroute
 
 **Host Router (`host-agent-router`)**:
 
-Every Bundle explicitly declares `host-agent-router`, `handoff` and `git-guardrails`, including independently installed addons, the contributor factory and optional 3D Bundle. Availability does not activate routing or widen Bundle host support. Department leads do not preload it; routing requires an explicit cross-host request and consent for the named hosts and scope, with existing consent remaining valid. The universal lead retains its existing declaration. This is structural dormancy, not proof of unprompted model behavior (ADR 0066).
+Every Bundle explicitly declares `host-agent-router`, `handoff` and `git-guardrails`, including independently installed addons and the contributor factory. Availability does not activate routing or widen Bundle host support. Department leads do not preload it; routing requires an explicit cross-host request and consent for the named hosts and scope, with existing consent remaining valid. The universal lead retains its existing declaration. This is structural dormancy, not proof of unprompted model behavior (ADR 0066).
 A skill of `universal-orchestration` that runs one task headlessly on another Host CLI (Antigravity, Codex, Copilot or Claude) when the user explicitly asks. Hosts are tried in a configured priority; for one Host it takes the side (the Windows or the WSL install) with the most headroom, meaning the smaller of the 5-hour and weekly remaining, and the task tier selects the model. Read-only by default, and it spends the user's other accounts, so the user says yes first. Every worker, on every Host, follows one contract (the `git-guardrails` rules and a `handoff` report), enforced with each Host's own controls where it has them and checked against the router's own record of what changed on disk. Distinct from the Route & Instruct Contract, which changes which agent leads a fresh session and runs nothing on another Host.
 _Avoid_: Auto-launch, persona-swap, sub-agent masking, load balancer
 
@@ -487,7 +487,7 @@ skill without reading its upstream original, snapshotting unaudited upstream con
 
 ### Agent Registry & Department Hierarchy
 
-The registry catalog maintains **62 agents** (9 orchestrators and 53 sub-agents) and **38 Bundle entries** across eight end-user department domains and the separate organization and contributor groups:
+The registry catalog maintains **62 agents** (9 orchestrators and 53 sub-agents) and **37 Bundle entries** across eight end-user department domains and the separate organization and contributor groups:
 
 1. **🛠️ Software Engineering & Delivery** (`engineering`):
    - **Lead Orchestrator**: `orchestrator-engineering.md`
@@ -532,12 +532,11 @@ The registry catalog maintains **62 agents** (9 orchestrators and 53 sub-agents)
 8. **🌐 Universal Autonomous Department** (`universal`):
    - `universal-orchestration` (Guided Front Door): Prime Orchestrator (`orchestrator-universal.md`) + `handoff` + `git-guardrails` + `grill-me` + `host-agent-router`; routes to the correct department Essentials bundle and hands off, and on request runs a slice on another host CLI.
    - `universal-skills` (Baseline): Domain-agnostic meta-skills; no agents.
-   - `full` (Complete Universal Suite): Lists 59 agent assets (7 orchestrators + 52 specialists) and 226 end-user Skills (154 domain + 72 workflow playbooks); contributor-only `author-skill`, `author-rule`, `author-workflow`, `realize-artifact`, `author-contract`, `evaluate-artifact`, `author-bundle`, `coordinate-artifact`, `sync-host`, `repo-doctor`, `skill-host-eval`, `live-try` and `workflow-follow-pins` and four optional 3D Skills are excluded. The physical registry totals 62 canonical agents and 243 Skills, plus a separately bound native-only factory main and six workers.
+   - `full` (Complete Universal Suite): Lists 59 agent assets (7 orchestrators + 52 specialists) and 226 end-user Skills (154 domain + 72 workflow playbooks); contributor-only `author-skill`, `author-rule`, `author-workflow`, `realize-artifact`, `author-contract`, `evaluate-artifact`, `author-bundle`, `coordinate-artifact`, `sync-host`, `repo-doctor`, `skill-host-eval`, `live-try` and `workflow-follow-pins` and the four 3D Skills are excluded. The physical registry totals 62 canonical agents and 243 Skills, plus a separately bound native-only factory main and six workers.
 
 9. **🏢 Organization Bundles** (`organization`):
    - **Lead Orchestrator**: `orchestrator-digital-agency.md` (Campaign Director / Chris)
-   - `agency-3d-production` (Optional standalone): Arda, four original 3D Skills and shared `audiovisual-review`, `handoff`, `system-specs`, `creative-tech-triage`, `external-skill-catalog` and `product-label-wrap`, plus route C (`img2threejs`, Blockout), the Poly Haven helper (`fetch-polyhaven.mjs`) and route A (TRELLIS.2 on `trellis.cpp`, realistic models from a photo only, converted locally, never run on a real machine) (all **unverified** until a maintainer pilot); direct complete briefs need no `digital-agency`. Claude-native workspace installation is the initial supported surface.
-   - `digital-agency` (Cross-Functional Composite): `subagent-marketing-growth-strategist.md`, `subagent-marketing-campaign-specialist.md`, `subagent-marketing-content-strategist.md`, `subagent-marketing-creative-designer.md`, `subagent-marketing-conversion-specialist.md`, `subagent-seo-specialist.md`, `subagent-frontend-architect.md`, `subagent-qa-automation-lead.md`, `subagent-compliance-grc-specialist.md`, `subagent-motion-designer.md`, `subagent-sound-designer.md` (eleven specialists plus Chris).
+   - `digital-agency` (Cross-Functional Composite): `subagent-marketing-growth-strategist.md`, `subagent-marketing-campaign-specialist.md`, `subagent-marketing-content-strategist.md`, `subagent-marketing-creative-designer.md`, `subagent-marketing-conversion-specialist.md`, `subagent-seo-specialist.md`, `subagent-frontend-architect.md`, `subagent-qa-automation-lead.md`, `subagent-compliance-grc-specialist.md`, `subagent-motion-designer.md`, `subagent-sound-designer.md`, `subagent-3d-designer.md` (twelve specialists plus Chris). Arda, the 3D designer, has four original 3D Skills, route C (`img2threejs`, Blockout), the Poly Haven helper (`fetch-polyhaven.mjs`) and route A (TRELLIS.2 on `trellis.cpp`, realistic models from a photo only, converted locally, never run on a real machine), all **unverified** until a maintainer pilot; Arda also takes a direct complete brief without Chris (ADR 0149).
 
 ---
 

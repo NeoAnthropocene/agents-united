@@ -4,16 +4,6 @@ Prefer the in-house neighbour when it covers the job. Use these hints to find th
 
 Two entry shapes need care at the fetch step. A `fetch` item with a `<placeholder>` such as `<collection>` or `<study>` is a template: fill it from the user’s pick and fetch that one file, never the parent directory (`glsl-studies/study`). An entry whose `useWhen` begins “Companion of” rides with its parent entry and does not count toward the two-entry limit (`img2threejs/mesh-exporter`).
 
-## `agency-3d-production`
-
-| Job | Domain file | Entry |
-| --- | --- | --- |
-| Rebuild a reference image as editable Three.js. Offer this first. For a text brief, use route D with the in-house `threejs-scene-production` Skill. | `entries/3d.json` | `img2threejs/img2threejs` |
-| Plan camera moves or hand an animatic to video. | `entries/3d.json` | `blockout/blockout-3d` |
-| Light a scene with an HDRI, texture a surface or place a CC0 glTF model. | `entries/3d.json` | `polyhaven` via the in-house helper |
-| A procedural surface, sky or backdrop for a Three.js scene, written as a GLSL fragment and ported to a ShaderMaterial. | `entries/3d.json` | `shader-skills/shader-art-coding-3d` |
-| The img2threejs mesh review gate needs `export_mesh_geometry.mjs`, which is absent at its pin. | `entries/3d.json` | `img2threejs/mesh-exporter`, fetched with `img2threejs/img2threejs` and not a pick of its own |
-
 ## `agent-factory`
 
 | Job | Domain file | Entry |
@@ -87,6 +77,11 @@ Two entry shapes need care at the fetch step. A `fetch` item with a `<placeholde
 | Previs or first and last frames before a long download or a paid video run. | `entries/video.json` | `blockout/blockout`, or `seedance-camera-control/cinematic-previs` to pick a named camera move |
 | Original instrumental music composed locally (editable notes, sampled instruments, stems, MIDI, game loops, no generation model). | `entries/sound.json` | `owoevan/music-production` (hand stems to `audio-post-production`) |
 | Layered game or app sound effects (editable layers, variants, loops, audition page, engine exports, CPU only). | `entries/sound.json` | `owoevan/sound-effects` |
+| Rebuild a reference image as editable Three.js. Offer this first. For a text brief, use route D with the in-house `threejs-scene-production` Skill. | `entries/3d.json` | `img2threejs/img2threejs` |
+| Plan camera moves or hand an animatic to video. | `entries/3d.json` | `blockout/blockout-3d` |
+| Light a scene with an HDRI, texture a surface or place a CC0 glTF model. | `entries/3d.json` | `polyhaven` via the in-house helper |
+| A procedural surface, sky or backdrop for a Three.js scene, written as a GLSL fragment and ported to a ShaderMaterial. | `entries/3d.json` | `shader-skills/shader-art-coding-3d` |
+| The img2threejs mesh review gate needs `export_mesh_geometry.mjs`, which is absent at its pin. | `entries/3d.json` | `img2threejs/mesh-exporter`, fetched with `img2threejs/img2threejs` and not a pick of its own |
 
 Photoreal or painterly images are not this route: use `image-creation`. Generated people, avatars, cloud voices and the Seedance step are option B and hidden. The `bfl/` entries and the video entries with a paid service are hidden (paid hosted service) and never offered.
 

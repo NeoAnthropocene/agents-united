@@ -174,8 +174,9 @@ describe('the lead hands the label job over with one fixed line', () => {
     // The Skill ships with teams that have nobody of that name, so it says the role; every other word is the same.
     const lead = block(read(`${SKILL}/references/lead.md`));
     expect(lead.length).toBeGreaterThan(500);
-    expect(block(canonical).replaceAll('Arda', 'the 3D designer')).toBe(lead);
-    for (const part of ['`model`', '`turn`', '`can`', '`flat`', '`panel`', 'the EU, the UK, South Korea or the USA', 'Never give one label job to both', 'go to the 3D designer', '**When the label film comes back wrong.**', 'a dry, plain can', 'clicks on the glass', 'the user\'s eye is the verdict']) expect(lead, part).toContain(part);
+    // The Skill also ships with marketing-media-production, which has no 3D designer.
+    expect(block(canonical).replaceAll('Arda', 'the 3D designer')).toBe(lead.replace('and, with a 3D designer on the team, offer', 'and offer'));
+    for (const part of ['`model`', '`turn`', '`can`', '`flat`', '`panel`', 'the EU, the UK, South Korea or the USA', 'Never give one label job to both the motion designer and the 3D designer', '**When the label film comes back wrong.**', 'a dry, plain can', 'clicks on the glass', 'the user\'s eye is the verdict']) expect(lead, part).toContain(part);
   });
 
   it('the 3D designer knows when the label Skill is theirs, and ships it', () => {
@@ -183,10 +184,10 @@ describe('the lead hands the label job over with one fixed line', () => {
     const section = (file: string): string => { const t = read(file); const i = t.indexOf('## A client\'s label on a product'); return t.slice(i, t.indexOf('\n## ', i + 3)); };
     expect(section(files[1]).length).toBeGreaterThan(500);
     expect(section(files[0])).toBe(section(files[1]));
-    for (const part of ['`product-label-wrap`', 'the `Label:` line', 'without the motion designer', 'do not run the route beside them', 'a texture on the mesh', 'Never ask a video model to draw a label']) expect(section(files[1]), part).toContain(part);
+    for (const part of ['`product-label-wrap`', 'the `Label:` line', 'a user who works with you directly', 'do not run the route beside them', 'a texture on the mesh', 'Never ask a video model to draw a label']) expect(section(files[1]), part).toContain(part);
     expect(read(files[0])).toMatch(/^skills: \[.*product-label-wrap.*\]$/m);
     const bundles = JSON.parse(read('registry/bundles.json')) as { bundles: Record<string, { skills?: string[] }> };
-    expect(bundles.bundles['agency-3d-production']?.skills).toContain('product-label-wrap');
+    expect(bundles.bundles['digital-agency']?.skills).toContain('product-label-wrap');
   });
 
   it('the motion designer knows the route on every host', () => {

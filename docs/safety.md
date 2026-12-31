@@ -55,6 +55,16 @@ The session guard matches the same tools as the role guards. It runs a script fi
 - Removing the guard, or the last Bundle, deletes the entries and the script. Project and local settings share one script, which stays while the other file uses it.
 - The settings file is rewritten as JSON. Your entries, indent, key order, line endings and BOM are kept; compact layout, some spellings of strings and numbers, and mixed line endings are not. An empty file is written into. Invalid JSON is never touched.
 
+### Share a team through Git
+
+Commit the whole `.claude/` folder, with `.claude/.agents-universe/` (the record of the install) and `.claude/hooks/` (the guard scripts). Then `agents doctor`, `update` and `remove` work for your colleagues too. Do not commit `.claude/settings.local.json`: it holds your own settings. The backup folder `.agents-universe-backup/` keeps itself out of Git.
+
+On Windows, Git can change the line ends of the files, and `agents doctor` then calls them changed. Add this line to `.gitattributes` before the first commit:
+
+```text
+.claude/** -text
+```
+
 If you commit `.claude/settings.json` with the guard, commit the scripts in `.claude/hooks/` too. A teammate or CI machine without Node, or without the script, is then blocked on every guarded call and sees only Claude Code's own error. This is on purpose. Use `--session-guard local` to avoid it: Git usually ignores that settings file, and a script without its entry does nothing.
 
 ### Repair and removal

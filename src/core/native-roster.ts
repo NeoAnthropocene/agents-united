@@ -17,6 +17,8 @@ interface BundleLike {
   name?: string;
   domain?: string;
   orchestrator?: string;
+  /** The template for contributors (ADR 0149): no list shows it, so a roster never names it as a provider. */
+  internal?: boolean;
   agents?: string[];
   /** ADR 0036 — a bundle-scoped native role name: this bundle spawns its own native copy of a shared role under another name. */
   nativeRoles?: Record<string, string>;
@@ -40,7 +42,7 @@ export function domainTypes(bundles: Record<string, BundleLike>, coordinatorBund
   const coordinatorFile = coordinator.orchestrator ?? `${coordinatorBundle}.md`;
   const providers = new Map<string, Set<string>>();
   for (const [name, bundle] of Object.entries(bundles)) {
-    if (!coordinator.domain || bundle.domain !== coordinator.domain) continue;
+    if (bundle.internal || !coordinator.domain || bundle.domain !== coordinator.domain) continue;
     for (const agentFile of bundle.agents ?? []) {
       if (agentFile === coordinatorFile) continue;
       const type = bundle.nativeRoles?.[agentFile] ?? typeName(agentFile);

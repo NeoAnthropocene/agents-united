@@ -263,8 +263,8 @@ describe('review fixes: what the protocol does not take away', () => {
     }
   });
 
-  it('the 3D designer installed alone has no creative peers to ask', () => {
-    for (const file of [ROLES[3].canonical, ROLES[3].native]) expect(section(read(file), HEADING, file)).toMatch(/Installed alone \(the `agency-3d-production` Bundle\), you have no creative peers/);
+  it('the 3D designer in direct use asks the user', () => {
+    for (const file of [ROLES[3].canonical, ROLES[3].native]) expect(section(read(file), HEADING, file)).toMatch(/In direct use, [^\n]*ask the user for a missing input/);
   });
 
   it('the creative designer does not list audiovisual-review in its canonical skills list (the marketing Bundles install her without it)', () => {
@@ -293,7 +293,6 @@ describe('the lead routes creative assets', () => {
       expect(s).toMatch(/`delegate` entr/);
       expect(s).toMatch(/hand-over record/);
       expect(s).toMatch(/same specialist|requester/);
-      expect(s).toContain('`agency-3d-production`');
       expect(s).not.toMatch(/shutdown_request/);
     });
   }

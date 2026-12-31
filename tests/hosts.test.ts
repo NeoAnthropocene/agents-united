@@ -140,20 +140,21 @@ describe('Host availability (Claude Code is the pilot)', () => {
     expect(byStatus('tba')).toEqual(['agents', 'codex', 'cursor', 'gemini', 'opencode']);
   });
 
-  it('agrees with the line-up, which shows Grok under the id cursor, Kimi without an entry in HOST_REGISTRY and Cline nowhere', () => {
+  it('agrees with the line-up, which shows Grok under the id cursor, DeepSeek and Kimi without an entry in HOST_REGISTRY and Cline nowhere', () => {
     for (const harness of HARNESS_LINEUP) {
       for (const id of harness.ids) expect(HOST_REGISTRY[id]!.status).toBe(harness.status);
     }
-    expect(HARNESS_LINEUP.filter(h => h.ids.length === 0).map(h => h.name)).toEqual(['Kimi']);
+    expect(HARNESS_LINEUP.filter(h => h.ids.length === 0).map(h => h.name)).toEqual(['DeepSeek', 'Kimi']);
     expect(HARNESS_LINEUP.find(h => h.name === 'Grok')!.ids).toEqual(['cursor']);
     expect(isKnownHost('grok')).toBe(false);
+    expect(isKnownHost('deepseek')).toBe(false);
     expect(isKnownHost('kimi')).toBe(false);
     expect(JSON.stringify(HARNESS_LINEUP)).not.toMatch(/cline/i);
   });
 
   it('renders the line-up note', () => {
     expect(harnessLineupNote()).toContain('Claude Code (pilot)');
-    expect(harnessLineupNote()).toContain('TBA: Codex → Antigravity → OpenCode → Grok · later: Kimi');
+    expect(harnessLineupNote()).toContain('TBA: Codex → Antigravity → OpenCode → Grok · later: DeepSeek, Kimi');
   });
 });
 

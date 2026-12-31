@@ -1150,7 +1150,7 @@ describe('checkBundle', () => {
 
       it('does not hold the rule "an Organization names an orchestrator", so that rule is not implemented', () => {
         const withoutLeader = endUser.filter(([, bundle]) => bundle.tier === 'organization' && !bundle.orchestrator).map(([key]) => key);
-        expect(withoutLeader).toEqual(['agency-3d-production']);
+        expect(withoutLeader).toEqual([]);
         expect(BUNDLE_RULES.map(rule => rule.id)).toEqual(['shared-skills-once', 'domain-is-not-organization', 'domain-planning-posture', 'organization-domain']);
       });
     });

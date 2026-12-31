@@ -93,9 +93,10 @@ describe('the bundles that hold the roles list the servers as optional extras', 
     }
   });
 
-  it('says in the digital-agency description that six servers are required and seven are optional extras', async () => {
+  it('keeps six servers of digital-agency required and seven as optional extras', async () => {
     const agency = await new RegistryResolver().getBundle('digital-agency');
-    expect(agency?.description).toMatch(/6 required MCP servers and 7 optional extras/);
+    const mcps = agency?.prerequisites?.requiredMcps ?? [];
+    expect([mcps.filter(mcp => !mcp.optional).length, mcps.filter(mcp => mcp.optional).length]).toEqual([6, 7]);
   });
 });
 

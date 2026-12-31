@@ -2,7 +2,7 @@
 
 A **Bundle** is one team with everything it needs. A department has one Bundle to start with and more to add later; most of them build on the first. An added Bundle installs into the same place as the first one: the project or your home folder.
 
-**In numbers:** 36 end-user bundles (including the `full` suite), plus the under-construction `agent-factory` contributor toolkit and `mock-organization-under-construction` placeholder · 62 canonical agents (9 orchestrators + 53 sub-agents) · 243 skills (169 domain skills + 74 workflow playbooks) · 9 departments. Inventory comes from `registry/bundles.json` and the current registry directories; the contributor team's own lead and workers are not in these counts.
+**In numbers:** 35 end-user bundles (including the `full` suite), plus the under-construction `agent-factory` contributor toolkit and the template `mock-organization-under-construction`, which no list shows · 62 canonical agents (9 orchestrators + 53 sub-agents) · 243 skills (169 domain skills + 74 workflow playbooks) · 9 departments. Inventory comes from `registry/bundles.json` and the current registry directories; the contributor team's own lead and workers are not in these counts.
 
 ```bash
 agents add software-engineering        # one Bundle
@@ -26,7 +26,7 @@ agents find playwright                 # search
 | Security | `security-operations` | `secops-cloud-security`, `secops-application-security`, `secops-compliance-grc` | `orchestrator-security` |
 | Research | `deep-research` | `deep-research-analytics` | `orchestrator-research` |
 | Business | `business-strategy` | `business-financial-modeling`, `business-market-intelligence`, `business-operations-legal` | `orchestrator-business` |
-| Organization | `digital-agency` | `agency-3d-production` | `orchestrator-digital-agency` (`digital-agency` only) |
+| Organization | `digital-agency` | | `orchestrator-digital-agency` |
 
 ## Who is in each team
 
@@ -94,8 +94,7 @@ Every Bundle ships `host-agent-router`, `handoff` and `git-guardrails`. The rout
 
 ### Organization
 
-- **`digital-agency`**: `orchestrator-digital-agency` (Chris) with `subagent-marketing-growth-strategist`, `subagent-marketing-campaign-specialist`, `subagent-marketing-content-strategist`, `subagent-marketing-creative-designer`, `subagent-marketing-conversion-specialist`, `subagent-seo-specialist`, `subagent-frontend-architect`, `subagent-qa-automation-lead`, `subagent-compliance-grc-specialist`, `subagent-motion-designer`, `subagent-sound-designer`. See [Organization Bundles](organization-bundles.md).
-- **`agency-3d-production`**: `subagent-3d-designer`, with no lead of its own.
+- **`digital-agency`**: `orchestrator-digital-agency` (Chris) with `subagent-marketing-growth-strategist`, `subagent-marketing-campaign-specialist`, `subagent-marketing-content-strategist`, `subagent-marketing-creative-designer`, `subagent-marketing-conversion-specialist`, `subagent-seo-specialist`, `subagent-frontend-architect`, `subagent-qa-automation-lead`, `subagent-compliance-grc-specialist`, `subagent-motion-designer`, `subagent-sound-designer`, `subagent-3d-designer`. See [Organization Bundles](organization-bundles.md).
 
 ## Skills
 

@@ -67,7 +67,7 @@ describe('the line-up', () => {
   it('names Claude Code as the pilot and the others as TBA in order', () => {
     expect(HARNESS_LINEUP.map(h => [h.name, h.status, h.order])).toEqual([
       ['Claude Code', 'pilot', undefined], ['Codex', 'tba', 1], ['Antigravity', 'tba', 2], ['OpenCode', 'tba', 3],
-      ['Grok', 'tba', 4], ['Kimi', 'tba', undefined],
+      ['Grok', 'tba', 4], ['DeepSeek', 'tba', undefined], ['Kimi', 'tba', undefined],
     ]);
     // Cursor and Grok are one harness: the id and the folder stay `cursor`, the row is Grok's.
     expect(HARNESS_LINEUP.find(h => h.name === 'Grok')!.ids).toEqual(['cursor']);
@@ -79,7 +79,7 @@ describe('the line-up', () => {
 });
 
 describe('a TBA or retired harness is refused', () => {
-  const tba = ['codex', 'agents', 'gemini', 'opencode', 'cursor', 'grok', 'kimi', 'antigravity'];
+  const tba = ['codex', 'agents', 'gemini', 'opencode', 'cursor', 'grok', 'deepseek', 'kimi', 'antigravity'];
 
   it.each(tba)('add -t %s writes nothing and exits 1', async id => {
     const res = run('add', BUNDLE, '-t', id, '-y');
@@ -118,9 +118,12 @@ describe('a TBA or retired harness is refused', () => {
   it('--allow-tba-hosts lets a TBA harness with code through, not one without', async () => {
     expect(run('add', BUNDLE, '-t', 'agents', '--allow-tba-hosts', '-y', '--copy').status).toBe(0);
     expect(await has('.agents/agents-universe.json')).toBe(true);
-    const kimi = run('add', BUNDLE, '-t', 'kimi', '--allow-tba-hosts', '-y');
-    expect(kimi.status).toBe(1);
-    expect(kimi.output).toContain('no code');
+    for (const [id, name] of [['deepseek', 'DeepSeek'], ['kimi', 'Kimi']] as const) {
+      const res = run('add', BUNDLE, '-t', id, '--allow-tba-hosts', '-y');
+      expect(res.status).toBe(1);
+      expect(res.output).toContain(name);
+      expect(res.output).toContain('no code');
+    }
   });
 
   it.each(['cursor', 'grok'])('add -t %s is refused as Grok, with the former name once', async id => {

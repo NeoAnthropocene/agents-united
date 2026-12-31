@@ -8,13 +8,13 @@ A **harness** is the tool that runs the AI agents. Code and some documents call 
 | :--- | :--- |
 | **Claude Code** | Works today (pilot) |
 | **Codex**, **Antigravity**, **OpenCode**, **Grok** | TBA, in this order |
-| **Kimi** | TBA, after these four |
+| **DeepSeek**, **Kimi** | TBA, after these four |
 
 TBA means "to be announced". There is no date ([ADR 0141](adr/0141-claude-code-is-the-pilot-harness.md)).
 
 `add`, `init` and `update --fanout` refuse a TBA harness. The command exits with code 1, writes nothing and names what works today (`-t claude`).
 
-For contributors, the unsupported [`--allow-tba-hosts`](cli.md#agents-add) lets through the TBA harnesses that already have install code; Kimi has none.
+For contributors, the unsupported [`--allow-tba-hosts`](cli.md#agents-add) lets through the TBA harnesses that already have install code; DeepSeek and Kimi have none.
 
 ## What is written where
 
@@ -35,7 +35,7 @@ An install writes:
 | `.claude/hooks/` | Guard scripts |
 | `.claude/.agents-universe/` | The program's record of the install |
 
-With `-g`, the files go into your home folder. You get a second folder, the **main library** `.agents/`, only with `--canonical-store` (or `--plugin`). It is a folder, not a harness.
+The project is the recommended place. With `-g`, the files go into your home folder, for every project; this is for the rare case. You get a second folder, the **main library** `.agents/`, only with `--canonical-store` (or `--plugin`). It is a folder, not a harness.
 
 Managed files are real copies, not links. They carry a marker, so `update`, `remove` and `doctor` know which files are theirs:
 
@@ -88,7 +88,7 @@ To go on with Claude Code, run `agents remove <bundle>`, then `agents add <bundl
 The project was called agents-united before. To move an install over:
 
 1. If you installed the old package globally, remove it: `npm uninstall -g agents-united`. Both packages bring the command `agents`. An install made with links pointed into that package, so it looks broken until step 3.
-2. [Install Agents Universe](../README.md#1-get-the-program).
+2. [Install Agents Universe](../README.md#1-open-your-project).
 3. Run `agents update --all` in each project with an install, and `agents update --all --global` for one in your home folder.
 
 `agents doctor` says when an install uses the old name; `add`, `update` and `remove` move it to the new names, and reading commands leave it. If the move would change an installed file that you edited, the command stops, names the file and changes nothing. Restore the file, or run again with `--force`: `add` and `update` can then replace it, and `remove` deletes it. Your version is [saved first](safety.md#your-own-changes). The command `agents-united` still works for now.

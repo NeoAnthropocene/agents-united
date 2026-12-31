@@ -25,13 +25,18 @@ Agents Universe works with **Claude Code** today. [Other tools come later](#whic
 
 You need [Node.js](https://nodejs.org) 24 or newer and [Claude Code](https://code.claude.com/docs/en/overview) 2.1.295 or newer.
 
-### 1. Get the program
+### 1. Open your project
+
+A team lives in one project, so begin in your project folder:
 
 ```bash
-npm install -g agents-universe
+cd my-project
+npx agents-universe
 ```
 
-This gives you the command `agents`. To look around first without installing it, run `npx agents-universe`.
+This opens the menu. You do not have to install anything on your computer first: npm asks once if it may load the program. The team you choose is written into the `.claude/` folder of this project only. Each project gets just the teams it needs. You can commit them to Git, so that your colleagues have them too: [what to commit](docs/safety.md#share-a-team-through-git).
+
+**Do you use it often?** Then install the command `agents` once: `npm install -g agents-universe`. This puts only the program on your computer. Your teams still go into the project where you run it. The examples below use `agents`. Without the install, write `npx agents-universe` in its place, for example `npx agents-universe doctor`.
 
 <details>
 <summary><b>From the source (for developers)</b></summary>
@@ -52,7 +57,7 @@ npm link
 
 ### 2. Add a team
 
-Go to your project folder and type `agents`. A menu opens:
+The menu looks like this:
 
 ```text
 ┌  Agents Universe
@@ -61,7 +66,7 @@ Go to your project folder and type `agents`. A menu opens:
 │  Harness        Claude Code found
 │
 ◆  What do you want to do?
-│  ● Set up a team: add a Bundle (36 in 9 departments)
+│  ● Set up a team: add a Bundle (35 in 9 departments)
 │  ○ Look through the catalogue
 │  ○ Check this project
 │  ○ Help and all commands
@@ -104,7 +109,7 @@ This opens Claude Code with the lead of the team. The first time, Claude Code as
 
 ## What you can install
 
-A **Bundle** is one team with everything it needs. There are 36 Bundles in 9 departments. Most departments have one Bundle to start with and more to add later.
+A **Bundle** is one team with everything it needs. There are 35 Bundles in 9 departments. Most departments have one Bundle to start with and more to add later.
 
 | Department | Start with | Add later |
 | :--- | :--- | :--- |
@@ -115,13 +120,13 @@ A **Bundle** is one team with everything it needs. There are 36 Bundles in 9 dep
 | Security | `security-operations` | `secops-cloud-security`, `secops-application-security`, `secops-compliance-grc` |
 | Research | `deep-research` | `deep-research-analytics` |
 | Business | `business-strategy` | `business-financial-modeling`, `business-market-intelligence`, `business-operations-legal` |
-| Organization | `digital-agency` | `agency-3d-production` |
+| Organization | `digital-agency` | |
 | Universal | `universal-skills` | `universal-orchestration`, `full` |
 | *For contributors* | `agent-factory` (under construction) | See [For developers](#for-developers) |
 
 To add one, type its name after `agents add`, for example `agents add product-design`.
 
-`digital-agency` is a full agency in one Bundle: strategy, text, design, code, testing, film and sound. `universal-skills` has no agents, only Skills that help with any work. `universal-orchestration` finds the right team for you. `full` holds almost everything; most projects do not need it.
+`digital-agency` is a full agency in one Bundle: strategy, copy, design, web, film, sound and 3D. `universal-skills` has no agents, only Skills that help with any work. `universal-orchestration` finds the right team for you. `full` holds almost everything; most projects do not need it.
 
 Look around before you choose:
 
@@ -180,7 +185,7 @@ A tool that runs AI agents is called a **harness**. Claude Code is the pilot: th
 | :--- | :--- |
 | **Claude Code** | Works today (pilot) |
 | **Codex**, **Antigravity**, **OpenCode**, **Grok** | TBA, in this order |
-| **Kimi** | TBA, after these four |
+| **DeepSeek**, **Kimi** | TBA, after these four |
 
 TBA means "to be announced". There is no date. `agents add` refuses them and writes nothing.
 
@@ -188,7 +193,7 @@ TBA means "to be announced". There is no date. `agents add` refuses them and wri
 
 **Your files**
 
-- A team goes into the `.claude/` folder of your project. With `-g` it goes into your home folder, for all your projects.
+- A team goes into the `.claude/` folder of your project. This is the recommended place. `-g` puts it into your home folder, for every project, and is for the rare case.
 - Adding a team copies files from the package. No AI model runs while it does this.
 - If one of your own files is in the way, the program stops and changes nothing.
 - If you changed a file of a team, `update` and `remove` first save your version in `.agents-universe-backup/`.
@@ -232,7 +237,7 @@ Three ways to take part:
 
 **The contributor Bundle `agent-factory`** is a team for this work. Its lead plans with you, and its workers create or change agents, Skills and workflows, propose Bundles, and test the changes. Tests in real sessions use your own Claude account. It can prepare a draft pull request; a person decides about the merge.
 
-It is still under construction, so you must allow that when you add it. [Install from the source](#1-get-the-program) first, then run this in your clone:
+It is still under construction, so you must allow that when you add it. [Install from the source](#1-open-your-project) first, then run this in your clone:
 
 ```bash
 agents add agent-factory --allow-under-construction --copy --session-guard local -y

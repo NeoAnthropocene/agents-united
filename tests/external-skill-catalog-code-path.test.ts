@@ -64,7 +64,7 @@ const SHADER_READ = ['scripts/glsl_tools.py', 'scripts/build_viewer.py', 'script
 const SHADER_IDS: [string, string, string][] = [
   ['image', 'shader-skills/shader-art-coding', 'digital-agency'],
   ['video', 'shader-skills/shader-art-coding-video', 'digital-agency'],
-  ['3d', 'shader-skills/shader-art-coding-3d', 'agency-3d-production'],
+  ['3d', 'shader-skills/shader-art-coding-3d', 'digital-agency'],
 ];
 const STUDY_IDS: [string, string][] = [['image', 'glsl-studies/study'], ['video', 'glsl-studies/study-video']];
 
@@ -110,7 +110,7 @@ describe('shader-art-coding, offered for images, video and 3D', () => {
     expect([...entry.fetch].sort()).toEqual([...SHADER_FETCH].sort());
     expect([...entry.skip].sort()).toEqual([...SHADER_SKIP].sort());
     expect(entry.neighbours.length).toBeGreaterThan(0);
-    // The 3D Bundle does not ship the renderer, so its entry names its own neighbours.
+    // The 3D designer does not draw coded art, so its entry names its own neighbours.
     expect(entry.neighbours.includes('coded-art-production')).toBe(file !== '3d');
   });
 
@@ -174,7 +174,7 @@ describe('the img2threejs exporter companion', () => {
 
   it('fetches two files of a later commit, reads both first and skips the buffer exporter', () => {
     expect(entry()).toMatchObject({
-      source: 'img2threejs-exporter', path: '.', modality: '3d', option: 'C', visible: true, bundles: ['agency-3d-production'],
+      source: 'img2threejs-exporter', path: '.', modality: '3d', option: 'C', visible: true, bundles: ['digital-agency'],
       fetch: ['runtime/scripts/export_mesh_geometry.mjs', 'runtime/scripts/mesh_export.mjs'],
       skip: ['runtime/scripts/export_mesh_buffers.mjs'],
       scripts: { readBeforeRun: ['runtime/scripts/export_mesh_geometry.mjs', 'runtime/scripts/mesh_export.mjs'] },
@@ -201,8 +201,8 @@ describe('the runbook and the picking hints', () => {
   it('lists the shaders, the studies and the exporter under the right Bundles', () => {
     expect(section('digital-agency')).toContain('shader-skills/shader-art-coding');
     expect(section('digital-agency')).toContain('glsl-studies/study');
-    expect(section('agency-3d-production')).toContain('shader-skills/shader-art-coding-3d');
-    expect(section('agency-3d-production')).toContain('img2threejs/mesh-exporter');
+    expect(section('digital-agency')).toContain('shader-skills/shader-art-coding-3d');
+    expect(section('digital-agency')).toContain('img2threejs/mesh-exporter');
   });
 
   it('tells the fetcher how to fill a <placeholder> and that a companion rides with its parent', () => {

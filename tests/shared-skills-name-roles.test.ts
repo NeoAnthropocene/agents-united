@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 /** The digital agency gives its specialists names. A Skill that another team ships too must say the role: that team has nobody of that name. */
 const NAMES = /\b(?:Chris|Ava|Kaan|Jamileh|Yavuz|Jale|Selin|Deniz|Emre|Defne|Arda)\b/;
 const bundles = (JSON.parse(fs.readFileSync('registry/bundles.json', 'utf8')) as { bundles: Record<string, { skills?: string[]; parentBundle?: string }> }).bundles;
-/** The agency itself, its 3D Bundle, which ships the agency's own designer, and `full`, which holds everything. */
-const isAgency = (name: string): boolean => ['full', 'digital-agency', 'agency-3d-production'].includes(name) || bundles[name]!.parentBundle === 'digital-agency';
+/** The agency itself and `full`, which holds everything. */
+const isAgency = (name: string): boolean => ['full', 'digital-agency'].includes(name) || bundles[name]!.parentBundle === 'digital-agency';
 const shared = [...new Set(Object.entries(bundles).filter(([name]) => !isAgency(name)).flatMap(([, bundle]) => bundle.skills ?? []))].filter(name => fs.existsSync(path.join('registry/skills', name))).sort();
 /** Old values that a user's file may still hold: the check accepts them and no text recommends them. */
 const ACCEPTED_DATA = 'const DEFECT_OWNERS = ';

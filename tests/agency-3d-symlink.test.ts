@@ -14,7 +14,7 @@ isolateHome();
 const run = promisify(execFile);
 let root = '';
 afterEach(async () => { if (root) await fs.remove(root); });
-describe('3D standalone Bundle symlink installation', () => {
+describe('3D symlink installation with digital-agency', () => {
   it('runs the installed sibling helper from another cwd and preserves user source on removal', async () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), 'agency-3d-symlink-'));
     const project = path.join(root, 'project');
@@ -22,7 +22,7 @@ describe('3D standalone Bundle symlink installation', () => {
     const source = path.join(project, 'media', 'scene.json');
     await fs.outputFile(source, '{"user":"scene"}\n');
     const registry = new RegistryResolver(path.resolve('registry'));
-    await new InstallEngine(registry).install('agency-3d-production', { targetDir, method: 'symlink', fanout: ['claude'], nativeLane: true });
+    await new InstallEngine(registry).install('digital-agency', { targetDir, method: 'symlink', fanout: ['claude'], nativeLane: true });
     const role = path.join(project, '.claude', 'agents', 'agency-3d-designer.md');
     expect(await fs.pathExists(role)).toBe(true);
     expect(await fs.readFile(role, 'utf8')).toContain('agents-universe:floor:start');
@@ -31,7 +31,7 @@ describe('3D standalone Bundle symlink installation', () => {
     expect(JSON.parse(executed.stdout).ok).toBe(true);
     expect(await fs.pathExists(path.join(project, '.claude', 'skills', 'audiovisual-review', 'scripts', 'review.mjs'))).toBe(true);
     for (const skill of ['3d-design-direction', 'threejs-scene-production', '3d-asset-review', 'workflow-agency-3d-production']) expect(await fs.pathExists(path.join(project, '.claude', 'skills', skill, 'evals')), skill).toBe(false);
-    await new UninstallEngine(registry).uninstall('agency-3d-production', { targetDir });
+    await new UninstallEngine(registry).uninstall('digital-agency', { targetDir });
     expect(await fs.pathExists(role)).toBe(false);
     expect(await fs.readFile(source, 'utf8')).toBe('{"user":"scene"}\n');
   }, 120000);

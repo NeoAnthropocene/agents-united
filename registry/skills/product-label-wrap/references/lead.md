@@ -10,9 +10,9 @@ The lead of the digital agency reads this file; its rules are the lead's. "The l
 | The same for a client in the EU, the UK, South Korea or the USA | `can` on an LTX 2.5 clip: the MiniMax H3 licence leaves those out | the motion designer |
 | A clip of a blank can that already exists, or one face of a box | `can`, or `flat` for the face | the motion designer |
 | The dial, keys, display and words on an appliance's flat glass panel | `panel`, from the client's layout and a font they may use | the motion designer |
-| A bottle, tube, drive or round face | not covered: say so to the user. With the 3D designer installed, offer a 3D render with the label as a texture on the mesh | the 3D designer, only on the user's yes |
+| A bottle, tube, drive or round face | not covered: say so to the user and, with a 3D designer on the team, offer a 3D render with the label as a texture on the mesh | the 3D designer, only on the user's yes |
 
-When the motion designer is not on the team, the label job and its `Label:` line go to the 3D designer (`agency-3d-production`). Never give one label job to both.
+Never give one label job to both the motion designer and the 3D designer.
 
 **When the label film comes back wrong.** Read the report's `check` figures and the frames it names, then send the fix back to the owner:
 

@@ -32,13 +32,13 @@ const pinned = [
 ];
 
 describe('3D route C', () => {
-  it('offers its visible picks in the 3D Bundle, in recommendation order, the exporter companion last', () => {
+  it('offers its visible picks in digital-agency, in recommendation order, the exporter companion last', () => {
     expect(file).toMatchObject({ domain: '3d', schema: 'external-skill-entries/1' });
     expect(file?.entries.map(entry => entry.id)).toEqual([
       'img2threejs/img2threejs', 'blockout/blockout-3d', 'polyhaven', 'shader-skills/shader-art-coding-3d', 'img2threejs/mesh-exporter',
     ]);
     for (const entry of file!.entries) {
-      expect(entry).toMatchObject({ modality: '3d', option: 'C', visible: true, bundles: ['agency-3d-production'] });
+      expect(entry).toMatchObject({ modality: '3d', option: 'C', visible: true, bundles: ['digital-agency'] });
       expect(entry.fetch.join(' ')).not.toMatch(/(?:\.claude|hooks|plugins|(?:^| )\.(?:\/| |$))/i);
     }
   });

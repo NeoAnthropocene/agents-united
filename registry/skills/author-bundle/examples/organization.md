@@ -16,6 +16,7 @@ The caller requests a local cross-functional planning draft. The optional GitHub
       "domain": "organization",
       "tier": "organization",
       "status": "under-construction",
+      "aliases": ["example-team"],
       "orchestrator": "orchestrator-digital-agency.md",
       "agents": ["subagent-code-reviewer.md", "subagent-marketing-creative-designer.md"],
       "skills": ["host-agent-router", "handoff", "git-guardrails"],
@@ -24,7 +25,20 @@ The caller requests a local cross-functional planning draft. The optional GitHub
         "requiredMcps": [{"name": "github", "purpose": "Optional repository access", "optional": true}],
         "requiredPackages": [],
         "requiredEnvVars": []
-      }
+      },
+      "modes": {
+        "operational": "Review the supplied inputs with repository access",
+        "limited-operational": "Review the supplied inputs with local tools",
+        "brainstorming": "Plan the review without any service"
+      },
+      "planningLoop": {
+        "enabled": true,
+        "mode": "subagent-first",
+        "budget": {"maxPlanningRounds": 2, "maxPeerExchangesPerPair": 2, "summaryWordCap": 1000, "maxIterations": 100},
+        "sidekicks": {"max": 2}
+      },
+      "personaAliases": {"example-reviewer": "subagent-code-reviewer"},
+      "nativeRoles": {"subagent-code-reviewer.md": "code-reviewer"}
     }
   }
 }

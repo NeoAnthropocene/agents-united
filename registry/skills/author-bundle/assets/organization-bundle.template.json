@@ -9,11 +9,32 @@
       "domain": "organization",
       "tier": "organization",
       "status": "under-construction",
+      "aliases": ["<short-name>"],
       "orchestrator": "<existing-or-proposed-leader.md>",
       "agents": ["<existing-or-proposed-specialist.md>"],
       "skills": ["host-agent-router", "handoff", "git-guardrails"],
       "workflows": [],
-      "prerequisites": {"requiredMcps": [], "requiredPackages": [], "requiredEnvVars": []}
+      "prerequisites": {
+        "requiredMcps": [
+          {"name": "<required-mcp>", "purpose": "<what-it-is-for>", "optionalForBrainstorming": true},
+          {"name": "<optional-mcp>", "purpose": "<what-it-adds>", "optionalForBrainstorming": true, "optional": true}
+        ],
+        "requiredPackages": [],
+        "requiredEnvVars": []
+      },
+      "modes": {
+        "operational": "<full-work-with-signed-in-services>",
+        "limited-operational": "<work-with-local-tools-and-no-sign-in>",
+        "brainstorming": "<plans-and-texts-without-services>"
+      },
+      "planningLoop": {
+        "enabled": true,
+        "mode": "subagent-first",
+        "budget": {"maxPlanningRounds": 2, "maxPeerExchangesPerPair": 2, "summaryWordCap": 1000, "maxIterations": 100},
+        "sidekicks": {"max": 2}
+      },
+      "personaAliases": {"<persona-name>": "<existing-or-proposed-specialist>"},
+      "nativeRoles": {"<existing-or-proposed-specialist.md>": "<native-role-name>"}
     }
   }
 }

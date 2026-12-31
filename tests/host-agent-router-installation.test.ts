@@ -40,7 +40,7 @@ describe('cross-host routing support installation', () => {
         ['software-engineering', 'claude'], ['software-engineering', 'antigravity'],
         ['frontend-engineering', 'claude'], ['frontend-engineering', 'antigravity'],
         ['digital-agency', 'claude'], ['digital-agency', 'antigravity'],
-        ['agent-factory', 'claude'], ['agency-3d-production', 'claude'],
+        ['agent-factory', 'claude'],
       ]) {
         const sizes = [];
         for (const source of [before, registry]) {
@@ -56,8 +56,8 @@ describe('cross-host routing support installation', () => {
       }
     }, 240_000);
   }
-  for (const bundle of ['software-engineering', 'frontend-engineering', 'digital-agency', 'agent-factory', 'agency-3d-production']) {
-    for (const host of (['agent-factory', 'agency-3d-production'].includes(bundle) ? ['claude'] : ['claude', 'antigravity'])) {
+  for (const bundle of ['software-engineering', 'frontend-engineering', 'digital-agency', 'agent-factory']) {
+    for (const host of (bundle === 'agent-factory' ? ['claude'] : ['claude', 'antigravity'])) {
       it(`${bundle} installs owned support in ${host}`, async () => {
         const root = await fs.mkdtemp(path.join(os.tmpdir(), 'au-router-install-'));
         roots.push(root);

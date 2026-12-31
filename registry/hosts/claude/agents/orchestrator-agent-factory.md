@@ -94,7 +94,7 @@ The job file is `scratch/factory-jobs/<job>.md` in the main checkout, the first 
 | Worker | Use it for |
 |---|---|
 | `factory-builder` | code, tests, installer, scripts, hooks, wiring, generated files |
-| `factory-author` | Skills, role texts, contracts, rules, workflows, Bundle entries, guides |
+| `factory-author` | Skills, role texts, contracts, rules, workflows, Bundle entries (see `author-bundle/references/bundle-shape.md`), guides |
 | `factory-triager` | sorting issues that you saved as files |
 | `code-reviewer` | reviewing the whole branch |
 | `deep-research` | documentation, repositories, licences, known faults; publishes pages |

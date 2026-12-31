@@ -34,9 +34,9 @@ describe('the grant', () => {
     expect(toolsLineOf(LEAD)).toContain('Artifact');
   });
 
-  it('places the publishing Skill in the standalone 3D Bundle', () => {
+  it('places the publishing Skill in digital-agency', () => {
     const { bundles } = JSON.parse(read('registry/bundles.json')) as { bundles: Record<string, { skills: string[] }> };
-    expect(bundles['agency-3d-production']!.skills).toContain('design-artifact-publishing');
+    expect(bundles['digital-agency']!.skills).toContain('design-artifact-publishing');
   });
 });
 

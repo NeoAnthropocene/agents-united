@@ -12,6 +12,8 @@ const manifest = JSON.parse(fs.readFileSync('registry/bundles.json', 'utf8')) as
 const agency = manifest.bundles['digital-agency'];
 const mediaSkills = ['motion-design-direction', 'native-motion-production', 'remotion-production', 'video-generation', 'sound-design-direction', 'audio-generation', 'audio-post-production', 'audiovisual-review', 'workflow-agency-motion-production'];
 const roles = ['motion-designer', 'sound-designer'];
+/** The 3D designer works from a 3D Request with its own consultation rules (ADR 0062, 0149); the Media Request rules are for the other roles. */
+const THREE_D = 'subagent-3d-designer.md';
 const native = (role: string): string => fs.readFileSync(path.join('registry/hosts/claude/agents', `${role}.md`), 'utf8');
 
 describe('digital agency media production roles', () => {
@@ -44,7 +46,8 @@ describe('digital agency media production roles', () => {
   });
 
   it('every specialist identifies media requests during consultation and keeps user questions with Chris', () => {
-    for (const role of Object.values(agency.nativeRoles ?? {})) {
+    for (const [file, role] of Object.entries(agency.nativeRoles ?? {})) {
+      if (file === THREE_D) continue;
       const text = native(role);
       expect(text, role).toContain('Media Request');
       expect(text, role).toContain('Motion Designer');
@@ -160,10 +163,10 @@ describe('digital agency media production roles', () => {
     for (const [name, bundle] of Object.entries(manifest.bundles)) {
       if (name === 'digital-agency' || name === 'full') continue;
       if (name === 'marketing-media-production') { expect(bundle.skills).toEqual(expect.arrayContaining(mediaSkills)); continue; }
-      if (name === 'agency-3d-production') { expect((bundle.skills ?? []).filter(skill => mediaSkills.includes(skill))).toEqual(['audiovisual-review']); continue; }
       expect((bundle.skills ?? []).filter(skill => mediaSkills.includes(skill)), name).toEqual([]);
     }
     for (const file of agency.agents ?? []) {
+      if (file === THREE_D) continue;
       const text = fs.readFileSync(path.join('registry/agents', file), 'utf8');
       expect(text, file).toContain('Media Request');
       if (!roles.some(role => file === `subagent-${role}.md`)) {

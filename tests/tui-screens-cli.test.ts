@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
+import { RegistryResolver } from '../src/core/registry.js';
 
 /** The screens of the built CLI without a terminal: no questions, short answers, no stack trace. */
 
@@ -12,7 +13,11 @@ let workspace: string;
 let home: string;
 
 function agents(...args: string[]): { status: number | null; stdout: string; stderr: string; all: string } {
-  const res = spawnSync(process.execPath, [cliPath, ...args], {
+  return agentsOf(cliPath, ...args);
+}
+
+function agentsOf(cli: string, ...args: string[]): { status: number | null; stdout: string; stderr: string; all: string } {
+  const res = spawnSync(process.execPath, [cli, ...args], {
     cwd: workspace,
     encoding: 'utf8',
     env: { ...process.env, HOME: home, USERPROFILE: home, APPDATA: path.join(home, 'appdata'), FORCE_COLOR: '0', NO_COLOR: '1' },
@@ -129,10 +134,24 @@ describe('a department and a single item reach Claude Code', () => {
     expect(words).not.toContain('/reload-skills');
   });
 
-  it('says which Bundle a department leaves out, and why', () => {
-    const res = agents('add', 'domain:organization', '-y');
-    expect(res.status, res.all).toBe(0);
-    expect(res.all.replace(/[\s│]+/g, ' ')).toContain('Left out: mock-organization-under-construction, which is under construction.');
+  it('says which Bundle a department leaves out, and why', async () => {
+    // The real registry has no such Bundle that people see: a copy of the package shows the template, so it stands for one.
+    const pkg = path.join(root, 'package');
+    for (const part of ['dist', 'registry', 'package.json']) await fs.copy(path.resolve(part), path.join(pkg, part));
+    await fs.symlink(path.resolve('node_modules'), path.join(pkg, 'node_modules'), 'junction');
+    const bundles = path.join(pkg, 'registry/bundles.json');
+    const manifest = await fs.readJson(bundles);
+    delete manifest.bundles['mock-organization-under-construction'].internal;
+    await fs.writeJson(bundles, manifest);
+    try {
+      // A visible organization Bundle under construction keeps its badge in the catalogue.
+      expect(agentsOf(path.join(pkg, 'dist/cli.js'), 'list').stdout).toContain('[Under Construction (TBA)]');
+      const res = agentsOf(path.join(pkg, 'dist/cli.js'), 'add', 'domain:organization', '-y');
+      expect(res.status, res.all).toBe(0);
+      expect(res.all.replace(/[\s│]+/g, ' ')).toContain('Left out: mock-organization-under-construction, which is under construction.');
+    } finally {
+      await fs.unlink(path.join(pkg, 'node_modules'));
+    }
   });
 
   it('works for the home folder as for a project', async () => {
@@ -152,6 +171,26 @@ describe('a name that is spelled in another way', () => {
     expect(res.status, res.all).toBe(1);
     expect(res.stdout).toContain(`Did you mean: ${name}`);
     expect(await fs.readdir(workspace)).toEqual([]);
+  });
+});
+
+describe('a department that nobody knows', () => {
+  it.each([['domain:software-engineering', 'domain:engineering'], ['domain:Engineerin', 'domain:engineering'], ['domain:zzzzzz', undefined]])('%s suggests %s and names all', async (typed, name) => {
+    const res = agents('add', typed, '-y');
+    expect(res.status, res.all).toBe(1);
+    if (name) expect(res.stdout).toContain(`Did you mean: ${name}`);
+    else expect(res.stdout).not.toContain('Did you mean');
+    const words = res.stdout.replace(/[\s│]+/g, ' ');
+    expect(words).toContain('Departments: domain:universal, domain:engineering, domain:architecture,');
+    expect(words).not.toContain('domain:contributor');
+    expect(await fs.readdir(workspace)).toEqual([]);
+  });
+
+  it('every department that is named can be added', async () => {
+    const named = agents('add', 'domain:zzzzzz', '-y').stdout.replace(/[\s│]+/g, ' ').match(/Departments: ([^└]+)/)![1]!.trim().split(', ');
+    expect(named.length).toBeGreaterThan(5);
+    const registry = new RegistryResolver();
+    for (const name of named) expect((await registry.resolve(name)).targetBundle).toBe(name);
   });
 });
 
