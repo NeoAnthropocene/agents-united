@@ -149,6 +149,24 @@ describe('mcp-setup: references/claude-code.md', () => {
     expect(text).toMatch(/desktop app/i);
   });
 
+  it('tells the lead to offer `agents connect` and not to run it, and what the command does not see or do', () => {
+    const part = REF().split('### `agents connect`')[1]?.split('\n##')[0] ?? '';
+    expect(part).toContain('agents connect --help');
+    expect(part).toMatch(/do not run it yourself[^\n]*without a question/i);
+    expect(part).toMatch(/not on this computer/);
+    expect(part).toMatch(/connector/);
+    expect(part).toMatch(/permissions\.deny/);
+  });
+
+  it('says what the plugin installs of 2026-12-31 showed', () => {
+    const text = REF();
+    expect(text).toMatch(/2026-12-31/);
+    expect(text).toContain('`enabledPlugins`');
+    expect(text).toMatch(/already installed/);
+    expect(text).toMatch(/not installed for this project reports an error and does not load/);
+    expect(text).toContain('already exists in .mcp.json');
+  });
+
   it('notes the Windows case, and holds no real-looking secret', () => {
     const text = REF();
     expect(text).toContain('cmd /c npx');

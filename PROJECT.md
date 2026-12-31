@@ -543,6 +543,9 @@ agents start software-engineering "Implement Vitest test coverage"
 
 # 9. What is installed, the harness line-up, the checks and the next step
 agents doctor
+
+# 10. Set up the services (MCP servers) you tick or type, for Claude Code (ADR 0148)
+agents connect
 ```
 
 ---

@@ -57,7 +57,7 @@ Open the page of the Host you run in: how to see what is connected, how to insta
 
 ## After the yes
 
-1. **On Claude Code, follow [claude-code.md](references/claude-code.md).** Install after the yes, project scope only. A `claude mcp add` server needs a restart; a plugin needs the user's `/reload-plugins --force`; a connector only the user can authorise. To look for a plugin, run `node ${CLAUDE_SKILL_DIR}/scripts/find-plugin.mjs <word>` (read-only). A command with a key or keys is printed with placeholders for the user to run. For `image-gen` in Desktop, use **Desktop Code image setup** on that page.
+1. **On Claude Code, follow [claude-code.md](references/claude-code.md).** You may offer `agents connect <names>`: the user runs it in the project, reads the commands and confirms; it uses the same routes. Where it is not on this computer, take the route below. Install after the yes, project scope only. A `claude mcp add` server needs a restart; a plugin needs the user's `/reload-plugins --force`; a connector only the user can authorise. To look for a plugin, run `node ${CLAUDE_SKILL_DIR}/scripts/find-plugin.mjs <word>` (read-only). A command with a key or keys is printed with placeholders for the user to run. For `image-gen` in Desktop, use **Desktop Code image setup** on that page.
 2. **On another Host,** use its page. If a command is not on the page, do not guess one.
 3. Check, then report per service: connected, waiting for the user's sign-in, or not working.
 
