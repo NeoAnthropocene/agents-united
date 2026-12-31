@@ -8,6 +8,7 @@ on:
 
 # npm trusted publishing (ADR 0134): the filename release.yml is registered on
 # npmjs.com. Renaming this file breaks publishing.
+# The version is set only in the package built here; nothing is committed (ADR 0151).
 permissions:
   contents: read
 

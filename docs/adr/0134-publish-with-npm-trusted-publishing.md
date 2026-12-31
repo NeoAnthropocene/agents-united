@@ -16,7 +16,7 @@ The maintainer decided that every version also waits on npm for their approval (
 3. No npm cache in the release build, as npm advises; `package-manager-cache: false` keeps `actions/setup-node` from switching one on by itself. No `registry-url` in `actions/setup-node`: the `.npmrc` it writes gets in the way.
 4. Only the release job has `id-token: write` and write access to the repository.
 5. The workflow filename `release.yml` and `repository.url` in `package.json` must stay exactly as registered.
-6. The first release after 0.15.0 is very large (about 323,000 bytes of notes). The release commit message therefore holds no notes, a GitHub release body over 120,000 characters becomes a link to `CHANGELOG.md`, and released pull requests and issues get no comment or label.
+6. The first release after 0.15.0 is very large (about 323,000 bytes of notes). A GitHub release body over 120,000 characters is therefore cut, with a link to all changes (it was a link to `CHANGELOG.md` before ADR 0151), and released pull requests and issues get no comment or label.
 7. Staging is done by `@semantic-release/exec` (`npm stage publish`), because `@semantic-release/npm` cannot stage yet ([semantic-release/npm#1160](https://github.com/semantic-release/npm/issues/1160)). That plugin only writes the version (`npmPublish: false`), so it no longer checks the npm link: `scripts/check-npm-link.mjs` does, before any commit or tag.
 
 8. The first release under the new name is **0.15.1**, the maintainer's choice of 2026-12-31. For this one release every kind of change counted as a patch in `.releaserc.json`; without that, two breaking changes would have made it 1.0.0. Since then `breaking`, `feat`, `release` and `Release` are minor again: until 1.0.0 a breaking change is a minor release.
@@ -39,6 +39,6 @@ The maintainer decided that every version also waits on npm for their approval (
 
 - No publishing secret is stored, the workflow cannot publish a version by itself, and npm adds provenance.
 - If the npm link is missing, expired or names another workflow, the release fails safely: the check asks npm before any commit, tag or publish. Fix the link and run the Release workflow again.
-- **What can still fail after the tag** is the staging step itself, for example with npm down. Another run then finds nothing to release. Way back, not tried: delete the tag of that version and run the Release workflow again. The changelog then holds the entry twice.
+- **What can still fail after the tag** is the staging step itself, for example with npm down. Another run then finds nothing to release. Way back, not tried: delete the tag of that version and run the Release workflow again.
 - The GitHub release appears before the version is live on npm, until it is approved. A rejected version leaves a gap in the npm versions.
 - Renaming `release.yml`, or moving the repository, needs the link made again.
