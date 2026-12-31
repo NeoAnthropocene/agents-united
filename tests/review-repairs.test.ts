@@ -313,7 +313,7 @@ describe('9: every server the registry names', () => {
     const all = await servers();
     expect(all.length).toBeGreaterThan(8);
     for (const server of all) {
-      expect(mcpAddAdvice('claude', server, dir).command, server).toMatch(/^claude mcp add /);
+      expect(mcpAddAdvice('claude', server, dir).command, server).toMatch(/^claude (mcp add|plugin install) /);
       for (const host of ['antigravity', 'cursor']) {
         const command = mcpAddAdvice(host, server, dir).command;
         if (command !== undefined) expect(command, `${host} ${server}`).toMatch(/^(claude|agy|cline) mcp add /);

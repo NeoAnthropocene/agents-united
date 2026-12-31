@@ -17,6 +17,9 @@ export function isolateHome(): void {
       saved[key] = process.env[key];
       process.env[key] = home;
     }
+    // The installed plugins of Claude Code are read from this folder when it is set, whatever the home folder is.
+    saved.CLAUDE_CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR;
+    delete process.env.CLAUDE_CONFIG_DIR;
   });
   afterAll(() => {
     for (const [key, value] of Object.entries(saved)) {

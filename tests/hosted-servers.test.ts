@@ -136,9 +136,9 @@ describe('the add command of a hosted server', () => {
     expect(agy).not.toContain('.agents/');
   });
 
-  it('keeps the generic form for the local tools', () => {
-    for (const name of Object.keys(LOCAL)) {
-      expect(claude(name), name).toBe(`Add it with: claude mcp add ${name} -- <command> [args...]`);
+  it('gives the local tools their whole command on Claude Code, and keeps the generic form on Antigravity', () => {
+    for (const [name, { command, args }] of Object.entries(LOCAL)) {
+      expect(claude(name), name).toBe(`Add it with: claude mcp add --scope project ${name} -- ${command} ${args.join(' ')}`);
       expect(antigravity(name), name).toBe(`Add it with: agy mcp add ${name} -- <command> [args...]`);
     }
   });
