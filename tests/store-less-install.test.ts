@@ -15,8 +15,7 @@ import { planInstallTargets } from '../src/core/hosts.js';
  * decisions D3–D4, approved 2026-09-26).
  *
  * D3: a store-less install keeps its machine state in a hidden, machine-owned SIDECAR
- *     `<root>/.claude/.agents-universe/` — the lockfile plus an immutable snapshot of the canonical
- *     assets it projected. The state machine is unchanged; only state-dir discovery and
+ *     `<root>/.claude/.agents-universe/` — the lockfile, and nothing else (ADR 0153). The state machine is unchanged; only state-dir discovery and
  *     workspace-root derivation learn the sidecar (B0 inventory: 13 lookups, 6 derivations).
  * D4: store-less applies only when Claude is the sole selected host (no `agents`/`gemini`, no
  *     Cline, no `--plugin`, no `--canonical-store`). A later store-requiring add moves the sidecar
@@ -123,23 +122,23 @@ describe('Plan 023 B — install-shape decision (D4)', () => {
 });
 
 describe('Plan 023 B — store-less Claude install lifecycle (ADR 0022 acceptance)', () => {
-  it('(1) a Claude-only install leaves no .agents/ and writes the sidecar snapshot + lockfile', async () => {
+  it('(1) a Claude-only install leaves no .agents/ and writes only the lockfile into the sidecar', async () => {
     await addSidecar();
     expect(await fs.pathExists(STORE)).toBe(false);
     const lock = await lockfileAt(SIDECAR);
     expect(lock.storeShape).toBe('sidecar');
     expect(lock.installed.bundles).toEqual([BUNDLE]);
-    expect(await fs.pathExists(path.join(SIDECAR, 'agents', 'orchestrator-engineering.md'))).toBe(true);
+    expect(await fs.readdir(SIDECAR)).toEqual(['agents-universe.json']);
     // projections land at the workspace root, never inside the sidecar's parent twice
     expect(await fs.pathExists(path.join(WS, '.claude', 'agents', 'orchestrator-engineering.md'))).toBe(true);
     expect(await fs.pathExists(path.join(WS, '.claude', '.claude'))).toBe(false);
     expect(Object.keys(lock.projections ?? {}).every(p => p.startsWith('.claude/'))).toBe(true);
   });
 
-  it('the sidecar is a snapshot: symlink mode is downgraded to copy', async () => {
+  it('nothing of a Claude-only install is a link: symlink mode is downgraded to copy', async () => {
     await addSidecar({ method: 'symlink' });
-    const file = path.join(SIDECAR, 'agents', 'orchestrator-engineering.md');
-    expect((await fs.lstat(file)).isSymbolicLink()).toBe(false);
+    expect((await lockfileAt(SIDECAR)).method).toBe('copy');
+    expect((await fs.lstat(path.join(WS, '.claude', 'agents', 'orchestrator-engineering.md'))).isSymbolicLink()).toBe(false);
   });
 
   it('(2) doctor is warning-free on the sidecar shape', async () => {
@@ -149,14 +148,6 @@ describe('Plan 023 B — store-less Claude install lifecycle (ADR 0022 acceptanc
     expect(report.issues).toEqual([]);
     expect(defectWarnings(report.warnings)).toEqual([]);
     expect(report.agentsCount).toBeGreaterThan(0);
-  });
-
-  it('doctor flags a hand-edited sidecar snapshot (machine-owned state)', async () => {
-    await addSidecar();
-    const file = path.join(SIDECAR, 'agents', 'orchestrator-engineering.md');
-    await fs.appendFile(file, '\nlocal edit\n');
-    const warnings = (await DoctorEngine.runDoctor(SIDECAR)).warnings;
-    expect(warnings.some(w => /sidecar snapshot modified.*agents\/orchestrator-engineering\.md/i.test(w))).toBe(true);
   });
 
   it('(2) inventory lists the sidecar install under host `agents`, and update re-installs into it', async () => {

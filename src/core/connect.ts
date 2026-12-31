@@ -8,11 +8,11 @@ import { CLAUDE_MCP_ROUTES, claudeService, type ClaudeService } from './claude-m
 import { claudePluginSwitchedOffIn, claudeUserConfigFile, installedClaudePlugins } from './claude-plugins.js';
 import { CLAUDE_SHIM_HOST, isCmdShimBridge } from './cmd-shim.js';
 import { HOSTED_SERVERS, claudeOwnCommand, forHomeInstall } from './mcp-add-commands.js';
-import { declaredServerNames } from './mcp-declarations.js';
+import { declaredServerNames, installedServerNames } from './mcp-declarations.js';
+import { RegistryResolver } from './registry.js';
 import { McpLocationRegistry } from './mcp-locations.js';
 import { optionalMcpNames } from './prerequisites.js';
 import { defaultProcessRunner } from './process-runner.js';
-import { RegistryResolver } from './registry.js';
 import { resolveStateDir, workspaceRootOf } from './state-dir.js';
 import type { BundleDefinition, InstallScope, LockfileManifest, ProcessRunner, ProcessRunnerResult, ResolvedClaudeCommand } from './types.js';
 
@@ -79,9 +79,9 @@ export async function connectedServices(scope: InstallScope, cwd: string): Promi
   return connected;
 }
 
-/** The names the installed roles declare: the copies of the state folder and the role files written for Claude Code. */
+/** The names the installed roles declare: the agents of the install and the role files written for Claude Code. */
 async function declaredByRoles(stateDir: string, manifest: LockfileManifest): Promise<string[]> {
-  const names = await declaredServerNames(AgentHostAdapter.getSubPaths(stateDir).agentsDir);
+  const names = await installedServerNames(stateDir, manifest.installed?.agents ?? [], new RegistryResolver().getRegistryDir());
   const root = workspaceRootOf(stateDir);
   for (const [relPath, projection] of Object.entries(manifest.projections ?? {})) {
     if (projection.host !== 'claude' || projection.kind !== 'role') continue;

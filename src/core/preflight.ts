@@ -41,6 +41,9 @@ async function sidecarPlaces(stateDir: string, root: string): Promise<string[]> 
     }
   };
   await walk('');
+  // The library is written from the package (ADR 0153): the record names where.
+  const record: LockfileManifest | null = await fs.readJson(path.join(sidecar, 'agents-universe.json')).catch(() => null);
+  for (const key of Object.keys(record?.files ?? {})) places.push(folderOf(stateDir, key));
   return places;
 }
 

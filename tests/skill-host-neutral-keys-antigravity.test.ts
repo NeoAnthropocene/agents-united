@@ -512,9 +512,8 @@ describe('Antigravity companion rule lifecycle in the store', () => {
     const installer = new InstallEngine(new RegistryResolver(registryDir));
 
     await installer.install('test-bundle', { targetDir: sidecar, method: 'copy', fanout: ['claude'] });
-    const sidecarSkill = path.join(sidecar, 'skills', NAME, 'SKILL.md');
-    expect(fs.existsSync(sidecarSkill)).toBe(true);
-    expect(fs.readFileSync(sidecarSkill, 'utf8')).toBe(registrySkill);
+    // ADR 0153: the sidecar holds no copy; its record names the shipped text.
+    expect(fs.existsSync(path.join(sidecar, 'skills'))).toBe(false);
     expect(readLock(sidecar).files[`skills/${NAME}/SKILL.md`].hash).toBe(sha256Hex(Buffer.from(registrySkill, 'utf8')));
     expect(fs.existsSync(path.join(sidecar, RULE_REL))).toBe(false);
     expect(readLock(sidecar).files[RULE_REL]).toBeUndefined();

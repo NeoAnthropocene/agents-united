@@ -9,7 +9,7 @@ import { carriesManagedMarker } from './former-name.js';
 import { HostProjector } from './projector.js';
 import { canBeRead } from './recorded-removal.js';
 import { itemOwner } from './single-items.js';
-import { workspaceRootOf } from './state-dir.js';
+import { isSidecarDir, workspaceRootOf } from './state-dir.js';
 import { assetOwners, type LockfileManifest } from './types.js';
 
 export interface HeldFile {
@@ -50,7 +50,8 @@ export async function heldFiles(
   const held: HeldFile[] = [];
   const files = Object.entries(lockfile.files ?? {});
   // A symlink-mode install can still hold copies (the Antigravity native lane copies its skills): those are checked file by file.
-  for (const [relPath, meta] of files) {
+  // A Claude-only install has no library of its own (ADR 0153): copies an earlier release left there hold nothing back.
+  for (const [relPath, meta] of isSidecarDir(stateDir) ? [] : files) {
     if (!opts.copyMode && meta.method !== 'copy') continue;
     if (!belongsTo(assetOwners(meta), relPath, bundle)) continue;
     const full = path.join(stateDir, relPath);

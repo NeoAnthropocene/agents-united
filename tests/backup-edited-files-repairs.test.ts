@@ -13,6 +13,7 @@ import { BackupRun } from '../src/core/backup.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import { UpdateEngine } from '../src/core/updater.js';
+import { libraryText } from '../src/core/sidecar.js';
 import { EARLIER_SESSION_SCRIPTS } from '../src/core/session-guard.js';
 import { ADD_ARGS, BUNDLE as FORMER_BUNDLE, formerInstall, tree, type Kind } from './helpers/former-name.js';
 
@@ -157,6 +158,11 @@ describe('a text the user wrote stays theirs when an install moves from the form
   });
 });
 
+/** The copy an earlier release kept beside the record of a Claude-only install (ADR 0153). */
+async function oldCopy(key: string): Promise<void> {
+  await fs.outputFile(path.join(dir, '.claude/.agents-universe', key), (await libraryText(path.resolve('registry'), key))!);
+}
+
 /** As if an earlier release had written these files: their text and recorded hash differ from what this one ships. */
 async function fakeOlderRelease(lockRel: string, stateDir: string): Promise<string[]> {
   const record = await fs.readJson(path.join(dir, lockRel));
@@ -165,6 +171,7 @@ async function fakeOlderRelease(lockRel: string, stateDir: string): Promise<stri
     for (const [key, value] of Object.entries(entries as Record<string, { hash: string }>)) {
       const rel = path.posix.join(base, key);
       if (!/agents\/[^/]+\.md$/.test(rel)) continue;
+      if (base === '.claude/.agents-universe' && !await fs.pathExists(path.join(dir, rel))) await oldCopy(key);
       const text = `${await read(rel)}\nan older line\n`;
       await fs.writeFile(path.join(dir, rel), text);
       value.hash = sha(text);
@@ -195,7 +202,11 @@ describe('a command that stops at a failed save can be run again', () => {
     const again = ok(command);
     expect(again.output).not.toContain('User modifications detected');
     expect((await copies()).map(copy => copy.text)).toEqual([mine]);
-    for (const rel of older) expect(await read(rel)).not.toContain('an older line');
+    for (const rel of older) {
+      // The old copies are taken out; every other file is the shipped one again.
+      if (rel.startsWith('.claude/.agents-universe/')) expect(await fs.pathExists(path.join(dir, rel))).toBe(false);
+      else expect(await read(rel)).not.toContain('an older line');
+    }
   });
 
   /** A copy of the registry, and a command on this folder with it: stopped by a failing save, then run again. */
@@ -278,14 +289,17 @@ describe('a command that stops at a failed save can be run again', () => {
     expect(await fs.pathExists(path.join(dir, ROLE))).toBe(false);
   });
 
-  it('a save of a leftover file that fails: the record stays, and remove of the last Bundle can be run again', async () => {
+  it('a save of an edited old copy that fails: the record stays, and remove of the last Bundle can be run again', async () => {
     add();
-    await fs.writeFile(path.join(dir, '.claude/.agents-universe/mine.txt'), 'mine\n');
-    const stopped = spawn(['remove', BUNDLE, '-y'], { fail: 'mine.txt' });
+    const key = 'agents/orchestrator-engineering.md';
+    await oldCopy(key);
+    const mine = await edit(`.claude/.agents-universe/${key}`);
+    const stopped = spawn(['remove', BUNDLE, '-y'], { fail: BACKUP });
     expect(stopped.status, stopped.output).toBe(1);
+    expect(await read(`.claude/.agents-universe/${key}`)).toBe(mine);
     ok(['remove', BUNDLE, '-y']);
     expect(await fs.pathExists(path.join(dir, '.claude/.agents-universe'))).toBe(false);
-    expect((await copies()).map(copy => copy.text)).toEqual(['mine\n']);
+    expect((await copies()).map(copy => copy.text)).toEqual([mine]);
   });
 });
 
@@ -294,6 +308,7 @@ describe('other places', () => {
     add('--no-native');
     const record = await fs.readJson(path.join(dir, SIDECAR));
     const key = Object.keys(record.files).find(name => name.startsWith('agents/'))!;
+    await oldCopy(key);
     await fs.outputFile(path.join(dir, '.agents', key), await read(`.claude/.agents-universe/${key}`));
     const mine = await edit(`.claude/.agents-universe/${key}`);
     ok(['add', BUNDLE, '-y', '--copy', '--force', '-t', 'claude,agents', '--allow-tba-hosts']);
@@ -351,9 +366,11 @@ describe('a dry run lists what the real run saves', () => {
     expect(planned).toEqual(saved);
   };
 
-  it('the leftover files of the last remove', async () => {
+  it('the edited old copies that the last remove takes out', async () => {
     add();
-    await fs.writeFile(path.join(dir, '.claude/.agents-universe/mine.txt'), 'mine\n');
+    const key = 'agents/orchestrator-engineering.md';
+    await oldCopy(key);
+    await edit(`.claude/.agents-universe/${key}`);
     same(['remove', BUNDLE, '-y']);
   });
 

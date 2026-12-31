@@ -65,7 +65,8 @@ describe('a Bundle that has a parent Bundle', () => {
       expect(lock.installed.bundles).toEqual([addon]);
       for (const file of ['agents', 'skills'] as const) {
         const keys = new Set(Object.keys(lock.files).filter(key => key.startsWith(`${file}/`)).map(key => key.split('/')[1]));
-        expect(lock.installed[file].slice().sort()).toEqual([...keys].sort());
+        // `generative-ui` is listed, but Claude Code cannot run it, so it has no file (ADR 0153).
+        expect(lock.installed[file].filter((name: string) => name !== 'generative-ui').sort()).toEqual([...keys].sort());
       }
       await remove(addon);
       expect(await seen()).toEqual({});

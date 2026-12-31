@@ -295,7 +295,6 @@ const KINDS: Record<Exclude<FindingKind, 'mcp' | 'retired' | 'unwritten'>, { wha
   edited: { what: n => `${plural(n, 'installed file')} edited by hand`, means: 'The managed marker is gone, so the file counts as yours.' },
   changed: { what: n => `${plural(n, 'installed file')} changed after installation`, means: `What runs is not what was installed. The repair writes the shipped text over your change. ${SAVED_FIRST}` },
   outdated: { what: n => `${plural(n, 'installed file')} older than this release`, means: 'This release ships a different text.' },
-  snapshot: { what: n => `${plural(n, 'file')} changed in the install record folder`, means: '.claude/.agents-universe/ is written by agents-universe alone.' },
 };
 
 /** A command that a sentence ends with is shown on its own line instead. */

@@ -15,13 +15,14 @@ import { ANTIGRAVITY_GUARD_SCRIPT, removeAntigravityHook } from './antigravity-h
 import { syncAntigravityMcp } from './antigravity-mcp.js';
 import { displaySessionGuardPath, sessionGuardRestoreCommand, sessionGuardScriptLeftNote, sessionGuardScriptPath } from './session-guard.js';
 import { installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
-import { SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, saveTreeBeforeChange, withBackups } from './backup.js';
+import { SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, withBackups } from './backup.js';
 import { planCarryOverSaves } from './carry-over.js';
 import { claudeAllowEntries, removePermissionPreset } from './permission-preset.js';
 import { isSidecarDir, resolveStateDir, workspaceRootOf } from './state-dir.js';
 import type { UninstallOptions, LockfileManifest, LockfileAsset, LockfileProjection, InstallScope, AgentHost } from './types.js';
 import { assetOwners } from './types.js';
 import { adoptOldItems, holdsNothing, itemName, itemOf, itemOwner, ownerName, ownerOf } from './single-items.js';
+import { installedBringers, removeSidecarRecord, takeOutCopies } from './sidecar.js';
 import { assertClaudeFactoryRemoval } from './claude-factory-binding.js';
 
 const FRONTMATTER_REGEX = /^---\r?\n([\s\S]+?)\r?\n---/;
@@ -272,8 +273,11 @@ export class UninstallEngine {
     const totalNotes: string[] = [];
     const retainedOwners = new Set<string>();
 
+    let matched = false;
     for (const targetDir of targetDirs) {
       const subPaths = AgentHostAdapter.getSubPaths(targetDir);
+      // A Claude-only install has no library of its own (ADR 0153): its `files` records say who owns what, and name no file to delete.
+      const sidecar = isSidecarDir(targetDir);
 
       if (!await fs.pathExists(subPaths.lockfile)) {
         continue;
@@ -397,13 +401,17 @@ export class UninstallEngine {
           Object.values(lockfile.files).some(m => assetOwners(m).includes(bundleName)) ||
           Object.values(lockfile.projections || {}).some(p => (p.owners ?? []).includes(bundleName));
         const item = itemOf(bundleName);
-        if (item !== undefined && !ownsSomething) {
+        // A Skill that Claude Code cannot run is listed as added, and has no file at all (ADR 0153).
+        const listed = item !== undefined && !!lockfile.installed.items?.includes(item);
+        if (item !== undefined && !ownsSomething && !listed) {
           const files = Object.entries(lockfile.files).filter(([key]) => resolved!.agents.some(file => key === `agents/${file}`)
             || resolved!.workflows.some(file => key === `workflows/${file}`) || resolved!.skills.some(name => key.startsWith(`skills/${name}/`)));
-          const holders = [...new Set(files.flatMap(([, record]) => assetOwners(record)))];
+          let holders = [...new Set(files.flatMap(([, record]) => assetOwners(record)))];
+          if (holders.length === 0 && sidecar) holders = await installedBringers(this.registry, lockfile, resolved!);
           if (holders.length > 0) throw new HeldByBundleError(item, holders);
         }
-        if (lockfile.installed.bundles.includes(bundleName) || ownsSomething) {
+        if (lockfile.installed.bundles.includes(bundleName) || ownsSomething || listed) {
+          matched = true;
           await this.handOver(lockfile, bundleName);
           const workspaceRoot = workspaceRootOf(targetDir);
           /** The survivors that keep a bundle-derived file (see the Universal Coverage Rule below). */
@@ -448,7 +456,7 @@ export class UninstallEngine {
                   throw new Error(`Projection ${projection} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
                 }
               }
-              await this.refuseEditedStoreFile(targetDir, relPath, meta);
+              if (!sidecar) await this.refuseEditedStoreFile(targetDir, relPath, meta);
             }
           };
           if (!options.dryRun) {
@@ -462,7 +470,7 @@ export class UninstallEngine {
             const ownedProjections = lockfile.projections
               ? Object.entries(lockfile.projections).filter(([p, v]) => projectionOwners(p, v).includes(bundleName)).length
               : 0;
-            if (ownedFiles.length === 0 && ownedProjections === 0) {
+            if (ownedFiles.length === 0 && ownedProjections === 0 && !listed) {
               throw new NotInstalledError(identifier);
             }
 
@@ -472,9 +480,11 @@ export class UninstallEngine {
               for (const [relPath, meta] of ownedFiles) {
                 if (assetOwners(meta).some(owner => owner !== bundleName)) continue;
                 const file = path.join(targetDir, relPath);
-                await this.assertStoreRemovable(targetDir, relPath, meta.hash);
-                if (!(await linkAtItem(workspaceRoot, file)) && (meta.method !== 'symlink' || await isPlainFile(targetDir, relPath)) && await fs.pathExists(file) && await this.calculateHash(file) !== meta.hash) {
-                  throw new Error(`File ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
+                if (!sidecar) {
+                  await this.assertStoreRemovable(targetDir, relPath, meta.hash);
+                  if (!(await linkAtItem(workspaceRoot, file)) && (meta.method !== 'symlink' || await isPlainFile(targetDir, relPath)) && await fs.pathExists(file) && await this.calculateHash(file) !== meta.hash) {
+                    throw new Error(`File ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
+                  }
                 }
                 for (const projection of meta.projectedTo ?? []) {
                   const projectedFile = path.join(workspaceRoot, projection);
@@ -514,10 +524,11 @@ export class UninstallEngine {
             for (const [relPath, meta] of ownedFiles) {
               if (assetOwners(meta).some(owner => owner !== bundleName)) continue;
               for (const projection of meta.projectedTo ?? []) await refuseIfKept(projection);
-              if (await fs.pathExists(path.join(targetDir, relPath))) await this.assertStoreRemovable(targetDir, relPath, meta.hash);
+              if (!sidecar && await fs.pathExists(path.join(targetDir, relPath))) await this.assertStoreRemovable(targetDir, relPath, meta.hash);
             }
 
             await refuseEdited();
+            if (sidecar) await takeOutCopies(targetDir, Object.keys(lockfile.files), this.registry.getRegistryDir(), false);
 
             // Clean up compound projections using owner refcounting
             if (lockfile.projections) {
@@ -607,7 +618,7 @@ export class UninstallEngine {
                 }
 
                 const fullPath = path.join(targetDir, relPath);
-                if (await fs.pathExists(fullPath) || await fs.pathExists(fullPath).catch(() => false)) {
+                if (!sidecar && (await fs.pathExists(fullPath) || await fs.pathExists(fullPath).catch(() => false))) {
                   await this.assertStoreRemovable(targetDir, relPath, assetMeta.hash);
                   if (!options.force && !(await linkAtItem(workspaceRootOf(targetDir), fullPath)) && (assetMeta.method !== 'symlink' || await isPlainFile(targetDir, relPath))) {
                     const currentHash = await this.calculateHash(fullPath).catch(() => null);
@@ -625,7 +636,7 @@ export class UninstallEngine {
               } else {
                 // A surviving bundle still owns this file: keep it on disk, shrink owners.
                 lockfile.files[relPath] = { ...assetMeta, owners: newOwners };
-                keptFiles.push(relPath);
+                if (!sidecar) keptFiles.push(relPath);
                 newOwners.forEach(o => retainedOwners.add(o));
               }
             }
@@ -657,6 +668,7 @@ export class UninstallEngine {
               if (!bdef) {
                 // Unbundled survivor (`domain:*` pseudo-entry or unknown identifier): it has no
                 // declaration to read, so what it still owns in the lockfile IS its roster.
+                for (const skill of (await this.registry.resolve(b).catch(() => null))?.skills ?? []) survival.add(`skills/${skill}/SKILL.md`);
                 for (const [relPath, meta] of Object.entries(lockfile.files)) {
                   if (assetOwners(meta).includes(b)) survival.add(relPath);
                 }
@@ -670,6 +682,7 @@ export class UninstallEngine {
             for (const [relPath, record] of Object.entries(lockfile.files)) {
               if (assetOwners(record).length > 0) survival.add(relPath);
             }
+            for (const name of lockfile.installed.items ?? []) survival.add(`skills/${name}/SKILL.md`).add(`agents/${name}.md`);
             lockfile.installed.agents = lockfile.installed.agents.filter(a => survival.has(`agents/${a}`));
             lockfile.installed.skills = lockfile.installed.skills.filter(s => survival.has(`skills/${s}/SKILL.md`));
             if (lockfile.installed.workflows) {
@@ -761,21 +774,10 @@ export class UninstallEngine {
             }
             forgetRetiredHarnesses(lockfile);
 
-            // The store-less sidecar goes with the last Bundle, and with it whatever else is in it: saved before the record says that
-            // the Bundle is gone, so that a save that fails leaves a removal that can be run again.
-            const emptied = isSidecarDir(targetDir) && holdsNothing(lockfile);
-            if (emptied) await saveTreeBeforeChange(targetDir, { removing: true, skip: file => file === subPaths.lockfile });
-
-            await writeLockfileAt(subPaths.lockfile, lockfile, links);
-
-            // Plan 023 B (ADR 0022) — the store-less sidecar is pure machine state: once the last
-            // bundle is gone it is deleted outright, and an emptied `.claude/` goes with it (the
-            // store-backed `.agents/` keeps its historical behavior: the lockfile stays).
-            if (emptied) {
-              await fs.remove(targetDir);
-              const claudeDir = path.dirname(targetDir);
-              if ((await fs.readdir(claudeDir).catch(() => ['keep'])).length === 0) await fs.remove(claudeDir);
-            }
+            // Plan 023 B (ADR 0022) — the store-less sidecar's record goes with the last Bundle, and the folder and `.claude/` with it
+            // where nothing else is left in them (the store-backed `.agents/` keeps its record).
+            if (sidecar && holdsNothing(lockfile)) await removeSidecarRecord(targetDir);
+            else await writeLockfileAt(subPaths.lockfile, lockfile, links);
           } else {
             await refuseEdited();
             // Dry run: report the same refcount outcome the real pass would produce, without
@@ -784,10 +786,10 @@ export class UninstallEngine {
               const owners = assetOwners(m);
               if (!owners.includes(bundleName)) continue;
               const remaining = owners.filter(o => o !== bundleName);
-              (remaining.length === 0 ? removedFiles : keptFiles).push(relPath);
+              if (!sidecar) (remaining.length === 0 ? removedFiles : keptFiles).push(relPath);
               remaining.forEach(o => retainedOwners.add(o));
               if (planningSaves() && remaining.length === 0) {
-                await this.planStoreSave(targetDir, relPath, m, options.force);
+                if (!sidecar) await this.planStoreSave(targetDir, relPath, m, options.force);
                 for (const projection of m.projectedTo ?? []) await this.planProjectionSave(targetDir, projection, lockfile, options.force);
               }
             }
@@ -799,11 +801,7 @@ export class UninstallEngine {
               remaining.forEach(o => retainedOwners.add(o));
               if (planningSaves() && remaining.length === 0) await this.planProjectionSave(targetDir, projRelPath, lockfile, options.force);
             }
-            // What no record names in the sidecar goes with the last Bundle.
-            if (planningSaves() && isSidecarDir(targetDir) && [...lockfile.installed.bundles, ...(lockfile.installed.items ?? []).map(itemOwner)].every(name => name === bundleName)) {
-              const recorded = new Set(Object.keys(lockfile.files).map(key => path.join(targetDir, key)));
-              await saveTreeBeforeChange(targetDir, { removing: true, skip: file => file === subPaths.lockfile || recorded.has(file) });
-            }
+            if (sidecar) await takeOutCopies(targetDir, Object.keys(lockfile.files), this.registry.getRegistryDir(), true);
           }
         }
       }
@@ -816,7 +814,7 @@ export class UninstallEngine {
     // "Nothing deleted" is not "nothing found": a removal whose assets are all co-owned legitimately
     // deletes nothing and keeps every record for the remaining owners. Only a removal that matched
     // no records at all is an error.
-    if (totalRemoved.length === 0 && totalKept.length === 0 && totalStale.length === 0) {
+    if (!matched && totalRemoved.length === 0 && totalKept.length === 0 && totalStale.length === 0) {
       throw new NotInstalledError(identifier);
     }
 
