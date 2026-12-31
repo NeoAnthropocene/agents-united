@@ -10,6 +10,10 @@
 
 **Ready-made teams of AI agents for your coding project, curated by AI engineers.**
 
+[![Watch the film: Agents Universe in 30 seconds](.assets/image/agents-universe-film.png)](.assets/video/agents-universe-film.mp4)
+
+[Watch the film](.assets/video/agents-universe-film.mp4) (30 seconds, with sound).
+
 One command adds a whole team to your project: a lead, its specialists, and the guides and rules they work by. You talk to the lead. The lead plans with you, gives the work to the specialists, and checks the result.
 
 Agents Universe works with **Claude Code** today. [Other tools come later](#which-tools-it-works-with).
