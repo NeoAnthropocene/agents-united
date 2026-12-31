@@ -64,8 +64,8 @@ export const defaultProcessRunner: ProcessRunner = (
 
 /**
  * As the runner above, for a program that says something while it still runs: no shell, an empty input, a hard time limit. The program is gone when the answer
- * comes, and it does not outlive this process. Outside Windows it has a process group of its own, which is killed only where it does not end on request: a
- * browser that it opened is in that group too.
+ * comes, and it does not outlive this process. Outside Windows it has a process group of its own, which is killed only after the time limit, where the program
+ * does not end on request: a browser that it opened is in that group too.
  */
 export const runWatchedProcess: WatchedRunner = (executable, args, options) => new Promise(resolve => {
   const windows = process.platform === 'win32';
@@ -88,14 +88,17 @@ export const runWatchedProcess: WatchedRunner = (executable, args, options) => n
     if (windows) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
     else child.kill('SIGTERM');
   };
+  const stopReading = (): void => {
+    child.stdout?.destroy();
+    child.stderr?.destroy();
+  };
   const force = (): void => {
     try {
       if (!windows && child.pid !== undefined) process.kill(-child.pid, 'SIGKILL');
     } catch {
       // Nothing of the group is left.
     }
-    child.stdout?.destroy();
-    child.stderr?.destroy();
+    stopReading();
   };
   const later = (): void => {
     timers.push(setTimeout(force, grace));
@@ -134,8 +137,11 @@ export const runWatchedProcess: WatchedRunner = (executable, args, options) => n
     for (const stream of ['stdout', 'stderr'] as const) if (rest[stream]) options.onLine(rest[stream]);
     resolve({ exitCode, ...out, ...(timedOut ? { timedOut: true } : {}) });
   };
-  // A program that it left behind can hold the output open: it gets the grace time, then the group is ended.
-  child.on('exit', later);
+  // A program that it left behind, such as a browser, can hold the output open: after the grace time we stop reading. It is ended only after the time limit.
+  child.on('exit', () => {
+    if (timedOut) later();
+    else timers.push(setTimeout(stopReading, grace));
+  });
   child.on('close', code => end(code ?? 1));
   child.on('error', error => {
     out.stderr ||= error.message;

@@ -87,6 +87,22 @@ describe('agents connect --host codex in a terminal', () => {
     expect(changes()).toEqual([]);
   });
 
+  it('an entry that appears while the question is open is left as it is: not a failure, not added by us', async () => {
+    prompts.confirm.mockImplementation(async () => {
+      box.set({ servers: [{ name: 'playwright', env: { TOKEN: 'theirs' } }] });
+      return true;
+    });
+    await run('playwright');
+    expect(changes()).toEqual([]);
+    expect(box.servers()).toEqual([{ name: 'playwright', env: { TOKEN: 'theirs' } }]);
+    const screen = said(prompts.log.message).replace(/\s+/g, ' ');
+    expect(screen).toContain('It is in Codex already, added meanwhile. Left as it is.');
+    expect(screen).not.toMatch(/codex mcp remove|Start a new Codex session/);
+    expect(said(spun.stop)).toContain('Nothing had to be added');
+    expect(said(prompts.outro)).toContain('Nothing had to be added.');
+    expect(process.exitCode ?? 0).toBe(0);
+  });
+
   it('a hosted service: the sign-in and its address are shown while Codex waits, and the result says signed in', async () => {
     await run('klingai', '-y');
     expect(prompts.confirm).not.toHaveBeenCalled();

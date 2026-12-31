@@ -10,7 +10,7 @@ import { RegistryResolver } from './registry.js';
 import type { ProcessRunner, ProcessRunnerResult, ResolvedClaudeCommand } from './types.js';
 
 /**
- * ADR 0148 for Codex: setting up services with Codex's own commands, its plugins first. Codex has no project option, so everything is for the user.
+ * ADR 0149 (the ways of ADR 0148, for Codex): setting up services with Codex's own commands, its plugins first. Codex has no project option, so everything is for the user.
  * Codex itself stays a TBA harness: nothing here writes a role, a Skill or a config file. Seen on Codex CLI 0.180.0.
  */
 
@@ -41,6 +41,10 @@ export interface CodexOutcome {
   ok: boolean;
   /** Codex said that the sign-in succeeded. */
   signedIn?: boolean;
+  /** Its name appeared in Codex after the plan was made: left as it is, and not added by us. */
+  already?: boolean;
+  /** Its commands ran and Codex's lists could not be read afterwards: why. Neither added nor not added. */
+  unconfirmed?: string;
   /** One line, at most 200 characters, without control characters. */
   message?: string;
 }
@@ -135,29 +139,37 @@ function codexSaid(result: ProcessRunnerResult): string | undefined {
 
 const record = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' ? value as Record<string, unknown> : {});
 
-/** What Codex has now, from the current folder, or why it cannot be said. */
-export async function readCodex(program: Found, options: { cwd: string; runner?: ProcessRunner }): Promise<{ ok: true; state: CodexState } | { ok: false; message: string }> {
-  const runner = options.runner ?? defaultProcessRunner;
-  const lists = [
-    { what: 'plugins', args: ['plugin', 'list', '--json'], pick: (value: unknown) => record(value).installed },
-    { what: 'MCP servers', args: ['mcp', 'list', '--json'], pick: (value: unknown) => value },
-    { what: 'plugin marketplaces', args: ['plugin', 'marketplace', 'list', '--json'], pick: (value: unknown) => record(value).marketplaces },
-  ];
+type ReadOptions = { cwd: string; runner?: ProcessRunner };
+type List = { what: string; args: string[]; pick: (value: unknown) => unknown };
+type Read<T> = ({ ok: true } & T) | { ok: false; message: string };
+
+const PLUGINS: List = { what: 'plugins', args: ['plugin', 'list', '--json'], pick: value => record(value).installed };
+const SERVERS: List = { what: 'MCP servers', args: ['mcp', 'list', '--json'], pick: value => value };
+const MARKETPLACES: List = { what: 'plugin marketplaces', args: ['plugin', 'marketplace', 'list', '--json'], pick: value => record(value).marketplaces };
+
+/** The entries of one list of Codex, or why it cannot be said. */
+async function readList(program: Found, list: List, options: ReadOptions): Promise<Read<{ entries: Record<string, unknown>[] }>> {
+  const failed = (why: string): { ok: false; message: string } => ({ ok: false, message: `Codex could not list its ${list.what}: ${why}` });
+  const result = await (options.runner ?? defaultProcessRunner)(program.executable, [...program.prefixArgs, ...list.args], { cwd: options.cwd, timeoutMs: READ_TIMEOUT_MS, closeStdin: true });
+  if (result.timedOut) return failed(noAnswer(READ_TIMEOUT_MS));
+  if (result.exitCode !== 0) return failed(codexSaid(result) ?? SILENT);
+  // What was answered is never quoted, and neither is the parser's complaint, which quotes it.
+  let entries: unknown;
+  try {
+    entries = list.pick(JSON.parse(result.stdout));
+  } catch {
+    entries = undefined;
+  }
+  return Array.isArray(entries) ? { ok: true, entries: entries.map(record) } : failed('its answer could not be read.');
+}
+
+/** What Codex has now, from the current folder. */
+export async function readCodex(program: Found, options: ReadOptions): Promise<Read<{ state: CodexState }>> {
   const read: Record<string, unknown>[][] = [];
-  for (const list of lists) {
-    const failed = (why: string): { ok: false; message: string } => ({ ok: false, message: `Codex could not list its ${list.what}: ${why}` });
-    const result = await runner(program.executable, [...program.prefixArgs, ...list.args], { cwd: options.cwd, timeoutMs: READ_TIMEOUT_MS, closeStdin: true });
-    if (result.timedOut) return failed(noAnswer(READ_TIMEOUT_MS));
-    if (result.exitCode !== 0) return failed(codexSaid(result) ?? SILENT);
-    // What was answered is never quoted, and neither is the parser's complaint, which quotes it.
-    let entries: unknown;
-    try {
-      entries = list.pick(JSON.parse(result.stdout));
-    } catch {
-      entries = undefined;
-    }
-    if (!Array.isArray(entries)) return failed('its answer could not be read.');
-    read.push(entries.map(record));
+  for (const list of [PLUGINS, SERVERS, MARKETPLACES]) {
+    const answer = await readList(program, list, options);
+    if (!answer.ok) return answer;
+    read.push(answer.entries);
   }
   const [plugins, servers, marketplaces] = read as [Record<string, unknown>[], Record<string, unknown>[], Record<string, unknown>[]];
   return {
@@ -177,15 +189,13 @@ const serverNames = (service: CodexService): string[] => (service.id === 'chrome
 const pluginsOf = (service: CodexService, state: CodexState): CodexState['plugins'] => state.plugins.filter(plugin => plugin.name === service.id
   && (plugin.marketplace.startsWith('openai-') || plugin.marketplace === ROUTES[service.id]!.publisher?.marketplace));
 
+/** A server that is there and switched off decides, also where its plugin is on: the service has no tools then. */
 export function codexStatus(service: CodexService, state: CodexState): CodexStatus | undefined {
-  if (pluginsOf(service, state).some(plugin => plugin.enabled)) return 'plugin';
   const servers = serverNames(service).flatMap(name => state.servers.get(name) ?? []);
-  if (servers.some(server => server.enabled)) return 'config';
-  return servers.length > 0 ? 'off' : undefined;
+  if (servers.length > 0 && !servers.some(server => server.enabled)) return 'off';
+  if (pluginsOf(service, state).some(plugin => plugin.enabled)) return 'plugin';
+  return servers.length > 0 ? 'config' : undefined;
 }
-
-/** The name under which a switched-off service stands in Codex. */
-export const switchedOffName = (service: CodexService, state: CodexState): string => serverNames(service).find(name => state.servers.has(name)) ?? service.id;
 
 /** The set-up services whose server Codex calls signed out. */
 export const signedOutOf = (states: readonly ServiceState[], state: CodexState): string[] => states
@@ -196,10 +206,14 @@ const step = (service: CodexService, kind: CodexStep['kind'], argvs: string[][],
   service, kind, argvs, commands: argvs.map(argv => ['codex', ...argv.filter(arg => arg !== '--json')].join(' ')), ...(plugin ? { plugin } : {}),
 });
 
-/** The marketplace a plugin is added from: the one a switched-off copy came from, else the publisher's, else OpenAI's catalogue where Codex has it. */
+/**
+ * The marketplace a plugin is added from: the one a switched-off copy came from (one of OpenAI's only while Codex lists it), else the publisher's, else
+ * OpenAI's catalogue where Codex has it.
+ */
 function marketplaceOf(service: CodexService, state: CodexState | undefined): string | undefined {
   // The name goes back to Codex as an argument, so only a plain one is taken.
-  const installed = state && pluginsOf(service, state).find(plugin => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(plugin.marketplace))?.marketplace;
+  const installed = state && pluginsOf(service, state).find(plugin => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(plugin.marketplace)
+    && (!plugin.marketplace.startsWith('openai-') || state.marketplaces.has(plugin.marketplace)))?.marketplace;
   return installed ?? ROUTES[service.id]!.publisher?.marketplace ?? OPENAI_CATALOGUES.find(name => state?.marketplaces.has(name));
 }
 
@@ -246,6 +260,9 @@ export interface RunCodexOptions {
 interface Attempt {
   message?: string;
   signedIn?: boolean;
+  already?: boolean;
+  /** Not one of its commands was run. */
+  notRun?: boolean;
 }
 
 /** The address of a sign-in in a line of Codex: after its sentence about it, or alone on a line, and only http or https. */
@@ -283,6 +300,17 @@ async function add(step: CodexStep, program: Found, options: RunCodexOptions): P
   return {};
 }
 
+/**
+ * `codex mcp add` replaces an entry of the same name without asking, and the plan can be minutes old: the list is read again directly before it.
+ * Undefined: the name is free.
+ */
+async function nameTaken(step: CodexStep, program: Found, options: RunCodexOptions): Promise<Attempt | undefined> {
+  const listed = await readList(program, SERVERS, options);
+  if (!listed.ok) return { notRun: true, message: oneLine(`Not run. ${listed.message}`)! };
+  const names = new Set(listed.entries.map(one => String(one.name)));
+  return serverNames(step.service).some(name => names.has(name)) ? { already: true } : undefined;
+}
+
 /** One step after the other; a failure does not stop the next. What is added is what Codex lists and has switched on afterwards, not an exit code. */
 export async function runCodex(steps: readonly CodexStep[], options: RunCodexOptions): Promise<CodexOutcome[]> {
   const { program } = options;
@@ -290,17 +318,21 @@ export async function runCodex(steps: readonly CodexStep[], options: RunCodexOpt
   const attempts: Attempt[] = [];
   for (const one of steps) {
     options.onStep?.(one);
-    attempts.push(await (one.kind === 'hosted' ? addHosted(one, program, options) : add(one, program, options)));
+    const taken = one.kind === 'plugin' ? undefined : await nameTaken(one, program, options);
+    attempts.push(taken ?? await (one.kind === 'hosted' ? addHosted(one, program, options) : add(one, program, options)));
   }
   const after = await readCodex(program, options);
   return steps.map(({ service, kind, plugin }, index) => {
-    const { message, signedIn } = attempts[index]!;
-    if (!after.ok) return { service, ok: false, message: oneLine(`Not confirmed. ${after.message}`)! };
+    const { message, signedIn, already, notRun } = attempts[index]!;
+    if (already) return { service, ok: true, already };
+    if (notRun) return { service, ok: false, message: message! };
+    if (!after.ok) return { service, ok: false, unconfirmed: after.message };
     const listed = after.state.servers.get(service.id);
-    const added = kind === 'plugin'
-      ? after.state.plugins.some(one => `${one.name}@${one.marketplace}` === plugin && one.enabled)
-      : listed?.enabled === true;
+    const installed = kind === 'plugin' && after.state.plugins.some(one => `${one.name}@${one.marketplace}` === plugin && one.enabled);
+    // A plugin need not show a server: with a ChatGPT account an app takes its place.
+    const added = kind === 'plugin' ? installed && listed?.enabled !== false : listed?.enabled === true;
     if (added) return { service, ok: true, ...(signedIn ? { signedIn } : {}) };
-    return { service, ok: false, message: message ?? (listed ? 'Added, but switched off in Codex.' : SILENT) };
+    const off = installed ? 'Added, but its server is switched off in Codex.' : listed && !listed.enabled ? 'Added, but switched off in Codex.' : undefined;
+    return { service, ok: false, message: message ?? off ?? SILENT };
   });
 }

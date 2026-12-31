@@ -17,8 +17,9 @@ export const codexTbaLine = (width: number): string[] => flow('Codex itself is s
 
 const titles = (services: readonly CodexService[]): string => and(services.map(service => service.title));
 
-export function switchedOffLines(off: readonly { title: string; name: string }[], file: string, width: number): string[] {
-  return off.flatMap(({ title, name }) => flow(`${title} is there, and switched off in Codex. To switch it on, set enabled = true under [mcp_servers.${name}] in ${file}.`, width));
+/** Never a table to write: one that holds only `enabled` makes every command of Codex fail. */
+export function switchedOffLines(off: readonly CodexService[], file: string, width: number): string[] {
+  return off.flatMap(({ title }) => flow(`${title} is there, and switched off in Codex. To switch it on, remove enabled = false from it, in ${file} or in this project's .codex/config.toml.`, width));
 }
 
 export function signInOpenLines(names: readonly string[]): string[] {
@@ -52,24 +53,36 @@ export function codexOwnLines(services: readonly CodexService[], file: string, w
   ]);
 }
 
-/** Codex cannot be started: why, and what to type instead. */
-export function renderNoCodex(reason: string, commands: readonly string[], unknown: readonly CodexService[], width: number): string[] {
+/** Said where Codex could not be asked and a `codex mcp add` is shown. */
+export function lookFirstLines(shown: readonly string[], width: number): string[] {
+  return shown.some(command => command.startsWith('codex mcp add '))
+    ? flow('Look first with codex mcp list: codex mcp add replaces an entry of the same name.', width) : [];
+}
+
+/** Codex cannot be started: why, and what to type instead. `above`: the commands that this screen already shows. */
+export function renderNoCodex(reason: string, commands: readonly string[], unknown: readonly CodexService[], width: number, above: readonly string[] = []): string[] {
+  const look = lookFirstLines([...above, ...commands], width);
   return [
     ...flow(reason, width),
-    ...(commands.length > 0 ? ['', 'Run these yourself:', ...commandLines(commands)] : []),
+    ...(look.length > 0 ? ['', ...look] : []),
+    ...(commands.length > 0 ? [...(look.length > 0 ? [] : ['']), 'Run these yourself:', ...commandLines(commands)] : []),
     ...(unknown.length > 0 ? ['', ...unknownCatalogueLines(unknown, width)] : []),
   ];
 }
 
-/** Every service with its state and its commands, for a run without a terminal and without names. `commands` is empty where only Codex can tell. */
-export function renderCodexList(input: { services: readonly { state: ServiceState; off: boolean; commands: readonly string[] }[]; width: number }): string[] {
-  const { width } = input;
+/**
+ * Every service with its state and its commands, for a run without a terminal and without names. `commands` is empty where only Codex can tell.
+ * `asked`: Codex answered; without that nothing is said about what it has.
+ */
+export function renderCodexList(input: { services: readonly { state: ServiceState; off: boolean; commands: readonly string[] }[]; asked: boolean; width: number }): string[] {
+  const { width, asked } = input;
   const out = input.services.flatMap(({ state, off, commands }) => {
     const { service } = state;
     const what = state.connected ? `set up (${state.connected === 'plugin' ? 'plugin' : 'MCP server'})`
       : off ? 'there, switched off in Codex'
-        : ['not set up here', ...facts(service)].join(' · ');
-    const lines = state.connected || off ? [] : commands.length > 0 ? commandLines(commands) : flow("A plugin of OpenAI's catalogue; its command shows once Codex has loaded the catalogue.", width, '  ');
+        : [...(asked ? ['not set up here'] : []), ...facts(service)].join(' · ');
+    const lines = state.connected || off ? [] : commands.length > 0 ? commandLines(commands) : flow(asked ? "A plugin of OpenAI's catalogue; its command shows once Codex has loaded the catalogue."
+      : "A plugin of OpenAI's catalogue; its command depends on which catalogue Codex has.", width, '  ');
     return [...flow(`${service.title}: ${what}`, width, '  ', ''), ...lines];
   });
   return [...out, '', 'Nothing was changed. To add some:', `  ${CODEX_CONNECT} <name> <name>`];
@@ -106,14 +119,18 @@ export function renderCodexResult(input: {
   const { outcomes, width, steps } = input;
   const c = pc.createColors(input.color);
   const stepOf = (service: CodexService): CodexStep => steps.find(step => step.service.id === service.id)!;
-  const added = outcomes.filter(outcome => outcome.ok).map(outcome => outcome.service);
-  const failed = outcomes.filter(outcome => !outcome.ok).map(outcome => outcome.service);
+  const unconfirmed = outcomes.find(outcome => outcome.unconfirmed)?.unconfirmed;
+  const added = outcomes.filter(outcome => outcome.ok && !outcome.already).map(outcome => outcome.service);
+  const failed = outcomes.filter(outcome => !outcome.ok && !outcome.unconfirmed).map(outcome => outcome.service);
+  const already = outcomes.filter(outcome => outcome.already).length;
   const plugins = added.filter(service => stepOf(service).kind === 'plugin');
   const servers = added.filter(service => stepOf(service).kind !== 'plugin');
 
   const rows = outcomes.flatMap(outcome => {
     const { service } = outcome;
     const { kind } = stepOf(service);
+    if (outcome.unconfirmed) return [`? ${service.title}`];
+    if (outcome.already) return [`- ${service.title}`, ...flow('It is in Codex already, added meanwhile. Left as it is.', width, '  ')];
     if (outcome.ok) {
       const how = `${c.green('✔')} ${service.title}  ${kind === 'plugin' ? 'official plugin' : kind === 'hosted' ? 'hosted' : 'runs on this computer'}`;
       if (kind !== 'hosted') return [how];
@@ -124,6 +141,16 @@ export function renderCodexResult(input: {
     const [first, ...rest] = line.length + 2 <= width ? [`✖ ${line}`] : [`✖ ${service.title}`, ...flow(message, width, '  ')];
     return [first!.replace('✖', c.red('✖')), ...rest];
   });
+
+  if (unconfirmed) {
+    return {
+      heading: 'Could not be confirmed',
+      lines: [...rows, '', ...flow(unconfirmed, width), ...flow('Run the same command again: it shows what is set up.', width)],
+      failed: true,
+      added: added.length,
+      closing: '✖ Could not be confirmed.',
+    };
+  }
 
   const next: string[] = [];
   if (added.length > 0) next.push(...flow(`Start a new Codex session: it loads ${titles(added)} when it starts.`, width));
@@ -143,14 +170,16 @@ export function renderCodexResult(input: {
 
   const retry = failed.length > 0 ? ['To try again what failed:', `  ${CODEX_CONNECT} ${failed.map(service => service.id).join(' ')}`] : [];
   const section = (title: string, lines: string[]): string[] => (lines.length > 0 ? ['', c.bold(title), ...lines] : []);
-  const total = outcomes.length + input.leftOut;
+  const total = outcomes.length - already + input.leftOut;
   const not = total - added.length;
+  const nothingDue = not === 0 && added.length === 0;
   return {
-    heading: added.length > 0 ? 'Added for you in Codex' : 'Nothing was added',
+    heading: added.length > 0 ? 'Added for you in Codex' : nothingDue ? 'Nothing had to be added' : 'Nothing was added',
     lines: [...rows, ...section('Next step', next), ...section('Good to know', good), ...(retry.length > 0 ? ['', ...retry] : [])],
     failed: not > 0,
     added: added.length,
-    closing: not === 0 ? `✔ ${added.length} ${added.length === 1 ? 'service is' : 'services are'} added.`
+    closing: nothingDue ? '✔ Nothing had to be added.'
+      : not === 0 ? `✔ ${added.length} ${added.length === 1 ? 'service is' : 'services are'} added.`
       : `✖ ${not} of ${total} ${total === 1 ? 'service' : 'services'} ${not === 1 ? 'was' : 'were'} not added.`,
   };
 }

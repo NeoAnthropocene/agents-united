@@ -76,8 +76,54 @@ describe('agents connect --host codex', () => {
     const { status, output, flat } = connect(['figma']);
     expect(status, output).toBe(1);
     expect(flat).toContain('Figma is there, and switched off in Codex.');
-    expect(flat).toContain('enabled = true under [mcp_servers.figma]');
+    expect(flat).toContain(`To switch it on, remove enabled = false from it, in ${path.join(box.codexHome, 'config.toml')} or in this project's .codex/config.toml.`);
+    expect(output).not.toMatch(/enabled = true|\[mcp_servers/);
     expect(changes()).toEqual([]);
+  });
+
+  it('the end cannot be read: could not be confirmed, never "nothing was added", exit 1', () => {
+    box.breakAfterAdd();
+    const { status, output, flat } = connect(['markitdown']);
+    expect(status, output).toBe(1);
+    expect(flat).toContain('Could not be confirmed');
+    expect(flat).toContain('Codex could not list its MCP servers: its answer could not be read.');
+    expect(flat).toContain('Run the same command again: it shows what is set up.');
+    expect(output).not.toMatch(/Nothing was added|To try again|not added/);
+  });
+
+  const LOOK = 'Look first with codex mcp list: codex mcp add replaces an entry of the same name.';
+
+  it('without Codex a printed `mcp add` comes with the warning that it replaces; a plugin command does not', () => {
+    const none = { PATH: box.project };
+    const { flat } = connect(['playwright'], none);
+    expect(flat).toContain(`${LOOK} Run these yourself:`);
+    expect(connect(['apify'], none).flat).not.toContain(LOOK);
+    expect(connect(['image-gen'], none).flat).toContain(LOOK);
+    expect(connect([], none).flat).toContain(LOOK);
+    expect(connect(['klingai']).flat).not.toContain(LOOK);
+  });
+
+  it('the list without Codex says nothing as if Codex had been asked', () => {
+    const { status, flat } = connect([], { PATH: box.project });
+    expect(status).toBe(1);
+    expect(flat).toContain('Figma: official plugin');
+    expect(flat).not.toMatch(/not set up|has loaded/);
+  });
+
+  it('a server that only this project has is set up, and nothing says "in all projects" of it', () => {
+    box.set({ servers: [{ name: 'playwright' }] });
+    const { status, flat } = connect(['playwright']);
+    expect(status).toBe(0);
+    expect(flat).toContain('Set up already: Playwright (MCP server)');
+    expect(flat.replace('Codex adds services for you, in all your projects.', '')).not.toContain('all your projects');
+  });
+
+  it('the help names both', () => {
+    const { flat } = agents(['connect', '--help']);
+    expect(flat).toContain('in your home folder (Codex: always)');
+    expect(flat).toContain('Show what would run, and run nothing');
+    // The description of a command stands in the help of the whole program.
+    expect(agents(['--help']).flat).toContain('that you choose to Claude Code, or to Codex');
   });
 
   it('--dry-run shows the commands and runs none', () => {

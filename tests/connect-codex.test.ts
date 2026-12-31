@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -148,14 +148,14 @@ describe('running', () => {
     const { steps } = planCodex(services('klingai'), await state());
     let pid = 0;
     const outcomes = await runCodex(steps, {
-      cwd: box.project, program: program(), signInTimeoutMs: 1500,
+      cwd: box.project, program: program(), signInTimeoutMs: 5000,
       onAddress: () => { pid = Number(fs.readFileSync(path.join(box.codexHome, 'pid'), 'utf8')); },
     });
     expect(outcomes[0]).toMatchObject({ ok: true });
     expect(outcomes[0]!.signedIn).toBeUndefined();
     expect(pid).toBeGreaterThan(0);
     expect(() => process.kill(pid, 0)).toThrow();
-  });
+  }, 30_000);
 
   it('a marketplace that cannot be added: its plugin is not tried, the next service goes on, with Codex\'s line', async () => {
     process.env.FAKE_FAIL = 'upstash';
@@ -167,8 +167,9 @@ describe('running', () => {
 
   it('where the lists cannot be read afterwards, nothing is called added', async () => {
     const { steps } = planCodex(services('markitdown'), await state());
-    const [outcome] = await runCodex(steps, { cwd: box.project, program: program(), onStep: () => { process.env.FAKE_BROKEN = 'mcp'; } });
-    expect(outcome).toMatchObject({ ok: false, message: 'Not confirmed. Codex could not list its MCP servers: its answer could not be read.' });
+    box.breakAfterAdd();
+    const [outcome] = await runCodex(steps, { cwd: box.project, program: program() });
+    expect(outcome).toMatchObject({ ok: false, unconfirmed: 'Codex could not list its MCP servers: its answer could not be read.' });
   });
 });
 
@@ -184,11 +185,95 @@ describe('finding Codex', () => {
 });
 
 describe('a program that is watched', () => {
-  it('is killed where it does not end on request', async () => {
+  /** A killed process that is not reaped yet still takes signal 0, so on Linux its state is read. */
+  const alive = (pid: number): boolean => {
+    try {
+      process.kill(pid, 0);
+      return process.platform !== 'linux' || !/\) [ZX] /.test(fs.readFileSync(`/proc/${pid}/stat`, 'utf8'));
+    } catch {
+      return false;
+    }
+  };
+  const watch = async (code: string, timeoutMs: number) => {
     const lines: string[] = [];
-    const result = await runWatchedProcess(process.execPath, ['-e', "process.on('SIGTERM',()=>{});console.log(process.pid);setInterval(()=>{},1000)"],
-      { cwd: box.project, timeoutMs: 1000, graceMs: 200, onLine: line => lines.push(line) });
+    const result = await runWatchedProcess(process.execPath, ['-e', code], { cwd: box.project, timeoutMs, graceMs: 500, onLine: line => lines.push(line) });
+    return { lines, result };
+  };
+
+  it('is asked to end after the limit, and killed where it does not', async () => {
+    const { lines, result } = await watch("process.on('SIGTERM',()=>console.log('asked'));console.log(process.pid);setInterval(()=>{},1000)", 5000);
     expect(result.timedOut).toBe(true);
-    expect(() => process.kill(Number(lines[0]), 0)).toThrow();
+    const pid = Number(lines[0]);
+    expect(pid).toBeGreaterThan(0);
+    // Windows has no signal to hand on: the program is ended at once.
+    if (process.platform !== 'win32') expect(lines).toContain('asked');
+    expect(alive(pid)).toBe(false);
+  }, 30_000);
+
+  it('after a normal end, what it started (a browser) is left alone', async () => {
+    const kill = vi.spyOn(process, 'kill');
+    const { lines, result } = await watch(
+      "const c=require('child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'inherit'});console.log(c.pid);c.unref()", 20_000);
+    const pid = Number(lines[0]);
+    expect(pid).toBeGreaterThan(0);
+    const groups = kill.mock.calls.filter(([target]) => target < 0);
+    kill.mockRestore();
+    try {
+      expect(groups).toEqual([]);
+      expect(result).toMatchObject({ exitCode: 0 });
+      expect(result.timedOut).toBeUndefined();
+      expect(alive(pid)).toBe(true);
+    } finally {
+      if (alive(pid)) process.kill(pid, 'SIGKILL');
+    }
+  }, 30_000);
+});
+
+describe('nothing is written over', () => {
+  const run = async (ids: string[], options: Partial<Parameters<typeof runCodex>[1]> = {}) => {
+    const { steps } = planCodex(services(...ids), await state());
+    return runCodex(steps, { cwd: box.project, program: program(), ...options });
+  };
+
+  it('a name that appeared since the plan is left as it is, also under its other name', async () => {
+    const theirs = [{ name: 'playwright', env: { TOKEN: 'theirs' } }, { name: 'chrome-devtools' }];
+    const outcomes = await run(['playwright', 'chrome-devtools-mcp', 'markitdown'], { onStep: step => { if (step.service.id !== 'markitdown') box.set({ servers: theirs }); } });
+    expect(outcomes.map(one => [one.service.id, one.ok, one.already ?? false])).toEqual([
+      ['playwright', true, true], ['chrome-devtools-mcp', true, true], ['markitdown', true, false],
+    ]);
+    expect(box.calls().filter(args => args[0] === 'mcp' && args[1] === 'add').map(args => args[2])).toEqual(['markitdown']);
+    expect(box.servers()).toContainEqual(theirs[0]);
+  });
+
+  it('where the server list cannot be read just before, the add is not run', async () => {
+    const [outcome] = await run(['markitdown'], { onStep: () => { process.env.FAKE_BROKEN = 'mcp'; } });
+    expect(outcome).toMatchObject({ ok: false, message: 'Not run. Codex could not list its MCP servers: its answer could not be read.' });
+    expect(outcome!.unconfirmed).toBeUndefined();
+    expect(box.calls().filter(args => args[1] === 'add')).toEqual([]);
+  });
+});
+
+describe('a switched-off service', () => {
+  const plugin = (marketplace: string, enabled: boolean) => ({ pluginId: `figma@${marketplace}`, name: 'figma', marketplaceName: marketplace, installed: true, enabled });
+
+  it('a plugin that is on while its server is off is off too', async () => {
+    box.set({ installed: [plugin('openai-curated', true)], servers: [{ name: 'figma', enabled: false }] });
+    expect(codexStatus(codexService('figma')!, await state())).toBe('off');
+  });
+
+  it('a plugin whose server stays off after adding is not called added', async () => {
+    box.set({ marketplaces: ['openai-curated'], installed: [plugin('openai-curated', false)] });
+    const { steps } = planCodex(services('figma'), await state());
+    const [outcome] = await runCodex(steps, { cwd: box.project, program: program(), onStep: () => box.set({ marketplaces: ['openai-curated'], servers: [{ name: 'figma', enabled: false }] }) });
+    expect(outcome).toMatchObject({ ok: false, message: 'Added, but its server is switched off in Codex.' });
+  });
+
+  it('a switched-off plugin is added from its OpenAI catalogue only where Codex has that one', async () => {
+    box.set({ marketplaces: ['openai-api-curated'], installed: [plugin('openai-curated', false)] });
+    expect(commands(planCodex(services('figma'), await state()).steps)).toEqual(['codex plugin add figma@openai-api-curated']);
+    box.set({ marketplaces: ['openai-api-curated', 'openai-curated'], installed: [plugin('openai-api-curated', false)] });
+    expect(commands(planCodex(services('figma'), await state()).steps)).toEqual(['codex plugin add figma@openai-api-curated']);
+    box.set({ installed: [plugin('openai-curated', false)] });
+    expect(planCodex(services('figma'), await state()).noCatalogue.map(one => one.id)).toEqual(['figma']);
   });
 });

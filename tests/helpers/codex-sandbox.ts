@@ -5,7 +5,8 @@ import path from 'node:path';
 /**
  * A stand-in for the `codex` program, shaped after what Codex CLI 0.180.0 answered. Its state is a JSON file in CODEX_HOME, and every call is logged.
  * Knobs: FAKE_FAIL (a command holding this word fails), FAKE_SIGNIN (success, wait, maybe, fail), FAKE_BROKEN (a list command answers no JSON),
- * FAKE_CONFIG_ERROR (every command fails as with a config.toml that cannot be read).
+ * FAKE_CONFIG_ERROR (every command fails as with a config.toml that cannot be read). As the real one, `mcp add` replaces an entry of the same name.
+ * A file `break-after-add` in CODEX_HOME breaks the server list once something was added.
  */
 const FAKE = `const fs = require('fs');
 const path = require('path');
@@ -45,12 +46,13 @@ if (first === 'plugin' && second === 'marketplace' && third === 'list') {
   json({ pluginId: third, version: '1', authPolicy: 'ON_INSTALL' });
 } else if (first === 'mcp' && second === 'list') {
   const listed = state.servers.map(server => ({ enabled: true, auth_status: 'not_logged_in', transport: { env: { API_KEY: 'sk-FAKESECRET123' } }, ...server }));
-  if (process.env.FAKE_BROKEN === 'mcp') { process.stdout.write('[{"env":"sk-FAKESECRET123",'); process.exit(0); }
+  if (process.env.FAKE_BROKEN === 'mcp' || (fs.existsSync(path.join(home, 'break-after-add')) && fs.existsSync(path.join(home, 'added')))) { process.stdout.write('[{"env":"sk-FAKESECRET123",'); process.exit(0); }
   json(listed);
 } else if (first === 'mcp' && second === 'add') {
   if (fails) refuse('could not add ' + third);
-  state.servers.push({ name: third });
+  state.servers = [...state.servers.filter(one => one.name !== third), { name: third }];
   save();
+  fs.writeFileSync(path.join(home, 'added'), '');
   console.log("Added global MCP server '" + third + "'.");
   if (args[3] === '--url') {
     const signin = process.env.FAKE_SIGNIN || 'success';
@@ -79,6 +81,10 @@ export interface CodexSandbox {
   program: { found: true; executable: string; prefixArgs: string[] };
   set(state: { marketplaces?: string[]; installed?: object[]; servers?: object[] }): void;
   calls(): string[][];
+  /** The server entries as they are written now. */
+  servers(): object[];
+  /** From the first `mcp add` on, the server list answers no JSON. */
+  breakAfterAdd(): void;
   remove(): void;
 }
 
@@ -99,6 +105,12 @@ export function codexSandbox(): CodexSandbox {
     root, project, home, codexHome, bin, program: { found: true, executable: process.execPath, prefixArgs: [script] },
     set(state) {
       fs.writeFileSync(path.join(codexHome, 'state.json'), JSON.stringify(state));
+    },
+    servers() {
+      return JSON.parse(fs.readFileSync(path.join(codexHome, 'state.json'), 'utf8')).servers;
+    },
+    breakAfterAdd() {
+      fs.writeFileSync(path.join(codexHome, 'break-after-add'), '');
     },
     calls() {
       const file = path.join(codexHome, 'calls.jsonl');

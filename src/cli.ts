@@ -29,12 +29,12 @@ import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageE
 import { connectedLines, connectorLine, connectorLinks, ownCommandLines, ownLines, renderConnectPlan, renderConnectResult, renderNoClaude, renderServiceList, serviceOption } from './core/connect-view.js';
 import { connectable, connectedServices, findClaude, ownCommand, pick, planConnect, runConnect, translatedRoles, type ConnectStep, type ServiceState } from './core/connect.js';
 import {
-  codexConfigFile, codexService, codexServices, codexStatus, findCodex, ownCodexCommand, planCodex, readCodex, runCodex, signedOutOf, switchedOffName,
+  codexConfigFile, codexService, codexServices, codexStatus, findCodex, ownCodexCommand, planCodex, readCodex, runCodex, signedOutOf,
   type CodexService, type CodexState,
 } from './core/codex-connect.js';
 import {
   CODEX_CONNECT, codexIntro, codexOwnLines, codexTbaLine, needsTerminalLines, noCatalogueLines, renderCodexList, renderCodexPlan, renderCodexResult, renderNoCodex,
-  signInOpenLines, switchedOffLines,
+  signInOpenLines, switchedOffLines, lookFirstLines,
 } from './core/codex-connect-view.js';
 import { claudeServices } from './core/claude-mcp-routes.js';
 import { AgentHostAdapter } from './core/adapter.js';
@@ -3568,29 +3568,26 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
   };
   const names = typed.length > 0 ? [...new Map(typed.map(name => [codexService(name)!.id, codexService(name)!])).values()] : codexServices();
   let chosen = names.map(stateOf);
-  const offLines = (): string[] => switchedOffLines(chosen.filter(one => isOff(one.service))
-    .map(({ service }) => ({ title: service.title, name: switchedOffName(service, codex!) })), codexConfigFile(), width);
+  const offLines = (): string[] => switchedOffLines(chosen.map(one => one.service).filter(isOff), codexConfigFile(), width);
   const already = (): string[] => [
     ...connectedLines(chosen, width),
     ...(codex ? signInOpenLines(signedOutOf(chosen, codex)) : []),
   ];
-  const notFound = (commands: readonly string[], unknown: readonly CodexService[] = []): void => {
+  const notFound = (commands: readonly string[], unknown: readonly CodexService[] = [], above: readonly string[] = []): void => {
     if (program.found) return;
-    say(renderNoCodex(program.reason, commands, unknown, width));
+    say(renderNoCodex(program.reason, commands, unknown, width, above));
     if (!options.dryRun) process.exitCode = 1;
   };
 
   if (typed.length === 0) {
     say(codexTbaLine(width));
     if (!mayAsk(options.yes)) {
-      say(renderCodexList({
-        services: chosen.map(state => ({
-          state, off: isOff(state.service),
-          commands: state.service.route === 'own' ? [ownCodexCommand(state.service)] : planCodex([state.service], codex).steps.flatMap(step => step.commands),
-        })),
-        width,
+      const services = chosen.map(state => ({
+        state, off: isOff(state.service),
+        commands: state.service.route === 'own' ? [ownCodexCommand(state.service)] : planCodex([state.service], codex).steps.flatMap(step => step.commands),
       }));
-      notFound([]);
+      say(renderCodexList({ services, asked: codex !== undefined, width }));
+      notFound([], [], services.flatMap(one => one.commands));
       return outro('Nothing was changed.');
     }
     say(already());
@@ -3621,10 +3618,14 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
   const own = open.filter(state => state.service.route === 'own');
   say(codexOwnLines(own.map(state => state.service), codexConfigFile(), width));
   const { steps, noCatalogue } = planCodex(open.map(state => state.service), codex);
+  const ownShown = own.map(state => ownCodexCommand(state.service));
 
   if (!program.found) {
-    if (steps.length + noCatalogue.length === 0) return outro('Nothing was run.');
-    notFound(steps.flatMap(step => step.commands), noCatalogue);
+    if (steps.length + noCatalogue.length === 0) {
+      say(lookFirstLines(ownShown, width));
+      return outro('Nothing was run.');
+    }
+    notFound(steps.flatMap(step => step.commands), noCatalogue, ownShown);
     return outro(options.dryRun ? pc.yellow('[DRY RUN] Nothing was run.') : pc.red('Error: nothing was changed.'));
   }
   say(noCatalogueLines(noCatalogue, width));
@@ -3755,10 +3756,10 @@ async function connectServices(typed: readonly string[], options: { global?: boo
 }
 
 cli
-  .command('connect [...services]', 'Add the services (optional MCP servers) that you choose to Claude Code')
-  .option('-g, --global', 'Add them for you, in your home folder')
+  .command('connect [...services]', 'Add the services (optional MCP servers) that you choose to Claude Code, or to Codex')
+  .option('-g, --global', 'Add them for you, in your home folder (Codex: always)')
   .option('-y, --yes', 'Skip the question (with names)')
-  .option('--dry-run', 'Show what Claude Code would run, and run nothing')
+  .option('--dry-run', 'Show what would run, and run nothing')
   .option('--host <name>', 'Set them up in claude (default) or codex')
   .action(async (services: string[] = [], options: any = {}) => (connectHost(options.host) === 'codex' ? connectCodex : connectServices)(services, options));
 
