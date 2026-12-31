@@ -2,8 +2,8 @@
 
 The maintainer asks, on a branch that adds a new Skill: "Run the repo doctor before I open the PR."
 
-1. The checkout is `C:\github\scratch-pilot\p033-wt\new-skill`, branch `feat/new-skill`, HEAD `1a2b3c4d`, no uncommitted changes.
-2. `node "${CLAUDE_SKILL_DIR}/scripts/doctor.mjs" --root C:\github\scratch-pilot\p033-wt\new-skill --out C:\github\scratch-pilot\p033-wt\new-skill\.repo-doctor-report.md` exits 1 with three findings:
+1. The checkout is `C:\work\new-skill`, branch `feat/new-skill`, HEAD `1a2b3c4d`, no uncommitted changes.
+2. `node "${CLAUDE_SKILL_DIR}/scripts/doctor.mjs" --root C:\work\new-skill --out C:\work\new-skill\.repo-doctor-report.md` exits 1 with three findings:
    - `catalogue-counts`: `docs/catalogue.md says 217 skills; registry/skills has 218.` and `docs/catalogue.md says 146 domain skills; registry/skills has 147.`
    - `relative-links`: `docs/adr/0081-new-skill.md:5 links ../plans/053-new-skill.md, which does not exist.` (the ADR sits one folder deeper than it assumed).
 3. `npm run hostlib:verify` and the two no-emit runs of `node node_modules/typescript/bin/tsc` each exit 0.

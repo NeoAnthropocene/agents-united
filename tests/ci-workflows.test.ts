@@ -14,6 +14,22 @@ const release = workflow('release.yml');
 const runs = (job: any): string[] => job.steps.map((step: any) => step.run ?? '');
 const SYNC = "github.event_name != 'pull_request' || github.head_ref != 'main' || github.base_ref != 'dev'";
 
+describe('outside actions', () => {
+  const dir = path.resolve('.github/workflows');
+  const uses = fs.readdirSync(dir).flatMap(file => [...read(`.github/workflows/${file}`).matchAll(/^\s*(?:- )?uses: +(\S+)(.*)$/gm)].map(match => ({ file, action: match[1]!, comment: match[2]! })))
+    .filter(({ action }) => !action.startsWith('./'));
+
+  it('are fixed to one full commit, with the version beside it, and to the same commit everywhere', () => {
+    expect(uses.length).toBeGreaterThan(0);
+    for (const { file, action, comment } of uses) {
+      expect(action, file).toMatch(/^[\w-]+\/[\w-]+@[0-9a-f]{40}$/);
+      expect(comment, `${file}: ${action}`).toMatch(/^ # v\d+\.\d+\.\d+$/);
+    }
+    const names = new Set(uses.map(({ action }) => action.split('@')[0]));
+    expect(new Set(uses.map(({ action, comment }) => action + comment)).size).toBe(names.size);
+  });
+});
+
 describe('tests.yml, the suite', () => {
   it('is only called by other workflows and can only read', () => {
     expect(Object.keys(parts.on)).toEqual(['workflow_call']);
@@ -26,7 +42,7 @@ describe('tests.yml, the suite', () => {
       expect(job.if).toBeUndefined();
       expect(job['continue-on-error']).toBeUndefined();
       expect(runs(job)).toContain('npm ci');
-      expect(job.steps.find((step: any) => step.uses === 'actions/setup-node@v4').with).toEqual({ 'node-version': 24, cache: 'npm' });
+      expect(job.steps.find((step: any) => step.uses?.startsWith('actions/setup-node@')).with).toEqual({ 'node-version': 24, cache: 'npm' });
     }
   });
 

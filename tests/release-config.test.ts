@@ -23,13 +23,14 @@ describe('semantic-release configuration (.releaserc.json)', () => {
     const rules = commitAnalyzerPlugin[1]?.releaseRules;
     expect(rules).toBeDefined();
 
-    // For 0.15.1 only, every change counts as a patch (ADR 0134). After it: `breaking`, `feat`, `release` and `Release` are minor.
-    for (const rule of [{ breaking: true }, { type: 'release' }, { type: 'Release' }, { type: 'feat' }, { type: 'fix' }]) {
-      expect(rules).toContainEqual({ ...rule, release: 'patch' });
+    // Until 1.0.0 a breaking change is a minor release (ADR 0134).
+    for (const rule of [{ breaking: true }, { type: 'release' }, { type: 'Release' }, { type: 'feat' }]) {
+      expect(rules).toContainEqual({ ...rule, release: 'minor' });
     }
+    for (const type of ['fix', 'perf']) expect(rules).toContainEqual({ type, release: 'patch' });
   });
 
-  it('triggers a patch release for every kind of change, a breaking one too, and none for a chore', async () => {
+  it('triggers a minor release for a feature and a breaking change, a patch for a fix, and none for a chore', async () => {
     const config = fs.readJsonSync(releasercPath);
     const commitAnalyzerPlugin = config.plugins.find(
       (p: any) => Array.isArray(p) && p[0] === '@semantic-release/commit-analyzer'
@@ -40,25 +41,25 @@ describe('semantic-release configuration (.releaserc.json)', () => {
       commits: [{ message: 'Release: Plan 012 Subagent-First Planning Loop (#13)', hash: 'abc1234' }],
       logger: { log: () => {} },
     });
-    expect(releaseUpper).toBe('patch');
+    expect(releaseUpper).toBe('minor');
 
     const releaseLower = await analyzeCommits(pluginConfig, {
       commits: [{ message: 'release: 0.7.0 update', hash: 'abc1235' }],
       logger: { log: () => {} },
     });
-    expect(releaseLower).toBe('patch');
+    expect(releaseLower).toBe('minor');
 
     const featCommit = await analyzeCommits(pluginConfig, {
       commits: [{ message: 'feat: add new agent bundle', hash: 'abc1236' }],
       logger: { log: () => {} },
     });
-    expect(featCommit).toBe('patch');
+    expect(featCommit).toBe('minor');
 
     const breakingCommit = await analyzeCommits(pluginConfig, {
       commits: [{ message: 'feat(cli)!: change the default\n\nBREAKING CHANGE: the default is new.', hash: 'abc1239' }],
       logger: { log: () => {} },
     });
-    expect(breakingCommit).toBe('patch');
+    expect(breakingCommit).toBe('minor');
 
     const fixCommit = await analyzeCommits(pluginConfig, {
       commits: [{ message: 'fix: resolve race condition', hash: 'abc1237' }],
@@ -101,6 +102,9 @@ describe('npm trusted publishing (ADR 0134)', () => {
     for (const step of workflow.jobs.release.steps) {
       expect(step.with?.cache).toBeUndefined();
     }
+    // Newer versions of setup-node can switch a cache on by themselves.
+    const node = workflow.jobs.release.steps.find((step: any) => step.uses?.startsWith('actions/setup-node@'));
+    expect(node.with['package-manager-cache']).toBe(false);
   });
 
   it('lets the release job ask GitHub for an OIDC identity', () => {
