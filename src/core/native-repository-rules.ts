@@ -116,14 +116,14 @@ export function sessionTrackingProblems(text: string, options: { coordinator: bo
  * ADR 0076 - the generated requests block. A specialist or lead carries the current block; the factory's fixed-job roles (named in
  * `REQUESTS_EXEMPT_ROLES`, or any `factory-worker` kind) carry none, and a marker in one of them is a problem. Never throws.
  */
-export function requestsBlockProblems(text: string, role: { kind: NativeKind; name: string; tools: readonly string[] }): string[] {
+export function requestsBlockProblems(text: string, role: { kind: NativeKind; name: string; tools: readonly string[]; seesAllServers?: boolean }): string[] {
   const body = lf(text);
   const marked = body.includes('agents-universe:requests:start') || body.includes('agents-universe:requests:end');
   if (role.kind === 'factory-worker' || REQUESTS_EXEMPT_ROLES.includes(role.name)) {
     return marked ? [`Native requests block: ${role.name} is exempt from the requests protocol and must carry no requests markers.`] : [];
   }
   try {
-    return checkRequests(body, role.kind === 'coordinator' ? 'coordinator' : 'specialist', role.tools);
+    return checkRequests(body, role.kind === 'coordinator' ? 'coordinator' : 'specialist', role.tools, role.seesAllServers);
   } catch (error) {
     return [error instanceof Error ? error.message : String(error)];
   }

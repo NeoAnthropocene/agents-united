@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { splitTools } from '../src/core/native-guard.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { EVIDENCE } from './helpers/native-invariant-evidence.js';
 import { describeMarketingRole } from './helpers/native-marketing-role.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * `paid-acquisition-specialist`: the first native file on a core of its own, in the Tier 1 form of `devops-engineer`, for the `performance-paid-acquisition` add-on.
@@ -32,21 +32,22 @@ describe('native paid-acquisition-specialist: a core of its own', () => {
   it('has no Tier 2 copy, carries the identity of its core in the floor and holds only the context7 server of its canonical agent', () => {
     expect(fs.existsSync(path.resolve('registry/hosts/claude/agents/agency-paid-acquisition-specialist.md'))).toBe(false);
     expect(floorOf(text())).toContain('You are the Paid Acquisition and Performance Marketing Specialist of the growth-marketing department, working under the marketing lead orchestrator.');
-    const tools = splitTools(/^tools: (.*)$/m.exec(text())![1]!);
-    expect(tools.filter(tool => tool.startsWith('mcp__'))).toEqual(['mcp__context7', 'mcp__plugin_context7_context7', 'mcp__claude_ai_Claude_Docs']);
+    const tools = heldTools(text());
+    expect(seesEveryServer(text())).toBe(true);
+    expect(tools.filter(tool => tool.startsWith('mcp__'))).toEqual([]);
   });
 
   it('holds the web and the task tools only when its core grants those classes, and says so about the web in its Boundaries', async () => {
     const core = (await loadSemanticCore('registry')).get('subagent-paid-acquisition-specialist')!;
-    const tools = splitTools(/^tools: (.*)$/m.exec(text())![1]!);
+    const tools = heldTools(text());
     const boundaries = section('Boundaries of this host');
     if ((core.capabilities ?? []).includes('web')) {
       expect(tools).toEqual(expect.arrayContaining(['WebFetch', 'WebSearch']));
-      expect(boundaries).not.toContain('You hold no web tools');
+      expect(boundaries).not.toContain('You hold no built-in web tool');
     } else {
       expect(tools).not.toContain('WebFetch');
       expect(tools).not.toContain('WebSearch');
-      expect(boundaries).toContain('- You hold no web tools and no access to an ad platform.');
+      expect(boundaries).toContain('- You hold no built-in web tool, and you reach an ad platform only through a connected service (**Connected services**).');
     }
   });
 });

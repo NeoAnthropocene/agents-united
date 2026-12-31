@@ -6,6 +6,7 @@ import { loadToolPolicy, resolveGrant } from '../src/core/host-profile.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer, withoutDenyList } from './helpers/held-tools.js';
 
 /**
  * The native `operations-strategist` specialist: what its authored body must keep saying, the exact tool set it holds (a shell for calculations,
@@ -18,7 +19,7 @@ const ROLE = 'operations-strategist';
 const STEM = 'subagent-operations-strategist';
 const CANONICAL = (): string => fs.readFileSync(path.resolve(`registry/agents/${STEM}.md`), 'utf8').replace(/\r\n/g, '\n');
 const text = (): string => nativeText(ROLE);
-const toolsLine = (): string => /^tools: (.*)$/m.exec(text())![1]!;
+const toolsLine = (): string => heldTools(text()).join(', ');
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())![1]!.trim();
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
 const sessionSection = (body: string): string => /\n## Session task tracking\n([\s\S]*)$/.exec(body)![1]!.trim();
@@ -28,7 +29,7 @@ const COMMON_FORMS = 'the common forms of destructive shell commands (a recursiv
 /** The whole tools line: the read, search, edit, shell, messaging, hand-back, skill, task and discovery classes of the core, and the github server of the canonical agent bound through its routes (the manual name and the plugin). */
 const EXPECTED_TOOLS = [
   'Artifact', 'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback',
-  'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', 'mcp__github', 'mcp__plugin_github_github', 'mcp__claude_ai_Claude_Docs',
+  'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write',
 ];
 
 describe('native operations-strategist: its exact tool set and posture', () => {
@@ -36,7 +37,8 @@ describe('native operations-strategist: its exact tool set and posture', () => {
     expect(toolsLine().split(', ')).toEqual(EXPECTED_TOOLS);
     for (const forbidden of ['Agent', 'Workflow', 'Monitor', 'TaskStop', 'CronCreate', 'CronList', 'CronDelete', 'WebFetch', 'WebSearch', 'AskUserQuestion', 'EnterWorktree', 'ExitWorktree'])
       expect(toolsLine().split(', '), forbidden).not.toContain(forbidden);
-    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual(['mcp__github', 'mcp__plugin_github_github', 'mcp__claude_ai_Claude_Docs']);
+    expect(seesEveryServer(text())).toBe(true);
+    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual([]);
   });
 
   it('is sonnet at medium effort, with the canonical permission mode', () => {
@@ -54,15 +56,16 @@ describe('native operations-strategist: its exact tool set and posture', () => {
     for (const task of ['TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite']) expect(toolsLine().split(', '), task).toContain(task);
   });
 
-  it('binds the one server of its canonical agent, and says what it is for, naming only tools of its tools line', () => {
+  it('binds the one server of its canonical agent, and says what it is for, whose tools it reaches as it reaches every server', () => {
     expect([...CANONICAL().matchAll(/^  - name: (.+)$/gm)].map(match => match[1])).toEqual(['github']);
     expect(text()).toContain('- Repository, issue and pull-request reads go through `mcp__github`; `ToolSearch` shows what it offers. Do not create or comment on anything unless the brief asks for it; push or merge only on the user\'s explicit word, and never force a push.');
     const named = new Set([...text().split('<!-- agents-universe:floor:end -->')[1]!.matchAll(/`(mcp__[a-z0-9_]+)`/g)].map(match => match[1]));
-    for (const tool of named) expect(toolsLine().split(', '), tool).toContain(tool);
+    expect([...named].length).toBeGreaterThan(0);
+    expect(seesEveryServer(text())).toBe(true);
   });
 
-  it('holds no web tool and says so in no tool name that its tools line lacks', () => {
-    expect(text()).not.toMatch(/`(WebSearch|WebFetch)`/);
+  it('holds no web tool and names neither in its text', () => {
+    expect(withoutDenyList(text())).not.toMatch(/`(WebSearch|WebFetch)`/);
     expect(section('Boundaries of this host')).toContain('You hold no web search or web fetch tool of your own');
   });
 });
@@ -79,7 +82,7 @@ describe('native operations-strategist: the question tool it never had', () => {
   it('sends strategic trade-offs and capacity bottlenecks as ask-user entries under Requests for the lead in one sentence that names no tool, and records no delta', () => {
     const sentence = '- You hold no tool for asking the user. Strategic trade-offs and capacity bottlenecks (a headcount ceiling, a vendor budget, a competing objective) go as `ask-user` entries under `Requests for the lead` in your report; the lead asks the user or decides, and returns the answer to you.';
     expect(text().split(sentence)).toHaveLength(2);
-    expect(text()).not.toMatch(/AskUserQuestion/);
+    expect(withoutDenyList(text())).not.toMatch(/AskUserQuestion/);
     expect(fs.readFileSync(path.resolve('registry/hosts/claude/deltas.json'), 'utf8')).not.toContain(ROLE);
   });
 });
@@ -96,7 +99,7 @@ describe('native operations-strategist: what it keeps from the canonical agent',
 
   it('has no disclaimer to keep: the canonical agent states none, and the native one adds none', () => {
     expect(CANONICAL()).not.toMatch(/not (legal|financial|investment|binding)|disclaimer|no guarantee|Important Note/i);
-    expect(text()).not.toMatch(/not (legal|financial|investment|binding)|disclaimer|no guarantee|Important Note/i);
+    expect(withoutDenyList(text())).not.toMatch(/not (legal|financial|investment|binding)|disclaimer|no guarantee|Important Note/i);
   });
 
   it('names its three skills in a table, the skills of its contract', () => {

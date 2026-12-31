@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadSemanticCore, scanCoreForHostTokens } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer, withoutDenyList } from './helpers/held-tools.js';
 
 /**
  * The native `finops-cost-engineer`, brought in the way `database-administrator` and `cloud-infrastructure-architect` were.
@@ -19,7 +20,7 @@ const COMMON_FORMS = 'the common forms of destructive shell commands (a recursiv
 const ROLE = 'finops-cost-engineer';
 const text = (): string => nativeText(ROLE);
 const canonical = (): string => fs.readFileSync(path.resolve('registry/agents/subagent-finops-cost-engineer.md'), 'utf8').replace(/\r\n/g, '\n');
-const toolsOf = (body: string): string[] => /^tools: (.*)$/m.exec(body)![1]!.split(', ');
+const toolsOf = (body: string): string[] => heldTools(body);
 const section = (body: string, heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(body)![1]!.trim();
 /** A numbered step of the "How to work" section. */
 const step = (n: number): string => new RegExp(`^${n}\\. .*$`, 'm').exec(section(text(), 'How to work'))![0];
@@ -146,7 +147,7 @@ describe('native finops-cost-engineer: the guard and spend-changing claims, agai
   it('holds no GitHub tool, so the push, merge and create duty is not stated', () => {
     expect(toolsOf(text()).some(tool => tool.startsWith('mcp__github'))).toBe(false);
     expect(text()).toContain('This role holds no GitHub tool.');
-    expect(text()).not.toContain('the guard does not see its calls');
+    expect(withoutDenyList(text())).not.toContain('the guard does not see its calls');
   });
 
   it('step 3 says a billing query needs credentials and network access and runs only when the brief authorises it', () => {
@@ -225,8 +226,8 @@ describe('native finops-cost-engineer: the peers section of the engineering fami
 
   it('is the Tier 1 form: a lead-spawned subagent first, no agency, no shutdown frame', () => {
     expect(text()).toContain('You run as a subagent that a lead spawns (Tier 1, the usual case) or as a teammate of a coordinated team. Follow the mode your brief names.');
-    expect(text()).not.toMatch(/digital agency/i);
-    expect(text()).not.toContain('shutdown_request');
+    expect(withoutDenyList(text())).not.toMatch(/digital agency/i);
+    expect(withoutDenyList(text())).not.toContain('shutdown_request');
   });
 
   it('step 7 hands the report back as the final answer and conditionally through SubagentHandback', () => {
@@ -241,7 +242,7 @@ describe('native finops-cost-engineer: the peers section of the engineering fami
 
 describe('native finops-cost-engineer: the MCP servers and posture of its canonical agent', () => {
   it('holds context7 only, as its canonical agent lists, and says when to use it', () => {
-    expect(toolsOf(text())).toContain('mcp__context7');
+    expect(seesEveryServer(text())).toBe(true);
     expect(text()).toContain('- Library and framework questions: confirm them with `mcp__context7` before relying on memory.');
     expect([...canonical().matchAll(/^  - name: (\S+)$/gm)].map(match => match[1])).toEqual(['context7']);
   });

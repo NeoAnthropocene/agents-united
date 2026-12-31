@@ -6,6 +6,7 @@ import { loadToolPolicy, resolveGrant } from '../src/core/host-profile.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer, withoutDenyList } from './helpers/held-tools.js';
 
 /**
  * The native `business-panel-experts` specialist: what its authored body must keep saying, the exact tool set it holds, the question it cannot
@@ -17,7 +18,7 @@ const ROLE = 'business-panel-experts';
 const STEM = 'subagent-business-panel-experts';
 const CANONICAL = (): string => fs.readFileSync(path.resolve(`registry/agents/${STEM}.md`), 'utf8').replace(/\r\n/g, '\n');
 const text = (): string => nativeText(ROLE);
-const toolsLine = (): string => /^tools: (.*)$/m.exec(text())![1]!;
+const toolsLine = (): string => heldTools(text()).join(', ');
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())![1]!.trim();
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
 const sessionSection = (body: string): string => /\n## Session task tracking\n([\s\S]*)$/.exec(body)![1]!.trim();
@@ -25,7 +26,7 @@ const sessionSection = (body: string): string => /\n## Session task tracking\n([
 /** The whole tools line: the read, search, edit, web, messaging, hand-back, skill, task and discovery classes of the core. The one server of the pair, markitdown, is bound through its route. */
 const EXPECTED_TOOLS = [
   'Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback',
-  'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'WebFetch', 'WebSearch', 'Write', 'mcp__markitdown', 'mcp__claude_ai_Claude_Docs',
+  'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'WebFetch', 'WebSearch', 'Write',
 ];
 
 describe('native business-panel-experts: its exact tool set and posture', () => {
@@ -33,7 +34,8 @@ describe('native business-panel-experts: its exact tool set and posture', () => 
     expect(toolsLine().split(', ')).toEqual(EXPECTED_TOOLS);
     for (const forbidden of ['Bash', 'PowerShell', 'Agent', 'Workflow', 'CronCreate', 'CronList', 'CronDelete', 'Monitor', 'TaskStop', 'AskUserQuestion', 'EnterWorktree', 'ExitWorktree'])
       expect(toolsLine().split(', '), forbidden).not.toContain(forbidden);
-    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual(['mcp__markitdown', 'mcp__claude_ai_Claude_Docs']);
+    expect(seesEveryServer(text())).toBe(true);
+    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual([]);
   });
 
   it('is sonnet at medium effort, with the canonical permission mode', () => {
@@ -65,7 +67,7 @@ describe('native business-panel-experts: the question tool it cannot hold', () =
   it('says so in one sentence that names no tool, and records no delta for it', () => {
     const sentence = 'As a subagent or a teammate you cannot put a question to the user yourself. Put any question for the user as an `ask-user` entry under `Requests for the lead` in your report; the lead asks it and returns the answer to you.';
     expect(text().split(sentence)).toHaveLength(2);
-    expect(text()).not.toMatch(/AskUserQuestion/);
+    expect(withoutDenyList(text())).not.toMatch(/AskUserQuestion/);
     const deltas = fs.readFileSync(path.resolve('registry/hosts/claude/deltas.json'), 'utf8');
     expect(deltas).not.toContain(ROLE);
   });
@@ -83,7 +85,7 @@ describe('native business-panel-experts: what it keeps from the canonical agent'
 
   it('has no disclaimer to keep: the canonical agent states none, and the native one adds none', () => {
     expect(CANONICAL()).not.toMatch(/not (legal|financial|investment|binding)|disclaimer|no guarantee/i);
-    expect(text()).not.toMatch(/not (legal|financial|investment|binding)|disclaimer/i);
+    expect(withoutDenyList(text())).not.toMatch(/not (legal|financial|investment|binding)|disclaimer/i);
   });
 
   it('names its two skills in a table, the skills of its contract', () => {

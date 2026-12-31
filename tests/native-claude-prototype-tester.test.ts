@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, withoutDenyList } from './helpers/held-tools.js';
 
 /** The one sentence every Claude role carries about the guard (ADR 0074, tests/guard-destructive-upgrade.test.ts). */
 const GUARD_SENTENCE =
@@ -17,14 +18,14 @@ const GUARD_SENTENCE =
  */
 
 const text = (): string => nativeText('prototype-tester');
-const tools = (): string[] => /^tools: (.*)$/m.exec(text())![1]!.split(', ');
+const tools = (): string[] => heldTools(text());
 const canonical = (): string => fs.readFileSync(path.resolve('registry/agents/subagent-prototype-tester.md'), 'utf8').replace(/\r\n/g, '\n');
 const contractSkills = (): string[] => JSON.parse(fs.readFileSync(path.resolve('registry/core/subagent-prototype-tester.contract.json'), 'utf8')).skills;
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
 
 describe('native prototype-tester: editors, no shell, no scheduling', () => {
   it('holds exactly this tools set, so a stray tool fails', () => {
-    expect([...tools()].sort()).toEqual(['Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', 'mcp__claude_ai_Claude_Docs', 'mcp__chrome-devtools-mcp', 'mcp__playwright', 'mcp__plugin_chrome-devtools-mcp_chrome-devtools', 'mcp__plugin_playwright_playwright'].sort());
+    expect([...tools()].sort()).toEqual(['Artifact', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'NotebookEdit', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write'].sort());
   });
 
   it('holds the posture of a native specialist: sonnet model, medium effort', () => {
@@ -45,9 +46,9 @@ describe('native prototype-tester: editors, no shell, no scheduling', () => {
     expect(declared).not.toContain('run_command');
     expect(tools()).toEqual(expect.arrayContaining(['Read', 'Write', 'Grep', 'Glob', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate']));
     for (const cron of ['CronCreate', 'CronDelete', 'CronList']) expect(tools(), cron).not.toContain(cron);
-    expect(text()).not.toMatch(/cannot edit|no editor/i);
+    expect(withoutDenyList(text())).not.toMatch(/cannot edit|no editor/i);
     // The canonical liveness protocol launches background commands and sets wake-up timers; neither exists here, so the body names neither.
-    expect(text()).not.toMatch(/Cron|run_command|manage_task|TimerCondition|IsDaemon/);
+    expect(withoutDenyList(text())).not.toMatch(/Cron|run_command|manage_task|TimerCondition|IsDaemon/);
     expect(text()).toContain('- You start no long-running or background task and keep no wake-up timer. A server or a test run the evaluation needs runs under the lead, who can watch it.');
     expect(text()).toContain('put it as a `run-command` entry under `Requests for the lead`.');
   });
@@ -57,7 +58,7 @@ describe('native prototype-tester: the browser servers and the heuristic fallbac
   it('declares the same servers as the canonical registry agent, and holds both with their plugin route', () => {
     expect([...canonical().matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]).sort()).toEqual(['chrome-devtools-mcp', 'playwright']);
     expect(tools().filter(tool => tool.startsWith('mcp__')).sort()).toEqual([
-      'mcp__chrome-devtools-mcp', 'mcp__claude_ai_Claude_Docs', 'mcp__playwright', 'mcp__plugin_chrome-devtools-mcp_chrome-devtools', 'mcp__plugin_playwright_playwright',
+      
     ]);
   });
 

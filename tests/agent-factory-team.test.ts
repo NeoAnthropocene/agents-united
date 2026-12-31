@@ -17,13 +17,14 @@ import { inspectNativeAgent } from '../src/core/native-guard.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import type { LockfileManifest } from '../src/core/types.js';
 import { cleanFactoryEnv, coordinatorTree, prepareFactoryCoordinator } from './helpers/factory-coordinator.js';
+import { widened } from './helpers/held-tools.js';
 
 // ADR 0135, slice 1: the team of the agent factory.
 const LEAD = 'orchestrator-agent-factory';
 const NEW_ROLES = ['factory-builder', 'factory-author', 'factory-triager'] as const;
 const TEAM = ['factory-builder', 'factory-author', 'factory-triager', 'code-reviewer', 'deep-research', 'factory-realizer', 'factory-evaluator', 'factory-sync'];
 const WRITERS = ['Bash', 'PowerShell', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
-const NEVER = ['Agent', 'Skill', 'WebFetch', 'WebSearch', 'ListMcpResourcesTool', 'ReadMcpResourceTool'];
+const NEVER = ['Agent', 'Skill', 'WebFetch', 'WebSearch'];
 const roleFile = (name: string): string => `.claude/agents/${name}.md`;
 const TEAM_GUARD = '.claude/hooks/agents-universe-team-guard.js';
 const frontmatter = (text: string): Record<string, unknown> => YAML.parse(/^---\r?\n([\s\S]*?)\r?\n---/.exec(text)![1]!) as Record<string, unknown>;
@@ -42,11 +43,11 @@ describe('the table of the factory team', () => {
     expect(FACTORY_SHARED_ROLES).toEqual(['code-reviewer', 'deep-research']);
   });
 
-  it('gives every new role its class grant without the two server-resource tools, and nothing that reaches a server, the web, a Skill or a worker', () => {
+  it('gives every new role its class grant, and no web tool, Skill or worker', () => {
     const policy = loadToolPolicy('registry', 'claude');
     for (const row of FACTORY_TEAM_ROLES) {
       const grant = resolveGrant(policy, [...row.capabilities], { subagent: true, background: false }).tools;
-      expect([...row.tools].sort(), row.role).toEqual(grant.filter(tool => !['ListMcpResourcesTool', 'ReadMcpResourceTool'].includes(tool)).sort());
+      expect([...row.tools].sort(), row.role).toEqual([...grant].sort());
       for (const tool of row.tools) expect(NEVER.includes(tool) || tool.startsWith('mcp__'), `${row.role} ${tool}`).toBe(false);
     }
     const triager = FACTORY_TEAM_ROLES.find(row => row.role === 'factory-triager')!;
@@ -63,7 +64,7 @@ describe('the table of the factory team', () => {
     const row = FACTORY_TEAM_ROLES.find(item => item.role === name)!;
     const text = fs.readFileSync(path.resolve('registry/hosts/claude/agents', `${name}.md`), 'utf8');
     const meta = frontmatter(text);
-    expect(Object.keys(meta).sort()).toEqual(['description', 'effort', 'hooks', 'model', 'name', 'tools']);
+    expect(Object.keys(meta).sort()).toEqual(['description', 'disallowedTools', 'effort', 'hooks', 'model', 'name']);
     expect([meta.model, meta.effort]).toEqual(['sonnet', 'medium']);
     expect(inspectNativeAgent(text).tools.sort()).toEqual([...row.tools].sort());
     expect(inspectNativeAgent(text).guard).toBe(row.guard);
@@ -120,8 +121,8 @@ describe('the factory team through a real install', () => {
     ['a narrower deny list', LEAD, text => text.replace(/^(disallowedTools:.*?), Workflow\b|^(disallowedTools:.*?), [A-Za-z]+$/m, '$1$2')],
     ['a server in the deny list', LEAD, text => text.replace(/^disallowedTools: /m, 'disallowedTools: mcp__github, ')],
     ['a tools line on the lead', LEAD, text => text.replace(/^disallowedTools:/m, 'tools: Read\ndisallowedTools:')],
-    ['a wider tools line on the builder', 'factory-builder', text => text.replace(/^tools: /m, 'tools: WebFetch, ')],
-    ['a server-resource tool on the triager', 'factory-triager', text => text.replace(/^tools: /m, 'tools: ListMcpResourcesTool, ')],
+    ['a wider tools line on the builder', 'factory-builder', text => widened(text, 'WebFetch')],
+    ['a shell on the triager', 'factory-triager', text => widened(text, 'Bash')],
     ['another model for the author', 'factory-author', text => text.replace('model: sonnet', 'model: opus')],
     ['a Skill preload on the author', 'factory-author', text => text.replace('hooks:', 'skills:\n  - author-skill\nhooks:')],
     ['a missing guard on the triager', 'factory-triager', text => text.replace('hooks:', 'not-hooks:')],
@@ -174,11 +175,11 @@ describe('the factory team through a real install', () => {
 
   it.each([
     ['a missing guard on the reviewer', 'code-reviewer', (text: string) => text.replace(/^hooks:/m, 'not-hooks:')],
-    ['a shell on the reviewer', 'code-reviewer', (text: string) => text.replace(/^tools: /m, 'tools: Bash, ')],
-    ['an editor on the reviewer', 'code-reviewer', (text: string) => text.replace(/^tools: /m, 'tools: Write, ')],
+    ['a shell on the reviewer', 'code-reviewer', (text: string) => widened(text, 'Bash')],
+    ['an editor on the reviewer', 'code-reviewer', (text: string) => widened(text, 'Write')],
     ['an open permission mode on the reviewer', 'code-reviewer', (text: string) => text.replace(/^permissionMode: plan/m, 'permissionMode: bypassPermissions')],
     ['a missing guard on the researcher', 'deep-research', (text: string) => text.replace(/^hooks:/m, 'not-hooks:')],
-    ['a shell on the researcher', 'deep-research', (text: string) => text.replace(/^tools: /m, 'tools: Bash, ')],
+    ['a shell on the researcher', 'deep-research', (text: string) => widened(text, 'Bash')],
   ] as const)('refuses %s at start, with a refreshed lock hash', async (_label, name, change) => {
     await install();
     await edit(fixture.installed(roleFile(name)), change);

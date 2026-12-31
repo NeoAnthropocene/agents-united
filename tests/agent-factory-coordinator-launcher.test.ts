@@ -9,6 +9,7 @@ import { InstallEngine } from '../src/core/installer.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import type { ClaudeCapabilityReport, LockfileManifest } from '../src/core/types.js';
 import { COORDINATOR_SUPPORT, FACTORY_FORBIDDEN_ENV, cleanFactoryEnv, coordinatorTree, prepareFactoryCoordinator } from './helpers/factory-coordinator.js';
+import { widened } from './helpers/held-tools.js';
 
 const SKILL_ENTRY_SENTENCE = 'If the text of the "coordinate-artifact" Skill is not already in your context, read its installed entry ".claude/skills/coordinate-artifact/SKILL.md" in full before your first action.';
 const SKILL_DIR_SENTENCE = 'In a Skill file, "${CLAUDE_SKILL_DIR}" means that Skill\'s installed folder (".claude/skills/<skill name>" in the project), and a "scripts/", "references/" or "assets/" path in a Skill file is relative to that folder; use the absolute path when running a script.';
@@ -261,7 +262,7 @@ describe('installed factory main selection through public resolve and plan', () 
   it.each(['factory-realizer', 'factory-evaluator', 'factory-sync'])('checks %s critical native mechanism beyond its recorded hash', async name => {
     await install();
     const rel = `.claude/agents/${name}.md`, original = await fs.readFile(fixture.installed(rel), 'utf8');
-    for (const changed of [original.replace('model: inherit', 'model: opus'), original.replace('background: false', 'background: true'), original.replace('tools: ', 'tools: Workflow, '), original.replace('skills:', 'permissionMode: acceptEdits\nskills:'), original.replace('hooks:', 'not-hooks:')]) {
+    for (const changed of [original.replace('model: inherit', 'model: opus'), original.replace('background: false', 'background: true'), widened(original, 'Workflow'), original.replace('skills:', 'permissionMode: acceptEdits\nskills:'), original.replace('hooks:', 'not-hooks:')]) {
       await fs.writeFile(fixture.installed(rel), changed);
       await refreshHash(rel);
       await expect(resolve()).rejects.toThrow(/posture|preload|grant|registration|mechanics/i);

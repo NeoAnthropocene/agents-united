@@ -9,6 +9,7 @@ import { loadToolPolicy, resolveGrant } from '../src/core/host-profile.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * The native `socratic-mentor` specialist: read-only by class, no tool that puts a question to the user (the host never gives it to a subagent),
@@ -19,7 +20,7 @@ import { nativeText } from './helpers/native-roles.js';
 const ROLE = 'socratic-mentor';
 const STEM = 'subagent-socratic-mentor';
 const text = (): string => nativeText(ROLE);
-const toolsLine = (): string => /^tools: (.*)$/m.exec(text())![1]!;
+const toolsLine = (): string => heldTools(text()).join(', ');
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
 
 const CONTEXT7 = [...READ_ONLY_MCP_TOOL_GRANTS.context7!];
@@ -30,7 +31,6 @@ const SERVER_TOOLS = withRoutes([...CONTEXT7, ...READ_ONLY_MCP_TOOL_GRANTS.firec
 const EXPECTED_TOOLS = [
   'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback',
   'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TodoWrite', 'ToolSearch',
-  ...SERVER_TOOLS,
 ];
 
 describe('native socratic-mentor: its exact tool set and posture', () => {
@@ -43,7 +43,8 @@ describe('native socratic-mentor: its exact tool set and posture', () => {
     const canonical = fs.readFileSync(path.resolve('registry/agents/subagent-socratic-mentor.md'), 'utf8').replace(/\r\n/g, '\n');
     const servers = [...canonical.matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]);
     expect(servers).toEqual(['context7', 'firecrawl', 'apify']);
-    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual(SERVER_TOOLS);
+    expect(seesEveryServer(text())).toBe(true);
+    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual([]);
   });
 
   it('is sonnet at medium effort', () => {

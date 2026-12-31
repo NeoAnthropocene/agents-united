@@ -178,7 +178,8 @@ describe('any connected sound service', () => {
     expect(canonical).toContain('never say that nothing is connected because you cannot see it');
     // ADR 0155: on the Claude host the role sees every connected server and looks for the service itself.
     expect(read('registry/hosts/claude/agents/agency-sound-designer.md')).toContain('Any connected sound service counts, by any name');
-    expect(read('registry/hosts/claude/agents/agency-sound-designer.md')).toContain('ask the lead (`use-server` under `Requests for the lead`)');
+    expect(read('registry/hosts/claude/agents/agency-sound-designer.md')).toContain('Any connected sound service counts, by any name (**Connected services** under Requests for the lead).');
+    expect(read('registry/hosts/claude/agents/agency-sound-designer.md')).toContain('request it with `use-server`');
   });
 
   it('can be used by the lead relay and recorded in the project', () => {

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import YAML from 'yaml';
 import { inspectNativeAgent, splitTools } from './native-guard.js';
 import { expectedWorkerHooks } from './handback-check.js';
-import { deniedToolsFor } from './known-tools.js';
+import { deniedToolsFor, deniedToolsForSpecialist } from './known-tools.js';
 import { startableTypes } from './team-guard.js';
 import type { ClaudeFactoryBinding } from './types.js';
 
@@ -43,23 +43,21 @@ export const FACTORY_LEAD = 'orchestrator-agent-factory';
 
 /**
  * ADR 0135 — the development roles of the factory that have no canonical agent file and no Skill: the one table that the binding, the start
- * check, factory-check, the native delta and the generator read. `tools` is the class grant without the two server-resource tools, which reach
- * connected servers.
+ * check, factory-check, the native delta and the generator read. `tools` is the class grant; the role file says it as the deny list of the other built-ins, so the role sees every
+ * connected server (ADR 0155).
  */
 export const FACTORY_TEAM_ROLES = [
   { role: 'factory-builder', definition: 'subagent-factory-builder', guard: 'destructive',
     capabilities: ['read', 'search', 'edit', 'shell', 'report', 'handback'],
-    tools: ['Bash', 'Edit', 'Glob', 'Grep', 'NotebookEdit', 'PowerShell', 'Read', 'ReportFindings', 'SubagentHandback', 'Write'] },
+    tools: ['Bash', 'Edit', 'Glob', 'Grep', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'ReportFindings', 'SubagentHandback', 'Write'] },
   { role: 'factory-author', definition: 'subagent-factory-author', guard: 'destructive',
     capabilities: ['read', 'search', 'edit', 'shell', 'report', 'handback'],
-    tools: ['Bash', 'Edit', 'Glob', 'Grep', 'NotebookEdit', 'PowerShell', 'Read', 'ReportFindings', 'SubagentHandback', 'Write'] },
+    tools: ['Bash', 'Edit', 'Glob', 'Grep', 'ListMcpResourcesTool', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'ReportFindings', 'SubagentHandback', 'Write'] },
   { role: 'factory-triager', definition: 'subagent-factory-triager', guard: 'read-only',
     capabilities: ['read', 'search', 'report', 'handback'],
-    tools: ['Glob', 'Grep', 'Read', 'ReportFindings', 'SubagentHandback'] },
+    tools: ['Glob', 'Grep', 'ListMcpResourcesTool', 'Read', 'ReadMcpResourceTool', 'ReportFindings', 'SubagentHandback'] },
 ] as const;
 export type FactoryTeamRole = typeof FACTORY_TEAM_ROLES[number];
-/** The tools of a class grant that reach a connected server; no role of `FACTORY_TEAM_ROLES` holds them. */
-export const SERVER_RESOURCE_TOOLS: readonly string[] = ['ListMcpResourcesTool', 'ReadMcpResourceTool'];
 /** Roles that come through the ordinary agent path of the Bundle and are owned together with other Bundles. */
 export const FACTORY_SHARED_ROLES = ['code-reviewer', 'deep-research'] as const;
 /** What the lead may start, in the order of its team guard (the guard adds the page reader). */
@@ -290,13 +288,19 @@ function assertLeadMechanics(text: string, skill: string, destructive: boolean):
   if (skill !== 'coordinate-artifact' || !destructive) mechanicsFail(`critical role binding differs for ${FACTORY_LEAD}`);
 }
 
-/** A development role: exactly its table tools, sonnet at medium effort, no preload, background, permission, memory, server or deny key. */
+/** ADR 0155: a factory specialist has no tools line; its deny list is exactly what leaves it `tools`, so it starts nobody. */
+function assertDenyList(text: string, name: string, tools: readonly string[]): void {
+  const facts = inspectNativeAgent(text);
+  if (!isDeepStrictEqual(splitTools(facts.meta.disallowedTools), deniedToolsForSpecialist(tools))) mechanicsFail(`critical tool grant differs for ${name}`);
+}
+
+/** A development role: exactly its table tools, sonnet at medium effort, no preload, background, permission, memory or server key. */
 function assertTeamMechanics(text: string, row: FactoryTeamRole, skill: string, destructive: boolean): void {
   const facts = inspectNativeAgent(text);
   const shape = z.object({ name: z.literal(row.role), description: z.string().min(1), model: z.literal('sonnet'), effort: z.literal('medium'),
-    tools: z.string().min(1), hooks: z.unknown().optional() }).strict();
+    disallowedTools: z.string().min(1), hooks: z.unknown().optional() }).strict();
   if (!shape.safeParse(facts.meta).success) mechanicsFail(`critical role posture or preload differs for ${row.role}`);
-  if (!isDeepStrictEqual([...facts.tools].sort(), [...row.tools].sort())) mechanicsFail(`critical tool grant differs for ${row.role}`);
+  assertDenyList(text, row.role, row.tools);
   if (!isDeepStrictEqual(facts.meta.hooks, expectedWorkerHooks(row.role, row.guard))) mechanicsFail(`critical guard registration differs for ${row.role}`);
   if (skill !== 'coordinate-artifact' || destructive !== (row.guard === 'destructive')) mechanicsFail(`critical role binding differs for ${row.role}`);
 }
@@ -308,7 +312,7 @@ export function assertClaudeFactorySharedRole(text: string, name: typeof FACTORY
   if (!isDeepStrictEqual(facts.meta.hooks, expectedWorkerHooks(name, reader ? 'read-only' : 'destructive'))) mechanicsFail(`critical shared role ${name} has another guard registration`);
   if (facts.meta.permissionMode !== (reader ? 'plan' : 'acceptEdits')) mechanicsFail(`critical shared role ${name} has another permission mode`);
   const denied = ['Agent', 'Bash', 'PowerShell', ...(reader ? ['Edit', 'MultiEdit', 'NotebookEdit', 'Write'] : [])];
-  const wider = facts.meta.tools === undefined ? ['every tool'] : facts.tools.filter(tool => denied.includes(tool.replace(/\(.*$/, '')));
+  const wider = facts.unbounded ? ['every tool'] : facts.tools.filter(tool => denied.includes(tool.replace(/\(.*$/, '')));
   if (wider.length) mechanicsFail(`critical shared role ${name} holds ${wider.join(', ')}`);
 }
 
@@ -319,12 +323,12 @@ export function assertClaudeFactoryRoleMechanics(text: string, name: string, ski
   if (member) return assertTeamMechanics(text, member, skill, destructive);
   const facts = inspectNativeAgent(text);
   const shape = z.object({ name: z.literal(name), description: z.string().min(1), model: z.literal('inherit'),
-    effort: z.literal('medium'), background: z.literal(false), tools: z.string().min(1),
+    effort: z.literal('medium'), background: z.literal(false), disallowedTools: z.string().min(1),
     skills: z.tuple([z.literal(skill)]), hooks: z.unknown().optional() }).strict();
   if (!shape.safeParse(facts.meta).success) mechanicsFail(`critical role posture or preload differs for ${name}`);
   const base = ['Glob', 'Grep', 'ListMcpResourcesTool', 'Read', 'ReadMcpResourceTool', 'ReportFindings'];
   const expected = [...base, ...factoryWorkerByRole(name).grant];
-  if (!isDeepStrictEqual([...facts.tools].sort(), expected.sort())) mechanicsFail(`critical tool grant differs for ${name}`);
+  assertDenyList(text, name, expected);
   if (!isDeepStrictEqual(facts.meta.hooks, expectedWorkerHooks(name, destructive ? 'destructive' : 'read-only'))) mechanicsFail(`critical guard registration differs for ${name}`);
   // The caller's Skill and guard class must be the table's for a worker role.
   const worker = factoryWorkerByRole(name);

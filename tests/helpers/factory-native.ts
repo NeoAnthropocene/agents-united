@@ -5,6 +5,7 @@ import { nativeGuardFileHooks } from '../../src/core/guard.js';
 import { FLOOR_START, FLOOR_END, renderFloor } from '../../src/core/native-floor.js';
 import { validateCoreSchema } from '../../src/core/semantic-core.js';
 import type { BundleDefinition, InstallOptions } from '../../src/core/types.js';
+import { deniedToolsForSpecialist } from '../../src/core/known-tools.js';
 
 /** Disposable source registry: no legacy carrier and no model/host invocation. */
 export async function prepareFactoryNative(root: string) {
@@ -44,7 +45,7 @@ export async function prepareFactoryNative(root: string) {
   const role = '---\n' + YAML.stringify({
     name: 'factory-realizer', description: 'Prepare one native draft from the fixed target-host brief.',
     model: 'inherit', background: false, effort: 'medium',
-    tools: 'Bash, Edit, Glob, Grep, ListMcpResourcesTool, NotebookEdit, PowerShell, Read, ReadMcpResourceTool, ReportFindings, Skill, SubagentHandback, Write',
+    disallowedTools: deniedToolsForSpecialist('Bash, Edit, Glob, Grep, ListMcpResourcesTool, NotebookEdit, PowerShell, Read, ReadMcpResourceTool, ReportFindings, Skill, SubagentHandback, Write'.split(', ')).join(', '),
     skills: ['realize-artifact'], hooks: nativeGuardFileHooks(),
   }) + `---\n${FLOOR_START}\n${renderFloor(core)}\n${FLOOR_END}\n\nRead the fixed brief before authoring.\n`;
   await fs.outputFile(source('hosts/claude/agents/factory-realizer.md'), role);

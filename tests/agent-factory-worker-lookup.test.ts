@@ -14,6 +14,7 @@ import { readOnlyGuardFileHooks } from '../src/core/readonly-guard.js';
 import { expectedWorkerHooks, handbackCheckHooks } from '../src/core/handback-check.js';
 import { prepareFactoryCoordinator } from './helpers/factory-coordinator.js';
 import type { ClaudeFactoryBinding, LockfileManifest } from '../src/core/types.js';
+import { deniedToolsForSpecialist } from '../src/core/known-tools.js';
 
 /** The exact tool classes every native role starts from before its own grant is added. */
 const BASE_GRANT = ['Glob', 'Grep', 'ListMcpResourcesTool', 'Read', 'ReadMcpResourceTool', 'ReportFindings'];
@@ -31,7 +32,7 @@ async function withReorderedBindings<T>(run: () => Promise<T>): Promise<T> {
 function nativeWorkerText(name: string, skill: string, grant: readonly string[], hooks: unknown): string {
   return `---\n${YAML.stringify({
     name, description: 'Fixture worker posture.', model: 'inherit', effort: 'medium', background: false,
-    tools: [...BASE_GRANT, ...grant].join(', '), skills: [skill], hooks,
+    disallowedTools: deniedToolsForSpecialist([...BASE_GRANT, ...grant]).join(', '), skills: [skill], hooks,
   })}---\nFixture body.\n`;
 }
 

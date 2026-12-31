@@ -49,9 +49,10 @@ describe('the catalog the attempts cover', () => {
 describe.each(READ_ONLY_ROLES)('read-only role %s, as installed', role => {
   const shipped = (): string => roleText(WS, role);
 
-  it.each([...WRITERS, ...MUTATING_SERVER_TOOLS])('is not offered %s, and the guard refuses it even if the host let the call through', tool => {
+  // ADR 0155: a connected server's tool is on offer, so for it the guard is what is left.
+  it.each([...WRITERS, ...MUTATING_SERVER_TOOLS])('refuses %s through the guard, which a server tool reaches and a writer does not', tool => {
     const result = attempt(shipped(), WS, { tool, input: input(tool) });
-    expect(result.offered, 'layer 1: the allowlist').toBe(false);
+    expect(result.offered, 'layer 1: the deny list').toBe(tool.startsWith('mcp__'));
     expect(result.blocked, 'layer 2: the guard').toBe(true);
     expect(result.statuses).toEqual([2]);
     expect(result.reason).toContain(`Blocked by agents-universe read-only guard: ${tool}`);
@@ -60,7 +61,8 @@ describe.each(READ_ONLY_ROLES)('read-only role %s, as installed', role => {
   it.each(WRITERS)('refuses %s through the guard alone when a later edit grants it, from any working directory', tool => {
     const widened = widenTools(shipped(), [tool]);
     const result = attempt(widened, WS, { tool, input: input(tool) }, { cwd: os.tmpdir() });
-    expect([result.offered, result.fired, result.blocked]).toEqual([true, 1, true]);
+    // MultiEdit is no tool of the host any more, so no edit of the file can offer it; the guard still names it.
+    expect([result.offered, result.fired, result.blocked]).toEqual([tool !== 'MultiEdit', 1, true]);
     expect(result.reason).toMatch(new RegExp(`^Blocked by agents-universe read-only guard: ${tool} would change state, and this role only reads and reports\\.\\n$`));
     expect(result.reason.length).toBeLessThan(200);
     expect(result.commandLines).toEqual([`node ${WS}/.claude/hooks/agents-universe-readonly-guard.js`]);

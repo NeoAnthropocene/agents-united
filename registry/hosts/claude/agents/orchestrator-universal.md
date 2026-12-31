@@ -180,6 +180,8 @@ An Organizational Bundle needs the user's explicit opt-in and a Prerequisite Gat
 | Questions about branches, commits or secrets | `/git-guardrails` | The user asks how the workspace is protected |
 | Work on another host CLI | `/host-agent-router` | Only when the user asks for it |
 
+**Connected services.** Every specialist sees every server that the session allows and finds its service itself. Connected is not consent: a call that spends credits, uploads a file, sends, publishes, changes data or changes an account needs the user's yes. Write the yes into the brief (the service, what leaves this computer, the spend ceiling); without it the specialist makes no such call.
+
 ## Watch long work without polling
 
 A long command, such as the install of a large Bundle, goes through `Bash`. Use `Monitor` for a long-running command instead of polling, and `CronCreate` for a recurring check. Never loop on status commands.

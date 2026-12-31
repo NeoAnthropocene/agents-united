@@ -10,6 +10,7 @@ import { BOUND_FACTORY_SKILLS, parseClaudeSkillBinding } from '../src/core/claud
 import { assertClaudeContractTaskBinding } from '../src/core/claude-contract-binding.js';
 import type { BundleDefinition, ResolvedAssets } from '../src/core/types.js';
 import { StreamJsonEventSchema } from './e2e-evals/schemas.js';
+import { deniedToolsForSpecialist } from '../src/core/known-tools.js';
 
 /** What our schemas accept and refuse, and what a refusal names. Only our own words, field paths and key names are asserted. */
 
@@ -181,7 +182,7 @@ describe('binding declarations', () => {
 
   it('refuses a role without hooks at the guard check, not at the posture check', () => {
     const tools = 'Glob, Grep, ListMcpResourcesTool, Read, ReadMcpResourceTool, ReportFindings, SubagentHandback';
-    const text = `---\n${YAML.stringify({ name: 'factory-sync', description: 'd', model: 'inherit', effort: 'medium', background: false, tools, skills: ['sync-host'] })}---\n`;
+    const text = `---\n${YAML.stringify({ name: 'factory-sync', description: 'd', model: 'inherit', effort: 'medium', background: false, disallowedTools: deniedToolsForSpecialist(tools.split(', ')).join(', '), skills: ['sync-host'] })}---\n`;
     expect(() => assertClaudeFactoryRoleMechanics(text, 'factory-sync', 'sync-host', false)).toThrow(/critical guard registration differs/);
   });
 });

@@ -52,8 +52,8 @@ describe.each(active.filter(entry => !entry.coordinator))('specialist $role', ({
   const tools = toolNames(text);
 
   it('carries the current block', () => {
-    expect(checkRequests(text, 'specialist', tools)).toEqual([]);
-    expect(requestsBlockProblems(text, { kind: 'specialist', name: role, tools })).toEqual([]);
+    expect(checkRequests(text, 'specialist', tools, true)).toEqual([]);
+    expect(requestsBlockProblems(text, { kind: 'specialist', name: role, tools, seesAllServers: true })).toEqual([]);
     expect(blockOf(text)).toContain('## Requests for the lead');
   });
 

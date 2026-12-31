@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer } from './helpers/held-tools.js';
 
 /**
  * The factory pilot's first real member, `devops-engineer`: what its authored body must keep saying. The guard sentence is the
@@ -84,7 +84,7 @@ describe('native devops-engineer: the peers section of the engineering family', 
   });
 
   it('holds the two messaging tools its capability gives, and the core declares the capability', async () => {
-    const tools = /^tools: (.*)$/m.exec(text())![1]!.split(', ');
+    const tools = heldTools(text());
     expect(tools).toEqual(expect.arrayContaining(['ListAgents', 'SendMessage']));
     expect((await loadSemanticCore('registry')).get('subagent-devops-engineer')!.capabilities).toContain('messaging');
   });
@@ -92,8 +92,8 @@ describe('native devops-engineer: the peers section of the engineering family', 
 
 describe('native devops-engineer: the MCP servers of its canonical agent', () => {
   it('holds github and context7 in its tools line and says when to use them', () => {
-    const tools = /^tools: (.*)$/m.exec(text())![1]!.split(', ');
-    expect(tools).toEqual(expect.arrayContaining(['mcp__github', 'mcp__context7']));
+    const tools = heldTools(text());
+    expect(seesEveryServer(text())).toBe(true);
     expect(text()).toContain(`- Library and framework questions: confirm them with \`mcp__context7\` before relying on memory. Pull-request and repository reads go through \`mcp__github\`; push or merge only on the user's explicit word, and never force a push.`);
     expect(text().split('A guard blocks')).toHaveLength(2);
   });
@@ -134,9 +134,9 @@ describe('native devops-engineer: the shared scope_boundaries', () => {
 
 describe('native devops-engineer: the exact tool set and where search runs', () => {
   it('holds exactly this tool set', () => {
-    const tools = /^tools: (.*)$/m.exec(text())![1]!.replace(/\r$/, '').split(', ');
+    const tools = heldTools(text());
     expect([...tools].sort()).toEqual([
-      'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'Monitor', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskStop', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', ...withRoutes(['mcp__context7', 'mcp__github']),
+      'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'Monitor', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskStop', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write', 
     ].sort());
   });
 

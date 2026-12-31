@@ -296,14 +296,14 @@ describe('the page types (ADR 0078): who holds which, and what each kind needs',
   });
 
   it('has the Claude Docs connector, as the whole server and one plain entry, on exactly the roles that hold Docs or Sheets', () => {
-    // A lead names no server: it sees the connector with all the others (ADR 0112). The entry is on the specialists' lines.
+    // No role names a server: each sees the connector with all the others (ADR 0112, ADR 0155).
     const specialists = NATIVE_ROLES.filter(entry => !entry.coordinator);
     const wanted = holdersOfKind('connector').filter(role => specialists.some(entry => entry.role === role));
     for (const lead of holdersOfKind('connector').filter(role => !wanted.includes(role))) expect(seesEveryServer(nativeText(lead)), lead).toBe(true);
-    expect(ids(specialists.map(entry => entry.role).filter(role => toolsLineOf(role).includes(CONNECTOR_ENTRY)))).toEqual(ids(wanted));
+    for (const role of wanted) expect(seesEveryServer(nativeText(role)), role).toBe(true);
     for (const { role } of NATIVE_ROLES) {
       const variants = toolsLineOf(role).filter(tool => /claude_ai_Claude_Docs|claude-docs|Claude_Docs/i.test(tool));
-      expect(variants, role).toEqual(wanted.includes(role) ? [CONNECTOR_ENTRY] : []);
+      expect(variants, role).toEqual([]);
     }
   });
 

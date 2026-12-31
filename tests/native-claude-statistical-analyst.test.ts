@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withRoutes } from '../src/core/claude-mcp-routes.js';
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 import { attempt } from './helpers/claude-host-hooks.js';
 import { nativeText } from './helpers/native-roles.js';
+import { heldTools, seesEveryServer, withoutDenyList } from './helpers/held-tools.js';
 
 /**
  * The native `statistical-analyst` specialist: what its authored body must keep saying, the exact tool set it holds, and the guard sentence, which a
@@ -18,7 +18,7 @@ const STEM = 'subagent-statistical-analyst';
 const text = (): string => nativeText(ROLE);
 /** The generated requests block names `schedule` and the schedule tools; only the scan for those words leaves it out, every other word is checked against the whole text. */
 const withoutRequests = (value: string): string => value.replace(/<!-- agents-universe:requests:start[^>]*-->[\s\S]*?<!-- agents-universe:requests:end -->\n?/, '');
-const toolsLine = (): string => /^tools: (.*)$/m.exec(text())![1]!;
+const toolsLine = (): string => heldTools(text()).join(', ');
 const section = (heading: string): string => new RegExp(`\\n## ${heading}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(text())![1]!.trim();
 const step = (n: number): string => new RegExp(`^${n}\\. .*$`, 'm').exec(section('How to analyze'))![0];
 const peersSection = (body: string): string => /\n## Working with peers\n([\s\S]*?)(?=\n## )/.exec(body)![1]!.trim();
@@ -30,7 +30,7 @@ const canonical = (): string => fs.readFileSync(path.resolve(`registry/agents/${
 const EXPECTED_TOOLS = [
   'Bash', 'Edit', 'Glob', 'Grep', 'ListAgents', 'ListMcpResourcesTool', 'Monitor', 'NotebookEdit', 'PowerShell', 'Read', 'ReadMcpResourceTool', 'SendMessage', 'Skill', 'SubagentHandback',
   'TaskCreate', 'TaskGet', 'TaskList', 'TaskStop', 'TaskUpdate', 'TodoWrite', 'ToolSearch', 'Write',
-  'mcp__markitdown',
+  
 ];
 
 describe('native statistical-analyst: its exact tool set and posture', () => {
@@ -42,7 +42,8 @@ describe('native statistical-analyst: its exact tool set and posture', () => {
   it('declares the one server of its canonical agent, by every route the generator knows', () => {
     const servers = [...canonical().matchAll(/^  - name: (\S+)$/gm)].map(match => match[1]);
     expect(servers).toEqual(['markitdown']);
-    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual(withRoutes(servers.map(server => `mcp__${server}`)));
+    expect(seesEveryServer(text())).toBe(true);
+    expect(toolsLine().split(', ').filter(tool => tool.startsWith('mcp__'))).toEqual([]);
   });
 
   it('is sonnet at medium effort, with the canonical permission mode', () => {
@@ -63,8 +64,8 @@ describe('native statistical-analyst: the canonical tools that are bound and the
   });
 
   it('says nothing about timers, schedules, cron, a command runner or a question tool', () => {
-    expect(withoutRequests(text())).not.toMatch(/cron|schedul|AskUserQuestion/i);
-    expect(text()).not.toMatch(/run_command|manage_task|timer|liveness|ask_question/i);
+    expect(withoutDenyList(withoutRequests(text()))).not.toMatch(/cron|schedul|AskUserQuestion/i);
+    expect(withoutDenyList(text())).not.toMatch(/run_command|manage_task|timer|liveness|ask_question/i);
   });
 });
 
@@ -167,6 +168,6 @@ describe('native statistical-analyst: the peers section of the engineering famil
   });
 
   it('names no lead and no sibling specialist', () => {
-    expect(text()).not.toMatch(/orchestrator-|literature-patent|deep-research|socratic-mentor|devops-engineer/);
+    expect(withoutDenyList(text())).not.toMatch(/orchestrator-|literature-patent|deep-research|socratic-mentor|devops-engineer/);
   });
 });
