@@ -355,3 +355,29 @@ describe('update', () => {
     expect(await fs.readFile(role(), 'utf8')).not.toContain('my line');
   });
 });
+
+describe('the lists on the real clack', () => {
+  it('one question, its answers and nothing else: no line of key help', async () => {
+    const real = await vi.importActual<typeof import('@clack/prompts')>('@clack/prompts');
+    const { PassThrough } = await import('node:stream');
+    const drawn = async (options: object): Promise<string> => {
+      const input = Object.assign(new PassThrough(), { isTTY: true, setRawMode: () => undefined });
+      const output = Object.assign(new PassThrough(), { isTTY: true, columns: 80, rows: 24 });
+      let text = '';
+      output.on('data', chunk => { text += String(chunk); });
+      const answer = real.select({ message: 'Which?', options: [{ value: 'a', label: 'One' }, { value: 'b', label: 'Two' }], input, output, ...options } as never);
+      input.write('\r');
+      expect(await answer).toBe('a');
+      return strip(text);
+    };
+    expect(await drawn({})).toContain('navigate');
+    expect(await drawn({ showInstructions: false })).not.toContain('navigate');
+  });
+
+  it('every list of ours leaves it out', async () => {
+    answers('engineering', 'software-engineering', 'settings', 'project');
+    await runCommand('add');
+    expect(prompts.select.mock.calls.length).toBeGreaterThan(3);
+    for (const [options] of prompts.select.mock.calls) expect(options).toMatchObject({ showInstructions: false });
+  });
+});

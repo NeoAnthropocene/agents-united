@@ -248,21 +248,22 @@ describe('a command that stops at a failed save can be run again', () => {
     expect((result.projections ?? []).flatMap(projection => projection.warnings).filter(line => line.includes('User modifications'))).toEqual([]);
   });
 
-  it('an edit of the user is still held after a command that stopped at it', async () => {
+  it('an edit of the user stops the command before its first write, and is still held the next time', async () => {
     add('-t', 'claude,agents', '--allow-tba-hosts');
     const older = await fakeOlderRelease('.agents/agents-universe.json', '.agents');
     const store = older.filter(rel => rel.startsWith('.agents/agents/'));
     const held = store.at(-1)!;
     const mine = await edit(held);
-    const before = (await fs.readJson(path.join(dir, '.agents/agents-universe.json'))).files[held.slice('.agents/'.length)].hash;
+    const before = await fs.readJson(path.join(dir, '.agents/agents-universe.json'));
+    const other = await read(store[0]!);
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const res = spawn(['add', BUNDLE, '-y', '--copy', '-t', 'claude,agents', '--allow-tba-hosts']);
       expect(res.status).toBe(1);
-      expect(res.output).toContain(`File ${held.slice('.agents/'.length)} has user modifications`);
+      expect(res.output).toMatch(/This file has user modifications:[^]*nothing was changed/);
+      expect(res.output).toContain(held);
     }
-    const after = await fs.readJson(path.join(dir, '.agents/agents-universe.json'));
-    expect(after.files[held.slice('.agents/'.length)].hash).toBe(before);
-    expect(after.files[store[0]!.slice('.agents/'.length)].hash).toBe(sha(await read(store[0]!)));
+    expect(await fs.readJson(path.join(dir, '.agents/agents-universe.json'))).toEqual(before);
+    expect(await read(store[0]!)).toBe(other);
     expect(await read(held)).toBe(mine);
   });
 

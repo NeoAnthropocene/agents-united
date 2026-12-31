@@ -1,6 +1,7 @@
 import path from 'node:path';
 import crypto from 'node:crypto';
 import fs from 'fs-extra';
+import { InTheWayError } from './files-in-the-way.js';
 import { lockfilePathIn, workspaceRootOf } from './state-dir.js';
 import { RegistryResolver } from './registry.js';
 import { InventoryScanner, homeReachSentence, recordingStateDir } from './inventory.js';
@@ -441,15 +442,23 @@ export class UpdateEngine {
 
     // Preflight the entire requested update before any legacy migration can remove files
     // or write state. Reinstall uses exactly these sticky host/native choices.
+    // The files in the way of every record are named at once.
+    const inTheWay: InTheWayError[] = [];
+    const checked = <T>(work: Promise<T>): Promise<T | undefined> => work.catch((error: unknown) => {
+      if (!(error instanceof InTheWayError)) throw error;
+      inTheWay.push(error);
+      return undefined;
+    });
     if (!options.dryRun) {
       for (const record of recordsToUpdate) {
         if (!await fs.pathExists(lockfilePathIn(record.targetDir))) continue;
-        await this.installer.install(record.name, {
+        await checked(this.installer.install(record.name, {
           scope: record.scope, method: record.method, hosts: [record.host],
           targetDir: record.targetDir, fanout: options.fanout, dryRun: true,
           force: options.force, keepEdited: !options.force, followLinks: options.followLinks, leaveHosts, ...nativeOptions(record.targetDir),
-        });
+        }));
       }
+      if (inTheWay.length > 0) throw InTheWayError.join(inTheWay);
     }
 
     if (options.dryRun) {
@@ -460,7 +469,7 @@ export class UpdateEngine {
           // A record that the real run skips loses nothing, so nothing of it is listed.
           const lock: LockfileManifest = await fs.readJson(lockfilePath);
           const skipped = planningSaves() && await this.modifiedByUser(record, lock, options, leaveHosts) !== undefined;
-          const dryResult = await withoutPlanning(skipped, () => this.installer.install(record.name, {
+          const dryResult = await checked(withoutPlanning(skipped, () => this.installer.install(record.name, {
             scope: record.scope,
             method: record.method,
             hosts: [record.host],
@@ -473,12 +482,13 @@ export class UpdateEngine {
             leaveHosts,
             ...nativeOptions(record.targetDir),
             sessionGuard: options.sessionGuard === true ? 'project' : options.sessionGuard,
-          }));
-          if (dryResult.projections) {
+          })));
+          if (dryResult?.projections) {
             dryProjections.push(...dryResult.projections);
           }
         }
       }
+      if (inTheWay.length > 0) throw InTheWayError.join(inTheWay);
       return {
         updated: recordsToUpdate,
         skipped: [],

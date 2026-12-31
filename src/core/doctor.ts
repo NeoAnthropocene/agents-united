@@ -27,7 +27,7 @@ import { installedClaudeWorkflows, userSettingsFile, workflowsDisabledBy } from 
 import { assetOwners } from './types.js';
 import { type InspectStatus, inspectSessionGuard, inspectSessionGuardScript, sessionGuardEntriesKind, sessionGuardNamesScript, sessionGuardCommands as sessionGuardCommandsFor, sessionGuardManualRoute, sessionGuardReach, sessionGuardRestoreCommand, sessionGuardScriptPath, sessionGuardSnippet, variantOfRecordedFile } from './session-guard.js';
 import { inspectSessionTeamGuard, installedLeadTeams } from './session-team-guard.js';
-import { isSidecarDir, lockfilePathIn, resolveStateDir, unusedFormerLockfile, workspaceRootOf } from './state-dir.js';
+import { isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, unusedFormerLockfile, workspaceRootOf } from './state-dir.js';
 import { assertLockfileUsable } from './lockfile-check.js';
 import { linkedSkillAdvice, listLinkedSkills } from './skill-links.js';
 import type {
@@ -1168,6 +1168,8 @@ export class DoctorEngine {
       warnings.push(linkedAdvice.replace(/agents add (\S+) (--native|--copy)/g, `agents add $1 $2${target}${g}`));
     }
 
+    if (screen) warnings.push(...await DoctorEngine.leftovers(workspaceRootOf(root), root, manifest));
+
     let overview: InstallOverview | undefined;
     let findings: DoctorFinding[] | undefined;
     if (screen) {
@@ -1207,6 +1209,26 @@ export class DoctorEngine {
       declaredDeltas,
       ...(screen ? { overview, findings } : {}),
     };
+  }
+
+  /**
+   * What an `add` that stopped halfway left in `.claude/.agents-universe/`, the folder that agents-universe alone writes: agents, Skills
+   * and rules that no record names. A Skill counts once, and what one wrote into its own recorded folder does not count.
+   */
+  private static async leftovers(workspace: string, stateDir: string, manifest: LockfileManifest | undefined): Promise<string[]> {
+    const folder = stateDirFor(workspace, 'sidecar');
+    const own = path.resolve(folder) === path.resolve(stateDir);
+    // A record that cannot be read says nothing about the files.
+    if (!own ? await fs.pathExists(lockfilePathIn(folder)) : !manifest && await fs.pathExists(lockfilePathIn(folder))) return [];
+    const recorded = new Set(own ? Object.keys(manifest?.files ?? {}).map(key => key.split('/').slice(0, 2).join('/')) : []);
+    const left: string[] = [];
+    for (const kind of ['agents', 'skills', 'rules']) {
+      const names = await fs.readdir(path.join(folder, kind)).catch(() => [] as string[]);
+      left.push(...names.map(name => `${kind}/${name}`).filter(key => !recorded.has(key)));
+    }
+    if (left.length === 0) return [];
+    const what = left.length === 1 ? '1 agent, Skill or rule in .claude/.agents-universe/ belongs' : `${left.length} agents, Skills or rules in .claude/.agents-universe/ belong`;
+    return [`${what} to no install. An "agents add" that stopped can leave them. A later one takes over what it brings.`];
   }
 
   /**

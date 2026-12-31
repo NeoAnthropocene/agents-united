@@ -276,3 +276,12 @@ describe('what start and the factory notice say', () => {
     expect(notice).not.toContain('--native');
   });
 });
+
+describe('a note that goes to a pipe', () => {
+  it('keeps a long line whole, so a command in it can be copied', () => {
+    here('add', BUNDLE, '-y');
+    const plan = here('start', BUNDLE, '--dry-run').output;
+    expect(plan.split('\n').find(line => line.includes('--add-dir='))).toContain(dir);
+    expect(plan.split('\n').some(line => line.length > 300)).toBe(true);
+  });
+});
