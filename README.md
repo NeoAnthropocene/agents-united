@@ -385,7 +385,7 @@ Operational playbooks for modern cloud, AI, and edge infrastructure ship as skil
 
 ## 💻 CLI Reference
 
-Every command also runs as `npx agents-universe <command>`. Add `--dry-run` to `add`, `remove`, `update`, and `start` to preview without changing anything. `agents` alone shows a short first screen: what is installed and what to run next. `update` and `start` understand the same short names as `add`; an unknown name is an error with exit code 1.
+Every command also runs as `npx agents-universe <command>`. Add `--dry-run` to `add`, `remove`, `update`, and `start` to preview without changing anything. `agents` alone opens a menu in a terminal: it shows what is installed and its health, and every choice runs one of these commands, names it, and comes back to the menu. In a script, or with `CI` set, it prints what is installed and what to run next. `update` and `start` understand the same short names as `add`; an unknown name is an error with exit code 1.
 
 | Command | What it does |
 | :--- | :--- |
