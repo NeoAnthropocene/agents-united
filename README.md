@@ -399,7 +399,7 @@ Every command also runs as `npx agents-universe <command>`. Add `--dry-run` to `
 | [`agents remove [bundle]`](#agents-remove-bundle) | Uninstall safely, touching only managed files |
 | [`agents start <bundle> [prompt]`](#agents-start-bundle-prompt) | Launch a team's orchestrator in Claude Code |
 | [`agents doctor`](#agents-doctor) | Show what is installed, the harness line-up, the checks and the next step |
-| [`agents connect [services...]`](#agents-connect) | Set up the services (MCP servers) you tick or type, for Claude Code |
+| [`agents connect [services...]`](#agents-connect) | Set up the services (MCP servers) you tick or type, for Claude Code, or with `--host codex` for Codex |
 | `agents factory-check` | Read-only contributor validation of a supplied shared pair and optional Claude agent draft; [scope and prerequisites](./plans/033-slice-4-p2-record-design.md) |
 | `agents contract-check` | Read-only shared definition/contract validation without native inputs; [scope and limits](./plans/033-slice-4-p3-contract-design.md) |
 | `agents skill-check` | Read-only deterministic check of one Skill folder (`--policy agents-universe-original`, `private-owner`, or `adapted-source`) against the existing quality gates and the frozen corpus; [scope and limits](./plans/033-slice-4-p8-skill-design.md) |
@@ -653,7 +653,7 @@ Keep the fixture in place while you work; the CLI tests rely on it (`tests/prere
 
 ## 🔌 MCP Servers
 
-For Claude Code, Agents Universe sets up only what you tick or type, through Claude Code's own commands. An Antigravity install with `--native` also writes the declared servers that need no key into `.agents/mcp_config.json` ([ADR 0032](./docs/adr/0032-antigravity-mcp-wiring.md)). A key or a token is never written, asked for or printed. Roles list the servers they use by name, and the harness's own connectors, plugins and MCP configuration supply them.
+For Claude Code, Agents Universe sets up only what you tick or type, through Claude Code's own commands. An Antigravity install with `--native` also writes the declared servers that need no key into `.agents/mcp_config.json` ([ADR 0032](./docs/adr/0032-antigravity-mcp-wiring.md)). With [`--host codex`](#codex-agents-connect---host-codex), `agents connect` does the same for Codex, through Codex's own commands. A key or a token is never written, asked for or printed. Roles list the servers they use by name, and the harness's own connectors, plugins and MCP configuration supply them.
 
 - **Every orchestrator** declares `context7`, `firecrawl`, and `github`. Engineering, architecture, and security specialists that need current vendor docs also get `context7`, and the security specialists get `github`.
 - **On Claude Code**, the native specialist roles name their servers in their `tools:` line, and the leads have no such line, so they can see every server you connected ([ADR 0112](./docs/adr/0112-the-leads-see-every-connected-server.md)). Translated copies carry the servers in `mcpServers:` frontmatter.
@@ -682,7 +682,31 @@ Limits:
 - A plugin's version is the marketplace's choice, not ours.
 - In a project, Claude Code writes `.claude/settings.json` (plugins) and `.mcp.json` (servers). Both are shared with everyone who uses the repository.
 - `agents remove` leaves the services in place. Take one away with `claude plugin uninstall <id> --scope project` or `claude mcp remove <name> --scope project` (with `-g`: `--scope user`).
-- Windows is not tested. Other harnesses are not covered.
+- Windows is not tested.
+
+#### Codex: `agents connect --host codex`
+
+```bash
+agents connect --host codex                      # tick the services in a list
+agents connect --host codex context7 figma       # name them
+agents connect --host codex context7 --dry-run   # show the commands, run nothing
+```
+
+Sets up services in Codex, and only that. Codex is still TBA for `agents add`: no team is installed for it ([ADR 0149](./docs/adr/0149-codex-gets-its-services-first-and-stays-tba.md)). No installed team is needed.
+
+Each service takes the first route we have for it: a plugin from OpenAI's catalogue (Figma, GitHub, Higgsfield), else a plugin from the publisher's own marketplace (Context7, Apify), else its hosted address (Firecrawl, Kling AI, ElevenLabs, Fish Audio), else a local server at our tested version (Playwright, Chrome DevTools, MarkItDown). Stitch and the image server need your key: what to add is printed for you.
+
+Codex adds services for you, in all your projects, in `~/.codex/config.toml` (or under `CODEX_HOME`); it has no project form. The command shows what it will run and asks once, as for Claude Code. A hosted service needs a person at a terminal, because Codex opens your browser to sign in; without a terminal its command is printed instead. A service that is set up already is left as it is. At the end the command reads from Codex what is there.
+
+Afterwards start a new Codex session. Sign in where asked: `codex mcp login <name>`. With a ChatGPT account, Figma and GitHub can be the app of that name under `/plugins` instead. Take a service away with `codex plugin remove <name>@<marketplace>` or `codex mcp remove <name>`.
+
+Limits:
+
+- OpenAI's catalogue is there only after Codex was started once.
+- A plugin's version is its publisher's choice, not ours.
+- A claude.ai connector is nothing that Codex can use: Codex has its own apps, and this command does not set them up.
+- Codex has open faults: subagents [without the MCP tools](https://github.com/openai/codex/issues/16475) of the main session, and in the desktop app a plugin [whose MCP tools are absent](https://github.com/openai/codex/issues/38342).
+- Tried with Codex CLI 0.180.0, signed out, on Linux only: no sign-in was finished and no tool was called. A ChatGPT sign-in, Windows and macOS were not tried.
 
 ---
 
