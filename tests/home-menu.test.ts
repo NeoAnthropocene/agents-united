@@ -171,6 +171,7 @@ describe('plain agents in a terminal', () => {
     expect(prompts.select).toHaveBeenCalledTimes(4);
     expect(prompts.select.mock.calls.every(([question]) => question.message === 'What do you want to do?')).toBe(true);
     expect(said(prompts.log.message).match(/The last command ended with an error\./g)).toHaveLength(1);
+    expect(said(prompts.log.message)).toContain('The last command was stopped. If it was writing, run it again to finish.');
     expect(process.exitCode ?? 0).toBe(0);
   });
 
@@ -200,10 +201,73 @@ describe('plain agents in a terminal', () => {
     expect(prompts.select.mock.calls[0]![0].initialValue).toEqual(['doctor']);
   });
 
-  it('a lockfile that cannot be read does not close the menu', async () => {
+  it('a record that cannot be read: the words of doctor, and doctor first', async () => {
     await fs.outputFile(path.join(workspace, '.claude/.agents-universe/agents-universe.json'), '{');
-    pick('Check', 'Leave');
+    pick('Check and repair', 'Leave');
     await runHome(run(1));
     expect(ran).toEqual([['doctor']]);
+    expect(said(prompts.log.message)).toMatch(/This project +the record cannot be read/);
+    expect(said(prompts.log.message)).toMatch(/Health +⚠ Corrupt lockfile/);
+    const [question] = prompts.select.mock.calls[0]!;
+    expect(question.options[0].value).toEqual(['doctor']);
+    expect(question.initialValue).toEqual(['doctor']);
+  });
+
+  it('a record of the home folder that cannot be read does not close the menu', async () => {
+    await fs.outputFile(path.join(home, '.claude/.agents-universe/agents-universe.json'), '{');
+    pick('Leave');
+    await runHome(run());
+    expect(said(prompts.log.message)).toMatch(/Home folder +the record cannot be read/);
+  });
+
+  it('an install in the home folder only', async () => {
+    await add('product-design', home);
+    pick('Start the team', 'Leave');
+    await runHome(run());
+    expect(ran).toEqual([['start', 'product-design', '-g']]);
+    expect(said(prompts.log.message)).toMatch(/This project +nothing installed yet/);
+    expect(said(prompts.log.message)).toMatch(/Home folder +Product Design/);
+  });
+
+  it('the home folder itself is named once, also in other letter case', async () => {
+    await add('product-design', home);
+    process.chdir(process.platform === 'win32' ? home.toUpperCase() : home);
+    pick('Add another Bundle', 'Leave');
+    await runHome(run());
+    expect(ran).toEqual([['add', '-g']]);
+    expect(said(prompts.log.message)).not.toContain('This project');
+  });
+
+  it('a single item without a Bundle has nothing to start', async () => {
+    await add('git-guardrails');
+    pick('Leave');
+    await runHome(run());
+    expect(said(prompts.log.message)).toMatch(/This project +git-guardrails/);
+    expect(prompts.select.mock.calls[0]![0].options[0].label).toBe('Add another Bundle');
+  });
+
+  it('an install for a TBA harness only', async () => {
+    await new InstallEngine().install(SE, { targetDir: path.join(workspace, '.agents'), method: 'copy', fanout: [], nativeLane: true });
+    pick('Leave');
+    await runHome(run());
+    expect(said(prompts.log.message)).toMatch(/Harness +.*Antigravity \(TBA\) installed here/);
+  });
+
+  it('after a start the state is fresh and the question is the ordinary one', async () => {
+    await add();
+    pick('Start the team', 'Leave');
+    await runHome(async () => {
+      await add('product-design');
+      return 0;
+    });
+    expect(prompts.select.mock.calls[1]![0].message).toBe('What do you want to do?');
+    expect(said(prompts.log.message)).toContain('Product Design');
+  });
+
+  it('a command that cannot be started is said in one sentence', async () => {
+    pick('Set up a team', 'Leave');
+    await runHome(async () => { throw new Error('spawn ENOENT'); });
+    expect(said(prompts.log.message)).toContain('This command could not be started: spawn ENOENT');
+    expect(process.exitCode ?? 0).toBe(0);
   });
 });

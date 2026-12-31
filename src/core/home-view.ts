@@ -14,6 +14,10 @@ export interface HomeInput {
   /** e.g. `Claude Code 2.1.358 found`; absent when it was not looked for. */
   harness?: string;
   health?: { ok: boolean; text: string };
+  /** Why the record of this folder cannot be read, in the words of doctor. */
+  unreadable?: string;
+  /** The record of the home folder cannot be read. */
+  homeBroken?: boolean;
   /** The teams that can be started, with the arguments that start them. */
   starts: readonly { title: string; args: string[] }[];
   bundleCount: number;
@@ -43,10 +47,12 @@ const COLUMN = 15;
 export function renderHome(input: HomeInput): string[] {
   const c = pc.createColors(input.color);
   const row = (label: string, value: string): string[] => wrap(value, input.width, ' '.repeat(COLUMN), label.padEnd(COLUMN));
-  const { health } = input;
+  const health = input.unreadable ? { ok: false, text: input.unreadable } : input.health;
+  const names = (list: readonly string[], broken = false): string => (list.length > 0 ? shortList(list) : broken ? 'the record cannot be read' : 'nothing installed yet');
+  const here = input.unreadable !== undefined;
   return [
-    ...(input.inHome ? [] : row('This project', input.project.length > 0 ? shortList(input.project) : 'nothing installed yet')),
-    ...(input.home.length > 0 || input.inHome ? row('Home folder', input.home.length > 0 ? shortList(input.home) : 'nothing installed yet') : []),
+    ...(input.inHome ? [] : row('This project', names(input.project, here))),
+    ...(input.home.length > 0 || input.inHome || input.homeBroken ? row('Home folder', names(input.home, input.homeBroken || (input.inHome && here))) : []),
     ...(input.harness ? row('Harness', input.harness) : []),
     ...(health ? row('Health', `${health.ok ? '✔' : '⚠'} ${health.text}`).map(line => line.replace(health.ok ? '✔' : '⚠', health.ok ? c.green('✔') : c.yellow('⚠'))) : []),
   ];
@@ -54,21 +60,23 @@ export function renderHome(input: HomeInput): string[] {
 
 export function homeMenu(input: HomeInput): { message: string; options: HomeRow[]; initialValue: string[] } {
   const { starts } = input;
-  const empty = input.project.length === 0 && input.home.length === 0;
+  const broken = input.unreadable !== undefined;
+  const empty = !broken && !input.homeBroken && input.project.length === 0 && input.home.length === 0;
   const add = ['add', ...(input.inHome ? ['-g'] : [])];
   const doctor = { value: ['doctor'], label: empty ? 'Check this project' : 'Check and repair' };
   const catalogue = { value: ['list'], label: 'Look through the catalogue' };
   const options: HomeRow[] = [
+    ...(broken ? [doctor] : []),
     ...(starts.length === 1 ? [{ value: starts[0].args, label: 'Start the team' }] : starts.length > 1 ? [{ value: [WHICH_TEAM], label: 'Start a team' }] : []),
     { value: add, label: empty ? `Set up a team: add a Bundle (${input.bundleCount} in ${input.departmentCount} departments)` : 'Add another Bundle' },
     ...(empty ? [catalogue] : []),
     ...(input.mcp ? [{ value: ['doctor', '--host', 'claude', '--no-repair'], label: 'See the optional MCP servers' }] : []),
-    doctor,
+    ...(broken ? [] : [doctor]),
     ...(empty ? [] : [{ value: [UPDATE_OR_REMOVE], label: 'Update or remove' }, catalogue]),
     { value: ['--help'], label: 'Help and all commands' },
     { value: [], label: 'Leave' },
   ];
-  return { message: input.added ? 'What next?' : 'What do you want to do?', options, initialValue: (input.repair ? doctor : options[0]).value };
+  return { message: input.added ? 'What next?' : 'What do you want to do?', options, initialValue: (input.repair || broken ? doctor : options[0]).value };
 }
 
 const BACK: HomeRow = { value: [], label: 'Back' };

@@ -46,7 +46,7 @@ import { linkedSkillAdvice, listLinkedSkills } from './core/skill-links.js';
 import { installedClaudeWorkflows, nativeWorkflowNote } from './core/native-workflows.js';
 import { displaySessionGuardPath, resolveSessionGuardFile, sessionGuardScriptPath } from './core/session-guard.js';
 import { nativeTeamNote, sessionGuardReach } from './core/native-teams.js';
-import { isKnownHost, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, fullName, asHostId, harnessLineupNote, recordedHostIds, retiredMessage, addBackCommand, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET, RETIRED_HOSTS } from './core/hosts.js';
+import { isKnownHost, HARNESS_LINEUP, HOST_REGISTRY, KNOWN_HOST_IDS, planInstallTargets, installTargetHostKeys, splitHostList, checkHarnessIds, harnessFor, fullName, asHostId, harnessLineupNote, recordedHostIds, retiredMessage, addBackCommand, tbaOnlyHostIds, ALLOW_TBA_FLAG, DEFAULT_TARGET, RETIRED_HOSTS } from './core/hosts.js';
 import type { RecordedInstall } from './core/hosts.js';
 import type { InstallScope, InstallMethod, InstallOptions, AgentHost, BundleDefinition, BundleTier, InstalledPackageRecord, PrerequisiteItemCheck, ProjectionInfo, ExecutionMode, ClaudeCapabilityReport, ResolvedAssets, LockfileManifest } from './core/types.js';
 import { assetOwners, isEmptyContributorBundle } from './core/types.js';
@@ -3424,16 +3424,22 @@ async function startableBundles(scope: InstallScope): Promise<string[]> {
 }
 
 /** What is installed here and in the home folder, and what can be started. */
-async function whatIsHere(): Promise<{ inHome: boolean; bundles: BundleDefinition[]; project: string[]; home: string[]; starts: { title: string; args: string[] }[] }> {
-  const inHome = path.resolve(process.cwd()) === path.resolve(os.homedir());
+async function whatIsHere(): Promise<{ inHome: boolean; homeBroken: boolean; bundles: BundleDefinition[]; project: string[]; home: string[]; starts: { title: string; args: string[] }[] }> {
+  const real = (dir: string): string => {
+    const found = path.resolve(fs.existsSync(dir) ? realpathSync(dir) : dir);
+    return process.platform === 'win32' ? found.toLowerCase() : found;
+  };
+  const inHome = real(process.cwd()) === real(os.homedir());
   const titlesIn = async (scope: InstallScope): Promise<string[]> => {
     const { bundles: teams, items } = await installedItems(scope);
     return [...teams, ...items].map(bundleTitle);
   };
   const startsIn = async (scope: InstallScope) =>
     (await startableBundles(scope)).map(name => ({ title: bundleTitle(name), args: ['start', name, ...(scope === 'global' ? ['-g'] : [])] }));
+  const homeRecord = lockfilePathIn(resolveStateDir('global'));
   return {
     inHome,
+    homeBroken: await fs.pathExists(homeRecord) && await fs.readJson(homeRecord).catch(() => null) === null,
     bundles: (await registry.listBundles()).filter(bundle => bundle.domain !== 'contributor' && bundle.status !== 'under-construction'),
     project: inHome ? [] : await titlesIn('project'),
     home: await titlesIn('global'),
@@ -3456,9 +3462,12 @@ async function showFirstScreen(): Promise<void> {
   }).join('\n'));
 }
 
+/** How a program ends that Ctrl+C stopped: a shell's 128 + SIGINT, and STATUS_CONTROL_C_EXIT on Windows. */
+const STOPPED_CODES: readonly number[] = [130, 0xC000013A];
+
 /**
  * Runs a command of this program as a program of its own, in the same terminal: its errors and its Ctrl+C end only itself. The answer is
- * its exit code, `null` when a signal stopped it.
+ * its exit code, `null` when Ctrl+C or another signal stopped it.
  */
 async function runAgain(args: readonly string[]): Promise<number | null> {
   const { spawn } = await import('node:child_process');
@@ -3469,10 +3478,13 @@ async function runAgain(args: readonly string[]): Promise<number | null> {
     return await new Promise((resolve, reject) => {
       const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, ...args], { stdio: 'inherit', shell: false });
       child.on('error', reject);
-      child.on('close', code => resolve(code));
+      child.on('close', code => resolve(code !== null && STOPPED_CODES.includes(code) ? null : code));
     });
   } finally {
     process.off('SIGINT', ignore);
+    // A command that was stopped in a question or while it was busy cannot put the terminal back.
+    if (process.stdin.isTTY) process.stdin.setRawMode(false);
+    if (process.stdout.isTTY) process.stdout.write('\x1b[?25h');
   }
 }
 
@@ -3483,32 +3495,41 @@ export async function runHome(run: (args: readonly string[]) => Promise<number |
     const answer = await select<string[]>({ message, options, initialValue: options.find(option => option.value === initialValue)?.value ?? options[0]!.value });
     return isCancel(answer) || !Array.isArray(answer) ? undefined : answer;
   };
-  let before: number | undefined;
-  let failed = false;
+  let last: string | undefined;
+  let before = 0;
+  let trouble: string | undefined;
   for (;;) {
-    intro(before === undefined ? pc.cyan(`Agents Universe ${ownPackageVersion()}`) : pc.cyan('Home'));
-    const { bundles, inHome, project, home, starts } = await whatIsHere();
+    intro(last === undefined ? pc.cyan(`Agents Universe ${ownPackageVersion()}`) : pc.cyan('Home'));
+    const { bundles, inHome, homeBroken, project, home, starts } = await whatIsHere();
     const width = screenWidth();
     const color = pc.isColorSupported;
     // A state that cannot be read is what doctor explains; the menu still opens.
-    const report = await DoctorEngine.runDoctor(undefined, undefined, { screen: true }).catch(() => undefined);
+    let unreadable: string | undefined;
+    const report = await DoctorEngine.runDoctor(undefined, undefined, { screen: true }).catch((error: Error) => {
+      unreadable = error.message;
+      return undefined;
+    });
+    unreadable ??= report?.issues.find(issue => issue.startsWith('Corrupt lockfile'));
     const overview = report?.overview;
     const claude = report?.claudeCapability;
     const files = overview?.installed ? overview.files : undefined;
+    // An install for a harness that is TBA keeps working, so it is named as doctor names it.
+    const others = HARNESS_LINEUP.filter(harness => harness.status === 'tba' && harness.ids.some(id => overview?.hosts.includes(id)));
+    const claudeState = claude && (claude.installed ? `Claude Code ${/\d+\.\d+\.\d+/.exec(claude.version ?? '')?.[0] ?? ''} found`.replace('  ', ' ') : 'Claude Code not found on this computer');
     const input: HomeInput = {
-      project, home, starts, inHome, width, color,
-      harness: claude && (claude.installed ? `Claude Code ${/\d+\.\d+\.\d+/.exec(claude.version ?? '')?.[0] ?? ''} found`.replace('  ', ' ') : 'Claude Code not found on this computer'),
+      project, home, starts, inHome, width, color, unreadable, homeBroken,
+      harness: [claudeState, ...others.map(harness => `${harness.name} (TBA) installed here`)].filter(Boolean).join(' · ') || undefined,
       health: files && { ok: report!.valid && files.ok === files.total, text: `${files.ok} of ${files.total} files ${files.compared ? 'unchanged' : 'present'}` },
       bundleCount: bundles.length,
       departmentCount: new Set(bundles.map(bundle => bundle.domain)).size,
       mcp: overview?.mcp.some(entry => entry.host === 'claude' && entry.missing > 0) === true,
       repair: report !== undefined && overview !== undefined && offeredRepairs({ report }).length > 0,
-      added: before !== undefined && project.length + home.length > before,
+      added: last === 'add' && project.length + home.length > before,
     };
-    if (failed) log.message(pc.yellow('The last command ended with an error.'));
+    if (trouble) log.message(pc.yellow(trouble));
     log.message(renderHome(input).join('\n'));
     before = project.length + home.length;
-    failed = false;
+    trouble = undefined;
 
     const menu = homeMenu(input);
     let args = await ask(menu.message, menu.options, menu.initialValue);
@@ -3522,11 +3543,16 @@ export async function runHome(run: (args: readonly string[]) => Promise<number |
       }
     }
     outro(`Same as: ${pc.cyan(`agents ${args.join(' ')}`)}`);
-    const code = await run(args);
+    last = args[0];
+    const code = await run(args).catch((error: Error) => {
+      trouble = `This command could not be started: ${error.message}`;
+      return null;
+    });
     // Doctor ends with 1 for a fault that it found and showed; the state says so too.
-    failed = code !== 0 && code !== null && args[0] !== 'doctor';
+    if (code === null) trouble ??= 'The last command was stopped. If it was writing, run it again to finish.';
+    else if (code !== 0 && last !== 'doctor') trouble = 'The last command ended with an error.';
     // The screens of the commands end with an empty line; the help does not.
-    if (args[0] === '--help') console.log('');
+    if (last === '--help') console.log('');
   }
 }
 
