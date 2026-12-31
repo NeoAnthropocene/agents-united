@@ -331,3 +331,21 @@ describe('update and start with a name that is not there', () => {
     expect(res.stdout).toContain('Did you mean: software-engineering');
   });
 });
+
+describe('-t for a harness that is not offered yet', () => {
+  const REFUSAL = 'Codex is TBA: it is not available yet';
+
+  it.each<[string, string[]]>([
+    ['update', ['update', '-t', 'codex']],
+    ['update by name', ['update', 'software-engineering', '-t', 'codex']],
+    ['remove', ['remove', '-t', 'codex']],
+  ])('%s is answered as add answers it where nothing of it is installed', (_name, args) => {
+    expect(agents('add', 'software-engineering', '-y').status).toBe(0);
+    const added = agents('add', 'software-engineering', '-t', 'codex');
+    const res = agents(...args);
+    expect(added.status).toBe(1);
+    expect(res.status, res.all).toBe(1);
+    expect(res.all).toContain(REFUSAL);
+    expect(res.all).not.toContain('No installed packages found');
+  });
+});

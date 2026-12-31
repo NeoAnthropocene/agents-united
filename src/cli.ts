@@ -1792,6 +1792,8 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
       target: removeTarget,
     });
 
+    if (inventory.records.length === 0 && options.target) gateHarnesses({ target: removeTarget }, {});
+
     if (!isInteractive) {
       stop(`Error: name what to remove, for example: agents remove ${inventory.records[0]?.name ?? 'software-engineering'}${options.global ? ' -g' : ''}`);
     }
@@ -1999,6 +2001,9 @@ cli
     });
 
     s.stop('Inventory discovery complete');
+
+    // Nothing is installed for the asked harness: one that is not offered is refused as `add` refuses it, not answered "nothing found".
+    if (report.totalCount === 0 && updateTarget) gateHarnesses({ target: updateTarget }, { allowTba: options.allowTbaHosts === true, identifier });
 
     // A name that is not installed is an error; the session guard step keeps its own answer.
     if (identifier && updateSessionGuard === undefined) {
