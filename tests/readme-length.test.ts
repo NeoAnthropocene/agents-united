@@ -9,11 +9,13 @@ import { listMarkdownLinks } from '../src/core/markdown-links.js';
  */
 
 const MAX_WORDS = 1800;
+/** A word holds a letter or a digit: the frame of a screen example and the marks of a table are not words. */
+const words = (text: string): number => text.split(/\s+/).filter(token => /[\p{L}\p{N}]/u.test(token)).length;
 const readme = (): string => fs.readFileSync(path.resolve('README.md'), 'utf8').replace(/\r\n/g, '\n');
 
 describe('README.md stays short', () => {
   it(`has at most ${MAX_WORDS} words; move details to a page under docs/`, () => {
-    expect(readme().split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(MAX_WORDS);
+    expect(words(readme())).toBeLessThanOrEqual(MAX_WORDS);
   });
 
   it('names no decision record by number and links to none', () => {
