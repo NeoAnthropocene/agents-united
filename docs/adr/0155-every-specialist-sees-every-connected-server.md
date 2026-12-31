@@ -12,7 +12,7 @@ A native specialist's `tools` line named its servers, for example `mcp__elevenla
 ## Decision
 
 1. **No native role has a `tools` line.** Every specialist sees what the user's session allows: a server that the user's own settings deny stays denied. `disallowedTools` names every known built-in the role did not hold, plus `Task`, so its built-in set stays as it was. `Agent`, `Task` and `Workflow` are always on it: a specialist starts no other agent. There are no exceptions.
-2. **One change to built-in sets.** The six factory specialists now hold `ListMcpResourcesTool` and `ReadMcpResourceTool`, like every other role.
+2. **One change to built-in sets.** `factory-builder`, `factory-author` and `factory-triager` now hold `ListMcpResourcesTool` and `ReadMcpResourceTool`, like every other role; the other three factory specialists held them already.
 3. **No team guard is needed**, since these roles can start nobody. `agents doctor` and the factory checks count such a file as bounded only when the list names all three of those tools. Permission mode, model and effort stay.
 4. **One wording.** A role looks for a service by what its tools do, searches once more before it reports one missing, and then asks its lead.
 5. **Connected is not consent.** A call that spends credits, uploads a file, sends, publishes, changes data or changes an account needs the user's yes, which reaches the role through the lead's brief (the service, what leaves the computer, the spend ceiling).
