@@ -14,6 +14,7 @@
  * installer follows it; one that leads out of the workspace only with `--follow-links` (`containment.ts`). A link at an item (a file, or a Skill's folder) is what the installer makes itself: it is never read through.
  */
 import crypto from 'node:crypto';
+import { SAVED_FIRST, backupsCarry, backupsMoved, saveBeforeChange, hasHash } from './backup.js';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { FORMER_ANTIGRAVITY_HOOK_NAME, FORMER_LOCKFILE, FORMER_NAME, FORMER_SESSION_GUARD_SCRIPT_NAME, FORMER_SESSION_TEAM_GUARD_NAME, FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
@@ -21,7 +22,6 @@ import { ANTIGRAVITY_HOOK_NAME, hookEntryHash, readHooksFile, writeHooksFile } f
 import {
   SESSION_GUARD_SCRIPT_NAME, hashHandler, hashSessionGuardScript, isKnownSessionScript, readSettingsFile, sessionGuardHandler, isForeignGuardFile, sessionGuardScriptContent, variantOfFile, writeSettingsFile,
 } from './session-guard.js';
-import { SAVED_FIRST, backupsCarry, backupsMoved, saveBeforeChange } from './backup.js';
 import { assertInside, type Links } from './containment.js';
 import { SESSION_TEAM_GUARD_NAME, mapOf, sessionTeamGuardHandler } from './session-team-guard.js';
 import { assertLockfileUsable, currentPath } from './lockfile-check.js';
@@ -300,8 +300,8 @@ async function plan(formerDir: string, stateDir: string, former: LockfileManifes
     const is = sha(convert(bytes));
     if (to === from && is === was) continue;
     const hashes = recorded.filter(record => record.hash && record.method !== 'symlink').map(record => record.hash);
-    if (hashes.length > 0 && !hashes.includes(was)) edited.push(from);
-    else for (const record of recorded) if (record.hash === was) record.hash = is;
+    if (hashes.length > 0 && !hashes.some(hash => hasHash(bytes, hash!))) edited.push(from);
+    else for (const record of recorded) if (record.hash && hasHash(bytes, record.hash)) record.hash = is;
     if (to !== from) {
       const there = await read(path.join(root, to));
       if (there && sha(there) !== is && !force) edited.push(`${to} (a file is already there)`);

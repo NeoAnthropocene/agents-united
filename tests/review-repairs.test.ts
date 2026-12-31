@@ -52,7 +52,11 @@ const ok = (...args: string[]) => {
   return res;
 };
 /** Runs a command exactly as it was printed. */
-const printed = (command: string) => ok(...command.trim().replace(/^agents /, '').split(/\s+/));
+// Typed by a person who says yes; without a terminal that is -y.
+const printed = (command: string) => {
+  const args = command.trim().replace(/^agents /, '').split(/\s+/);
+  return ok(...args, ...(['add', 'remove', 'update'].includes(args[0]!) ? ['-y'] : []));
+};
 const at = (rel: string): string => path.join(dir, rel);
 const has = (rel: string): Promise<boolean> => fs.pathExists(at(rel));
 const read = (rel: string): Promise<string> => fs.readFile(at(rel), 'utf8');

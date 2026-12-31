@@ -4,11 +4,11 @@
  * shows it is ours goes. A write never goes through a link at our item: a project can hold one, and it may lead anywhere.
  */
 import crypto from 'node:crypto';
+import { noteWrite, saveBeforeChange, hasHash } from './backup.js';
 import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { assertInside, isBelow, itemStart, linkAtItem, type Links } from './containment.js';
-import { noteWrite, saveBeforeChange } from './backup.js';
 export { linkAtItem } from './containment.js';
 import { carriesManagedMarker } from './former-name.js';
 import { HostProjector } from './projector.js';
@@ -20,7 +20,7 @@ export async function isProvenOurs(file: string, label: string, hashes: Readonly
   if (!bytes) return false;
   const text = bytes.toString('utf8');
   if (label === 'AGENTS.md' ? carriesManagedMarker(text) : HostProjector.hasManagedMarker(text)) return true;
-  return hashes.includes(`sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}`);
+  return hashes.some(hash => !!hash && hasHash(bytes, hash));
 }
 
 /** An ordinary file with no link at it or above it below `base`: what is recorded as a link and is this, is not the link we made. */

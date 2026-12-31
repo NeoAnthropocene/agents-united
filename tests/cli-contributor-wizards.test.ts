@@ -155,6 +155,14 @@ describe('Contributor CLI wizards', () => {
     expect(await fs.readdir(workspace)).toEqual([]);
   });
 
+  it.each([['--allow-under-construction', false], ['--force', true]])('%s: the construction question is asked: %s', async (flag, asked) => {
+    await runCommand('add', 'agent-factory', '--copy', flag);
+    const messages = prompts.select.mock.calls.map(call => (call[0] as SelectPrompt).message);
+    expect(messages.some(message => message.includes('under construction'))).toBe(asked);
+    // The notice itself stays either way.
+    expect(prompts.note.mock.calls.some(call => String(call[1]).includes('Under Construction Gate'))).toBe(true);
+  });
+
   it.each(['--tree', '--all'])('static catalog %s shows the contributor section without a department recommendation', async flag => {
     await runCommand('list', flag);
 

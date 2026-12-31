@@ -1,5 +1,6 @@
 /** Explicit native-only factory registrations, separate from the legacy role lane. */
 import fs from 'node:fs';
+import { hasHash } from './backup.js';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import crypto from 'node:crypto';
@@ -207,8 +208,7 @@ export function assertClaudeFactoryTargets(
     if (!fs.statSync(file).isFile()) fail(`delivery collision at ${rel}`);
     const record = lock.projections?.[rel];
     if (!record) fail(`unmanaged delivery collision at ${rel}; preserve the file and select a different role or remove the conflict explicitly`);
-    const hash = `sha256:${crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')}`;
-    if (hash !== record.hash && !force) fail(`user-modified delivery ${rel}; review its diff before explicit --force replacement`);
+    if (!hasHash(fs.readFileSync(file), record.hash) && !force) fail(`user-modified delivery ${rel}; review its diff before explicit --force replacement`);
   }
 }
 
@@ -227,8 +227,7 @@ export function assertClaudeFactoryRemoval(workspaceRoot: string, stateDir: stri
     }
     if (!fs.existsSync(file)) return;
     if (!fs.statSync(file).isFile()) fail(`removal collision at ${rel}`);
-    const actualHash = `sha256:${crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')}`;
-    if (actualHash !== recordedHash && !force) fail(`user-modified delivery ${rel}; review its diff before explicit --force removal`);
+    if (!hasHash(fs.readFileSync(file), recordedHash) && !force) fail(`user-modified delivery ${rel}; review its diff before explicit --force removal`);
   };
   for (const [rel, record] of Object.entries(projections)) {
     const canonical = record.canonical ?? '';

@@ -258,7 +258,7 @@ describe('several Bundles', () => {
     expect(await run('add', SE, MOBILE, '--dry-run')).toBe(0);
     expect(said(prompts.outro)).toMatch(/\[DRY RUN\] Would install \d+ agents/);
     expect(await fs.readdir(workspace)).toEqual([]);
-    expect(await run('add', SE, MOBILE)).toBe(0);
+    expect(await run('add', SE, MOBILE, '-y')).toBe(0);
     expect((await lock()).installed.bundles).toHaveLength(2);
     expect(prompts.select).not.toHaveBeenCalled();
   });
@@ -431,13 +431,14 @@ describe('what the flags and the questions say together', () => {
     expect(messages()).toMatch(/Skills +1\b/);
   });
 
-  it.each(['add', 'remove', 'update'])('%s asks nothing where CI is set', async command => {
+  it.each([['add', 1], ['remove', 1], ['update', 0]])('%s asks nothing where CI is set, and ends with %i', async (command, code) => {
     if (command !== 'add') await run('add', SE, '-y');
     process.env.CI = 'true';
     vi.clearAllMocks();
-    await run(command, SE);
+    expect(await run(command, SE)).toBe(code);
     for (const question of [prompts.select, prompts.confirm]) expect(question).not.toHaveBeenCalled();
-    expect((await files()).length > 0).toBe(command !== 'remove');
+    // `add` wrote nothing, `remove` deleted nothing, and an update that replaces no edit ran.
+    expect((await files()).length > 0).toBe(command !== 'add');
   });
 
   it('a guard that a home install cannot have is not promised', async () => {

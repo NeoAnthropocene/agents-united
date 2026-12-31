@@ -468,19 +468,20 @@ describe('F: uninstall removes only what is ours', () => {
 });
 
 describe('7: a guard change that was made is reported when a later step fails', () => {
-  /** A lockfile that names a bundle the registry does not know: the preflight install of that record throws after the guard step ran. */
-  const breakLater = async (): Promise<void> => {
-    const file = await lock(PROJECT_LOCK);
-    file.installed.bundles.push('ghost-bundle-xyz');
-    file.bundleVersions = { ...(file.bundleVersions ?? {}), 'ghost-bundle-xyz': '1.0.0' };
-    await fs.writeJson(PROJECT_LOCK, file);
+  /** A folder where the install keeps a file: the re-install after the guard step cannot write it. Returns that file's name. */
+  const breakLater = async (): Promise<string> => {
+    const name = (await fs.readdir(path.join(PROJECT, '.agents', 'agents'))).sort()[0];
+    const file = path.join(PROJECT, '.agents', 'agents', name);
+    await fs.remove(file);
+    await fs.ensureDir(file);
+    return name;
   };
 
   it('the error carries the notes and the count of what was changed', async () => {
     await installProject({ sessionGuard: 'project' });
-    await breakLater();
+    const blocked = await breakLater();
     const failure = await update({ sessionGuard: false }).then(() => undefined, (error: unknown) => error as Error & { sessionGuardNotes?: string[]; sessionGuardChanged?: number });
-    expect(failure?.message).toContain('ghost-bundle-xyz');
+    expect(failure?.message).toContain(blocked);
     expect(failure?.sessionGuardChanged).toBe(1);
     expect((failure?.sessionGuardNotes ?? []).some(line => line.startsWith('Changed:') && line.includes(PROJECT_LOCK))).toBe(true);
     // The change itself was made.
@@ -490,31 +491,31 @@ describe('7: a guard change that was made is reported when a later step fails', 
 
   it('a failure with no guard change keeps its error as it was', async () => {
     await installProject({ sessionGuard: 'project' });
-    await breakLater();
+    const blocked = await breakLater();
     const failure = await update({}).then(() => undefined, (error: unknown) => error as Error & { sessionGuardNotes?: string[] });
-    expect(failure?.message).toContain('ghost-bundle-xyz');
+    expect(failure?.message).toContain(blocked);
     expect(failure?.sessionGuardNotes).toBeUndefined();
   });
 
   it('the CLI prints the Changed line before the error, and exits 1', async () => {
     await installProject({ sessionGuard: 'project' });
-    await breakLater();
+    const blocked = await breakLater();
     const run = cliRun(PROJECT, ['update', '--all', '--no-session-guard']);
     expect(run.status).toBe(1);
     expect(run.text).toContain('Changed:');
     expect(run.text).toContain(PROJECT_LOCK);
-    expect(run.text).toContain('ghost-bundle-xyz');
-    expect(run.text.indexOf('Changed:')).toBeLessThan(run.text.indexOf('ghost-bundle-xyz'));
+    expect(run.text).toContain(blocked);
+    expect(run.text.indexOf('Changed:')).toBeLessThan(run.text.indexOf(blocked));
     expect(run.text).toContain('changed before the failure');
   });
 
   it('the CLI does not say anything was changed when the notes are only "Left as it was"', async () => {
     await installProject({ fanout: ['cursor'] });
-    await breakLater();
+    const blocked = await breakLater();
     const run = cliRun(PROJECT, ['update', '--all', '--no-session-guard']);
     expect(run.status).toBe(1);
     expect(run.text).toContain('Left as it was:');
-    expect(run.text).toContain('ghost-bundle-xyz');
+    expect(run.text).toContain(blocked);
     expect(run.text).not.toMatch(/changed before the failure/i);
     expect(run.text).not.toContain('Changed:');
   });

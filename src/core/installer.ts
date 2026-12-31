@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { SAVED_FIRST, attachBackups, backupsAlsoRecorded, backupsWrote, forgetWrite, hasHash, hasWritten, isUnfinished, noteWrite, planningSaves, sameText, saveBeforeChange, saveTreeBeforeChange, withBackups, fileHasHash } from './backup.js';
 import crypto from 'node:crypto';
 import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
@@ -32,7 +33,6 @@ import { assertStaysInside } from './preflight.js';
 import { canBeRead, isPlainFile, isProvenOurs, linkAtItem, removeEmptyProjectionDirs, removeRecorded, unlinkAtItem, whyKept, writeLockfileAt, writeOwnFile, writeStateFile } from './recorded-removal.js';
 import { InTheWayError, InTheWayList, type InTheWay } from './files-in-the-way.js';
 import { FORMER_SIDECAR_DIR, currentSpelling } from './former-name.js';
-import { SAVED_FIRST, attachBackups, backupsAlsoRecorded, backupsWrote, forgetWrite, hasHash, hasWritten, isUnfinished, noteWrite, planningSaves, sameText, saveBeforeChange, saveTreeBeforeChange, withBackups } from './backup.js';
 import { displaySessionGuardPath, sessionGuardScriptUsedBy, inspectSessionGuard, inspectSessionGuardScript, mergeSessionGuard, sameSessionGuardFile, undoSessionGuardScript, sameSessionGuardPath, sessionGuardEntriesKind, resolveSessionGuardFile, sessionGuardRestoreCommand, isForeignGuardFile, sessionGuardScriptLeftNote, sessionGuardScriptPath, variantOfRecordedFile, sessionGuardSnippet } from './session-guard.js';
 import { hasSessionTeamGuardEntry, installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
 import { mergePermissionPreset, SUPPORTED_PERMISSION_PRESET_HOSTS } from './permission-preset.js';
@@ -789,8 +789,7 @@ export class InstallEngine {
       await assertInside(links, path.dirname(dest));
       await fs.unlink(dest);
     } else if (stat) {
-      const current = await this.calculateHash(dest).catch(() => null);
-      if (!force && record.method !== 'symlink' && current && record.hash && current !== record.hash) {
+      if (!force && record.method !== 'symlink' && record.hash && !await fileHasHash(dest, record.hash).catch(() => true)) {
         delete lockfile.files[storeKey];
         projections.push({
           host: 'antigravity',
@@ -1419,7 +1418,8 @@ export class InstallEngine {
           const targetSkillFile = path.join(targetSkillDir, 'SKILL.md');
 
           let written = false;
-          const unedited = targetLockfile?.files?.[this.toPosix(path.relative(targetDir, legacyPath))]?.hash === await this.calculateHash(legacyPath).catch(() => undefined);
+          const recorded = targetLockfile?.files?.[this.toPosix(path.relative(targetDir, legacyPath))]?.hash;
+          const unedited = !!recorded && await fileHasHash(legacyPath, recorded).catch(() => false);
           if (!(await canBeRead(targetSkillFile))) {
             written = true;
             const legacyContent = await fs.readFile(legacyPath, 'utf8');
@@ -1806,7 +1806,7 @@ export class InstallEngine {
       const refused = async (file: string): Promise<boolean> => {
         const record = lockfile.files[this.toPosix(path.relative(targetDir, file))];
         if (force || (options.keepEdited && record?.method !== 'copy')) return false;
-        return !!record?.hash && await canBeRead(file) && await this.calculateHash(file) !== record.hash;
+        return !!record?.hash && await canBeRead(file) && !await fileHasHash(file, record.hash);
       };
       for (const agentFile of resolved.agents) {
         if (nativePlan?.coveredAgents.has(agentFile)) continue;

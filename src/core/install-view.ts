@@ -4,6 +4,7 @@
  */
 import pc from 'picocolors';
 import { wrap } from './doctor-view.js';
+import { asTyped } from './own-command.js';
 import { shortWorkflowName } from './workflow-names.js';
 
 export interface InstallResultInput {
@@ -40,6 +41,8 @@ export interface InstallResultInput {
   notes: readonly string[];
   width: number;
   color: boolean;
+  /** How this person types the program; `agents` when absent. */
+  command?: string;
 }
 
 /** What `add` is about to do, above its one question. */
@@ -91,6 +94,7 @@ export interface UpdateResultInput {
   notes: readonly string[];
   width: number;
   color: boolean;
+  command?: string;
 }
 
 const LABEL = 10;
@@ -100,7 +104,7 @@ const PATH_LIMIT = 10;
 const SAVED = 'saved first under .agents-universe-backup/:';
 
 /** Commands inside a sentence; their spaces are held so that wrap() keeps each on one line. */
-const COMMAND = /`[^`]+`|git push --force|vercel --prod|agents [a-z]+(?: [a-z0-9][\w-]*)?(?: --?[a-z][\w-]*(?: claude\b)?)+|agents [a-z]+ [a-z0-9]+(?:-[a-z0-9]+)+/g;
+const COMMAND = /`[^`]+`|git push --force|vercel --prod|(?:npx agents-universe|agents) [a-z]+(?: [a-z0-9][\w-]*)?(?: --?[a-z][\w-]*(?: claude\b)?)+|(?:npx agents-universe|agents) [a-z]+ [a-z0-9]+(?:-[a-z0-9]+)+/g;
 const HELD = '\u00a0';
 const hold = (text: string): string => text.replace(/ /g, HELD);
 
@@ -126,11 +130,12 @@ const field = (label: string, value: string, width: number, whole?: readonly str
   flow(value, width, ' '.repeat(LABEL), label.padEnd(LABEL), whole);
 
 /** How many workflows, the first of them, and where all are listed. */
-function workflowsField(workflows: readonly string[], width: number): string[] {
+function workflowsField(workflows: readonly string[], width: number, command?: string): string[] {
   if (workflows.length === 0) return [];
   const names = workflows.slice(0, WORKFLOW_LIMIT).map(shortWorkflowName).join(', ');
   const rest = workflows.length - WORKFLOW_LIMIT;
-  return field('Workflows', `${workflows.length}: ${names}${rest > 0 ? ` and ${rest} more: agents doctor` : ''}`, width, ['agents doctor']);
+  const doctor = asTyped('agents doctor', command);
+  return field('Workflows', `${workflows.length}: ${names}${rest > 0 ? ` and ${rest} more: ${doctor}` : ''}`, width, [doctor]);
 }
 
 function filesField(files: InstallResultInput['files'], width: number): string[] {
@@ -138,14 +143,14 @@ function filesField(files: InstallResultInput['files'], width: number): string[]
   return parts.length > 0 ? field('Files', parts.join(', '), width, files.map(file => file.folder)) : [];
 }
 
-function goodToKnow(notes: readonly string[], width: number, color: boolean): string[] {
-  const paragraphs = notes.map(note => note.trim()).filter(Boolean).map(note => flow(note, width));
+function goodToKnow(notes: readonly string[], width: number, color: boolean, command?: string): string[] {
+  const paragraphs = notes.map(note => note.trim()).filter(Boolean).map(note => flow(asTyped(note, command), width));
   return paragraphs.length > 0 ? [pc.createColors(color).bold('Good to know'), ...stack(paragraphs)] : [];
 }
 
 function guardValue(input: InstallResultInput, guard: NonNullable<InstallResultInput['guard']>): { value: string; command?: string } {
   if (guard.state === 'off') {
-    const command = `agents update ${input.name} --session-guard${input.scope === 'global' ? ' -g' : ''}`;
+    const command = asTyped(`agents update ${input.name} --session-guard${input.scope === 'global' ? ' -g' : ''}`, input.command);
     return { value: `off. Turn it on: ${command}`, command };
   }
   const reach = guard.reach === 'home' ? 'in all your Claude sessions' : 'in this project';
@@ -169,7 +174,7 @@ function summary(input: InstallResultInput): string[] {
     }
   }
   if (input.skills > 0) out.push(...field('Skills', `${input.skills}`, width));
-  if (input.kind !== 'item') out.push(...workflowsField(input.workflows, width));
+  if (input.kind !== 'item') out.push(...workflowsField(input.workflows, width, input.command));
   out.push(...filesField(input.files, width));
   if (input.guard) {
     const { value, command } = guardValue(input, input.guard);
@@ -196,8 +201,8 @@ function nextStep(input: InstallResultInput): string[] {
 function optional(input: InstallResultInput): string[] {
   const { width, mcpMissing, dynamicWorkflows, missing = [] } = input;
   const out: string[] = [];
-  const add = input.connect ? `agents connect${input.scope === 'global' ? ' -g' : ''}` : undefined;
-  const command = add ?? 'agents doctor --host claude';
+  const add = input.connect ? asTyped(`agents connect${input.scope === 'global' ? ' -g' : ''}`, input.command) : undefined;
+  const command = add ?? asTyped('agents doctor --host claude', input.command);
   if (mcpMissing > 0) {
     out.push(...flow(`${plural(mcpMissing, 'MCP server')} ${mcpMissing === 1 ? 'gives' : 'give'} some roles more tools.`, width));
     out.push(...flow(`${add ? 'Add' : 'See'} ${mcpMissing === 1 ? 'it' : 'them'}: ${command}`, width, '', '', [command]));
@@ -211,7 +216,7 @@ function optional(input: InstallResultInput): string[] {
   if (dynamicWorkflows.length > 0) {
     const one = dynamicWorkflows.length === 1;
     // A switch reaches a whole install, so the command names no Bundle.
-    const back = `agents update --no-native${input.scope === 'global' ? ' -g' : ''}`;
+    const back = asTyped(`agents update --no-native${input.scope === 'global' ? ' -g' : ''}`, input.command);
     out.push(...flow(
       `${and(dynamicWorkflows.map(name => `/${name}`))} ${one ? 'exists' : 'exist'} only while "Dynamic workflows" is on in Claude Code. ` +
       `Claude Pro starts with it off: turn it on in /config. Until then ${one ? 'this command is' : 'these commands are'} missing. ` +
@@ -262,7 +267,7 @@ export function renderStoppedInstall(input: StoppedInstallInput): { heading: str
 export function renderInstallResult(input: InstallResultInput): { heading: string; lines: string[] } {
   return {
     heading: `Installed in ${place(input.scope)}`,
-    lines: stack([summary(input), nextStep(input), optional(input), goodToKnow(input.notes, input.width, input.color)]),
+    lines: stack([summary(input), nextStep(input), optional(input), goodToKnow(input.notes, input.width, input.color, input.command)]),
   };
 }
 
@@ -312,6 +317,6 @@ export function renderUpdateResult(input: UpdateResultInput): { heading: string;
   });
   return {
     heading: scopes.length === 1 ? `Updated in ${place(scopes[0])}` : 'Updated',
-    lines: stack([[...rows, ...filesField(input.files, width)], goodToKnow(input.notes, width, input.color)]),
+    lines: stack([[...rows, ...filesField(input.files, width)], goodToKnow(input.notes, width, input.color, input.command)]),
   };
 }

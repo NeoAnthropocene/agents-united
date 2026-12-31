@@ -207,9 +207,12 @@ export class InventoryScanner {
 
       // 1. Process Installed Bundles
       const installedBundleNames = lockfile.installed?.bundles || [];
+      // A Bundle that this release no longer has cannot say what it brought, so nothing without an owner is taken for a single item.
+      let unknownBundle = false;
       for (const bundleName of installedBundleNames) {
         const bundleDef = await this.registry.getBundle(bundleName).catch(() => null);
         const resolvedBundle = await this.registry.resolve(bundleName).catch(() => null);
+        unknownBundle ||= !resolvedBundle;
         const installedVersion = lockfile.bundleVersions?.[bundleName] || '1.0.0';
         const upstreamVersion = bundleDef?.version || '1.0.0';
 
@@ -304,7 +307,7 @@ export class InventoryScanner {
       }
 
       // 3. What a lockfile lists without an owner to go by: Skills
-      const installedSkills = lockfile.installed?.skills || [];
+      const installedSkills = unknownBundle ? [] : lockfile.installed?.skills || [];
       for (const skillName of installedSkills) {
         if (bundleOwnedSkills.has(skillName) || items.includes(skillName)) continue;
 
@@ -334,7 +337,7 @@ export class InventoryScanner {
       }
 
       // ... and agents
-      const installedAgents = lockfile.installed?.agents || [];
+      const installedAgents = unknownBundle ? [] : lockfile.installed?.agents || [];
       for (const agentFile of installedAgents) {
         if (bundleOwnedAgents.has(agentFile)) continue;
         const agentName = agentFile.replace(/\.md$/, '');

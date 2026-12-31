@@ -41,7 +41,8 @@ export interface SavedFile {
 const fold = (file: string): string => (process.platform === 'win32' ? path.resolve(file).toLowerCase() : path.resolve(file));
 const posix = (file: string): string => file.split(path.sep).join('/');
 const sha = (bytes: Buffer): string => `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}`;
-const withLf = (bytes: Buffer): Buffer => Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
+/** Text with LF line endings. A file with a NUL byte is not text: Git does not change one, so it is compared byte by byte. */
+const withLf = (bytes: Buffer): Buffer => (bytes.includes(0) ? bytes : Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1'));
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** Holds the file only the beginning of our text? That is what a write that broke off leaves behind, for example on a full disk. */
@@ -52,6 +53,9 @@ export const sameText = (one: Buffer, other: Buffer): boolean => withLf(one).equ
 
 /** Is this the text that was recorded, also after a change of its line endings? */
 export const hasHash = (bytes: Buffer, hash: string): boolean => sha(bytes) === hash || sha(withLf(bytes)) === hash;
+
+/** `hasHash` of the file at `file`. */
+export const fileHasHash = async (file: string, hash: string): Promise<boolean> => hasHash(await fs.readFile(file), hash);
 
 /** The saves of one command. */
 export class BackupRun {

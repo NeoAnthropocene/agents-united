@@ -69,7 +69,7 @@ Removing source folders from a new package does not uninstall previously copied 
 
 ```text
 agents remove remotion-agent-skills --dry-run
-agents remove remotion-agent-skills
+agents remove remotion-agent-skills -y
 ```
 
-Run in the installed project and select the actual scope/state location. Do not use `--force` to bypass edited-file conflicts. If a conflict occurs, preserve/reconcile the edits and repeat the dry run. Check the removed paths and remaining agency roles, shared Skills and project source. After that, read the Skills at the pin as above, or use the plugin that is there. Global and other-host migrations need their matching scope/location; the local fixture proof does not establish every host.
+Run in the installed project and select the actual scope/state location. Run the second command only after the user has agreed to what the dry run shows: `-y` answers the question, and without a terminal nothing is removed without it. Do not use `--force` to bypass edited-file conflicts. If a conflict occurs, preserve/reconcile the edits and repeat the dry run. Check the removed paths and remaining agency roles, shared Skills and project source. After that, read the Skills at the pin as above, or use the plugin that is there. Global and other-host migrations need their matching scope/location; the local fixture proof does not establish every host.

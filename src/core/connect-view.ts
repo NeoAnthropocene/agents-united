@@ -2,6 +2,7 @@
  * The screens of `agents connect`: data in, lines out. Nothing here reads a file or a terminal, and a command is never broken.
  * What still needs a sign-in or a token is never called connected or working: it is "added".
  */
+import { asTyped } from './own-command.js';
 import pc from 'picocolors';
 import { wrap } from './doctor-view.js';
 import type { ClaudeService } from './claude-mcp-routes.js';
@@ -80,6 +81,8 @@ export function renderServiceList(input: {
   services: readonly { state: ServiceState; command: string }[];
   scope: Scope;
   width: number;
+  /** How this person types the program; `agents` when absent. */
+  command?: string;
 }): string[] {
   const { width } = input;
   const out = input.services.flatMap(({ state, command }) => {
@@ -89,7 +92,7 @@ export function renderServiceList(input: {
     return [...flow(`${service.title}: ${what}`, width, '  ', ''), ...(state.connected ? [] : commandLines([command]))];
   });
   const flag = input.scope === 'global' ? ' -g' : '';
-  return [...out, '', ...connectorLine(width), ...connectorLinks(input.services.map(entry => entry.state), width), '', 'Nothing was changed. To add some:', `  agents connect <name> <name>${flag}`];
+  return [...out, '', ...connectorLine(width), ...connectorLinks(input.services.map(entry => entry.state), width), '', 'Nothing was changed. To add some:', `  ${asTyped('agents connect', input.command)} <name> <name>${flag}`];
 }
 
 /** What is about to be run, above the one question. `files`: the files that Claude Code writes for these steps. */
@@ -100,6 +103,7 @@ export function renderConnectPlan(input: {
   width: number;
   /** The roles installed in this scope are translated copies, which name no plugin's tools. */
   translatedRoles?: boolean;
+  command?: string;
 }): { lines: string[]; question: string } {
   const { steps, scope, width } = input;
   const label = (name: string, value: string): string[] => flow(value, width, ' '.repeat(10), name.padEnd(10));
@@ -116,7 +120,7 @@ export function renderConnectPlan(input: {
       ...(input.translatedRoles && steps.some(step => step.argv[0] === 'plugin') ? [
         '',
         ...flow("The installed roles, the lead included, are translated copies that cannot use a plugin's tools; only a session without a role can.", width),
-        ...flow(`To move them to the native package: agents update --native${scope === 'global' ? ' -g' : ''}`, width),
+        ...flow(asTyped(`To move them to the native package: agents update --native${scope === 'global' ? ' -g' : ''}`, input.command), width),
       ] : []),
     ],
     question: `Set up ${count} in ${placeName(scope)}?`,
@@ -143,6 +147,7 @@ export function renderConnectResult(input: {
   scope: Scope;
   width: number;
   color: boolean;
+  command?: string;
 }): { heading: string; lines: string[]; failed: boolean; added: number } {
   const { outcomes, width, scope } = input;
   const c = pc.createColors(input.color);
@@ -186,7 +191,7 @@ export function renderConnectResult(input: {
   if (remove.length > 0) good.push('To take one away again:', ...commandLines(remove));
 
   const retry = failed.length > 0
-    ? ['To try again what failed:', `  agents connect ${failed.map(service => service.id).join(' ')}${scope === 'global' ? ' -g' : ''}`]
+    ? ['To try again what failed:', `  ${asTyped('agents connect', input.command)} ${failed.map(service => service.id).join(' ')}${scope === 'global' ? ' -g' : ''}`]
     : [];
   const section = (title: string, lines: string[]): string[] => (lines.length > 0 ? ['', c.bold(title), ...lines] : []);
   return {

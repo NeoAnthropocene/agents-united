@@ -22,6 +22,7 @@ import type {
   BundleCheckCheckId, BundleCheckCode, BundleCheckFinding, BundleCheckGate, BundleCheckInput, BundleCheckOperation, BundleCheckResult,
   BundleCheckStatus, BundleCheckUnresolved, BundlesManifest, SkillCheckInventoryItem,
 } from './types.js';
+import { EXECUTION_MODES } from './types.js';
 
 export const BUNDLE_CHECK_OPERATIONS: readonly BundleCheckOperation[] = ['create', 'update', 'reuse'];
 /** The four files `author-bundle` returns, at the top level of the proposal folder. */
@@ -36,7 +37,6 @@ export const KNOWN_BUNDLE_KEYS: readonly string[] = [
   'agents', 'workflows', 'skills', 'prerequisites', 'modes', 'planningLoop', 'personaAliases', 'nativeRoles', 'hostAvailability', 'rules', 'internal',
 ];
 const BUNDLE_STATUSES: readonly string[] = ['stable', 'experimental', 'under-construction', 'needs-audit', 'deprecated'];
-const MODE_KEYS: readonly string[] = ['operational', 'limited-operational', 'brainstorming'];
 
 const CHECK_IDS: readonly BundleCheckCheckId[] = ['inventory', 'shape', 'registry-rules', 'references', 'bundle-rules', 'consistency'];
 /**
@@ -604,7 +604,7 @@ export function bundleDefinitionProblems(key: string, bundle: unknown, requirePr
     if (!isPlain(modes)) problems.push(`${label}.modes must be an object.`);
     else {
       for (const [mode, text] of Object.entries(modes)) {
-        if (!MODE_KEYS.includes(mode)) problems.push(`${label}.modes has unknown key ${JSON.stringify(mode)}.`);
+        if (!(EXECUTION_MODES as readonly string[]).includes(mode)) problems.push(`${label}.modes has unknown key ${JSON.stringify(mode)}.`);
         else if (typeof text !== 'string') problems.push(`${label}.modes.${mode} must be a string.`);
       }
     }

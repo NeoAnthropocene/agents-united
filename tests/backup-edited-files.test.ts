@@ -314,16 +314,28 @@ describe('nothing is saved, and nothing is said, when nothing was edited', () =>
     expect(await fs.pathExists(path.join(dir, BACKUP))).toBe(false);
   });
 
-  it('only the line endings of a main-library copy differ: the bundle is held as before, and --force saves nothing', async () => {
+  const addWithStore = async (): Promise<string> => {
     add('-t', 'claude,agents', '--allow-tba-hosts', '--no-native');
-    const store = `.agents/agents/${(await fs.readdir(path.join(dir, '.agents/agents'))).sort()[0]}`;
+    return `.agents/agents/${(await fs.readdir(path.join(dir, '.agents/agents'))).sort()[0]}`;
+  };
+
+  it('only the line endings of a main-library copy differ: the bundle is updated and removed as unedited, and nothing is saved', async () => {
+    const store = await addWithStore();
     await fs.writeFile(path.join(dir, store), (await read(store)).replace(/\n/g, '\r\n'));
-    const crlf = await read(store);
+    expect(ok('update', '-y').output).not.toContain('User modifications detected');
+    await fs.writeFile(path.join(dir, store), (await read(store)).replace(/\r?\n/g, '\r\n'));
+    expect(ok('remove', BUNDLE, '-y').output).not.toContain('Use --force to remove.');
+    expect(await fs.pathExists(path.join(dir, store))).toBe(false);
+    expect(await fs.pathExists(path.join(dir, BACKUP))).toBe(false);
+  });
+
+  it('a text change in a main-library copy is still held when the line endings differ too', async () => {
+    const store = await addWithStore();
+    await fs.writeFile(path.join(dir, store), `${await read(store)}\nA line of mine.\n`.replace(/\n/g, '\r\n'));
+    const mine = await read(store);
     expect(ok('update', '-y').output).toContain('User modifications detected');
     expect(run('remove', BUNDLE, '-y').output).toContain('Use --force to remove.');
-    expect(await read(store)).toBe(crlf);
-    ok('update', '-y', '--force');
-    expect(await fs.pathExists(path.join(dir, BACKUP))).toBe(false);
+    expect(await read(store)).toBe(mine);
   });
 
   it('a link at the item is only unlinked, and its target is not touched', async () => {
