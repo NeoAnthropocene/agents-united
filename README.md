@@ -653,7 +653,7 @@ Keep the fixture in place while you work; the CLI tests rely on it (`tests/prere
 
 ## 🔌 MCP Servers
 
-Agents Universe sets up only what you tick or type, through Claude Code's own commands. A key or a token is never written, asked for or printed. Roles list the servers they use by name, and the harness's own connectors, plugins and MCP configuration supply them.
+For Claude Code, Agents Universe sets up only what you tick or type, through Claude Code's own commands. An Antigravity install with `--native` also writes the declared servers that need no key into `.agents/mcp_config.json` ([ADR 0032](./docs/adr/0032-antigravity-mcp-wiring.md)). A key or a token is never written, asked for or printed. Roles list the servers they use by name, and the harness's own connectors, plugins and MCP configuration supply them.
 
 - **Every orchestrator** declares `context7`, `firecrawl`, and `github`. Engineering, architecture, and security specialists that need current vendor docs also get `context7`, and the security specialists get `github`.
 - **On Claude Code**, the native specialist roles name their servers in their `tools:` line, and the leads have no such line, so they can see every server you connected ([ADR 0112](./docs/adr/0112-the-leads-see-every-connected-server.md)). Translated copies carry the servers in `mcpServers:` frontmatter.
@@ -676,6 +676,9 @@ Afterwards: in an open Claude session type `/reload-plugins --force` (plugins), 
 Limits:
 
 - A claude.ai connector cannot be seen from outside a session. If you use one for a service, leave that service out.
+- Where a service has a connector, the command's list shows its link; only you can approve it.
+- Translated role copies, the lead included, cannot use a plugin's tools; only a session without a role can. `agents update --native` moves them to the native package.
+- A plugin that is switched off in `.claude/settings.local.json` stays off: switch it on there.
 - A plugin's version is the marketplace's choice, not ours.
 - In a project, Claude Code writes `.claude/settings.json` (plugins) and `.mcp.json` (servers). Both are shared with everyone who uses the repository.
 - `agents remove` leaves the services in place. Take one away with `claude plugin uninstall <id> --scope project` or `claude mcp remove <name> --scope project` (with `-g`: `--scope user`).
