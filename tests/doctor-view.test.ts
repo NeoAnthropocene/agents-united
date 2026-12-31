@@ -141,6 +141,13 @@ describe('the doctor screen', () => {
     expect(text({ claudeCapability: old })).toContain('2.1.200, older than the minimum 2.1.295');
   });
 
+  it('names installing Claude Code as the next step when it is not found', () => {
+    const missing = { installed: false, pluginSupport: false, agentTeamsExperimental: false, subagentHandback: false, diagnostics: [] };
+    const out = text({ claudeCapability: missing });
+    expect(out).toContain('Next step\n  Install Claude Code: https://claude.com/claude-code\n  then: agents start software-engineering');
+    expect(out).not.toContain('or run claude in this folder');
+  });
+
   it('a TBA harness that is not installed here is announced and not checked', () => {
     const out = text({}, { requestedHost: 'codex' });
     expect(out).toContain('Codex is TBA');
