@@ -161,7 +161,8 @@ describe('the add command is printed from one table', () => {
   });
 
   it('keeps the generic form for every other server, and names no verified command for the image server on Antigravity', () => {
-    expect(mcpAddCommand('claude', 'playwright', '/work/project')).toBe('Add it with: claude mcp add playwright -- <command> [args...]');
+    const { command, args } = PrerequisiteChecker.getMcpDefinition('playwright')!;
+    expect(mcpAddCommand('claude', 'playwright', '/work/project')).toBe(`Add it with: claude mcp add --scope project playwright -- ${command} ${args.join(' ')}`);
     expect(mcpAddCommand('antigravity', 'playwright', '/work/project')).toBe('Add it with: agy mcp add playwright -- <command> [args...]');
     const text = mcpAddCommand('antigravity', 'image-gen', '/work/project');
     expect(text).toContain('No verified add command');

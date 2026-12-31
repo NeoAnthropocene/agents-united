@@ -27,7 +27,7 @@ import { PrerequisiteChecker } from '../src/core/prerequisites.js';
 const originalCwd = process.cwd();
 const workspace = path.resolve(originalCwd, 'scratch/test-cli-guided-install-hosts');
 const home = path.resolve(originalCwd, 'scratch/test-cli-guided-install-hosts-home');
-const KEYS = ['USERPROFILE', 'HOME', 'APPDATA'] as const;
+const KEYS = ['USERPROFILE', 'HOME', 'APPDATA', 'CLAUDE_CONFIG_DIR'] as const;
 const saved: Record<string, string | undefined> = {};
 const stdoutTty = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY');
 const stdinTty = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
@@ -45,6 +45,7 @@ describe('the guided install evaluates the hosts it installs for', () => {
     process.env.USERPROFILE = home;
     process.env.HOME = home;
     process.env.APPDATA = path.join(home, 'appdata');
+    process.env.CLAUDE_CONFIG_DIR = path.join(home, '.claude');
     await fs.emptyDir(home);
     await fs.emptyDir(workspace);
     await fs.ensureDir(path.join(workspace, '.claude'));
@@ -93,6 +94,27 @@ describe('the guided install evaluates the hosts it installs for', () => {
     const options = install.mock.calls[0]![1]!;
     const installed = [...(options.hosts ?? []), ...(options.fanout ?? [])].map(String).sort();
     expect(installed).toEqual(['agents', 'claude']);
-    expect(evaluated).toEqual(installed);
+    // Claude Code only, without a main library: `agents` stands for the state folder here, not for Antigravity.
+    expect(options.storeShape).toBe('sidecar');
+    expect(evaluated).toEqual(['claude']);
+    expect(panel).not.toContain('Antigravity');
+    expect(panel).not.toContain('mcp_config.json');
+  });
+
+  it('prints no Antigravity advice in the panel of a dry run for Claude Code only', async () => {
+    await runCommand('add', 'digital-agency', '--dry-run', '--allow-under-construction');
+
+    const panel = prompts.note.mock.calls.map(call => strip(String(call[0]))).find(text => text.includes('[MCP] github'));
+    expect(panel, 'the prerequisite panel').toBeDefined();
+    expect(panel).toContain('claude plugin install github@claude-plugins-official');
+    expect(panel).not.toContain('Antigravity');
+    expect(panel).not.toContain('mcp_config.json');
+  });
+
+  it('keeps the Antigravity advice in the panel where Antigravity was chosen as well', async () => {
+    await runCommand('add', 'digital-agency', '--dry-run', '--allow-under-construction', '--target', 'agents,claude', '--allow-tba-hosts');
+
+    const panel = prompts.note.mock.calls.map(call => strip(String(call[0]))).find(text => text.includes('[MCP] github'));
+    expect(panel, 'the prerequisite panel').toContain('~/.gemini/config/mcp_config.json');
   });
 });

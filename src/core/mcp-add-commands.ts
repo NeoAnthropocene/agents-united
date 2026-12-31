@@ -1,4 +1,6 @@
-import { McpLocationRegistry } from './mcp-locations.js';
+import { loadMcpCatalog } from './antigravity-mcp.js';
+import { CLAUDE_MCP_ROUTES, claudeService, pluginServerGrant } from './claude-mcp-routes.js';
+import { RegistryResolver } from './registry.js';
 
 /**
  * ADR 0079 - the add commands that the doctor and the install panel print, from one table.
@@ -68,7 +70,6 @@ export interface McpAddAdvice {
 const GITHUB_CLAUDE_COMMAND =
   `claude mcp add --scope local --transport http github ${GITHUB_SERVER_URL} --header "Authorization: ${GITHUB_HEADERS.Authorization}"`;
 const GITHUB_OWN_TOKEN = `run it yourself with your own GitHub token; --scope local keeps it out of the shared .mcp.json; ${NEVER_WRITTEN}`;
-const GITHUB_OTHER_WAY = 'The other way is the plugin github@claude-plugins-official, which reads GITHUB_PERSONAL_ACCESS_TOKEN from your environment';
 
 /** The entry to add by hand, as one line of JSON members with a space after each colon and comma. */
 const jsonEntry = (name: string, entry: Record<string, unknown>): string => {
@@ -82,10 +83,9 @@ const jsonEntry = (name: string, entry: Record<string, unknown>): string => {
 };
 
 /** What to do about the GitHub server on one host: the entry or the command, never a written file. */
-function githubAddCommand(host: string, server: string, workspaceRoot: string): string {
+function githubAddCommand(host: string, server: string): string {
   const into = (file: string, entry: Record<string, unknown>): string =>
     `Add it to ${file} under "mcpServers": ${jsonEntry(server, entry)}, with your GitHub token in place of <your-token> (${NEVER_WRITTEN})`;
-  if (host === 'claude') return `Add it with: ${claudeAddCommand(server)}`;
   if (host === 'antigravity') {
     return into('~/.gemini/config/mcp_config.json (a file that is not in version control)', { serverUrl: GITHUB_SERVER_URL, headers: GITHUB_HEADERS });
   }
@@ -99,12 +99,12 @@ const STITCH_OWN_KEY = `run it yourself with your own Stitch key; --scope local 
 const IMAGE_CONDITION = 'from the project folder (cd <absolute path of the project>), run it yourself with your own key';
 const IMAGE_OTHER_KEY = 'the key pair of another provider is in the skill mcp-setup, references/claude-code.md';
 
-/** The Claude Code advice for a server that has no definition to write, in parts, or undefined for any other server. */
-function claudeSpecialAdvice(server: string): (McpAddAdvice & { command: string; sentence: string }) | undefined {
+type Advice = McpAddAdvice & { command: string; sentence: string };
+
+/** The command for a server that has no definition to write, the same on every harness that takes a Claude Code command, or undefined for any other server. */
+function unwrittenAdvice(server: string): Advice | undefined {
   const name = server.trim().toLowerCase();
-  if (isGitHub(name)) {
-    return { command: GITHUB_CLAUDE_COMMAND, note: GITHUB_OTHER_WAY, sentence: `${GITHUB_CLAUDE_COMMAND} (${GITHUB_OWN_TOKEN}). ${GITHUB_OTHER_WAY}` };
-  }
+  if (isGitHub(name)) return { command: GITHUB_CLAUDE_COMMAND, sentence: `${GITHUB_CLAUDE_COMMAND} (${GITHUB_OWN_TOKEN})` };
   if (name === 'stitch') return { command: STITCH_CLAUDE_COMMAND, sentence: `${STITCH_CLAUDE_COMMAND} (${STITCH_OWN_KEY})` };
   if (name === IMAGE_SERVER) {
     return {
@@ -124,23 +124,69 @@ function claudeSpecialAdvice(server: string): (McpAddAdvice & { command: string;
   return { command, ...(deny ? { note: deny } : {}), sentence: `${command}, ${signIn} (${NEVER_WRITTEN})${deny ? `. ${deny}` : ''}` };
 }
 
+/** The plugin command of a service whose best route is its plugin, with what comes after it and the other way behind it. */
+function pluginAdvice(name: string): Advice | undefined {
+  const service = claudeService(isGitHub(name) ? 'github' : name);
+  if (service?.route !== 'plugin') return undefined;
+  const plugin = CLAUDE_MCP_ROUTES[service.id]!.plugin!;
+  const command = `claude plugin install ${plugin.name}@${plugin.marketplace} --scope project`;
+  const after = service.tokenVariable
+    ? `the plugin reads ${service.tokenVariable} from your environment; ${NEVER_WRITTEN}`
+    : `then /reload-plugins --force in an open session and sign in through /mcp; ${NEVER_WRITTEN}`;
+  const deny = service.deny ? `Deny the tool that can overwrite a team's saved instructions: add the permission rule ${pluginServerGrant(service.id)}__${FIRECRAWL_SAVE_SKILL} to permissions.deny in .claude/settings.json` : '';
+  const other = unwrittenAdvice(name)!;
+  const otherWay = `The other way is ${isGitHub(name) ? "GitHub's hosted server with your own token" : 'the hosted server'}: ${other.sentence}`;
+  // The list of the doctor has one command a server, so the other way stands only in the sentence.
+  return {
+    command,
+    ...(service.tokenVariable ? { condition: `Set ${service.tokenVariable} in your environment before you start Claude Code.` } : {}),
+    ...(deny ? { note: `${deny}.` } : {}),
+    sentence: [`${command} (${after})`, deny, otherWay].filter(Boolean).join('. '),
+  };
+}
+
+/** The whole command of a local tool, as the packaged catalog starts it, so that its pin stands in one place. */
+function localAdvice(name: string): Advice | undefined {
+  const service = claudeService(name);
+  if (service?.route !== 'local') return undefined;
+  const { entry } = loadMcpCatalog(new RegistryResolver().getRegistryDir())[service.id]!;
+  const command = `claude mcp add --scope project ${name} -- ${[entry.command as string, ...(entry.args as string[])].join(' ')}`;
+  return { command, sentence: command };
+}
+
+/** The best route of a server on Claude Code (ADR 0138): the plugin, else the hosted address, else the pinned local command; undefined for a server we do not know. */
+function claudeAdvice(server: string): Advice | undefined {
+  const name = server.trim().toLowerCase();
+  return pluginAdvice(name) ?? unwrittenAdvice(name) ?? localAdvice(name);
+}
+
 /** Whether the server has no stdio definition to write: a hosted server (GitHub's and Stitch's among them) or the image server. */
 export function hasNoStdioDefinition(server: string): boolean {
   const name = server.trim().toLowerCase();
   return isGitHub(name) || name === 'stitch' || name === IMAGE_SERVER || hostedUrl(name) !== undefined;
 }
 
-/** The Claude Code command for a server that has no definition to write, as a sentence for the user to act on, or undefined for any other server. */
+/** A home install is not one project: its servers and plugins belong to the user scope. */
+export function forHomeInstall(command: string): string {
+  return command.replace(/--scope (?:project|local)\b/g, '--scope user');
+}
+
+/** The command alone of a server that only the user can set up, because it takes their key; undefined for every other one. */
+export function claudeOwnCommand(server: string): string | undefined {
+  return claudeService(server)?.route === 'own' ? unwrittenAdvice(server)?.command : undefined;
+}
+
+/** The Claude Code advice for a server we know, as a sentence for the user to act on, or undefined for any other server. */
 export function claudeAddCommand(server: string): string | undefined {
-  return claudeSpecialAdvice(server)?.sentence;
+  return claudeAdvice(server)?.sentence;
 }
 
 /** `mcpAddCommand` in parts: the command alone, its condition and its note. */
 export function mcpAddAdvice(host: string, server: string, workspaceRoot: string): McpAddAdvice {
   if (host === 'claude') {
-    const special = claudeSpecialAdvice(server);
-    if (!special) return { command: `claude mcp add ${server} -- <command> [args...]` };
-    const { sentence: _sentence, ...advice } = special;
+    const best = claudeAdvice(server);
+    if (!best) return { command: `claude mcp add ${server} -- <command> [args...]` };
+    const { sentence: _sentence, ...advice } = best;
     return advice;
   }
   const sentence = mcpAddCommand(host, server, workspaceRoot);
@@ -151,13 +197,17 @@ export function mcpAddAdvice(host: string, server: string, workspaceRoot: string
 
 /**
  * The host's own command for registering a server, PRINTED for the user to run. `agents doctor` never executes it, never installs a server and never writes an MCP config file.
- * The GitHub server gets its own form on each host. A hosted server and the image server get the command of the table on Claude Code. On Antigravity a hosted server gets the `serverUrl`
+ * The GitHub server gets its own form on each host. On Claude Code every server we know gets its best route (ADR 0148). On Antigravity a hosted server gets the `serverUrl`
  * entry for `.agents/mcp_config.json` (the media servers were seen to connect, with the sign-in through `/mcp`, on 2026-11-24), Stitch the entry with its key for the global file, and the
  * image server a statement that no command is verified (Antigravity generates images itself); every other server keeps the generic form.
  */
 export function mcpAddCommand(host: string, server: string, workspaceRoot: string): string {
-  if (isGitHub(server.trim().toLowerCase())) return githubAddCommand(host, server, workspaceRoot);
-  const special = claudeAddCommand(server);
+  if (host === 'claude') {
+    const best = claudeAddCommand(server);
+    return `Add it with: ${best ?? `claude mcp add ${server} -- <command> [args...]`}`;
+  }
+  if (isGitHub(server.trim().toLowerCase())) return githubAddCommand(host, server);
+  const special = unwrittenAdvice(server)?.sentence;
   if (host === 'antigravity') {
     const key = server.trim().toLowerCase();
     if (key === 'stitch') {

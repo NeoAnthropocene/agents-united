@@ -40,6 +40,15 @@ describe('mcp-setup: the main text', () => {
   });
 });
 
+describe('mcp-setup: the command of this package (ADR 0148)', () => {
+  it('lets a lead offer `agents connect` for the user to confirm, and keeps its own route where the package is missing', () => {
+    const step = SKILL.slice(SKILL.indexOf('## After the yes')).split('\n').find(line => line.startsWith('1. ')) ?? '';
+    expect(step).toContain('`agents connect <names>`');
+    expect(step).toMatch(/the user runs[^.]*confirms/);
+    expect(step).toMatch(/not on this computer[^.]*the route below/);
+  });
+});
+
 describe('mcp-setup: the whole folder', () => {
   it('names none of the three packages that do not exist', () => {
     for (const file of files(SKILL_DIR)) {

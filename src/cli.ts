@@ -26,6 +26,9 @@ import { bundleRows, matchesBundle, sortBundles, type BundleChoice } from './cor
 import { renderInstallPlan, renderInstallResult, renderStoppedInstall, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
 import { CHECK_HOME, UPDATE_OR_REMOVE, WHICH_TEAM, homeMenu, renderHome, teamMenu, updateMenu, type HomeInput, type HomeRow } from './core/home-view.js';
 import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
+import { connectedLines, connectorLine, connectorLinks, ownCommandLines, ownLines, renderConnectPlan, renderConnectResult, renderNoClaude, renderServiceList, serviceOption } from './core/connect-view.js';
+import { connectable, connectedServices, findClaude, ownCommand, pick, planConnect, runConnect, translatedRoles, type ConnectStep } from './core/connect.js';
+import { claudeServices } from './core/claude-mcp-routes.js';
 import { AgentHostAdapter } from './core/adapter.js';
 import { HeldByBundleError, NotInstalledError, UninstallEngine } from './core/uninstaller.js';
 import { InventoryScanner, homeReachSentence, isHomeFolder } from './core/inventory.js';
@@ -465,6 +468,7 @@ async function installScreen(input: {
     start,
     reload: claude && working.length > 0 ? ['/reload-skills'] : [],
     mcpMissing,
+    connect: claude,
     missing: missing.map(item => item.name),
     dynamicWorkflows: workflows,
     notes: [...new Set(notes)],
@@ -1229,6 +1233,15 @@ cli
       }
     }
 
+    // Plan 023 B (ADR 0022, D4) — Claude alone is store-less: no `.agents/`, the machine state
+    // lives in the hidden `.claude/.agents-universe/` sidecar. `--canonical-store`, the plugin lane or
+    // any other assistant keeps the main library.
+    const targetPlan = planInstallTargets([...selectedHosts, ...fanout], {
+      canonicalStore: options.canonicalStore === true,
+      pluginLane: options.plugin === true,
+    });
+    const storeShape = targetPlan.storeShape;
+
     // 2. Prerequisite Gate Evaluation: it sets the mode; what is missing is said with the result (a dry run shows the whole panel).
     const modes = new Map<string, ExecutionMode>();
     const notFound = new Map<string, PrerequisiteItemCheck>();
@@ -1236,7 +1249,7 @@ cli
     for (const [name, targetBundleDef] of definitions) {
       if (targetBundleDef && (targetBundleDef.prerequisites || targetBundleDef.tier === 'organization')) {
         const checker = new PrerequisiteChecker();
-        const prereqEval = await checker.evaluate(targetBundleDef, { cwd: process.cwd(), targetHosts: installTargetHostKeys(hosts, fanout) });
+        const prereqEval = await checker.evaluate(targetBundleDef, { cwd: process.cwd(), targetHosts: installTargetHostKeys(hosts, fanout, storeShape) });
 
         if (prereqEval.hasPrerequisites) {
           for (const item of prereqEval.items) if (!item.satisfied && !item.optional) notFound.set(`${item.type}:${item.name}`, item);
@@ -1263,14 +1276,6 @@ cli
     }
     const missing = [...notFound.values()];
 
-    // Plan 023 B (ADR 0022, D4) — Claude alone is store-less: no `.agents/`, the machine state
-    // lives in the hidden `.claude/.agents-universe/` sidecar. `--canonical-store`, the plugin lane or
-    // any other assistant keeps the main library.
-    const targetPlan = planInstallTargets([...selectedHosts, ...fanout], {
-      canonicalStore: options.canonicalStore === true,
-      pluginLane: options.plugin === true,
-    });
-    const storeShape = targetPlan.storeShape;
     /** Such an install always copies, so there is no method to choose. */
     const storeLess = (where: InstallScope): boolean =>
       storeShape === 'sidecar' && isSidecarDir(resolveStateDir(where, undefined, { preferShape: 'sidecar' }));
@@ -2478,7 +2483,7 @@ async function handleBundleDetailView(bundle: BundleDefinition): Promise<'__back
 
     if (bundle.prerequisites || bundle.tier === 'organization') {
       const checker = new PrerequisiteChecker();
-      const prereqEval = await checker.evaluate(bundle, { cwd: process.cwd(), targetHosts: installTargetHostKeys(installHosts, installFanout) });
+      const prereqEval = await checker.evaluate(bundle, { cwd: process.cwd(), targetHosts: installTargetHostKeys(installHosts, installFanout, storeShape) });
 
       if (prereqEval.hasPrerequisites) {
         missing = prereqEval.items.filter(item => !item.satisfied && !item.optional);
@@ -3493,6 +3498,116 @@ export function renderClaudeActivationPlan(
   ].join('\n');
 }
 
+/** The files that Claude Code writes for these steps: a plugin goes into the settings, a server into the MCP file. */
+function claudeWrites(steps: readonly ConnectStep[], scope: InstallScope): string[] {
+  const config = process.env.CLAUDE_CONFIG_DIR;
+  const file = (inHome: string, name: string): string => (config ? path.join(config, name) : inHome);
+  return [...new Set(steps.map(step => (step.argv[0] === 'plugin'
+    ? (scope === 'global' ? file('~/.claude/settings.json', 'settings.json') : '.claude/settings.json')
+    : (scope === 'global' ? file('~/.claude.json', '.claude.json') : '.mcp.json'))))];
+}
+
+/** `agents connect`: the services that the user ticks or names, each added by Claude Code itself. Nothing else is run, and no key is asked for. */
+async function connectServices(typed: readonly string[], options: { global?: boolean; yes?: boolean; dryRun?: boolean }): Promise<void> {
+  intro(pc.cyan('Connect services'));
+  // In the home folder the install there is the one that is meant.
+  const scope: InstallScope = options.global || isHomeFolder() ? 'global' : 'project';
+  const flag = scope === 'global' ? ' -g' : '';
+  const width = screenWidth();
+  const say = (lines: readonly string[]): void => {
+    if (lines.length > 0) log.message(lines.join('\n'));
+  };
+  const states = await connectable(scope, process.cwd());
+  if (states === undefined && typed.length === 0) stop(`Nothing is installed here for Claude Code yet. Run: agents add${flag}`);
+
+  let chosen = states ?? [];
+  if (typed.length > 0) {
+    const picked = pick(typed, chosen, await connectedServices(scope, process.cwd()));
+    if (picked.unknown.length > 0) {
+      const known = claudeServices().map(service => service.id);
+      for (const name of picked.unknown) {
+        const near = closest(name, known);
+        say([`"${name}" is not a service that agents connect knows.`, ...(near ? [`Did you mean: ${near}`] : [])]);
+      }
+      say(wrapText(`It knows: ${known.join(', ')}`, width, ''));
+      stop('Error: nothing was changed.');
+    }
+    chosen = picked.chosen;
+  }
+  const open = chosen.filter(state => !state.connected);
+  if (open.length === 0) {
+    say(connectedLines(chosen, width));
+    outro(chosen.length === 0 ? 'Nothing that is installed here asks for a service.' : pc.green(`✔ ${typed.length > 0 ? 'All that you named' : 'Everything'} is set up already.`));
+    return;
+  }
+
+  if (typed.length === 0) {
+    if (!mayAsk(options.yes)) {
+      say(renderServiceList({
+        services: chosen.map(state => ({ state, command: state.service.route === 'own' ? ownCommand(state.service, scope) : planConnect([state.service], scope)[0]?.command ?? '' })),
+        scope,
+        width,
+      }));
+      return outro('Nothing was changed.');
+    }
+    say(connectedLines(chosen, width));
+    const listed = open.filter(state => state.service.route !== 'own');
+    if (listed.length === 0) {
+      say(ownLines(chosen, width));
+      return outro('Nothing was changed.');
+    }
+    say([...connectorLine(width), ...connectorLinks(listed, width)]);
+    const answer = await multiselect<string>({ message: 'Which services do you want?', options: listed.map(serviceOption), required: false });
+    if (isCancel(answer) || !Array.isArray(answer)) return cancelled();
+    say(ownLines(chosen, width));
+    chosen = listed.filter(state => answer.includes(state.service.id));
+    if (chosen.length === 0) return outro('Nothing was ticked. Nothing was changed.');
+  } else {
+    say(connectedLines(chosen, width));
+    chosen = open;
+  }
+
+  const own = chosen.filter(state => state.service.route === 'own');
+  say(ownCommandLines(own.map(({ service }) => ({ title: service.title, command: ownCommand(service, scope) })), width));
+  const steps = planConnect(chosen.map(state => state.service), scope);
+  if (steps.length === 0) return outro('Nothing was run.');
+  const plan = renderConnectPlan({ steps, scope, files: claudeWrites(steps, scope), width, translatedRoles: await translatedRoles(scope, process.cwd()) });
+  say(plan.lines);
+  if (options.dryRun) return outro(pc.yellow('[DRY RUN] Nothing was run.'));
+  const claude = findClaude();
+  if (!claude.found) {
+    say(renderNoClaude(claude.reason, steps, width));
+    process.exitCode = 1;
+    return outro(pc.red('Error: nothing was changed.'));
+  }
+  if (mayAsk(options.yes)) {
+    const sure = await confirm({ message: plan.question, initialValue: true });
+    if (isCancel(sure) || sure !== true) return cancelled();
+  }
+
+  const running = spinner(() => `agents connect ${steps.map(step => step.service.id).join(' ')}${flag}`);
+  running.start('Asking Claude Code...');
+  const outcomes = await runConnect(steps, {
+    cwd: process.cwd(),
+    find: () => claude,
+    onStep: step => running.message(`Adding ${step.service.title}...`),
+  });
+  const result = renderConnectResult({ outcomes, steps, scope, width, color: pc.isColorSupported });
+  running.stop(result.heading);
+  say(result.lines);
+  if (!result.failed) return outro(pc.green(`✔ ${result.added} ${result.added === 1 ? 'service is' : 'services are'} added.`));
+  process.exitCode = 1;
+  const not = outcomes.length - result.added;
+  outro(pc.red(`✖ ${not} of ${outcomes.length} ${outcomes.length === 1 ? 'service' : 'services'} ${not === 1 ? 'was' : 'were'} not added.`));
+}
+
+cli
+  .command('connect [...services]', 'Add the services (optional MCP servers) that you choose to Claude Code')
+  .option('-g, --global', 'Add them for you, in your home folder')
+  .option('-y, --yes', 'Skip the question (with names)')
+  .option('--dry-run', 'Show what Claude Code would run, and run nothing')
+  .action(async (services: string[] = [], options: any = {}) => connectServices(services, options));
+
 // Options that only the ended Cline lane read (`--start` of add and update, `--headless` and `--team` of start): still parsed, so that
 // they can be answered, and left out of the help.
 cli.help(sections => sections.map(section => ({ ...section, body: section.body.split('\n').filter(line => !/^\s*--(start|headless|team)\s/.test(line)).join('\n')
@@ -3631,6 +3746,7 @@ export async function runHome(run: (args: readonly string[], cwd?: string) => Pr
       bundleCount: bundles.length,
       departmentCount: new Set(bundles.map(bundle => bundle.domain)).size,
       mcp: overview?.mcp.some(entry => entry.host === 'claude' && entry.missing > 0) === true,
+      mcpHome: overview?.scope === 'global',
       repair: report !== undefined && overview !== undefined && offeredRepairs({ report }).length > 0,
       added: last === 'add' && project.length + home.length > before,
     };

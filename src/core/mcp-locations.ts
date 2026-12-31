@@ -1,6 +1,8 @@
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'fs-extra';
+import { CLAUDE_MCP_ROUTES } from './claude-mcp-routes.js';
+import { claudePluginRecords, claudeUserConfigFile, installedClaudePlugins } from './claude-plugins.js';
 import type { AgentHost } from './types.js';
 
 export type McpClientCategory = 'cli' | 'extension' | 'desktop' | 'workspace';
@@ -43,6 +45,21 @@ export interface McpLocationDescriptor {
    * "`mcpServers` at the top level" reader would miss the local scope entirely.
    */
   selectServers?: (config: any, cwd: string) => Record<string, any> | undefined;
+  /** For servers that do not come from the file at `resolvePath` alone: reads them for the folder. */
+  readServers?: (cwd: string) => Promise<Record<string, any> | undefined>;
+}
+
+/** The id of the source that stands for the installed plugins of Claude Code. */
+const CLAUDE_PLUGINS_LOCATION = 'claude-plugins';
+
+/** ADR 0148 - each installed plugin of a service we know, as a server under the service name. A plugin of another marketplace is not the publisher's. */
+async function pluginServers(cwd: string): Promise<Record<string, any> | undefined> {
+  const installed = new Set(await installedClaudePlugins(cwd));
+  const servers = Object.entries(CLAUDE_MCP_ROUTES).flatMap(([name, { plugin }]) => {
+    const id = plugin && `${plugin.name}@${plugin.marketplace}`;
+    return id && installed.has(id) ? [[name, { plugin: id }] as const] : [];
+  });
+  return servers.length > 0 ? Object.fromEntries(servers) : undefined;
 }
 
 export interface DiscoveredMcpConfig {
@@ -146,8 +163,9 @@ export class McpLocationRegistry {
       id: 'claude-user-local',
       host: 'claude',
       category: 'cli',
-      label: 'Claude Code User & Local Config (~/.claude.json)',
-      resolvePath: (_, home) => path.join(home, '.claude.json'),
+      get label() { return `Claude Code User & Local Config (${process.env.CLAUDE_CONFIG_DIR ? '$CLAUDE_CONFIG_DIR/.claude.json' : '~/.claude.json'})`; },
+      // `~/.claude.json`, or the file in `CLAUDE_CONFIG_DIR` when that is set.
+      resolvePath: () => claudeUserConfigFile(),
       // One file, two scopes: `mcpServers` is the user scope, `projects.<abs-path>.mcpServers` is
       // the local scope. A workspace can reach both, so discovery reports the union (a local entry
       // wins on a name collision). The project key is tried in its raw, resolved and forward-slash
@@ -167,6 +185,14 @@ export class McpLocationRegistry {
         const merged = { ...user, ...local };
         return Object.keys(merged).length > 0 ? merged : undefined;
       },
+    },
+    {
+      id: CLAUDE_PLUGINS_LOCATION,
+      host: 'claude',
+      category: 'cli',
+      label: 'Claude Code Plugins',
+      resolvePath: () => claudePluginRecords(),
+      readServers: pluginServers,
     },
     {
       id: 'claude-desktop-global',
@@ -233,12 +259,17 @@ export class McpLocationRegistry {
 
       if (exists) {
         try {
-          const config = await fs.readJson(resolved);
           // Plan 029 A4 — a descriptor may own a scope-aware reader (Claude's `~/.claude.json`
           // holds the user scope and the local `projects.<abs-path>` scope in one file).
-          const rawServers = desc.selectServers
-            ? desc.selectServers(config, cwd)
-            : config?.mcpServers || config?.servers || config;
+          let rawServers: any;
+          if (desc.readServers) {
+            rawServers = await desc.readServers(cwd);
+          } else {
+            const config = await fs.readJson(resolved);
+            rawServers = desc.selectServers
+              ? desc.selectServers(config, cwd)
+              : config?.mcpServers || config?.servers || config;
+          }
           if (rawServers && typeof rawServers === 'object') {
             servers = rawServers;
             serverCount = Object.keys(rawServers).length;

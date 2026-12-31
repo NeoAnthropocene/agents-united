@@ -14,8 +14,9 @@ import { RegistryResolver, loadTranslationLedger } from './registry.js';
 import { planClaude, planClaudeFor } from './claude-plan.js';
 import { adoptOldItems, itemOf, itemOwner, ownerName } from './single-items.js';
 import { HOST_REGISTRY, isKnownHost, recordedHostIds, retiredMessage } from './hosts.js';
+import { claudeService } from './claude-mcp-routes.js';
 import { McpLocationRegistry } from './mcp-locations.js';
-import { mcpAddAdvice, mcpAddCommand } from './mcp-add-commands.js';
+import { forHomeInstall, mcpAddAdvice, mcpAddCommand } from './mcp-add-commands.js';
 import { heldFiles } from './held-files.js';
 import { ANTIGRAVITY_GUARD_SCRIPT, ANTIGRAVITY_HOOKS_FILE, ANTIGRAVITY_HOOK_NAME, inspectAntigravityHook, loadGuardHookEntry } from './antigravity-hooks.js';
 import { inspectAntigravityMcp, loadMcpCatalog } from './antigravity-mcp.js';
@@ -414,25 +415,27 @@ export class DoctorEngine {
     const declared = (await DoctorEngine.declaredMcpServers(agentsDir)).filter(server => !optionalExtras.has(server.toLowerCase()));
     if (declared.length === 0) return { declared: 0, missing: 0 };
 
+    // On Claude Code one service goes by more than one name, as `agents connect` knows them.
+    const nameOf = (server: string): string => (host === 'claude' ? claudeService(server)?.id : undefined) ?? server.toLowerCase();
     const discovered = await McpLocationRegistry.discoverForHosts(
       [MCP_LOCATION_HOST[host]],
       workspaceRoot
     );
     const configured = new Set<string>();
     for (const location of discovered) {
-      for (const server of Object.keys(location.servers ?? {})) configured.add(server.toLowerCase());
+      for (const server of Object.keys(location.servers ?? {})) configured.add(nameOf(server));
     }
 
-    const unconfigured = declared.filter(server => !configured.has(server.toLowerCase()));
+    const unconfigured = declared.filter(server => !configured.has(nameOf(server)));
     for (const server of unconfigured) {
       // A home install is not one project: the servers belong to the user scope there.
       const command = mcpAddCommand(host, server, workspaceRoot);
-      const advice = globalInstall ? command.replace(/--scope (?:project|local)\b/g, '--scope user') : command;
+      const advice = globalInstall ? forHomeInstall(command) : command;
       const message =
         `MCP server "${server}" is declared by the installed roles but not configured for ` +
         `--host ${host}. ${advice}`;
       const parts = mcpAddAdvice(host, server, workspaceRoot);
-      const fix = globalInstall ? parts.command?.replace(/--scope (?:project|local)\b/g, '--scope user') : parts.command;
+      const fix = globalInstall && parts.command ? forHomeInstall(parts.command) : parts.command;
       const note = [parts.condition, parts.note].filter(Boolean).join(' ');
       meta.set(message, { kind: 'mcp', item: server, ...(fix ? { fix } : {}), ...(note ? { note } : {}) });
       warnings.push(message);

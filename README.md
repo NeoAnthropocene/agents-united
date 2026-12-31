@@ -89,6 +89,9 @@ agents add software-engineering -y
 # Launch the team's lead orchestrator in Claude Code
 agents start software-engineering "Add user authentication with tests"
 
+# Add the services the team can use, such as library docs (optional)
+agents connect
+
 # Check that everything is wired up
 agents doctor
 ```
@@ -396,6 +399,7 @@ Every command also runs as `npx agents-universe <command>`. Add `--dry-run` to `
 | [`agents remove [bundle]`](#agents-remove-bundle) | Uninstall safely, touching only managed files |
 | [`agents start <bundle> [prompt]`](#agents-start-bundle-prompt) | Launch a team's orchestrator in Claude Code |
 | [`agents doctor`](#agents-doctor) | Show what is installed, the harness line-up, the checks and the next step |
+| [`agents connect [services...]`](#agents-connect) | Set up the services (MCP servers) you tick or type, for Claude Code |
 | `agents factory-check` | Read-only contributor validation of a supplied shared pair and optional Claude agent draft; [scope and prerequisites](./plans/033-slice-4-p2-record-design.md) |
 | `agents contract-check` | Read-only shared definition/contract validation without native inputs; [scope and limits](./plans/033-slice-4-p3-contract-design.md) |
 | `agents skill-check` | Read-only deterministic check of one Skill folder (`--policy agents-universe-original`, `private-owner`, or `adapted-source`) against the existing quality gates and the frozen corpus; [scope and limits](./plans/033-slice-4-p8-skill-design.md) |
@@ -486,7 +490,7 @@ agents update --dry-run
 
 ### `agents remove [bundle]`
 
-Lists installed packages with their scope (project or global) and removes only what Agents Universe installed, including managed files you edited: your version is [saved first](#your-own-changes). A bundle shared with another installed bundle keeps the files the other one still needs. It asks before it deletes; `-y` skips the question, and a run without a terminal does not ask.
+Lists installed packages with their scope (project or global) and removes only what Agents Universe installed (services added with [`agents connect`](#agents-connect) stay), including managed files you edited: your version is [saved first](#your-own-changes). A bundle shared with another installed bundle keeps the files the other one still needs. It asks before it deletes; `-y` skips the question, and a run without a terminal does not ask.
 
 ```bash
 agents remove                              # interactive
@@ -520,7 +524,7 @@ For an Antigravity install, the `agy` binary is found on `PATH` or through `AGY_
 
 Shows what is installed here and checks it. It audits every harness that the install records. The screen has these parts: Info, Harnesses, Checks, What needs attention, Next step.
 
-Real output after `agents add software-engineering -y` in an empty project, shortened at the marked line:
+Output after `agents add software-engineering -y` in an empty project:
 
 ```text
 ⓘ Info
@@ -545,28 +549,20 @@ Checks
   ✔ Agent definitions     5 files well formed
   ✔ Role guards           in place in the 5 roles
   ✔ Claude Code version   2.1.358, minimum 2.1.295
-  ⚠ MCP servers           6 of 6 not set up
-
-What needs attention
-  ⚠ 6 MCP servers not set up for Claude Code
-    The roles that use them work with fewer tools. Add the ones you want;
-    agents-universe never writes a credential. Where asked, sign in through
-    /mcp. Put your own token or key in place of <...>.
-    apify
-      claude mcp add --scope project --transport http apify https://mcp.apify.com
-    [... shortened: the other five servers ...]
+  - MCP servers           0 of 6 set up, optional
+                          Add them: agents connect
 
 Next step
   agents start software-engineering
   or run claude in this folder: the roles and skills are already there.
 
-⚠ 1 thing needs your attention.
+✔ Everything that was checked is healthy.
 ```
 
 `agents doctor --host claude` also shows how Claude Code compares with the shared base roles: the features of the base that are not available or are limited there.
 
 - Every value comes from the lockfile or a real check. A value that is not recorded is left out or says "not recorded". A check that did not run says "not checked".
-- Each missing MCP server is listed with the command that adds it. No secret is printed.
+- Missing MCP servers are one optional line, which names [`agents connect`](#agents-connect). `--host claude` also lists each one with the command that adds it. No secret is printed. An installed plugin that is switched on counts as set up.
 - Issues give exit code 1. Warnings alone give exit code 0, and the last line says how many things need attention. Only a run with neither reads as healthy. In a folder where nothing is installed, issues also give exit code 1 (for example a lockfile it cannot read).
 - `agents doctor` reports an error when the installed Claude Code is older than 2.1.295. Below that version the guards cannot block when they fail to run. Installs and starts still work.
 - A recorded Cline install gives one warning, "no longer supported", with the remove command. It does not change the exit code.
@@ -657,12 +653,36 @@ Keep the fixture in place while you work; the CLI tests rely on it (`tests/prere
 
 ## 🔌 MCP Servers
 
-Agents Universe never installs or configures MCP servers for you, and never writes credentials into projected files. Roles list the servers they use by name, and the harness's own MCP configuration supplies the connection.
+For Claude Code, Agents Universe sets up only what you tick or type, through Claude Code's own commands. An Antigravity install with `--native` also writes the declared servers that need no key into `.agents/mcp_config.json` ([ADR 0032](./docs/adr/0032-antigravity-mcp-wiring.md)). A key or a token is never written, asked for or printed. Roles list the servers they use by name, and the harness's own connectors, plugins and MCP configuration supply them.
 
 - **Every orchestrator** declares `context7`, `firecrawl`, and `github`. Engineering, architecture, and security specialists that need current vendor docs also get `context7`, and the security specialists get `github`.
 - **On Claude Code**, the native specialist roles name their servers in their `tools:` line, and the leads have no such line, so they can see every server you connected ([ADR 0112](./docs/adr/0112-the-leads-see-every-connected-server.md)). Translated copies carry the servers in `mcpServers:` frontmatter.
-- **`agents doctor --host <host>`**, and plain `agents doctor`, warns about each declared server your harness has not configured and prints the matching command: `claude mcp add ...` for Claude Code, `agy mcp add ...` (or the address or entry, for a hosted server) for an existing Antigravity install. A server that an installed bundle lists as an optional extra (`optional: true`, as `digital-agency` does for `markitdown` and `stitch`) is not warned about.
+- **`agents doctor --host <host>`** lists the declared servers that are not set up, with a command each: for Claude Code, or `agy mcp add ...` (or the address or entry, for a hosted server) for an existing Antigravity install. Plain `agents doctor` shows them as one optional line. A server that an installed bundle lists as an optional extra (`optional: true`, as `digital-agency` does for `markitdown` and `stitch`) is not counted as missing.
 - **The `mcp-setup` skill** (in `universal-skills`) walks an orchestrator through configuring a server with you.
+
+### `agents connect`
+
+```bash
+agents connect                      # tick the services in a list
+agents connect context7 figma       # name them
+agents connect context7 --dry-run   # show the commands, run nothing
+agents connect context7 -g          # your home folder, for every project
+```
+
+For Claude Code. Each service takes the first route we have for it: a plugin from Claude Code's plugin directories, else its hosted address, else a local server at our tested version ([ADR 0148](./docs/adr/0148-services-come-through-claude-plugins-first.md)). Playwright, Chrome DevTools and MarkItDown are always local. The command shows the exact `claude` commands and asks once. With names and `-y`, or with names where there is no terminal, it does not ask; without names and without a terminal it only lists the services. A service whose command needs your key, such as Stitch, is printed for you to run.
+
+Afterwards: in an open Claude session type `/reload-plugins --force` (plugins), or start Claude Code again (servers). Sign in through `/mcp` where asked. The GitHub plugin reads `GITHUB_PERSONAL_ACCESS_TOKEN` from your environment.
+
+Limits:
+
+- A claude.ai connector cannot be seen from outside a session. If you use one for a service, leave that service out.
+- Where a service has a connector, the command's list shows its link; only you can approve it.
+- Translated role copies, the lead included, cannot use a plugin's tools; only a session without a role can. `agents update --native` moves them to the native package.
+- A plugin that is switched off in `.claude/settings.local.json` stays off: switch it on there.
+- A plugin's version is the marketplace's choice, not ours.
+- In a project, Claude Code writes `.claude/settings.json` (plugins) and `.mcp.json` (servers). Both are shared with everyone who uses the repository.
+- `agents remove` leaves the services in place. Take one away with `claude plugin uninstall <id> --scope project` or `claude mcp remove <name> --scope project` (with `-g`: `--scope user`).
+- Windows is not tested. Other harnesses are not covered.
 
 ---
 
