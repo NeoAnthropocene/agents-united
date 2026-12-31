@@ -1,6 +1,12 @@
 ![Agents Universe](.assets/image/agents-universe-lockup.png)
+![Agents Universe](.assets/image/agents-united-hero-banner_diagram.jpg)
 
 # Agents Universe
+
+[![npm version](https://img.shields.io/npm/v/agents-universe.svg?color=blue)](https://www.npmjs.com/package/agents-universe)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Tests: Vitest](https://img.shields.io/badge/tests-1000%2B%20passing-brightgreen.svg)](https://vitest.dev/)
+[![TypeScript: Strict](https://img.shields.io/badge/TypeScript-Strict-blue.svg)](https://www.typescriptlang.org/)
 
 **Ready-made teams of AI agents for your coding project, curated by AI engineers.**
 
@@ -30,7 +36,7 @@ This gives you the command `agents`. To look around first without installing it,
 <details>
 <summary><b>From the source (for developers)</b></summary>
 
-Use this way if you want to improve a team, build your own, or contribute to this repository. You then have the newest state of the branch `dev`, which can be ahead of the release.
+Use this if you want to improve a team, build your own, or contribute to this repository. You get the branch `dev`, which can be ahead of the release.
 
 ```bash
 git clone -b dev https://github.com/NeoAnthropocene/agents-universe.git
@@ -40,7 +46,7 @@ npm run build
 npm link
 ```
 
-`npm link` makes `agents` run your own copy. What you can do next is in [For developers](#for-developers).
+`npm link` makes `agents` run your own copy. For newer work, run `git pull`, `npm ci` and `npm run build`. Next: [For developers](#for-developers).
 
 </details>
 
@@ -111,7 +117,7 @@ A **Bundle** is one team with everything it needs. There are 36 Bundles in 9 dep
 | Business | `business-strategy` | `business-financial-modeling`, `business-market-intelligence`, `business-operations-legal` |
 | Organization | `digital-agency` | `agency-3d-production` |
 | Universal | `universal-skills` | `universal-orchestration`, `full` |
-| *For contributors* | `agent-factory` | Under construction. See [For developers](#for-developers) |
+| *For contributors* | `agent-factory` (under construction) | See [For developers](#for-developers) |
 
 To add one, type its name after `agents add`, for example `agents add product-design`.
 
@@ -156,7 +162,7 @@ Some roles work better with outside services, such as current library documentat
 | `agents start <bundle>` | Starts a team in Claude Code |
 | `agents connect` | Adds optional services |
 | `agents doctor` | Checks the install and can repair it |
-| `agents update` | Brings your teams up to date with the installed program |
+| `agents update` | Brings your teams up to date with the installed program. Update that first: `npm install -g agents-universe@latest` |
 | `agents remove <bundle>` | Removes a team |
 | `agents list`, `agents find` | Show and search the catalogue |
 
@@ -218,22 +224,22 @@ More about the guard, its limits and your backups is in [Safety](docs/safety.md)
 
 ## For developers
 
-There are three ways to take part:
+Three ways to take part:
 
-- **Improve a team:** change its agents, Skills or rules in `registry/`, and send a pull request.
+- **Improve a team:** change its agents, Skills or rules in `registry/`, and send a pull request to the branch `dev`.
 - **Build your own Bundle:** start from [the template for organization Bundles](docs/organization-bundles.md#build-your-own).
 - **Contribute to this repository:** [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the tests and the pull request route. Ideas and bug reports go to [the issues](https://github.com/NeoAnthropocene/agents-universe/issues).
 
-**The contributor Bundle `agent-factory`** is a team for this work. Its lead plans with you, and its workers create or change agents, Skills, workflows and Bundles, and test them. It can prepare a draft pull request; a person decides about the merge.
+**The contributor Bundle `agent-factory`** is a team for this work. Its lead plans with you, and its workers create or change agents, Skills and workflows, propose Bundles, and test the changes. Tests in real sessions use your own Claude account. It can prepare a draft pull request; a person decides about the merge.
 
-It is still under construction, so you must allow that when you add it. Run this in your clone of this repository:
+It is still under construction, so you must allow that when you add it. [Install from the source](#1-get-the-program) first, then run this in your clone:
 
 ```bash
-agents add agent-factory --allow-under-construction --copy --session-guard local
+agents add agent-factory --allow-under-construction --copy --session-guard local -y
 agents start agent-factory "Improve the code reviewer"
 ```
 
-[The artifact guide](docs/artifact-contribution.md) explains each part of the Bundle. The reasons behind big decisions are in [docs/adr](docs/adr).
+`-y` skips the questions, and `local` keeps the guard in a settings file that Git ignores. [The artifact guide](docs/artifact-contribution.md) lists the parts of the Bundle. The reasons behind big decisions are in [docs/adr](docs/adr).
 
 ## Thank you
 
