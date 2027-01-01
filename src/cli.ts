@@ -2053,8 +2053,23 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
   }
 }
 
+/**
+ * The command for one thing to update: a typed name, or a row of the list. An id cannot be typed, so where the row's name has another
+ * install, -g or -t says which one, as closely as the options of `update` go.
+ */
+function updateCommand(records: readonly InstalledPackageRecord[], picked: string, options: Record<string, unknown>): string {
+  const record = records.find(entry => entry.id === picked);
+  const name = record?.name ?? picked;
+  const twins = record ? records.filter(entry => entry.name === name && entry !== record) : [];
+  const hosts = (entry: InstalledPackageRecord): string => recordedHostIds(fs.readJsonSync(lockfilePathIn(entry.targetDir), { throws: false }) ?? {})
+    .filter(id => !RETIRED_HOSTS.includes(id)).join(',');
+  const global = record?.scope === 'global';
+  const narrow = !global && twins.some(twin => twin.scope === record!.scope || hosts(twin) !== hosts(record!));
+  return ['agents update', name, ...typedOptions({ ...options, ...(global && twins.length > 0 ? { global: true } : {}), ...(narrow ? { target: hosts(record!) } : {}) })].join(' ');
+}
+
 cli
-  .command('update [identifier]', 'Update installed packages to upstream registry versions')
+  .command('update [identifier]','Update installed packages to upstream registry versions')
   .alias('upgrade')
   .option('-g, --global', 'Update global packages in home directory')
   .option('-t, --target <hosts>', 'Only update the installs in these install folders (default: all recorded)')
@@ -2256,6 +2271,7 @@ cli
       },
       async () => {
         if (action !== '__selective__') return 'skip';
+        // A row is one install: the same name can be in another folder or scope.
         const itemOptions = report.items.map(item => {
           const meta = BUNDLE_DISPLAY_NAMES[item.record.name];
           const title = meta?.title || item.record.title || item.record.name;
@@ -2266,13 +2282,13 @@ cli
           const state = item.notInRelease ? pc.yellow('[NOT IN THIS RELEASE]') : versionDiff;
 
           return {
-            value: item.record.name,
+            value: item.record.id,
             label: `📦 ${title} ${badge} ${state}`,
             hint: item.record.description || item.record.name,
           };
         });
 
-        const outdated = report.items.filter(i => i.hasUpdate).map(i => i.record.name);
+        const outdated = report.items.filter(i => i.hasUpdate).map(i => i.record.id);
 
         const reply = await ask<string[]>(() => multiselect({
           message: backHint('Select packages to update:'),
@@ -2329,9 +2345,8 @@ cli
 
     const updateSpinner = spinner(options.dryRun ? undefined : () => {
       // What was picked in the list is named; `update` takes one name at a time.
-      const flags = typedOptions(options);
-      if (targetsToUpdate === '__all__') return ['agents update', ...flags, ...(isInteractive ? ['--all'] : [])].join(' ');
-      return targetsToUpdate.map(name => ['agents update', name, ...flags].join(' ')).join('\n  ');
+      if (targetsToUpdate === '__all__') return ['agents update', ...typedOptions(options), ...(isInteractive ? ['--all'] : [])].join(' ');
+      return targetsToUpdate.map(picked => updateCommand(report.items.map(item => item.record), picked, options)).join('\n  ');
     });
     updateSpinner.start('Updating packages...');
 
@@ -2346,6 +2361,9 @@ cli
       if (updateSessionGuard !== undefined && !options.dryRun) {
         if (result.sessionGuardNotes && result.sessionGuardNotes.length > 0) {
           note(pc.yellow(result.sessionGuardNotes.join('\n')), 'Session guard');
+        } else if (result.updated.some(u => isCodexStateDir(u.targetDir))) {
+          // Only a picked row can name a Codex install and no other.
+          log.warn('The session guard belongs to Claude Code, so it was not changed.');
         } else {
           closeWithSaved(backups, pc.red(
             (identifier ? `No installed package matches "${identifier}" in the scope this command addresses. ` : 'No installed package was found in the scope this command addresses. ') +

@@ -210,6 +210,9 @@ export class InventoryScanner {
       const bundleOwnedAgents = new Set<string>();
       const bundleOwnedWorkflows = new Set<string>();
 
+      // A row of one install in an id: scope and folder. The project folder itself also counts for codex, beside `.codex/`.
+      const place = `${item.scope}:${item.host === 'codex' && !isCodexStateDir(item.dir) ? 'codex-root' : item.host}`;
+
       // 1. Process Installed Bundles
       const installedBundleNames = lockfile.installed?.bundles || [];
       // A Bundle that this release no longer has cannot say what it brought, so nothing without an owner is taken for a single item.
@@ -264,7 +267,7 @@ export class InventoryScanner {
         locSummary.packageCount++;
 
         const record: InstalledPackageRecord = {
-          id: `${bundleName}@${item.scope}:${item.host}`,
+          id: `${bundleName}@${place}`,
           name: bundleName,
           type: 'bundle',
           scope: item.scope,
@@ -292,7 +295,7 @@ export class InventoryScanner {
         const type = (await this.registry.resolve(name).catch(() => null))?.agents.length ? 'agent' : 'skill';
         locSummary.packageCount++;
         const record: InstalledPackageRecord = {
-          id: `${type}:${name}@${item.scope}:${item.host}`,
+          id: `${type}:${name}@${place}`,
           name,
           type,
           scope: item.scope,
@@ -322,7 +325,7 @@ export class InventoryScanner {
         locSummary.packageCount++;
 
         const record: InstalledPackageRecord = {
-          id: `skill:${skillName}@${item.scope}:${item.host}`,
+          id: `skill:${skillName}@${place}`,
           name: skillName,
           type: 'skill',
           scope: item.scope,
@@ -354,7 +357,7 @@ export class InventoryScanner {
         locSummary.packageCount++;
 
         const record: InstalledPackageRecord = {
-          id: `agent:${agentName}@${item.scope}:${item.host}`,
+          id: `agent:${agentName}@${place}`,
           name: agentName,
           type: 'agent',
           scope: item.scope,
