@@ -121,7 +121,7 @@
     },
     "hookTrust": {
       "status": "documented",
-      "note": "A non-managed hook runs only after the user trusted its exact definition in /hooks; a new or changed hook is skipped until then. Project hooks load only in a trusted project."
+      "note": "A non-managed hook runs only after the user trusted its exact definition in /hooks; a new or changed definition is skipped until then. Project hooks load only in a trusted project. For a changed script behind the same definition the page promises a new review only for plugin hooks; what happens for a project hook has not been seen."
     },
     "hookFailure": {
       "status": "release-note",

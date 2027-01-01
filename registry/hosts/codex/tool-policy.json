@@ -1,7 +1,7 @@
 {
   "host": "codex",
   "profile": "codex@0.180.0",
-  "semantics": "Class-based tool policy for Codex (ADR 0156): only tools that the hooks page or the config reference names. Codex is TBA, nothing installs from this policy and no tool has been seen in a session. Known limit: no page read documents a separate tool that reads text files or searches them; that work goes through the shell, which is a mutating class. A role with only read and search therefore gets view_image and nothing that can look at code, and a role file cannot give a smaller sandbox. A role file takes no tool list, so this policy describes grants and enforces none. MCP tools are not catalogued. The pages draw no line between background and foreground specialists, so every tool is marked as kept in the background.",
+  "semantics": "Class-based tool policy for Codex (ADR 0156): only tools that the hooks page or the config reference names. Codex is TBA, nothing installs from this policy and no tool has been seen in a session. Known limit: no page read documents a separate tool that reads text files or searches them; we infer that this work goes through the shell, which is a mutating class. A role with only read and search therefore gets view_image and nothing that can look at code, and a role file cannot give a smaller sandbox. A role file takes no tool list, so this policy describes grants and enforces none. MCP tools are not catalogued. The pages draw no line between background and foreground specialists, so every tool is marked as kept in the background; that a specialist holds the tools marked available is assumed too.",
   "catalog": [
     {
       "name": "Bash",
@@ -116,7 +116,7 @@
       "conditions": [
         {
           "kind": "setting",
-          "detail": "Multi-agent tools are on by default and agents.enabled turns them off; whether a specialist may start another depends on the mechanism and its depth limit",
+          "detail": "Multi-agent tools are on by default and agents.enabled turns them off. The page does not say whether a specialist may start another; see nestingDepth in the profile",
           "source": "pages/agent/subagents.md#global-settings"
         }
       ]
