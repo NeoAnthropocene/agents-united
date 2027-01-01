@@ -9,8 +9,8 @@ import { loadSemanticCore } from '../src/core/semantic-core.js';
  * ADR 0156 — the Codex host profile and class-based tool policy. Codex is TBA: nothing installs from these files yet. The committed
  * `registry/hosts/codex/*` files are pinned to the docs snapshots (the subagent schema table, the hooks page's event and location
  * tables and tool coverage, the config reference), so a library refresh fails here and surfaces in the host-update PR. Plain literals,
- * not read from a page: the skill path, the MCP scopes and transports, and the plugin manifest keys (from the one example on the hooks
- * page, so probably not all of them). No Codex session has been observed, and the profile must not claim one.
+ * not read from a page: the agent and skill paths, `requirements.toml`, the feature statuses, the MCP scopes and transports, and the
+ * plugin manifest keys (from the one example on the hooks page, so probably not all of them). No Codex session has been observed, and the profile must not claim one.
  */
 
 const registry = path.resolve('registry');
@@ -128,7 +128,7 @@ describe('the committed Codex host profile', () => {
     expect(reference).toContain(`"${profile.artifacts.permissions.modes.join(' | ')}"`);
   });
 
-  it('gives every feature a status from the small set, which has no "observed" until there is an observation record', () => {
+  it('gives every feature a status from the small set, which has no "observed"', () => {
     for (const [name, feature] of Object.entries(profile.features)) {
       expect(STATUSES, name).toContain(feature.status);
       expect(feature.note.length, name).toBeGreaterThan(20);

@@ -2,7 +2,7 @@
 
 - **Status**: Proposed, 2027-01-01. Merging it is the maintainer's acceptance.
 - **Builds on**: [ADR 0141](0141-claude-code-is-the-pilot-harness.md) (Codex is next after Claude Code and is TBA).
-- **Changes in part**: [ADR 0149](0149-codex-gets-its-services-first-and-stays-tba.md), decision 1: "no role or Skill is written for it".
+- **Changes in part**: [ADR 0149](0149-codex-gets-its-services-first-and-stays-tba.md), decision 1: "no role or Skill is written for it". Point 8 limits its decision 3, "Codex has no project option".
 
 ## Context
 
@@ -40,7 +40,7 @@ ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave C
 **Open:**
 
 - Whether native Windows is enough or WSL is needed too. It is decided at the last slice.
-- How point 9.1 reads for a project that already has a `.codex/hooks.json`. Point 4 adds our entries to that file, so it cannot stay the same byte for byte. Proposed: this file is the one exception, the user's entries in it stay as they are, and `remove` takes out only ours. It is decided before the installer is built, together with what happens when the user already has a role or a Skill with one of our names.
+- How point 9.1 reads for a project that already has a `.codex/hooks.json`. Point 4 adds our entries to that file, so it cannot stay the same byte for byte. Proposed: this file is the one exception, the user's entries in it stay as they are, and `remove` takes out only ours. It is decided before the installer is built, together with two cases: the user already has a role or a Skill with one of our names, or keeps hooks inline in `.codex/config.toml` (with both files Codex loads both and warns at startup, hooks page).
 
 ## Consequences
 
