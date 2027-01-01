@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { isolateHome } from './helpers/isolated-home.js';
-import { CODEX_RECORD, STORE_RECORD, addAntigravity, addCodex, remove, tree, update, useProject } from './helpers/codex-project.js';
+import { CODEX_RECORD,STORE_RECORD, addAntigravity, addCodex, linkDir, remove, tree, update, useProject } from './helpers/codex-project.js';
 
 /** ADR 0156 — an install, update or removal that fails in the middle takes everything back. */
 
@@ -120,6 +120,70 @@ describe('other failures', () => {
       expect(await tree(project.dir), record).toEqual(before);
     }
   }, 120_000);
+
+  /** Lets `during` happen at the first write below the project, then fails that write. */
+  async function failAfter(during: () => Promise<unknown>, act: () => Promise<unknown>): Promise<void> {
+    const real = fs.writeFile.bind(fs) as (...args: unknown[]) => Promise<void>;
+    let done = false;
+    vi.spyOn(fs, 'writeFile').mockImplementation((async (...args: unknown[]) => {
+      if (done || String(args[0]).includes('.agents-universe-backup')) return real(...args);
+      done = true;
+      await during();
+      throw boom;
+    }) as never);
+    await expect(act()).rejects.toBe(boom);
+    vi.mocked(fs.writeFile).mockRestore();
+  }
+
+  const LATE = '.codex/agents/repo-index.toml';
+
+  it('a file that appears at a path the run had not reached stays', async () => {
+    await failAfter(() => fs.outputFile(at(LATE), 'foreign'), () => addCodex());
+    expect(await fs.readFile(at(LATE), 'utf8')).toBe('foreign');
+    expect((await tree(project.dir)).filter(line => !line.startsWith('dir '))).toHaveLength(1);
+  }, 60_000);
+
+  it('a file of the user that changes at a path the run had not reached stays changed', async () => {
+    await fs.outputFile(at(LATE), 'mine');
+    await failAfter(() => fs.outputFile(at(LATE), 'mine, and more'), () => addCodex({ force: true }));
+    expect(await fs.readFile(at(LATE), 'utf8')).toBe('mine, and more');
+  }, 60_000);
+
+  it('a write that fails half way is restored', async () => {
+    const real = fs.writeFile.bind(fs) as (...args: unknown[]) => Promise<void>;
+    await fs.outputFile(at(LATE), 'mine');
+    let done = false;
+    vi.spyOn(fs, 'writeFile').mockImplementation((async (...args: unknown[]) => {
+      if (done || path.resolve(String(args[0])) !== at(LATE)) return real(...args);
+      done = true;
+      await real(args[0], 'half');
+      throw boom;
+    }) as never);
+    await expect(addCodex({ force: true })).rejects.toBe(boom);
+    vi.mocked(fs.writeFile).mockRestore();
+    expect(await fs.readFile(at(LATE), 'utf8')).toBe('mine');
+  }, 60_000);
+
+  it('a link that could not be unlinked keeps what is behind it, also empty folders', async () => {
+    // A folder inside a Skill that the install writes into.
+    const deep = (await addCodex({ dryRun: true })).projections.map(entry => entry.path.split('/')).find(parts => parts[1] === 'skills' && parts.length > 4)!;
+    const [, , skill, folder] = deep as [string, string, string, string];
+    const mine = path.join(project.dir, 'mine');
+    await fs.ensureDir(path.join(mine, folder));
+    await fs.ensureDir(at('.agents/skills'));
+    const link = at(`.agents/skills/${skill}`);
+    await linkDir(mine, link);
+    const before = await tree(project.dir);
+
+    const unlink = fs.unlink.bind(fs) as (...args: unknown[]) => Promise<void>;
+    vi.spyOn(fs, 'unlink').mockImplementation((async (...args: unknown[]) => {
+      if (path.resolve(String(args[0])) === link) throw boom;
+      return unlink(...args);
+    }) as never);
+    await expect(addCodex({ force: true })).rejects.toBe(boom);
+    vi.mocked(fs.unlink).mockRestore();
+    expect(await tree(project.dir)).toEqual(before);
+  }, 60_000);
 
   it('names what could not be put back, and keeps its copy', async () => {
     await fs.outputFile(at('.codex/agents/backend-architect.toml'), 'mine');
