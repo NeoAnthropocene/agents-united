@@ -1,8 +1,9 @@
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { InventoryScanner } from '../src/core/inventory.js';
+import { RegistryResolver } from '../src/core/registry.js';
 import { isolateHome } from './helpers/isolated-home.js';
 import { BUNDLE, CODEX_RECORD, STORE_RECORD, addAntigravity, addCodex, readRecord, tree, update, useProject } from './helpers/codex-project.js';
 
@@ -54,6 +55,17 @@ describe('update', () => {
     expect(record.projections![LEFT]).toBeUndefined();
     expect(record.installed.skills).not.toContain('zz-dropped');
     expect(record.bundleVersions![BUNDLE]).not.toBe('0.0.1');
+  }, 60_000);
+
+  it('writes the record once, inside the run, with the new version', async () => {
+    await addCodex({}, older);
+    const writes = vi.spyOn(fs, 'writeFile');
+    await update(project.dir);
+    const written = writes.mock.calls.filter(call => path.resolve(String(call[0])) === at(CODEX_RECORD));
+    writes.mockRestore();
+    expect(written).toHaveLength(1);
+    const current = (await new RegistryResolver().getBundle(BUNDLE))!.version;
+    expect((await readRecord(project.dir, CODEX_RECORD)).bundleVersions![BUNDLE]).toBe(current);
   }, 60_000);
 
   it('a dry run changes nothing', async () => {

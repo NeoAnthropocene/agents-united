@@ -599,7 +599,8 @@ export class UpdateEngine {
         const updatedLockfile: LockfileManifest = await fs.readJson(lockfilePath);
         updatedLockfile.bundleVersions = updatedLockfile.bundleVersions || {};
         updatedLockfile.bundleVersions[record.name] = record.upstreamVersion;
-        await writeLockfileAt(lockfilePath, updatedLockfile, linksFor(record.targetDir, record.scope, options.followLinks));
+        // The Codex install wrote the version inside its own run, which a failure takes back (ADR 0156).
+        if (!isCodexStateDir(record.targetDir)) await writeLockfileAt(lockfilePath, updatedLockfile, linksFor(record.targetDir, record.scope, options.followLinks));
         if (updatedLockfile.fanout) {
           record.fanout = updatedLockfile.fanout;
           record.projections = updatedLockfile.fanout;
