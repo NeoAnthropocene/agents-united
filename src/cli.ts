@@ -269,6 +269,18 @@ async function codexAlone(): Promise<boolean> {
   return locks.length > 0 && locks.every(isNativeCodex);
 }
 
+/** ADR 0156: what a command says where the Codex record is there but cannot be read, and nothing else is installed; else undefined. */
+async function unreadableCodex(): Promise<string | undefined> {
+  if (isHomeFolder()) return undefined;
+  const file = lockfilePathIn(codexStateDir(process.cwd()));
+  if (!await fs.pathExists(file)) return undefined;
+  const lock: unknown = await fs.readJson(file).catch(() => null);
+  if (lock && typeof lock === 'object') return undefined;
+  const others = [...await recordedInstalls('project'), ...await recordedInstalls('global')];
+  if (others.some(other => recordedHostIds(other).length > 0)) return undefined;
+  return `The Codex record ${CODEX_STATE_DIR}/${path.basename(file)} cannot be read, so run: agents doctor`;
+}
+
 const harnessNames = (ids: readonly string[]): string => [...new Set(ids.map(id => harnessFor(id)?.name ?? id))].join(' and ');
 
 /**
@@ -1842,6 +1854,8 @@ interface RemoveOptions {
 
 /** `agents remove`. The answer: the row to show the list on again, after Esc in the confirmation. */
 async function removePackage(targetIdentifier: string | undefined, options: RemoveOptions, previous?: string): Promise<string | undefined> {
+  const broken = !options.global && await unreadableCodex();
+  if (broken) stop(broken);
   // `agents` is the state folder, so it covers an install for Claude Code.
   const removeTarget = knownTargets(options.target) ?? ['agents'];
   // ADR 0156: without -t a removal reaches the Codex record too; in a project without one nothing is different.
@@ -2043,6 +2057,8 @@ cli
   .action(async (targetIdentifier?: string, options: any = {}) => {
     beginCommand(options.yes);
     intro(pc.cyan('Agents Universe — Package Update Engine'));
+    const broken = !options.global && await unreadableCodex();
+    if (broken) stop(broken);
 
     // --session-guard [where] / --no-session-guard, parsed like the add command.
     let updateSessionGuard: 'project' | 'local' | 'user' | boolean | undefined;
@@ -2965,6 +2981,9 @@ cli
     }
 
     const isInteractive = mayAsk(false) && !options.tree && !options.all;
+    const broken = await unreadableCodex();
+    // The catalogue is still listed.
+    if (broken) log.warn(say(broken));
 
     if (!isInteractive) {
       renderFullCatalogTree(bundles);
@@ -3374,6 +3393,8 @@ cli
   .action(async (typed: string, prompt?: string, options: any = {}) => {
     beginCommand(true);
     intro(pc.cyan('Agents Universe — Runtime Activation'));
+    const broken = !options.global && await unreadableCodex();
+    if (broken) stop(broken);
 
     const bundle = await realName(typed);
     const installed = await installedItems('project', 'global');
@@ -4126,6 +4147,8 @@ async function connectServices(typed: readonly string[], options: { global?: boo
   const show = (lines: readonly string[]): void => {
     if (lines.length > 0) log.message(lines.join('\n'));
   };
+  const broken = scope === 'project' && (typed.length === 0 || options.host === undefined) && await unreadableCodex();
+  if (broken) stop(broken);
   const states = await whileBusy(() => connectable(scope, process.cwd()));
   const codexHere = states === undefined && scope === 'project' && await codexInstalled();
   // Typed names go to Claude Code where asked for by --host, or where another install than the native Codex package is here.
@@ -4487,7 +4510,9 @@ async function runCommandLine(): Promise<void> {
     if (cli.options.help || cli.options.version) return;
     const typed = process.argv.slice(2);
     const word = cli.args[0];
-    if (typed.length === 0) await (mayAsk(false) ? runHome() : showFirstScreen());
+    const broken = typed.length === 0 && await unreadableCodex();
+    if (broken) console.log(say(broken));
+    else if (typed.length === 0) await (mayAsk(false) ? runHome() : showFirstScreen());
     else if (word !== undefined) fail(unknownCommandLines(String(word), userCommands()));
     else fail(usageErrorLines(`Unknown option \`${typed[0]!.split('=')[0]}\``, undefined, [...await startableBundles('project'), ...await startableBundles('global')]));
   } catch (err: any) {

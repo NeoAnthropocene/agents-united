@@ -390,6 +390,46 @@ describe('Antigravity and Codex side by side', () => {
   });
 });
 
+describe('a Codex record that cannot be read', () => {
+  const SENTENCE = `The Codex record ${CODEX_RECORD} cannot be read, so run: agents doctor`;
+  const breakRecord = (): Promise<void> => fs.outputFile(at(CODEX_RECORD), '{ broken');
+
+  it.each([
+    [[], 0],
+    [['list'], 0],
+    [['update', '-y'], 1],
+    [['update', 'software-engineering', '-y'], 1],
+    [['remove'], 1],
+    [['remove', 'software-engineering', '-y'], 1],
+    [['start', 'software-engineering'], 1],
+    [['connect'], 1],
+    [['connect', 'figma', '--dry-run'], 1],
+    [['connect', '--host', 'claude'], 1],
+  ])('%j says so, names doctor and writes nothing', async (args, status) => {
+    await breakRecord();
+    const before = await tree(box.dir);
+    const run = box.agents(...args);
+    expect(run.all).toContain(SENTENCE);
+    expect(run.status, run.all).toBe(status);
+    expect(run.all).not.toMatch(EMPTY);
+    expect(await tree(box.dir)).toEqual(before);
+  });
+
+  it('list --json stays JSON', async () => {
+    await breakRecord();
+    expect(box.agents('list', '--json').all).not.toContain('cannot be read');
+  });
+
+  it('with another install the commands answer as before', async () => {
+    box.agents(...ADD_CLAUDE);
+    await breakRecord();
+    for (const args of [[], ['list'], ['update', '--dry-run', '-y'], ['connect', '--dry-run']]) {
+      const run = box.agents(...args);
+      expect(run.all, args.join(' ')).not.toContain('cannot be read');
+    }
+  });
+});
+
 describe('without a Codex record', () => {
   it('start --host codex and connect say what they said before', () => {
     expect(box.agents('connect').all).toContain('Nothing is installed here for Claude Code yet. Run: agents add');
