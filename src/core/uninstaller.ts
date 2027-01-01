@@ -301,6 +301,8 @@ export class UninstallEngine {
     const retainedOwners = new Set<string>();
 
     let matched = false;
+    // The Codex folder comes last: what it removes is not kept, though the store left it for that record (ADR 0156).
+    const stillKept = (): string[] => (besideCodex ? totalKept.filter(file => !totalRemoved.includes(`.agents/${file}`)) : totalKept);
     for (const targetDir of targetDirs) {
       const subPaths = AgentHostAdapter.getSubPaths(targetDir);
       // A Claude-only install has no library of its own (ADR 0153): its `files` records say who owns what, and name no file to delete.
@@ -876,7 +878,7 @@ export class UninstallEngine {
 
     return {
       removed: totalRemoved,
-      kept: totalKept,
+      kept: stillKept(),
       staleRecords: totalStale,
       retainedOwners: [...retainedOwners].map(ownerName).sort(),
       targetDirs,

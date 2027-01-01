@@ -273,7 +273,7 @@ describe('nothing is saved, and nothing is said, when nothing was edited', () =>
   });
 
   it('a main library install with the root AGENTS.md and translated copies of other harnesses', async () => {
-    const targets = ['-t', 'claude,agents,codex,cursor', '--allow-tba-hosts'];
+    const targets = ['-t', 'claude,agents,codex,cursor', '--allow-tba-hosts', '--no-native'];
     add(...targets);
     const recorded = await lock('.agents/agents-universe.json');
     expect(recorded.writtenHashes['AGENTS.md']).toMatch(/^sha256:/);
@@ -449,7 +449,7 @@ describe('around the backup folder', () => {
 });
 
 describe('with every installed file edited, no command loses a text, and the dry run lists what the real run saves', () => {
-  const OTHERS = ['-t', 'claude,agents,codex,cursor', '--allow-tba-hosts'];
+  const OTHERS = ['-t', 'claude,agents,codex,cursor', '--allow-tba-hosts', '--no-native'];
   /** Every file a lockfile names, but the settings files that entries are merged into. */
   async function managed(): Promise<string[]> {
     const found = new Set<string>();

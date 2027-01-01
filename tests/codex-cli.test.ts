@@ -1,0 +1,346 @@
+import path from 'node:path';
+import fs from 'fs-extra';
+import { describe, expect, it } from 'vitest';
+import { ADD_ANTIGRAVITY, ADD_CLAUDE, ADD_CODEX, CODEX_RECORD, LEAD_FILE, ROLE, useCli } from './helpers/codex-cli.js';
+import { tree } from './helpers/codex-project.js';
+
+/** ADR 0156 — every command treats a project with a Codex record correctly. Run through the built program. */
+
+const box = useCli();
+const at = (rel: string): string => path.join(box.dir, rel);
+const has = (rel: string): Promise<boolean> => fs.pathExists(at(rel));
+
+/** A sentence that treats the folder as if nothing were installed, or offers a first install. */
+const EMPTY = /nothing installed|Nothing is installed here|No agents or bundles installed|No installed packages found|Start here|Set up a team|add a Bundle \(/i;
+
+describe('add', () => {
+  it('installs the native package and says how to begin', async () => {
+    const run = box.agents(...ADD_CODEX);
+    expect(run.status).toBe(0);
+    expect(run.all).toContain('Software Engineering Team is installed.');
+    expect(run.all).toContain('software-engineering-lead');
+    expect(run.all).toContain('Run codex in this folder.');
+    expect(run.all).toContain('Name $software-engineering-lead in your first message.');
+    expect(run.all).not.toMatch(/main library|Main library|MCP server|agents start/);
+    expect(await has(CODEX_RECORD)).toBe(true);
+    expect(await has(ROLE)).toBe(true);
+    expect(await has('AGENTS.md')).toBe(false);
+    expect(await has('.agents/agents-universe.json')).toBe(false);
+  });
+
+  it('a dry run writes nothing', async () => {
+    const run = box.agents(...ADD_CODEX, '--dry-run');
+    expect(run.status).toBe(0);
+    expect(run.all).toContain(ROLE);
+    expect(await tree(box.dir)).toEqual([]);
+  });
+
+  it('shows the warnings of the engine', async () => {
+    await fs.outputFile(at('.codex/agents/mine.toml'), 'not = [toml');
+    const run = box.agents(...ADD_CODEX);
+    expect(run.status).toBe(0);
+    expect(run.all).toContain('.codex/agents/mine.toml could not be read as a role file');
+  });
+
+  it('--no-native is the old row, and a plain add stays on it', async () => {
+    const first = box.agents(...ADD_CODEX, '--no-native');
+    expect(first.status).toBe(0);
+    expect(await has('AGENTS.md')).toBe(true);
+    expect(await has(CODEX_RECORD)).toBe(false);
+    const again = box.agents(...ADD_CODEX);
+    expect(again.status).toBe(0);
+    expect(await has(CODEX_RECORD)).toBe(false);
+  });
+
+  it('--no-native over the native package is refused', async () => {
+    box.agents(...ADD_CODEX);
+    const before = await tree(box.dir);
+    const run = box.agents(...ADD_CODEX, '--no-native');
+    expect(run.status).toBe(1);
+    expect(run.all).toContain('agents remove software-engineering -t codex');
+    expect(await tree(box.dir)).toEqual(before);
+  });
+
+  it.each([
+    ['-t', ['-t', 'claude,codex']],
+    ['--fanout', ['--fanout', 'codex']],
+    ['-t with --fanout', ['-t', 'agents', '--fanout', 'codex']],
+  ])('codex beside another harness by %s is refused before anything', async (_name, flags) => {
+    const run = box.agents('add', 'software-engineering', ...flags, '--allow-tba-hosts', '-y');
+    expect(run.status).toBe(1);
+    expect(run.all).toContain('installed on its own');
+    expect(run.all).toContain('agents add software-engineering -t codex --allow-tba-hosts');
+    expect(run.all).not.toContain('Added .agents/');
+    expect(await tree(box.dir)).toEqual([]);
+  });
+
+  it.each([
+    [['add', 'frontend', '-t', 'codex'], 'exists for the Bundle software-engineering only'],
+    [['add', 'software-engineering', '-t', 'codex', '-g'], 'for one project'],
+  ])('%j is refused and names --no-native', async (args, said) => {
+    const run = box.agents(...args, '--allow-tba-hosts', '-y');
+    expect(run.status).toBe(1);
+    expect(run.all).toContain(said);
+    expect(run.all).toContain('--no-native');
+    expect(await tree(box.dir)).toEqual([]);
+    expect((await tree(box.home)).filter(line => !/^(dir|file) bin\b/.test(line))).toEqual([]);
+  });
+
+  it('without the TBA switch codex is refused as before', async () => {
+    const run = box.agents('add', 'software-engineering', '-t', 'codex', '-y');
+    expect(run.status).toBe(1);
+    expect(run.all).toContain('Codex is TBA');
+    expect(await tree(box.dir)).toEqual([]);
+  });
+
+  it('init takes the same road', async () => {
+    const run = box.agents('init', '-t', 'codex', '--allow-tba-hosts');
+    expect(run.status).toBe(0);
+    expect(run.all).toContain('Name $software-engineering-lead in your first message.');
+    expect(await has(CODEX_RECORD)).toBe(true);
+    expect(await has('AGENTS.md')).toBe(false);
+  });
+
+  it('init refuses codex beside another harness', async () => {
+    const run = box.agents('init', '-t', 'claude,codex', '--allow-tba-hosts');
+    expect(run.status).toBe(1);
+    expect(run.all).toContain('installed on its own');
+    expect(await tree(box.dir)).toEqual([]);
+  });
+
+  it('with no -t a Codex-only project is not given a second install unasked', async () => {
+    box.agents(...ADD_CODEX);
+    const before = await tree(box.dir);
+    const run = box.agents('add', 'software-engineering', '-y');
+    expect(run.status).toBe(1);
+    expect(run.all).toContain('for Codex only, which is TBA');
+    expect(await tree(box.dir)).toEqual(before);
+  });
+});
+
+describe('a project with only a Codex record', () => {
+  it('no command that --help lists crashes or says nothing is installed', () => {
+    box.agents(...ADD_CODEX);
+    const help = box.agents('--help');
+    const commands = [...new Set([...help.all.matchAll(/\$ agents-universe ([a-z-]+) --help|^\s*([a-z-]+)(?= )/gm)].map(m => m[1] ?? m[2]).filter(Boolean))];
+    expect(commands).toEqual(expect.arrayContaining(['add', 'list', 'update', 'remove', 'start', 'doctor', 'connect', 'init', 'find']));
+    const calls: Record<string, string[]> = {
+      add: ['add', 'software-engineering', '-y'],
+      list: ['list'],
+      update: ['update', '-y'],
+      remove: ['remove'],
+      start: ['start', 'software-engineering'],
+      doctor: ['doctor', '--no-repair'],
+      connect: ['connect'],
+      init: ['init'],
+      find: ['find', 'review'],
+    };
+    const runs = commands.filter(command => !command.endsWith('-check')).map(command => {
+      const run = box.agents(...calls[command]!);
+      return { command, run };
+    });
+    for (const { command, run } of [...runs, { command: '(none)', run: box.agents() }]) {
+      expect(run.status, `${command}: ${run.all}`).toBeLessThan(2);
+      expect(run.all, command).not.toMatch(/\bat .+:\d+:\d+|TypeError|ReferenceError/);
+      expect(run.all, command).not.toMatch(EMPTY);
+    }
+  });
+
+  it('plain agents names the team and how to begin', () => {
+    box.agents(...ADD_CODEX);
+    const run = box.agents();
+    expect(run.all).toContain('This project Software Engineering');
+    expect(run.all).toContain('Start it: codex, then name $software-engineering-lead');
+  });
+
+  it.each([[[]], [['--host', 'codex']], [['--host', 'claude']], [['--dry-run']]])('start %j says in one sentence that it cannot start Codex', flags => {
+    box.agents(...ADD_CODEX);
+    const run = box.agents('start', 'software-engineering', ...flags);
+    expect(run.status).toBe(1);
+    expect(run.all).toContain('Error: agents start cannot start Codex yet: run codex in this folder and name $software-engineering-lead in your first message.');
+    expect(run.all).not.toContain('not installed');
+  });
+
+  it('connect names the command for Codex', () => {
+    box.agents(...ADD_CODEX);
+    const run = box.agents('connect');
+    expect(run.status).toBe(1);
+    expect(run.all).toContain('The team here is for Codex. Run: agents connect --host codex');
+    expect(run.all).not.toContain('Nothing is installed');
+  });
+
+  it('update takes the record, and says for which harness', async () => {
+    box.agents(...ADD_CODEX);
+    await fs.remove(at(ROLE));
+    const run = box.agents('update', '-y');
+    expect(run.status).toBe(0);
+    expect(run.all).toContain('Software Engineering Team (Codex)');
+    expect(await has(ROLE)).toBe(true);
+  });
+
+  it('update names the file that the user edited', async () => {
+    box.agents(...ADD_CODEX);
+    await fs.appendFile(at(ROLE), '# mine\n');
+    const run = box.agents('update', '-y');
+    expect(run.all).toContain(`User modifications detected in projection ${ROLE}`);
+    const forced = box.agents('update', '-y', '--force');
+    expect(forced.status).toBe(0);
+    expect(forced.all).toContain('.agents-universe-backup');
+    expect(await fs.readFile(at(ROLE), 'utf8')).not.toContain('# mine');
+  });
+
+  it('update -t claude does not say that nothing is installed', () => {
+    box.agents(...ADD_CODEX);
+    const run = box.agents('update', '-t', 'claude', '-y');
+    expect(run.all).toContain('The install here is for Codex');
+    expect(run.all).not.toMatch(EMPTY);
+  });
+
+  it('update --fanout claude says how to add Claude Code instead', async () => {
+    box.agents(...ADD_CODEX);
+    const before = await tree(box.dir);
+    const run = box.agents('update', '--fanout', 'claude', '--force', '-y');
+    expect(run.status).toBe(1);
+    expect(run.all).toContain('agents add software-engineering -t claude');
+    expect(await tree(box.dir)).toEqual(before);
+  });
+
+  it('update --session-guard says that the guard is Claude Code\'s', () => {
+    box.agents(...ADD_CODEX);
+    const run = box.agents('update', '--session-guard', '-y');
+    expect(run.status).toBe(1);
+    expect(run.all).toContain('The session guard belongs to Claude Code');
+    expect(run.all).not.toContain('No installed package');
+  });
+
+  it('remove without -t takes it out and says for which harness', async () => {
+    box.agents(...ADD_CODEX);
+    const run = box.agents('remove', 'software-engineering', '-y');
+    expect(run.status).toBe(0);
+    expect(run.all).toContain('for Codex');
+    expect(await tree(box.dir)).toEqual([]);
+  });
+
+  it('remove of an edited file needs --force, which saves it', async () => {
+    box.agents(...ADD_CODEX);
+    await fs.appendFile(at(ROLE), '# mine\n');
+    const refused = box.agents('remove', 'software-engineering', '-y');
+    expect(refused.status).toBe(1);
+    expect(refused.all).toContain('--force');
+    const run = box.agents('remove', 'software-engineering', '-y', '--force');
+    expect(run.status).toBe(0);
+    expect(run.all).toContain('.agents-universe-backup');
+  });
+
+  it('remove of a Skill of the package names the Bundle', () => {
+    box.agents(...ADD_CODEX);
+    const run = box.agents('remove', 'git-guardrails', '-y');
+    expect(run.status).toBe(1);
+    expect(run.all).toContain('git-guardrails is part of Software Engineering');
+    expect(run.all).toContain('agents remove software-engineering');
+  });
+
+  it('remove -t claude does not say that nothing is installed', () => {
+    box.agents(...ADD_CODEX);
+    const run = box.agents('remove', 'software-engineering', '-t', 'claude', '-y');
+    expect(run.status).toBe(1);
+    expect(run.all).not.toMatch(EMPTY);
+  });
+});
+
+describe('Claude Code and Codex side by side', () => {
+  const both = (): void => {
+    box.agents(...ADD_CLAUDE);
+    box.agents(...ADD_CODEX);
+  };
+
+  it('update without -t treats both and says so', async () => {
+    both();
+    const run = box.agents('update', '-y');
+    expect(run.status).toBe(0);
+    expect(run.all).toContain('Software Engineering Team (Claude Code)');
+    expect(run.all).toContain('Software Engineering Team (Codex)');
+  });
+
+  it.each([['codex', '(Codex)', '(Claude Code)'], ['claude', undefined, '(Codex)']])('update -t %s takes only that one', (target, said, not) => {
+    both();
+    const run = box.agents('update', '-t', target, '-y');
+    expect(run.status).toBe(0);
+    if (said) expect(run.all).toContain(said);
+    expect(run.all).not.toContain(not);
+    expect(run.all).toContain('update for 1 package');
+  });
+
+  it('update --fanout claude --force does not stumble over the Codex record', () => {
+    both();
+    const run = box.agents('update', '--fanout', 'claude', '--force', '-y');
+    expect(run.status, run.all).toBe(0);
+  });
+
+  it('remove without -t takes both', async () => {
+    both();
+    const run = box.agents('remove', 'software-engineering', '-y');
+    expect(run.status).toBe(0);
+    expect(run.all).toContain('for Claude Code and Codex');
+    expect(await has(CODEX_RECORD)).toBe(false);
+    expect(await has('.claude/agents')).toBe(false);
+    expect(await has(LEAD_FILE)).toBe(false);
+  });
+
+  it.each([['codex', 'Codex'], ['claude', 'Claude Code']])('remove -t %s takes only that one', async (target, name) => {
+    both();
+    const run = box.agents('remove', 'software-engineering', '-t', target, '-y');
+    expect(run.status, run.all).toBe(0);
+    expect(run.all).toContain(`for ${name}`);
+    expect(await has(CODEX_RECORD)).toBe(target !== 'codex');
+    expect(await has('.claude/.agents-universe/agents-universe.json')).toBe(target !== 'claude');
+  });
+
+  it('start works for Claude Code as before', () => {
+    both();
+    const run = box.agents('start', 'software-engineering', '--dry-run');
+    expect(run.all).toContain('Claude Activation Plan');
+    expect(run.all).not.toContain('cannot start Codex');
+  });
+
+  it('start --host codex is answered', () => {
+    both();
+    const run = box.agents('start', 'software-engineering', '--host', 'codex');
+    expect(run.status).toBe(1);
+    expect(run.all).toContain('agents start cannot start Codex yet');
+  });
+});
+
+describe('Antigravity and Codex side by side', () => {
+  it('remove without -t takes both, and no file is counted as kept and deleted', async () => {
+    box.agents(...ADD_ANTIGRAVITY);
+    box.agents(...ADD_CODEX);
+    const dry = box.agents('remove', 'software-engineering', '--dry-run', '-y');
+    expect(dry.all).toMatch(/Would delete \d+ and keep 0/);
+    const run = box.agents('remove', 'software-engineering', '-y');
+    expect(run.status, run.all).toBe(0);
+    expect(run.all).toContain('for Antigravity and Codex');
+    expect(run.all).toMatch(/0 kept/);
+    expect(await has(LEAD_FILE)).toBe(false);
+  });
+
+  it('remove -t codex keeps what the other one names, and says why', async () => {
+    box.agents(...ADD_ANTIGRAVITY);
+    box.agents(...ADD_CODEX);
+    const run = box.agents('remove', 'software-engineering', '-t', 'codex', '-y');
+    expect(run.status, run.all).toBe(0);
+    expect(run.all).toContain('still used by the other install here');
+    expect(run.all).not.toContain('still owned by: ');
+    expect(await has(CODEX_RECORD)).toBe(false);
+  });
+});
+
+describe('without a Codex record', () => {
+  it('start --host codex and connect say what they said before', () => {
+    expect(box.agents('connect').all).toContain('Nothing is installed here for Claude Code yet. Run: agents add');
+    box.agents(...ADD_CLAUDE);
+    const run = box.agents('start', 'software-engineering', '--host', 'codex');
+    expect(run.all).toContain('No session launched.');
+    expect(run.status).toBe(0);
+  });
+});

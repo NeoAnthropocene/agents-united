@@ -148,7 +148,7 @@ function infoSection(input: DoctorViewInput, overview: InstallOverview, c: Color
   const out = [c.bold('ⓘ Info'), ...field('Version', `agents-universe ${input.version}`, width)];
   if (!overview.installed) {
     out.push(...field('Folder', overview.root, width));
-    const unreadable = report.issues.length > 0;
+    const unreadable = report.issues.length > 0 || overview.codex === 'lost';
     out.push(...field('Install', unreadable ? 'the install record cannot be used (see below)' : 'No agents or bundles installed in this folder.', width));
     if (overview.homeBundles) out.push(...field('Also', `your home folder has an install (${overview.homeBundles.join(', ')}). Run ${asTyped('agents doctor', input.command)} there to check it.`, width));
     return out;
@@ -448,6 +448,7 @@ function nextSection(input: DoctorViewInput, overview: InstallOverview, list: re
   const typed = (text: string): string => asTyped(text, input.command);
   const g = overview.scope === 'global' ? ' -g' : '';
   if (!overview.installed) {
+    if (overview.codex === 'lost') return [...out, `  Run the repair above, then: ${typed('agents doctor')}`];
     if (input.report.issues.length > 0) return [...out, `  Repair what is listed above, then run: ${typed('agents doctor')}`];
     const column = typed('agents add software-engineering').length + 3;
     const row = (command: string, what: string): string => `  ${typed(command).padEnd(column)}${what}`;
@@ -459,9 +460,10 @@ function nextSection(input: DoctorViewInput, overview: InstallOverview, list: re
   // Removal first: a bundle added beside the old copies shares their record, and removing it would take both.
   if (retiredOnly) return [...out, '  Remove the old install with the command above, then:', `  ${typed('agents add')} ${bundle?.name ?? '<bundle>'} -t ${DEFAULT_TARGET}${g}`];
   if (list.some(entry => entry.fix && !entry.remove)) return [...out, `  Run the repair above, then: ${typed('agents doctor')}`];
+  const codex = overview.codex ? wrap('Run codex in this folder and name $software-engineering-lead in your first message.', input.width, '  ') : [];
   const startable = overview.hosts.some(id => id === DEFAULT_TARGET || id === 'agents' || id === 'gemini');
   const start = overview.bundles.find(entry => entry.starts !== false);
-  if (!startable || !start) return [...out, '  Open this folder in your harness: the files are installed.'];
+  if (!startable || !start) return [...out, ...(codex.length > 0 ? codex : ['  Open this folder in your harness: the files are installed.'])];
   // `agents start` picks Cline for a record that holds it without Claude Code, and refuses: name the harness that does start.
   const host = overview.hosts.includes('cline') && !overview.hosts.includes(DEFAULT_TARGET) ? ' --host antigravity' : '';
   // Without Claude Code there is nothing to start yet.
@@ -472,7 +474,7 @@ function nextSection(input: DoctorViewInput, overview: InstallOverview, list: re
   if (overview.hosts.includes(DEFAULT_TARGET)) {
     out.push(...wrap('or run claude in this folder: the roles and skills are already there.', input.width, '  '));
   }
-  return out;
+  return [...out, ...codex];
 }
 
 function verdict(input: DoctorViewInput, list: readonly Entry[], installed: boolean, c: Colors): string {

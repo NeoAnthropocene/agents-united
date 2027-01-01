@@ -333,6 +333,11 @@ export class UpdateEngine {
     }
   }
 
+  /** --fanout adds copies of an install; the native Codex package has none, and is refused beside another harness (ADR 0156). */
+  private static fanoutOf(record: InstalledPackageRecord, options: UpdateOptions): UpdateOptions['fanout'] {
+    return isCodexStateDir(record.targetDir) ? undefined : options.fanout;
+  }
+
   private async runUpdate(
     targets: string | string[] | '__all__',
     options: UpdateOptions,
@@ -468,7 +473,7 @@ export class UpdateEngine {
         if (!await fs.pathExists(lockfilePathIn(record.targetDir))) continue;
         await checked(this.installer.install(record.name, {
           scope: record.scope, method: record.method, hosts: [record.host],
-          targetDir: record.targetDir, fanout: options.fanout, dryRun: true,
+          targetDir: record.targetDir, fanout: UpdateEngine.fanoutOf(record, options), dryRun: true,
           force: options.force, keepEdited: !options.force, followLinks: options.followLinks, leaveHosts, ...nativeOptions(record.targetDir),
         }));
       }
@@ -488,7 +493,7 @@ export class UpdateEngine {
             method: record.method,
             hosts: [record.host],
             targetDir: record.targetDir,
-            fanout: options.fanout,
+            fanout: UpdateEngine.fanoutOf(record, options),
             dryRun: true,
             force: options.force,
             keepEdited: !options.force,
@@ -569,7 +574,7 @@ export class UpdateEngine {
         method: record.method,
         hosts: [record.host],
         targetDir: record.targetDir,
-        fanout: options.fanout,
+        fanout: UpdateEngine.fanoutOf(record, options),
         force: true, // force overwrite since we passed collision check above
         keepEdited: !options.force,
         followLinks: options.followLinks,

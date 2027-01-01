@@ -175,7 +175,7 @@ async function apply(links: Links, changes: CodexChanges): Promise<void> {
 }
 
 /** The record as it is read: only entries in the two places the package writes to are followed. */
-async function codexRecord(root: string): Promise<SharedRecord> {
+export async function codexRecord(root: string): Promise<SharedRecord> {
   const record = await codexRecordAt(root);
   if (!record.lock) return record;
   const within = (rel: string): boolean => isInside(rel) && (rel.startsWith(`${ROLES}/`) || rel.startsWith(SHARED_SKILLS));
@@ -205,13 +205,16 @@ async function assertNoOldRow(root: string): Promise<void> {
   }
 }
 
+/** Why the native package is not installed beside another harness, and the commands to run one after the other. */
+export function besideRefusal(names: string, beside: readonly string[]): string {
+  const commands = ['codex', ...beside].map(id => `agents add ${names} -t ${id}${harnessFor(id)?.status === 'tba' ? ` ${ALLOW_TBA_FLAG}` : ''}`);
+  return `The native Codex package is installed on its own. Run these one after the other: ${commands.join(', then ')}`;
+}
+
 function assertSupported(identifier: string, resolved: ResolvedAssets, options: InstallOptions, hosts: readonly AgentHost[], root: string): void {
   // An update passes the fan-out of another install along; only an install is asked for one.
   const beside = [...new Set([...hosts, ...(options.keepEdited ? [] : options.fanout ?? [])])].filter(host => host !== 'codex');
-  if (beside.length > 0) {
-    const commands = ['codex', ...beside].map(id => `agents add ${identifier} -t ${id}${harnessFor(id)?.status === 'tba' ? ` ${ALLOW_TBA_FLAG}` : ''}`);
-    throw new Error(`Nothing was changed. The native Codex package is installed on its own. Run these one after the other: ${commands.join(', then ')}`);
-  }
+  if (beside.length > 0) throw new Error(`Nothing was changed. ${besideRefusal(identifier, beside)}`);
   if (options.global || options.scope === 'global' || isHomeFolder(root)) {
     throw new Error('Nothing was changed. The native Codex package is for one project, not for the home folder: run the command in a project folder without -g, or add --no-native for the files that Copilot, Aider and Zed read.');
   }

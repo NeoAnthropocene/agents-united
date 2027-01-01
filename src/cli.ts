@@ -22,7 +22,9 @@ import { bundleCheckExitCode, bundleCheckUsageResult, runBundleCheck } from './c
 import { ruleCheckExitCode, ruleCheckUsageResult, runRuleCheck } from './core/rule-check.js';
 import { runWorkflowCheck, workflowCheckExitCode, workflowCheckUsageResult } from './core/workflow-check.js';
 import type { FactoryCheckResult } from './core/types.js';
-import { SIDECAR_DIR, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './core/state-dir.js';
+import { CODEX_STATE_DIR, SIDECAR_DIR, codexStateDir, isCodexStateDir, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './core/state-dir.js';
+import { besideRefusal } from './core/codex-install.js';
+import { CODEX_LEAD } from './core/codex-projector.js';
 import { InTheWayError } from './core/files-in-the-way.js';
 import { RECOMMENDED_LABEL, bundleRows, matchesBundle, sortBundles, statusLabel, type BundleChoice } from './core/choice-view.js';
 import { bundleWorkflows, describedWorkflows, ownWorkflows, workflowLines, type DescribedWorkflows } from './core/bundle-workflows.js';
@@ -248,8 +250,37 @@ function knownTargets(value: unknown): string[] | undefined {
 /** The lockfiles of one scope: the state folder and the folder of each harness that is installed into directly. */
 async function recordedInstalls(scope: InstallScope): Promise<RecordedInstall[]> {
   const dirs = new Set([resolveStateDir(scope), ...KNOWN_HOST_IDS.filter(h => h !== 'agents').map(h => AgentHostAdapter.resolveHostDir(scope, h as AgentHost))]);
+  // ADR 0156: the native Codex package has a record of its own, in a project only.
+  if (scope === 'project' && !isHomeFolder()) dirs.add(codexStateDir(process.cwd()));
   const locks = await Promise.all(Array.from(dirs, dir => fs.readJson(lockfilePathIn(dir)).catch(() => null)));
   return locks.filter((lock): lock is RecordedInstall => lock !== null && typeof lock === 'object');
+}
+
+const isNativeCodex = (lock: RecordedInstall): boolean => lock.nativeLanes?.codex === true;
+
+/** Whether this project has the native Codex package, with this Bundle where one is named. */
+async function codexInstalled(bundle?: string): Promise<boolean> {
+  return (await recordedInstalls('project')).some(lock => isNativeCodex(lock) && (!bundle || !!lock.installed?.bundles?.includes(bundle)));
+}
+
+/** Whether every install that is recorded here and in the home folder is the native Codex package. */
+async function codexAlone(): Promise<boolean> {
+  const locks = [...await recordedInstalls('project'), ...await recordedInstalls('global')].filter(lock => recordedHostIds(lock).length > 0);
+  return locks.length > 0 && locks.every(isNativeCodex);
+}
+
+const harnessNames = (ids: readonly string[]): string => [...new Set(ids.map(id => harnessFor(id)?.name ?? id))].join(' and ');
+
+/**
+ * ADR 0156: whether `codex` among the asked harnesses means the native package, which is not so with --no-native or where the Codex
+ * files of that are installed. The package beside another harness is refused here, before a question or a write.
+ */
+async function nativeCodex(asked: readonly string[], names: string, scope: InstallScope): Promise<boolean> {
+  if (!asked.includes('codex') || explicitNativeFlag(process.argv) === false) return false;
+  if ((await recordedInstalls(scope)).some(lock => recordedHostIds(lock).includes('codex') && !isNativeCodex(lock))) return false;
+  const beside = asked.filter(id => id !== 'codex');
+  if (beside.length > 0) stop(`Error: nothing was changed. ${besideRefusal(names, beside)}`);
+  return true;
 }
 
 /** The edited files of a planned run; a path below another root than this folder is written in full. */
@@ -387,6 +418,10 @@ async function holdersOf(item: string, scopes: readonly InstallScope[]): Promise
   const holders = new Map<string, { name: string; scope: InstallScope }>();
   for (const scope of scopes) {
     for (const lock of await recordedInstalls(scope) as Partial<LockfileManifest>[]) {
+      // The Codex record lists files by path, and its items by name.
+      if (lock.nativeLanes?.codex && [...lock.installed?.skills ?? [], ...lock.installed?.agents ?? []].some(name => name.replace(/\.md$/, '') === item.replace(/\.md$/, ''))) {
+        for (const name of lock.installed?.bundles ?? []) holders.set(`${scope}:${name}`, { name, scope });
+      }
       for (const [file, record] of Object.entries(lock.files ?? {})) {
         if (file.split('/')[1]?.replace(/\.md$/, '') !== item.replace(/\.md$/, '')) continue;
         for (const name of assetOwners(record)) if (lock.installed?.bundles?.includes(name)) holders.set(`${scope}:${name}`, { name, scope });
@@ -492,6 +527,7 @@ async function installScreen(input: {
   const singles = behind.filter(([member]) => !member).length;
   const title = kind === 'item' ? identifier : bundleTitle(bundle?.name ?? identifier);
   const claude = targets.includes(DEFAULT_TARGET);
+  const codex = result.targetDirs.some(isCodexStateDir);
 
   const short = (name: string): string => name.replace(/\.md$/, '').replace(/^subagent-/, '');
   const agents = [...new Set(installed.agents.map(short))];
@@ -499,11 +535,11 @@ async function installScreen(input: {
     const leader = (await registry.leadingBundle(name).catch(() => undefined))?.orchestrator;
     return leader && agents.includes(short(leader)) ? short(leader) : undefined;
   }));
-  const [lead] = leads;
+  const lead = codex ? CODEX_LEAD : leads[0];
   const skills = [...new Set(installed.skills)];
 
   const files = installedPaths(result.projections);
-  for (const dir of result.targetDirs) if (!isSidecarDir(dir)) files.push(...await libraryFiles(dir, installed));
+  for (const dir of result.targetDirs) if (!isSidecarDir(dir) && !isCodexStateDir(dir)) files.push(...await libraryFiles(dir, installed));
 
   const locks = await Promise.all(result.targetDirs.map(async dir => ({ dir, lock: await fs.readJson(lockfilePathIn(dir)).catch(() => null) as LockfileManifest | null })));
   const state = locks.find(entry => entry.lock !== null);
@@ -520,6 +556,7 @@ async function installScreen(input: {
   for (const [index, name] of identifiers.entries()) {
     if (leads.indexOf(leads[index]) === index && await starts(name)) start.push(say(`agents start ${name}${flag}`));
   }
+  if (codex) start.push('Run codex in this folder.', `Name $${CODEX_LEAD} in your first message.`);
   const workflows = installedClaudeWorkflows(result.projections);
   const reach = workflows.length > 0 && scope === 'global' ? (await homeReachSentence(scope)).trim() : '';
   const linked = new Set<string>();
@@ -549,7 +586,7 @@ async function installScreen(input: {
 
   const brought = await Promise.all(identifiers.map(name => bundleWorkflows(registry, name)));
   // The doctor's count holds the required servers too; the ones named as not found are not counted twice.
-  const setup = state ? await DoctorEngine.mcpSetup(state.dir, claude ? 'claude' : 'antigravity') : { missing: 0 };
+  const setup = state && !codex ? await DoctorEngine.mcpSetup(state.dir, claude ? 'claude' : 'antigravity') : { missing: 0 };
   const mcpMissing = Math.max(0, setup.missing - missing.filter(item => item.type === 'mcp').length);
 
   const titles = identifiers.map(name => bundleTitle(name));
@@ -1353,22 +1390,26 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
     stop(`Error: nothing was changed. --mode takes ${EXECUTION_MODES.slice(0, -1).join(', ')} or ${EXECUTION_MODES.at(-1)} (got "${options.mode}").`);
   }
 
+  const selectedHosts: string[] = askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET];
+  const codexNative = await nativeCodex([...new Set([...selectedHosts, ...gated.fanout])], identifiers.join(' ') || 'software-engineering', scope);
+  // The native Codex package is copies.
+  if (codexNative) method = 'copy';
+
   // Turn the target list into a plan: the main library (.agents/) plus translated
   // copies for each assistant that can't read it directly. Never installs
   // untranslated Antigravity frontmatter into another assistant's folder.
   // Plan 023 B (ADR 0022) — remember what the operator actually selected: the store-less
   // decision is made once the final fan-out is known (right before install).
-  const selectedHosts: string[] = askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET];
   const flagPlan = planInstallTargets(selectedHosts);
-  const hosts: AgentHost[] = flagPlan.hosts;
-  if (flagPlan.addedCanonicalStore) {
+  const hosts: AgentHost[] = codexNative ? ['codex'] : flagPlan.hosts;
+  if (flagPlan.addedCanonicalStore && !codexNative) {
     note(
       'Added .agents/ — the main library your assistants share.\n' +
         'Each assistant you picked gets its own files. Edit only .agents/.',
       'Main library'
     );
   }
-  const fanout: string[] = Array.from(new Set([...flagPlan.fanout, ...gated.fanout]));
+  const fanout: string[] = codexNative ? [] : Array.from(new Set([...flagPlan.fanout, ...gated.fanout]));
 
   const isInteractive = mayAsk(options.yes);
 
@@ -1651,7 +1692,7 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
       bundles: planned.map(bundleTitle),
       items: singles,
       scope,
-      files: countByFolder((checked!.planned ?? []).filter(file => !file.startsWith(`${SIDECAR_DIR}/`))),
+      files: countByFolder((checked!.planned ?? []).filter(file => !file.startsWith(`${SIDECAR_DIR}/`) && !file.startsWith(`${CODEX_STATE_DIR}/`))),
       guard: !claude ? undefined : guardHere ? `on: ${sessionGuardReach({ where: guardHere, tier, nativeLane })}` : sessionGuard === false ? 'off' : stays ?? 'off',
       width: screenWidth(),
     }).join('\n'));
@@ -1659,7 +1700,7 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
       message: backHint(question, picked !== undefined),
       options: [
         { value: 'install', label: 'Install' },
-        { value: 'settings', label: 'Change settings (home folder, session guard)' },
+        ...(codexNative ? [] : [{ value: 'settings', label: 'Change settings (home folder, session guard)' }]),
         { value: 'cancel', label: 'Cancel, change nothing' },
       ],
     }));
@@ -1800,6 +1841,8 @@ interface RemoveOptions {
 async function removePackage(targetIdentifier: string | undefined, options: RemoveOptions, previous?: string): Promise<string | undefined> {
   // `agents` is the state folder, so it covers an install for Claude Code.
   const removeTarget = knownTargets(options.target) ?? ['agents'];
+  // ADR 0156: without -t a removal reaches the Codex record too; in a project without one nothing is different.
+  const withCodex = !options.global && !options.target && await codexInstalled();
 
   let identifier = targetIdentifier ? await realName(targetIdentifier) : undefined;
   let selectedRecord: InstalledPackageRecord | undefined;
@@ -1808,7 +1851,7 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
   if (!identifier) {
     const inventory = await scanner.scan({
       global: options.global,
-      target: removeTarget,
+      target: withCodex ? ['agents', 'codex'] : removeTarget,
     });
 
     if (inventory.records.length === 0 && options.target) gateHarnesses({ target: removeTarget }, {});
@@ -1818,7 +1861,7 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
     }
 
     if (inventory.records.length === 0) {
-      outro(pc.yellow('No installed packages found in project or global configuration.'));
+      outro(pc.yellow(await codexInstalled() ? 'Nothing here is installed for the harness of -t. The install here is for Codex: agents remove' : 'No installed packages found in project or global configuration.'));
       return;
     }
 
@@ -1865,7 +1908,7 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
     scope: selectedRecord?.scope || (options.global ? 'global' as const : 'project' as const),
     global: options.global,
     // A typed -t stays: it is what says which harness may lose the bundle.
-    target: selectedRecord && !options.target ? [selectedRecord.host] : removeTarget,
+    target: selectedRecord && !options.target ? [selectedRecord.host] : withCodex ? undefined : removeTarget,
     targetDir: selectedRecord?.targetDir,
     yes: options.yes,
     force: options.force,
@@ -1875,6 +1918,8 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
   const refuse = async (run: BackupRun, err: any): Promise<never> => {
     if (err instanceof HeldByBundleError) failOnHeldItem('remove', err.item, err.bundles.map(name => ({ name, scope: uninstallOptions.scope })));
     if (err instanceof NotInstalledError) {
+      const holders = await codexInstalled() ? await holdersOf(removed, [uninstallOptions.scope]) : [];
+      if (holders.length > 0) failOnHeldItem('remove', removed, holders);
       const here = await installedItems(uninstallOptions.scope);
       // With -t the install can be there, in another folder than the one asked for.
       if (!here.all.includes(removed)) await failOnName('remove', targetIdentifier ?? removed, removed, here.bundles, uninstallOptions.scope === 'global');
@@ -1882,6 +1927,16 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
     closeWithSaved(run, pc.red(`Error: ${err.message}`));
     process.exit(1);
   };
+
+  // Beside or as a Codex install, the harnesses that lose it are named.
+  let covers: string | undefined;
+  if (uninstallOptions.scope === 'project' && await codexInstalled(removed)) {
+    const others = (await recordedInstalls('project')).filter(lock => !isNativeCodex(lock) && lock.installed?.bundles?.includes(removed)).flatMap(recordedHostIds);
+    covers = harnessNames(selectedRecord && !options.target ? (selectedRecord.host === 'codex' ? ['codex'] : others) : options.target ? removeTarget : [...others, 'codex']);
+  }
+  const forWhom = covers ? ` for ${covers}` : '';
+  /** Why files stay: where no Bundle owns them, the other record names them. */
+  const keptFor = (owners: readonly string[]): string => (owners.length > 0 || !covers ? `still owned by: ${owners.join(', ')}` : 'still used by the other install here');
 
   // What would happen is shown before the question: a dry run of the same removal. It also gives the refusals where nobody can be asked.
   if (!options.dryRun && (isInteractive || cannotAsk(options.yes))) {
@@ -1894,11 +1949,11 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
     }
     if (!isInteractive) stopUnasked('agents remove', [removed], options);
     const screen = renderRemovePlan({
-      title: bundleTitle(removed),
+      title: bundleTitle(removed) + forWhom,
       scope: uninstallOptions.scope,
       deleted: planned.removed.length,
       kept: planned.kept.length,
-      owners: planned.retainedOwners.map(bundleTitle),
+      owners: covers && planned.retainedOwners.length === 0 ? ['the other install here'] : planned.retainedOwners.map(bundleTitle),
       edited: savedPaths(plan),
       listAll: say(`agents remove ${removed}${uninstallOptions.scope === 'global' ? ' -g' : ''} --dry-run`),
       width: screenWidth(),
@@ -1930,8 +1985,8 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
     if (options.dryRun) {
       closeWithSaved(backups, pc.yellow(
         `[DRY RUN] Would delete ${result.removed.length} and keep ${result.kept.length}` +
-        (result.kept.length > 0 ? ` (still owned by: ${result.retainedOwners.join(', ')})` : '') +
-        ` — ${result.targetDirs.join(', ')}`
+        (result.kept.length > 0 ? ` (${keptFor(result.retainedOwners)})` : '') +
+        ` — ${result.targetDirs.join(', ')}${forWhom}`
       ));
       return;
     }
@@ -1942,7 +1997,7 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
     // never said WHAT was deleted, so a bundle package quietly disappearing under
     // `.agents/plugins/` looked like nothing happened at all.
     if (result.kept.length > 0) {
-      log.info(`${result.removed.length} deleted · ${result.kept.length} kept — still owned by: ${result.retainedOwners.join(', ')}`);
+      log.info(`${result.removed.length} deleted · ${result.kept.length} kept — ${keptFor(result.retainedOwners)}`);
     }
     if (result.removed.length > 0) {
       const sample = result.removed.slice(0, 3).join(', ');
@@ -1957,8 +2012,8 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
     }
     closeWithSaved(backups, pc.green(
       result.removed.length === 0 && result.kept.length > 0
-        ? `✔ Removed "${identifier}" from this workspace — nothing was deleted, ${result.kept.length} co-owned assets kept`
-        : `✔ Removed "${identifier}" from this workspace — ${result.removed.length} deleted, ${result.kept.length} kept`
+        ? `✔ Removed "${identifier}" from this workspace${forWhom} — nothing was deleted, ${result.kept.length} co-owned assets kept`
+        : `✔ Removed "${identifier}" from this workspace${forWhom} — ${result.removed.length} deleted, ${result.kept.length} kept`
     ));
   } catch (err: any) {
     s.stop(pc.red('Uninstall failed'));
@@ -2024,6 +2079,18 @@ cli
 
     // Nothing is installed for the asked harness: one that is not offered is refused as `add` refuses it, not answered "nothing found".
     if (report.totalCount === 0 && updateTarget) gateHarnesses({ target: updateTarget }, { allowTba: options.allowTbaHosts === true, identifier });
+
+    if (report.totalCount === 0 && updateTarget && await codexAlone()) {
+      outro(pc.yellow(say('Nothing here is installed for the harness of -t. The install here is for Codex: agents update')));
+      return;
+    }
+    // The session guard and --fanout are for installs that the native Codex package is not.
+    const added = updateFanout?.filter(id => id !== 'codex') ?? [];
+    if ((added.length > 0 || updateSessionGuard !== undefined) && await codexAlone()) {
+      stop(added.length > 0
+        ? `Error: nothing was changed. The native Codex package takes no --fanout. To add another harness: agents add software-engineering -t ${added[0]}${harnessFor(added[0]!)?.status === 'tba' ? ` ${ALLOW_TBA_FLAG}` : ''}`
+        : 'Error: nothing was changed. The session guard belongs to Claude Code, and there is no Claude Code install here.');
+    }
 
     // A name that is not installed is an error; the session guard step keeps its own answer.
     if (identifier && updateSessionGuard === undefined) {
@@ -2258,6 +2325,11 @@ cli
 
       if (updateSessionGuard && !options.dryRun) note(wrapText(TEAM_LIMIT_NOTE, 68, '').join('\n'), 'Session guard');
 
+      // With a Codex install among them, each line says its harnesses.
+      const withCodex = result.updated.some(u => isCodexStateDir(u.targetDir));
+      const harnesses = await Promise.all(result.updated.map(async u => (withCodex
+        ? harnessNames(recordedHostIds(await fs.readJson(lockfilePathIn(u.targetDir)).catch(() => ({})) as RecordedInstall)) : '')));
+
       const flags = options.global ? ' -g' : '';
       if (result.movedToNative && result.movedToNative.length > 0) {
         const reach = await homeReachSentence(options.global ? 'global' : 'project');
@@ -2298,7 +2370,7 @@ cli
         if (result.projections && result.projections.length > 0) {
           note(renderProjections(result.projections), 'File Plan (dry run)');
         }
-        closeWithSaved(backups, pc.yellow(`[DRY RUN] Would update ${result.updated.length} packages in ${result.targetDirs.join(', ')}`));
+        closeWithSaved(backups, pc.yellow(`[DRY RUN] Would update ${result.updated.length} packages in ${result.targetDirs.join(', ')}${withCodex ? ` for ${[...new Set(harnesses)].join(' and ')}` : ''}`));
         return;
       }
 
@@ -2321,7 +2393,7 @@ cli
         }
         const screen = renderUpdateResult({
           command: COMMAND,
-          items: result.updated.map(u => ({ title: bundleTitle(u.name), version: u.installedVersion, scope: u.scope })),
+          items: result.updated.map((u, index) => ({ title: bundleTitle(u.name) + (harnesses[index] ? ` (${harnesses[index]})` : ''), version: u.installedVersion, scope: u.scope })),
           files: countByFolder(installedPaths(result.projections ?? [])),
           notes: [...new Set((result.projections ?? []).flatMap(projection => projection.warnings))],
           width: screenWidth(),
@@ -3249,7 +3321,10 @@ cli
     if (askedTarget.length === 0) {
       await refuseSecondInstall('project', bundle === 'software-engineering' ? 'agents init' : `agents init --bundle ${bundle}`);
     }
-    const initPlan = planInstallTargets(askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET]);
+    const initHosts = askedTarget.length > 0 ? gated.target : [DEFAULT_TARGET];
+    const initPlan = await nativeCodex(initHosts, bundle, 'project')
+      ? { hosts: ['codex'] as AgentHost[], fanout: [] as string[], storeShape: 'store' as const, addedCanonicalStore: false }
+      : planInstallTargets(initHosts);
     const claudeBefore = await claudeInstalls('project');
     const nativeFlag = explicitNativeFlag(process.argv);
     await refuseMixedInstall(claudeBefore, nativeFlag, [bundle], 'project');
@@ -3301,6 +3376,12 @@ cli
     const installed = await installedItems('project', 'global');
     if (bundle !== 'agent-factory' && !installed.all.includes(bundle) && !await registry.resolve(bundle).then(() => true, () => false)) {
       await failOnName('start', typed, bundle, installed.bundles, options.global === true);
+    }
+
+    // ADR 0156: there is no launcher for Codex yet. An install of the same Bundle for another harness starts as before.
+    if (await codexInstalled(bundle)) {
+      const others = [...await recordedInstalls('project'), ...await recordedInstalls('global')].some(lock => !isNativeCodex(lock) && lock.installed?.bundles?.includes(bundle));
+      if (!others || String(options.host).toLowerCase() === 'codex') stop(`Error: agents start cannot start Codex yet: run codex in this folder and name $${CODEX_LEAD} in your first message.`);
     }
 
     try {
@@ -4043,7 +4124,9 @@ async function connectServices(typed: readonly string[], options: { global?: boo
     if (lines.length > 0) log.message(lines.join('\n'));
   };
   const states = await whileBusy(() => connectable(scope, process.cwd()));
-  if (states === undefined && typed.length === 0) stop(`Nothing is installed here for Claude Code yet. Run: agents add${flag}`);
+  if (states === undefined && typed.length === 0) {
+    stop(scope === 'project' && await codexInstalled() ? 'Nothing was changed. The team here is for Codex. Run: agents connect --host codex' : `Nothing is installed here for Claude Code yet. Run: agents add${flag}`);
+  }
 
   let chosen = states ?? [];
   if (typed.length > 0) {
@@ -4214,7 +4297,7 @@ async function showFirstScreen(): Promise<void> {
     bundleCount: bundles.length,
     project,
     home,
-    start: start ? [COMMAND, ...start.args].join(' ') : undefined,
+    start: start ? [COMMAND, ...start.args].join(' ') : await codexInstalled() ? `codex, then name $${CODEX_LEAD}` : undefined,
     command: COMMAND,
     width: Math.min(Math.max(process.stdout.columns || 80, 40), 100),
     color: pc.isColorSupported,
