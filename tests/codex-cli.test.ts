@@ -93,6 +93,37 @@ describe('add', () => {
     expect(await tree(box.dir)).toEqual([]);
   });
 
+  it.each([
+    ['--session-guard', ['--session-guard']],
+    ['--session-guard', ['--session-guard', 'local']],
+    ['--permission-preset', ['--permission-preset']],
+    ['--permission-preset', ['--permission-preset', 'build']],
+    ['--plugin', ['--plugin']],
+  ])('%s %j belongs to Claude Code and is refused before anything', async (option, flags) => {
+    const run = box.agents(...ADD_CODEX, ...flags);
+    expect(run.status).toBe(1);
+    expect(run.all).toContain(`Error: nothing was changed. ${option} belongs to Claude Code`);
+    expect(await tree(box.dir)).toEqual([]);
+  });
+
+  it.each(['--no-plugin', '--no-session-guard', '--no-permission-preset'])('%s is harmless and stays accepted', async flag => {
+    const run = box.agents(...ADD_CODEX, flag);
+    expect(run.status, run.all).toBe(0);
+    expect(await has(CODEX_RECORD)).toBe(true);
+  });
+
+  it('with --no-native these options are as before', async () => {
+    const run = box.agents(...ADD_CODEX, '--no-native', '--plugin', '--session-guard');
+    expect(run.status, run.all).toBe(0);
+    expect(run.all).not.toContain('belongs to Claude Code');
+  });
+
+  it.each(['--session-guard', '--permission-preset', '--plugin'])('init does not take %s at all', async flag => {
+    const run = box.agents('init', '-t', 'codex', '--allow-tba-hosts', flag);
+    expect(run.status).not.toBe(0);
+    expect(await tree(box.dir)).toEqual([]);
+  });
+
   it('init takes the same road', async () => {
     const run = box.agents('init', '-t', 'codex', '--allow-tba-hosts');
     expect(run.status).toBe(0);

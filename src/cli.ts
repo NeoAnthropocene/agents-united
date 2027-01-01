@@ -1394,6 +1394,9 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
   const codexNative = await nativeCodex([...new Set([...selectedHosts, ...gated.fanout])], identifiers.join(' ') || 'software-engineering', scope);
   // The native Codex package is copies.
   if (codexNative) method = 'copy';
+  // A `--no-…` form asks for nothing, so it passes.
+  const claudeOnly = codexNative && (['sessionGuard', 'permissionPreset', 'plugin'] as const).find(key => options[key] !== undefined && options[key] !== false);
+  if (claudeOnly) stop(`Error: nothing was changed. --${claudeOnly.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)} belongs to Claude Code: the native Codex package does not take it.`);
 
   // Turn the target list into a plan: the main library (.agents/) plus translated
   // copies for each assistant that can't read it directly. Never installs
