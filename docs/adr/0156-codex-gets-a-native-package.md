@@ -17,12 +17,12 @@ ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave C
    - Specialists: `.codex/agents/*.toml`, with the golden text word for word.
    - Skills: `.agents/skills`.
    - Guards: `.codex/hooks.json`, as single recorded entries, never by a marker inside a user's file.
-5. **"Read-only" on Codex is instructions plus a guard, and we say openly that it is no lock.** A role file cannot change sandbox, approvals or MCP servers: these "don't override the parent configuration" (subagents page). The maintainer was told this as the default.
-6. **We never claim a guard works when we cannot tell.** A guard runs only after the user trusted that exact version, and a changed guard is skipped until trusted again (hooks page). No command and no document says otherwise. A guard is to block when it fails, by `onFailure: "block"`. The source is the 0.173.0 release note. The library's hooks page does not name it, and it has not been seen.
+5. **"Read-only" on Codex is instructions plus a guard, and we say openly that it is no lock.** A role file cannot change sandbox, approvals or MCP servers: these "don't override the parent configuration" (subagents page). The maintainer was told this as the default. The guard cannot simply refuse the shell: no page read names another tool that reads or searches text files, so a reviewer without a shell could probably not read code. For the same reason `features.shell_tool = false` is no answer. So the guard has to judge each command, and what is sent to a program that already runs (`write_stdin`) does not pass it again (hooks page).
+6. **We never claim a guard works when we cannot tell.** A project hook runs only after the user trusted its exact definition, and a changed definition is skipped until trusted again (hooks page). For a changed script behind the same definition the page promises a new review only for hooks of a plugin. So we assume that a changed guard script runs without a new question until a session shows otherwise, and `agents doctor` compares the script with the recorded one. A guard is to block when it fails, by `onFailure: "block"`. The source is the 0.173.0 release note. The library's hooks page does not name it, and it has not been seen.
 7. **Tests of guards use a checkout of their own.** In a linked Git worktree Codex can read a project's hooks from the matching folder of the main checkout (hooks page). A guard changed in a worktree may not be the one that runs there.
 8. **Scope of the first package:**
    - Project installs only at first. The lowest Codex version is 0.180.0.
-   - Services stay with `agents connect --host codex` (ADR 0149), for the user and not for the project. Codex documents MCP servers in a trusted project's `config.toml` (`extend/mcp` page), but we do not write that file.
+   - Services stay with `agents connect --host codex` (ADR 0149), for the user and not for the project. Codex documents MCP servers in a trusted project's `config.toml` (`extend/mcp` page), but we do not write that file. The sentence "Codex has no project option" in ADR 0149 holds for its commands, not for that file.
    - The agent factory stays on Claude Code.
    - Copilot, Aider and Zed share the old `AGENTS.md` row with Codex in the code. They get nothing from this package.
 9. **Codex may leave TBA when all of this holds**, each shown by a file, a test or a session record:
@@ -55,6 +55,7 @@ Only a session can show these:
 - whether the lead remains the lead through a long session;
 - whether guards see a specialist's calls and know its role;
 - whether a guard blocks when it fails;
+- whether a changed guard script needs the user's trust again;
 - whether a specialist reaches connected services.
 
 A record of observations follows in the same pull request. It may change decisions 3, 5 and 6.
