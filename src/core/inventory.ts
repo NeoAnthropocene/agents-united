@@ -5,7 +5,7 @@ import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
 import { KNOWN_HOST_IDS, recordedHostIds, type RecordedInstall } from './hosts.js';
 import { adoptOldItems, itemOwner } from './single-items.js';
-import { lockfilePathIn, resolveStateDir } from './state-dir.js';
+import { codexStateDir, isCodexStateDir, lockfilePathIn, resolveStateDir } from './state-dir.js';
 import type {
   InventoryOptions,
   PackageInventory,
@@ -113,7 +113,7 @@ export class InventoryScanner {
       candidateDirs.push({
         dir: path.resolve(options.targetDir),
         scope: options.scope || 'project',
-        host: hosts[0] || 'agents',
+        host: isCodexStateDir(options.targetDir) ? 'codex' : hosts[0] || 'agents',
       });
     } else {
       for (const scope of scopes) {
@@ -127,6 +127,8 @@ export class InventoryScanner {
             : AgentHostAdapter.resolveHostDir(scope, host);
           if (!candidateDirs.some(item => item.dir === dir && item.scope === scope)) candidateDirs.push({ dir, scope, host });
         }
+        // ADR 0156: the native Codex package records in a folder of its own, for a project only.
+        if (scope === 'project' && hosts.includes('codex') && !isHomeFolder(cwd)) candidateDirs.push({ dir: codexStateDir(cwd), scope, host: 'codex' });
       }
     }
 
@@ -224,7 +226,9 @@ export class InventoryScanner {
         // Count associated files
         let fileCount = 0;
         if (lockfile.files) {
-          fileCount = Object.values(lockfile.files).filter(f => f?.bundle === bundleName).length;
+          fileCount = isCodexStateDir(item.dir)
+            ? Object.values(lockfile.projections ?? {}).filter(f => f.owners.includes(bundleName)).length
+            : Object.values(lockfile.files).filter(f => f?.bundle === bundleName).length;
         }
 
         if (resolvedBundle) {
@@ -306,8 +310,9 @@ export class InventoryScanner {
         standaloneRecords.push(record);
       }
 
-      // 3. What a lockfile lists without an owner to go by: Skills
-      const installedSkills = unknownBundle ? [] : lockfile.installed?.skills || [];
+      // 3. What a lockfile lists without an owner to go by: Skills. The Codex package holds nothing but its Bundle.
+      const listsBundleOnly = unknownBundle || isCodexStateDir(item.dir);
+      const installedSkills = listsBundleOnly ? [] : lockfile.installed?.skills || [];
       for (const skillName of installedSkills) {
         if (bundleOwnedSkills.has(skillName) || items.includes(skillName)) continue;
 
@@ -337,7 +342,7 @@ export class InventoryScanner {
       }
 
       // ... and agents
-      const installedAgents = unknownBundle ? [] : lockfile.installed?.agents || [];
+      const installedAgents = listsBundleOnly ? [] : lockfile.installed?.agents || [];
       for (const agentFile of installedAgents) {
         if (bundleOwnedAgents.has(agentFile)) continue;
         const agentName = agentFile.replace(/\.md$/, '');

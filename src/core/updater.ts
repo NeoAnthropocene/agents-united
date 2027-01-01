@@ -2,7 +2,7 @@ import path from 'node:path';
 import { BackupError, SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, withBackups, withoutPlanning, fileHasHash } from './backup.js';
 import fs from 'fs-extra';
 import { InTheWayError } from './files-in-the-way.js';
-import { lockfilePathIn, workspaceRootOf } from './state-dir.js';
+import { isCodexStateDir, lockfilePathIn, workspaceRootOf } from './state-dir.js';
 import { RegistryResolver } from './registry.js';
 import { InventoryScanner, homeReachSentence, isHomeFolder, recordingStateDir } from './inventory.js';
 import { heldFiles, isManagedCopy } from './held-files.js';
@@ -433,7 +433,8 @@ export class UpdateEngine {
       progress.notes = sessionGuardNotes;
       const inHome = isHomeFolder(options.cwd);
       const addressed: InstallScope = options.global || options.scope === 'global' ? 'global' : 'project';
-      const guarded = [...recordsToUpdate, ...missing];
+      // The Codex record holds no session guard of Claude Code (ADR 0156).
+      const guarded = [...recordsToUpdate, ...missing].filter(record => !isCodexStateDir(record.targetDir));
       for (const dir of new Set(guarded.map(record => record.targetDir))) {
         const scope = guarded.find(record => record.targetDir === dir)!.scope;
         if (scope !== addressed && !inHome) {

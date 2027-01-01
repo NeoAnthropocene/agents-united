@@ -94,7 +94,7 @@ export async function unlinkAtItem(base: string, relPath: string, links: Links):
  * Write a whole file that is ours. Not for a file of the user's that we only merge entries into: people link those on purpose. An edited
  * file is saved first.
  */
-export async function writeOwnFile(base: string, relPath: string, content: string, links: Links): Promise<void> {
+export async function writeOwnFile(base: string, relPath: string, content: string | Buffer, links: Links): Promise<void> {
   const file = await unlinkAtItem(base, relPath, links);
   await saveBeforeChange(file, content);
   await fs.ensureDir(path.dirname(file));

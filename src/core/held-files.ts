@@ -3,13 +3,14 @@
  * offers `--force` only where a plain update would not write.
  */
 import path from 'node:path';
-import { fileHasHash } from './backup.js';
+import { fileHasHash, hasHash } from './backup.js';
+import { codexBeside, storeRecordAt } from './shared-skills.js';
 import fs from 'fs-extra';
 import { carriesManagedMarker } from './former-name.js';
 import { HostProjector } from './projector.js';
 import { canBeRead } from './recorded-removal.js';
 import { itemOwner } from './single-items.js';
-import { isSidecarDir, workspaceRootOf } from './state-dir.js';
+import { isCodexStateDir, isSidecarDir, workspaceRootOf } from './state-dir.js';
 import { assetOwners, type LockfileManifest } from './types.js';
 
 export interface HeldFile {
@@ -49,14 +50,25 @@ export async function heldFiles(
   const files = Object.entries(lockfile.files ?? {});
   // A symlink-mode install can still hold copies (the Antigravity native lane copies its skills): those are checked file by file.
   // A Claude-only install has no library of its own (ADR 0153): copies an earlier release left there hold nothing back.
+  const codex = await codexBeside(stateDir);
   for (const [relPath, meta] of isSidecarDir(stateDir) ? [] : files) {
     if (!opts.copyMode && meta.method !== 'copy') continue;
     if (!belongsTo(assetOwners(meta), relPath, bundle)) continue;
     const full = path.join(stateDir, relPath);
     if (!await fs.pathExists(full)) continue;
-    if (!await fileHasHash(full, meta.hash).catch(() => true)) held.push({ path: relPath, projection: false });
+    if (!await fileHasHash(full, meta.hash).catch(() => true) && !codex.matches(full, await fs.readFile(full))) held.push({ path: relPath, projection: false });
   }
   const root = workspaceRootOf(stateDir);
+  // The Codex record lists its files as projections alone (ADR 0156); what the store recorded for a shared Skill is ours too.
+  if (isCodexStateDir(stateDir)) {
+    const store = await storeRecordAt(root);
+    for (const [relPath, meta] of Object.entries(lockfile.projections ?? {})) {
+      if (!belongsTo(meta.owners, relPath, bundle)) continue;
+      const full = path.join(root, relPath);
+      const bytes = await fs.readFile(full).catch(() => undefined);
+      if (bytes && !hasHash(bytes, meta.hash) && !store.matches(full, bytes)) held.push({ path: relPath, projection: true });
+    }
+  }
   for (const [relPath, meta] of files) {
     for (const projected of meta.projectedTo ?? []) {
       const owners = [...new Set([...assetOwners(meta), ...(lockfile.projections?.[projected]?.owners ?? [])])];

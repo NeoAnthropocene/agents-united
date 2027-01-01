@@ -1,0 +1,489 @@
+/**
+ * ADR 0156 — installing, updating and removing the native Codex package. Its record is `.codex/.agents-universe/agents-universe.json`
+ * and lists every file as a projection from the project root. Each run is planned first and then written: a dry run and a real run come
+ * from the same plan, and a run that fails puts back what stood there before it.
+ */
+import crypto from 'node:crypto';
+import path from 'node:path';
+import fs from 'fs-extra';
+import { SAVED_FIRST, attachBackups, backupsMark, backupsUndo, hasHash, isUnfinished, planningSaves, sameText, saveBeforeChange } from './backup.js';
+import { assertStateDirUsable } from './carry-over.js';
+import { CODEX_BUNDLE, CODEX_LEFT_OUT, CodexProjector, hasCodexPackage, type CodexArtifact } from './codex-projector.js';
+import { codexRoleName } from './codex-toml.js';
+import { assertInside, isBelow, linkAtItem, linksFor, type Links } from './containment.js';
+import { InTheWayError, InTheWayList } from './files-in-the-way.js';
+import { ALLOW_TBA_FLAG, harnessFor, recordedHostIds } from './hosts.js';
+import type { InstallResult } from './installer.js';
+import { isHomeFolder } from './inventory.js';
+import { isInside } from './lockfile-check.js';
+import { assertStaysInside } from './preflight.js';
+import { removeRecorded, whyKept, writeLockfileAt, writeOwnFile } from './recorded-removal.js';
+import type { RegistryResolver } from './registry.js';
+import { SharedRecord, codexRecordAt, shippedSkills, skillOf, storeRecordAt, updateOtherRecord, SHARED_SKILLS } from './shared-skills.js';
+import { CODEX_STATE_DIR, LOCKFILE, codexStateDir, lockfilePathIn, stateDirFor, workspaceRootOf } from './state-dir.js';
+import { assetOwners, type AgentHost, type InstallOptions, type LockfileManifest, type LockfileProjection, type ProjectionInfo, type ResolvedAssets } from './types.js';
+
+const RECORD = `${CODEX_STATE_DIR}/${LOCKFILE}`;
+const ROLES = '.codex/agents';
+const SCHEMA = 'https://github.com/NeoAnthropocene/agents-universe/schema/lockfile.v1.json';
+
+const shaOf = (bytes: Buffer): string => `sha256:${crypto.createHash('sha256').update(bytes).digest('hex')}`;
+const posix = (value: string): string => value.split(path.sep).join('/');
+const readFile = (file: string): Promise<Buffer | undefined> => fs.readFile(file).catch((error: NodeJS.ErrnoException) => {
+  if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return undefined;
+  throw error;
+});
+
+/** A role file of the user's under another name, whose `name` is one of ours. `--force` does not help: the file is not in our place. */
+export class RoleNameTakenError extends Error {
+  constructor(public readonly clashes: ReadonlyArray<{ path: string; name: string }>) {
+    super([
+      'Nothing was changed.',
+      ...clashes.map(clash => `${clash.path} already has a role named "${clash.name}".`),
+      'Codex knows a role by the name inside its file, so two files cannot both have it. Rename the role in that file or move the file, then run the command again.',
+    ].join('\n'));
+    this.name = 'RoleNameTakenError';
+  }
+}
+
+/** One run's writes, as planned. Every path is from the project root, with `/`. */
+interface CodexChanges {
+  /** Links that stand where a real file of ours belongs: unlinked first, never written through. */
+  links: string[];
+  writes: Array<{ rel: string; content: Buffer }>;
+  deletes: Array<{ rel: string; hashes: string[] }>;
+  /** A record without `lock` is deleted. */
+  records: Array<{ rel: string; lock?: LockfileManifest }>;
+  /** Removed at the end where they are empty. */
+  folders: string[];
+}
+
+/** What stood at every path before the first write, so that a failure can put it back. */
+class Journal {
+  private readonly files = new Map<string, Buffer | undefined>();
+  private readonly links = new Map<string, { target: string; type: 'file' | 'dir' | 'junction' }>();
+  private readonly made = new Set<string>();
+  public readonly removed: string[] = [];
+
+  constructor(private readonly root: string) {}
+
+  public async note(rel: string): Promise<void> {
+    const file = path.join(this.root, rel);
+    const link = await linkAtItem(this.root, file);
+    if (link) {
+      if (!this.links.has(link)) {
+        const isDir = (await fs.stat(link).catch(() => null))?.isDirectory() ?? true;
+        this.links.set(link, { target: await fs.readlink(link), type: !isDir ? 'file' : process.platform === 'win32' ? 'junction' : 'dir' });
+      }
+      if (link === file) return;
+      // Below the link nothing is ours yet: what comes to stand there goes again, and the folders with it.
+      this.files.set(file, undefined);
+      for (let dir = path.dirname(file); isBelow(path.dirname(link), dir); dir = path.dirname(dir)) this.made.add(dir);
+      return;
+    }
+    const stat = await fs.lstat(file).catch(() => null);
+    if (!stat) this.files.set(file, undefined);
+    else if (stat.isFile()) this.files.set(file, await fs.readFile(file));
+    for (let dir = path.dirname(file); isBelow(this.root, dir); dir = path.dirname(dir)) {
+      if (!await fs.lstat(dir).catch(() => null)) this.made.add(dir);
+    }
+  }
+
+  /** Puts everything back, last first. Returns what could not be restored. */
+  public async restore(): Promise<string[]> {
+    const lost: string[] = [];
+    const attempt = async (file: string, work: () => Promise<unknown>): Promise<void> => {
+      await work().catch(() => lost.push(posix(path.relative(this.root, file))));
+    };
+    for (const [file, bytes] of [...this.files].reverse()) {
+      await attempt(file, async () => {
+        const stat = await fs.lstat(file).catch(() => null);
+        if (bytes === undefined) {
+          if (stat && !stat.isDirectory() && !await linkAtItem(this.root, file)) await fs.unlink(file);
+          return;
+        }
+        if (stat?.isFile() && (await fs.readFile(file)).equals(bytes)) return;
+        if (stat?.isSymbolicLink()) await fs.unlink(file);
+        await fs.ensureDir(path.dirname(file));
+        await fs.writeFile(file, bytes);
+      });
+    }
+    for (const dir of [...this.made].sort((a, b) => b.length - a.length)) {
+      await attempt(dir, async () => {
+        if ((await fs.lstat(dir).catch(() => null))?.isDirectory() && (await fs.readdir(dir)).length === 0) await fs.rmdir(dir);
+      });
+    }
+    for (const dir of this.removed) await attempt(dir, () => fs.ensureDir(dir));
+    for (const [link, { target, type }] of this.links) {
+      await attempt(link, async () => {
+        const stat = await fs.lstat(link).catch(() => null);
+        if (stat?.isSymbolicLink()) return;
+        if (stat) await fs.rmdir(link);
+        await fs.ensureDir(path.dirname(link));
+        await fs.symlink(target, link, type);
+      });
+    }
+    return lost;
+  }
+}
+
+/** Removes `dir` when it is a real folder that holds nothing. */
+async function removeEmpty(dir: string, journal: Journal): Promise<boolean> {
+  if (!(await fs.lstat(dir).catch(() => null))?.isDirectory() || (await fs.readdir(dir)).length > 0) return false;
+  await fs.rmdir(dir);
+  journal.removed.push(dir);
+  return true;
+}
+
+/** Writes the plan, or nothing of it. */
+async function apply(links: Links, changes: CodexChanges): Promise<void> {
+  const { root } = links;
+  const at = (rel: string): string => path.join(root, rel);
+  const journal = new Journal(root);
+  const mark = backupsMark();
+  // Read before the first write: what cannot be read stops the command with nothing changed.
+  for (const rel of [...changes.links, ...[...changes.writes, ...changes.deletes, ...changes.records].map(entry => entry.rel)]) await journal.note(rel);
+  try {
+    for (const rel of changes.links) {
+      await assertInside(links, path.dirname(at(rel)));
+      await fs.unlink(at(rel));
+    }
+    for (const { rel, content } of changes.writes) await writeOwnFile(root, rel, content, links);
+    for (const { rel, hashes } of changes.deletes) {
+      await removeRecorded(links, at(rel), rel, hashes);
+      // The folders inside a Skill that this leaves empty; the Skill's own folder goes only where `folders` names it.
+      const skill = skillOf(rel);
+      for (let dir = path.dirname(at(rel)); skill && isBelow(at(`${SHARED_SKILLS}${skill}`), dir); dir = path.dirname(dir)) {
+        if (!await removeEmpty(dir, journal)) break;
+      }
+    }
+    for (const { rel, lock } of changes.records) {
+      if (lock) await writeLockfileAt(at(rel), lock, links);
+      else {
+        await assertInside(links, path.dirname(at(rel)));
+        await fs.remove(at(rel));
+      }
+    }
+    for (const rel of [...changes.folders].sort((a, b) => b.length - a.length)) await removeEmpty(at(rel), journal);
+  } catch (error) {
+    const lost = await journal.restore();
+    await backupsUndo(mark);
+    if (lost.length === 0) throw error;
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`${message}\nThese could not be put back: ${lost.join(', ')}. A copy of a file of yours stays in .agents-universe-backup/.`, { cause: error });
+  }
+}
+
+/** The record as it is read: only entries in the two places the package writes to are followed. */
+async function codexRecord(root: string): Promise<SharedRecord> {
+  const record = await codexRecordAt(root);
+  if (!record.lock) return record;
+  const within = (rel: string): boolean => isInside(rel) && (rel.startsWith(`${ROLES}/`) || rel.startsWith(SHARED_SKILLS));
+  const lock: LockfileManifest = {
+    ...record.lock,
+    projections: Object.fromEntries(Object.entries(record.lock.projections ?? {}).filter(([rel]) => within(rel))),
+    ...(record.lock.createdFolders ? { createdFolders: record.lock.createdFolders.filter(dir => isInside(dir) && /^\.(codex|agents)(\/|$)/.test(dir)) } : {}),
+  };
+  return new SharedRecord('codex', root, record.file, lock);
+}
+
+/** The old row (`AGENTS.md` and translated roles) is refused while the native package is there. */
+export async function assertNoNativeCodex(root: string): Promise<void> {
+  if (!await fs.pathExists(lockfilePathIn(codexStateDir(root)))) return;
+  throw new Error(`Nothing was changed. This project has the native Codex package, and a project holds either that or the Codex files of --no-native. Remove it first: agents remove ${CODEX_BUNDLE} -t codex`);
+}
+
+async function assertNoOldRow(root: string): Promise<void> {
+  for (const shape of ['store', 'sidecar'] as const) {
+    const lock: LockfileManifest | null = await fs.readJson(lockfilePathIn(stateDirFor(root, shape))).catch(() => null);
+    const recorded = lock ? recordedHostIds(lock) : [];
+    if (!recorded.includes('codex')) continue;
+    // A record that other harnesses share is only removed as a whole.
+    const target = recorded.length > 1 ? '' : ' -t codex';
+    const commands = [...lock!.installed.bundles, ...lock!.installed.items ?? []].map(name => `agents remove ${name}${target}`);
+    throw new Error(`Nothing was changed. This project has the Codex files of --no-native (AGENTS.md), and a project holds either those or the native package. Remove that install first: ${commands.join('; ')}`);
+  }
+}
+
+function assertSupported(identifier: string, resolved: ResolvedAssets, options: InstallOptions, hosts: readonly AgentHost[], root: string): void {
+  // An update passes the fan-out of another install along; only an install is asked for one.
+  const beside = [...new Set([...hosts, ...(options.keepEdited ? [] : options.fanout ?? [])])].filter(host => host !== 'codex');
+  if (beside.length > 0) {
+    const commands = ['codex', ...beside].map(id => `agents add ${identifier} -t ${id}${harnessFor(id)?.status === 'tba' ? ` ${ALLOW_TBA_FLAG}` : ''}`);
+    throw new Error(`Nothing was changed. The native Codex package is installed on its own. Run these one after the other: ${commands.join(', then ')}`);
+  }
+  if (options.global || options.scope === 'global' || isHomeFolder(root)) {
+    throw new Error('Nothing was changed. The native Codex package is for one project, not for the home folder: run the command in a project folder without -g, or add --no-native for the files that Copilot, Aider and Zed read.');
+  }
+  if (!hasCodexPackage(resolved)) {
+    throw new Error(`Nothing was changed. The native Codex package exists for the Bundle ${CODEX_BUNDLE} only, not for "${identifier}". Add --no-native for the files that Copilot, Aider and Zed read.`);
+  }
+}
+
+/**
+ * The user's role files under other names. One that has a role name of ours stops the command; one that cannot be read or understood is
+ * left as it is and named.
+ */
+async function otherRoleFiles(root: string, ours: readonly CodexArtifact[]): Promise<ProjectionInfo[]> {
+  const names = new Map(ours.map(role => [role.relPath, path.posix.basename(role.relPath, '.toml')]));
+  const warnings: ProjectionInfo[] = [];
+  const clashes: Array<{ path: string; name: string }> = [];
+  const warn = (rel: string): void => {
+    warnings.push({ host: 'codex', path: rel, warnings: [`${rel} could not be read as a role file, so its role name was not checked. It was left as it is.`] });
+  };
+  const identity = async (rel: string): Promise<string | undefined> => {
+    const stat = await fs.stat(path.join(root, rel), { bigint: true }).catch(() => null);
+    return stat ? `${stat.dev}:${stat.ino}` : undefined;
+  };
+  // The same file under another spelling (a file system that ignores case) is our place, which the check of what is in the way judges.
+  const own = new Set((await Promise.all([...names.keys()].map(identity))).filter(Boolean));
+  const walk = async (dir: string): Promise<void> => {
+    const entries = await fs.readdir(path.join(root, dir), { withFileTypes: true }).catch(() => []);
+    for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const rel = `${dir}/${entry.name}`;
+      const isToml = entry.name.toLowerCase().endsWith('.toml');
+      if (entry.isDirectory()) {
+        if (isToml) warn(rel);
+        await walk(rel);
+        continue;
+      }
+      if (!isToml || names.has(rel) || own.has(await identity(rel))) continue;
+      const text = await fs.readFile(path.join(root, rel), 'utf8').catch(() => undefined);
+      const name = text === undefined ? undefined : codexRoleName(text);
+      if (name === undefined) warn(rel);
+      else if ([...names.values()].includes(name)) clashes.push({ path: rel, name });
+    }
+  };
+  await walk(ROLES);
+  if (clashes.length > 0) throw new RoleNameTakenError(clashes);
+  return warnings;
+}
+
+/** What one file of ours belongs to when it is left alone: its Skill, or itself. */
+const itemOf = (rel: string): string => skillOf(rel) ?? rel;
+
+/** Installs the native package, or brings it up to date. */
+export async function installCodex(registry: RegistryResolver, identifier: string, resolved: ResolvedAssets, options: InstallOptions, hosts: readonly AgentHost[]): Promise<InstallResult> {
+  const root = options.targetDir ? workspaceRootOf(options.targetDir) : process.cwd();
+  assertSupported(identifier, resolved, options, hosts, root);
+  await assertNoOldRow(root);
+  const stateDir = codexStateDir(root);
+  for (const dir of [stateDir, stateDirFor(root, 'store')]) await assertStateDirUsable(dir);
+  await assertStaysInside([[stateDir, 'project']], { followLinks: options.followLinks });
+  await attachBackups(stateDir);
+
+  const registryDir = registry.getRegistryDir();
+  const artifacts = await CodexProjector.plan(registryDir, resolved);
+  const record = await codexRecord(root);
+  const store = await storeRecordAt(root);
+  const recorded = record.lock?.projections ?? {};
+  const force = options.force === true && options.keepEdited !== true;
+  const warnings = await otherRoleFiles(root, artifacts.filter(artifact => artifact.kind === 'role'));
+
+  const found = new InTheWayList(root);
+  const held = new Map<string, string>();
+  const links = new Set<string>();
+  const writes: CodexChanges['writes'] = [];
+  const deletes = new Map<string, string[]>();
+  const planned = new Set(artifacts.map(artifact => artifact.relPath));
+  const plannedSkills = new Set(artifacts.flatMap(artifact => skillOf(artifact.relPath) ?? []));
+
+  for (const { relPath, content } of artifacts) {
+    const file = path.join(root, relPath);
+    if (!await found.fits(file)) continue;
+    const link = await linkAtItem(root, file);
+    if (link) {
+      // The Antigravity install links its Skills into the package; Codex gets a real copy in the place of that link.
+      const skill = skillOf(relPath);
+      const ours = skill !== undefined && link === path.join(root, SHARED_SKILLS, skill)
+        && (store.skills.has(skill) || record.skills.has(skill) || await sameFolder(link, path.join(registryDir, 'skills', skill)));
+      if (!ours && !force) {
+        found.add(link, 'foreign');
+        continue;
+      }
+      links.add(posix(path.relative(root, link)));
+      writes.push({ rel: relPath, content });
+      continue;
+    }
+    const existing = await readFile(file);
+    if (existing && sameText(existing, content)) continue;
+    const known = !!recorded[relPath] || store.names(file);
+    const ours = !existing || record.matches(file, existing) || store.matches(file, existing) || (!known && isUnfinished(existing, content));
+    if (ours) writes.push({ rel: relPath, content });
+    else if (known && options.keepEdited) held.set(itemOf(relPath), relPath);
+    else if (!force) found.add(file, known ? 'edited' : 'foreign');
+    else writes.push({ rel: relPath, content });
+  }
+
+  const projections: Record<string, LockfileProjection> = {};
+  // What an earlier version installed and this one no longer has.
+  for (const [rel, entry] of Object.entries(recorded)) {
+    if (planned.has(rel)) continue;
+    const skill = skillOf(rel);
+    // A whole Skill that left the package stays for the other record that names it.
+    if (skill && !plannedSkills.has(skill) && store.hashes.has(rel)) continue;
+    if (skill && held.has(skill)) {
+      projections[rel] = entry;
+      continue;
+    }
+    const file = path.join(root, rel);
+    const existing = await linkAtItem(root, file) ? undefined : await readFile(file);
+    if (!existing) continue;
+    if (force || record.matches(file, existing) || store.matches(file, existing)) deletes.set(rel, [entry.hash]);
+    else if (options.keepEdited) {
+      projections[rel] = entry;
+      held.set(rel, rel);
+    } else found.add(file, 'edited');
+  }
+  if (found.files.length > 0) throw new InTheWayError(found.files);
+
+  const now = new Date().toISOString();
+  for (const artifact of artifacts) {
+    const { relPath: rel, content } = artifact;
+    const entry = recorded[rel];
+    if (held.has(itemOf(rel))) {
+      if (entry) projections[rel] = entry;
+      continue;
+    }
+    const hash = entry && hasHash(content, entry.hash) ? entry.hash : shaOf(content);
+    projections[rel] = entry
+      ? { ...entry, hash }
+      : { host: 'codex', kind: artifact.kind === 'role' ? 'role' : 'skill', canonical: artifact.canonical, owners: [CODEX_BUNDLE], hash, installedAt: now, managedMarker: false };
+  }
+  const written = writes.filter(write => !held.has(itemOf(write.rel)));
+
+  // The store's record of the same Skills follows.
+  const shipped = new Map<string, Map<string, Buffer>>();
+  for (const { relPath, content } of artifacts) {
+    const skill = skillOf(relPath);
+    if (!skill || held.has(skill)) continue;
+    shipped.set(skill, (shipped.get(skill) ?? new Map()).set(relPath, content));
+  }
+  const other = await updateOtherRecord(root, store, shipped, record, now);
+  for (const { rel, hashes } of other.drop) deletes.set(rel, hashes);
+
+  const folders = new Set(record.lock?.createdFolders ?? []);
+  const addFolders = async (rel: string, always: (dir: string) => boolean): Promise<void> => {
+    for (let dir = path.posix.dirname(rel); dir !== '.'; dir = path.posix.dirname(dir)) {
+      const replaced = [...links].some(link => dir === link || dir.startsWith(`${link}/`));
+      if (always(dir) || replaced || !await fs.lstat(path.join(root, dir)).catch(() => null)) folders.add(dir);
+    }
+  };
+  for (const { rel } of written) await addFolders(rel, () => false);
+  await addFolders(RECORD, () => false);
+  // A folder that the store install made for a shared Skill goes with whoever removes its last file.
+  for (const rel of planned) {
+    if (store.skills.has(skillOf(rel) ?? '')) await addFolders(rel, dir => dir.startsWith('.agents/'));
+  }
+
+  // The folder of a Skill that left the package goes with its files, where this install made it.
+  const dropped = [...folders].filter(dir => {
+    const skill = dir.startsWith(SHARED_SKILLS) ? dir.split('/')[2]! : undefined;
+    return skill !== undefined && !plannedSkills.has(skill) && [...deletes.keys()].some(rel => skillOf(rel) === skill);
+  });
+  for (const dir of dropped) folders.delete(dir);
+
+  const bundle = await registry.getBundle(CODEX_BUNDLE);
+  const roles = resolved.agents.filter(file => file.startsWith('subagent-'));
+  const skills = resolved.skills.filter(name => !CODEX_LEFT_OUT.has(name));
+  const lock: LockfileManifest = {
+    ...(record.lock ?? { $schema: SCHEMA, version: 1 }),
+    scope: 'project',
+    method: 'copy',
+    fanout: ['codex'],
+    nativeLanes: { codex: true },
+    installed: { bundles: [CODEX_BUNDLE], agents: roles, skills },
+    bundleVersions: { [CODEX_BUNDLE]: bundle?.version ?? '1.0.0' },
+    files: {},
+    projections: Object.fromEntries(Object.entries(projections).sort(([a], [b]) => (a < b ? -1 : 1))),
+    createdFolders: [...folders].sort(),
+  };
+  const records: CodexChanges['records'] = [];
+  if (other.lock) records.push({ rel: posix(path.relative(root, store.file)), lock: other.lock });
+  if (JSON.stringify(lock) !== JSON.stringify(record.lock)) records.push({ rel: RECORD, lock });
+  const changes: CodexChanges = { links: [...links], writes: written, deletes: [...deletes].map(([rel, hashes]) => ({ rel, hashes })), records, folders: dropped };
+
+  if (options.dryRun) await listSaves(root, changes);
+  else await apply(linksFor(stateDir, 'project', options.followLinks), changes);
+
+  const info: ProjectionInfo[] = artifacts.map(artifact => ({ host: 'codex', path: artifact.relPath, kind: artifact.kind === 'role' ? 'role' : 'skill', warnings: [] }));
+  for (const rel of held.values()) info.push({ host: 'codex', path: rel, warnings: [`User modifications detected in ${rel}. Use --force to overwrite. ${SAVED_FIRST}`] });
+  return {
+    installed: { targetBundle: CODEX_BUNDLE, agents: roles, skills, workflows: [], rules: [] },
+    targetDirs: [stateDir],
+    dryRun: options.dryRun === true,
+    method: 'copy',
+    projections: [...info, ...warnings],
+    ...(options.dryRun ? { planned: [...planned, RECORD] } : {}),
+  };
+}
+
+async function sameFolder(link: string, folder: string): Promise<boolean> {
+  const [there, ours] = await Promise.all([link, folder].map(dir => fs.realpath(dir).catch(() => undefined)));
+  return there !== undefined && there === ours;
+}
+
+/** A dry run lists the copies that the real run would make. */
+async function listSaves(root: string, changes: CodexChanges): Promise<void> {
+  for (const { rel, content } of changes.writes) await saveBeforeChange(path.join(root, rel), content);
+  for (const { rel } of changes.deletes) await saveBeforeChange(path.join(root, rel));
+}
+
+export interface CodexRemoval {
+  /** Files that go, from the project root. */
+  removed: string[];
+  /** Files that stay for the store's record. */
+  kept: string[];
+  run(dryRun: boolean): Promise<void>;
+}
+
+/**
+ * The removal of `bundle` from the Codex record of `stateDir`, checked as a whole before anything is removed; undefined when the record
+ * does not hold it. `leaving` is a Bundle that the same command takes out of the store.
+ */
+export async function planCodexRemoval(
+  stateDir: string,
+  bundle: string,
+  options: { force?: boolean; followLinks?: boolean; leaving?: string },
+): Promise<CodexRemoval | undefined> {
+  const root = workspaceRootOf(stateDir);
+  const record = await codexRecord(root);
+  if (!record.lock?.installed.bundles.includes(bundle)) return undefined;
+  const store = await storeRecordAt(root);
+  const named = (rel: string): boolean => {
+    if (!store.hashes.has(rel)) return false;
+    if (!options.leaving) return true;
+    return assetOwners(store.lock!.files[rel.slice('.agents/'.length)] ?? { hash: '', installedAt: '' }).some(owner => owner !== options.leaving);
+  };
+  const removed: string[] = [];
+  const kept: string[] = [];
+  const deletes: CodexChanges['deletes'] = [];
+  for (const [rel, entry] of Object.entries(record.lock.projections ?? {})) {
+    if (named(rel)) {
+      kept.push(rel);
+      continue;
+    }
+    const file = path.join(root, rel);
+    if (!await linkAtItem(root, file)) {
+      if (!await fs.lstat(file).catch(() => null)) continue;
+      const reason = await whyKept(root, file, rel, [entry.hash]);
+      if (reason) throw new Error(reason);
+      const bytes = await fs.readFile(file);
+      if (!options.force && !hasHash(bytes, entry.hash) && !store.matches(file, bytes)) {
+        throw new Error(`Projection ${rel} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
+      }
+    }
+    removed.push(rel);
+    deletes.push({ rel, hashes: [entry.hash, store.hashes.get(rel) ?? ''] });
+  }
+  const changes: CodexChanges = { links: [], writes: [], deletes, records: [{ rel: RECORD }], folders: record.lock.createdFolders ?? [] };
+  return {
+    removed,
+    kept,
+    run: async dryRun => {
+      if (!dryRun) await apply(linksFor(stateDir, 'project', options.followLinks), changes);
+      // A dry run that only checks ahead of a real removal saves nothing.
+      else if (planningSaves()) await listSaves(root, changes);
+    },
+  };
+}

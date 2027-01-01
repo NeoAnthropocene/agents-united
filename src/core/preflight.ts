@@ -7,7 +7,7 @@ import fs from 'fs-extra';
 import { readStateLockfile } from './carry-over.js';
 import { linksFor, linksOut, refusal, type LinkOut } from './containment.js';
 import { HOST_REGISTRY } from './hosts.js';
-import { SIDECAR_DIR, isSidecarDir, stateDirFor } from './state-dir.js';
+import { CODEX_STATE_DIR, SIDECAR_DIR, isCodexStateDir, isSidecarDir, stateDirFor } from './state-dir.js';
 import { FORMER_SIDECAR_DIR } from './former-name.js';
 import type { InstallScope, LockfileManifest } from './types.js';
 
@@ -15,6 +15,8 @@ import type { InstallScope, LockfileManifest } from './types.js';
 const KINDS = ['agents', 'skills', 'workflows', 'rules', 'commands', 'hooks', 'plugins'];
 /** Files of the user's that entries are merged into: a link at one of them is followed, so it counts like a folder link. */
 const SETTINGS = ['.claude/settings.json', '.claude/settings.local.json', '.agents/hooks.json', '.agents/mcp_config.json'];
+
+const CODEX_PLACES = ['.codex', '.codex/agents', CODEX_STATE_DIR, '.agents', '.agents/skills'];
 
 const HOSTS = Object.values(HOST_REGISTRY).filter(host => host.projectDir !== '.');
 const HOST_DIRS = [...new Set(HOSTS.map(host => host.projectDir))];
@@ -25,7 +27,7 @@ const HOST_SUBDIRS = HOSTS.flatMap(host => Object.entries(host)
 
 /** The folders a sidecar's move into the store would take from and put into; empty when there is nothing to move. */
 async function sidecarPlaces(stateDir: string, root: string): Promise<string[]> {
-  if (isSidecarDir(stateDir)) return [];
+  if (isSidecarDir(stateDir) || isCodexStateDir(stateDir)) return [];
   const sidecar = stateDirFor(root, 'sidecar');
   if (!(await fs.pathExists(path.join(sidecar, 'agents-universe.json')))) return [];
   if (await fs.pathExists(path.join(stateDir, 'agents-universe.json'))) return [];
@@ -103,12 +105,14 @@ export async function assertStaysInside(targets: Iterable<readonly [string, Inst
         for (const out of await linksOut(root, place)) if (!found.has(out.link)) found.set(out.link, out);
       }
     };
-    const tops = [...HOST_DIRS.map(name => path.join(root, name)), path.join(root, ...SIDECAR_DIR.split('/')), path.join(root, ...FORMER_SIDECAR_DIR.split('/')), dir];
+    // The Codex package writes into these only, so a link of the user's anywhere else is none of its business.
+    const codex = isCodexStateDir(dir);
+    const tops = codex ? [] : [...HOST_DIRS.map(name => path.join(root, name)), path.join(root, ...SIDECAR_DIR.split('/')), path.join(root, ...FORMER_SIDECAR_DIR.split('/')), dir];
     const places: string[] = [];
     for (const top of tops) {
       places.push(top, ...KINDS.map(kind => path.join(top, kind)), ...await packageFolders(path.join(top, 'plugins')));
     }
-    places.push(...[...HOST_SUBDIRS, ...SETTINGS].map(file => path.join(root, ...file.split('/'))));
+    places.push(...(codex ? CODEX_PLACES : [...HOST_SUBDIRS, ...SETTINGS]).map(file => path.join(root, ...file.split('/'))));
     // The folders first, so a link is named where it stands.
     await look(places);
     const lock = await readStateLockfile(dir, { replaceGuard: options.replaceGuard });

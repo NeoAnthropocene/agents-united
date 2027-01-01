@@ -26,7 +26,9 @@ import { hasHostSections, hostSections } from './host-sections.js';
 import { ClaudeProjector } from './claude-projector.js';
 import { isMaintainerOnlySkillPath, librarySkillBytes, librarySkillFallback, shippedFiles } from './skill-folder.js';
 import { antigravityCompanionMarker, companionPathRule, renderSkillFallback } from './skill-fallback.js';
-import { isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
+import { codexStateDir, isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
+import { assertNoNativeCodex, installCodex } from './codex-install.js';
+import { codexBeside, codexRecordAt, followInCodexRecord } from './shared-skills.js';
 import { assertStateDirUsable, carryOver, currentStateDir, planCarryOverSaves } from './carry-over.js';
 import { assertInside, linksFor, linksOut, type Links } from './containment.js';
 import { assertStaysInside } from './preflight.js';
@@ -662,6 +664,7 @@ export class InstallEngine {
     const prefix = `${this.toPosix(path.relative(storeDir, dest))}/`;
     const recorded = Object.keys(lockfile.files).some(key => key.startsWith(prefix));
     const found: { held?: string; extras: boolean; retired: string[] } = { extras: false, retired: [] };
+    const codex = await codexBeside(storeDir);
     const walk = async (dir: string): Promise<void> => {
       for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
         if (found.held !== undefined) return;
@@ -687,6 +690,8 @@ export class InstallEngine {
           const rendered = renderSkillFallback(await fs.readFile(shipped, 'utf8'), this.toPosix(path.relative(storeDir, file)));
           ours = sameText(bytes, Buffer.from(rendered.content, 'utf8'));
         }
+        // What the Codex record holds for this file was written by us.
+        ours ||= codex.matches(file, bytes);
         const record = lockfile.files[relPath];
         if (record) {
           if (!ours && record.hash && !hasHash(bytes, record.hash)) found.held = relPath;
@@ -960,6 +965,7 @@ export class InstallEngine {
     const existing = await fs.readFile(file).catch(() => null);
     // A folder in the place of a file is named by the check of what fits, with everything else in the way.
     if (existing === null || sameText(existing, next) || (existing.length > 0 && isUnfinished(existing, next))) return true;
+    if ((await codexRecordAt(root)).matches(file, existing)) return true;
     // Behind a link out of the workspace neither a hash nor a marker is proof: what is there may be anyone's.
     if ((await linksOut(root, path.dirname(file))).length > 0) return false;
     return (!!hash && hasHash(existing, hash)) || isProvenOurs(file, key, [hash]);
@@ -1658,6 +1664,8 @@ export class InstallEngine {
     };
 
     const heldSkills = new Set<string>();
+    // A Skill file with the hash of the Codex record is ours as much as one with the hash of this record.
+    const codex = await codexBeside(stateDir);
     for (const targetDir of targetDirs.filter(dir => !isSidecarDir(dir))) {
       const { files: records } = locks.get(targetDir)!;
       const dirs = AgentHostAdapter.getSubPaths(targetDir);
@@ -1666,7 +1674,7 @@ export class InstallEngine {
         const { hash, method } = records[key] ?? {};
         if (!hash || method !== 'copy' || await behindLink(targetDir, key)) return false;
         const bytes = await read(path.join(targetDir, key));
-        return bytes !== null && !hasHash(bytes, hash);
+        return bytes !== null && !hasHash(bytes, hash) && !codex.matches(path.join(targetDir, key), bytes);
       };
       for (const skillName of resolved.skills) {
         const item = `skills/${skillName}`;
@@ -1732,7 +1740,7 @@ export class InstallEngine {
         }
         const next = await planned.next();
         const existing = await read(file);
-        if (existing === null || (record && !record.hash) || (record?.hash && hasHash(existing, record.hash)) || sameText(existing, next) || (!record && isUnfinished(existing, next))) continue;
+        if (existing === null || (record && !record.hash) || (record?.hash && hasHash(existing, record.hash)) || sameText(existing, next) || (!record && isUnfinished(existing, next)) || codex.matches(file, existing)) continue;
         // Older versions recorded only the SKILL.md of a Skill, so its other files are ours without a record.
         if (!record && key !== `${planned.item}/SKILL.md` && onlySkillFile(lock, planned.item)) continue;
         else if (record && !updating) found.add(file, 'edited');
@@ -1772,6 +1780,7 @@ export class InstallEngine {
     const read = (file: string): Promise<Buffer> => fs.readFile(file);
     const unmanaged = async (file: string): Promise<boolean> => !force && await canBeRead(file) && !HostProjector.hasManagedMarker(await fs.readFile(file, 'utf8'));
     const nativePlan = antigravity ? await AntigravityProjector.plan(resolved, registryDir) : undefined;
+    const codex = await codexBeside(stateDir);
 
     for (const targetDir of targetDirs) {
       const subPaths = AgentHostAdapter.getSubPaths(targetDir);
@@ -1785,7 +1794,7 @@ export class InstallEngine {
       const refused = async (file: string): Promise<boolean> => {
         const record = lockfile.files[this.toPosix(path.relative(targetDir, file))];
         if (force || (options.keepEdited && record?.method !== 'copy')) return false;
-        return !!record?.hash && await canBeRead(file) && !await fileHasHash(file, record.hash);
+        return !!record?.hash && await canBeRead(file) && !await fileHasHash(file, record.hash) && !codex.matches(file, await read(file));
       };
       for (const agentFile of resolved.agents) {
         if (nativePlan?.coveredAgents.has(agentFile)) continue;
@@ -2215,6 +2224,8 @@ export class InstallEngine {
     // Copy/Symlink Skills. With the Antigravity native lane on they are real copies whatever the method: agy 1.2.16 did not list a skill folder that
     // is a link (a junction on Windows) and does list a real one (observations 2026-10-03, probe b). Per-file records say 'copy', so drift is tracked.
     const skillMethod: InstallMethod = nativePlan ? 'copy' : iterMethod;
+    // ADR 0156: Codex reads a real folder, so a Skill its record names is not made a link.
+    const codexSkills = (await codexBeside(targetDir)).skills;
     const shadowedSkills = implicitStore ? InstallEngine.replacedByRecordedWorkflow(lockfile) : new Set<string>();
     for (const skillName of resolved.skills) {
       if (shadowedSkills.has(skillName)) continue;
@@ -2250,7 +2261,7 @@ export class InstallEngine {
       const companionPlan = await this.planAntigravityCompanion(targetDir, skillName, activationPaths, lockfile);
       // Judged by the text that will stand there in the end, not by the source's.
       if (fallbackText !== undefined && !(await fs.lstat(dest).catch(() => null))?.isSymbolicLink()) await saveBeforeChange(path.join(dest, 'SKILL.md'), fallbackText);
-      const actualMethod = await this.deployFile(src, dest, factoryCopy || fallbackText !== undefined || keepsExtras ? 'copy' : skillMethod, links, !keepsExtras && options.force, from => !isMaintainerOnlySkillPath(path.relative(src, from)));
+      const actualMethod = await this.deployFile(src, dest, factoryCopy || fallbackText !== undefined || keepsExtras || codexSkills.has(skillName) ? 'copy' : skillMethod, links, !keepsExtras && options.force, from => !isMaintainerOnlySkillPath(path.relative(src, from)));
       if (hasSkillFile) {
         let hash: string;
         if (fallbackText !== undefined) {
@@ -2400,6 +2411,8 @@ export class InstallEngine {
     let hosts = this.parseHosts(options).filter(host => !RETIRED_HOSTS.includes(host));
 
     const resolved = await this.registry.resolve(identifier);
+    // ADR 0156: `codex` as a harness is the native package, which has its own record and writer. The fan-out is the old row.
+    if (hosts.includes('codex')) return installCodex(this.registry, identifier, resolved, options, hosts);
     // Contributor task skills use the same state/projection route the CLI selects for
     // Claude-only installs, including callers of the public installer API.
     if (resolved.skills.some(isBoundFactorySkill) && hosts.includes('claude')) {
@@ -2427,6 +2440,10 @@ export class InstallEngine {
     // A lockfile that cannot be used stops the command here, before it is read for anything, so it is never replaced by a fresh one.
     const readFrom = new Set([stateDir, ...targetDirs]);
     if (hasCanonicalAgents && !isSidecarDir(stateDir) && !(await fs.pathExists(lockfilePathIn(stateDir)))) readFrom.add(stateDirFor(workspaceRootOf(stateDir), 'sidecar'));
+    // The record of the native Codex package, which a write of a shared Skill brings up to date.
+    const codexDir = codexStateDir(workspaceRootOf(stateDir));
+    const codexPresent = await fs.pathExists(lockfilePathIn(codexDir));
+    if (codexPresent && !isSidecarDir(stateDir)) readFrom.add(codexDir);
     const replaceGuard = options.sessionGuard !== undefined;
     for (const dir of readFrom) await assertStateDirUsable(dir, { replaceGuard });
     await assertStaysInside([...readFrom].map(dir => [dir, scope] as const), { followLinks: options.followLinks, replaceGuard });
@@ -2451,6 +2468,7 @@ export class InstallEngine {
       // The Antigravity lane belongs to the `.agents/` library: a store-less Claude-only install has none (ADR 0022).
       antigravity: hasCanonicalAgents && !isSidecarDir(stateDir) && InstallEngine.effectiveNativeLane(options, recordedState, 'antigravity') && !InstallEngine.effectiveImplicitStore(options, recordedState),
     };
+    if (codexPresent && (plan.fanout.includes('codex') || fanoutHosts.includes('codex'))) await assertNoNativeCodex(workspaceRootOf(stateDir));
     plan.move = hasCanonicalAgents ? await this.planMove(plan) : undefined;
     const move = plan.move;
     const planned = await this.plannedFiles(plan);
@@ -2622,6 +2640,7 @@ export class InstallEngine {
       }
 
       await recordBundleWorkflows(this.registry, lockfile);
+      await followInCodexRecord(targetDir, [resolved, ...moving?.others ?? []].flatMap(assets => assets.skills), registryDir, lockfile, links, now);
       await writeLockfileAt(subPaths.lockfile, lockfile, links);
       if (moving) await removeSidecarRecord(moving.sidecar);
     }

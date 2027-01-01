@@ -411,6 +411,8 @@ export interface LockfileManifest {
    * of earlier releases); Claude keeps writing `nativeLane` above, so lockfiles written by earlier releases stay valid. Absent ⇒ off.
    */
   nativeLanes?: { cline?: true; antigravity?: true; codex?: true };
+  /** ADR 0156: the folders the Codex install created, from the project root. `remove` deletes only these, and only when empty. */
+  createdFolders?: string[];
   /**
    * Plan 032 close-out — the `.agents/` store exists only because another host needed it; Antigravity is not a target. Sticky like the lanes.
    * Absent ⇒ the store is an Antigravity library too (every lockfile written before this field existed).
