@@ -59,7 +59,9 @@
         "$CODEX_HOME/hooks.json",
         "$CODEX_HOME/config.toml",
         "/etc/codex/hooks.json",
+        "/etc/codex/config.toml",
         "%ProgramData%\\OpenAI\\Codex\\hooks.json",
+        "%ProgramData%\\OpenAI\\Codex\\config.toml",
         "requirements.toml",
         "hooks/hooks.json"
       ]
@@ -121,7 +123,7 @@
     },
     "hookTrust": {
       "status": "documented",
-      "note": "A non-managed hook runs only after the user trusted its exact definition in /hooks; a new or changed definition is skipped until then. Project hooks load only in a trusted project. For a changed script behind the same definition the page promises a new review only for plugin hooks; what happens for a project hook has not been seen."
+      "note": "A non-managed hook runs only after the user trusted its exact definition in /hooks; a new or changed definition is skipped until then. Project hooks load only in a trusted project. For a changed script behind the same definition the page promises a new review only for plugin hooks; what happens for a project hook has not been seen. The switch --dangerously-bypass-hook-trust skips the trust check for one run."
     },
     "hookFailure": {
       "status": "release-note",

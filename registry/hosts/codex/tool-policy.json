@@ -1,7 +1,7 @@
 {
   "host": "codex",
   "profile": "codex@0.180.0",
-  "semantics": "Class-based tool policy for Codex (ADR 0156): only tools that the hooks page or the config reference names. Codex is TBA, nothing installs from this policy and no tool has been seen in a session. Known limit: no page read documents a separate tool that reads text files or searches them; we infer that this work goes through the shell, which is a mutating class. A role with only read and search therefore gets view_image and nothing that can look at code, and a role file cannot give a smaller sandbox. A role file takes no tool list, so this policy describes grants and enforces none. MCP tools are not catalogued. The pages draw no line between background and foreground specialists, so every tool is marked as kept in the background; that a specialist holds the tools marked available is assumed too.",
+  "semantics": "Class-based tool policy for Codex (ADR 0156): only tools that the hooks page or the config reference names. Codex is TBA, nothing installs from this policy and no tool has been seen in a session. Known limit: no page read documents a separate tool that reads text files or searches them; we infer that this work goes through the shell, which is a mutating class. A role with only read and search therefore gets view_image and nothing that can look at code, and a role file cannot give a smaller sandbox. A role file takes no tool list, so this policy describes grants and enforces none. Do not derive features.shell_tool = false from a grant: a read-only role keeps the shell, and a guard judges its commands (ADR 0156, decision 5). MCP tools are not catalogued. The pages draw no line between background and foreground specialists, so every tool is marked as kept in the background; that a specialist holds the tools marked available is assumed too.",
   "catalog": [
     {
       "name": "Bash",
@@ -130,7 +130,7 @@
       "conditions": [
         {
           "kind": "setting",
-          "detail": "Part of the multi-agent tools of features.multi_agent",
+          "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note deprecates that flag and points to agents.enabled",
           "source": "pages/settings/config-reference.md#configtoml"
         }
       ]
@@ -144,7 +144,7 @@
       "conditions": [
         {
           "kind": "setting",
-          "detail": "Part of the multi-agent tools of features.multi_agent",
+          "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note deprecates that flag and points to agents.enabled",
           "source": "pages/settings/config-reference.md#configtoml"
         }
       ]
@@ -158,7 +158,7 @@
       "conditions": [
         {
           "kind": "setting",
-          "detail": "Part of the multi-agent tools of features.multi_agent",
+          "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note deprecates that flag and points to agents.enabled",
           "source": "pages/settings/config-reference.md#configtoml"
         }
       ]
@@ -172,7 +172,7 @@
       "conditions": [
         {
           "kind": "setting",
-          "detail": "Part of the multi-agent tools of features.multi_agent",
+          "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note deprecates that flag and points to agents.enabled",
           "source": "pages/settings/config-reference.md#configtoml"
         }
       ]

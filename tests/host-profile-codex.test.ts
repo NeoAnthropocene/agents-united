@@ -8,8 +8,9 @@ import { loadSemanticCore } from '../src/core/semantic-core.js';
 /**
  * ADR 0156 — the Codex host profile and class-based tool policy. Codex is TBA: nothing installs from these files yet. The committed
  * `registry/hosts/codex/*` files are pinned to the docs snapshots (the subagent schema table, the hooks page's event and location
- * tables and tool coverage, the config reference), so a library refresh fails here and surfaces in the host-update PR. No Codex session
- * has been observed, and the profile must not claim one.
+ * tables and tool coverage, the config reference), so a library refresh fails here and surfaces in the host-update PR. Plain literals,
+ * not read from a page: the skill path, the MCP scopes and transports, and the plugin manifest keys (from the one example on the hooks
+ * page, so probably not all of them). No Codex session has been observed, and the profile must not claim one.
  */
 
 const registry = path.resolve('registry');
@@ -106,7 +107,9 @@ describe('the committed Codex host profile', () => {
     expect(profile.artifacts.hook.handlerTypes).toEqual(['command', 'mcp_tool']);
     const locations = [...section(page, '## Where Codex looks for hooks').matchAll(/^\|[^|\n]+\|\s*`([^`]+)`\s*\|/gm)].map(match => match[1]);
     expect(locations.length).toBe(4);
-    expect(profile.artifacts.hook.registerAt).toEqual(expect.arrayContaining([...locations, '.codex/config.toml']));
+    expect(page).toContain('you can also declare hooks inline under `[hooks]` in `config.toml`');
+    const inline = locations.map(file => file.replace(/hooks\.json$/, 'config.toml'));
+    expect([...profile.artifacts.hook.registerAt].sort()).toEqual([...locations, ...inline, 'requirements.toml', 'hooks/hooks.json'].sort());
   });
 
   it('declares the plugin, MCP and sandbox vocabularies the pages give', () => {
@@ -125,15 +128,12 @@ describe('the committed Codex host profile', () => {
     expect(reference).toContain(`"${profile.artifacts.permissions.modes.join(' | ')}"`);
   });
 
-  it('gives every feature a status from the small set, and claims nothing observed while there are no observations', () => {
+  it('gives every feature a status from the small set, which has no "observed" until there is an observation record', () => {
     for (const [name, feature] of Object.entries(profile.features)) {
       expect(STATUSES, name).toContain(feature.status);
       expect(feature.note.length, name).toBeGreaterThan(20);
     }
-    for (const [name, status] of Object.entries(FEATURES)) expect(profile.features[name]?.status, name).toBe(status);
-    if (!fs.existsSync(path.join(LIB, 'observations'))) {
-      expect(Object.values(profile.features).map(feature => feature.status)).not.toContain('observed');
-    }
+    expect(Object.fromEntries(Object.entries(profile.features).map(([name, feature]) => [name, feature.status]))).toEqual(FEATURES);
   });
 
   it('keeps apart what a release note says and what the library pages say', () => {
@@ -210,13 +210,14 @@ describe('the committed Codex tool policy', () => {
   });
 
   describe('capability classes on the shipped cores', () => {
-    it('read-only roles resolve to no mutating Codex tool, in every context', async () => {
+    it('read-only roles resolve to exactly these tools, none of which reads code, in every context', async () => {
       const cores = await loadSemanticCore(registry);
-      for (const role of ['subagent-code-reviewer', 'subagent-repo-index']) {
+      const expected = { 'subagent-code-reviewer': ['view_image', 'WebSearch', 'update_plan'], 'subagent-repo-index': ['view_image', 'update_plan'] };
+      for (const [role, tools] of Object.entries(expected)) {
         const capabilities = cores.get(role)!.capabilities!;
         for (const context of [{ subagent: true }, { subagent: true, background: true }, { subagent: false }]) {
           const grant = resolveGrant(policy, capabilities, context);
-          expect(grant.tools.filter(name => byName[name].mutating), `${role} ${JSON.stringify(context)}`).toEqual([]);
+          expect(grant.tools, `${role} ${JSON.stringify(context)}`).toEqual(tools);
         }
       }
     });
@@ -235,7 +236,7 @@ describe('the committed Codex tool policy', () => {
       const cores = await loadSemanticCore(registry);
       const roles = ['orchestrator-engineering', 'subagent-code-reviewer', 'subagent-repo-index', 'subagent-backend-architect', 'subagent-frontend-architect'];
       const report = toolPolicyReport(policy, roles.map(role => ({ role, capabilities: cores.get(role)!.capabilities!, subagent: role !== 'orchestrator-engineering', realizationTools: [] })));
-      expect(report.unreachable.map(entry => entry.tool)).toContain('request_permissions');
+      expect(report.unreachable.map(entry => entry.tool)).toEqual(['request_permissions']);
       expect(report.text).toMatch(/codex@/);
     });
   });

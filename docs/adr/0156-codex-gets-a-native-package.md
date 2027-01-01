@@ -10,7 +10,7 @@ ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave C
 
 ## Decision
 
-1. **Codex gets a native package made from the golden base, built in slices.** It stays TBA, refused without `--allow-tba-hosts`, until point 9 is met. There is no translated copy.
+1. **Codex gets a native package made from the golden base, built in slices.** It stays TBA, refused without `--allow-tba-hosts`, until point 9 is met. The package will hold no translated copy. Codex installs that exist already keep working as ADR 0141, decision 6, says.
 2. **First `software-engineering`, then `deep-research`.** The first is marked stable and its five roles are already native for two harnesses, so differences are easy to see. The second is small and has no scripted workflow, but its roles are mostly read-only, which Codex cannot lock.
 3. **The lead is a Skill that our launcher names in the first message.** No documented way to start a session as a custom role was found in the pages read. `AGENTS.md` belongs to the user and may be read by specialists too. We do not write the user's `AGENTS.md` or `config.toml`. The way back is `developer_instructions` in a separate Codex profile, which would be a new decision.
 4. **Where the parts go:**
@@ -18,7 +18,7 @@ ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave C
    - Skills: `.agents/skills`.
    - Guards: `.codex/hooks.json`, as single recorded entries, never by a marker inside a user's file.
 5. **"Read-only" on Codex is instructions plus a guard, and we say openly that it is no lock.** A role file cannot change sandbox, approvals or MCP servers: these "don't override the parent configuration" (subagents page). The guard cannot simply refuse the shell: no page read names another tool that reads or searches text files, so a reviewer without a shell could probably not read code. For the same reason `features.shell_tool = false` is no answer. So the guard has to judge each command, and what is sent to a program that already runs (`write_stdin`) does not pass it again (hooks page).
-6. **We never claim a guard works when we cannot tell.** A project hook runs only after the user trusted its exact definition, and a changed definition is skipped until trusted again (hooks page). For a changed script behind the same definition the page promises a new review only for hooks of a plugin. So we assume that a changed guard script runs without a new question until a session shows otherwise, and `agents doctor` compares the script with the recorded one. A guard is to block when it fails, by `onFailure: "block"`. The source is the 0.173.0 release note. The library's hooks page does not name it, and it has not been seen.
+6. **We never claim a guard works when we cannot tell.** A project hook runs only after the user trusted its exact definition, and a changed definition is skipped until trusted again (hooks page). For a changed script behind the same definition the page promises a new review only for hooks of a plugin. So we assume that a changed guard script runs without a new question until a session shows otherwise, and `agents doctor` will compare the script with the recorded one. A guard is to block when it fails, by `onFailure: "block"`. The source is the 0.173.0 release note. The library's hooks page does not name it, and it has not been seen.
 7. **Tests of guards use a checkout of their own.** In a linked Git worktree Codex can read a project's hooks from the matching folder of the main checkout (hooks page). A guard changed in a worktree may not be the one that runs there.
 8. **Scope of the first package:**
    - Project installs only at first. The lowest Codex version is 0.180.0.
@@ -37,7 +37,10 @@ ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave C
    9. The Claude Code tests are green, and this work left its installed files unchanged.
    10. The maintainer used it once and says yes.
 
-**Open:** whether native Windows is enough or WSL is needed too. It is decided at the last slice.
+**Open:**
+
+- Whether native Windows is enough or WSL is needed too. It is decided at the last slice.
+- How point 9.1 reads for a project that already has a `.codex/hooks.json`. Point 4 adds our entries to that file, so it cannot stay the same byte for byte. Proposed: this file is the one exception, the user's entries in it stay as they are, and `remove` takes out only ours. It is decided before the installer is built, together with what happens when the user already has a role or a Skill with one of our names.
 
 ## Consequences
 
@@ -53,7 +56,7 @@ Only a session can show these:
 - whether a specialist reads `AGENTS.md`;
 - whether a specialist can start others;
 - whether the lead remains the lead through a long session;
-- whether guards see a specialist's calls and know its role;
+- whether guards see that a specialist is started, see its calls and know its role;
 - whether a guard blocks when it fails;
 - whether a changed guard script needs the user's trust again;
 - whether a specialist reaches connected services.

@@ -3,6 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-12-31
 - **Builds on**: [ADR 0138](0138-connected-services-and-plugins-before-local-servers.md) (the order of routes), [ADR 0141](0141-claude-code-is-the-pilot-harness.md) (Codex is TBA), [ADR 0148](0148-services-come-through-claude-plugins-first.md) (`agents connect`).
+- **Amended by**: [ADR 0156](0156-codex-gets-a-native-package.md), once it is accepted (decision 1: roles and Skills are written for Codex; decision 3: "no project option" holds for its commands, not for a project's `config.toml`).
 
 ## Context
 
