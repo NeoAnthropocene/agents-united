@@ -1,7 +1,7 @@
 {
   "host": "codex",
   "profile": "codex@0.180.0",
-  "semantics": "Class-based tool policy for Codex (ADR 0156): only tools that the hooks page or the config reference names. Codex is TBA, nothing installs from this policy and no tool has been seen in a session. Known limit: no page read documents a separate tool that reads text files or searches them; we infer that this work goes through the shell, which is a mutating class. A role with only read and search therefore gets view_image and nothing that can look at code, and a role file cannot give a smaller sandbox. A role file takes no tool list, so this policy describes grants and enforces none. The grant of a read-only role holds no shell, but the installed role will still have it: do not derive features.shell_tool = false from a grant. A guard is to judge its commands (ADR 0156, decision 5). MCP tools are not catalogued. The pages draw no line between background and foreground specialists, so every tool is marked as kept in the background; that a specialist holds the tools marked available is assumed too.",
+  "semantics": "Class-based tool policy for Codex (ADR 0156): the tools that the hooks page or the config reference names, and the names a hook got that no page gives. Codex is TBA and nothing installs from this policy. In the observed sessions a hook got Bash and apply_patch, and it got spawn_agent and wait_agent only as collaborationspawn_agent and collaborationwait_agent; it also got collaborationlist_agents, collaborationsend_message and collaborationfollowup_task. No other catalogued name was seen (a hook matches exec_command as Bash). A guard must use the name the hook gets. Known limit: no page read documents a separate tool that reads text files or searches them; we infer that this work goes through the shell, which is a mutating class. A role with only read and search therefore gets view_image and nothing that can look at code, and a role file cannot give a smaller sandbox. A role file takes no tool list, so this policy describes grants and enforces none. The grant of a read-only role holds no shell, but the installed role will still have it: do not derive features.shell_tool = false from a grant. A guard is to judge its commands (ADR 0156, decision 5). MCP tools are not catalogued. The pages draw no line between background and foreground specialists, so every tool is marked as kept in the background; that a specialist holds the tools marked available is assumed too.",
   "catalog": [
     {
       "name": "Bash",
@@ -10,6 +10,11 @@
       "backgroundSubagent": true,
       "mutating": true,
       "conditions": [
+        {
+          "kind": "surface",
+          "detail": "A hook got shell commands under this name in the observed sessions",
+          "source": "observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md#tool-names-a-hook-gets"
+        },
         {
           "kind": "surface",
           "detail": "The name hooks and matchers use for shell commands and unified exec",
@@ -69,6 +74,11 @@
       "conditions": [
         {
           "kind": "surface",
+          "detail": "A hook got edits under this name in an observed session",
+          "source": "observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md#tool-names-a-hook-gets"
+        },
+        {
+          "kind": "surface",
           "detail": "Hook matchers also accept Edit and Write for it; those are aliases, not tools",
           "source": "pages/hook/hooks.md#tool-coverage"
         }
@@ -115,6 +125,11 @@
       "mutating": true,
       "conditions": [
         {
+          "kind": "surface",
+          "detail": "A hook gets this tool as collaborationspawn_agent; a guard must compare with that name",
+          "source": "observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md#tool-names-a-hook-gets"
+        },
+        {
           "kind": "setting",
           "detail": "Multi-agent tools are on by default and agents.enabled turns them off. The page does not say whether a specialist may start another; see nestingDepth in the profile",
           "source": "pages/agent/subagents.md#global-settings"
@@ -157,6 +172,11 @@
       "mutating": false,
       "conditions": [
         {
+          "kind": "surface",
+          "detail": "A hook gets this tool as collaborationwait_agent; a guard must compare with that name",
+          "source": "observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md#tool-names-a-hook-gets"
+        },
+        {
           "kind": "setting",
           "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note, which the library copy no longer holds, deprecates that flag and points to agents.enabled",
           "source": "pages/settings/config-reference.md#configtoml"
@@ -174,6 +194,48 @@
           "kind": "setting",
           "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note, which the library copy no longer holds, deprecates that flag and points to agents.enabled",
           "source": "pages/settings/config-reference.md#configtoml"
+        }
+      ]
+    },
+    {
+      "name": "collaborationlist_agents",
+      "class": "delegate",
+      "subagents": "conditional",
+      "backgroundSubagent": true,
+      "mutating": false,
+      "conditions": [
+        {
+          "kind": "surface",
+          "detail": "No page read names this tool; a hook got this name in the observed sessions",
+          "source": "observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md#tool-names-a-hook-gets"
+        }
+      ]
+    },
+    {
+      "name": "collaborationsend_message",
+      "class": "delegate",
+      "subagents": "conditional",
+      "backgroundSubagent": true,
+      "mutating": true,
+      "conditions": [
+        {
+          "kind": "surface",
+          "detail": "No page read names this tool; a hook got this name in an observed session",
+          "source": "observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md#tool-names-a-hook-gets"
+        }
+      ]
+    },
+    {
+      "name": "collaborationfollowup_task",
+      "class": "delegate",
+      "subagents": "conditional",
+      "backgroundSubagent": true,
+      "mutating": true,
+      "conditions": [
+        {
+          "kind": "surface",
+          "detail": "No page read names this tool; a hook got this name in the observed sessions",
+          "source": "observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md#tool-names-a-hook-gets"
         }
       ]
     },

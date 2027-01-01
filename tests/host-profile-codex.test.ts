@@ -10,7 +10,9 @@ import { loadSemanticCore } from '../src/core/semantic-core.js';
  * `registry/hosts/codex/*` files are pinned to the docs snapshots (the subagent schema table, the hooks page's event and location
  * tables and tool coverage, the config reference), so a library refresh fails here and surfaces in the host-update PR. Plain literals,
  * not read from a page: the agent and skill paths, `requirements.toml`, the feature statuses, the MCP scopes and transports, and the
- * plugin manifest keys (from the one example on the hooks page, so probably not all of them). No Codex session has been observed, and the profile must not claim one.
+ * plugin manifest keys (from the one example on the hooks page, so probably not all of them). What was seen in Codex sessions is
+ * written in one record under `host-library/codex/observations/`; `observed` features, the tool names that no page gives and the
+ * conditions taken from a session point at it. A record is not a snapshot, so it has no lock entry, but it must exist.
  */
 
 const registry = path.resolve('registry');
@@ -26,21 +28,26 @@ const section = (markdown: string, heading: string): string => {
 };
 const lock = JSON.parse(read('library.lock.json')) as { changelog: { lastSeen: Record<string, string> }; files: Record<string, unknown> };
 
-const STATUSES = ['documented', 'release-note', 'source', 'not-seen-yet', 'deprecated', 'unknown'];
+const RECORD = 'observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md';
+const record = (): string => (fs.existsSync(path.join(LIB, RECORD)) ? read(RECORD) : '');
+/** The names a hook got for the multi-agent tools; no page read names them. */
+const HOOK_NAMES = ['collaborationspawn_agent', 'collaborationwait_agent', 'collaborationlist_agents', 'collaborationsend_message', 'collaborationfollowup_task'];
+
+const STATUSES = ['documented', 'release-note', 'source', 'observed', 'not-seen-yet', 'deprecated', 'unknown'];
 const FEATURES: Record<string, string> = {
-  projectRoles: 'documented',
+  projectRoles: 'observed',
   roleLimits: 'documented',
-  namedSpecialistStart: 'not-seen-yet',
-  nestingDepth: 'source',
+  namedSpecialistStart: 'observed',
+  nestingDepth: 'observed',
   sessionAsRole: 'unknown',
-  leadAsSkill: 'not-seen-yet',
+  leadAsSkill: 'observed',
   skillListNamesOnly: 'documented',
   instructionsLimit: 'documented',
-  specialistReadsAgentsMd: 'not-seen-yet',
+  specialistReadsAgentsMd: 'observed',
   hookTrust: 'documented',
-  hookFailure: 'release-note',
-  agentFieldsInHookInput: 'source',
-  hookSeesSpecialistStart: 'not-seen-yet',
+  hookFailure: 'observed',
+  agentFieldsInHookInput: 'observed',
+  hookSeesSpecialistStart: 'observed',
   hooksInLinkedWorktree: 'documented',
   headlessApprovals: 'documented',
   configOverrideFlag: 'deprecated',
@@ -128,12 +135,23 @@ describe('the committed Codex host profile', () => {
     expect(reference).toContain(`"${profile.artifacts.permissions.modes.join(' | ')}"`);
   });
 
-  it('gives every feature a status from the small set, which has no "observed"', () => {
+  it('gives every feature a status from the small set', () => {
     for (const [name, feature] of Object.entries(profile.features)) {
       expect(STATUSES, name).toContain(feature.status);
       expect(feature.note.length, name).toBeGreaterThan(20);
     }
     expect(Object.fromEntries(Object.entries(profile.features).map(([name, feature]) => [name, feature.status]))).toEqual(FEATURES);
+  });
+
+  it('says for every observed feature what was seen, and names the record', () => {
+    for (const [name, feature] of Object.entries(profile.features)) {
+      if (feature.status !== 'observed') continue;
+      // At least one sentence reports a sighting and denies nothing.
+      const sentences = feature.note.split(/(?<=\.)\s+/);
+      expect(sentences.some(sentence => /\b(sessions?|once)\b/i.test(sentence) && !/\b(not|no)\b/i.test(sentence)), name).toBe(true);
+    }
+    expect(profile.semantics).toContain(RECORD);
+    expect(fs.existsSync(path.join(LIB, RECORD)), RECORD).toBe(true);
   });
 
   it('keeps apart what a release note says and what the library pages say', () => {
@@ -171,6 +189,9 @@ describe('the committed Codex tool policy', () => {
       view_image: ['read', false],
       WebSearch: ['web', false],
       spawn_agent: ['delegate', true],
+      collaborationlist_agents: ['delegate', false],
+      collaborationsend_message: ['delegate', true],
+      collaborationfollowup_task: ['delegate', true],
       send_input: ['delegate', true],
       resume_agent: ['delegate', true],
       wait_agent: ['delegate', false],
@@ -186,18 +207,26 @@ describe('the committed Codex tool policy', () => {
     expect(policy.profile).toBe('codex@0.180.0');
   });
 
-  it('names only tools that the hooks page or the config reference names', () => {
-    const pages = read('pages/hook/hooks.md') + read('pages/settings/config-reference.md');
-    for (const entry of policy.catalog) expect(pages, entry.name).toContain(`\`${entry.name}\``);
+  it('names only tools that the hooks page, the config reference or the record of the sessions names', () => {
+    const named = read('pages/hook/hooks.md') + read('pages/settings/config-reference.md') + record();
+    for (const entry of policy.catalog) expect(named, entry.name).toContain(`\`${entry.name}\``);
+    for (const name of HOOK_NAMES) expect(record(), name).toContain(`\`${name}\``);
   });
 
-  it('gives every condition a source that resolves to a locked snapshot heading', () => {
+  it('tells a guard the name a hook gets where it differs from the documented one', () => {
+    for (const name of ['spawn_agent', 'wait_agent']) {
+      const condition = byName[name].conditions.find(entry => entry.source === `${RECORD}#tool-names-a-hook-gets`);
+      expect(condition?.detail, name).toContain(`collaboration${name}`);
+    }
+  });
+
+  it('gives every condition a source that resolves to a heading of a locked snapshot or of a record', () => {
     const problems: string[] = [];
     for (const entry of policy.catalog) {
       for (const condition of entry.conditions) {
         const [file, anchor] = condition.source.split('#');
         const onDisk = path.join(LIB, file);
-        if (!(file in lock.files)) problems.push(`${entry.name}: ${file} is not a locked snapshot`);
+        if (!file.startsWith('observations/') && !(file in lock.files)) problems.push(`${entry.name}: ${file} is not a locked snapshot`);
         else if (!fs.existsSync(onDisk)) problems.push(`${entry.name}: ${file} does not exist`);
         else if (anchor && !anchorsOf(fs.readFileSync(onDisk, 'utf8')).has(anchor)) problems.push(`${entry.name}: ${condition.source} matches no heading`);
       }

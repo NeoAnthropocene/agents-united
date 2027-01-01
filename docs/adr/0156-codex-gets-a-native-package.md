@@ -6,13 +6,13 @@
 
 ## Context
 
-ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave Codex its services and nothing else. A study of Codex's documentation and source followed on 2027-01-01. No Codex session was run for it.
+ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave Codex its services and nothing else. A study of Codex's documentation and source followed on 2027-01-01. No Codex session was run for it. Six test sessions followed the same day, on native Windows with 0.180.0. [The record](../../host-library/codex/observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md) says what they showed. Most points were seen once or twice, so they are evidence and no promise.
 
 ## Decision
 
 1. **Codex gets a native package made from the golden base, built in slices.** It stays TBA, refused without `--allow-tba-hosts`, until point 9 is met. The package will hold no translated copy. Codex installs that exist already keep working as ADR 0141, decision 6, says.
 2. **First `software-engineering`, then `deep-research`.** The first is marked stable and its five roles are already native for two harnesses, so differences are easy to see. The second is small and has no scripted workflow, but its roles are mostly read-only, which Codex cannot lock.
-3. **The lead is a Skill that our launcher names in the first message.** No documented way to start a session as a custom role was found in the pages read. `AGENTS.md` belongs to the user and may be read by specialists too. We do not write the user's `AGENTS.md` or `config.toml`. The way back is `developer_instructions` in a separate Codex profile, which would be a new decision.
+3. **The lead is a Skill that our launcher names in the first message.** No documented way to start a session as a custom role was found in the pages read. `AGENTS.md` belongs to the user, and specialists get it too (seen in one session). A test lead made this way worked in two sessions of three short prompts each. A long session was not tried. We do not write the user's `AGENTS.md` or `config.toml`. The way back is `developer_instructions` in a separate Codex profile, which would be a new decision.
 4. **Where the parts go:**
    - Specialists: `.codex/agents/*.toml`, with the golden text word for word.
    - Skills: `.agents/skills`. Since 0.176.0 the model's first list of Skills holds names and locations only by default, no descriptions (Skills page). So a Skill's name has to say its job, or the lead's or the role's text names the Skill.
@@ -20,8 +20,8 @@ ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave C
      - The user's entries stay as they are and in their order.
      - `remove` takes out only our recorded entries. A file that we created and that holds nothing else afterwards goes away.
      - When the file is no valid JSON, the install stops, names the file and writes nothing.
-5. **"Read-only" on Codex is instructions plus a guard, and we say openly that it is no lock.** A role file cannot change sandbox, approvals or MCP servers: these "don't override the parent configuration" (subagents page). The guard cannot simply refuse the shell: no page read names another tool that reads or searches text files, so a reviewer without a shell could probably not read code. For the same reason `features.shell_tool = false` is no answer. So the guard has to judge each command, and what is sent to a program that already runs (`write_stdin`) does not pass it again (hooks page). Approvals are no lock either. The 0.180.0 release note sends the approvals of eligible `workspace-write` sessions to an automatic reviewer by default, and a 0.175.0 entry says it of eligible OpenAI sessions, while the Auto-review page and the config reference say that the CLI asks the user unless it is configured otherwise. We build on neither.
-6. **We never claim a guard works when we cannot tell.** A project hook runs only after the user trusted its exact definition, and a changed definition is skipped until trusted again (hooks page). For a changed script behind the same definition the page promises a new review only for hooks of a plugin. So we assume that a changed guard script runs without a new question until a session shows otherwise, and `agents doctor` will compare the script with the recorded one. A trusted guard can still be off: the user can disable one hook in `/hooks` or all with `hooks = false` under `[features]`, and a managed `allow_managed_hooks_only = true` skips project hooks (hooks page). A guard is to block when it fails, by `onFailure: "block"`. The source is the 0.173.0 release note. The library's hooks page does not name it, and it has not been seen.
+5. **"Read-only" on Codex is instructions plus a guard, and we say openly that it is no lock.** A role file cannot change sandbox, approvals or MCP servers: these "don't override the parent configuration" (subagents page). The guard cannot simply refuse the shell: no page read names another tool that reads or searches text files, so a reviewer without a shell could probably not read code. For the same reason `features.shell_tool = false` is no answer. So the guard has to judge each command, and what is sent to a program that already runs (`write_stdin`) does not pass it again (hooks page). A guard can tell roles apart: one edit was allowed for the main session and refused for a specialist (seen once). A specialist also wrote a file through the shell and not with the edit tool, so a role's guard has to judge both. A guard on a read-only role was not seen, because the test role declined to write by itself. Approvals are no lock either. The 0.180.0 release note sends the approvals of eligible `workspace-write` sessions to an automatic reviewer by default, and a 0.175.0 entry says it of eligible OpenAI sessions, while the Auto-review page and the config reference say that the CLI asks the user unless it is configured otherwise. We build on neither.
+6. **We never claim a guard works when we cannot tell.** A project hook runs only after the user trusted its exact definition, and a changed definition is skipped until trusted again (hooks page). For a changed script behind the same definition the page promises a new review only for hooks of a plugin. In two headless sessions a changed script of a project hook ran without new trust, so `agents doctor` has to compare the script with the recorded one. Trust in the folder is not trust in the hooks. After the first, Codex shows a screen "Hooks need review" on which "Continue without trusting (hooks won't run)" is preselected, so Enter means no guards (told by whoever sat it, no saved screen). The launcher therefore tells the user before the first start, and `agents doctor` never takes the one for the other. A trusted guard can still be off: the user can disable one hook in `/hooks` or all with `hooks = false` under `[features]`, and a managed `allow_managed_hooks_only = true` skips project hooks (hooks page). A guard is to block when it fails, by `onFailure: "block"`. The source is the 0.173.0 release note. The library's hooks page does not name it. It was seen to block once, for a hook that ended with exit code 1; the same failure without it let the command run. A guard has to use the tool names that a hook really gets: a start arrives as `collaborationspawn_agent`, and our test guard, which looked for `spawn_agent`, let a forbidden start through until it was corrected. Whether a matcher `spawn_agent` or `Agent` catches a start was not tried.
 7. **Tests of guards use a checkout of their own.** In a linked Git worktree Codex can read a project's hooks from the matching folder of the main checkout (hooks page). A guard changed in a worktree may not be the one that runs there.
 8. **Scope of the first package:**
    - Project installs only at first. The lowest Codex version is 0.180.0.
@@ -53,18 +53,16 @@ ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave C
 
 ## Not seen yet
 
-Only a session can show these:
+The work was to stop if specialists were not started by name, because then there is no native team. That is not the case: the sessions show 12 starts by name, in all six.
 
-- whether our specialists are started by name. If they are not, there is no native team and the work stops;
-- whether a specialist reads `AGENTS.md`;
-- whether a specialist can start others;
-- whether the lead remains the lead through a long session;
-- whether guards see that a specialist is started, see its calls and know its role;
-- whether a guard blocks when it fails;
-- whether a changed guard script needs the user's trust again;
-- whether a specialist reaches connected services;
+Only a session can show these, and none has yet:
+
+- whether the lead remains the lead through a long session or after a compaction;
+- whether a guard holds a read-only role, in its shell commands too;
+- whether a matcher `spawn_agent` or `Agent` catches the start of a specialist;
+- whether a guard blocks when it fails in another way than with exit code 1, for example by a timeout or a missing script;
+- whether a changed script also runs without a question in an interactive start;
+- whether a specialist reaches a connected service other than a project's own server;
 - who reviews an approval in a CLI session without a setting for it.
-
-A record of observations follows in the same pull request. It may change decisions 3, 5 and 6.
 
 The page quotes come from the documentation library as refreshed on 2027-01-01, with release notes up to Codex CLI 0.180.0. The pages do not say which release each of them describes.

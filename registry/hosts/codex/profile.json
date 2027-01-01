@@ -7,7 +7,7 @@
   "reviewedSection": "CLI",
   "library": "host-library/codex",
   "toolPolicy": "tool-policy.json",
-  "semantics": "Facts about Codex CLI for ADR 0156. Codex is TBA: nothing installs from this profile yet and no Codex session has been observed. version and minVersion are the plan's target release; reviewedAgainst is the release the host-library copy had when it was reviewed.",
+  "semantics": "Facts about Codex CLI for ADR 0156. Codex is TBA: nothing installs from this profile yet. Codex 0.180.0 was observed in six sessions on native Windows, written down in host-library/codex/observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md. The status observed means seen once or a few times there; it is no promise. version and minVersion are the plan's target release; reviewedAgainst is the release the host-library copy had when it was reviewed.",
   "artifacts": {
     "agent": {
       "path": ".codex/agents/<role>.toml",
@@ -85,28 +85,28 @@
   },
   "features": {
     "projectRoles": {
-      "status": "documented",
-      "note": "One TOML file per role in .codex/agents/ (project) or ~/.codex/agents/ (personal), identified by its name field. No session has been seen to load one."
+      "status": "observed",
+      "note": "One TOML file per role in .codex/agents/ (project) or ~/.codex/agents/ (personal), identified by its name field. Project roles were started in all six sessions. Personal roles were not tried."
     },
     "roleLimits": {
       "status": "documented",
       "note": "A role can switch off supported features and single Skills. It cannot replace sandbox, approvals, provider or MCP servers, so instructions to avoid edits make no read-only sandbox."
     },
     "namedSpecialistStart": {
-      "status": "not-seen-yet",
-      "note": "The page says Codex spawns agents after a direct request or an applicable project or Skill instruction. Whether it reliably starts a named project role has not been seen."
+      "status": "observed",
+      "note": "The page says Codex spawns agents after a direct request or an applicable project or Skill instruction. Twelve starts by role name were seen in six sessions, one interactive and five headless. Each role was named by the prompt or by the lead Skill. A start without a named role was not tried."
     },
     "nestingDepth": {
-      "status": "source",
-      "note": "Read in the source of rust-v0.180.0: the older multi-agent mechanism limits depth to 1 by default, the newer one ignores that limit. Which one a current model gets is unknown."
+      "status": "observed",
+      "note": "Read in the source of rust-v0.180.0: the older multi-agent mechanism limits depth to 1 by default, the newer one ignores that limit. In one session a specialist started another specialist, once. Deeper nesting was not tried, and which mechanism ran was not shown."
     },
     "sessionAsRole": {
       "status": "unknown",
       "note": "Starting a session as a custom role is not documented in the pages read."
     },
     "leadAsSkill": {
-      "status": "not-seen-yet",
-      "note": "The plan is to carry the lead as a Skill. Whether its instructions hold through a long session has not been seen."
+      "status": "observed",
+      "note": "The plan is to carry the lead as a Skill. Named in the first message, it held for three short prompts in each of two sessions. A long session and a compaction were not tried, and neither was a Skill that the user did not name."
     },
     "skillListNamesOnly": {
       "status": "documented",
@@ -118,25 +118,25 @@
       "note": "Project instructions from AGENTS.md files stop at project_doc_max_bytes, 32 KiB by default."
     },
     "specialistReadsAgentsMd": {
-      "status": "not-seen-yet",
-      "note": "What a specialist sees of AGENTS.md is not stated in the pages read and has not been seen."
+      "status": "observed",
+      "note": "The pages read do not state what a specialist sees of AGENTS.md. In one session two specialists knew a word from AGENTS.md. This was seen only as the lead relayed their answers, not in a specialist's own message."
     },
     "hookTrust": {
       "status": "documented",
-      "note": "A non-managed hook runs only after the user trusted its exact definition in /hooks; a new or changed definition is skipped until then. Project hooks load only in a trusted project. For a changed script behind the same definition the page promises a new review only for plugin hooks; what happens for a project hook has not been seen. The switch --dangerously-bypass-hook-trust skips the trust check for one run. A trusted hook is still off when the user disabled it in /hooks, when features.hooks is false, or when managed settings allow managed hooks only."
+      "note": "A non-managed hook runs only after the user trusted its exact definition in /hooks; a new or changed definition is skipped until then. Project hooks load only in a trusted project. For a changed script behind the same definition the page promises a new review only for plugin hooks; in two headless sessions a changed script of a project hook ran without new trust. An interactive start after such a change, and a changed definition, were not tried. Trusted project hooks also ran under codex exec. The switch --dangerously-bypass-hook-trust skips the trust check for one run. A trusted hook is still off when the user disabled it in /hooks, when features.hooks is false, or when managed settings allow managed hooks only."
     },
     "hookFailure": {
-      "status": "release-note",
+      "status": "observed",
       "since": "0.173.0",
-      "note": "The 0.173.0 release note lets supported synchronous command and MCP tool hooks set onFailure to block, so that a failed PreToolUse check stops the tool. The library's hooks page does not name it. The page lets the tool call continue for some unsupported PreToolUse output."
+      "note": "The 0.173.0 release note lets supported synchronous command and MCP tool hooks set onFailure to block, so that a failed PreToolUse check stops the tool. The library's hooks page does not name it, so the release note stays the source of the setting. In one session a hook with it ended with exit code 1 and Codex blocked the command. The same failure without it let the command run, once. No other kind of failure was tried. The page lets the tool call continue for some unsupported PreToolUse output."
     },
     "agentFieldsInHookInput": {
-      "status": "source",
-      "note": "The PreToolUse input schema in the source has optional agent_id and agent_type; the page lists them for subagent and model request events. When they are filled on a tool call is unknown."
+      "status": "observed",
+      "note": "The PreToolUse input schema in the source has optional agent_id and agent_type; the page lists them for subagent and model request events. In the observed sessions PreToolUse got null in both for the main session and filled values for a specialist."
     },
     "hookSeesSpecialistStart": {
-      "status": "not-seen-yet",
-      "note": "The page says spawn_agent is seen by tool hooks and also matches Agent, and an open issue reports otherwise. Neither SubagentStart nor PreToolUse on a spawn has been seen."
+      "status": "observed",
+      "note": "The page says spawn_agent is seen by tool hooks and also matches Agent, and an open issue reports otherwise. In the observed sessions PreToolUse got the start under the name collaborationspawn_agent, and SubagentStart carried the role. The hook did not get the documented name spawn_agent. The hook was registered with matcher *; a matcher spawn_agent or Agent was not tried."
     },
     "hooksInLinkedWorktree": {
       "status": "documented",
@@ -144,7 +144,7 @@
     },
     "headlessApprovals": {
       "status": "documented",
-      "note": "In a non-interactive run an action that needs a new approval fails and the error goes back to the parent; codex exec is read-only by default. An open issue says untrusted hooks are skipped there without a message."
+      "note": "In a non-interactive run an action that needs a new approval fails and the error goes back to the parent; codex exec is read-only by default. In headless sessions with the user as reviewer, Codex's own notice said that codex exec immediately rejects approval requests; no request was seen, so no rejection was seen. An open issue says untrusted hooks are skipped there without a message."
     },
     "configOverrideFlag": {
       "status": "deprecated",
@@ -158,11 +158,11 @@
     },
     "mcpInheritance": {
       "status": "documented",
-      "note": "A specialist inherits the parent's MCP servers and a role file cannot override them. Project MCP servers load only in a trusted project."
+      "note": "A specialist inherits the parent's MCP servers and a role file cannot override them. Project MCP servers load only in a trusted project. In one session a specialist called the project's server once; its answer was seen only as the lead relayed it. In headless sessions slow servers from the user's own settings were left out, also when a specialist started."
     },
     "appsInSpecialist": {
       "status": "not-seen-yet",
-      "note": "Whether a specialist sees the ChatGPT apps of the parent session has not been seen; a role can switch them off with features.apps."
+      "note": "A specialist answered yes when asked whether it sees other connected services. That is only its own statement, so whether it sees the ChatGPT apps of the parent session has not been seen; a role can switch them off with features.apps."
     },
     "customPrompts": {
       "status": "deprecated",
