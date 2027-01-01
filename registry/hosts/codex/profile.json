@@ -128,11 +128,11 @@
     "hookFailure": {
       "status": "observed",
       "since": "0.173.0",
-      "note": "The 0.173.0 release note lets supported synchronous command and MCP tool hooks set onFailure to block, so that a failed PreToolUse check stops the tool. The library's hooks page does not name it, so the release note stays the source of the setting. In one session a hook with it ended with exit code 1 and Codex blocked the command. The same failure without it let the command run, once. No other kind of failure was tried. The page lets the tool call continue for some unsupported PreToolUse output."
+      "note": "The 0.173.0 release note lets supported synchronous command and MCP tool hooks set onFailure to block, so that a failed PreToolUse check stops the tool. The library's hooks page does not name it, so the release note stays the source of the setting. In one session a hook with it ended with exit code 1 and Codex blocked the command. The same failure without it let the command run, once, and neither the events nor stderr of that headless session named the failure. No other kind of failure was tried. The page lets the tool call continue for some unsupported PreToolUse output."
     },
     "agentFieldsInHookInput": {
       "status": "observed",
-      "note": "The PreToolUse input schema in the source has optional agent_id and agent_type; the page lists them for subagent and model request events. In the observed sessions PreToolUse got null in both for the main session and filled values for a specialist."
+      "note": "The PreToolUse input schema in the source has optional agent_id and agent_type; the page lists them for subagent and model request events. In the observed sessions PreToolUse had both filled for a specialist. For the main session our log shows null, which it also writes for a missing field, so a guard must treat null and missing alike."
     },
     "hookSeesSpecialistStart": {
       "status": "observed",
@@ -158,7 +158,7 @@
     },
     "mcpInheritance": {
       "status": "documented",
-      "note": "A specialist inherits the parent's MCP servers and a role file cannot override them. Project MCP servers load only in a trusted project. In one session a specialist called the project's server once; its answer was seen only as the lead relayed it. In headless sessions slow servers from the user's own settings were left out, also when a specialist started."
+      "note": "A specialist inherits the parent's MCP servers and a role file cannot override them. Project MCP servers load only in a trusted project. In one session a specialist called the project's server once; its answer was seen only as the lead relayed it, and the project had approved the tool in advance. In headless sessions slow servers from the user's own settings were left out, also when a specialist started."
     },
     "appsInSpecialist": {
       "status": "not-seen-yet",

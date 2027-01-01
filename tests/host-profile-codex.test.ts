@@ -148,7 +148,7 @@ describe('the committed Codex host profile', () => {
       if (feature.status !== 'observed') continue;
       // At least one sentence reports a sighting and denies nothing.
       const sentences = feature.note.split(/(?<=\.)\s+/);
-      expect(sentences.some(sentence => /\b(sessions?|once)\b/i.test(sentence) && !/\b(not|no)\b/i.test(sentence)), name).toBe(true);
+      expect(sentences.some(sentence => /\b(sessions?|once)\b/i.test(sentence) && !/\b(not|no|never|nothing|none|neither|cannot|could|unknown)\b/i.test(sentence)), name).toBe(true);
     }
     expect(profile.semantics).toContain(RECORD);
     expect(fs.existsSync(path.join(LIB, RECORD)), RECORD).toBe(true);
@@ -208,9 +208,11 @@ describe('the committed Codex tool policy', () => {
   });
 
   it('names only tools that the hooks page, the config reference or the record of the sessions names', () => {
-    const named = read('pages/hook/hooks.md') + read('pages/settings/config-reference.md') + record();
+    // Only the first bullet of that section lists what hook logs hold; other names in the record are no tools.
+    const logged = section(record(), '## Tool names a hook gets').split('\n').find(line => line.startsWith('- From the hook logs:')) ?? '';
+    const named = read('pages/hook/hooks.md') + read('pages/settings/config-reference.md') + logged;
     for (const entry of policy.catalog) expect(named, entry.name).toContain(`\`${entry.name}\``);
-    for (const name of HOOK_NAMES) expect(record(), name).toContain(`\`${name}\``);
+    for (const name of HOOK_NAMES) expect(logged, name).toContain(`\`${name}\``);
   });
 
   it('tells a guard the name a hook gets where it differs from the documented one', () => {
@@ -226,7 +228,7 @@ describe('the committed Codex tool policy', () => {
       for (const condition of entry.conditions) {
         const [file, anchor] = condition.source.split('#');
         const onDisk = path.join(LIB, file);
-        if (!file.startsWith('observations/') && !(file in lock.files)) problems.push(`${entry.name}: ${file} is not a locked snapshot`);
+        if (file !== RECORD && !(file in lock.files)) problems.push(`${entry.name}: ${file} is not a locked snapshot`);
         else if (!fs.existsSync(onDisk)) problems.push(`${entry.name}: ${file} does not exist`);
         else if (anchor && !anchorsOf(fs.readFileSync(onDisk, 'utf8')).has(anchor)) problems.push(`${entry.name}: ${condition.source} matches no heading`);
       }
