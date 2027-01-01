@@ -16,7 +16,7 @@ A project install records what it wrote in `agents-universe.json`, and later com
 5. A link in the place of one of our own files or Skill folders is replaced or unlinked, never followed.
 6. A global install follows links as before, because its root is the user's own home folder.
 7. An update leaves extra files in a Skill folder where they are, and keeps files the user edited unless `--force` is given.
-8. The build drops spaces and comments, so `dist/cli.js` stays under the 1 MiB that the factory's review jobs allow. Names stay readable.
+8. The build drops spaces and comments, so `dist/cli.js` stays under the 1 MiB that the factory's review jobs allow. Since 2027-01-02 it also shortens identifiers, because the program had all but reached that limit. Function and class names are kept, so an error stack can still be read.
 
 ## Consequences
 
