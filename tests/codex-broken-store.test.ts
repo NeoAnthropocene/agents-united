@@ -3,7 +3,7 @@ import fs from 'fs-extra';
 import { describe, expect, it } from 'vitest';
 import { DoctorEngine } from '../src/core/doctor.js';
 import { isolateHome } from './helpers/isolated-home.js';
-import { STORE_RECORD, addAntigravity, addCodex, remove, tree, update, useProject } from './helpers/codex-project.js';
+import { STORE_RECORD, addAntigravity, addClaude, addCodex, linkDir, remove, tree, update, useProject } from './helpers/codex-project.js';
 
 /** ADR 0156 — an Antigravity record that is there and cannot be read is not an absent one: its Skills are still its Skills. */
 
@@ -36,6 +36,33 @@ describe.each([
     const before = await both();
     expect(await run().then(() => 'ran to the end', (error: Error) => error.message)).toMatch(NAMED);
     expect(await tree(project.dir)).toEqual(before);
+  }, 60_000);
+});
+
+describe('a Claude Code record that a link puts in the place of the Codex one', () => {
+  const linked = async (): Promise<string[]> => {
+    await addClaude(project.dir);
+    await fs.ensureDir(at('.codex'));
+    await linkDir(at('.claude/.agents-universe'), at('.codex/.agents-universe'));
+    return tree(project.dir);
+  };
+
+  it.each([
+    ['add -t codex', () => addCodex()],
+    ['remove -t codex', () => remove({ hosts: ['codex'] })],
+  ] as Array<[string, () => Promise<unknown>]>)('is no Codex record: %s stops and changes nothing', async (_label, run) => {
+    const before = await linked();
+    expect(await run().then(() => 'ran to the end', (error: Error) => error.message)).toContain('The Codex record .codex/.agents-universe/agents-universe.json cannot be read');
+    expect(await tree(project.dir)).toEqual(before);
+  }, 60_000);
+
+  it('doctor says to remove the link, not the file behind it', async () => {
+    await linked();
+    const report = await DoctorEngine.runDoctor(undefined, undefined, { screen: true });
+    const message = report.issues.join('\n');
+    expect(message).toContain('is not the record of a Codex install');
+    expect(message).toContain('remove that link, not what it leads to');
+    expect(message).not.toContain('Delete that file');
   }, 60_000);
 });
 

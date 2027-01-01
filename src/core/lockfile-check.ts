@@ -17,9 +17,13 @@ const PERMISSION_PRESET_FILE = '.claude/settings.local.json';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-/** ADR 0156: is this what a Codex record holds? Valid JSON alone is none: `{}` and `[]` say nothing about an install. */
+/**
+ * ADR 0156: is this what a Codex record holds? Valid JSON alone is none: `{}` and `[]` say nothing about an install, and the record of
+ * another install, which a link can put here, does not say that it is Codex's.
+ */
 export const isCodexRecord = (lock: unknown): boolean => {
-  const installed = isRecord(lock) ? lock.installed : undefined;
+  if (!isRecord(lock) || !isRecord(lock.nativeLanes) || lock.nativeLanes.codex !== true) return false;
+  const { installed } = lock;
   return isRecord(installed) && ['bundles', 'agents', 'skills'].every(field => Array.isArray(installed[field]));
 };
 

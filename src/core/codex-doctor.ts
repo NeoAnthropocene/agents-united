@@ -11,7 +11,7 @@ import { ALLOW_TBA_FLAG } from './hosts.js';
 import { isHomeFolder } from './inventory.js';
 import { assertLockfileUsable, isCodexRecord } from './lockfile-check.js';
 import { skillOf, storeRecordAt } from './shared-skills.js';
-import { codexStateDir, lockfilePathIn } from './state-dir.js';
+import { CODEX_STATE_DIR, codexStateDir, lockfilePathIn } from './state-dir.js';
 import type { LockfileManifest } from './types.js';
 import type { DoctorFinding } from './doctor.js';
 
@@ -47,9 +47,15 @@ export async function codexHealth(root: string): Promise<CodexHealth | undefined
   try {
     const lock: unknown = await fs.readJson(file);
     await assertLockfileUsable(lock, shown, { stateDir: path.dirname(file) });
-    if (!isCodexRecord(lock)) throw new Error(`${shown} is not the record of an install.`);
+    if (!isCodexRecord(lock)) throw new Error(`${shown} is not the record of a Codex install.`);
   } catch (error) {
-    const message = `Corrupt lockfile at ${file}: ${(error as Error).message}\nDelete that file. Run: ${ADD}`;
+    // Behind a link the file is another install's, so it is the link that goes.
+    let link: string | undefined;
+    for (const rel of ['.codex', CODEX_STATE_DIR, shown]) {
+      if ((await fs.lstat(path.join(root, rel)).catch(() => null))?.isSymbolicLink()) link ??= rel;
+    }
+    const remedy = link ? `${link} is a link: remove that link, not what it leads to.` : 'Delete that file.';
+    const message = `Corrupt lockfile at ${file}: ${(error as Error).message}\n${remedy} Run: ${ADD}`;
     return { findings: [{ severity: 'issue', message, fix: ADD }] };
   }
   const record = (await codexRecord(root)).lock!;
