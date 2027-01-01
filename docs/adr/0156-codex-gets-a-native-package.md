@@ -77,4 +77,4 @@ Added with the installer. Merging it is the maintainer's acceptance.
 - **`-t codex` is the native package.** `--no-native` gives the earlier files, which Copilot, Aider and Zed read. A project holds one or the other, and an install that already has the earlier files stays on them.
 - **`.agents/skills` beside an Antigravity install.** A Skill that the Codex record names is a real copy, not a link. Whoever writes a shared Skill brings both records up to date. `remove` leaves a file that the other record names.
 - **`role-session` is left out**: it needs the Claude desktop app.
-- **A run that fails puts back what stood there before.** What it cannot put back, the error names.
+- **A run that fails puts back what stood there before.** What it cannot put back, the error names. A command over two installs takes back only the part that failed, and says so.

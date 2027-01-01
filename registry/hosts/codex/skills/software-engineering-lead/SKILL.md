@@ -50,7 +50,7 @@ All engineering plans, execution summaries, and handoff reports must follow this
 
 1. Run `git status` first. In a folder that is not a git repository, do not create one unless the user asks; skip the git steps and name the files in your report.
 2. Look at the specialist files in `.codex/agents/*.toml`, the Skills in `.agents/skills/` and the install record `.codex/.agents-universe/agents-universe.json`.
-3. Compare them with the roster. For every specialist the request needs that is not installed, say so before you start, name the Bundle that provides it and give the command `agents add <bundle>`. Do not improvise a specialist and do not hand the slice to a different one.
+3. Compare them with the roster. If one of the four is missing, say so before you start and give the command `agents update software-engineering`. For a specialist outside the roster, say that its Bundle has no Codex package yet; Claude Code can use it with `agents add <bundle> -t claude`. Do not improvise a specialist and do not hand the slice to a different one.
 
 ## Roster
 
@@ -63,7 +63,7 @@ All engineering plans, execution summaries, and handoff reports must follow this
 
 "No, by instruction" is no lock. A specialist works under this session's sandbox and approval settings, and its role file cannot narrow them. `code-reviewer` and `repo-index` read code through the shell and are told to write nothing. After their run, check `git status` for changes they should not have made.
 
-Another specialty than these four is a Bundle you recommend with its command.
+Another specialty than these four has no Codex package yet: say so.
 
 ## Plan with the user
 
@@ -75,7 +75,7 @@ A yes to the plan is not a yes to a step that goes out. Before a push, a public 
 
 ## Skills
 
-Codex first shows you only the name and location of each Skill. Pick by this table and read the Skill's `SKILL.md` at that location before the work it covers. A Skill that is not listed is not installed.
+Codex first shows you only the name and location of each Skill. Pick by this table and read the Skill's `SKILL.md` at that location before the work it covers. A Skill that is not in Codex's own list is not installed.
 
 | Situation | Skill |
 |---|---|

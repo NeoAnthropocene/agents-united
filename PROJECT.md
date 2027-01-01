@@ -299,7 +299,7 @@ The ecosystem catalog maintains **62 canonical agents** (9 Lead/Prime/Organizati
 This chapter describes what the code does. What is offered to users is the line-up in section 1.1: only Claude Code, where the native package is the default. The projection pipeline below is the earlier method (translated copies) and also writes the shared Skills and rules of a native install. The Antigravity, Grok, OpenCode and Codex lanes serve existing installs and contributors.
 
 ### 6.1 Projection Pipeline
-When a contributor runs `agents add <bundle> --allow-tba-hosts -t agents --fanout claude,codex` (a user runs `agents add <bundle>`, which writes the native Claude Code package into `.claude/`):
+When a contributor runs `agents add <bundle> --allow-tba-hosts -t agents --fanout claude,cursor` (a user runs `agents add <bundle>`, which writes the native Claude Code package into `.claude/`):
 1. **Canonical Deployment**: Files are installed into `.agents/` (or global `~/.agents/`) via symlink or copy, when the install has a main library.
 2. **Translation Matrix**:
    - `claude` (with `--no-native`, or for a role without a native file): Translates frontmatter to Claude Code dialect (`tools`, `model`), strips Antigravity execution keys.
