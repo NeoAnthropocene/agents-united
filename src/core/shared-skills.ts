@@ -127,7 +127,7 @@ export async function followInCodexRecord(targetDir: string, skills: readonly st
   const update = await updateOtherRecord(root, codex, shipped, new SharedRecord('store', root, lockfilePathIn(targetDir), lockfile), now);
   for (const { rel, hashes } of update.drop) {
     await removeRecorded(links, path.join(root, rel), rel, hashes);
-    delete lockfile.files[rel.slice('.agents/'.length)];
+    for (const key of Object.keys(lockfile.files)) if (`.agents/${posix(key)}` === rel) delete lockfile.files[key];
   }
   if (update.lock) await writeLockfileAt(codex.file, update.lock, links);
 }

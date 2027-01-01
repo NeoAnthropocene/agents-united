@@ -61,7 +61,7 @@ With several names, all are checked first; one refusal installs none. If one fai
 | `--plugin` / `--no-plugin` | Also write the Claude plugin package for `claude --plugin-dir`. Recorded, so `update` keeps it |
 | `--native` / `--no-native` | Native package (default) or [translated copies](harnesses.md#what-is-written-where). Switches a whole install and is recorded |
 
-With `-t codex --allow-tba-hosts`, `software-engineering` installs the [native Codex package](harnesses.md#the-native-codex-package). `--no-native` gives the earlier Codex files instead. With `codex` and without `claude` among the targets, it chooses only those files, and Claude Code keeps its method. There is no switch between the two: remove one before you add the other.
+With `-t codex --allow-tba-hosts`, `software-engineering` installs the [native Codex package](harnesses.md#the-native-codex-package). `--no-native` gives the earlier Codex files instead. With `codex` as the only target it chooses only those files, and an install beside them keeps its method. There is no switch between the two: remove one before you add the other.
 
 **The session guard** adds entries to a settings file, which run `agents-universe-session-guard.js` in a `hooks/` folder beside it. It blocks [what the role guards block](safety.md#what-the-guard-blocks). It also holds each installed lead to its team. Without it, a headless run has no team limit.
 

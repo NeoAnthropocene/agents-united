@@ -281,6 +281,14 @@ async function unreadableCodex(): Promise<string | undefined> {
   return UNREADABLE_CODEX;
 }
 
+/** For `update` and `remove`: stops where that record is all there is, and says that it is passed over beside another install. */
+async function checkCodexRecord(options: { global?: boolean; target?: unknown }): Promise<void> {
+  if (options.global) return;
+  const broken = await unreadableCodex();
+  if (broken) stop(broken);
+  if (!options.target && !isHomeFolder() && await codexRecordBroken(process.cwd())) log.warn(say(UNREADABLE_CODEX));
+}
+
 const harnessNames = (ids: readonly string[]): string => [...new Set(ids.map(id => harnessFor(id)?.name ?? id))].join(' and ');
 
 /**
@@ -295,10 +303,10 @@ async function nativeCodex(asked: readonly string[], names: string, scope: Insta
   return true;
 }
 
-/** ADR 0156: beside codex and without claude, --no-native chooses the earlier Codex files only, so Claude Code keeps its method. */
+/** ADR 0156: with codex alone, --no-native chooses the earlier Codex files only, so what is installed beside them keeps its method. */
 function claudeNativeFlag(asked: readonly string[]): boolean | undefined {
   const flag = explicitNativeFlag(process.argv);
-  return flag === false && asked.includes('codex') && !asked.includes(DEFAULT_TARGET) ? undefined : flag;
+  return flag === false && asked.every(id => id === 'codex') ? undefined : flag;
 }
 
 /** The edited files of a planned run; a path below another root than this folder is written in full. */
@@ -1862,8 +1870,7 @@ interface RemoveOptions {
 
 /** `agents remove`. The answer: the row to show the list on again, after Esc in the confirmation. */
 async function removePackage(targetIdentifier: string | undefined, options: RemoveOptions, previous?: string): Promise<string | undefined> {
-  const broken = !options.global && await unreadableCodex();
-  if (broken) stop(broken);
+  await checkCodexRecord(options);
   // `agents` is the state folder, so it covers an install for Claude Code.
   const removeTarget = knownTargets(options.target) ?? ['agents'];
   // ADR 0156: without -t a removal reaches the Codex record too; in a project without one nothing is different.
@@ -2065,8 +2072,7 @@ cli
   .action(async (targetIdentifier?: string, options: any = {}) => {
     beginCommand(options.yes);
     intro(pc.cyan('Agents Universe — Package Update Engine'));
-    const broken = !options.global && await unreadableCodex();
-    if (broken) stop(broken);
+    await checkCodexRecord(options);
 
     // --session-guard [where] / --no-session-guard, parsed like the add command.
     let updateSessionGuard: 'project' | 'local' | 'user' | boolean | undefined;

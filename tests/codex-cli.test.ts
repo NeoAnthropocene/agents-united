@@ -420,13 +420,16 @@ describe('a Codex record that cannot be read', () => {
     expect(box.agents('list', '--json').all).not.toContain('cannot be read');
   });
 
-  it('with another install the commands answer as before', async () => {
+  it('with another install the commands answer as before, and update says that it passes this one over', async () => {
     box.agents(...ADD_CLAUDE);
     await breakRecord();
-    for (const args of [[], ['list'], ['update', '--dry-run', '-y'], ['connect', '--dry-run']]) {
+    for (const args of [[], ['list'], ['connect', '--dry-run']]) {
       const run = box.agents(...args);
       expect(run.all, args.join(' ')).not.toContain('cannot be read');
     }
+    const update = box.agents('update', '--dry-run', '-y');
+    expect(update.all).toContain(SENTENCE);
+    expect(/Would update 1 packages in (.*)/.exec(update.all)?.[1]).not.toContain('.codex');
   });
 });
 

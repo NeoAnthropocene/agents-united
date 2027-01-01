@@ -35,6 +35,14 @@ describe('4: --no-native beside Claude Code chooses the earlier Codex files only
     expect(await claudeMethod()).toBe(true);
     expect(await claudeFiles()).toEqual(before);
   }, 180_000);
+
+  it('another harness that is typed with codex follows the switch', async () => {
+    expect(box.agents('add', 'software-engineering', '-t', 'agents', '--allow-tba-hosts', '--native', '-y').status).toBe(0);
+    expect((await readRecord(box.dir, STORE_RECORD)).nativeLanes?.antigravity).toBe(true);
+    const run = box.agents('add', 'software-engineering', '-t', 'agents,codex', '--allow-tba-hosts', '--no-native', '-y');
+    expect(run.status, run.all).toBe(0);
+    expect((await readRecord(box.dir, STORE_RECORD)).nativeLanes?.antigravity).toBeUndefined();
+  }, 180_000);
 });
 
 describe('5: the commands that a refusal prints run', () => {
@@ -75,6 +83,18 @@ describe('8: a Codex record that is no record', () => {
     expect(doctor.all).not.toMatch(EMPTY);
     expect(await tree(box.dir)).toEqual(before);
   }, 300_000);
+
+  it('beside Claude Code, update and remove do their work and say that they passed it over', async () => {
+    expect(box.agents(...ADD_CLAUDE).status).toBe(0);
+    await fs.outputFile(at(CODEX_RECORD), '{');
+    for (const args of [['update', '--all', '-y'], ['remove', 'software-engineering', '-y']]) {
+      const run = box.agents(...args);
+      expect(run.status, run.all).toBe(0);
+      expect(run.all, args.join(' ')).toContain(SENTENCE);
+    }
+    expect(await claudeFiles()).toEqual([]);
+    expect(await fs.readFile(at(CODEX_RECORD), 'utf8')).toBe('{');
+  }, 180_000);
 });
 
 describe('11: the name of the harness of a native Codex record', () => {

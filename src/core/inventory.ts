@@ -176,6 +176,8 @@ export class InventoryScanner {
         continue;
       }
 
+      // A Codex record that cannot be used is passed over, so its folder is not named among the ones that were treated.
+      if (isCodexStateDir(item.dir) && !isCodexRecord(await fs.readJson(lockfilePath).catch(() => null))) continue;
       scannedTargetDirs.add(item.dir);
       let lockfile: LockfileManifest;
       try {
@@ -183,7 +185,6 @@ export class InventoryScanner {
       } catch {
         continue;
       }
-      if (isCodexStateDir(item.dir) && !isCodexRecord(lockfile)) continue;
 
       adoptOldItems(lockfile);
       const lockfileFanout = lockfile.fanout || [];
