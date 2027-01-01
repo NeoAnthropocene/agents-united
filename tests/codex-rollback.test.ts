@@ -149,6 +149,29 @@ describe('other failures', () => {
     expect(await fs.readFile(at(LATE), 'utf8')).toBe('mine, and more');
   }, 60_000);
 
+  it('a file of the user that changed before the run reached it comes back as it was then', async () => {
+    await fs.outputFile(at(LATE), 'mine');
+    const real = fs.writeFile.bind(fs) as (...args: unknown[]) => Promise<void>;
+    let changed = false;
+    let wrote = false;
+    vi.spyOn(fs, 'writeFile').mockImplementation((async (...args: unknown[]) => {
+      const file = path.resolve(String(args[0]));
+      if (file.includes('.agents-universe-backup')) return real(...args);
+      if (!changed) {
+        changed = true;
+        await real(at(LATE), 'mine, and more');
+      }
+      // The record is written last, after every file of the package.
+      if (file === at(CODEX_RECORD)) throw boom;
+      wrote ||= file === at(LATE);
+      return real(...args);
+    }) as never);
+    await expect(addCodex({ force: true })).rejects.toBe(boom);
+    vi.mocked(fs.writeFile).mockRestore();
+    expect(wrote).toBe(true);
+    expect(await fs.readFile(at(LATE), 'utf8')).toBe('mine, and more');
+  }, 60_000);
+
   it('a write that fails half way is restored', async () => {
     const real = fs.writeFile.bind(fs) as (...args: unknown[]) => Promise<void>;
     await fs.outputFile(at(LATE), 'mine');

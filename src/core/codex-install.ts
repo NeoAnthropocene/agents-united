@@ -59,44 +59,31 @@ interface CodexChanges {
   folders: string[];
 }
 
-/** What stood at every path before the first write, so that a failure can put back what the run reached. */
+/** What stood at each path right before the run touched it, so that a failure can put it back. */
 class Journal {
   private readonly files = new Map<string, Buffer | undefined>();
   private readonly links = new Map<string, { target: string; type: 'file' | 'dir' | 'junction' }>();
-  /** The folders a path needs that were not there, and the link it is at or below. */
-  private readonly needs = new Map<string, { link?: string; folders: string[] }>();
-  /** The paths whose write, delete or unlink began. */
-  private readonly reached = new Set<string>();
+  private readonly made = new Set<string>();
   public readonly removed: string[] = [];
 
   constructor(private readonly root: string) {}
 
-  public reach(rel: string): void {
-    this.reached.add(path.join(this.root, rel));
-  }
-
   public async note(rel: string): Promise<void> {
     const file = path.join(this.root, rel);
-    const folders: string[] = [];
     const link = await linkAtItem(this.root, file);
+    // What follows unlinks a link and touches nothing behind it, so the link is all there is to put back.
     if (link) {
       if (!this.links.has(link)) {
         const isDir = (await fs.stat(link).catch(() => null))?.isDirectory() ?? true;
         this.links.set(link, { target: await fs.readlink(link), type: !isDir ? 'file' : process.platform === 'win32' ? 'junction' : 'dir' });
       }
-      this.needs.set(file, { link, folders });
-      if (link === file) return;
-      // Below the link nothing is ours yet: what comes to stand there goes again, and the folders with it.
-      this.files.set(file, undefined);
-      for (let dir = path.dirname(file); isBelow(path.dirname(link), dir); dir = path.dirname(dir)) folders.push(dir);
       return;
     }
-    this.needs.set(file, { folders });
     const stat = await fs.lstat(file).catch(() => null);
     if (!stat) this.files.set(file, undefined);
     else if (stat.isFile()) this.files.set(file, await fs.readFile(file));
     for (let dir = path.dirname(file); isBelow(this.root, dir); dir = path.dirname(dir)) {
-      if (!await fs.lstat(dir).catch(() => null)) folders.push(dir);
+      if (!await fs.lstat(dir).catch(() => null)) this.made.add(dir);
     }
   }
 
@@ -106,17 +93,7 @@ class Journal {
     const attempt = async (file: string, work: () => Promise<unknown>): Promise<void> => {
       await work().catch(() => lost.push(posix(path.relative(this.root, file))));
     };
-    const made = new Set<string>();
-    const linked = new Set<string>();
-    for (const file of this.reached) {
-      const { link, folders } = this.needs.get(file)!;
-      if (link) linked.add(link);
-      // While the link stands, the folders below it are what is behind it.
-      if (link && (await fs.lstat(link).catch(() => null))?.isSymbolicLink()) continue;
-      for (const dir of folders) made.add(dir);
-    }
     for (const [file, bytes] of [...this.files].reverse()) {
-      if (!this.reached.has(file)) continue;
       await attempt(file, async () => {
         const stat = await fs.lstat(file).catch(() => null);
         if (bytes === undefined) {
@@ -129,14 +106,13 @@ class Journal {
         await fs.writeFile(file, bytes);
       });
     }
-    for (const dir of [...made].sort((a, b) => b.length - a.length)) {
+    for (const dir of [...this.made].sort((a, b) => b.length - a.length)) {
       await attempt(dir, async () => {
         if ((await fs.lstat(dir).catch(() => null))?.isDirectory() && (await fs.readdir(dir)).length === 0) await fs.rmdir(dir);
       });
     }
     for (const dir of this.removed) await attempt(dir, () => fs.ensureDir(dir));
     for (const [link, { target, type }] of this.links) {
-      if (!linked.has(link)) continue;
       await attempt(link, async () => {
         const stat = await fs.lstat(link).catch(() => null);
         if (stat?.isSymbolicLink()) return;
@@ -170,20 +146,18 @@ async function apply(links: Links, changes: CodexChanges): Promise<void> {
   const journal = new Journal(root);
   const mark = backupsMark();
   await assertFolders(links, changes.folders);
-  // Read before the first write: what cannot be read stops the command with nothing changed.
-  for (const rel of [...changes.links, ...[...changes.writes, ...changes.deletes, ...changes.records].map(entry => entry.rel)]) await journal.note(rel);
   try {
     for (const rel of changes.links) {
       await assertInside(links, path.dirname(at(rel)));
-      journal.reach(rel);
+      await journal.note(rel);
       await fs.unlink(at(rel));
     }
     for (const { rel, content } of changes.writes) {
-      journal.reach(rel);
+      await journal.note(rel);
       await writeOwnFile(root, rel, content, links);
     }
     for (const { rel, hashes } of changes.deletes) {
-      journal.reach(rel);
+      await journal.note(rel);
       await removeRecorded(links, at(rel), rel, hashes);
       // The folders inside a Skill that this leaves empty; the Skill's own folder goes only where `folders` names it.
       const skill = skillOf(rel);
@@ -192,7 +166,7 @@ async function apply(links: Links, changes: CodexChanges): Promise<void> {
       }
     }
     for (const { rel, lock } of changes.records) {
-      journal.reach(rel);
+      await journal.note(rel);
       if (lock) await writeLockfileAt(at(rel), lock, links);
       else {
         await assertInside(links, path.dirname(at(rel)));
