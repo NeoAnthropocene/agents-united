@@ -1,0 +1,178 @@
+{
+  "host": "codex",
+  "profileId": "codex@0.180.0",
+  "version": "0.180.0",
+  "minVersion": "0.180.0",
+  "reviewedAgainst": "0.170.0",
+  "reviewedSection": "CLI",
+  "library": "host-library/codex",
+  "toolPolicy": "tool-policy.json",
+  "semantics": "Facts about Codex CLI for ADR 0156. Codex is TBA: nothing installs from this profile yet and no Codex session has been observed. version and minVersion are the plan's target release; reviewedAgainst is the release the host-library copy had when it was reviewed.",
+  "artifacts": {
+    "agent": {
+      "path": ".codex/agents/<role>.toml",
+      "requiredKeys": ["name", "description", "developer_instructions"],
+      "allowedKeys": [
+        "name",
+        "description",
+        "developer_instructions",
+        "model",
+        "model_reasoning_effort",
+        "model_reasoning_summary",
+        "model_verbosity",
+        "features.shell_tool",
+        "features.apps",
+        "features.plugins",
+        "features.memories",
+        "features.request_permissions_tool",
+        "skills.config",
+        "skills.bundled.enabled",
+        "skills.include_instructions"
+      ]
+    },
+    "skill": {
+      "path": ".agents/skills/<name>/SKILL.md",
+      "allowedKeys": ["name", "description"],
+      "portableKeys": ["name", "description"]
+    },
+    "hook": {
+      "events": [
+        "PreToolUse",
+        "PermissionRequest",
+        "PostToolUse",
+        "PreCompact",
+        "PostCompact",
+        "UserPromptSubmit",
+        "SubagentStop",
+        "Stop",
+        "PreModelRequest",
+        "PostModelRequest",
+        "Interrupt",
+        "SessionStart",
+        "SubagentStart",
+        "SessionEnd"
+      ],
+      "handlerTypes": ["command", "mcp_tool"],
+      "registerAt": [
+        ".codex/hooks.json",
+        ".codex/config.toml",
+        "$CODEX_HOME/hooks.json",
+        "$CODEX_HOME/config.toml",
+        "/etc/codex/hooks.json",
+        "%ProgramData%\\OpenAI\\Codex\\hooks.json",
+        "requirements.toml",
+        "hooks/hooks.json"
+      ]
+    },
+    "plugin": {
+      "manifestKeys": ["name", "hooks"],
+      "ignoredAgentKeys": [],
+      "layout": {
+        "manifest": ".codex-plugin/plugin.json",
+        "hooks": "hooks/hooks.json",
+        "mcp": ".mcp.json"
+      }
+    },
+    "mcp": {
+      "scopes": ["user", "project"],
+      "transports": ["stdio", "streamableHttp"]
+    },
+    "permissions": {
+      "modes": ["read-only", "workspace-write", "danger-full-access"]
+    }
+  },
+  "features": {
+    "projectRoles": {
+      "status": "documented",
+      "note": "One TOML file per role in .codex/agents/ (project) or ~/.codex/agents/ (personal), identified by its name field. No session has been seen to load one."
+    },
+    "roleLimits": {
+      "status": "documented",
+      "note": "A role can switch off supported features and single Skills. It cannot replace sandbox, approvals, provider or MCP servers, so instructions to avoid edits make no read-only sandbox."
+    },
+    "namedSpecialistStart": {
+      "status": "not-seen-yet",
+      "note": "The page says Codex spawns agents after a direct request or an applicable project or Skill instruction. Whether it reliably starts a named project role has not been seen."
+    },
+    "nestingDepth": {
+      "status": "source",
+      "note": "Read in the source of rust-v0.180.0: the older multi-agent mechanism limits depth to 1 by default, the newer one ignores that limit. Which one a current model gets is unknown."
+    },
+    "sessionAsRole": {
+      "status": "unknown",
+      "note": "Starting a session as a custom role is not documented in the pages read."
+    },
+    "leadAsSkill": {
+      "status": "not-seen-yet",
+      "note": "The plan is to carry the lead as a Skill. Whether its instructions hold through a long session has not been seen."
+    },
+    "skillListNamesOnly": {
+      "status": "release-note",
+      "since": "0.176.0",
+      "note": "The release note and the live page say the default Skill list holds names and locations only. The library copy still says it starts with name and description."
+    },
+    "instructionsLimit": {
+      "status": "documented",
+      "note": "Project instructions from AGENTS.md files stop at project_doc_max_bytes, 32 KiB by default."
+    },
+    "specialistReadsAgentsMd": {
+      "status": "not-seen-yet",
+      "note": "What a specialist sees of AGENTS.md is not stated in the pages read and has not been seen."
+    },
+    "hookTrust": {
+      "status": "documented",
+      "note": "A non-managed hook runs only after the user trusted its exact definition in /hooks; a new or changed definition is skipped until then. Project hooks load only in a trusted project. For a changed script behind the same definition the page promises a new review only for plugin hooks; what happens for a project hook has not been seen."
+    },
+    "hookFailure": {
+      "status": "release-note",
+      "since": "0.173.0",
+      "note": "onFailure set to block is named in the 0.173.0 release note and is not in the library's hooks page. The page lets the tool call continue for some unsupported PreToolUse output."
+    },
+    "agentFieldsInHookInput": {
+      "status": "source",
+      "note": "The PreToolUse input schema in the source has optional agent_id and agent_type; the page lists them for subagent and model request events. When they are filled on a tool call is unknown."
+    },
+    "hookSeesSpecialistStart": {
+      "status": "not-seen-yet",
+      "note": "The page says spawn_agent is seen by tool hooks and also matches Agent, and an open issue reports otherwise. Neither SubagentStart nor PreToolUse on a spawn has been seen."
+    },
+    "hooksInLinkedWorktree": {
+      "status": "documented",
+      "note": "In a linked Git worktree, a project layer can read hooks from the corresponding directory in the main checkout."
+    },
+    "headlessApprovals": {
+      "status": "documented",
+      "note": "In a non-interactive run an action that needs a new approval fails and the error goes back to the parent; codex exec is read-only by default. An open issue says untrusted hooks are skipped there without a message."
+    },
+    "configOverrideFlag": {
+      "status": "deprecated",
+      "since": "0.175.0",
+      "note": "The -c flag is deprecated and limited to known keys according to the release note and the CLI help. Do not build on it."
+    },
+    "automaticApprovalReview": {
+      "status": "release-note",
+      "since": "0.180.0",
+      "note": "The 0.180.0 release note says qualifying workspace-write sessions send approvals to an automatic reviewer by default. The library copy predates it."
+    },
+    "mcpInheritance": {
+      "status": "documented",
+      "note": "A specialist inherits the parent's MCP servers and a role file cannot override them. Project MCP servers load only in a trusted project."
+    },
+    "appsInSpecialist": {
+      "status": "not-seen-yet",
+      "note": "Whether a specialist sees the ChatGPT apps of the parent session has not been seen; a role can switch them off with features.apps."
+    },
+    "customPrompts": {
+      "status": "deprecated",
+      "note": "Custom prompts are deprecated in favour of Skills and live only in the user's Codex home, not in a repository."
+    },
+    "windowsSandbox": {
+      "status": "documented",
+      "note": "Native Windows sandbox modes are mxc, elevated and unelevated; unelevated has weaker network isolation and no denied read paths."
+    },
+    "commandWindows": {
+      "status": "documented",
+      "note": "A command hook may set commandWindows, a Windows-only command override (command_windows or commandWindows in TOML)."
+    }
+  }
+}
