@@ -33,11 +33,11 @@ For Work with local access and dots, supported Global policy applies to the shar
 #### Exposed in the Agent Security UI
 
 - Allowed approval policies
+- Allowed approval reviewers (`allowed_approvals_reviewers`)
 - Allowed web search modes
 
 #### Configured through TOML
 
-- `allowed_approvals_reviewers`
 - `auto_review`
 - `guardian_policy_config`
 - `apps`
@@ -89,7 +89,7 @@ keys in user-level config instead. Config [profile files](https://learn.chatgpt.
 
 For sandbox and approval keys (`approval_policy`, `sandbox_mode`, and `sandbox_workspace_write.*`), pair this reference with [Sandbox and approvals](https://learn.chatgpt.com/docs/agent-approvals-security#sandbox-and-approvals), [Protected paths in writable roots](https://learn.chatgpt.com/docs/agent-approvals-security#protected-paths-in-writable-roots), and [Network access](https://learn.chatgpt.com/docs/agent-approvals-security#network-access). For beta permission profiles, see [Permissions](https://learn.chatgpt.com/docs/permissions).
 
-Codex and ChatGPT Work no longer support `approval_policy = "untrusted"`.
+Codex and ChatGPT no longer support `approval_policy = "untrusted"`.
 Remove the setting or choose a supported policy. Project entries with
 `trust_level = "untrusted"` in user-level `~/.codex/config.toml` remain supported. See
 [Migrate from the retired `untrusted` approval policy](https://learn.chatgpt.com/docs/agent-approvals-security#migrate-from-the-retired-untrusted-approval-policy)
@@ -103,7 +103,7 @@ Set `model` to one available to your signed-in account or workspace. See
     {
       key: "model",
       type: "string",
-      description: "Model to use (e.g., `gpt-6.1-sol`).",
+      description: "Model to use (for example, `gpt-6.2-sol`).",
     },
     {
       key: "review_model",
@@ -197,7 +197,7 @@ Set `model` to one available to your signed-in account or workspace. See
       key: "approvals_reviewer",
       type: "user | auto_review",
       description:
-        "Who reviews eligible approval prompts under `on-request` or granular approval policies. Defaults to `user`; `auto_review` uses the reviewer subagent. This setting doesn't change sandboxing or review actions already allowed inside the sandbox.",
+        "Who reviews eligible requests under `on-request` or granular policies. Use `user` for manual review or `auto_review` for automatic review. The CLI uses `user` unless configuration or policy overrides it. On desktop, Codex defaults to `auto_review` unless you've chosen a setting or a workspace approval policy applies. This setting doesn't change the sandbox.",
     },
     {
       key: "auto_review.policy",
@@ -501,6 +501,12 @@ Set `model` to one available to your signed-in account or workspace. See
       description: "Per-tool approval behavior override for a single app tool.",
     },
     {
+      key: "apps.<id>.tools.<tool>.approvals_reviewer",
+      type: "user | auto_review",
+      description:
+        "Choose who reviews approval prompts for this tool. Overrides the app's reviewer, subject to managed requirements.",
+    },
+    {
       key: "tool_suggest.discoverables",
       type: "array<table>",
       description:
@@ -725,7 +731,7 @@ Set `model` to one available to your signed-in account or workspace. See
       key: "mcp_servers.<id>.startup_readiness",
       type: "connection | catalog",
       description:
-        "Use a live connection to establish startup readiness (`connection`, the default), or let a valid cached tool catalog satisfy startup while the connection opens (`catalog`). Calling a tool still requires a live connection.",
+        "Use a live connection to establish startup readiness (`connection`, the default) or accept a valid cached tool catalog (`catalog`). Tool calls still require a live connection.",
     },
     {
       key: "mcp_servers.<id>.startup_timeout_sec",
@@ -1103,6 +1109,12 @@ Set `model` to one available to your signed-in account or workspace. See
         "Compress streaming request bodies with zstd when supported (stable; on by default).",
     },
     {
+      key: "features.mcp_lazy_stdio_startup",
+      type: "boolean",
+      description:
+        "Start eligible stdio MCP servers on the first tool call when their tool list is cached. Defaults to `true`. Set to `false` to start them when the thread starts.",
+    },
+    {
       key: "features.skill_mcp_dependency_install",
       type: "boolean",
       description:
@@ -1199,6 +1211,12 @@ Set `model` to one available to your signed-in account or workspace. See
       type: "table",
       description:
         "Use a command as the gateway credential source. Set `command` to an executable that prints one access token. Optional fields are `args` and `timeout_ms` (default `30000`). Omit the OAuth client ID and endpoint settings when using this table.",
+    },
+    {
+      key: "model_providers.<id>.gateway_oauth.openai_delivery",
+      type: "table",
+      description:
+        'Send the provider\'s selected credential in a custom header, preserving the authorization scheme. Set `kind` to `"header"` and `name` to an unused header name. Use this option with `requires_openai_auth = true` and the gateway token in `Authorization`.',
     },
     {
       key: "model_providers.<id>.wire_api",
@@ -1463,6 +1481,18 @@ Set `model` to one available to your signed-in account or workspace. See
         "Select the OpenTelemetry metrics exporter. The default, `statsig`, follows `analytics.enabled`. Explicit OTLP exporters work independently of that setting. Set to `none` to disable metrics export.",
     },
     {
+      key: "otel.headers_helper",
+      type: "string",
+      description:
+        "Command that returns OTLP/HTTP headers as JSON. Project settings and managed exporters can't use this user setting.",
+    },
+    {
+      key: "otel.headers_helper_refresh_interval_ms",
+      type: "integer (positive)",
+      description:
+        "Header helper refresh interval in milliseconds. Defaults to 1740000 (29 minutes).",
+    },
+    {
       key: "otel.log_sse_deltas",
       type: "boolean",
       description:
@@ -1651,6 +1681,12 @@ Set `model` to one available to your signed-in account or workspace. See
       type: "boolean",
       description:
         "Summarize tool calls and fold completed activity beneath each prompt in the full-screen transcript. Answers stay visible. Defaults to `false`.",
+    },
+    {
+      key: "tui.max_conversation_width",
+      type: "integer (20–65535)",
+      description:
+        "Maximum width of the conversation and prompt box in terminal columns. If unset, Codex will use the full terminal width. With raw scrollback enabled, inline output still wraps at the terminal width.",
     },
     {
       key: "tui.resume_cwd",
@@ -2076,10 +2112,6 @@ Some managed requirements enforce an exact configuration value instead of an
 allowlist. Users can't override an enforced path, update preference, login-shell
 policy, or feedback setting.
 
-Managed permission-profile allowlists require Codex 0.138.0 or later. Codex
-0.137.0 and earlier ignore `allowed_permission_profiles` and managed
-`default_permissions`.
-
 Use `allowed_sandbox_modes` with `sandbox_mode`. For permission-profile
 deployments, use `allowed_permission_profiles` with managed
 `default_permissions`.
@@ -2435,6 +2467,12 @@ from either one wins.
         "Set to `false` to disable Appshots for managed users. If omitted, Appshots remain unconstrained by requirements and follow normal product availability.",
     },
     {
+      key: "allow_local",
+      type: "boolean",
+      description:
+        "Set to `false` to prevent Codex from starting sessions on the device that loads these requirements. This also applies when the session would run commands remotely. If omitted, this requirement doesn't restrict local sessions.",
+    },
+    {
       key: "allow_remote_control",
       type: "boolean",
       description:
@@ -2498,7 +2536,7 @@ from either one wins.
       key: "features.in_app_chat",
       type: "boolean",
       description:
-        "Set to `false` to hide ChatGPT and ChatGPT Work conversation screens and related cloud automation UI in the ChatGPT desktop app. This setting does not block ChatGPT Voice or stop existing cloud tasks. Setting it to `true` does not bypass account, workspace-permission, or rollout checks.",
+        "Set to `false` to hide ChatGPT conversation screens (including the separate Work screen where available) and related cloud automation UI in the ChatGPT desktop app. This setting does not block ChatGPT Voice or stop existing cloud tasks. Setting it to `true` does not bypass account, workspace-permission, or rollout checks.",
     },
     {
       key: "features.in_app_dictation",
@@ -2511,6 +2549,18 @@ from either one wins.
       type: "boolean",
       description:
         "Set to `false` to disable real-time Codex voice in the desktop app. Use `features.in_app_dictation` to manage dictation separately.",
+    },
+    {
+      key: "features.pets",
+      type: "boolean",
+      description:
+        "Set to `false` to disable pets in the desktop app, including pet creation.",
+    },
+    {
+      key: "features.pets_creation",
+      type: "boolean",
+      description:
+        "Set to `false` to disable custom pet creation in the desktop app. If you allow pets, users can still choose existing pets or install shared pets.",
     },
     {
       key: "features.in_app_local_automation",
@@ -2930,6 +2980,18 @@ from either one wins.
         "Enforce the metrics exporter. The Statsig exporter follows `analytics.enabled`. Explicit OTLP metrics exporters run independently of that setting.",
     },
     {
+      key: "otel.headers_helper",
+      type: "string",
+      description:
+        "Absolute path to an OTLP/HTTP header helper in system requirements or MDM. Configure its exporters in the same requirements layer.",
+    },
+    {
+      key: "otel.headers_helper_refresh_interval_ms",
+      type: "integer (positive)",
+      description:
+        "Managed header helper refresh interval in milliseconds. Defaults to 1740000 (29 minutes).",
+    },
+    {
       key: "otel.log_sse_deltas",
       type: "boolean",
       description:
@@ -2980,7 +3042,7 @@ from either one wins.
       key: "network_proxy",
       type: "table",
       description:
-        "Administrator-managed network requirements for sandboxed local commands. Codex 0.166.0 accepts `[network_proxy]` and its alias `[experimental_network]`. Use one name per requirements layer. Keep the alias in published policies until every client and policy validator supports the new name. When enabled, these requirements can start the command network proxy without `features.network_proxy`. Browser tools separately check managed network denies and exclusive allowlists. These requirements do not route browser traffic through the proxy or control web search, apps, MCP servers, native-app traffic, or other capability-specific traffic. On supported managed Codex Cloud paths, these requirements constrain command networking alongside separate Cloud environment internet settings. Approved full sandbox escalation can bypass the command proxy where policy permits it. Work Cloud does not inherit these requirements.",
+        "Administrator-managed network requirements for sandboxed local commands. Codex accepts `[network_proxy]` and its alias `[experimental_network]`. Use one name per requirements layer. When enabled, these requirements can start the command network proxy without `features.network_proxy`. Browser tools separately check managed network denies and exclusive allowlists. These requirements do not route browser traffic through the proxy or control web search, apps, MCP servers, native-app traffic, or other capability-specific traffic. On supported managed Codex Cloud paths, these requirements constrain command networking alongside separate Cloud environment internet settings. Approved full sandbox escalation can bypass the command proxy where policy permits it. Work Cloud does not inherit these requirements.",
     },
     {
       key: "network_proxy.enabled",

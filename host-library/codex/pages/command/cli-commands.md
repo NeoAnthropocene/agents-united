@@ -131,14 +131,6 @@ debugging instruction discovery, session context, or prompt construction.
 
 <ConfigTable client:load options={debugPromptInputOptions} />
 
-### `codex apply`
-
-Apply the most recent diff from a Codex cloud chat to your local repository. You must authenticate and have access to the chat.
-
-<ConfigTable client:load options={applyOptions} />
-
-Codex prints the patched files and exits non-zero if `git apply` fails (for example, due to conflicts).
-
 ### `codex review`
 
 Run a code review non-interactively. Choose exactly one review target, or pass
@@ -180,22 +172,6 @@ codex delete <SESSION_UUID> --force
 
 Use `--force` only with a session UUID. Named sessions still require
 confirmation so Codex doesn't delete a repeated or ambiguous name without a prompt.
-
-### `codex cloud`
-
-Interact with Codex cloud chats from the terminal. The default command opens an interactive picker; `codex cloud exec` submits a task directly, and `codex cloud list` returns recent chats for scripting or quick inspection.
-
-<ConfigTable client:load options={cloudExecOptions} />
-
-Authentication follows the same credentials as the main CLI. Codex exits non-zero if the task submission fails.
-
-#### `codex cloud list`
-
-List recent cloud chats with optional filtering and pagination.
-
-<ConfigTable client:load options={cloudListOptions} />
-
-Plain-text output prints a task URL followed by status details. Use `--json` for automation. The JSON payload contains a `tasks` array plus an optional `cursor` value. Each task includes `id`, `url`, `title`, `status`, `updated_at`, `environment_id`, `environment_label`, `summary`, `is_review`, and `attempt_total`.
 
 ### `codex completion`
 
@@ -411,7 +387,9 @@ This guide shows you how to:
 ## Built-in slash commands
 
 Codex ships with the following commands. Open the slash popup and start typing
-the command name to filter the list.
+the command name to filter the list. When a command suggests an argument,
+press <kbd>Tab</kbd> to complete the highlighted argument. For example, type
+`/mcp lo` and press <kbd>Tab</kbd> to fill in `/mcp login`.
 
 When a chat is already running, you can type a slash command and press `Tab` to
 queue it for the next turn. Codex parses queued slash commands when they run, so
@@ -567,7 +545,7 @@ The picker shows the models available to your account and workspace. See
 
 1. Start Codex and open the composer.
 2. Type `/model` and press Enter.
-3. Choose a model from the list. For a complex debugging task, select GPT-6.2 Astra. For everyday coding, select GPT-6.2 Sol.
+3. Choose a model from the list. For a complex debugging task, select GPT-6.3 Astra. For everyday coding, select GPT-6.2 Sol.
 
 Expected: Codex confirms the new model in the transcript. Run `/status` to verify the change.
 
@@ -951,6 +929,10 @@ Expected: Codex updates the saved chat name without changing its transcript.
 Expected: Codex reloads the selected chat's transcript so you can pick
 up where you left off, keeping the original history intact.
 
+To preview the selected chat, press <kbd>Ctrl</kbd>+<kbd>&nbsp;T&nbsp;</kbd> in the picker.
+Click a thread link in the preview to read the linked chat's transcript.
+Clicking a thread link in an open chat switches to the linked chat.
+
 <a id="fork-the-current-conversation-with-fork"></a>
 
 ### Fork the current chat with `/fork`
@@ -1053,6 +1035,9 @@ browser.
 1. Type `/agents` and press Enter, or run `codex agents` from your terminal.
 2. To find an older chat, press <kbd>F3</kbd> or <kbd>&nbsp;/&nbsp;</kbd> and type part of its name, prompt preview, or working directory. Search ignores case.
 3. Select a chat to open it.
+
+In the task list, press <kbd>Shift</kbd>+<kbd>&nbsp;↓&nbsp;</kbd> or <kbd>Shift</kbd>+<kbd>&nbsp;↑&nbsp;</kbd>
+to jump to the first task in the next or previous group.
 
 On macOS and Linux, eligible local sessions signed in with ChatGPT can use an
 experimental Cloud connection. Enable `features.tui_multi_backend`, then use the

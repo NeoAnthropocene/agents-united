@@ -217,6 +217,593 @@ proc.on("exit", (code) => {
 });
 ```
 
+```python
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+
+def run_example(directory):
+    with subprocess.Popen(
+        ["codex", "app-server"],
+        cwd=directory,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    ) as process:
+
+        def send_message(message):
+            process.stdin.write(json.dumps(message) + "\n")
+            process.stdin.flush()
+
+        completed = False
+        thread_id = None
+        try:
+            send_message(
+                {
+                    "method": "initialize",
+                    "id": 0,
+                    "params": {
+                        "clientInfo": {
+                            "name": "my_product",
+                            "title": "My Product",
+                            "version": "0.1.0",
+                        }
+                    },
+                }
+            )
+            for line in process.stdout:
+                message = json.loads(line)
+                print(json.dumps(message))
+                if message.get("error") or message.get("method") == "error":
+                    raise RuntimeError("App-server returned an error")
+                if message.get("id") == 0:
+                    send_message({"method": "initialized", "params": {}})
+                    send_message(
+                        {
+                            "method": "thread/start",
+                            "id": 1,
+                            "params": {"model": "gpt-6.1-sol"},
+                        }
+                    )
+                elif message.get("id") == 1 and thread_id is None:
+                    thread_id = message["result"]["thread"]["id"]
+                    send_message(
+                        {
+                            "method": "turn/start",
+                            "id": 2,
+                            "params": {
+                                "threadId": thread_id,
+                                "input": [
+                                    {"type": "text", "text": "Summarize this repo."}
+                                ],
+                            },
+                        }
+                    )
+                elif message.get("method") == "turn/completed":
+                    completed = message["params"]["turn"]["status"] == "completed"
+                    break
+        finally:
+            process.stdin.close()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        if not completed or process.returncode != 0:
+            raise RuntimeError("App-server turn did not complete")
+
+
+with tempfile.TemporaryDirectory(prefix="codex-app-server-") as directory:
+    Path(directory, "README.md").write_text(
+        "A small Python project with a greeting program.\n"
+    )
+    Path(directory, "hello.py").write_text('print("Hello, world!")\n')
+    subprocess.run(["git", "init", "--quiet", directory], check=True)
+    run_example(directory)
+```
+
+```go
+package main
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"time"
+)
+
+func run() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	directory, err := os.MkdirTemp("", "codex-app-server-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(directory)
+	for name, content := range map[string]string{"README.md": "A small Go project with a greeting program.\n", "hello.go": "package main\nimport \"fmt\"\nfunc main(){fmt.Println(\"Hello, world!\")}\n"} {
+		if err := os.WriteFile(filepath.Join(directory, name), []byte(content), 0600); err != nil {
+			return err
+		}
+	}
+	if output, err := exec.CommandContext(ctx, "git", "init", "--quiet", directory).CombinedOutput(); err != nil {
+		return fmt.Errorf("git init: %w: %s", err, output)
+	}
+	command := exec.CommandContext(ctx, "codex", "app-server")
+	command.Dir = directory
+	command.Stderr = os.Stderr
+	stdin, err := command.StdinPipe()
+	if err != nil {
+		return err
+	}
+	stdout, err := command.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := command.Start(); err != nil {
+		return err
+	}
+	defer func() {
+		stdin.Close()
+		if command.ProcessState == nil {
+			command.Process.Kill()
+			command.Wait()
+		}
+	}()
+	encoder := json.NewEncoder(stdin)
+	send := func(message map[string]any) error { return encoder.Encode(message) }
+	if err := send(map[string]any{"method": "initialize", "id": 0, "params": map[string]any{"clientInfo": map[string]string{"name": "my_product", "title": "My Product", "version": "0.1.0"}}}); err != nil {
+		return err
+	}
+	scanner := bufio.NewScanner(stdout)
+	scanner.Buffer(make([]byte, 4096), 8<<20)
+	var threadID, turnID string
+	completed := false
+	for scanner.Scan() {
+		line := scanner.Bytes()
+		var message struct {
+			ID     *int            `json:"id"`
+			Method string          `json:"method"`
+			Error  json.RawMessage `json:"error"`
+			Result struct {
+				Thread struct {
+					ID string `json:"id"`
+				} `json:"thread"`
+				Turn struct {
+					ID string `json:"id"`
+				} `json:"turn"`
+			} `json:"result"`
+			Params struct {
+				ThreadID string `json:"threadId"`
+				Turn     struct {
+					ID     string          `json:"id"`
+					Status string          `json:"status"`
+					Error  json.RawMessage `json:"error"`
+				} `json:"turn"`
+			} `json:"params"`
+		}
+		if err := json.Unmarshal(line, &message); err != nil {
+			return err
+		}
+		fmt.Println(string(line))
+		if len(message.Error) > 0 && string(message.Error) != "null" {
+			return fmt.Errorf("app-server error: %s", message.Error)
+		}
+		switch {
+		case message.Method != "" && message.ID != nil:
+			return fmt.Errorf("this minimal client cannot handle server request %q", message.Method)
+		case message.ID != nil && *message.ID == 0:
+			if err := send(map[string]any{"method": "initialized", "params": map[string]any{}}); err != nil {
+				return err
+			}
+			if err := send(map[string]any{"method": "thread/start", "id": 1, "params": map[string]any{"model": "gpt-6.1-sol"}}); err != nil {
+				return err
+			}
+		case message.ID != nil && *message.ID == 1:
+			threadID = message.Result.Thread.ID
+			if threadID == "" {
+				return fmt.Errorf("missing thread ID")
+			}
+			if err := send(map[string]any{"method": "turn/start", "id": 2, "params": map[string]any{"threadId": threadID, "effort": "low", "input": []map[string]string{{"type": "text", "text": "Summarize this repo."}}}}); err != nil {
+				return err
+			}
+		case message.ID != nil && *message.ID == 2:
+			turnID = message.Result.Turn.ID
+			if turnID == "" {
+				return fmt.Errorf("missing turn ID")
+			}
+		case message.Method == "turn/completed":
+			if message.Params.ThreadID != threadID || turnID == "" || message.Params.Turn.ID != turnID {
+				return fmt.Errorf("expected matching completed turn")
+			}
+			if message.Params.Turn.Status != "completed" {
+				return fmt.Errorf("app-server turn %s: %s", message.Params.Turn.Status, message.Params.Turn.Error)
+			}
+			completed = true
+		}
+		if completed {
+			break
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return err
+	}
+	if err := stdin.Close(); err != nil {
+		return err
+	}
+	if err := command.Wait(); err != nil {
+		return err
+	}
+	if !completed {
+		return fmt.Errorf("app-server closed before the turn completed")
+	}
+	return nil
+}
+func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+```java
+// Requires Java 17+, the example project's OpenAI Java dependency, Git, and authenticated Codex.
+import com.fasterxml.jackson.databind.JsonNode;
+import com.openai.core.ObjectMappers;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+public final class CodexAppServerGettingStarted {
+  private static void send(BufferedWriter input, Object message) throws Exception {
+    input.write(ObjectMappers.jsonMapper().writeValueAsString(message));
+    input.newLine();
+    input.flush();
+  }
+
+  private static String requiredText(JsonNode value, String field) {
+    JsonNode text = value.get(field);
+    if (text == null || !text.isTextual() || text.asText().isEmpty()) {
+      throw new IllegalStateException("Missing text field: " + field);
+    }
+    return text.asText();
+  }
+
+  private static void exchange(Process process) throws Exception {
+    try (var input =
+            new BufferedWriter(
+                new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
+        var output =
+            new BufferedReader(
+                new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+      send(
+          input,
+          Map.of(
+              "method",
+              "initialize",
+              "id",
+              0,
+              "params",
+              Map.of(
+                  "clientInfo",
+                  Map.of("name", "my_product", "title", "My Product", "version", "0.1.0"))));
+      int expectedId = 0;
+      String threadId = "", turnId = "";
+      var modelOutput = new StringBuilder();
+      boolean completed = false;
+      String line;
+      while ((line = output.readLine()) != null) {
+        JsonNode message = ObjectMappers.jsonMapper().readTree(line);
+        if (message == null || !message.isObject()) {
+          throw new IllegalStateException("Expected an app-server message object");
+        }
+        System.out.println(line);
+        String method = message.path("method").asText();
+        if (message.hasNonNull("error") || method.equals("error")) {
+          throw new IllegalStateException("App-server error: " + line);
+        }
+        if (message.has("id")) {
+          JsonNode id = message.get("id");
+          if (message.has("method")
+              || !id.isIntegralNumber()
+              || !id.canConvertToInt()
+              || id.asInt() != expectedId
+              || !message.has("result")) {
+            throw new IllegalStateException("Unexpected app-server response or request: " + line);
+          }
+          expectedId++;
+          JsonNode result = message.get("result");
+          switch (id.asInt()) {
+            case 0 -> {
+              send(input, Map.of("method", "initialized", "params", Map.of()));
+              send(
+                  input,
+                  Map.of(
+                      "method", "thread/start", "id", 1, "params", Map.of("model", "gpt-6.1-sol")));
+            }
+            case 1 -> {
+              threadId = requiredText(result.path("thread"), "id");
+              send(
+                  input,
+                  Map.of(
+                      "method",
+                      "turn/start",
+                      "id",
+                      2,
+                      "params",
+                      Map.of(
+                          "threadId",
+                          threadId,
+                          "effort",
+                          "low",
+                          "input",
+                          List.of(Map.of("type", "text", "text", "Summarize this repo.")))));
+            }
+            case 2 -> turnId = requiredText(result.path("turn"), "id");
+            default -> throw new IllegalStateException("Unmatched app-server response");
+          }
+        } else if (method.equals("item/completed")) {
+          JsonNode params = message.path("params");
+          JsonNode item = params.path("item");
+          if (item.path("type").asText().equals("agentMessage")) {
+            if (completed
+                || turnId.isEmpty()
+                || !params.path("threadId").asText().equals(threadId)
+                || !params.path("turnId").asText().equals(turnId)) {
+              throw new IllegalStateException("Agent output belongs to an unexpected turn");
+            }
+            modelOutput.append(requiredText(item, "text"));
+          }
+        } else if (method.equals("turn/completed")) {
+          JsonNode params = message.path("params");
+          JsonNode turn = params.path("turn");
+          if (completed
+              || turnId.isEmpty()
+              || !params.path("threadId").asText().equals(threadId)
+              || !turn.path("id").asText().equals(turnId)
+              || !turn.path("status").asText().equals("completed")
+              || modelOutput.toString().isBlank()) {
+            throw new IllegalStateException("Incomplete or mismatched turn: " + line);
+          }
+          completed = true;
+          input.close();
+        }
+      }
+      if (process.waitFor() != 0 || !completed) {
+        throw new IllegalStateException("App-server exited without a successful model turn");
+      }
+    }
+  }
+
+  private static void terminate(Process process) throws InterruptedException {
+    // Kill children before the parent so repository cleanup cannot race a running tool.
+    var children = process.descendants().toList();
+    for (var child : children) child.destroyForcibly();
+    if (process.isAlive()) process.destroyForcibly();
+    process.waitFor();
+    for (var child : children) child.onExit().join();
+  }
+
+  public static void main(String[] args) throws Exception {
+    Path repository = Files.createTempDirectory("codex-app-server-");
+    ExecutorService reader = Executors.newSingleThreadExecutor();
+    try {
+      Files.writeString(
+          repository.resolve("README.md"), "A small example repository containing a greeting.\n");
+      Files.writeString(repository.resolve("hello.txt"), "Hello, world!\n");
+      Process git =
+          new ProcessBuilder("git", "init", "--quiet", repository.toString()).inheritIO().start();
+      try {
+        if (!git.waitFor(10, TimeUnit.SECONDS) || git.exitValue() != 0) {
+          throw new IllegalStateException("Could not initialize the example repository");
+        }
+      } finally {
+        terminate(git);
+      }
+      Process process =
+          new ProcessBuilder("codex", "app-server")
+              .directory(repository.toFile())
+              .redirectError(ProcessBuilder.Redirect.INHERIT)
+              .start();
+      var conversation =
+          reader.submit(
+              () -> {
+                exchange(process);
+                return null;
+              });
+      try {
+        conversation.get(5, TimeUnit.MINUTES);
+      } finally {
+        terminate(process);
+        conversation.cancel(true);
+      }
+    } finally {
+      reader.shutdownNow();
+      if (!reader.awaitTermination(10, TimeUnit.SECONDS)) {
+        throw new IllegalStateException("App-server reader did not stop; retaining " + repository);
+      }
+      try (var paths = Files.walk(repository)) {
+        for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);
+      }
+    }
+  }
+}
+```
+
+```csharp
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+static async Task SendAsync(Process process, object message, CancellationToken token)
+{
+    await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(message).AsMemory(), token);
+    await process.StandardInput.FlushAsync(token);
+}
+
+static async Task ExchangeAsync(Process process, CancellationToken token)
+{
+    await SendAsync(process, new
+    {
+        method = "initialize",
+        id = 0,
+        @params = new { clientInfo = new { name = "my_product", title = "My Product", version = "0.1.0" } }
+    }, token);
+    int expectedId = 0;
+    string threadId = "", turnId = "", modelOutput = "";
+    bool completed = false;
+    while (await process.StandardOutput.ReadLineAsync(token) is { } line)
+    {
+        using var document = JsonDocument.Parse(line);
+        JsonElement message = document.RootElement;
+        Console.WriteLine(line);
+        string? method = message.TryGetProperty("method", out var methodValue) ? methodValue.GetString() : null;
+        if ((message.TryGetProperty("error", out var error) && error.ValueKind != JsonValueKind.Null)
+            || method == "error")
+            throw new InvalidOperationException($"App-server error: {line}");
+        if (message.TryGetProperty("id", out var id))
+        {
+            if (method is not null || !id.TryGetInt32(out int responseId) || responseId != expectedId)
+                throw new InvalidOperationException($"Unexpected app-server response or request: {line}");
+            JsonElement result = message.GetProperty("result");
+            expectedId++;
+            switch (responseId)
+            {
+                case 0:
+                    await SendAsync(process, new { method = "initialized", @params = new { } }, token);
+                    await SendAsync(process, new
+                    {
+                        method = "thread/start",
+                        id = 1,
+                        @params = new { model = "gpt-6.1-sol" }
+                    }, token);
+                    break;
+                case 1:
+                    threadId = result.GetProperty("thread").GetProperty("id").GetString()
+                        ?? throw new InvalidOperationException("Missing thread ID");
+                    if (threadId.Length == 0) throw new InvalidOperationException("Empty thread ID");
+                    await SendAsync(process, new
+                    {
+                        method = "turn/start",
+                        id = 2,
+                        @params = new
+                        {
+                            threadId,
+                            effort = "low",
+                            input = new[] { new { type = "text", text = "Summarize this repo." } }
+                        }
+                    }, token);
+                    break;
+                case 2:
+                    turnId = result.GetProperty("turn").GetProperty("id").GetString()
+                        ?? throw new InvalidOperationException("Missing turn ID");
+                    if (turnId.Length == 0) throw new InvalidOperationException("Empty turn ID");
+                    break;
+                default:
+                    throw new InvalidOperationException("Unmatched app-server response");
+            }
+        }
+        else if (method == "item/completed")
+        {
+            JsonElement parameters = message.GetProperty("params");
+            JsonElement item = parameters.GetProperty("item");
+            if (item.GetProperty("type").GetString() == "agentMessage")
+            {
+                if (completed || turnId.Length == 0
+                    || parameters.GetProperty("threadId").GetString() != threadId
+                    || parameters.GetProperty("turnId").GetString() != turnId)
+                    throw new InvalidOperationException("Agent output belongs to an unexpected turn");
+                modelOutput += item.GetProperty("text").GetString();
+            }
+        }
+        else if (method == "turn/completed")
+        {
+            JsonElement parameters = message.GetProperty("params");
+            JsonElement turn = parameters.GetProperty("turn");
+            if (completed || turnId.Length == 0
+                || parameters.GetProperty("threadId").GetString() != threadId
+                || turn.GetProperty("id").GetString() != turnId
+                || turn.GetProperty("status").GetString() != "completed"
+                || string.IsNullOrWhiteSpace(modelOutput))
+                throw new InvalidOperationException($"Incomplete or mismatched turn: {line}");
+            completed = true;
+            process.StandardInput.Close();
+        }
+    }
+    await process.WaitForExitAsync(token);
+    if (process.ExitCode != 0 || !completed)
+        throw new InvalidOperationException($"App-server exited with status {process.ExitCode}; completed={completed}");
+}
+
+string directory = Directory.CreateTempSubdirectory("codex-app-server-").FullName;
+using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+try
+{
+    await File.WriteAllTextAsync(Path.Combine(directory, "README.md"),
+        "A small example repository containing a greeting.\n", timeout.Token);
+    await File.WriteAllTextAsync(Path.Combine(directory, "hello.txt"), "Hello, world!\n", timeout.Token);
+    var gitInfo = new ProcessStartInfo("git") { UseShellExecute = false };
+    foreach (string argument in new[] { "init", "--quiet", directory }) gitInfo.ArgumentList.Add(argument);
+    using (var git = Process.Start(gitInfo) ?? throw new InvalidOperationException("Git did not start"))
+    {
+        try
+        {
+            await git.WaitForExitAsync(timeout.Token);
+            if (git.ExitCode != 0) throw new InvalidOperationException("Could not initialize the example repository");
+        }
+        finally
+        {
+            if (!git.HasExited) { git.Kill(entireProcessTree: true); await git.WaitForExitAsync(); }
+        }
+    }
+    var start = new ProcessStartInfo("codex")
+    {
+        WorkingDirectory = directory,
+        UseShellExecute = false,
+        RedirectStandardInput = true,
+        RedirectStandardOutput = true
+    };
+    start.ArgumentList.Add("app-server");
+    using var process = Process.Start(start) ?? throw new InvalidOperationException("Codex did not start");
+    try
+    {
+        await ExchangeAsync(process, timeout.Token);
+    }
+    finally
+    {
+        if (!process.HasExited)
+        {
+            process.Kill(entireProcessTree: true);
+            await process.StandardOutput.ReadToEndAsync();
+            await process.WaitForExitAsync();
+        }
+    }
+}
+finally
+{
+    Directory.Delete(directory, recursive: true);
+}
+```
+
 ```ruby
 require "json"
 require "open3"
@@ -1940,7 +2527,8 @@ Read the effective app config shape (including `_default` and per-tool overrides
 
 `apps._default.approvals_reviewer` sets the reviewer for all apps unless a
 per-app value overrides it. When both are omitted, the app inherits the
-top-level `approvals_reviewer` value. `apps._default.default_tools_approval_mode`
+top-level `approvals_reviewer` value. Use `apps.<id>.tools.<tool>.approvals_reviewer`
+to choose the reviewer for one tool. `apps._default.default_tools_approval_mode`
 sets the fallback approval mode for tools without a per-app or per-tool
 override. Managed approval-mode requirements override tool approval-mode
 settings.
@@ -2109,7 +2697,8 @@ Codex supports these authentication modes. `account/updated.authMode` shows the 
 ### API overview
 
 - `account/read` - fetch current account info; optionally refresh tokens.
-- `account/login/start` - begin login (`apiKey`, `chatgpt`, `chatgptDeviceCode`, or experimental `chatgptAuthTokens`).
+- `account/login/start` - begin login with `apiKey`, `chatgpt`, or `chatgptDeviceCode`. Experimental login types include `chatgptAuthTokens`, `amazonBedrock`, and `amazonBedrockAccessKeys`.
+- `account/bedrock/setup` (experimental) - configure Amazon Bedrock with an AWS profile or environment credentials.
 - `account/login/completed` (notify) - emitted when a login attempt finishes (success or error).
 - `account/login/cancel` - cancel a pending managed ChatGPT login by `loginId`.
 - `account/logout` - sign out; triggers `account/updated`.
@@ -2123,6 +2712,13 @@ Codex supports these authentication modes. `account/updated.authMode` shows the 
 - `account/workspaceMessages/read` - fetch active workspace messages, including notification headlines when available.
 - `mcpServer/oauthLogin/completed` (notify) - emitted after a `mcpServer/oauth/login` flow finishes; payload includes `{ name, threadId, loginId?, success, error? }`. Older servers omit `loginId`. `threadId` can be `null` for app-scoped or plugin OAuth flows.
 - `mcpServer/startupStatus/updated` (notify) - emitted when a configured MCP server's startup status changes; payload includes `{ threadId, name, status, error, failureReason }`. `threadId` is `null` for app-scoped startup. On failed startup, `failureReason: "reauthenticationRequired"` means stored OAuth credentials expired and couldn't be refreshed, so the client should offer to reconnect the server.
+
+### Select Amazon Bedrock Runtime
+
+Set `capabilities.experimentalApi` to `true` during initialization. Pass
+`providerId: "amazon-bedrock-runtime"` to `account/bedrock/setup` or to
+`account/login/start` with type `amazonBedrock` or `amazonBedrockAccessKeys`.
+Omitting `providerId` or passing `null` selects Bedrock Mantle (`amazon-bedrock`).
 
 ### Sign in to a configured gateway
 

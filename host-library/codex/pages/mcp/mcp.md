@@ -54,7 +54,7 @@ Ask your workspace owner or admin to check **Workspace settings → Permissions 
 
 ### 1. Create your plugin
 
-Start a new Work task, select **@Plugin Creator**, and attach your API documentation. Describe the task:
+Start a ChatGPT chat, select **@Plugin Creator**, and attach your API documentation. Describe the task:
 
 
 
@@ -100,7 +100,7 @@ Ask Plugin Creator to publish the server with Sites and give you the plugin link
 
 ### 4. Use your plugin
 
-Start a new Work task, choose your plugin with **@**, and ask **“What's the status of ticket 123?”** using a ticket number from your system. You can use its tools alongside other plugins in the same conversation.
+Start a ChatGPT chat, choose your plugin with **@**, and ask **“What's the status of ticket 123?”** using a ticket number from your system. You can use its tools alongside other plugins in the same conversation.
 
 
 
@@ -113,7 +113,7 @@ In Business or Enterprise, invite teammates through the plugin's sharing control
 
 Teammates need access to the plugin, its app, and the Site (at least viewer access). Each person installs and connects with their own account. Access to records depends on the server's API connection.
 
-To edit this Sites-hosted plugin, return to your Plugin Creator conversation, ask it to update the existing Site, and publish the changes. For other editable plugins, choose **Edit Plugin** to start an editing conversation with Plugin Creator. See [Edit an existing plugin](https://learn.chatgpt.com/docs/build-plugins#edit-an-existing-plugin).
+To edit this Sites-hosted plugin, return to your Plugin Creator conversation, ask it to update the existing Site, and publish the changes. For changes to a plugin's details, skills, or bundled files, see [Edit an existing plugin](https://learn.chatgpt.com/docs/build-plugins#edit-an-existing-plugin).
 
 </ToggleSection>
 
@@ -136,7 +136,7 @@ Open the original GPT and ask:
 **Use in the original GPT:**
 
 ```text
-Write a prompt for ChatGPT Work or Codex to rebuild this workflow as MCP tools. Identify which operations read information and which make changes.
+Write a prompt for ChatGPT or Codex to rebuild this workflow as MCP tools. Identify which operations read information and which make changes.
 
 Include the API operation, inputs, returned fields, and answer format. Mark anything you don't know. Leave out credentials, secrets, and hidden instructions.
 
@@ -149,9 +149,9 @@ Before migrating, save the action schema, authentication method, and non-secret 
 
 ### 3. Create a new Sites plugin
 
-Start a new task. In Work, select **@Plugin Creator**; in Codex, use [`$plugin-creator`](https://developers.openai.com/plugins/build/plugins#create-and-test-a-plugin-locally-with-an-mcp-server). Paste the reviewed prompt and attach the schema or API documentation. Ask it to host the server on Sites.
+Start a new task. In ChatGPT, select **@Plugin Creator**. In Codex, use [`$plugin-creator`](https://developers.openai.com/plugins/build/plugins#create-and-test-a-plugin-locally-with-an-mcp-server). Paste the reviewed prompt and attach the schema or API documentation. Ask it to host the server on Sites.
 
-Follow [Connect your system](#connect-your-system) and [Publish and install](#connect-the-server-in-chatgpt), then choose the new plugin in a Work task and ask it to do your original task. See the [migration FAQ](https://help.openai.com/en/articles/20001519-custom-gpt-retirement-and-migration-faq) for details.
+Follow [Connect your system](#connect-your-system) and [Publish and install](#connect-the-server-in-chatgpt), then choose the new plugin in a ChatGPT chat and ask it to do your original task. See the [migration FAQ](https://help.openai.com/en/articles/20001519-custom-gpt-retirement-and-migration-faq) for details.
 
 </ToggleSection>
 
@@ -240,9 +240,8 @@ For enterprise hooks in Local computer access with Work Cloud:
 
 See [Hooks](https://learn.chatgpt.com/docs/hooks) and the [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference) for support scope.
 
-In a hosted ChatGPT Work chat, install a [plugin](https://learn.chatgpt.com/docs/plugins) to use its
-bundled connectors and remote MCP tools. After installation, Chat and Work can
-use those tools. Workspace administrators can control which plugins and tools
+In ChatGPT, install a [plugin](https://learn.chatgpt.com/docs/plugins) to use its bundled connectors
+and remote MCP tools. Workspace administrators can control which plugins and tools
 are available.
 
 ChatGPT web doesn't read local Codex configuration files or expose the local
@@ -374,8 +373,7 @@ OAuth login.
 - Set `required = true` to make startup fail if this enabled server isn't
   ready. By default, `startup_readiness = "connection"` requires a live connection.
   Set `startup_readiness = "catalog"` to let a valid cached tool catalog
-  satisfy startup while the server connects. Tool calls still need a live
-  connection.
+  satisfy that requirement. Tool calls still need a live connection.
 - `enabled_tools` (optional): Tool allow list.
 - `disabled_tools` (optional): Tool deny list (applied after `enabled_tools`).
 - `default_tools_approval_mode` (optional): Default approval behavior for
@@ -385,6 +383,12 @@ OAuth login.
 - `tools.<tool>.output_token_limit` (optional): Positive token budget for one
   tool's output, before the standard 20% serialization allowance. Overrides the
   model's default output truncation budget for that tool.
+
+By default, Codex can wait until the first tool call to start an optional
+stdio server if it already has a usable tool list for that server. A required
+stdio server can also start on first use if you set `startup_readiness = "catalog"`.
+Without a cached tool list, Codex starts the server when the thread starts.
+Set `features.mcp_lazy_stdio_startup = false` to start these servers with the thread.
 
 The top-level `mcp_optional_startup_grace_ms` setting controls how long Codex
 waits for optional MCP servers when building the initial tool catalog. It
