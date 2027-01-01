@@ -20,7 +20,7 @@ For contributors, the unsupported [`--allow-tba-hosts`](cli.md#agents-add) lets 
 
 ### The native Codex package
 
-`agents add software-engineering -t codex --allow-tba-hosts` installs it into a project ([ADR 0156](adr/0156-codex-gets-a-native-package.md)). It is not verified, and Codex stays TBA.
+`agents add software-engineering -t codex --allow-tba-hosts` installs it into a project ([ADR 0156](adr/0156-codex-gets-a-native-package.md)). It was seen working in two short, read-only sessions on Windows ([what was seen](../host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md)). Work that changes files, long sessions, Linux and macOS were not tried, and Codex stays TBA.
 
 | Place | What is in it |
 | :--- | :--- |
@@ -118,7 +118,7 @@ The project was called agents-united before. To move an install over:
 - The Motion and Sound design roles were checked less: their definitions, a copy install in a Windows project, and short headless runs on 2.1.308.
 - **Not checked:** the VS Code and IDE versions, macOS, Linux, the guards of those newer roles inside a real team, installing `full` as an end user, the home folder scope for those roles, and live media providers.
 - **Antigravity** desktop app and `agy` 1.2.16 were checked in earlier work. That does not make it a choice today.
-- Grok, OpenCode and Codex output exists in the code and is not verified.
+- Grok and OpenCode output, and the earlier Codex files (`--no-native`), exist in the code and are not verified.
 - Running the contributor team `agent-factory` is not verified.
 
 Notes on each harness are in [host-library](../host-library).
