@@ -1,0 +1,209 @@
+{
+  "host": "codex",
+  "profile": "codex@0.180.0",
+  "semantics": "Class-based tool policy for Codex (ADR 0156): only tools that the hooks page or the config reference names. Codex is TBA, nothing installs from this policy and no tool has been seen in a session. Known limit: no page read documents a separate tool that reads text files or searches them; that work goes through the shell, which is a mutating class. A role with only read and search therefore gets view_image and nothing that can look at code, and a role file cannot give a smaller sandbox. A role file takes no tool list, so this policy describes grants and enforces none. MCP tools are not catalogued. The pages draw no line between background and foreground specialists, so every tool is marked as kept in the background.",
+  "catalog": [
+    {
+      "name": "Bash",
+      "class": "shell",
+      "subagents": "available",
+      "backgroundSubagent": true,
+      "mutating": true,
+      "conditions": [
+        {
+          "kind": "surface",
+          "detail": "The name hooks and matchers use for shell commands and unified exec",
+          "source": "pages/hook/hooks.md#tool-coverage"
+        },
+        {
+          "kind": "setting",
+          "detail": "A role can switch command execution off with features.shell_tool",
+          "source": "pages/agent/subagents.md#custom-agent-file-schema"
+        }
+      ]
+    },
+    {
+      "name": "exec_command",
+      "class": "shell",
+      "subagents": "available",
+      "backgroundSubagent": true,
+      "mutating": true,
+      "conditions": [
+        {
+          "kind": "surface",
+          "detail": "The unified exec function; a hook matches it as Bash",
+          "source": "pages/hook/hooks.md#tool-coverage"
+        },
+        {
+          "kind": "setting",
+          "detail": "A role can switch command execution off with features.shell_tool",
+          "source": "pages/agent/subagents.md#custom-agent-file-schema"
+        }
+      ]
+    },
+    {
+      "name": "write_stdin",
+      "class": "shell",
+      "subagents": "available",
+      "backgroundSubagent": true,
+      "mutating": true,
+      "conditions": [
+        {
+          "kind": "surface",
+          "detail": "Sends input to or polls a running unified exec session and does not run PreToolUse again",
+          "source": "pages/hook/hooks.md#tool-coverage"
+        },
+        {
+          "kind": "setting",
+          "detail": "Managed requirements can turn resumable processes and this tool off",
+          "source": "pages/settings/config-reference.md#configtoml"
+        }
+      ]
+    },
+    {
+      "name": "apply_patch",
+      "class": "edit",
+      "subagents": "available",
+      "backgroundSubagent": true,
+      "mutating": true,
+      "conditions": [
+        {
+          "kind": "surface",
+          "detail": "Hook matchers also accept Edit and Write for it; those are aliases, not tools",
+          "source": "pages/hook/hooks.md#tool-coverage"
+        }
+      ]
+    },
+    {
+      "name": "view_image",
+      "class": "read",
+      "subagents": "available",
+      "backgroundSubagent": true,
+      "mutating": false,
+      "conditions": [
+        {
+          "kind": "setting",
+          "detail": "Opens local images only; on by default through features.view_image",
+          "source": "pages/settings/config-reference.md#configtoml"
+        }
+      ]
+    },
+    {
+      "name": "WebSearch",
+      "class": "web",
+      "subagents": "available",
+      "backgroundSubagent": true,
+      "mutating": false,
+      "conditions": [
+        {
+          "kind": "surface",
+          "detail": "A hosted tool: PreToolUse and PostToolUse hooks do not see it",
+          "source": "pages/hook/hooks.md#tool-coverage"
+        },
+        {
+          "kind": "setting",
+          "detail": "The web_search setting chooses disabled, cached, indexed or live results",
+          "source": "pages/tools/web-search.md#configure-local-web-search"
+        }
+      ]
+    },
+    {
+      "name": "spawn_agent",
+      "class": "delegate",
+      "subagents": "conditional",
+      "backgroundSubagent": true,
+      "mutating": true,
+      "conditions": [
+        {
+          "kind": "setting",
+          "detail": "Multi-agent tools are on by default and agents.enabled turns them off; whether a specialist may start another depends on the mechanism and its depth limit",
+          "source": "pages/agent/subagents.md#global-settings"
+        }
+      ]
+    },
+    {
+      "name": "send_input",
+      "class": "delegate",
+      "subagents": "conditional",
+      "backgroundSubagent": true,
+      "mutating": true,
+      "conditions": [
+        {
+          "kind": "setting",
+          "detail": "Part of the multi-agent tools of features.multi_agent",
+          "source": "pages/settings/config-reference.md#configtoml"
+        }
+      ]
+    },
+    {
+      "name": "resume_agent",
+      "class": "delegate",
+      "subagents": "conditional",
+      "backgroundSubagent": true,
+      "mutating": true,
+      "conditions": [
+        {
+          "kind": "setting",
+          "detail": "Part of the multi-agent tools of features.multi_agent",
+          "source": "pages/settings/config-reference.md#configtoml"
+        }
+      ]
+    },
+    {
+      "name": "wait_agent",
+      "class": "delegate",
+      "subagents": "conditional",
+      "backgroundSubagent": true,
+      "mutating": false,
+      "conditions": [
+        {
+          "kind": "setting",
+          "detail": "Part of the multi-agent tools of features.multi_agent",
+          "source": "pages/settings/config-reference.md#configtoml"
+        }
+      ]
+    },
+    {
+      "name": "close_agent",
+      "class": "delegate",
+      "subagents": "conditional",
+      "backgroundSubagent": true,
+      "mutating": true,
+      "conditions": [
+        {
+          "kind": "setting",
+          "detail": "Part of the multi-agent tools of features.multi_agent",
+          "source": "pages/settings/config-reference.md#configtoml"
+        }
+      ]
+    },
+    {
+      "name": "update_plan",
+      "class": "task-tracking",
+      "subagents": "available",
+      "backgroundSubagent": true,
+      "mutating": false,
+      "conditions": [
+        {
+          "kind": "surface",
+          "detail": "A local function tool that hooks can match by name",
+          "source": "pages/hook/hooks.md#tool-coverage"
+        }
+      ]
+    },
+    {
+      "name": "request_permissions",
+      "class": "meta",
+      "subagents": "available",
+      "backgroundSubagent": true,
+      "mutating": false,
+      "conditions": [
+        {
+          "kind": "setting",
+          "detail": "Asks the user for wider permissions, so no class grants it; a role can switch it off with features.request_permissions_tool",
+          "source": "pages/agent/subagents.md#custom-agent-file-schema"
+        }
+      ]
+    }
+  ]
+}
