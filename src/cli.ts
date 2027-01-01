@@ -2059,17 +2059,15 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
  */
 function updateCommand(records: readonly InstalledPackageRecord[], picked: string, options: Record<string, unknown>): string {
   const record = records.find(entry => entry.id === picked);
-  const name = record?.name ?? picked;
-  const twins = record ? records.filter(entry => entry.name === name && entry !== record) : [];
-  const hosts = (entry: InstalledPackageRecord): string => recordedHostIds(fs.readJsonSync(lockfilePathIn(entry.targetDir), { throws: false }) ?? {})
-    .filter(id => !RETIRED_HOSTS.includes(id)).join(',');
-  const global = record?.scope === 'global';
-  const narrow = !global && twins.some(twin => twin.scope === record!.scope || hosts(twin) !== hosts(record!));
-  return ['agents update', name, ...typedOptions({ ...options, ...(global && twins.length > 0 ? { global: true } : {}), ...(narrow ? { target: hosts(record!) } : {}) })].join(' ');
+  const twins = records.filter(entry => entry.name === record?.name && entry !== record);
+  return ['agents update', record?.name ?? picked, ...typedOptions({ ...options, ...(record?.scope === 'project'
+    // Only a Claude-only folder is asked for by its harnesses; `agents` names the library, also where it serves two of them.
+    ? twins.some(twin => twin.scope === 'project') && { target: (isSidecarDir(record.targetDir) && record.fanout?.join(',')) || record.host }
+    : twins.length > 0 && { global: true }) })].join(' ');
 }
 
 cli
-  .command('update [identifier]','Update installed packages to upstream registry versions')
+  .command('update [identifier]', 'Update installed packages to upstream registry versions')
   .alias('upgrade')
   .option('-g, --global', 'Update global packages in home directory')
   .option('-t, --target <hosts>', 'Only update the installs in these install folders (default: all recorded)')

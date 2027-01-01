@@ -19,6 +19,7 @@ import { cli } from '../src/cli.js';
 import { InstallEngine } from '../src/core/installer.js';
 import { InventoryScanner } from '../src/core/inventory.js';
 import { RegistryResolver } from '../src/core/registry.js';
+import { recordedHostIds } from '../src/core/hosts.js';
 import { BUNDLE, CODEX_RECORD, SIDECAR_RECORD, STORE_RECORD, addCodex, readRecord } from './helpers/codex-project.js';
 
 /** ADR 0156 — a row picked in the list of `agents update` updates the install of that row, and no other of the same name. */
@@ -91,6 +92,24 @@ const pick = (label: RegExp): void => {
   });
 };
 
+/** Picks the row, stops the update as Ctrl+C does while the spinner turns, and returns the command that is said. */
+const stoppedCommand = async (label: RegExp): Promise<string | undefined> => {
+  pick(label);
+  // clack ends the program with 0, and the listener of the command says what to run.
+  spun.start.mockImplementation((message: string) => {
+    if (message !== 'Updating packages...') return;
+    queueMicrotask(() => {
+      (process.listeners('exit').at(-1) as (code: number) => void)(0);
+      process.exitCode = 0;
+    });
+  });
+  await run('update');
+  prompts.outro.mockClear();
+  // eslint-disable-next-line no-control-regex
+  const said = prompts.log.message.mock.calls.flat().join('\n').replace(/\x1b\[[0-9;]*m/g, '');
+  return /^ {2}(\S.*update software-engineering.*)$/m.exec(said.slice(said.indexOf('To finish, run:')))?.[1];
+};
+
 const old = (): InstallEngine => new InstallEngine(new RegistryResolver(older));
 const versionIn = async (root: string, record: string): Promise<string | undefined> => (await readRecord(root, record)).bundleVersions?.[BUNDLE];
 
@@ -102,6 +121,26 @@ const projectAndHome = async (): Promise<void> => {
   await old().install(BUNDLE, { targetDir: path.join(dir, '.claude', '.agents-universe'), hosts: ['agents'], fanout: ['claude'], method: 'copy', nativeLane: true });
   await old().install(BUNDLE, { scope: 'global', hosts: ['agents'], fanout: ['claude'], method: 'copy', nativeLane: true });
 };
+
+/** One record for Claude Code and Antigravity: a command that names only one of the two is refused. */
+const sharedAndCodex = async (): Promise<void> => {
+  await old().install(BUNDLE, { targetDir: path.join(dir, '.agents'), hosts: ['agents'], fanout: ['claude'], method: 'copy', nativeLane: true });
+  await addCodex({}, older);
+};
+
+describe('a row whose record two harnesses share, with Codex beside it', () => {
+  it('gives a command that names the library, which is not refused', async () => {
+    await sharedAndCodex();
+    const lock = await readRecord(dir, STORE_RECORD);
+    expect(recordedHostIds(lock).sort()).toEqual(['agents', 'claude']);
+    const command = await stoppedCommand(/\.\/\.agents(?!-)/);
+    expect(command?.split(' update ')[1]).toBe('software-engineering --target agents');
+    const other = await fs.readFile(path.join(dir, CODEX_RECORD), 'utf8');
+    await run(...command!.split(' ').slice(1), '-y');
+    expect(prompts.outro.mock.calls.flat().join(' ')).toContain('Successfully processed update for 1 package');
+    expect(await fs.readFile(path.join(dir, CODEX_RECORD), 'utf8')).toBe(other);
+  }, 120_000);
+});
 
 /** A global install records in the store of the home folder. */
 const ROWS = {
