@@ -1,0 +1,62 @@
+# ADR 0156: Codex gets a native package, built in slices from the golden base
+
+- **Status**: Proposed, 2027-01-01. Merging it is the maintainer's acceptance.
+- **Builds on**: [ADR 0141](0141-claude-code-is-the-pilot-harness.md) (Codex is next after Claude Code and is TBA).
+- **Changes in part**: [ADR 0149](0149-codex-gets-its-services-first-and-stays-tba.md), decision 1: "no role or Skill is written for it".
+
+## Context
+
+ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave Codex its services and nothing else. A study of Codex's documentation and source followed on 2027-01-01. No Codex session was run for it.
+
+## Decision
+
+1. **Codex gets a native package made from the golden base, built in slices.** It stays TBA, refused without `--allow-tba-hosts`, until point 9 is met. There is no translated copy.
+2. **First `software-engineering`, then `deep-research`.** The first is marked stable and its five roles are already native for two harnesses, so differences are easy to see. The second is small and has no scripted workflow, but its roles are mostly read-only, which Codex cannot lock.
+3. **The lead is a Skill that our launcher names in the first message.** No documented way to start a session as a custom role was found in the pages read. `AGENTS.md` belongs to the user and may be read by specialists too. We do not write the user's `AGENTS.md` or `config.toml`. The way back is `developer_instructions` in a separate Codex profile, which would be a new decision.
+4. **Where the parts go:**
+   - Specialists: `.codex/agents/*.toml`, with the golden text word for word.
+   - Skills: `.agents/skills`.
+   - Guards: `.codex/hooks.json`, as single recorded entries, never by a marker inside a user's file.
+5. **"Read-only" on Codex is instructions plus a guard, and we say openly that it is no lock.** A role file cannot change sandbox, approvals or MCP servers: these "don't override the parent configuration" (subagents page). The maintainer was told this as the default.
+6. **We never claim a guard works when we cannot tell.** A guard runs only after the user trusted that exact version, and a changed guard is skipped until trusted again (hooks page). No command and no document says otherwise. A guard is to block when it fails, by `onFailure: "block"`. The source is the 0.173.0 release note. The library's hooks page does not name it, and it has not been seen.
+7. **Tests of guards use a checkout of their own.** In a linked Git worktree Codex can read a project's hooks from the matching folder of the main checkout (hooks page). A guard changed in a worktree may not be the one that runs there.
+8. **Scope of the first package:**
+   - Project installs only at first. The lowest Codex version is 0.180.0.
+   - Services stay with `agents connect --host codex` (ADR 0149), for the user and not for the project. Codex documents MCP servers in a trusted project's `config.toml` (`extend/mcp` page), but we do not write that file.
+   - The agent factory stays on Claude Code.
+   - Copilot, Aider and Zed share the old `AGENTS.md` row with Codex in the code. They get nothing from this package.
+9. **Codex may leave TBA when all of this holds**, each shown by a file, a test or a session record:
+   1. `agents add software-engineering -t codex` works without the switch, in an empty project and in one with its own `AGENTS.md`, `.codex/` and `.agents/`. The user's files are unchanged, byte for byte.
+   2. `update` and `remove` work, and `remove` leaves nothing of ours.
+   3. All five roles carry the golden text word for word. No translated copy is installed.
+   4. In two real tasks the lead shows a plan, starts at least two specialists by name, and delivers work whose tests pass.
+   5. In a real session every guard refused its forbidden action, from the lead and from a specialist. Where a guard cannot, the documents say so plainly.
+   6. `agents doctor` never reports a guard as working when it cannot tell whether the user trusted it.
+   7. A specialist reached a connected service, or the limit is documented.
+   8. Items 4 to 7 were seen on native Windows, and the install tests are green on Windows and Linux.
+   9. The Claude Code tests are green, and this work left its installed files unchanged.
+   10. The maintainer used it once and says yes.
+
+**Open:** whether native Windows is enough or WSL is needed too. It is decided at the last slice.
+
+## Consequences
+
+- Claude Code's files and behaviour do not change. Its tests stay green in every slice.
+- The terminal screens, made by another team, need to show the trust state of the project and of the guards.
+- The limits on roles are weaker than on Claude Code, and the documents have to say it.
+
+## Not seen yet
+
+Only a session can show these:
+
+- whether our specialists are started by name. If they are not, there is no native team and the work stops;
+- whether a specialist reads `AGENTS.md`;
+- whether a specialist can start others;
+- whether the lead remains the lead through a long session;
+- whether guards see a specialist's calls and know its role;
+- whether a guard blocks when it fails;
+- whether a specialist reaches connected services.
+
+A record of observations follows in the same pull request. It may change decisions 3, 5 and 6.
+
+The page quotes come from the documentation library of Codex CLI 0.170.0 and from live pages read on 2027-01-01. The refresh of the library to 0.180.0 is part of the same change, but is not done at this writing.
