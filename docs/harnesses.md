@@ -18,6 +18,23 @@ Services can already be set up: [`agents connect --host codex`](cli.md#agents-co
 
 For contributors, the unsupported [`--allow-tba-hosts`](cli.md#agents-add) lets through the TBA harnesses that already have install code; DeepSeek and Kimi have none.
 
+### The native Codex package
+
+`agents add software-engineering -t codex --allow-tba-hosts` installs it into a project ([ADR 0156](adr/0156-codex-gets-a-native-package.md)). It is not verified, and Codex stays TBA.
+
+| Place | What is in it |
+| :--- | :--- |
+| `.agents/skills/software-engineering-lead/` | The lead, as a Skill |
+| `.agents/skills/` | The Bundle's Skills, without `role-session`, which needs the Claude desktop app |
+| `.codex/agents/` | Four specialists, one `.toml` file each |
+| `.codex/.agents-universe/` | The program's record of this install |
+
+- No guard is installed yet.
+- There is no launcher yet. Name `software-engineering-lead` in your first message to Codex.
+- It is for one project and this Bundle only, not with `-g`, and not in one command with another harness.
+- `--no-native` gives the earlier files instead (`AGENTS.md` and translated roles), which Copilot, Aider and Zed read. A project holds one or the other: remove the first before you add the second. An install that already has the earlier files stays on them.
+- Your `AGENTS.md` and `.codex/config.toml` are not written. A file of yours in the way stops the command, as in [your own changes](safety.md#your-own-changes). So does a role file of yours that has the `name` of one of the four, also with `--force`.
+
 ## What is written where
 
 The registry holds one **golden base**: agents, Skills, workflows, rules and the subagent contract. Each harness gets its own **native package** made from it.
