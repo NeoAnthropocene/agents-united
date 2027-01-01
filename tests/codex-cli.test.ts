@@ -433,6 +433,26 @@ describe('a Codex record that cannot be read', () => {
   });
 });
 
+describe('an Antigravity record that cannot be read', () => {
+  it.each([
+    ['remove', 'software-engineering', '-t', 'codex', '-y'],
+    ['remove', 'software-engineering', '-t', 'codex', '--dry-run'],
+    ['remove', 'software-engineering', '-y'],
+    ['remove', 'software-engineering', '--dry-run'],
+    ['update', '-t', 'codex', '-y'],
+    ['update', '-y'],
+  ])('%s %s %s %s stops, names the file and changes nothing', async (...args) => {
+    box.agents(...ADD_ANTIGRAVITY);
+    box.agents(...ADD_CODEX);
+    await fs.writeFile(at('.agents/agents-universe.json'), '<<<<<<< ours\n');
+    const before = await tree(box.dir);
+    const run = box.agents(...args);
+    expect(run.all).toContain('.agents/agents-universe.json cannot be read');
+    expect(run.status).toBe(1);
+    expect(await tree(box.dir)).toEqual(before);
+  });
+});
+
 describe('without a Codex record', () => {
   it('start --host codex and connect say what they said before', () => {
     expect(box.agents('connect').all).toContain('Nothing is installed here for Claude Code yet. Run: agents add');

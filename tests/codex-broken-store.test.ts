@@ -1,0 +1,55 @@
+import path from 'node:path';
+import fs from 'fs-extra';
+import { describe, expect, it } from 'vitest';
+import { DoctorEngine } from '../src/core/doctor.js';
+import { isolateHome } from './helpers/isolated-home.js';
+import { STORE_RECORD, addAntigravity, addCodex, remove, tree, update, useProject } from './helpers/codex-project.js';
+
+/** ADR 0156 — an Antigravity record that is there and cannot be read is not an absent one: its Skills are still its Skills. */
+
+isolateHome();
+const project = useProject();
+
+const at = (rel: string): string => path.join(project.dir, ...rel.split('/'));
+const NAMED = /\.agents\/agents-universe\.json cannot be read/;
+const SHARED = '.agents/skills/test-driven-development/SKILL.md';
+
+const both = async (): Promise<string[]> => {
+  await addAntigravity(project.dir, { method: 'copy' });
+  await addCodex();
+  await fs.writeFile(at(STORE_RECORD), '<<<<<<< ours\n{}\n=======\n{}\n>>>>>>> theirs\n');
+  return tree(project.dir);
+};
+
+describe.each([
+  ['remove -t codex', () => remove({ hosts: ['codex'] })],
+  ['remove -t codex --dry-run', () => remove({ hosts: ['codex'], dryRun: true })],
+  ['remove without -t', () => remove()],
+  ['remove without -t --dry-run', () => remove({ dryRun: true })],
+  ['update -t codex', () => update(project.dir, { target: 'codex' })],
+  ['update -t codex --dry-run', () => update(project.dir, { target: 'codex', dryRun: true })],
+  ['update', () => update(project.dir)],
+  ['update --dry-run', () => update(project.dir, { dryRun: true })],
+  ['add -t codex', () => addCodex()],
+] as Array<[string, () => Promise<unknown>]>)('%s with an Antigravity record that cannot be read', (_label, run) => {
+  it('stops, names the file and changes nothing', async () => {
+    const before = await both();
+    expect(await run().then(() => 'ran to the end', (error: Error) => error.message)).toMatch(NAMED);
+    expect(await tree(project.dir)).toEqual(before);
+  }, 60_000);
+});
+
+describe('doctor with an Antigravity record that cannot be read', () => {
+  it('judges no shared Skill by it and offers no command for the Codex files', async () => {
+    await both();
+    await fs.appendFile(at(SHARED), 'what the unreadable record may name\n');
+    await fs.appendFile(at('.codex/agents/code-reviewer.toml'), '# mine\n');
+    await fs.remove(at('.codex/agents/repo-index.toml'));
+    const report = await DoctorEngine.runDoctor(undefined, undefined, { screen: true });
+    const findings = report.findings ?? [];
+    expect(findings.filter(finding => finding.item === SHARED)).toEqual([]);
+    expect(findings.flatMap(finding => finding.fix ?? [])).toEqual([]);
+    expect(findings.map(finding => finding.item)).toEqual(expect.arrayContaining(['.codex/agents/code-reviewer.toml', '.codex/agents/repo-index.toml']));
+    expect(findings.map(finding => finding.message).join('\n')).toMatch(NAMED);
+  }, 60_000);
+});

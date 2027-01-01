@@ -66,7 +66,12 @@ async function read(kind: 'store' | 'codex', root: string, dir: string): Promise
 }
 
 export const codexRecordAt = (root: string): Promise<SharedRecord> => read('codex', root, codexStateDir(root));
-export const storeRecordAt = (root: string): Promise<SharedRecord> => read('store', root, stateDirFor(root, 'store'));
+/** A record that is there and cannot be read is not an absent one: it may name the Skills that a Codex run would delete. */
+export async function storeRecordAt(root: string): Promise<SharedRecord> {
+  const record = await read('store', root, stateDirFor(root, 'store'));
+  if (record.lock || !await fs.pathExists(record.file)) return record;
+  throw new Error(`Nothing was changed. The record ${posix(path.relative(root, record.file))} cannot be read. Correct it, then run the command again.`);
+}
 
 /** In the error of a Codex run that could not be taken back as a whole. */
 export const NOT_PUT_BACK = 'These could not be put back';

@@ -10,7 +10,7 @@ import { CODEX_BUNDLE } from './codex-projector.js';
 import { ALLOW_TBA_FLAG } from './hosts.js';
 import { isHomeFolder } from './inventory.js';
 import { assertLockfileUsable, isCodexRecord } from './lockfile-check.js';
-import { storeRecordAt } from './shared-skills.js';
+import { skillOf, storeRecordAt } from './shared-skills.js';
 import { codexStateDir, lockfilePathIn } from './state-dir.js';
 import type { LockfileManifest } from './types.js';
 import type { DoctorFinding } from './doctor.js';
@@ -53,22 +53,31 @@ export async function codexHealth(root: string): Promise<CodexHealth | undefined
     return { findings: [{ severity: 'issue', message, fix: ADD }] };
   }
   const record = (await codexRecord(root)).lock!;
-  const store = await storeRecordAt(root);
   const findings: DoctorFinding[] = [];
+  // Without the store's record no shared Skill can be judged, and every command for these files would be refused.
+  const store = await storeRecordAt(root).catch((error: Error) => {
+    findings.push({ severity: 'warning', message: `${error.message.replace('Nothing was changed. ', '')} The Skills that both use were not compared.` });
+    return undefined;
+  });
   const entries = Object.entries(record.projections ?? {});
+  let total = entries.length;
   let ok = 0;
   for (const [rel, entry] of entries) {
     const target = path.join(root, rel);
     const bytes = await fs.readFile(target).catch(() => undefined);
     // A shared Skill can hold what the store's record says.
-    if (bytes && (hasHash(bytes, entry.hash) || store.matches(target, bytes))) {
+    if (bytes && (hasHash(bytes, entry.hash) || store?.matches(target, bytes))) {
       ok += 1;
+      continue;
+    }
+    if (bytes && !store && skillOf(rel)) {
+      total -= 1;
       continue;
     }
     // A plain update writes a missing file again; only --force writes over an edit, and -t keeps it to Codex.
     const fix = bytes ? `agents update ${CODEX_BUNDLE} -t codex --force` : `agents update ${CODEX_BUNDLE}`;
     const message = bytes ? `Content drift ${rel} — edited after installation.` : `Missing installed file ${rel}.`;
-    findings.push({ severity: 'warning', message, kind: bytes ? 'changed' : 'missing', item: rel, fix });
+    findings.push({ severity: 'warning', message, kind: bytes ? 'changed' : 'missing', item: rel, ...(store ? { fix } : {}) });
   }
-  return { record, findings, files: { total: entries.length, ok } };
+  return { record, findings, files: { total, ok } };
 }
