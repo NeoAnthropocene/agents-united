@@ -1,6 +1,6 @@
 # ADR 0156: Codex gets a native package, built in slices from the golden base
 
-- **Status**: Proposed, 2027-01-01. Merging it is the maintainer's acceptance.
+- **Status**: Accepted, 2027-01-01, by the maintainer, who merged it (PR 543). Amended below.
 - **Builds on**: [ADR 0141](0141-claude-code-is-the-pilot-harness.md) (Codex is next after Claude Code and is TBA).
 - **Changes in part**: [ADR 0149](0149-codex-gets-its-services-first-and-stays-tba.md), decision 1: "no role or Skill is written for it". Point 8 limits its decision 3, "Codex has no project option".
 
@@ -43,7 +43,7 @@ ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave C
 **Open:**
 
 - Whether native Windows is enough or WSL is needed too. It is decided at the last slice.
-- What the installer does when the user already has a role or a Skill with one of our names, or keeps hooks inline in `.codex/config.toml` (with both files Codex loads both and warns at startup, hooks page). It is decided before the installer is built.
+- What the installer does when the user keeps hooks inline in `.codex/config.toml` (with both files Codex loads both and warns at startup, hooks page). It is decided before the guards are built.
 
 ## Consequences
 
@@ -66,3 +66,15 @@ Only a session can show these, and none has yet:
 - who reviews an approval in a CLI session without a setting for it.
 
 The page quotes come from the documentation library as refreshed on 2027-01-01, with release notes up to Codex CLI 0.180.0. The pages do not say which release each of them describes.
+
+## Amendment, 2027-01-01: the installer
+
+Added with the installer. Merging it is the maintainer's acceptance.
+
+- **One of our names is taken.** At a path where we would write, a file that is not ours stops the command: nothing changes and the file is named. A file with exactly our text is accepted. `--force` saves the user's file in `.agents-universe-backup/` first, then writes ours. Another file in `.codex/agents/` whose `name` is one of our roles stops the command too, also with `--force`, because that file is not in our place. A `.toml` file there that cannot be read or understood is left as it is and named, and the install goes on.
+- **The lead's name** is `software-engineering-lead`. It says the job and matches the Bundle's name.
+- **An own record** in `.codex/.agents-universe/`. With the record in `.agents/`, adding Codex would move a Claude Code record there and write a library. With its own, Claude's record never moves ([ADR 0153](0153-a-claude-install-keeps-only-its-record.md)).
+- **`-t codex` is the native package.** `--no-native` gives the earlier files, which Copilot, Aider and Zed read. A project holds one or the other, and an install that already has the earlier files stays on them.
+- **`.agents/skills` beside an Antigravity install.** A Skill that the Codex record names is a real copy, not a link. Whoever writes a shared Skill brings both records up to date. `remove` leaves a file that the other record names.
+- **`role-session` is left out**: it needs the Claude desktop app.
+- **A run that fails puts back what stood there before.** What it cannot put back, the error names.
