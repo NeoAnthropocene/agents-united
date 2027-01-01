@@ -111,7 +111,7 @@
     "skillListNamesOnly": {
       "status": "documented",
       "since": "0.176.0",
-      "note": "The model's first Skill list holds names and locations only, so the model picks a Skill by its name. In one session the model wrote down every project Skill of the package once, a linked one too; that list is the model's own word. The user can bring the descriptions back with omit_skill_descriptions = false under [features] in ~/.codex/config.toml."
+      "note": "The model's first Skill list holds names and locations only, so the model picks a Skill by its name. In one session the model wrote down every Skill of the project once, also the one that is a link of an Antigravity install; that list is the model's own word. The user can bring the descriptions back with omit_skill_descriptions = false under [features] in ~/.codex/config.toml."
     },
     "instructionsLimit": {
       "status": "documented",
