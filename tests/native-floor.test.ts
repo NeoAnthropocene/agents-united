@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLAUDE_FLOOR_MARKERS, ANTIGRAVITY_FLOOR_MARKERS, CODEX_FLOOR_MARKERS,FLOOR_END, FLOOR_START, checkFloor, renderFloor, syncFloor } from '../src/core/native-floor.js';
+import { CLAUDE_FLOOR_MARKERS, ANTIGRAVITY_FLOOR_MARKERS, CODEX_FLOOR_MARKERS, FLOOR_END, FLOOR_START, checkFloor, renderFloor, syncFloor } from '../src/core/native-floor.js';
 import { validateContractFloor } from '../src/core/semantic-core.js';
 import type { SemanticCore } from '../src/core/types.js';
 
