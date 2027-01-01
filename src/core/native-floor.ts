@@ -22,6 +22,11 @@ export const ANTIGRAVITY_FLOOR_MARKERS: FloorMarkers = {
   end: FLOOR_END,
 };
 
+export const CODEX_FLOOR_MARKERS: FloorMarkers = {
+  start: '<!-- agents-universe:floor:start (generated from registry/core, regenerate with UPDATE_NATIVE=1 npx vitest run tests/native-codex-agents.test.ts, do not edit) -->',
+  end: FLOOR_END,
+};
+
 const SECTIONS: ReadonlyArray<{ field: 'identity' | 'mission' | 'scope_boundaries' | 'output_contract' | 'safety'; heading: string }> = [
   { field: 'identity', heading: '## Identity' },
   { field: 'mission', heading: '## Mission' },

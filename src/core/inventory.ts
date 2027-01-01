@@ -5,7 +5,8 @@ import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
 import { KNOWN_HOST_IDS, recordedHostIds, type RecordedInstall } from './hosts.js';
 import { adoptOldItems, itemOwner } from './single-items.js';
-import { lockfilePathIn, resolveStateDir } from './state-dir.js';
+import { codexStateDir, isCodexStateDir, lockfilePathIn, resolveStateDir } from './state-dir.js';
+import { isCodexRecord } from './lockfile-check.js';
 import type {
   InventoryOptions,
   PackageInventory,
@@ -113,7 +114,7 @@ export class InventoryScanner {
       candidateDirs.push({
         dir: path.resolve(options.targetDir),
         scope: options.scope || 'project',
-        host: hosts[0] || 'agents',
+        host: isCodexStateDir(options.targetDir) ? 'codex' : hosts[0] || 'agents',
       });
     } else {
       for (const scope of scopes) {
@@ -127,6 +128,8 @@ export class InventoryScanner {
             : AgentHostAdapter.resolveHostDir(scope, host);
           if (!candidateDirs.some(item => item.dir === dir && item.scope === scope)) candidateDirs.push({ dir, scope, host });
         }
+        // ADR 0156: the native Codex package records in a folder of its own, for a project only.
+        if (scope === 'project' && hosts.includes('codex') && !isHomeFolder(cwd)) candidateDirs.push({ dir: codexStateDir(cwd), scope, host: 'codex' });
       }
     }
 
@@ -173,6 +176,8 @@ export class InventoryScanner {
         continue;
       }
 
+      // A Codex record that cannot be used is passed over, so its folder is not named among the ones that were treated.
+      if (isCodexStateDir(item.dir) && !isCodexRecord(await fs.readJson(lockfilePath).catch(() => null))) continue;
       scannedTargetDirs.add(item.dir);
       let lockfile: LockfileManifest;
       try {
@@ -205,6 +210,9 @@ export class InventoryScanner {
       const bundleOwnedAgents = new Set<string>();
       const bundleOwnedWorkflows = new Set<string>();
 
+      // A row of one install in an id: scope and folder. The project folder itself also counts for codex, beside `.codex/`.
+      const place = `${item.scope}:${item.host === 'codex' && !isCodexStateDir(item.dir) ? 'codex-root' : item.host}`;
+
       // 1. Process Installed Bundles
       const installedBundleNames = lockfile.installed?.bundles || [];
       // A Bundle that this release no longer has cannot say what it brought, so nothing without an owner is taken for a single item.
@@ -224,7 +232,9 @@ export class InventoryScanner {
         // Count associated files
         let fileCount = 0;
         if (lockfile.files) {
-          fileCount = Object.values(lockfile.files).filter(f => f?.bundle === bundleName).length;
+          fileCount = isCodexStateDir(item.dir)
+            ? Object.values(lockfile.projections ?? {}).filter(f => f.owners.includes(bundleName)).length
+            : Object.values(lockfile.files).filter(f => f?.bundle === bundleName).length;
         }
 
         if (resolvedBundle) {
@@ -257,7 +267,7 @@ export class InventoryScanner {
         locSummary.packageCount++;
 
         const record: InstalledPackageRecord = {
-          id: `${bundleName}@${item.scope}:${item.host}`,
+          id: `${bundleName}@${place}`,
           name: bundleName,
           type: 'bundle',
           scope: item.scope,
@@ -285,7 +295,7 @@ export class InventoryScanner {
         const type = (await this.registry.resolve(name).catch(() => null))?.agents.length ? 'agent' : 'skill';
         locSummary.packageCount++;
         const record: InstalledPackageRecord = {
-          id: `${type}:${name}@${item.scope}:${item.host}`,
+          id: `${type}:${name}@${place}`,
           name,
           type,
           scope: item.scope,
@@ -306,15 +316,16 @@ export class InventoryScanner {
         standaloneRecords.push(record);
       }
 
-      // 3. What a lockfile lists without an owner to go by: Skills
-      const installedSkills = unknownBundle ? [] : lockfile.installed?.skills || [];
+      // 3. What a lockfile lists without an owner to go by: Skills. The Codex package holds nothing but its Bundle.
+      const listsBundleOnly = unknownBundle || isCodexStateDir(item.dir);
+      const installedSkills = listsBundleOnly ? [] : lockfile.installed?.skills || [];
       for (const skillName of installedSkills) {
         if (bundleOwnedSkills.has(skillName) || items.includes(skillName)) continue;
 
         locSummary.packageCount++;
 
         const record: InstalledPackageRecord = {
-          id: `skill:${skillName}@${item.scope}:${item.host}`,
+          id: `skill:${skillName}@${place}`,
           name: skillName,
           type: 'skill',
           scope: item.scope,
@@ -337,7 +348,7 @@ export class InventoryScanner {
       }
 
       // ... and agents
-      const installedAgents = unknownBundle ? [] : lockfile.installed?.agents || [];
+      const installedAgents = listsBundleOnly ? [] : lockfile.installed?.agents || [];
       for (const agentFile of installedAgents) {
         if (bundleOwnedAgents.has(agentFile)) continue;
         const agentName = agentFile.replace(/\.md$/, '');
@@ -346,7 +357,7 @@ export class InventoryScanner {
         locSummary.packageCount++;
 
         const record: InstalledPackageRecord = {
-          id: `agent:${agentName}@${item.scope}:${item.host}`,
+          id: `agent:${agentName}@${place}`,
           name: agentName,
           type: 'agent',
           scope: item.scope,

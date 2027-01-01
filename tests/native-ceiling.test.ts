@@ -69,7 +69,7 @@ describe('native agents against the Semantic Core', () => {
   });
 
   it('is empty for a host with no native agents (Antigravity has some since Phase 8, measured by its own native-antigravity-agents test)', async () => {
-    expect(await nativeDeltaRows(REGISTRY, 'codex')).toEqual([]);
+    expect(await nativeDeltaRows(REGISTRY, 'cursor')).toEqual([]);
   });
 });
 

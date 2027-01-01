@@ -33,6 +33,8 @@ import { type InspectStatus, inspectSessionGuard, inspectSessionGuardScript, ses
 import { inspectSessionTeamGuard, installedLeadTeams } from './session-team-guard.js';
 import { isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, unusedFormerLockfile, workspaceRootOf } from './state-dir.js';
 import { assertLockfileUsable } from './lockfile-check.js';
+import { codexHealth, type CodexHealth } from './codex-doctor.js';
+import { CODEX_BUNDLE, CODEX_LEAD } from './codex-projector.js';
 import { linkedSkillAdvice, listLinkedSkills } from './skill-links.js';
 import type {
   BundleDefinition,
@@ -156,6 +158,8 @@ export interface InstallOverview {
   homeBundles?: string[];
   /** Whether that install is for Claude Code, so that a command without -g reaches it. */
   homeClaude?: boolean;
+  /** ADR 0156: the native Codex package is installed here, or is what is left of one whose record is gone. */
+  codex?: 'installed' | 'lost';
 }
 
 export interface DoctorOptions {
@@ -536,6 +540,8 @@ export class DoctorEngine {
       warnings.push(`No lockfile found at ${subPaths.lockfile}, but agent files were detected in ${subPaths.agentsDir}. Run 'agents add <bundle>' to install again.`);
     }
 
+    const codex = screen ? await codexHealth(workspaceRootOf(root)) : undefined;
+
     // Validate Agents YAML Frontmatter. A Claude-only install has no library (ADR 0153): its role files are judged by their recorded hashes.
     if (!isSidecarDir(root) && await fs.pathExists(subPaths.agentsDir)) {
       const agentFiles = await fs.readdir(subPaths.agentsDir);
@@ -579,6 +585,8 @@ export class DoctorEngine {
     const audits = new Set<string>(
       (!screen ? (host ? [host] : []) : (host ? [auditId(host)] : recorded.map(auditId))).filter(id => id !== 'cline')
     );
+    // The native package is no translation of anything: neither the ledger nor the server audit speaks of it.
+    if (codex) audits.delete('codex');
     const skipped = (projectionHost: string | undefined): boolean => projectionHost === 'cline';
 
     // Projection checks: verify each recorded `projectedTo` and `projections` path
@@ -1154,7 +1162,8 @@ export class DoctorEngine {
     DoctorEngine.dropRepairsOf(gone, warnings, meta);
 
     // Plan 032 Phase 8: a skill folder installed as a link is not listed by agy 1.2.16 (probe b, 2026-10-03); the native lane installs copies.
-    const linkedAdvice = linkedSkillAdvice(await listLinkedSkills(path.join(root, 'skills')), manifest?.installed?.bundles?.find(name => !gone.includes(name)),
+    // With a Codex install alone, a link in .agents/skills is the user's.
+    const linkedAdvice = codex && !manifest ? undefined : linkedSkillAdvice(await listLinkedSkills(path.join(root, 'skills')), manifest?.installed?.bundles?.find(name => !gone.includes(name)),
       recorded.includes('claude') && manifest?.nativeLane !== true && (manifest?.installed?.bundles?.length ?? 0) > 1);
     if (linkedAdvice) {
       // `add` refuses to join a Claude Code install to one that is for Antigravity only, so the command names that target.
@@ -1185,6 +1194,17 @@ export class DoctorEngine {
         ...warnings.map(message => ({ ...meta.get(message), severity: 'warning' as const, message })),
       ];
       if (manifest) await DoctorEngine.offerForceOnlyWhereHeld(manifest, root, findings, g);
+      // Last, so that no repair of another install is put on a Codex file.
+      if (codex) {
+        await DoctorEngine.addCodex(overview, codex);
+        for (const finding of codex.findings) {
+          (finding.severity === 'issue' ? issues : warnings).push(finding.message);
+          findings.push(finding);
+        }
+        agentsCount = Math.max(agentsCount, codex.record?.installed.agents.length ?? 0);
+        skillsCount = Math.max(skillsCount, codex.record?.installed.skills.length ?? 0);
+        isInitialized ||= !!codex.record;
+      }
     }
 
     return {
@@ -1203,6 +1223,27 @@ export class DoctorEngine {
       declaredDeltas,
       ...(screen ? { overview, findings } : {}),
     };
+  }
+
+  /** What the screen shows of the native Codex package, added to what the rest of the folder holds (ADR 0156). */
+  private static async addCodex(overview: InstallOverview, { record, files }: CodexHealth): Promise<void> {
+    if (!record) {
+      overview.codex = 'lost';
+      return;
+    }
+    overview.codex = 'installed';
+    const version = record.bundleVersions?.[CODEX_BUNDLE];
+    const current = (await new RegistryResolver().getBundle(CODEX_BUNDLE).catch(() => null))?.version;
+    const newer = version && current && version !== current ? current : undefined;
+    const known = overview.bundles.find(bundle => bundle.name === CODEX_BUNDLE);
+    if (known) known.newer ??= newer;
+    else overview.bundles.push({ name: CODEX_BUNDLE, lead: CODEX_LEAD, starts: false, ...(newer ? { newer } : {}) });
+    if (!overview.installed) overview.method = 'copy';
+    overview.installed = true;
+    if (!overview.hosts.includes('codex')) overview.hosts.push('codex');
+    overview.folders.push('.codex/');
+    const before = overview.files;
+    overview.files = { total: (before?.total ?? 0) + files!.total, ok: (before?.ok ?? 0) + files!.ok, compared: before?.compared ?? true };
   }
 
   /** `update` cannot restore what this release no longer has, so no warning names it as the repair. */

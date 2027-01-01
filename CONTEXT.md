@@ -654,7 +654,7 @@ The folders an install can write to. Only `claude` can be chosen without `--allo
 - **Claude Code** (`claude`, pilot): `./.claude/` or `~/.claude/`
 - **Antigravity** (`agents` and `gemini`, one TBA harness): `./.agents/` or `~/.agents/`; legacy `./.gemini/` or `~/.gemini/config/`
 - **Grok** (`cursor`, TBA): `./.cursor/` or `~/.cursor/`. Grok is the former Cursor; the id and the folder stay
-- **Codex** (`codex`, TBA): the root `AGENTS.md`
+- **Codex** (`codex`, TBA): `./.codex/agents/` and `./.agents/skills/`, with the record in `./.codex/.agents-universe/` ([ADR 0156](docs/adr/0156-codex-gets-a-native-package.md)); with `--no-native`, the root `AGENTS.md`
 - **OpenCode** (`opencode`, TBA): `./.opencode/`
 
 `.agents/` is also the optional **Canonical Store**, a folder and not a harness.

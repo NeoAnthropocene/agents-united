@@ -16,7 +16,7 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { isBelow, linkAtItem } from './containment.js';
 import { FORMER_LOCKFILE, FORMER_SESSION_GUARD_SCRIPT_NAME, FORMER_SIDECAR_DIR } from './former-name.js';
-import { LOCKFILE, stateDirFor, workspaceRootOf } from './state-dir.js';
+import { LOCKFILE, codexStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
 import type { LockfileManifest } from './types.js';
 
 export const BACKUP_DIR = '.agents-universe-backup';
@@ -70,6 +70,7 @@ export class BackupRun {
   private readonly handled = new Set<string>();
   private readonly written = new Set<string>();
   private readonly folders = new Map<string, string>();
+  private readonly madeBases = new Set<string>();
 
   /** Run `work` with this run: every save it makes is listed in `saved`, also when it throws. */
   public run<T>(work: () => Promise<T>): Promise<T> {
@@ -81,7 +82,7 @@ export class BackupRun {
     const root = workspaceRootOf(stateDir);
     if (!this.roots.has(root)) await assertBackupFolder(root);
     this.roots.add(root);
-    const dirs = [path.resolve(stateDir), stateDirFor(root, 'store'), stateDirFor(root, 'sidecar'), path.join(root, ...FORMER_SIDECAR_DIR.split('/'))];
+    const dirs = [path.resolve(stateDir), stateDirFor(root, 'store'), stateDirFor(root, 'sidecar'), codexStateDir(root), path.join(root, ...FORMER_SIDECAR_DIR.split('/'))];
     for (const dir of new Set(dirs)) {
       for (const name of [LOCKFILE, FORMER_LOCKFILE]) {
         const lock: LockfileManifest | null = await fs.readJson(path.join(dir, name)).catch(() => null);
@@ -229,12 +230,42 @@ export class BackupRun {
     this.saved.push({ root, file: shown, copy });
   }
 
+  /**
+   * For a command that puts everything back: the copies made since `mark` (a length of `saved`) go where the file holds the same bytes
+   * again, and the folders they leave empty with them. A copy of a file that could not be restored stays.
+   */
+  public async undo(mark: number): Promise<void> {
+    if (this.dryRun) return;
+    for (const entry of this.saved.splice(mark)) {
+      const file = path.join(entry.root, entry.file);
+      const copy = path.join(entry.root, entry.copy);
+      const [now, before] = await Promise.all([file, copy].map(name => fs.readFile(name).catch(() => undefined)));
+      if (!now || !before || !now.equals(before)) {
+        this.saved.push(entry);
+        continue;
+      }
+      await fs.unlink(copy);
+      this.handled.delete(fold(file));
+      const base = path.join(entry.root, BACKUP_DIR);
+      for (let dir = path.dirname(copy); dir !== base && (await fs.readdir(dir)).length === 0; dir = path.dirname(dir)) {
+        await fs.rmdir(dir);
+        if (path.dirname(dir) === base) this.folders.delete(entry.root);
+      }
+      if (this.madeBases.has(entry.root) && (await fs.readdir(base)).every(name => name === '.gitignore')) {
+        await fs.unlink(path.join(base, '.gitignore'));
+        await fs.rmdir(base);
+        this.madeBases.delete(entry.root);
+      }
+    }
+  }
+
   /** The folder of this run below the root, made at the first save: two runs of the same second get two folders. */
   private async folderFor(root: string): Promise<string> {
     const made = this.folders.get(root);
     if (made !== undefined) return made;
     await assertBackupFolder(root);
     const base = path.join(root, BACKUP_DIR);
+    if (!await fs.pathExists(base)) this.madeBases.add(root);
     await fs.ensureDir(base);
     await fs.writeFile(path.join(base, '.gitignore'), '*\n', { flag: 'wx' }).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'EEXIST') throw error;
@@ -276,6 +307,8 @@ export function withBackups<T>(dryRun: boolean | undefined, work: () => Promise<
 }
 
 export const attachBackups = async (stateDir: string): Promise<void> => storage.getStore()?.attach(stateDir);
+export const backupsMark = (): number => storage.getStore()?.saved.length ?? 0;
+export const backupsUndo = async (mark: number): Promise<void> => storage.getStore()?.undo(mark);
 
 /** True in a dry run: what would be saved is listed, with the same calls that save it. */
 export const planningSaves = (): boolean => storage.getStore()?.dryRun === true && storage.getStore()?.paused !== true;

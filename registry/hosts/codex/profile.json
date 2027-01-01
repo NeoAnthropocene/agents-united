@@ -7,7 +7,7 @@
   "reviewedSection": "CLI",
   "library": "host-library/codex",
   "toolPolicy": "tool-policy.json",
-  "semantics": "Facts about Codex CLI for ADR 0156. Codex is TBA: nothing installs from this profile yet. Codex 0.180.0 was observed in six sessions on native Windows, written down in host-library/codex/observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md. The status observed means seen once or a few times there; it is no promise. version and minVersion are the plan's target release; reviewedAgainst is the release the host-library copy had when it was reviewed.",
+  "semantics": "Facts about Codex CLI for ADR 0156. Codex is TBA. With the switch, agents add software-engineering -t codex --allow-tba-hosts installs the lead Skill and four role files from this folder, and the Bundle's Skills from the shared base; no guard is installed yet. The installer does not read this profile. Codex 0.180.0 was observed on native Windows in six sessions with test files, written down in host-library/codex/observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md, and in two sessions with the installed package, written down in host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md. The status observed means seen once or a few times there; it is no promise. version and minVersion are the plan's target release; reviewedAgainst is the release the host-library copy had when it was reviewed.",
   "artifacts": {
     "agent": {
       "path": ".codex/agents/<role>.toml",
@@ -86,7 +86,7 @@
   "features": {
     "projectRoles": {
       "status": "observed",
-      "note": "One TOML file per role in .codex/agents/ (project) or ~/.codex/agents/ (personal), identified by its name field. Project roles were started in all six sessions. Personal roles were not tried."
+      "note": "One TOML file per role in .codex/agents/ (project) or ~/.codex/agents/ (personal), identified by its name field. Project roles were started in all six sessions with test files. With the package, Codex named none of its four role files as a problem, and code-reviewer and repo-index were started in one session. Personal roles were not tried."
     },
     "roleLimits": {
       "status": "documented",
@@ -94,7 +94,7 @@
     },
     "namedSpecialistStart": {
       "status": "observed",
-      "note": "The page says Codex spawns agents after a direct request or an applicable project or Skill instruction. Twelve starts by role name were seen in six sessions, one interactive and five headless. Each role was named by the prompt or by the lead Skill. A start without a named role was not tried."
+      "note": "The page says Codex spawns agents after a direct request or an applicable project or Skill instruction. Twelve starts by role name were seen in six sessions, one interactive and five headless, and two more in one headless session with the package. Each role was named by the prompt or by the lead Skill. A start without a named role was not tried."
     },
     "nestingDepth": {
       "status": "observed",
@@ -106,12 +106,12 @@
     },
     "leadAsSkill": {
       "status": "observed",
-      "note": "The plan is to carry the lead as a Skill. Named in the first message, it held for three short prompts in each of two sessions. A long session and a compaction were not tried, and neither was a Skill that the user did not name."
+      "note": "The plan is to carry the lead as a Skill. Named in the first message, it held for three short prompts in each of two sessions. In one session with the package, the installed lead started two specialists by name for a prompt that named neither. A long session and a compaction were not tried, and neither was a Skill that the user did not name."
     },
     "skillListNamesOnly": {
       "status": "documented",
       "since": "0.176.0",
-      "note": "The model's first Skill list holds names and locations only, so the model picks a Skill by its name. The user can bring the descriptions back with omit_skill_descriptions = false under [features] in ~/.codex/config.toml."
+      "note": "The model's first Skill list holds names and locations only, so the model picks a Skill by its name. In one session the model wrote down every Skill of the project once, also the one that is a link of an Antigravity install; that list is the model's own word. The user can bring the descriptions back with omit_skill_descriptions = false under [features] in ~/.codex/config.toml."
     },
     "instructionsLimit": {
       "status": "documented",

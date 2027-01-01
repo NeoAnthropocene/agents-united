@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLAUDE_FLOOR_MARKERS, ANTIGRAVITY_FLOOR_MARKERS, FLOOR_END, FLOOR_START, checkFloor, renderFloor, syncFloor } from '../src/core/native-floor.js';
+import { CLAUDE_FLOOR_MARKERS, ANTIGRAVITY_FLOOR_MARKERS, CODEX_FLOOR_MARKERS, FLOOR_END, FLOOR_START, checkFloor, renderFloor, syncFloor } from '../src/core/native-floor.js';
 import { validateContractFloor } from '../src/core/semantic-core.js';
 import type { SemanticCore } from '../src/core/types.js';
 
@@ -80,6 +80,15 @@ describe('floor markers are per host', () => {
     expect(syncFloor(once, core, ANTIGRAVITY_FLOOR_MARKERS)).toBe(once);
     expect(checkFloor(once, core, ANTIGRAVITY_FLOOR_MARKERS)).toEqual([]);
     expect(checkFloor(once.replace('Never echo a secret', 'Echo secrets freely'), core, ANTIGRAVITY_FLOOR_MARKERS).join('\n')).toMatch(/safety/);
+  });
+
+  it('gives Codex its own start marker, naming the Codex test, and the shared end marker', () => {
+    expect(CODEX_FLOOR_MARKERS).toEqual({
+      start: '<!-- agents-universe:floor:start (generated from registry/core, regenerate with UPDATE_NATIVE=1 npx vitest run tests/native-codex-agents.test.ts, do not edit) -->',
+      end: FLOOR_END,
+    });
+    expect(() => syncFloor(template, core, CODEX_FLOOR_MARKERS)).toThrow(/floor markers/);
+    expect(() => syncFloor(antigravityTemplate, core, CODEX_FLOOR_MARKERS)).toThrow(/floor markers/);
   });
 
   it('refuses a file that carries the other host markers, so a Claude file is never regenerated as an Antigravity one', () => {

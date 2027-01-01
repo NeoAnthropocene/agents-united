@@ -44,10 +44,20 @@ export function isSidecarDir(stateDir: string): boolean {
   return (name === '.agents-universe' || name === path.basename(FORMER_SIDECAR_DIR)) && path.basename(path.dirname(resolved)) === '.claude';
 }
 
+/** ADR 0156 — where the native Codex package keeps its record, relative to the project. Project installs only. */
+export const CODEX_STATE_DIR = '.codex/.agents-universe';
+export const codexStateDir = (root: string): string => path.join(root, ...CODEX_STATE_DIR.split('/'));
+
+/** True when `stateDir` holds the Codex record (`…/.codex/.agents-universe`). */
+export function isCodexStateDir(stateDir: string): boolean {
+  const resolved = path.resolve(stateDir);
+  return path.basename(resolved) === '.agents-universe' && path.basename(path.dirname(resolved)) === '.codex';
+}
+
 /** The workspace (or, for global installs, home) root that projections are relative to. */
 export function workspaceRootOf(stateDir: string): string {
   const resolved = path.resolve(stateDir);
-  return isSidecarDir(resolved) ? path.dirname(path.dirname(resolved)) : path.dirname(resolved);
+  return isSidecarDir(resolved) || isCodexStateDir(resolved) ? path.dirname(path.dirname(resolved)) : path.dirname(resolved);
 }
 
 /** The state dir of a given shape under a root. */

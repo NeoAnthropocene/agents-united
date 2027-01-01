@@ -2,7 +2,9 @@ import path from 'node:path';
 import { BackupError, SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, withBackups, withoutPlanning, fileHasHash } from './backup.js';
 import fs from 'fs-extra';
 import { InTheWayError } from './files-in-the-way.js';
-import { lockfilePathIn, workspaceRootOf } from './state-dir.js';
+import { assertCodexRecordUsable } from './lockfile-check.js';
+import { halfDone } from './shared-skills.js';
+import { isCodexStateDir, lockfilePathIn, stateDirFor, workspaceRootOf } from './state-dir.js';
 import { RegistryResolver } from './registry.js';
 import { InventoryScanner, homeReachSentence, isHomeFolder, recordingStateDir } from './inventory.js';
 import { heldFiles, isManagedCopy } from './held-files.js';
@@ -333,6 +335,11 @@ export class UpdateEngine {
     }
   }
 
+  /** --fanout adds copies of an install; the native Codex package has none, and is refused beside another harness (ADR 0156). */
+  private static fanoutOf(record: InstalledPackageRecord, options: UpdateOptions): UpdateOptions['fanout'] {
+    return isCodexStateDir(record.targetDir) ? undefined : options.fanout;
+  }
+
   private async runUpdate(
     targets: string | string[] | '__all__',
     options: UpdateOptions,
@@ -349,6 +356,12 @@ export class UpdateEngine {
     // `-t <harness>` on a record that several harnesses share would write the others' files too: refused before anything.
     await this.assertNotShared(options);
     let inventory = await this.scanner.scan(where);
+    // A Codex record that cannot be used is passed over by the scan (ADR 0156). Only the library of this project shares Skills with it.
+    const root = options.targetDir ? workspaceRootOf(options.targetDir) : options.cwd ?? process.cwd();
+    if (!options.global && options.scope !== 'global' && !isHomeFolder(root) && (!options.target || /codex|agents/i.test(String(options.target)))
+      && (inventory.records.length === 0 || inventory.records.some(record => path.resolve(record.targetDir) === stateDirFor(root, 'store')))) {
+      await assertCodexRecordUsable(root);
+    }
 
     const isAll = targets === '__all__' || targets === '*' || (Array.isArray(targets) && targets.includes('__all__'));
     const targetList = Array.isArray(targets) ? targets : [targets];
@@ -433,7 +446,8 @@ export class UpdateEngine {
       progress.notes = sessionGuardNotes;
       const inHome = isHomeFolder(options.cwd);
       const addressed: InstallScope = options.global || options.scope === 'global' ? 'global' : 'project';
-      const guarded = [...recordsToUpdate, ...missing];
+      // The Codex record holds no session guard of Claude Code (ADR 0156).
+      const guarded = [...recordsToUpdate, ...missing].filter(record => !isCodexStateDir(record.targetDir));
       for (const dir of new Set(guarded.map(record => record.targetDir))) {
         const scope = guarded.find(record => record.targetDir === dir)!.scope;
         if (scope !== addressed && !inHome) {
@@ -467,7 +481,7 @@ export class UpdateEngine {
         if (!await fs.pathExists(lockfilePathIn(record.targetDir))) continue;
         await checked(this.installer.install(record.name, {
           scope: record.scope, method: record.method, hosts: [record.host],
-          targetDir: record.targetDir, fanout: options.fanout, dryRun: true,
+          targetDir: record.targetDir, fanout: UpdateEngine.fanoutOf(record, options), dryRun: true,
           force: options.force, keepEdited: !options.force, followLinks: options.followLinks, leaveHosts, ...nativeOptions(record.targetDir),
         }));
       }
@@ -487,7 +501,7 @@ export class UpdateEngine {
             method: record.method,
             hosts: [record.host],
             targetDir: record.targetDir,
-            fanout: options.fanout,
+            fanout: UpdateEngine.fanoutOf(record, options),
             dryRun: true,
             force: options.force,
             keepEdited: !options.force,
@@ -568,7 +582,7 @@ export class UpdateEngine {
         method: record.method,
         hosts: [record.host],
         targetDir: record.targetDir,
-        fanout: options.fanout,
+        fanout: UpdateEngine.fanoutOf(record, options),
         force: true, // force overwrite since we passed collision check above
         keepEdited: !options.force,
         followLinks: options.followLinks,
@@ -585,7 +599,8 @@ export class UpdateEngine {
         const updatedLockfile: LockfileManifest = await fs.readJson(lockfilePath);
         updatedLockfile.bundleVersions = updatedLockfile.bundleVersions || {};
         updatedLockfile.bundleVersions[record.name] = record.upstreamVersion;
-        await writeLockfileAt(lockfilePath, updatedLockfile, linksFor(record.targetDir, record.scope, options.followLinks));
+        // The Codex install wrote the version inside its own run, which a failure takes back (ADR 0156).
+        if (!isCodexStateDir(record.targetDir)) await writeLockfileAt(lockfilePath, updatedLockfile, linksFor(record.targetDir, record.scope, options.followLinks));
         if (updatedLockfile.fanout) {
           record.fanout = updatedLockfile.fanout;
           record.projections = updatedLockfile.fanout;
@@ -616,7 +631,8 @@ export class UpdateEngine {
         const scope = recordsToUpdate.find(record => record.targetDir === dir)!.scope;
         await writeLockfileAt(lockfilePathIn(dir), lock, linksFor(dir, scope, options.followLinks));
       }
-      throw error;
+      const failed = recordsToUpdate.find(record => !updated.includes(record) && !skipped.some(entry => entry.record === record));
+      throw failed && isCodexStateDir(failed.targetDir) ? halfDone(error, 'updated', updated.map(record => record.targetDir)) : error;
     }
 
     return {

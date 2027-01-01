@@ -7,9 +7,10 @@ export default defineConfig({
   clean: true,
   dts: { entry: 'src/cli.ts' },
   minify: false,
-  // Only spaces and comments go; names stay readable in a stack trace. The factory's review jobs pin dist/cli.js, at most 1 MiB.
+  // Spaces, comments and long spellings go; names stay readable in a stack trace. The factory's review jobs pin dist/cli.js, at most 1 MiB.
   esbuildOptions: options => {
     options.minifyWhitespace = true;
+    options.minifySyntax = true;
   },
   sourcemap: true,
   banner: {

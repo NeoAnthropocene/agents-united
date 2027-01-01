@@ -1,6 +1,6 @@
 # ADR 0156: Codex gets a native package, built in slices from the golden base
 
-- **Status**: Proposed, 2027-01-01. Merging it is the maintainer's acceptance.
+- **Status**: Accepted, 2027-01-01, by the maintainer, who merged it (PR 543). Amended below.
 - **Builds on**: [ADR 0141](0141-claude-code-is-the-pilot-harness.md) (Codex is next after Claude Code and is TBA).
 - **Changes in part**: [ADR 0149](0149-codex-gets-its-services-first-and-stays-tba.md), decision 1: "no role or Skill is written for it". Point 8 limits its decision 3, "Codex has no project option".
 
@@ -21,7 +21,7 @@ ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave C
      - `remove` takes out only our recorded entries. A file that we created and that holds nothing else afterwards goes away.
      - When the file is no valid JSON, the install stops, names the file and writes nothing.
 5. **"Read-only" on Codex is instructions plus a guard, and we say openly that it is no lock.** A role file cannot change sandbox, approvals or MCP servers: these "don't override the parent configuration" (subagents page). The guard cannot simply refuse the shell: no page read names another tool that reads or searches text files, so a reviewer without a shell could probably not read code. For the same reason `features.shell_tool = false` is no answer. So the guard has to judge each command, and what is sent to a program that already runs (`write_stdin`) does not pass it again (hooks page). A guard can tell roles apart: the same kind of edit was allowed for the main session and refused for a specialist (seen once). A specialist also wrote a file through the shell and not with the edit tool, so a role's guard has to judge both. A guard on a read-only role was not seen, because the test role declined to write by itself. Approvals are no lock either. The 0.180.0 release note sends the approvals of eligible `workspace-write` sessions to an automatic reviewer by default, and a 0.175.0 entry says it of eligible OpenAI sessions, while the Auto-review page and the config reference say that the CLI asks the user unless it is configured otherwise. We build on neither.
-6. **We never claim a guard works when we cannot tell.** A project hook runs only after the user trusted its exact definition, and a changed definition is skipped until trusted again (hooks page). For a changed script behind the same definition the page promises a new review only for hooks of a plugin. In two headless sessions a changed script of a project hook ran without new trust, so `agents doctor` has to compare the script with the recorded one. Trust in the folder is not trust in the hooks. After the first, Codex shows a screen "Hooks need review" on which "Continue without trusting (hooks won't run)" is preselected, so Enter means no guards (told by whoever sat it, no saved screen). The launcher therefore tells the user before the first start, and `agents doctor` never takes the one for the other. A trusted guard can still be off: the user can disable one hook in `/hooks` or all with `hooks = false` under `[features]`, and a managed `allow_managed_hooks_only = true` skips project hooks (hooks page). A guard is to block when it fails, by `onFailure: "block"`. The source is the 0.173.0 release note. The library's hooks page does not name it. It was seen to block once, for a hook that ended with exit code 1; the same failure without it let the command run, once, and neither the events nor stderr of that headless session named the failure. A guard has to use the tool names that a hook really gets: a start arrives as `collaborationspawn_agent`, and our test guard, which looked for the documented names `spawn_agent` and `Agent`, let a forbidden start through until it was corrected. A specialist can also get a new task without a new start (`collaborationfollowup_task`), so a guard on starts alone does not see all work that is handed out. Whether a matcher `spawn_agent` or `Agent` catches a start was not tried.
+6. **We never claim a guard works when we cannot tell.** A project hook runs only after the user trusted its exact definition, and a changed definition is skipped until trusted again (hooks page). For a changed script behind the same definition the page promises a new review only for hooks of a plugin. In two headless sessions a changed script of a project hook ran without new trust, so `agents doctor` has to compare the script with the recorded one. Trust in the folder is not trust in the hooks. After the first, Codex shows a screen "Hooks need review". Once "Continue without trusting (hooks won't run)" was preselected, so Enter meant no guards; another time it was "Review hooks" (both told by whoever sat it, no saved screen). We do not count on either. The launcher therefore tells the user before the first start, and `agents doctor` never takes the one for the other. A trusted guard can still be off: the user can disable one hook in `/hooks` or all with `hooks = false` under `[features]`, and a managed `allow_managed_hooks_only = true` skips project hooks (hooks page). A guard is to block when it fails, by `onFailure: "block"`. The source is the 0.173.0 release note. The library's hooks page does not name it. It was seen to block once, for a hook that ended with exit code 1; the same failure without it let the command run, once, and neither the events nor stderr of that headless session named the failure. A guard has to use the tool names that a hook really gets: a start arrives as `collaborationspawn_agent`, and our test guard, which looked for the documented names `spawn_agent` and `Agent`, let a forbidden start through until it was corrected. A specialist can also get a new task without a new start (`collaborationfollowup_task`), so a guard on starts alone does not see all work that is handed out. Whether a matcher `spawn_agent` or `Agent` catches a start was not tried.
 7. **Tests of guards use a checkout of their own.** In a linked Git worktree Codex can read a project's hooks from the matching folder of the main checkout (hooks page). A guard changed in a worktree may not be the one that runs there.
 8. **Scope of the first package:**
    - Project installs only at first. The lowest Codex version is 0.180.0.
@@ -43,7 +43,7 @@ ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave C
 **Open:**
 
 - Whether native Windows is enough or WSL is needed too. It is decided at the last slice.
-- What the installer does when the user already has a role or a Skill with one of our names, or keeps hooks inline in `.codex/config.toml` (with both files Codex loads both and warns at startup, hooks page). It is decided before the installer is built.
+- What the installer does when the user keeps hooks inline in `.codex/config.toml` (with both files Codex loads both and warns at startup, hooks page). It is decided before the guards are built.
 
 ## Consequences
 
@@ -53,7 +53,7 @@ ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave C
 
 ## Not seen yet
 
-The work was to stop if specialists were not started by name, because then there is no native team. That is not the case: the sessions show 12 starts by name, in all six.
+The work was to stop if specialists were not started by name, because then there is no native team. That is not the case: the six sessions of the first record show 12 starts by name, and a later one with the installed package two more.
 
 Only a session can show these, and none has yet:
 
@@ -63,6 +63,20 @@ Only a session can show these, and none has yet:
 - whether a guard blocks when it fails in another way than with exit code 1, for example by a timeout or a missing script;
 - whether a changed script also runs without a question in an interactive start;
 - whether a specialist reaches a connected service other than a project's own server;
-- who reviews an approval in a CLI session without a setting for it.
+- who reviews an approval in a CLI session without a setting for it;
+- whether the installed team delivers work that changes files: both sessions with the package were read-only.
 
 The page quotes come from the documentation library as refreshed on 2027-01-01, with release notes up to Codex CLI 0.180.0. The pages do not say which release each of them describes.
+
+## Amendment, 2027-01-01: the installer
+
+Added with the installer. Merging it is the maintainer's acceptance.
+
+- **One of our names is taken.** At a path where we would write, a file that is not ours stops the command: nothing changes and the file is named. A file with exactly our text is accepted. `--force` saves the user's file in `.agents-universe-backup/` first, then writes ours. Another file in `.codex/agents/` whose `name` is one of our roles stops the command too, also with `--force`, because that file is not in our place. A `.toml` file there that cannot be read or understood is left as it is and named, and the install goes on.
+- **The lead's name** is `software-engineering-lead`. It says the job and matches the Bundle's name.
+- **An own record** in `.codex/.agents-universe/`. With the record in `.agents/`, adding Codex would move a Claude Code record there and write a library. With its own, Claude's record never moves ([ADR 0153](0153-a-claude-install-keeps-only-its-record.md)).
+- **`-t codex` is the native package.** `--no-native` gives the earlier files, which Copilot, Aider and Zed read. A project holds one or the other, and an install that already has the earlier files stays on them.
+- **`.agents/skills` beside an Antigravity install.** A Skill that the Codex record names is a real copy, not a link. Whoever writes a shared Skill brings both records up to date. `remove` leaves a file that the other record names.
+- **`role-session` is left out**: it needs the Claude desktop app.
+- **A run that fails puts back what stood there before.** What it cannot put back, the error names. A command over two installs takes back only the part that failed, and says so.
+- **Seen with the installed package** in two headless, read-only sessions on native Windows ([record](../../host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md)): Codex accepted the files without a message, the lead started `code-reviewer` and `repo-index` by name, and beside an Antigravity install every Skill was listed once (the list is the model's own word). Point 9 is not met by this.

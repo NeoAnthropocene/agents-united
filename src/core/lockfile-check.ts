@@ -5,16 +5,38 @@
  */
 import os from 'node:os';
 import path from 'node:path';
+import fs from 'fs-extra';
 import { ANTIGRAVITY_HOOKS_FILE } from './antigravity-hooks.js';
 import { ANTIGRAVITY_MCP_FILE } from './antigravity-mcp.js';
 import { currentSpelling } from './former-name.js';
-import { workspaceRootOf } from './state-dir.js';
+import { CODEX_STATE_DIR, LOCKFILE, codexStateDir, lockfilePathIn, workspaceRootOf } from './state-dir.js';
 import { SESSION_GUARD_FILES, isForeignGuardFile } from './session-guard.js';
 
 /** Where the permission preset is written, and nowhere else (Plan 024 S4). */
 const PERMISSION_PRESET_FILE = '.claude/settings.local.json';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/**
+ * ADR 0156: is this what a Codex record holds? Valid JSON alone is none: `{}` and `[]` say nothing about an install, and the record of
+ * another install, which a link can put here, does not say that it is Codex's.
+ */
+export const isCodexRecord = (lock: unknown): boolean => {
+  const { nativeLanes, installed } = (lock ?? {}) as { nativeLanes?: { codex?: unknown }; installed?: unknown };
+  return nativeLanes?.codex === true && isRecord(installed) && ['bundles', 'agents', 'skills'].every(field => Array.isArray(installed[field]));
+};
+
+export const UNREADABLE_CODEX = `The Codex record ${CODEX_STATE_DIR}/${LOCKFILE} cannot be read, so run: agents doctor`;
+
+/** A Codex record is there and cannot be used. */
+export async function codexRecordBroken(root: string): Promise<boolean> {
+  const file = lockfilePathIn(codexStateDir(root));
+  return await fs.pathExists(file) && !isCodexRecord(await fs.readJson(file).catch(() => null));
+}
+
+export async function assertCodexRecordUsable(root: string): Promise<void> {
+  if (await codexRecordBroken(root)) throw new Error(`Nothing was changed. ${UNREADABLE_CODEX}`);
+}
 
 /**
  * A relative path with no step that leaves the folder it is read from. Backslashes separate too: Windows reads them so, and earlier

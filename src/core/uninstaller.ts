@@ -4,7 +4,10 @@ import fs from 'fs-extra';
 import { RegistryResolver } from './registry.js';
 import { AgentHostAdapter } from './adapter.js';
 import { fullName, harnessFor, isKnownHost, HOST_REGISTRY, RETIRED_HOSTS } from './hosts.js';
-import { recordingStateDir } from './inventory.js';
+import { isHomeFolder, recordingStateDir } from './inventory.js';
+import { planCodexRemoval } from './codex-install.js';
+import { codexBeside, halfDone } from './shared-skills.js';
+import { assertCodexRecordUsable } from './lockfile-check.js';
 import { HostProjector } from './projector.js';
 import { carriesManagedMarker } from './former-name.js';
 import { assertStateDirUsable, carryOver, currentStateDir } from './carry-over.js';
@@ -17,7 +20,7 @@ import { displaySessionGuardPath, sessionGuardRestoreCommand, sessionGuardScript
 import { installedLeadTeams, removeSessionGuards, syncSessionTeamGuard } from './session-team-guard.js';
 import { planCarryOverSaves } from './carry-over.js';
 import { claudeAllowEntries, removePermissionPreset } from './permission-preset.js';
-import { isSidecarDir, resolveStateDir, workspaceRootOf } from './state-dir.js';
+import { codexStateDir, isCodexStateDir, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './state-dir.js';
 import type { UninstallOptions, LockfileManifest, LockfileAsset, LockfileProjection, InstallScope, AgentHost } from './types.js';
 import { assetOwners } from './types.js';
 import { adoptOldItems, holdsNothing, itemName, itemOf, itemOwner, ownerName, ownerOf } from './single-items.js';
@@ -180,6 +183,11 @@ export class UninstallEngine {
     // Plan 023 B (ADR 0022) — the `agents` host's directory is the discovered state dir: the
     // `.agents/` store or the store-less `.claude/.agents-universe/` sidecar.
     if (host === 'agents') return resolveStateDir(scope, targetDir);
+    // ADR 0156: the native Codex package has a record of its own.
+    if (host === 'codex' && scope === 'project') {
+      const codexDir = UninstallEngine.codexDirOf(targetDir);
+      if (await fs.pathExists(lockfilePathIn(codexDir))) return codexDir;
+    }
     const shared = await recordingStateDir(scope, host, { targetDir });
     if (!shared) return AgentHostAdapter.resolveHostDir(scope, host, targetDir);
     const others = shared.others.filter(id => !(asked as readonly string[]).includes(id));
@@ -199,6 +207,26 @@ export class UninstallEngine {
       );
     }
     return shared.dir;
+  }
+
+  private static codexDirOf(targetDir?: string): string {
+    return codexStateDir(targetDir ? workspaceRootOf(path.resolve(targetDir)) : process.cwd());
+  }
+
+  /**
+   * A removal that names no harness takes a Bundle out of the Codex record as well. Where that record holds it, only the folders that
+   * hold it are removed from, the Codex one last.
+   */
+  private async withCodexDir(targetDirs: string[], bundle: string): Promise<string[]> {
+    const codexDir = UninstallEngine.codexDirOf();
+    const holds = async (dir: string): Promise<boolean> => {
+      const lock: LockfileManifest | null = await fs.readJson(lockfilePathIn(dir)).catch(() => null);
+      return !!lock?.installed?.bundles?.includes(bundle);
+    };
+    if (isHomeFolder() || !await holds(codexDir)) return targetDirs;
+    const others: string[] = [];
+    for (const dir of targetDirs) if (await holds(dir)) others.push(dir);
+    return [...others, codexDir];
   }
 
   private parseScope(options: UninstallOptions): InstallScope {
@@ -248,6 +276,17 @@ export class UninstallEngine {
     const hosts = this.parseHosts(options);
 
     let targetDirs: string[] = [...new Set(await Promise.all(hosts.map(h => this.removalDir(h, hosts, scope, identifier, options.targetDir))))];
+    const named = await this.registry.resolve(identifier).catch(() => null);
+    if (scope === 'project' && !options.hosts?.length && !options.target && !options.targetDir) {
+      targetDirs = await this.withCodexDir(targetDirs, named?.targetBundle ?? identifier);
+    }
+    // The Codex folder comes last, whatever order the harnesses were typed in: the other folders leave what its record names.
+    targetDirs.sort((a, b) => Number(isCodexStateDir(a)) - Number(isCodexStateDir(b)));
+    const root = workspaceRootOf(UninstallEngine.codexDirOf(options.targetDir));
+    if (scope === 'project' && !isHomeFolder(root) && !targetDirs.every(isSidecarDir)) await assertCodexRecordUsable(root);
+    // Beside the Codex record, every folder is checked before the first one loses a file.
+    const besideCodex = targetDirs.length > 1 && targetDirs.some(isCodexStateDir);
+    if (besideCodex && !options.dryRun) await this.runUninstall(identifier, { ...options, dryRun: true });
     // Every lockfile is checked before the first install is touched, also for a dry run.
     for (const dir of targetDirs) await assertStateDirUsable(dir);
     await assertStaysInside(targetDirs.map(dir => [dir, scope] as const), { followLinks: options.followLinks });
@@ -258,7 +297,6 @@ export class UninstallEngine {
       targetDirs = targetDirs.map(currentStateDir);
     }
     if (planningSaves()) for (const dir of targetDirs) await planCarryOverSaves(dir, options.force === true);
-    const named = await this.registry.resolve(identifier).catch(() => null);
 
     const totalRemoved: string[] = [];
     const totalKept: string[] = [];
@@ -268,6 +306,10 @@ export class UninstallEngine {
     const retainedOwners = new Set<string>();
 
     let matched = false;
+    /** The folders that held the install, for an error in the last of them. */
+    const treated: string[] = [];
+    // What the Codex folder, the last, removes is not kept, though the store left it for that record (ADR 0156).
+    const stillKept = (): string[] => (besideCodex ? totalKept.filter(file => !totalRemoved.includes(`.agents/${file.replace(/\\/g, '/')}`)) : totalKept);
     for (const targetDir of targetDirs) {
       const subPaths = AgentHostAdapter.getSubPaths(targetDir);
       // A Claude-only install has no library of its own (ADR 0153): its `files` records say who owns what, and name no file to delete.
@@ -278,7 +320,34 @@ export class UninstallEngine {
       }
 
       const lockfile: LockfileManifest = await fs.readJson(subPaths.lockfile);
+
+      if (isCodexStateDir(targetDir)) {
+        const bundle = named?.targetBundle ?? identifier;
+        const plan = await planCodexRemoval(targetDir, bundle, {
+          force: options.force,
+          followLinks: options.followLinks,
+          leaving: besideCodex && options.dryRun ? bundle : undefined,
+        });
+        if (plan) {
+          await plan.run(options.dryRun === true).catch((error: unknown) => {
+            throw options.dryRun ? error : halfDone(error, 'removed', treated);
+          });
+          totalRemoved.push(...plan.removed);
+          totalKept.push(...plan.kept);
+          matched = true;
+          continue;
+        }
+        const name = named && !named.targetBundle ? itemName(named) : identifier;
+        const listed = [...lockfile.installed.skills, ...lockfile.installed.agents].map(item => item.replace(/\.md$/, ''));
+        if (listed.includes(name)) throw new HeldByBundleError(name, lockfile.installed.bundles);
+        continue;
+      }
+
       adoptOldItems(lockfile);
+      // Skills that the Codex record names too stay on disk: only this record lets go of them (ADR 0156).
+      const shared = new Set(sidecar ? [] : [...(await codexBeside(targetDir)).hashes.keys()].map(rel => rel.replace(/^\.agents\//, '')));
+      // Older releases wrote the keys of the store with backslashes.
+      const isShared = (key: string): boolean => shared.has(key.replace(/\\/g, '/'));
       // A recorded Bundle that is gone is not read as the item that has the same short name.
       const resolved = lockfile.installed.bundles.includes(identifier) && !await inRelease(this.registry, identifier, true) ? null : named;
       const links = linksFor(targetDir, scope, options.followLinks);
@@ -409,6 +478,7 @@ export class UninstallEngine {
         }
         if (lockfile.installed.bundles.includes(bundleName) || ownsSomething || listed) {
           matched = true;
+          treated.push(targetDir);
           await this.handOver(lockfile, bundleName);
           const workspaceRoot = workspaceRootOf(targetDir);
           /** The survivors that keep a bundle-derived file (see the Universal Coverage Rule below). */
@@ -453,7 +523,7 @@ export class UninstallEngine {
                   throw new Error(`Projection ${projection} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
                 }
               }
-              if (!sidecar) await this.refuseEditedStoreFile(targetDir, relPath, meta);
+              if (!sidecar && !isShared(relPath)) await this.refuseEditedStoreFile(targetDir, relPath, meta);
             }
           };
           if (!options.dryRun) {
@@ -477,7 +547,7 @@ export class UninstallEngine {
               for (const [relPath, meta] of ownedFiles) {
                 if (assetOwners(meta).some(owner => owner !== bundleName)) continue;
                 const file = path.join(targetDir, relPath);
-                if (!sidecar) {
+                if (!sidecar && !isShared(relPath)) {
                   await this.assertStoreRemovable(targetDir, relPath, meta.hash);
                   if (!(await linkAtItem(workspaceRoot, file)) && (meta.method !== 'symlink' || await isPlainFile(targetDir, relPath)) && await fs.pathExists(file) && !await fileHasHash(file, meta.hash)) {
                     throw new Error(`File ${relPath} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
@@ -521,7 +591,7 @@ export class UninstallEngine {
             for (const [relPath, meta] of ownedFiles) {
               if (assetOwners(meta).some(owner => owner !== bundleName)) continue;
               for (const projection of meta.projectedTo ?? []) await refuseIfKept(projection);
-              if (!sidecar && await fs.pathExists(path.join(targetDir, relPath))) await this.assertStoreRemovable(targetDir, relPath, meta.hash);
+              if (!sidecar && !isShared(relPath) && await fs.pathExists(path.join(targetDir, relPath))) await this.assertStoreRemovable(targetDir, relPath, meta.hash);
             }
 
             await refuseEdited();
@@ -614,7 +684,9 @@ export class UninstallEngine {
                 }
 
                 const fullPath = path.join(targetDir, relPath);
-                if (!sidecar && (await fs.pathExists(fullPath) || await fs.pathExists(fullPath).catch(() => false))) {
+                if (isShared(relPath)) {
+                  keptFiles.push(relPath);
+                } else if (!sidecar && (await fs.pathExists(fullPath) || await fs.pathExists(fullPath).catch(() => false))) {
                   await this.assertStoreRemovable(targetDir, relPath, assetMeta.hash);
                   if (!options.force && !(await linkAtItem(workspaceRootOf(targetDir), fullPath)) && (assetMeta.method !== 'symlink' || await isPlainFile(targetDir, relPath))) {
                     if (!await fileHasHash(fullPath, assetMeta.hash).catch(() => true)) {
@@ -784,10 +856,10 @@ export class UninstallEngine {
               const owners = assetOwners(m);
               if (!owners.includes(bundleName)) continue;
               const remaining = owners.filter(o => o !== bundleName);
-              if (!sidecar) (remaining.length === 0 ? removedFiles : keptFiles).push(relPath);
+              if (!sidecar) (remaining.length === 0 && !isShared(relPath) ? removedFiles : keptFiles).push(relPath);
               remaining.forEach(o => retainedOwners.add(o));
               if (planningSaves() && remaining.length === 0) {
-                if (!sidecar) await this.planStoreSave(targetDir, relPath, m, options.force);
+                if (!sidecar && !isShared(relPath)) await this.planStoreSave(targetDir, relPath, m, options.force);
                 for (const projection of m.projectedTo ?? []) await this.planProjectionSave(targetDir, projection, lockfile, options.force);
               }
             }
@@ -818,7 +890,7 @@ export class UninstallEngine {
 
     return {
       removed: totalRemoved,
-      kept: totalKept,
+      kept: stillKept(),
       staleRecords: totalStale,
       retainedOwners: [...retainedOwners].map(ownerName).sort(),
       targetDirs,

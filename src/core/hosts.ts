@@ -230,6 +230,8 @@ export interface RecordedInstall {
   projections?: Record<string, { host?: string }>;
   implicitStore?: boolean;
   nativeLane?: boolean;
+  /** The hosts whose native package the record is of (`codex`: ADR 0156). */
+  nativeLanes?: Record<string, boolean | undefined>;
   storeShape?: string;
   installed?: { bundles?: readonly string[]; agents?: readonly string[]; skills?: readonly string[]; items?: readonly string[] };
 }

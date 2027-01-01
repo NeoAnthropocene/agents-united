@@ -6,13 +6,14 @@ import { loadHostProfile, loadToolPolicy, resolveGrant, toolPolicyReport } from 
 import { loadSemanticCore } from '../src/core/semantic-core.js';
 
 /**
- * ADR 0156 — the Codex host profile and class-based tool policy. Codex is TBA: nothing installs from these files yet. The committed
+ * ADR 0156 — the Codex host profile and class-based tool policy. Codex is TBA: the Codex package installs only with
+ * `--allow-tba-hosts` and brings no guard yet. The committed
  * `registry/hosts/codex/*` files are pinned to the docs snapshots (the subagent schema table, the hooks page's event and location
  * tables and tool coverage, the config reference), so a library refresh fails here and surfaces in the host-update PR. Plain literals,
  * not read from a page: the agent and skill paths, `requirements.toml`, the feature statuses, the MCP scopes and transports, and the
  * plugin manifest keys (from the one example on the hooks page, so probably not all of them). What was seen in Codex sessions is
- * written in one record under `host-library/codex/observations/`; `observed` features, the tool names that no page gives and the
- * conditions taken from a session point at it. A record is not a snapshot, so it has no lock entry, but it must exist.
+ * written in two records under `host-library/codex/observations/`; `observed` features, the tool names that no page gives and the
+ * conditions taken from a session point at the first. A record is not a snapshot, so it has no lock entry, but it must exist.
  */
 
 const registry = path.resolve('registry');
@@ -29,6 +30,8 @@ const section = (markdown: string, heading: string): string => {
 const lock = JSON.parse(read('library.lock.json')) as { changelog: { lastSeen: Record<string, string> }; files: Record<string, unknown> };
 
 const RECORD = 'observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md';
+/** The two sessions with the native package itself. */
+const PACKAGE_RECORD = 'observations/2027-01-01-codex-0.180.0-native-package.md';
 const record = (): string => (fs.existsSync(path.join(LIB, RECORD)) ? read(RECORD) : '');
 /** The names a hook got for the multi-agent tools; no page read names them. */
 const HOOK_NAMES = ['collaborationspawn_agent', 'collaborationwait_agent', 'collaborationlist_agents', 'collaborationsend_message', 'collaborationfollowup_task'];
@@ -75,7 +78,14 @@ describe('the committed Codex host profile', () => {
     expect(profile.toolPolicy).toBe('tool-policy.json');
     expect(profile.semantics).toMatch(/ADR 0156/);
     expect(profile.semantics).toMatch(/TBA/);
-    expect(profile.semantics).toMatch(/nothing installs/i);
+  });
+
+  it('says that the package installs only with the switch, and that no guard is installed yet', () => {
+    for (const text of [profile.semantics, loadToolPolicy(registry, 'codex').semantics]) {
+      expect(text).toContain('agents add software-engineering -t codex --allow-tba-hosts');
+      expect(text).toMatch(/no guard is installed yet/i);
+      expect(text).not.toMatch(/nothing installs/i);
+    }
   });
 
   it('declares the role file of the subagents page, and no key that fails to override the parent', () => {
@@ -150,8 +160,10 @@ describe('the committed Codex host profile', () => {
       const sentences = feature.note.split(/(?<=\.)\s+/);
       expect(sentences.some(sentence => /\b(sessions?|once)\b/i.test(sentence) && !/\b(not|no|never|nothing|none|neither|cannot|could|unknown)\b/i.test(sentence)), name).toBe(true);
     }
-    expect(profile.semantics).toContain(RECORD);
-    expect(fs.existsSync(path.join(LIB, RECORD)), RECORD).toBe(true);
+    for (const file of [RECORD, PACKAGE_RECORD]) {
+      expect(profile.semantics).toContain(file);
+      expect(fs.existsSync(path.join(LIB, file)), file).toBe(true);
+    }
   });
 
   it('keeps apart what a release note says and what the library pages say', () => {

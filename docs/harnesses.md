@@ -18,6 +18,23 @@ Services can already be set up: [`agents connect --host codex`](cli.md#agents-co
 
 For contributors, the unsupported [`--allow-tba-hosts`](cli.md#agents-add) lets through the TBA harnesses that already have install code; DeepSeek and Kimi have none.
 
+### The native Codex package
+
+`agents add software-engineering -t codex --allow-tba-hosts` installs it into a project ([ADR 0156](adr/0156-codex-gets-a-native-package.md)). It was seen working in two short, read-only sessions on Windows ([what was seen](../host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md)). Work that changes files, long sessions, Linux and macOS were not tried, and Codex stays TBA.
+
+| Place | What is in it |
+| :--- | :--- |
+| `.agents/skills/software-engineering-lead/` | The lead, as a Skill |
+| `.agents/skills/` | The Bundle's Skills, without `role-session`, which needs the Claude desktop app |
+| `.codex/agents/` | Four specialists, one `.toml` file each |
+| `.codex/.agents-universe/` | The program's record of this install |
+
+- No guard is installed yet.
+- There is no launcher yet. Name `software-engineering-lead` in your first message to Codex.
+- It is for one project and this Bundle only, not with `-g`, and not in one command with another harness.
+- `--no-native` gives the earlier files instead (`AGENTS.md` and translated roles), which Copilot, Aider and Zed read. A project holds one or the other: remove the first before you add the second. An install that already has the earlier files stays on them.
+- Your `AGENTS.md` and `.codex/config.toml` are not written. A file of yours in the way stops the command, as in [your own changes](safety.md#your-own-changes). So does a role file of yours that has the `name` of one of the four, also with `--force`.
+
 ## What is written where
 
 The registry holds one **golden base**: agents, Skills, workflows, rules and the subagent contract. Each harness gets its own **native package** made from it.
@@ -101,7 +118,7 @@ The project was called agents-united before. To move an install over:
 - The Motion and Sound design roles were checked less: their definitions, a copy install in a Windows project, and short headless runs on 2.1.308.
 - **Not checked:** the VS Code and IDE versions, macOS, Linux, the guards of those newer roles inside a real team, installing `full` as an end user, the home folder scope for those roles, and live media providers.
 - **Antigravity** desktop app and `agy` 1.2.16 were checked in earlier work. That does not make it a choice today.
-- Grok, OpenCode and Codex output exists in the code and is not verified.
+- Grok and OpenCode output, and the earlier Codex files (`--no-native`), exist in the code and are not verified.
 - Running the contributor team `agent-factory` is not verified.
 
 Notes on each harness are in [host-library](../host-library).
