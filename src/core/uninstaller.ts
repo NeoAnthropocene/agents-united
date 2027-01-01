@@ -306,6 +306,8 @@ export class UninstallEngine {
     const retainedOwners = new Set<string>();
 
     let matched = false;
+    /** The folders that held the install, for an error in the last of them. */
+    const treated: string[] = [];
     // What the Codex folder, the last, removes is not kept, though the store left it for that record (ADR 0156).
     const stillKept = (): string[] => (besideCodex ? totalKept.filter(file => !totalRemoved.includes(`.agents/${file.replace(/\\/g, '/')}`)) : totalKept);
     for (const targetDir of targetDirs) {
@@ -328,7 +330,7 @@ export class UninstallEngine {
         });
         if (plan) {
           await plan.run(options.dryRun === true).catch((error: unknown) => {
-            throw options.dryRun || !matched ? error : halfDone(error, 'removed', targetDirs.filter(dir => dir !== targetDir));
+            throw options.dryRun ? error : halfDone(error, 'removed', treated);
           });
           totalRemoved.push(...plan.removed);
           totalKept.push(...plan.kept);
@@ -476,6 +478,7 @@ export class UninstallEngine {
         }
         if (lockfile.installed.bundles.includes(bundleName) || ownsSomething || listed) {
           matched = true;
+          treated.push(targetDir);
           await this.handOver(lockfile, bundleName);
           const workspaceRoot = workspaceRootOf(targetDir);
           /** The survivors that keep a bundle-derived file (see the Universal Coverage Rule below). */

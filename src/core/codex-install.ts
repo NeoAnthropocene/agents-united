@@ -20,7 +20,7 @@ import { onlySkillFile } from './skill-folder.js';
 import { assertStaysInside } from './preflight.js';
 import { removeRecorded, whyKept, writeLockfileAt, writeOwnFile } from './recorded-removal.js';
 import type { RegistryResolver } from './registry.js';
-import { SharedRecord, codexRecordAt, shippedSkills, skillOf, storeRecordAt, updateOtherRecord, SHARED_SKILLS } from './shared-skills.js';
+import { NOT_PUT_BACK, SharedRecord, codexRecordAt, shippedSkills, skillOf, storeRecordAt, updateOtherRecord, SHARED_SKILLS } from './shared-skills.js';
 import { CODEX_STATE_DIR, LOCKFILE, codexStateDir, lockfilePathIn, stateDirFor, workspaceRootOf } from './state-dir.js';
 import { assetOwners, type AgentHost, type InstallOptions, type LockfileManifest, type LockfileProjection, type ProjectionInfo, type ResolvedAssets } from './types.js';
 
@@ -178,7 +178,7 @@ async function apply(links: Links, changes: CodexChanges): Promise<void> {
     await backupsUndo(mark);
     if (lost.length === 0) throw error;
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`${message}\nThese could not be put back: ${lost.join(', ')}. A copy of a file of yours stays in .agents-universe-backup/.`, { cause: error });
+    throw new Error(`${message}\n${NOT_PUT_BACK}: ${lost.join(', ')}. A copy of a file of yours stays in .agents-universe-backup/.`, { cause: error });
   }
 }
 
@@ -217,9 +217,12 @@ async function assertNoOldRow(root: string): Promise<void> {
  * Why the native package is not installed beside another harness, and the commands to run one after the other. Where the package does
  * not exist (another Bundle, the home folder), Codex gets the earlier files.
  */
-export function besideRefusal(names: string, beside: readonly string[], global: boolean, home = global): string {
+export function besideRefusal(names: string, beside: readonly string[], global: boolean, home = global, installed = false): string {
   const old = home || names !== CODEX_BUNDLE ? ' --no-native' : '';
-  const commands = ['codex', ...beside].map(id => `agents add ${names} -t ${id}${harnessFor(id)?.status === 'tba' ? ` ${ALLOW_TBA_FLAG}` : ''}${id === 'codex' ? old : ''}${global ? ' -g' : ''}`);
+  // The earlier files do not go beside the native package, so no command for Codex would run.
+  const alone = installed && old !== '';
+  const commands = [...(alone ? [] : ['codex']), ...beside].map(id => `agents add ${names} -t ${id}${harnessFor(id)?.status === 'tba' ? ` ${ALLOW_TBA_FLAG}` : ''}${id === 'codex' ? old : ''}${global ? ' -g' : ''}`);
+  if (alone) return `This project has the native Codex package, which exists for ${CODEX_BUNDLE} only. Without codex it works. Run: ${commands.join(', then ')}`;
   return `The native Codex package is installed on its own. Run these one after the other: ${commands.join(', then ')}`;
 }
 

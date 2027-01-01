@@ -299,7 +299,7 @@ async function nativeCodex(asked: readonly string[], names: string, scope: Insta
   if (!asked.includes('codex') || explicitNativeFlag(process.argv) === false) return false;
   if ((await recordedInstalls(scope)).some(lock => recordedHostIds(lock).includes('codex') && !isNativeCodex(lock))) return false;
   const beside = asked.filter(id => id !== 'codex');
-  if (beside.length > 0) stop(`Error: nothing was changed. ${besideRefusal(names, beside, scope === 'global', scope === 'global' || isHomeFolder())}`);
+  if (beside.length > 0) stop(`Error: nothing was changed. ${besideRefusal(names, beside, scope === 'global', scope === 'global' || isHomeFolder(), scope === 'project' && await codexInstalled())}`);
   return true;
 }
 

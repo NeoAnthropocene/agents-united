@@ -68,6 +68,9 @@ async function read(kind: 'store' | 'codex', root: string, dir: string): Promise
 export const codexRecordAt = (root: string): Promise<SharedRecord> => read('codex', root, codexStateDir(root));
 export const storeRecordAt = (root: string): Promise<SharedRecord> => read('store', root, stateDirFor(root, 'store'));
 
+/** In the error of a Codex run that could not be taken back as a whole. */
+export const NOT_PUT_BACK = 'These could not be put back';
+
 /**
  * Over two installs only the part that failed is taken back, so the error says where each stands. `done` are the state folders that
  * were changed, before the Codex one failed.
@@ -76,7 +79,8 @@ export function halfDone(error: unknown, verb: 'updated' | 'removed', done: read
   if (done.length === 0 || !(error instanceof Error)) return error;
   const named = [...new Set(done.map(dir => `the install in ${path.basename(isSidecarDir(dir) ? path.dirname(dir) : dir)}/`))].join(' and ');
   const shared = verb === 'updated' ? ', apart from the Skills that both use' : '';
-  error.message += `\nAlready ${verb}: ${named}. As before: the Codex install${shared}. Run the same command again to finish.`;
+  const codex = error.message.includes(NOT_PUT_BACK) ? '' : ` As before: the Codex install${shared}.`;
+  error.message += `\nAlready ${verb}: ${named}.${codex} Run the same command again to finish.`;
   return error;
 }
 

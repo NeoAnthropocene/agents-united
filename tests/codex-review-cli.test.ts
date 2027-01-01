@@ -63,7 +63,29 @@ describe('5: the commands that a refusal prints run', () => {
   }, 180_000);
 });
 
+describe('5b: another Bundle where the native Codex package is', () => {
+  it('only the command that runs is printed', async () => {
+    expect(box.agents(...ADD_CODEX).status).toBe(0);
+    const refused = box.agents('add', 'frontend-engineering', '-t', 'claude,codex', '--allow-tba-hosts', '-y');
+    expect(refused.status).toBe(1);
+    expect(refused.all).not.toContain('--no-native');
+    const command = /Run: (agents add .+? -t claude)/.exec(refused.all)?.[1];
+    expect(command, refused.all).toBeDefined();
+    const run = box.agents(...command!.split(' ').slice(1), '-y', '--allow-missing-prereqs');
+    expect(run.status, run.all).toBe(0);
+  }, 180_000);
+});
+
 describe('8: a Codex record that is no record', () => {
+  it('an install in the home folder is still updated', async () => {
+    expect(box.agents('add', 'software-engineering', '-t', 'agents', '--allow-tba-hosts', '-g', '-y').status).toBe(0);
+    await fs.outputFile(at(CODEX_RECORD), '{}');
+    const run = box.agents('update', '--all', '-y');
+    expect(run.status, run.all).toBe(0);
+    expect(run.all).toContain('cannot be read');
+    expect(run.all).toContain('Successfully processed update');
+  }, 180_000);
+
   const EMPTY = /nothing installed|Nothing is installed here|No agents or bundles installed|No installed packages found|Start here|Set up a team|add a Bundle \(/i;
   const SENTENCE = 'The Codex record .codex/.agents-universe/agents-universe.json cannot be read, so run: agents doctor';
   const ROWS = ['{}', '[]', '{"installed":{}}'];

@@ -237,6 +237,26 @@ describe('9: the second of two installs fails', () => {
     expect(await fs.pathExists(at(CODEX_RECORD))).toBe(false);
     expect(await fs.pathExists(at(SKILL))).toBe(false);
   }, 120_000);
+
+  it('remove names only a folder that held an install, and no Codex install as before that could not be put back', async () => {
+    await addAntigravity(project.dir, { method: 'copy' });
+    await addCodex();
+    const act = (): Promise<unknown> => new UninstallEngine().uninstall(BUNDLE, { hosts: ['agents', 'claude', 'codex'] });
+    boom.message = 'the disk said no';
+    failOn('remove', CODEX_RECORD);
+    const real = fs.writeFile.bind(fs) as (...args: unknown[]) => Promise<unknown>;
+    vi.spyOn(fs, 'writeFile').mockImplementation((async (...args: unknown[]) => {
+      if (path.resolve(String(args[0])) === at(ROLE)) throw new Error('nor this');
+      return real(...args);
+    }) as never);
+    const error = await act().catch((e: Error) => e) as Error;
+    vi.mocked(fs.remove).mockRestore();
+    vi.mocked(fs.writeFile).mockRestore();
+    expect(error.message).toContain(`These could not be put back: ${ROLE}`);
+    expect(error.message).toContain('Already removed: the install in .agents/.');
+    expect(error.message).not.toContain('.claude/');
+    expect(error.message).not.toContain('As before');
+  }, 120_000);
 });
 
 describe('10: a folder in .codex/agents that cannot be read', () => {

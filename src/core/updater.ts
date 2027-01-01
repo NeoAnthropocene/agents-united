@@ -4,7 +4,7 @@ import fs from 'fs-extra';
 import { InTheWayError } from './files-in-the-way.js';
 import { assertCodexRecordUsable } from './lockfile-check.js';
 import { halfDone } from './shared-skills.js';
-import { isCodexStateDir, isSidecarDir, lockfilePathIn, workspaceRootOf } from './state-dir.js';
+import { isCodexStateDir, lockfilePathIn, stateDirFor, workspaceRootOf } from './state-dir.js';
 import { RegistryResolver } from './registry.js';
 import { InventoryScanner, homeReachSentence, isHomeFolder, recordingStateDir } from './inventory.js';
 import { heldFiles, isManagedCopy } from './held-files.js';
@@ -356,10 +356,10 @@ export class UpdateEngine {
     // `-t <harness>` on a record that several harnesses share would write the others' files too: refused before anything.
     await this.assertNotShared(options);
     let inventory = await this.scanner.scan(where);
-    // A Codex record that cannot be used is passed over by the scan (ADR 0156). A store-less Claude Code install shares nothing with it.
+    // A Codex record that cannot be used is passed over by the scan (ADR 0156). Only the library of this project shares Skills with it.
     const root = options.targetDir ? workspaceRootOf(options.targetDir) : options.cwd ?? process.cwd();
     if (!options.global && options.scope !== 'global' && !isHomeFolder(root) && (!options.target || /codex|agents/i.test(String(options.target)))
-      && !inventory.records.some(record => isSidecarDir(record.targetDir))) {
+      && (inventory.records.length === 0 || inventory.records.some(record => path.resolve(record.targetDir) === stateDirFor(root, 'store')))) {
       await assertCodexRecordUsable(root);
     }
 
