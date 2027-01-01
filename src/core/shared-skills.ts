@@ -11,7 +11,7 @@ import { hasHash, sameText } from './backup.js';
 import type { Links } from './containment.js';
 import { removeRecorded, writeLockfileAt } from './recorded-removal.js';
 import { librarySkillBytes, librarySkillFallback, shippedFiles } from './skill-folder.js';
-import { codexStateDir, lockfilePathIn, stateDirFor, workspaceRootOf } from './state-dir.js';
+import { codexStateDir, isSidecarDir, lockfilePathIn, stateDirFor, workspaceRootOf } from './state-dir.js';
 import { assetOwners, type LockfileManifest } from './types.js';
 
 export const SHARED_SKILLS = '.agents/skills/';
@@ -67,6 +67,18 @@ async function read(kind: 'store' | 'codex', root: string, dir: string): Promise
 
 export const codexRecordAt = (root: string): Promise<SharedRecord> => read('codex', root, codexStateDir(root));
 export const storeRecordAt = (root: string): Promise<SharedRecord> => read('store', root, stateDirFor(root, 'store'));
+
+/**
+ * Over two installs only the part that failed is taken back, so the error says where each stands. `done` are the state folders that
+ * were changed, before the Codex one failed.
+ */
+export function halfDone(error: unknown, verb: 'updated' | 'removed', done: readonly string[]): unknown {
+  if (done.length === 0 || !(error instanceof Error)) return error;
+  const named = [...new Set(done.map(dir => `the install in ${path.basename(isSidecarDir(dir) ? path.dirname(dir) : dir)}/`))].join(' and ');
+  const shared = verb === 'updated' ? ', apart from the Skills that both use' : '';
+  error.message += `\nAlready ${verb}: ${named}. As before: the Codex install${shared}. Run the same command again to finish.`;
+  return error;
+}
 
 /** For a `.agents/` store the Codex record beside it; for any other state folder an empty one. */
 export function codexBeside(stateDir: string): Promise<SharedRecord> {

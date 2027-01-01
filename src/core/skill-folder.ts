@@ -3,6 +3,15 @@ import fs from 'fs-extra';
 import { renderSkillFallback, skillActivationPaths } from './skill-fallback.js';
 
 /**
+ * Older releases recorded only the SKILL.md of a Skill, so such a record proves the other files of its folder ours. `keys` are the
+ * record's, `item` is the Skill's folder as they name it.
+ */
+export function onlySkillFile(keys: readonly string[], item: string): boolean {
+  const own = keys.filter(key => key.startsWith(`${item}/`));
+  return own.length === 1 && own[0] === `${item}/SKILL.md`;
+}
+
+/**
  * Folders directly under a registry skill that belong to the maintainers and are never installed (Plan 035). `evals/` holds the
  * prompts a skill is tried with; a user's agent has no use for them. Only a folder at the top of the skill counts:
  * `references/evals/` is an ordinary folder and ships.

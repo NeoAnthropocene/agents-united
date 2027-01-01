@@ -6,6 +6,7 @@ import { AgentHostAdapter } from './adapter.js';
 import { KNOWN_HOST_IDS, recordedHostIds, type RecordedInstall } from './hosts.js';
 import { adoptOldItems, itemOwner } from './single-items.js';
 import { codexStateDir, isCodexStateDir, lockfilePathIn, resolveStateDir } from './state-dir.js';
+import { isCodexRecord } from './lockfile-check.js';
 import type {
   InventoryOptions,
   PackageInventory,
@@ -182,6 +183,7 @@ export class InventoryScanner {
       } catch {
         continue;
       }
+      if (isCodexStateDir(item.dir) && !isCodexRecord(lockfile)) continue;
 
       adoptOldItems(lockfile);
       const lockfileFanout = lockfile.fanout || [];

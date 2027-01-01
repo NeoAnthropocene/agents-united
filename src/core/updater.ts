@@ -2,7 +2,9 @@ import path from 'node:path';
 import { BackupError, SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, withBackups, withoutPlanning, fileHasHash } from './backup.js';
 import fs from 'fs-extra';
 import { InTheWayError } from './files-in-the-way.js';
-import { isCodexStateDir, lockfilePathIn, workspaceRootOf } from './state-dir.js';
+import { assertCodexRecordUsable } from './lockfile-check.js';
+import { halfDone } from './shared-skills.js';
+import { isCodexStateDir, isSidecarDir, lockfilePathIn, workspaceRootOf } from './state-dir.js';
 import { RegistryResolver } from './registry.js';
 import { InventoryScanner, homeReachSentence, isHomeFolder, recordingStateDir } from './inventory.js';
 import { heldFiles, isManagedCopy } from './held-files.js';
@@ -354,6 +356,12 @@ export class UpdateEngine {
     // `-t <harness>` on a record that several harnesses share would write the others' files too: refused before anything.
     await this.assertNotShared(options);
     let inventory = await this.scanner.scan(where);
+    // A Codex record that cannot be used is passed over by the scan (ADR 0156). A store-less Claude Code install shares nothing with it.
+    const root = options.targetDir ? workspaceRootOf(options.targetDir) : options.cwd ?? process.cwd();
+    if (!options.global && options.scope !== 'global' && !isHomeFolder(root) && (!options.target || /codex|agents/i.test(String(options.target)))
+      && !inventory.records.some(record => isSidecarDir(record.targetDir))) {
+      await assertCodexRecordUsable(root);
+    }
 
     const isAll = targets === '__all__' || targets === '*' || (Array.isArray(targets) && targets.includes('__all__'));
     const targetList = Array.isArray(targets) ? targets : [targets];
@@ -622,7 +630,8 @@ export class UpdateEngine {
         const scope = recordsToUpdate.find(record => record.targetDir === dir)!.scope;
         await writeLockfileAt(lockfilePathIn(dir), lock, linksFor(dir, scope, options.followLinks));
       }
-      throw error;
+      const failed = recordsToUpdate.find(record => !updated.includes(record) && !skipped.some(entry => entry.record === record));
+      throw failed && isCodexStateDir(failed.targetDir) ? halfDone(error, 'updated', updated.map(record => record.targetDir)) : error;
     }
 
     return {

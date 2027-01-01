@@ -9,7 +9,7 @@ import { codexRecord } from './codex-install.js';
 import { CODEX_BUNDLE } from './codex-projector.js';
 import { ALLOW_TBA_FLAG } from './hosts.js';
 import { isHomeFolder } from './inventory.js';
-import { assertLockfileUsable } from './lockfile-check.js';
+import { assertLockfileUsable, isCodexRecord } from './lockfile-check.js';
 import { storeRecordAt } from './shared-skills.js';
 import { codexStateDir, lockfilePathIn } from './state-dir.js';
 import type { LockfileManifest } from './types.js';
@@ -45,7 +45,9 @@ export async function codexHealth(root: string): Promise<CodexHealth | undefined
     return { findings: [{ severity: 'warning', message, fix: ADD }] };
   }
   try {
-    await assertLockfileUsable(await fs.readJson(file), shown, { stateDir: path.dirname(file) });
+    const lock: unknown = await fs.readJson(file);
+    await assertLockfileUsable(lock, shown, { stateDir: path.dirname(file) });
+    if (!isCodexRecord(lock)) throw new Error(`${shown} is not the record of an install.`);
   } catch (error) {
     const message = `Corrupt lockfile at ${file}: ${(error as Error).message}\nDelete that file. Run: ${ADD}`;
     return { findings: [{ severity: 'issue', message, fix: ADD }] };

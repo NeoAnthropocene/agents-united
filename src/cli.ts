@@ -24,6 +24,7 @@ import { runWorkflowCheck, workflowCheckExitCode, workflowCheckUsageResult } fro
 import type { FactoryCheckResult } from './core/types.js';
 import { CODEX_STATE_DIR, SIDECAR_DIR, codexStateDir, isCodexStateDir, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './core/state-dir.js';
 import { besideRefusal } from './core/codex-install.js';
+import { UNREADABLE_CODEX, codexRecordBroken, isCodexRecord } from './core/lockfile-check.js';
 import { CODEX_LEAD } from './core/codex-projector.js';
 import { InTheWayError } from './core/files-in-the-way.js';
 import { RECOMMENDED_LABEL, bundleRows, matchesBundle, sortBundles, statusLabel, type BundleChoice } from './core/choice-view.js';
@@ -252,7 +253,10 @@ async function recordedInstalls(scope: InstallScope): Promise<RecordedInstall[]>
   const dirs = new Set([resolveStateDir(scope), ...KNOWN_HOST_IDS.filter(h => h !== 'agents').map(h => AgentHostAdapter.resolveHostDir(scope, h as AgentHost))]);
   // ADR 0156: the native Codex package has a record of its own, in a project only.
   if (scope === 'project' && !isHomeFolder()) dirs.add(codexStateDir(process.cwd()));
-  const locks = await Promise.all(Array.from(dirs, dir => fs.readJson(lockfilePathIn(dir)).catch(() => null)));
+  const locks = await Promise.all(Array.from(dirs, async dir => {
+    const lock: unknown = await fs.readJson(lockfilePathIn(dir)).catch(() => null);
+    return isCodexStateDir(dir) && !isCodexRecord(lock) ? null : lock;
+  }));
   return locks.filter((lock): lock is RecordedInstall => lock !== null && typeof lock === 'object');
 }
 
@@ -271,14 +275,10 @@ async function codexAlone(): Promise<boolean> {
 
 /** ADR 0156: what a command says where the Codex record is there but cannot be read, and nothing else is installed; else undefined. */
 async function unreadableCodex(): Promise<string | undefined> {
-  if (isHomeFolder()) return undefined;
-  const file = lockfilePathIn(codexStateDir(process.cwd()));
-  if (!await fs.pathExists(file)) return undefined;
-  const lock: unknown = await fs.readJson(file).catch(() => null);
-  if (lock && typeof lock === 'object') return undefined;
+  if (isHomeFolder() || !await codexRecordBroken(process.cwd())) return undefined;
   const others = [...await recordedInstalls('project'), ...await recordedInstalls('global')];
   if (others.some(other => recordedHostIds(other).length > 0)) return undefined;
-  return `The Codex record ${CODEX_STATE_DIR}/${path.basename(file)} cannot be read, so run: agents doctor`;
+  return UNREADABLE_CODEX;
 }
 
 const harnessNames = (ids: readonly string[]): string => [...new Set(ids.map(id => harnessFor(id)?.name ?? id))].join(' and ');
@@ -291,8 +291,14 @@ async function nativeCodex(asked: readonly string[], names: string, scope: Insta
   if (!asked.includes('codex') || explicitNativeFlag(process.argv) === false) return false;
   if ((await recordedInstalls(scope)).some(lock => recordedHostIds(lock).includes('codex') && !isNativeCodex(lock))) return false;
   const beside = asked.filter(id => id !== 'codex');
-  if (beside.length > 0) stop(`Error: nothing was changed. ${besideRefusal(names, beside)}`);
+  if (beside.length > 0) stop(`Error: nothing was changed. ${besideRefusal(names, beside, scope === 'global', scope === 'global' || isHomeFolder())}`);
   return true;
+}
+
+/** ADR 0156: beside codex and without claude, --no-native chooses the earlier Codex files only, so Claude Code keeps its method. */
+function claudeNativeFlag(asked: readonly string[]): boolean | undefined {
+  const flag = explicitNativeFlag(process.argv);
+  return flag === false && asked.includes('codex') && !asked.includes(DEFAULT_TARGET) ? undefined : flag;
 }
 
 /** The edited files of a planned run; a path below another root than this folder is written in full. */
@@ -1041,7 +1047,9 @@ export function renderProjections(projections: ProjectionInfo[]): string {
   }
   const lines: string[] = [];
   for (const [host, items] of byHost) {
-    lines.push(`${HOST_REGISTRY[host]?.label ?? host} — ${items.length} file${items.length > 1 ? 's' : ''}`);
+    // Only the native Codex package writes role files there; the row of that label writes AGENTS.md.
+    const label = items.some(p => p.path.startsWith('.codex/agents/') && p.path.endsWith('.toml')) ? 'Codex' : HOST_REGISTRY[host]?.label ?? host;
+    lines.push(`${label} — ${items.length} file${items.length > 1 ? 's' : ''}`);
     for (const p of items) {
       lines.push(`  → ${p.path}`);
       for (const w of p.warnings) {
@@ -1583,7 +1591,7 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
   const storeLess = (where: InstallScope): boolean =>
     storeShape === 'sidecar' && isSidecarDir(resolveStateDir(where, undefined, { preferShape: 'sidecar' }));
 
-  const nativeFlag = explicitNativeFlag(process.argv);
+  const nativeFlag = claudeNativeFlag([...selectedHosts, ...gated.fanout]);
   const claude = fanout.includes(DEFAULT_TARGET);
   const asking = isInteractive && !options.dryRun;
   const unasked = !options.dryRun && cannotAsk(options.yes);
@@ -3348,7 +3356,7 @@ cli
       ? { hosts: ['codex'] as AgentHost[], fanout: [] as string[], storeShape: 'store' as const, addedCanonicalStore: false }
       : planInstallTargets(initHosts);
     const claudeBefore = await claudeInstalls('project');
-    const nativeFlag = explicitNativeFlag(process.argv);
+    const nativeFlag = claudeNativeFlag(initHosts);
     await refuseMixedInstall(claudeBefore, nativeFlag, [bundle], 'project');
     const s = spinner(() => ['agents init', ...typedOptions(options)].join(' '));
     s.start(`Initializing workspace with bundle "${bundle}"...`);

@@ -15,7 +15,8 @@ import { InTheWayError, InTheWayList } from './files-in-the-way.js';
 import { ALLOW_TBA_FLAG, harnessFor, recordedHostIds } from './hosts.js';
 import type { InstallResult } from './installer.js';
 import { isHomeFolder } from './inventory.js';
-import { isInside } from './lockfile-check.js';
+import { assertCodexRecordUsable, isInside } from './lockfile-check.js';
+import { onlySkillFile } from './skill-folder.js';
 import { assertStaysInside } from './preflight.js';
 import { removeRecorded, whyKept, writeLockfileAt, writeOwnFile } from './recorded-removal.js';
 import type { RegistryResolver } from './registry.js';
@@ -118,7 +119,8 @@ class Journal {
       await attempt(link, async () => {
         const stat = await fs.lstat(link).catch(() => null);
         if (stat?.isSymbolicLink()) return;
-        if (stat) await fs.rmdir(link);
+        // Our file in the place of a link to a file, our folder in the place of a link to a folder.
+        if (stat) await (stat.isDirectory() ? fs.rmdir(link) : fs.unlink(link));
         await fs.ensureDir(path.dirname(link));
         await fs.symlink(target, link, type);
       });
@@ -135,12 +137,18 @@ async function removeEmpty(dir: string, journal: Journal): Promise<boolean> {
   return true;
 }
 
+/** A record is a file of the project: a folder that it names is not removed through a link out of the project. */
+async function assertFolders(links: Links, folders: readonly string[]): Promise<void> {
+  for (const rel of folders) await assertInside(links, path.dirname(path.join(links.root, rel)));
+}
+
 /** Writes the plan, or nothing of it. */
 async function apply(links: Links, changes: CodexChanges): Promise<void> {
   const { root } = links;
   const at = (rel: string): string => path.join(root, rel);
   const journal = new Journal(root);
   const mark = backupsMark();
+  await assertFolders(links, changes.folders);
   // Read before the first write: what cannot be read stops the command with nothing changed.
   for (const rel of [...changes.links, ...[...changes.writes, ...changes.deletes, ...changes.records].map(entry => entry.rel)]) await journal.note(rel);
   try {
@@ -205,17 +213,22 @@ async function assertNoOldRow(root: string): Promise<void> {
   }
 }
 
-/** Why the native package is not installed beside another harness, and the commands to run one after the other. */
-export function besideRefusal(names: string, beside: readonly string[]): string {
-  const commands = ['codex', ...beside].map(id => `agents add ${names} -t ${id}${harnessFor(id)?.status === 'tba' ? ` ${ALLOW_TBA_FLAG}` : ''}`);
+/**
+ * Why the native package is not installed beside another harness, and the commands to run one after the other. Where the package does
+ * not exist (another Bundle, the home folder), Codex gets the earlier files.
+ */
+export function besideRefusal(names: string, beside: readonly string[], global: boolean, home = global): string {
+  const old = home || names !== CODEX_BUNDLE ? ' --no-native' : '';
+  const commands = ['codex', ...beside].map(id => `agents add ${names} -t ${id}${harnessFor(id)?.status === 'tba' ? ` ${ALLOW_TBA_FLAG}` : ''}${id === 'codex' ? old : ''}${global ? ' -g' : ''}`);
   return `The native Codex package is installed on its own. Run these one after the other: ${commands.join(', then ')}`;
 }
 
 function assertSupported(identifier: string, resolved: ResolvedAssets, options: InstallOptions, hosts: readonly AgentHost[], root: string): void {
   // An update passes the fan-out of another install along; only an install is asked for one.
   const beside = [...new Set([...hosts, ...(options.keepEdited ? [] : options.fanout ?? [])])].filter(host => host !== 'codex');
-  if (beside.length > 0) throw new Error(`Nothing was changed. ${besideRefusal(identifier, beside)}`);
-  if (options.global || options.scope === 'global' || isHomeFolder(root)) {
+  const global = options.global === true || options.scope === 'global';
+  if (beside.length > 0) throw new Error(`Nothing was changed. ${besideRefusal(identifier, beside, global, global || isHomeFolder(root))}`);
+  if (global || isHomeFolder(root)) {
     throw new Error('Nothing was changed. The native Codex package is for one project, not for the home folder: run the command in a project folder without -g, or add --no-native for the files that Copilot, Aider and Zed read.');
   }
   if (!hasCodexPackage(resolved)) {
@@ -241,7 +254,10 @@ async function otherRoleFiles(root: string, ours: readonly CodexArtifact[]): Pro
   // The same file under another spelling (a file system that ignores case) is our place, which the check of what is in the way judges.
   const own = new Set((await Promise.all([...names.keys()].map(identity))).filter(Boolean));
   const walk = async (dir: string): Promise<void> => {
-    const entries = await fs.readdir(path.join(root, dir), { withFileTypes: true }).catch(() => []);
+    const entries = await fs.readdir(path.join(root, dir), { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') warn(dir);
+      return [];
+    });
     for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const rel = `${dir}/${entry.name}`;
       const isToml = entry.name.toLowerCase().endsWith('.toml');
@@ -269,6 +285,7 @@ const itemOf = (rel: string): string => skillOf(rel) ?? rel;
 export async function installCodex(registry: RegistryResolver, identifier: string, resolved: ResolvedAssets, options: InstallOptions, hosts: readonly AgentHost[]): Promise<InstallResult> {
   const root = options.targetDir ? workspaceRootOf(options.targetDir) : process.cwd();
   assertSupported(identifier, resolved, options, hosts, root);
+  await assertCodexRecordUsable(root);
   await assertNoOldRow(root);
   const stateDir = codexStateDir(root);
   for (const dir of [stateDir, stateDirFor(root, 'store')]) await assertStateDirUsable(dir);
@@ -311,7 +328,9 @@ export async function installCodex(registry: RegistryResolver, identifier: strin
     const existing = await readFile(file);
     if (existing && sameText(existing, content)) continue;
     const known = !!recorded[relPath] || store.names(file);
-    const ours = !existing || record.matches(file, existing) || store.matches(file, existing) || (!known && isUnfinished(existing, content));
+    const skill = skillOf(relPath);
+    const proven = skill !== undefined && relPath !== `${SHARED_SKILLS}${skill}/SKILL.md` && onlySkillFile([...store.hashes.keys()], `${SHARED_SKILLS}${skill}`);
+    const ours = !existing || record.matches(file, existing) || store.matches(file, existing) || (!known && (proven || isUnfinished(existing, content)));
     if (ours) writes.push({ rel: relPath, content });
     else if (known && options.keepEdited) held.set(itemOf(relPath), relPath);
     else if (!force) found.add(file, known ? 'edited' : 'foreign');
@@ -453,10 +472,12 @@ export async function planCodexRemoval(
   const record = await codexRecord(root);
   if (!record.lock?.installed.bundles.includes(bundle)) return undefined;
   const store = await storeRecordAt(root);
+  // Older releases wrote the keys of the store with backslashes.
+  const entries = new Map(Object.entries(store.lock?.files ?? {}).map(([key, value]) => [`.agents/${key.replace(/\\/g, '/')}`, value]));
   const named = (rel: string): boolean => {
     if (!store.hashes.has(rel)) return false;
     if (!options.leaving) return true;
-    return assetOwners(store.lock!.files[rel.slice('.agents/'.length)] ?? { hash: '', installedAt: '' }).some(owner => owner !== options.leaving);
+    return assetOwners(entries.get(rel) ?? { hash: '', installedAt: '' }).some(owner => owner !== options.leaving);
   };
   const removed: string[] = [];
   const kept: string[] = [];
@@ -484,9 +505,11 @@ export async function planCodexRemoval(
     removed,
     kept,
     run: async dryRun => {
-      if (!dryRun) await apply(linksFor(stateDir, 'project', options.followLinks), changes);
+      const links = linksFor(stateDir, 'project', options.followLinks);
+      if (!dryRun) return apply(links, changes);
+      await assertFolders(links, changes.folders);
       // A dry run that only checks ahead of a real removal saves nothing.
-      else if (planningSaves()) await listSaves(root, changes);
+      if (planningSaves()) await listSaves(root, changes);
     },
   };
 }

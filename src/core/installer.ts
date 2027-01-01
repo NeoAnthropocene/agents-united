@@ -24,7 +24,8 @@ import { McpLocationRegistry } from './mcp-locations.js';
 import { declaredServerNames } from './mcp-declarations.js';
 import { hasHostSections, hostSections } from './host-sections.js';
 import { ClaudeProjector } from './claude-projector.js';
-import { isMaintainerOnlySkillPath, librarySkillBytes, librarySkillFallback, shippedFiles } from './skill-folder.js';
+import { isMaintainerOnlySkillPath, librarySkillBytes, librarySkillFallback, onlySkillFile, shippedFiles } from './skill-folder.js';
+import { assertCodexRecordUsable } from './lockfile-check.js';
 import { antigravityCompanionMarker, companionPathRule, renderSkillFallback } from './skill-fallback.js';
 import { codexStateDir, isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
 import { assertNoNativeCodex, installCodex } from './codex-install.js';
@@ -1650,10 +1651,6 @@ export class InstallEngine {
       for (const part of key.split('/')) if (await isLink(current = path.join(current, part))) return true;
       return false;
     };
-    const onlySkillFile = ({ files: records }: LockfileManifest, item: string): boolean => {
-      const own = Object.keys(records).filter(key => key.startsWith(`${item}/`));
-      return own.length === 1 && own[0] === `${item}/SKILL.md`;
-    };
     const locks = new Map<string, LockfileManifest>();
     for (const dir of new Set([stateDir, ...targetDirs])) locks.set(dir, await this.readDeliveryLockfile(dir));
 
@@ -1742,7 +1739,7 @@ export class InstallEngine {
         const existing = await read(file);
         if (existing === null || (record && !record.hash) || (record?.hash && hasHash(existing, record.hash)) || sameText(existing, next) || (!record && isUnfinished(existing, next)) || codex.matches(file, existing)) continue;
         // Older versions recorded only the SKILL.md of a Skill, so its other files are ours without a record.
-        if (!record && key !== `${planned.item}/SKILL.md` && onlySkillFile(lock, planned.item)) continue;
+        if (!record && key !== `${planned.item}/SKILL.md` && onlySkillFile(Object.keys(lock.files), planned.item)) continue;
         else if (record && !updating) found.add(file, 'edited');
         else if (!record) found.add(file, 'foreign');
       } else if (planned.kind === 'projection') {
@@ -2443,7 +2440,10 @@ export class InstallEngine {
     // The record of the native Codex package, which a write of a shared Skill brings up to date.
     const codexDir = codexStateDir(workspaceRootOf(stateDir));
     const codexPresent = await fs.pathExists(lockfilePathIn(codexDir));
-    if (codexPresent && !isSidecarDir(stateDir)) readFrom.add(codexDir);
+    if (codexPresent && !isSidecarDir(stateDir)) {
+      await assertCodexRecordUsable(workspaceRootOf(stateDir));
+      readFrom.add(codexDir);
+    }
     const replaceGuard = options.sessionGuard !== undefined;
     for (const dir of readFrom) await assertStateDirUsable(dir, { replaceGuard });
     await assertStaysInside([...readFrom].map(dir => [dir, scope] as const), { followLinks: options.followLinks, replaceGuard });
