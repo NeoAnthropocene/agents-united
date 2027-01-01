@@ -63,12 +63,16 @@ function stringEnd(text: string, start: number): number {
 
 const ESCAPES: Record<string, string> = { b: '\b', t: '\t', n: '\n', f: '\f', r: '\r', '"': '"', '\\': '\\' };
 
-/** The value of a one-line string (with its quotes), or undefined when an escape in it is not TOML. */
+/** The value of a string (with its quotes), or undefined when an escape in it is not TOML. */
 function decode(raw: string): string | undefined {
-  const inner = raw.slice(1, -1);
+  const multi = raw.length >= 6 && raw.startsWith(raw[0]!.repeat(3));
+  // TOML drops the line break right after an opening delimiter of three.
+  const inner = multi ? raw.slice(3, -3).replace(/^\n/, '') : raw.slice(1, -1);
   if (raw.startsWith("'")) return inner;
   let valid = true;
-  const value = inner.replace(/\\(u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|[\s\S])/g, (_all, escape: string) => {
+  // A backslash at the end of a line of a multi-line string takes the white space behind it away.
+  const joined = multi ? inner.replace(/\\(?:[ \t]*\n[ \t\n]*|[\s\S])/g, part => (part.includes('\n') ? '' : part)) : inner;
+  const value = joined.replace(/\\(u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|[\s\S])/g, (_all, escape: string) => {
     const code = escape.length > 1 ? Number.parseInt(escape.slice(1), 16) : undefined;
     const char = code === undefined ? ESCAPES[escape] : code <= 0x10ffff ? String.fromCodePoint(code) : undefined;
     if (char === undefined) valid = false;
@@ -133,7 +137,7 @@ export function codexRoleName(text: string): string | undefined {
     }
     if (take(/[ \t]*=[ \t]*/y) === undefined) return undefined;
     if (key === 'name') {
-      if ((source[at] !== '"' && source[at] !== "'") || source.startsWith(source[at]!.repeat(3), at)) return undefined;
+      if (source[at] !== '"' && source[at] !== "'") return undefined;
       const end = stringEnd(source, at);
       if (end < 0) return undefined;
       const value = decode(source.slice(at, end));

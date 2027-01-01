@@ -79,6 +79,11 @@ describe('codexRoleName', () => {
     ['after a multi-line string that says otherwise', 'developer_instructions = """\nname = "other"\n[x]\n\\""" still inside\n"""\nname = "code-reviewer"\n'],
     ['after a literal multi-line string', "x = '''\nname = \"other\"\n'''\nname = \"code-reviewer\"\n"],
     ['after a multi-line string that ends in quotes', 'x = """a"""""\nname = "code-reviewer"\n'],
+    ['a multi-line name', 'name = """code-reviewer"""\n'],
+    ['a literal multi-line name', "name = '''code-reviewer''' # c\n"],
+    ['a multi-line name that starts on the next line', 'name = """\ncode-reviewer"""\n'],
+    ['a multi-line name with a line-ending backslash', `name = """code-${BS}  \n   reviewer"""\n`],
+    ['a multi-line name with an escape', `name = """code${BS}u002Dreviewer"""\n`],
   ])('finds the name: %s', (_label, text) => {
     expect(codexRoleName(text)).toBe('code-reviewer');
   });
@@ -91,7 +96,9 @@ describe('codexRoleName', () => {
     ['inside a multi-line string', 'x = """\nname = "a"\n"""\n'],
     ['a dotted key', 'name.first = "x"\n'],
     ['not a string', 'name = 3\n'],
-    ['a multi-line name', 'name = """x"""\n'],
+    ['an unterminated multi-line name', 'name = """code-reviewer\n'],
+    ['text after a multi-line name', 'name = """a""" "b"\n'],
+    ['an unknown escape in a multi-line name', `name = """a${BS}q"""\n`],
     ['an unterminated string', 'name = "x\n'],
     ['an unterminated multi-line string before it', 'x = """\nname = "a"\n'],
     ['text after the value', 'name = "a" "b"\n'],
