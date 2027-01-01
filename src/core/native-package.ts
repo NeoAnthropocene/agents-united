@@ -9,13 +9,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /** The hosts that have a native-package lane. The flag is recorded per host (ADR 0026 decision 6). */
-export type NativeHost = 'claude' | 'antigravity';
+export type NativeHost = 'claude' | 'antigravity' | 'codex';
 
 /** Marker profile of the Claude lane; the legacy projection lane writes `profile: claude`. */
 export const NATIVE_MARKER_PROFILE = 'claude-native';
 
 /** Marker profile per host, as `-native` beside the legacy `profile: <host>`. */
-export const NATIVE_MARKER_PROFILES: Record<NativeHost, string> = { claude: NATIVE_MARKER_PROFILE, antigravity: 'antigravity-native' };
+export const NATIVE_MARKER_PROFILES: Record<NativeHost, string> = { claude: NATIVE_MARKER_PROFILE, antigravity: 'antigravity-native', codex: 'codex-native' };
 
 const ROLE_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -48,16 +48,22 @@ function sourceOf(registryDir: string, host: string, kind: string, name: string,
 const normalise = (text: string): string => text.replace(/\r\n/g, '\n');
 const sha = (text: string): string => crypto.createHash('sha256').update(text).digest('hex');
 const posix = (rel: string): string => rel.replace(/\\/g, '/');
-const markerText = (host: string, canonicalRelPath: string, source: string): string =>
+/** The managed marker of an installed file; `source` is the LF-normalised source text. */
+export const markerText = (host: string, canonicalRelPath: string, source: string): string =>
   `managed-by: agents-universe | profile: ${profileOf(host)} | canonical: ${posix(canonicalRelPath)} | source: sha256:${sha(source)} | do not edit`;
 
-/** A file with YAML frontmatter: the marker becomes the first body line. */
-function renderFramed(sourceText: string, canonicalRelPath: string, host: string, what: string): string {
+/** The parts of an authored file with YAML frontmatter, line ends normalised; `body` ends in exactly one. */
+export function parseFramed(sourceText: string, canonicalRelPath: string, what: string): { source: string; frontmatter: string; body: string } {
   const source = normalise(sourceText);
   const match = FRONTMATTER.exec(source);
   if (!match) throw new Error(`Native package error: ${canonicalRelPath} has no YAML frontmatter (a native ${what} needs it).`);
-  const body = match[2].replace(/^\n+/, '').replace(/\n*$/, '\n');
-  return `---\n${match[1]}\n---\n<!-- ${markerText(host, canonicalRelPath, source)} -->\n\n${body}`;
+  return { source, frontmatter: match[1]!, body: match[2]!.replace(/^\n+/, '').replace(/\n*$/, '\n') };
+}
+
+/** A file with YAML frontmatter: the marker becomes the first body line. */
+function renderFramed(sourceText: string, canonicalRelPath: string, host: string, what: string): string {
+  const { source, frontmatter, body } = parseFramed(sourceText, canonicalRelPath, what);
+  return `---\n${frontmatter}\n---\n<!-- ${markerText(host, canonicalRelPath, source)} -->\n\n${body}`;
 }
 
 /** Code: the script is kept as written and the marker is the LAST line, a comment the parser ignores (a workflow must begin with `export const meta`). */
