@@ -7,7 +7,7 @@
   "reviewedSection": "CLI",
   "library": "host-library/codex",
   "toolPolicy": "tool-policy.json",
-  "semantics": "Facts about Codex CLI for ADR 0156. Codex is TBA: nothing installs from this profile yet. Codex 0.180.0 was observed in six sessions on native Windows, written down in host-library/codex/observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md. The status observed means seen once or a few times there; it is no promise. version and minVersion are the plan's target release; reviewedAgainst is the release the host-library copy had when it was reviewed.",
+  "semantics": "Facts about Codex CLI for ADR 0156. Codex is TBA. With the switch, agents add software-engineering -t codex --allow-tba-hosts installs the lead Skill and four role files from this folder, and the Bundle's Skills from the shared base; no guard is installed yet. The installer does not read this profile. Codex 0.180.0 was observed in six sessions on native Windows, written down in host-library/codex/observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md. The status observed means seen once or a few times there; it is no promise. version and minVersion are the plan's target release; reviewedAgainst is the release the host-library copy had when it was reviewed.",
   "artifacts": {
     "agent": {
       "path": ".codex/agents/<role>.toml",
