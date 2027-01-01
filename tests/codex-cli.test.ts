@@ -200,6 +200,23 @@ describe('a project with only a Codex record', () => {
     expect(run.all).not.toContain('Nothing is installed');
   });
 
+  it.each([[['figma']], [['figma', 'context7', '-y']], [['figma', '--dry-run']]])('connect %j names the command for Codex with the typed names', async args => {
+    box.agents(...ADD_CODEX);
+    const before = await tree(box.dir);
+    const run = box.agents('connect', ...args);
+    expect(run.status).toBe(1);
+    expect(run.all).toContain(`The team here is for Codex. Run: agents connect --host codex ${args.filter(arg => !arg.startsWith('-')).join(' ')}`);
+    expect(await tree(box.dir)).toEqual(before);
+  });
+
+  it('connect with --host claude and names goes to Claude Code', () => {
+    box.agents(...ADD_CODEX);
+    const run = box.agents('connect', 'figma', '--host', 'claude', '--dry-run');
+    expect(run.status, run.all).toBe(0);
+    expect(run.all).toContain('[DRY RUN] Nothing was run.');
+    expect(run.all).not.toContain('The team here is for Codex');
+  });
+
   it('update takes the record, and says for which harness', async () => {
     box.agents(...ADD_CODEX);
     await fs.remove(at(ROLE));
@@ -325,6 +342,13 @@ describe('Claude Code and Codex side by side', () => {
     expect(run.all).toContain(`for ${name}`);
     expect(await has(CODEX_RECORD)).toBe(target !== 'codex');
     expect(await has('.claude/.agents-universe/agents-universe.json')).toBe(target !== 'claude');
+  });
+
+  it('connect with names goes to Claude Code as before', () => {
+    both();
+    const run = box.agents('connect', 'figma', '--dry-run');
+    expect(run.status, run.all).toBe(0);
+    expect(run.all).not.toContain('The team here is for Codex');
   });
 
   it('start works for Claude Code as before', () => {

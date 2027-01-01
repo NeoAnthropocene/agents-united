@@ -4116,7 +4116,7 @@ async function connectCodex(typed: readonly string[], options: { yes?: boolean; 
 }
 
 /** `agents connect`: the services that the user ticks or names, each added by Claude Code itself. Nothing else is run, and no key is asked for. */
-async function connectServices(typed: readonly string[], options: { global?: boolean; yes?: boolean; dryRun?: boolean }): Promise<void> {
+async function connectServices(typed: readonly string[], options: { global?: boolean; yes?: boolean; dryRun?: boolean; host?: unknown }): Promise<void> {
   beginCommand(options.yes);
   intro(pc.cyan('Connect services'));
   // In the home folder the install there is the one that is meant.
@@ -4127,8 +4127,12 @@ async function connectServices(typed: readonly string[], options: { global?: boo
     if (lines.length > 0) log.message(lines.join('\n'));
   };
   const states = await whileBusy(() => connectable(scope, process.cwd()));
-  if (states === undefined && typed.length === 0) {
-    stop(scope === 'project' && await codexInstalled() ? 'Nothing was changed. The team here is for Codex. Run: agents connect --host codex' : `Nothing is installed here for Claude Code yet. Run: agents add${flag}`);
+  const codexHere = states === undefined && scope === 'project' && await codexInstalled();
+  // Typed names go to Claude Code where asked for by --host, or where another install than the native Codex package is here.
+  const onlyCodex = async (): Promise<boolean> => codexHere && options.host === undefined
+    && (await recordedInstalls('project')).every(lock => isNativeCodex(lock) || recordedHostIds(lock).length === 0);
+  if (states === undefined && (typed.length === 0 || await onlyCodex())) {
+    stop(codexHere ? `Nothing was changed. The team here is for Codex. Run: ${['agents connect --host codex', ...typed].join(' ')}` : `Nothing is installed here for Claude Code yet. Run: agents add${flag}`);
   }
 
   let chosen = states ?? [];
