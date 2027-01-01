@@ -24,8 +24,8 @@ import { McpLocationRegistry } from './mcp-locations.js';
 import { declaredServerNames } from './mcp-declarations.js';
 import { hasHostSections, hostSections } from './host-sections.js';
 import { ClaudeProjector } from './claude-projector.js';
-import { isMaintainerOnlySkillPath } from './skill-folder.js';
-import { antigravityCompanionMarker, companionPathRule, renderSkillFallback, skillActivationPaths } from './skill-fallback.js';
+import { isMaintainerOnlySkillPath, librarySkillBytes, librarySkillFallback, shippedFiles } from './skill-folder.js';
+import { antigravityCompanionMarker, companionPathRule, renderSkillFallback } from './skill-fallback.js';
 import { isSidecarDir, lockfilePathIn, resolveStateDir, stateDirFor, workspaceRootOf } from './state-dir.js';
 import { assertStateDirUsable, carryOver, currentStateDir, planCarryOverSaves } from './carry-over.js';
 import { assertInside, linksFor, linksOut, type Links } from './containment.js';
@@ -116,18 +116,6 @@ type PlannedFile =
 
 const hasCompanionMarker = (text: Buffer, skillName: string): boolean =>
   text.toString('utf8').split(/\r?\n/).some(line => currentSpelling(line) === antigravityCompanionMarker(skillName));
-
-/** Every file of a Skill that is installed, from its folder. */
-async function shippedFiles(folder: string, below = ''): Promise<string[]> {
-  const found: string[] = [];
-  for (const name of await fs.readdir(path.join(folder, below))) {
-    const within = path.join(below, name);
-    if (isMaintainerOnlySkillPath(within)) continue;
-    if ((await fs.stat(path.join(folder, within))).isDirectory()) found.push(...await shippedFiles(folder, within));
-    else found.push(within);
-  }
-  return found;
-}
 
 export class InstallEngine {
   private registry: RegistryResolver;
@@ -1573,14 +1561,6 @@ export class InstallEngine {
     return HostProjector.buildAgentsMdIndex(assets);
   }
 
-  /** What a library copy of a Skill holds instead of its SKILL.md where a harness reads fewer fields, and the paths that switch it on there. */
-  private async skillFallback(targetDir: string, skillFile: string, skillName: string): Promise<{ content?: string; activationPaths?: string[] }> {
-    if (!(await fs.pathExists(skillFile))) return {};
-    const text = await fs.readFile(skillFile, 'utf8');
-    const fallback = renderSkillFallback(text, `skills/${skillName}/SKILL.md`);
-    return fallback.features.length > 0 ? { content: fallback.content, activationPaths: skillActivationPaths(text) } : {};
-  }
-
   /**
    * Every file that this run writes, with what it will hold. The check before the first write and the dry run read this one list, and a
    * test compares it with what an install really writes. Not in it: our record, and the settings files that are merged.
@@ -1613,10 +1593,9 @@ export class InstallEngine {
       for (const skillName of resolved.skills) {
         if (shadowed.has(skillName)) continue;
         const src = path.join(registryDir, 'skills', skillName);
-        const fallback = await this.skillFallback(targetDir, path.join(src, 'SKILL.md'), skillName);
+        const fallback = await librarySkillFallback(path.join(src, 'SKILL.md'), skillName);
         for (const within of await shippedFiles(src)) {
-          const content = within === 'SKILL.md' ? fallback.content : undefined;
-          add(`skills/${skillName}/${this.toPosix(within)}`, `skills/${skillName}`, async () => (content === undefined ? fs.readFile(path.join(src, within)) : Buffer.from(content, 'utf8')));
+          add(`skills/${skillName}/${this.toPosix(within)}`, `skills/${skillName}`, () => librarySkillBytes(src, within, fallback.content));
         }
         if (fallback.activationPaths && fallback.activationPaths.length > 0) {
           const { relPath, content } = companionPathRule(skillName, fallback.activationPaths);
@@ -2267,7 +2246,7 @@ export class InstallEngine {
       const factoryCopy = isBoundFactorySkill(skillName) || skillName === 'realize-artifact' || skillName === 'author-contract' || skillName === 'author-bundle' || skillName === 'evaluate-artifact' || skillName === 'sync-host' || skillName === 'coordinate-artifact';
       const skillFile = path.join(src, 'SKILL.md');
       const hasSkillFile = await fs.pathExists(skillFile);
-      const { content: fallbackText, activationPaths } = await this.skillFallback(targetDir, skillFile, skillName);
+      const { content: fallbackText, activationPaths } = await librarySkillFallback(skillFile, skillName);
       const companionPlan = await this.planAntigravityCompanion(targetDir, skillName, activationPaths, lockfile);
       // Judged by the text that will stand there in the end, not by the source's.
       if (fallbackText !== undefined && !(await fs.lstat(dest).catch(() => null))?.isSymbolicLink()) await saveBeforeChange(path.join(dest, 'SKILL.md'), fallbackText);
