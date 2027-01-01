@@ -3,7 +3,7 @@
   "profileId": "codex@0.180.0",
   "version": "0.180.0",
   "minVersion": "0.180.0",
-  "reviewedAgainst": "0.170.0",
+  "reviewedAgainst": "0.180.0",
   "reviewedSection": "CLI",
   "library": "host-library/codex",
   "toolPolicy": "tool-policy.json",
@@ -109,9 +109,9 @@
       "note": "The plan is to carry the lead as a Skill. Whether its instructions hold through a long session has not been seen."
     },
     "skillListNamesOnly": {
-      "status": "release-note",
+      "status": "documented",
       "since": "0.176.0",
-      "note": "The release note and the live page say the default Skill list holds names and locations only. The library copy still says it starts with name and description."
+      "note": "The model's first Skill list holds names and locations only, so the model picks a Skill by its name. The user can bring the descriptions back with omit_skill_descriptions = false under [features] in ~/.codex/config.toml."
     },
     "instructionsLimit": {
       "status": "documented",
@@ -128,7 +128,7 @@
     "hookFailure": {
       "status": "release-note",
       "since": "0.173.0",
-      "note": "onFailure set to block is named in the 0.173.0 release note and is not in the library's hooks page. The page lets the tool call continue for some unsupported PreToolUse output."
+      "note": "The 0.173.0 release note lets supported synchronous command and MCP tool hooks set onFailure to block, so that a failed PreToolUse check stops the tool. The library's hooks page does not name it. The page lets the tool call continue for some unsupported PreToolUse output."
     },
     "agentFieldsInHookInput": {
       "status": "source",
@@ -149,12 +149,12 @@
     "configOverrideFlag": {
       "status": "deprecated",
       "since": "0.175.0",
-      "note": "The -c flag is deprecated and limited to known keys according to the release note and the CLI help. Do not build on it."
+      "note": "The release note deprecates -c and --config and limits them to legacy configuration keys; the CLI help agrees, but the advanced configuration page still recommends -c for any key. Do not build on it."
     },
     "automaticApprovalReview": {
       "status": "release-note",
       "since": "0.180.0",
-      "note": "The 0.180.0 release note says qualifying workspace-write sessions send approvals to an automatic reviewer by default. The library copy predates it."
+      "note": "The 0.180.0 release note says qualifying workspace-write sessions send approvals to an automatic reviewer by default. The Auto-review page and the config reference say the CLI uses the user unless configuration or policy says otherwise, and name only the desktop app for the new default. Which holds has not been seen."
     },
     "mcpInheritance": {
       "status": "documented",

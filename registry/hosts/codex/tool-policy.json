@@ -130,7 +130,7 @@
       "conditions": [
         {
           "kind": "setting",
-          "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note deprecates that flag and points to agents.enabled",
+          "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note, which the library copy no longer holds, deprecates that flag and points to agents.enabled",
           "source": "pages/settings/config-reference.md#configtoml"
         }
       ]
@@ -144,7 +144,7 @@
       "conditions": [
         {
           "kind": "setting",
-          "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note deprecates that flag and points to agents.enabled",
+          "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note, which the library copy no longer holds, deprecates that flag and points to agents.enabled",
           "source": "pages/settings/config-reference.md#configtoml"
         }
       ]
@@ -158,7 +158,7 @@
       "conditions": [
         {
           "kind": "setting",
-          "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note deprecates that flag and points to agents.enabled",
+          "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note, which the library copy no longer holds, deprecates that flag and points to agents.enabled",
           "source": "pages/settings/config-reference.md#configtoml"
         }
       ]
@@ -172,7 +172,7 @@
       "conditions": [
         {
           "kind": "setting",
-          "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note deprecates that flag and points to agents.enabled",
+          "detail": "Part of the multi-agent tools that this page lists under features.multi_agent; the 0.168.0 release note, which the library copy no longer holds, deprecates that flag and points to agents.enabled",
           "source": "pages/settings/config-reference.md#configtoml"
         }
       ]

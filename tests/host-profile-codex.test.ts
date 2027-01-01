@@ -34,7 +34,7 @@ const FEATURES: Record<string, string> = {
   nestingDepth: 'source',
   sessionAsRole: 'unknown',
   leadAsSkill: 'not-seen-yet',
-  skillListNamesOnly: 'release-note',
+  skillListNamesOnly: 'documented',
   instructionsLimit: 'documented',
   specialistReadsAgentsMd: 'not-seen-yet',
   hookTrust: 'documented',
@@ -142,13 +142,17 @@ describe('the committed Codex host profile', () => {
     expect(read('pages/hook/hooks.md')).not.toContain('onFailure');
     expect(features.hookFailure.note).toMatch(/onFailure/);
     expect(features.hookFailure.since).toBe('0.173.0');
-    // The library copy still describes the Skill list with descriptions.
-    expect(read('pages/skill/build-skills.md')).toContain("start with each skill's name and description");
+    const releases = read('changelog-cli.md');
+    expect(releases).toContain('can set `onFailure` to `block`');
+    expect(read('pages/skill/build-skills.md')).toContain('Starting in version 0.176.0, Codex CLI omits skill descriptions');
     expect(features.skillListNamesOnly.since).toBe('0.176.0');
-    expect(features.skillListNamesOnly.note).toMatch(/library copy/i);
     expect(read('pages/rule/agents-md.md')).toContain('32 KiB');
     expect(features.instructionsLimit.note).toMatch(/32 KiB/);
+    expect(releases).toContain('Deprecated `-c` and `--config`');
     expect(features.configOverrideFlag.since).toBe('0.175.0');
+    // The release note and the reference disagree on the CLI's default reviewer; when one of them moves, review the note.
+    expect(releases).toContain('sessions now default to automatic approval review');
+    expect(read('pages/settings/config-reference.md')).toContain('The CLI uses `user` unless configuration or policy overrides it.');
     expect(features.automaticApprovalReview.since).toBe('0.180.0');
   });
 });
