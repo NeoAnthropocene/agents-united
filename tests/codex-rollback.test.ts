@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { isolateHome } from './helpers/isolated-home.js';
-import { BUNDLE, CODEX_RECORD, STORE_RECORD, addAntigravity, addCodex, remove, tree, update, useProject } from './helpers/codex-project.js';
+import { CODEX_RECORD, STORE_RECORD, addAntigravity, addCodex, remove, tree, update, useProject } from './helpers/codex-project.js';
 
 /** ADR 0156 — an install, update or removal that fails in the middle takes everything back. */
 
@@ -144,6 +144,5 @@ describe('other failures', () => {
     await expect(update(project.dir)).rejects.toThrow(boom.message);
     vi.mocked(fs.writeFile).mockRestore();
     expect(await tree(project.dir)).toEqual(before);
-    expect(BUNDLE).toBeTruthy();
   }, 60_000);
 });
