@@ -70,7 +70,7 @@ export const codexRecordAt = (root: string): Promise<SharedRecord> => read('code
 export async function storeRecordAt(root: string): Promise<SharedRecord> {
   const record = await read('store', root, stateDirFor(root, 'store'));
   if (record.lock || !await fs.pathExists(record.file)) return record;
-  throw new Error(`Nothing was changed. The record ${posix(path.relative(root, record.file))} cannot be read. Correct it, then run the command again.`);
+  throw new Error(`Nothing was changed. ${posix(path.relative(root, record.file))} cannot be read: correct it, then try again.`);
 }
 
 /** In the error of a Codex run that could not be taken back as a whole. */

@@ -66,6 +66,21 @@ describe('a Claude Code record that a link puts in the place of the Codex one', 
   }, 60_000);
 });
 
+describe('a broken Codex record that no link of the project leads to', () => {
+  it.each([
+    ['in a project reached through a link', async () => {
+      const through = path.join(path.dirname(project.dir), 'through');
+      await linkDir(project.dir, through);
+      return through;
+    }],
+    ['with the project folder typed in another letter case', async () => (process.platform === 'win32' ? project.dir.toUpperCase() : project.dir)],
+  ] as Array<[string, () => Promise<string>]>)('%s: doctor says to delete the file', async (_label, folder) => {
+    await fs.outputFile(at('.codex/.agents-universe/agents-universe.json'), '{}');
+    const report = await DoctorEngine.runDoctor(path.join(await folder(), '.agents'), undefined, { screen: true });
+    expect(report.issues.join('\n')).toContain('Delete that file.');
+  }, 60_000);
+});
+
 describe('doctor with an Antigravity record that cannot be read', () => {
   it('judges no shared Skill by it and offers no command for the Codex files', async () => {
     await both();

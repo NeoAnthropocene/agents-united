@@ -22,9 +22,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> => value !==
  * another install, which a link can put here, does not say that it is Codex's.
  */
 export const isCodexRecord = (lock: unknown): boolean => {
-  if (!isRecord(lock) || !isRecord(lock.nativeLanes) || lock.nativeLanes.codex !== true) return false;
-  const { installed } = lock;
-  return isRecord(installed) && ['bundles', 'agents', 'skills'].every(field => Array.isArray(installed[field]));
+  const { nativeLanes, installed } = (lock ?? {}) as { nativeLanes?: { codex?: unknown }; installed?: unknown };
+  return nativeLanes?.codex === true && isRecord(installed) && ['bundles', 'agents', 'skills'].every(field => Array.isArray(installed[field]));
 };
 
 export const UNREADABLE_CODEX = `The Codex record ${CODEX_STATE_DIR}/${LOCKFILE} cannot be read, so run: agents doctor`;

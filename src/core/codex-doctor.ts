@@ -11,7 +11,7 @@ import { ALLOW_TBA_FLAG } from './hosts.js';
 import { isHomeFolder } from './inventory.js';
 import { assertLockfileUsable, isCodexRecord } from './lockfile-check.js';
 import { skillOf, storeRecordAt } from './shared-skills.js';
-import { CODEX_STATE_DIR, codexStateDir, lockfilePathIn } from './state-dir.js';
+import { codexStateDir, lockfilePathIn } from './state-dir.js';
 import type { LockfileManifest } from './types.js';
 import type { DoctorFinding } from './doctor.js';
 
@@ -50,11 +50,9 @@ export async function codexHealth(root: string): Promise<CodexHealth | undefined
     if (!isCodexRecord(lock)) throw new Error(`${shown} is not the record of a Codex install.`);
   } catch (error) {
     // Behind a link the file is another install's, so it is the link that goes.
-    let link: string | undefined;
-    for (const rel of ['.codex', CODEX_STATE_DIR, shown]) {
-      if ((await fs.lstat(path.join(root, rel)).catch(() => null))?.isSymbolicLink()) link ??= rel;
-    }
-    const remedy = link ? `${link} is a link: remove that link, not what it leads to.` : 'Delete that file.';
+    // A link to the project folder itself does not count.
+    const linked = await fs.realpath(file) !== path.join(await fs.realpath(root), shown);
+    const remedy = linked ? `A link leads to ${shown}: remove that link, not what it leads to.` : 'Delete that file.';
     const message = `Corrupt lockfile at ${file}: ${(error as Error).message}\n${remedy} Run: ${ADD}`;
     return { findings: [{ severity: 'issue', message, fix: ADD }] };
   }
@@ -83,7 +81,7 @@ export async function codexHealth(root: string): Promise<CodexHealth | undefined
     // A plain update writes a missing file again; only --force writes over an edit, and -t keeps it to Codex.
     const fix = bytes ? `agents update ${CODEX_BUNDLE} -t codex --force` : `agents update ${CODEX_BUNDLE}`;
     const message = bytes ? `Content drift ${rel} — edited after installation.` : `Missing installed file ${rel}.`;
-    findings.push({ severity: 'warning', message, kind: bytes ? 'changed' : 'missing', item: rel, ...(store ? { fix } : {}) });
+    findings.push({ severity: 'warning', message, kind: bytes ? 'changed' : 'missing', item: rel, fix: store && fix });
   }
   return { record, findings, files: { total, ok } };
 }
