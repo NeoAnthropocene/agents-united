@@ -23,3 +23,15 @@ describe('README.md stays short', () => {
     expect(listMarkdownLinks(readme()).map(link => link.target).filter(target => /docs\/adr\/\d/.test(target))).toEqual([]);
   });
 });
+
+describe('the film in README.md', () => {
+  it('is a picture with text in the same paragraph, or GitHub puts its own player there and its app shows a bare link', () => {
+    const paragraphs = readme().split(/\n{2,}/).filter(text => text.includes('github.com/user-attachments/assets/'));
+    expect(paragraphs).toHaveLength(1);
+    const linkedPicture = /\[!\[[^\]]+\]\((?<picture>[^)]+)\)\]\(https:\/\/github\.com\/user-attachments\/assets\/[\w-]+\)/;
+    const picture = linkedPicture.exec(paragraphs[0])?.groups?.picture ?? '';
+    expect(fs.existsSync(path.resolve(picture))).toBe(true);
+    expect(picture).not.toBe('');
+    expect(words(paragraphs[0].replace(linkedPicture, '').replace(/<[^>]+>/g, ''))).toBeGreaterThan(0);
+  });
+});
