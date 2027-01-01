@@ -123,7 +123,7 @@
     },
     "hookTrust": {
       "status": "documented",
-      "note": "A non-managed hook runs only after the user trusted its exact definition in /hooks; a new or changed definition is skipped until then. Project hooks load only in a trusted project. For a changed script behind the same definition the page promises a new review only for plugin hooks; what happens for a project hook has not been seen. The switch --dangerously-bypass-hook-trust skips the trust check for one run."
+      "note": "A non-managed hook runs only after the user trusted its exact definition in /hooks; a new or changed definition is skipped until then. Project hooks load only in a trusted project. For a changed script behind the same definition the page promises a new review only for plugin hooks; what happens for a project hook has not been seen. The switch --dangerously-bypass-hook-trust skips the trust check for one run. A trusted hook is still off when the user disabled it in /hooks, when features.hooks is false, or when managed settings allow managed hooks only."
     },
     "hookFailure": {
       "status": "release-note",
@@ -154,7 +154,7 @@
     "automaticApprovalReview": {
       "status": "release-note",
       "since": "0.180.0",
-      "note": "The 0.180.0 release note says qualifying workspace-write sessions send approvals to an automatic reviewer by default. The Auto-review page and the config reference say the CLI uses the user unless configuration or policy says otherwise, and name only the desktop app for the new default. Which holds has not been seen."
+      "note": "The 0.180.0 release note says qualifying workspace-write sessions send approvals to an automatic reviewer by default; entry #65236 of 0.175.0 says it of eligible OpenAI sessions. The Auto-review page and the config reference say the CLI uses the user unless configuration or policy says otherwise, and name only the desktop app for the new default. Which holds has not been seen."
     },
     "mcpInheritance": {
       "status": "documented",

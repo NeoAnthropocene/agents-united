@@ -150,7 +150,8 @@ describe('the committed Codex host profile', () => {
     expect(features.instructionsLimit.note).toMatch(/32 KiB/);
     expect(releases).toContain('Deprecated `-c` and `--config`');
     expect(features.configOverrideFlag.since).toBe('0.175.0');
-    // The release note and the reference disagree on the CLI's default reviewer; when one of them moves, review the note.
+    // The release note and two pages disagree on the CLI's default reviewer; when one of them moves, review the note.
+    expect(read('pages/permissions/auto-review.md')).toContain('The CLI asks you to review requests unless');
     expect(releases).toContain('sessions now default to automatic approval review');
     expect(read('pages/settings/config-reference.md')).toContain('The CLI uses `user` unless configuration or policy overrides it.');
     expect(features.automaticApprovalReview.since).toBe('0.180.0');
