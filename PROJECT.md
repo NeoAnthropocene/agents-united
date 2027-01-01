@@ -39,7 +39,7 @@ AI agent harnesses read different folder structures and frontmatter dialects. Th
 - **Antigravity** (TBA): Reads `./.agents/` natively in interactive sessions (CLI TUI panel + Antigravity 2.0 desktop). Headless CLI mode (`-p` / `agy agents`) reads only the user-global store (agy 1.1.15, reconfirmed 1.1.27) — see [ADR 0009](./docs/adr/0009-host-conformance-targets.md).
 - **Grok** (TBA): Reads `./.cursor/agents/` and `.cursor/rules/*.mdc`.
 - **OpenCode** (TBA): Reads `./.opencode/agent/`.
-- **Codex & AGENTS.md Readers** (TBA): Reads root `AGENTS.md` standard index.
+- **Codex & AGENTS.md Readers** (TBA): behind `--allow-tba-hosts`, Codex gets a native package ([ADR 0156](./docs/adr/0156-codex-gets-a-native-package.md)); with `--no-native`, the root `AGENTS.md` standard index.
 
 **Agents Universe** handles this as follows:
 1. **A default install is for Claude Code, from the native package** ([ADR 0141](./docs/adr/0141-claude-code-is-the-pilot-harness.md)). Roles, workflows and guards are native; Skills and rules come from the shared base. It writes `.claude/` and keeps its state in `.claude/.agents-universe/` (ADR 0022). The goal is one golden base and a native package per harness.
@@ -305,7 +305,7 @@ When a contributor runs `agents add <bundle> --allow-tba-hosts -t agents --fanou
    - `claude` (with `--no-native`, or for a role without a native file): Translates frontmatter to Claude Code dialect (`tools`, `model`), strips Antigravity execution keys.
    - `cursor`: Generates Grok agent definitions and `.cursor/rules/*.mdc`.
    - `opencode`: Translates to OpenCode agent dialect in `.opencode/agent/`.
-   - `codex`: Generates root `AGENTS.md` bridge indexing all canonical capabilities.
+   - `codex` (TBA): a native package, installed on its own ([ADR 0156](./docs/adr/0156-codex-gets-a-native-package.md)); with `--no-native`, a root `AGENTS.md` bridge indexing all canonical capabilities.
 3. **Managed Marker Stamping**: Every projected markdown file receives a top comment:
    `<!-- managed-by: agents-universe | profile: <profile> | canonical: .agents/... | do not edit -->`
 4. **Ownership Refcounting**: Recorded in `lockfile.projections[relPath].owners = [bundle1, bundle2]`. Removing `bundle1` preserves the file if `bundle2` still depends on it.
