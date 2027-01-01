@@ -17,7 +17,7 @@ Choose your platform to see its default shortcuts. Some shortcuts appear only wh
 | Open command menu | **⌘+⇧+P** or **⌘+K** |
 | Open settings | **⌘+,** |
 | Open keyboard shortcuts | **⌘+/** |
-| Open folder (Codex and Work only) | **⌘+O** |
+| Open folder (When local folders are available) | **⌘+O** |
 | Navigate back | **⌘+[** or **Mouse Back** |
 | Navigate forward | **⌘+]** or **Mouse Forward** |
 | Increase font size | **⌘++** or **⌘+Numpad +** |
@@ -40,7 +40,6 @@ Choose your platform to see its default shortcuts. Some shortcuts appear only wh
 | --- | --- |
 | New chat | **⌘+N** or **⌘+⇧+O** |
 | New standalone chat (Codex only) | **⌘+⌥+O** |
-| Quick chat (ChatGPT only) | **⌘+⌥+N** |
 | New temporary chat (ChatGPT only) | **⌘+⇧+N** |
 | Archive chat | **⌘+⇧+A** |
 | Mark chat as unread | **⌘+⇧+U** |
@@ -59,14 +58,14 @@ Choose your platform to see its default shortcuts. Some shortcuts appear only wh
 
 | Input and modes | Shortcut |
 | --- | --- |
-| Open model picker | **⌃+⇧+M** |
+| Select effort | **⌃+⇧+M** |
 | Open recent models | **⌃+⌘+M** |
 | Open project picker | **⌘+⌥+⇧+O** |
 | Start voice chat (When voice chat is available) | **⌃+⇧+V** |
 | Restore previous composer prompt (When the composer is empty) | **↑** |
 | Approve request (When an approval request is open) | **⏎** |
 | Decline request (When an approval request is open) | **Esc** |
-| Switch to Chat, Work, or Codex (In the order shown) | **⌃+1** or **⌃+2** or **⌃+3** |
+| Switch to Codex | **⌃+3** |
 | Toggle Activity view (When Activity is available) | **⌘+⌥+U** |
 
 | Workspace and browser | Shortcut |
@@ -100,7 +99,7 @@ Choose your platform to see its default shortcuts. Some shortcuts appear only wh
 | Open command menu | **Ctrl+Shift+P** or **Ctrl+K** |
 | Open settings | **Ctrl+,** |
 | Open keyboard shortcuts | **Ctrl+/** |
-| Open folder (Codex and Work only) | **Ctrl+O** |
+| Open folder (When local folders are available) | **Ctrl+O** |
 | Navigate back | **Ctrl+[** or **Mouse Back** |
 | Navigate forward | **Ctrl+]** or **Mouse Forward** |
 | Increase font size | **Ctrl++** or **Ctrl+=** or **Ctrl+Numpad +** |
@@ -123,7 +122,6 @@ Choose your platform to see its default shortcuts. Some shortcuts appear only wh
 | --- | --- |
 | New chat | **Ctrl+N** or **Ctrl+Shift+O** |
 | New standalone chat (Codex only) | **Ctrl+Alt+O** |
-| Quick chat (ChatGPT only) | **Ctrl+Alt+N** |
 | New temporary chat (ChatGPT only) | **Ctrl+Shift+N** |
 | Archive chat | **Ctrl+Shift+A** |
 | Mark chat as unread | **Ctrl+Shift+U** |
@@ -142,13 +140,13 @@ Choose your platform to see its default shortcuts. Some shortcuts appear only wh
 
 | Input and modes | Shortcut |
 | --- | --- |
-| Open model picker | **Ctrl+Shift+M** |
+| Select effort | **Ctrl+Shift+M** |
 | Open recent models | **Alt+M** |
 | Open project picker | **Ctrl+Alt+Shift+O** |
 | Restore previous composer prompt (When the composer is empty) | **↑** |
 | Approve request (When an approval request is open) | **⏎** |
 | Decline request (When an approval request is open) | **Esc** |
-| Switch to Chat, Work, or Codex (In the order shown) | **Alt+1** or **Alt+2** or **Alt+3** |
+| Switch to Codex | **Alt+3** |
 | Toggle Activity view (When Activity is available) | **Ctrl+Alt+U** |
 
 | Workspace and browser | Shortcut |
@@ -181,7 +179,7 @@ Choose your platform to see its default shortcuts. Some shortcuts appear only wh
 | Open command menu | **Ctrl+Shift+P** or **Ctrl+K** |
 | Open settings | **Ctrl+,** |
 | Open keyboard shortcuts | **Ctrl+/** |
-| Open folder (Codex and Work only) | **Ctrl+O** |
+| Open folder (When local folders are available) | **Ctrl+O** |
 | Navigate back | **Ctrl+[** or **Mouse Back** |
 | Navigate forward | **Ctrl+]** or **Mouse Forward** |
 | Increase font size | **Ctrl++** or **Ctrl+=** or **Ctrl+Numpad +** |
@@ -204,7 +202,6 @@ Choose your platform to see its default shortcuts. Some shortcuts appear only wh
 | --- | --- |
 | New chat | **Ctrl+N** or **Ctrl+Shift+O** |
 | New standalone chat (Codex only) | **Ctrl+Alt+O** |
-| Quick chat (ChatGPT only) | **Ctrl+Alt+N** |
 | New temporary chat (ChatGPT only) | **Ctrl+Shift+N** |
 | Archive chat | **Ctrl+Shift+A** |
 | Mark chat as unread | **Ctrl+Shift+U** |
@@ -223,13 +220,13 @@ Choose your platform to see its default shortcuts. Some shortcuts appear only wh
 
 | Input and modes | Shortcut |
 | --- | --- |
-| Open model picker | **Ctrl+Shift+M** |
+| Select effort | **Ctrl+Shift+M** |
 | Open recent models | **Alt+M** |
 | Open project picker | **Ctrl+Alt+Shift+O** |
 | Restore previous composer prompt (When the composer is empty) | **↑** |
 | Approve request (When an approval request is open) | **⏎** |
 | Decline request (When an approval request is open) | **Esc** |
-| Switch to Chat, Work, or Codex (In the order shown) | **Alt+1** or **Alt+2** or **Alt+3** |
+| Switch to Codex | **Alt+3** |
 | Toggle Activity view (When Activity is available) | **Ctrl+Alt+U** |
 
 | Workspace and browser | Shortcut |

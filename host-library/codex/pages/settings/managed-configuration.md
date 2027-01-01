@@ -2,7 +2,7 @@
 
 > For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions of documentation pages are available by appending `.md` to the page URL.
 
-Managed configuration lets enterprise admins set supported requirements and defaults for ChatGPT Work and Codex. Requirements constrain what users and tasks can do. Defaults provide starting values. Support depends on the product, client version, and execution environment.
+Managed configuration lets enterprise admins set supported requirements and defaults for ChatGPT and Codex. Requirements constrain what users and tasks can do. Defaults provide starting values. Support depends on the product, client version, and execution environment.
 
 Start in **Agent security** in the Admin Console for supported cloud-managed
 settings. Use the settings controls for common tasks, or select **Edit as TOML**
@@ -94,6 +94,7 @@ configuration. Switch back with **Use settings controls** to keep experimenting.
 | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | [Restrict browser and native-app access](#control-browser-and-computer-use)                       | **Requirements** > **Desktop feature availability**, **Site rules**, and **App rules** | Controls which supported desktop capabilities are available and which sites or apps they can access.      |
 | [Limit approval, sandbox, or web search choices](#set-approval-sandbox-and-web-search-guardrails) | **Requirements** > **Policy guardrails**                                               | Restricts the choices available to supported clients.                                                     |
+| [Choose who reviews approval requests](#configure-auto-review-policy)                             | **Defaults** or **Requirements**                                                       | Sets a starting reviewer or limits members' choice of reviewers.                                          |
 | [Set starting approval, permission, search, or tool behavior](#set-configuration-defaults)        | **Defaults**                                                                           | Sets values members can change within enforced requirements.                                              |
 | [Restrict command network destinations](#configure-network-access)                                | **Requirements** > **Network use controls**                                            | Applies managed networking rules to supported command traffic. It isn't a workspace-wide internet switch. |
 | [Configure plugins and managed hooks](#configure-plugins-and-managed-hooks)                       | **Edit as TOML**                                                                       | Lets you configure supported policy fields that have no dedicated visual control.                         |
@@ -137,7 +138,6 @@ See [how Agent Security applies to Work Cloud](https://learn.chatgpt.com/docs/en
 ### Configure browser access
 
 {/* Preserve the console label "Auto-approve requests". */}
-{/* vale Microsoft.Auto = NO */}
 
 1. Open **Admin Console > Agent security**. Use **Workspace default** for the
    workspace baseline, or open the relevant policy under **Overrides**. In
@@ -163,7 +163,6 @@ See [how Agent Security applies to Work Cloud](https://learn.chatgpt.com/docs/en
    Test an allowed site and a blocked site on a supported client that receives the policy. Test
    uploads, downloads, and other restricted actions separately.
 
-{/* vale Microsoft.Auto = YES */}
 
 
 
@@ -331,6 +330,9 @@ this feature.
 <a id="disable-codex-feature-surfaces"></a>
 
 - `in_app_browser = false` disables the built-in browser pane.
+- `pets = false` disables [desktop pets](https://learn.chatgpt.com/docs/pets?surface=app).
+- `pets_creation = false` disables custom pet creation. If you allow pets,
+  users can still choose existing pets or install shared pets.
 - `in_app_updates = false` disables the ChatGPT desktop app's own updater on
   restart, where supported. It doesn't affect external package deployment or
   extend support for older app versions. For setup and rollout guidance, see
@@ -358,6 +360,15 @@ for the controls that apply to each path.
 
 If you omit these keys, policy allows the features, subject to normal client,
 platform, and rollout availability.
+
+#### Disable local Codex sessions
+
+Set `allow_local = false` at the top level of `requirements.toml` to prevent
+Codex from starting sessions on the device that loads the policy. The
+restriction also applies if a session on that device would run commands on
+another computer. In the desktop app, **This computer** is no longer available
+as a location for new tasks. Omitting this key leaves local sessions subject to
+your other policies.
 
 #### Restrict locked computer use
 
@@ -413,7 +424,7 @@ disable SSH remote connections.
 
 ## Set approvals and execution permissions
 
-Use this section to set approval behavior, permission boundaries, and starting defaults. Begin with [Policy guardrails](#set-approval-sandbox-and-web-search-guardrails) and [Defaults](#set-configuration-defaults). The later tasks explain TOML requirements for reviewer enforcement, custom permission profiles, filesystem restrictions, host overrides, and command rules.
+Use [Policy guardrails](#set-approval-sandbox-and-web-search-guardrails) to limit when Codex can request approval. [Choose who reviews those requests](#configure-auto-review-policy) separately. You can set a starting reviewer under [Defaults](#set-configuration-defaults) or require a reviewer for everyone covered by the policy.
 
 ### Admin-enforced requirements (requirements.toml)
 
@@ -421,7 +432,7 @@ Requirements constrain security-sensitive settings (approval policy, approvals r
 
 Requirements can also constrain [feature flags](https://learn.chatgpt.com/docs/config-file/config-basic#feature-flags) via the `[features]` table in `requirements.toml`. Note that features aren't always security-sensitive, but enterprises can pin values if desired. Omitted keys remain unconstrained.
 
-For Codex 0.138.0 or later, prefer [permission profiles](https://learn.chatgpt.com/docs/permissions)
+Prefer [permission profiles](https://learn.chatgpt.com/docs/permissions)
 with `allowed_permission_profiles` and managed `default_permissions`. Use
 `allowed_sandbox_modes` only for legacy deployments that still configure
 `sandbox_mode`.
@@ -501,7 +512,7 @@ supported explicit setting.
 
 ### Migrate the retired `untrusted` approval policy
 
-Codex and ChatGPT Work no longer support `approval_policy = "untrusted"`.
+Codex and ChatGPT no longer support `approval_policy = "untrusted"`.
 Remove it from managed defaults, legacy `managed_config.toml`, and any user,
 project, profile, or startup configuration that sets it.
 
@@ -524,22 +535,54 @@ for examples and security tradeoffs.
 
 ### Configure Auto-review policy
 
-To make Auto-review the default, select **Global** > **Defaults** > **Command execution** > **Approval reviewer**. Users can still choose another permitted
-reviewer. To require Auto-review or replace the reviewer policy, select
-**Edit as TOML** and edit Global `requirements.toml`. Browser actions have
-separate Auto-review controls.
+In the ChatGPT desktop app, Codex defaults to **Approve for me** for members
+who haven't chosen an approval setting and aren't covered by a workspace
+approval policy. If your existing policy already sets the behavior you want,
+you don't need to change it.
 
-The following example requires Auto-review for eligible approval requests.
-To also allow manual approval, include `"user"` in `allowed_approvals_reviewers`.
+In **Admin Console** > **Agent security**, open **Workspace default** or select
+a policy under **Overrides** for specific members. Keep approval settings in
+**Global**.
+
+| Goal                                                   | What to select                                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Start with **Ask for approval** and let members switch | Under **Defaults** > **Command execution** > **Approval reviewer**, select **User**.                   |
+| Start with **Approve for me** and let members switch   | In the same **Approval reviewer** setting, select **Automatic review**.                                |
+| Require manual review                                  | Under **Requirements** > **Policy guardrails** > **Allowed approval reviewers**, select only **User**. |
+| Require Auto-review                                    | Under **Allowed approval reviewers**, select only **Automatic review**.                                |
+
+To let members switch, allow both reviewers. If your workspace uses dots,
+allow **Ask when needed** under **Approval policies** and **Automatic review**
+under **Allowed approval reviewers**. Neither has to be the default.
+
+To require review, also select only **Ask when needed** under **Approval
+policies**. Actions that already have permission can still run without
+review. [Browser actions](#control-browser-and-computer-use) have separate
+Auto-review controls.
+
+Select **Save changes**, then [verify the policy on a member's device](#confirm-the-admin-and-employee-experience).
+
+#### Set reviewer requirements in TOML
+
+To set reviewer requirements directly, select **Edit as TOML**. This
+example in Global `requirements.toml` requires Auto-review for eligible requests.
 
 ```toml
 allowed_approval_policies = ["on-request"]
 allowed_approvals_reviewers = ["auto_review"]
 ```
 
-To replace the entire policy, use `guardian_policy_config`. See
-[Auto-review configuration](https://learn.chatgpt.com/docs/sandboxing/auto-review#configuration) for
-the default policy and how to prepare a replacement.
+To require manual review, replace `"auto_review"` with `"user"` in
+`allowed_approvals_reviewers`. To allow either reviewer, include both values.
+
+#### Customize the reviewer's rules
+
+For example, you might allow Codex to read production logs for an investigation
+while denying requests to restart a production service. Start with the
+[full Auto-review policy](https://learn.chatgpt.com/docs/sandboxing/auto-review#configuration), edit the
+relevant rules, and set `guardian_policy_config` in Global `requirements.toml`
+to the complete policy text. This replaces the default policy, so include every rule
+you want to keep. The managed policy takes precedence over local reviewer rules.
 
 ### Control available permission profiles
 
@@ -552,14 +595,6 @@ Use `allowed_permission_profiles` to control which built-in and custom
 [permission profiles](https://learn.chatgpt.com/docs/permissions) users can select. This is the
 permission-profile counterpart to `allowed_sandbox_modes`; use the allowlist that
 matches how your users select permissions.
-
-Permission-profile allowlists require Codex 0.138.0 or later. Codex 0.137.0 and
-earlier ignore `allowed_permission_profiles` and managed
-`default_permissions`.
-
-Use the permission-profile examples below only after every managed client runs a
-supporting release. Don't deploy managed custom profiles until the fleet upgrade
-is complete.
 
 When present, the table is the complete list of allowed profiles. It allows
 profiles set to `true` and denies profiles omitted or set to `false`, including
@@ -584,10 +619,6 @@ Admins can define a custom profile in the same requirements source. Use
 organization-specific profile names that won't collide with names in users'
 loaded config. Custom names can't start with `:` or use the reserved `filesystem`
 name.
-
-Don't deploy managed custom profiles to clients running Codex 0.137.0 or
-earlier. Those clients recognize the profile table but not the managed default
-that selects it.
 
 For example:
 
@@ -780,14 +811,12 @@ Command networking and desktop-app networking use different controls. Start with
 ### Use the system proxy for native client requests
 
 {/* Preserve the standard technical term "proxy auto-configuration". */}
-{/* vale Microsoft.Auto = NO */}
 
 The experimental `features.respect_system_proxy` setting lets the native Codex
 runtime used by ChatGPT desktop and Codex use operating-system proxy settings
 for its own network requests. Enable it on devices that need a system proxy or
 proxy auto-configuration (PAC). The setting defaults to `false`.
 
-{/* vale Microsoft.Auto = YES */}
 
 Add the following to a supported `config.toml` defaults source or to
 [`managed_config.toml`](#locations):
@@ -840,10 +869,9 @@ the networks you plan to use. Keep these boundaries in mind:
 ### Configure network access requirements
 
 <WarningTip>
-  Keep `[experimental_network]` in published policies until every client and
-  policy validation tool supports `[network_proxy]`. Older versions can ignore
-  or strip the new name. Test enforcement on the client versions and operating
-  systems you deploy, especially Windows, where support is limited.
+  If your policy validator strips `[network_proxy]`, use the
+  `[experimental_network]` alias. Support for managed command networking is
+  limited on Windows.
 </WarningTip>
 
 Use **Requirements** > **Network use controls** to manage supported command
@@ -875,15 +903,13 @@ or runtime defaults can apply. Removing environment settings can reveal inherite
 Global rules. Use **Edit as TOML** for advanced network fields or existing legacy
 domain lists that the visual editor can't represent.
 
-In Codex 0.166.0, `[network_proxy]` is the canonical table for managed
-command networking in `requirements.toml`. Codex also accepts the older
-`[experimental_network]` name. Choose one table name per layer. If layers use
-different names, Codex applies the usual requirements precedence.
+Use `[network_proxy]` or its alias `[experimental_network]` in
+`requirements.toml`. Use one name per layer. If layers use different names,
+the usual requirements precedence applies.
 
 Set `enabled = true` in the managed table to start the proxy independently
 of the user setting `features.network_proxy`. The active sandbox must also
-allow command network access. The example uses the name that older clients
-and policy validation layers recognize.
+allow command network access.
 
 ```toml
 [experimental_network]
@@ -1169,7 +1195,7 @@ For local execution, MDM and legacy managed-device requirements rank above Agent
 
 Requirements impose constraints, while configuration defaults supply starting values. For Work with local access and dots, supported Global policy applies through the shared cloud orchestrator when managed policy is enabled. Applicable local `requirements.toml` requirements govern execution on a connected computer. Work cloud containers and dots cloud computers use their own execution configuration and requirements, rather than the managed environment bundle used by other executor types. Local execution restrictions do not automatically apply to these cloud computers. Review cloud capability permissions and test local and cloud execution separately.
 
-Keep orchestrator controls, including approvals and web search, in Global. Use the dedicated Allowed approval policies and Allowed web search modes controls where available, and TOML for other supported fields. See the [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference) for the field list and execution scope.
+Keep orchestrator controls, including approvals and web search, in Global. Use the controls for approval policies, approval reviewers, and web search modes where available. Use TOML for other supported fields. See the [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference) for the field list and execution scope.
 
 ### Cloud-managed requirements
 
@@ -1198,9 +1224,7 @@ prefix_rules = [
 ]
 ```
 
-Check that every managed client version supports the keys you select. Assign the policy to the intended users or groups and verify that it takes effect on their supported clients. Use
-the configuration reference for the current schema and the administration
-surface for current assignment behavior.
+Assign the policy to the intended users or groups.
 
 The service selects the enterprise-managed requirement layers that apply to the
 signed-in identity. The local client evaluates those layers with the other
@@ -1287,18 +1311,16 @@ for credential storage modes and service URL configuration.
 
 ### Enforce OpenTelemetry settings
 
-In Codex CLI 0.166.0, use `[otel]` in `requirements.toml` to set the log, trace, and metrics
-exporters independently, label the environment, and control which content Codex
-exports. This example sends logs to an OTLP/HTTP collector and limits the
-text logged for each tool result to 256 UTF-8 bytes. It omits prompt text, final response
-text, and automatic approval assessments.
+Use `[otel]` in `requirements.toml` to configure log, trace, and metrics
+exporters independently for Codex CLI and the macOS desktop app. You can
+label the environment and control which content Codex exports.
 
-The macOS desktop app 26.1111.21308 bundles CLI `0.169.0-alpha.11.1` and
-supports managed `[otel]` settings. Set `otel.log_sse_deltas` to `false` to
-skip successful streaming events whose names end in `.delta`. Codex still
-records errors, completion events, and metrics.
-The older desktop build 26.1027.30824 bundles CLI `0.166.0-alpha.5.1` and
-can't enforce `[otel]` settings through `requirements.toml`.
+Set `otel.log_sse_deltas` to `false` to skip successful streaming events whose
+names end in `.delta`. Codex still records errors, completion events, and metrics.
+
+This example sends logs to an OTLP/HTTP collector and limits the logged text
+of each tool result to 256 UTF-8 bytes. It omits prompt text, final response
+text, and automatic approval assessments.
 
 ```toml
 [otel]
@@ -1324,6 +1346,28 @@ and field name. Higher-priority values win for matching entries. Other
 entries remain available, and an empty metadata table doesn't clear them.
 See [Observability and telemetry](https://learn.chatgpt.com/docs/config-file/config-advanced#observability-and-telemetry)
 for exporter options and log contents.
+
+### Managed collector credentials
+
+Use a managed header helper to refresh OTLP/HTTP collector credentials.
+
+Install the helper in an administrator-controlled directory and grant Codex
+users permission to execute it. Codex runs it directly from that directory.
+Set its absolute path and the exporters that use it in the same requirements
+layer, either system `requirements.toml` or macOS MDM.
+
+```toml
+[otel]
+headers_helper = "/opt/company/bin/otel-auth"
+exporter = { otlp-http = { endpoint = "https://otel.example.com/v1/logs", protocol = "binary" } }
+```
+
+The helper can supply headers for `exporter`, `trace_exporter`, and
+`metrics_exporter`. If another layer replaces an exporter, the replacement
+uses its own headers. OTLP/gRPC exporters don't use the helper.
+
+See [Refresh collector credentials](https://learn.chatgpt.com/docs/config-file/config-advanced#refresh-collector-credentials)
+for the helper's output format, refresh interval, and failure behavior.
 
 ### Migrate SQLite databases on NFS
 
@@ -1356,10 +1400,10 @@ startup, they override the user's local `config.toml` and any CLI `--config`
 overrides. Users can still change those settings during the current run, and the
 defaults apply again the next time the client starts.
 
-GPT-5.5 retires from Codex with ChatGPT sign-in on October 14, 2026, at noon
+GPT-5.5 retired from Codex with ChatGPT sign-in on October 14, 2026, at noon
 PDT (19:00 UTC). If a managed default, macOS MDM profile, or saved
 configuration pins `gpt-5.5` for those users, replace it with an available
-model. Choose `gpt-6.1-sol` once an administrator has enabled it for the
+model. Choose `gpt-6.2-sol` once an administrator has enabled it for the
 affected users. The OpenAI API and Codex sessions authenticated with an API
 key aren't affected. See [workspace model availability](https://learn.chatgpt.com/docs/enterprise/workspace-model-availability#prepare-for-the-gpt-55-retirement).
 

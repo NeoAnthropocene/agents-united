@@ -50,6 +50,29 @@ const result = await thread.run(
 console.log(result.finalResponse);
 ```
 
+```python
+import subprocess
+import tempfile
+from pathlib import Path
+from openai_codex import Codex, CodexConfig, Sandbox
+
+
+def run_example(directory):
+    with Codex(CodexConfig(cwd=directory)) as codex:
+        thread = codex.thread_start(cwd=directory, sandbox=Sandbox.read_only)
+        result = thread.run("Make a plan to diagnose and fix the CI failures")
+        print(result.final_response)
+
+
+# Use an owned example repository. Point the SDK at your project in your app.
+with tempfile.TemporaryDirectory(prefix="codex-docs-example-") as directory:
+    Path(directory, "README.md").write_text(
+        "A small example repository. Add a greeting function and a test.\n"
+    )
+    subprocess.run(["git", "init", "--quiet", directory], check=True)
+    run_example(directory)
+```
+
 
 Call `run()` again to continue on the same thread, or resume a past thread by providing a thread ID.
 
@@ -70,10 +93,99 @@ const result2 = await thread2.run("Pick up where you left off");
 console.log(result2.finalResponse);
 ```
 
+```python
+import subprocess
+import tempfile
+from pathlib import Path
+from openai_codex import Codex, CodexConfig, Sandbox
+
+
+def run_example(directory):
+    with Codex(CodexConfig(cwd=directory)) as codex:
+        thread = codex.thread_start(cwd=directory, sandbox=Sandbox.workspace_write)
+        plan = thread.run("Make a plan to create a hello-world program.")
+        # Continue the same thread.
+        result = thread.run("Implement the plan")
+        print(result.final_response)
+
+        # Resume a saved thread by its ID.
+        thread2 = codex.thread_resume(thread.id, sandbox=Sandbox.workspace_write)
+        result2 = thread2.run("Pick up where you left off")
+        print(result2.final_response)
+
+
+with tempfile.TemporaryDirectory(prefix="codex-docs-example-") as directory:
+    Path(directory, "README.md").write_text(
+        "A small example repository. Add a greeting function and a test.\n"
+    )
+    subprocess.run(["git", "init", "--quiet", directory], check=True)
+    run_example(directory)
+```
+
 
 To identify threads created by your integration, set `threadSource` when you create a thread.
 For example, `codex.startThread({ threadSource: "ci" })` labels the thread
 as `ci`. Resuming a thread preserves its original source.
+
+Set the model and sandbox when creating a thread:
+
+```typescript
+import { Codex } from "@openai/codex-sdk";
+
+const codex = new Codex();
+const thread = codex.startThread({
+  model: "gpt-6.1-sol",
+  modelReasoningEffort: "low",
+  sandboxMode: "workspace-write",
+});
+const result = await thread.run(
+  "Make a plan to diagnose and fix the CI failures"
+);
+console.log(result.finalResponse);
+```
+
+```python
+from openai_codex import Codex, Sandbox
+
+with Codex() as codex:
+    thread = codex.thread_start(
+        model="gpt-6.1-sol",
+        sandbox=Sandbox.workspace_write,
+    )
+    result = thread.run("Make a plan to diagnose and fix the CI failures")
+    print(result.final_response)
+```
+
+
+The TypeScript SDK is asynchronous. Await the result inside your application's async function:
+
+```typescript
+import { Codex } from "@openai/codex-sdk";
+
+async function main(): Promise<void> {
+  const codex = new Codex();
+  const thread = codex.startThread();
+  const result = await thread.run("Implement the plan");
+  console.log(result.finalResponse);
+}
+await main();
+```
+
+```python
+import asyncio
+from openai_codex import AsyncCodex
+
+
+async def main() -> None:
+    async with AsyncCodex() as codex:
+        thread = await codex.thread_start(model="gpt-6.1-sol")
+        result = await thread.run("Implement the plan")
+        print(result.final_response)
+
+
+asyncio.run(main())
+```
+
 
 ### Configuration overrides
 
@@ -88,6 +200,35 @@ const codex = new Codex({
     'permissions.audit.filesystem={":root"="read","/path/to/project/.env"="deny"}',
   ],
 });
+```
+
+```python
+import subprocess
+import tempfile
+from pathlib import Path
+from openai_codex import Codex, CodexConfig
+
+
+def run_example(directory):
+    config = CodexConfig(
+        cwd=directory,
+        config_overrides=(
+            'default_permissions="audit"',
+            'permissions.audit.filesystem={":root"="read","/path/to/project/.env"="deny"}',
+        ),
+    )
+    with Codex(config) as codex:
+        thread = codex.thread_start(cwd=directory)
+        result = thread.run("List the files in this example repository.")
+        print(result.final_response)
+
+
+with tempfile.TemporaryDirectory(prefix="codex-docs-example-") as directory:
+    Path(directory, "README.md").write_text(
+        "A small example repository. Add a greeting function and a test.\n"
+    )
+    subprocess.run(["git", "init", "--quiet", directory], check=True)
+    run_example(directory)
 ```
 
 
@@ -122,6 +263,21 @@ Start Codex, create a thread, and run a prompt. The examples use GPT-6.1 Sol,
 which must be available to your signed-in account. Otherwise, omit `model` to
 use your configured default. See [model availability by plan](https://learn.chatgpt.com/docs/pricing#feature-availability).
 
+```typescript
+import { Codex } from "@openai/codex-sdk";
+
+const codex = new Codex();
+const thread = codex.startThread({
+  model: "gpt-6.1-sol",
+  modelReasoningEffort: "low",
+  sandboxMode: "workspace-write",
+});
+const result = await thread.run(
+  "Make a plan to diagnose and fix the CI failures"
+);
+console.log(result.finalResponse);
+```
+
 ```python
 from openai_codex import Codex, Sandbox
 
@@ -136,6 +292,18 @@ with Codex() as codex:
 
 
 Use `AsyncCodex` when your application is already asynchronous:
+
+```typescript
+import { Codex } from "@openai/codex-sdk";
+
+async function main(): Promise<void> {
+  const codex = new Codex();
+  const thread = codex.startThread();
+  const result = await thread.run("Implement the plan");
+  console.log(result.finalResponse);
+}
+await main();
+```
 
 ```python
 import asyncio
@@ -161,6 +329,106 @@ For example, `ExternalMessage(tool_name="issue_tracker", content=issue_body)`
 identifies the tool that supplied an issue description. Codex treats the
 description as tool output, at a lower priority than user and developer instructions. The message
 can start a turn or join an active regular turn.
+
+### Continue and resume a thread
+
+The runnable examples below create a temporary Git repository. In your
+application, set `cwd` to your existing project.
+
+Call `thread.run()` again to continue a conversation. Save `thread.id` and pass it
+to `codex.thread_resume()` to resume that conversation later:
+
+```typescript
+// running the same thread
+const result = await thread.run("Implement the plan");
+
+console.log(result.finalResponse);
+
+// resuming past thread
+
+const threadId = thread.id!;
+const thread2 = codex.resumeThread(threadId, {
+  sandboxMode: "workspace-write",
+});
+const result2 = await thread2.run("Pick up where you left off");
+
+console.log(result2.finalResponse);
+```
+
+```python
+import subprocess
+import tempfile
+from pathlib import Path
+from openai_codex import Codex, CodexConfig, Sandbox
+
+
+def run_example(directory):
+    with Codex(CodexConfig(cwd=directory)) as codex:
+        thread = codex.thread_start(cwd=directory, sandbox=Sandbox.workspace_write)
+        plan = thread.run("Make a plan to create a hello-world program.")
+        # Continue the same thread.
+        result = thread.run("Implement the plan")
+        print(result.final_response)
+
+        # Resume a saved thread by its ID.
+        thread2 = codex.thread_resume(thread.id, sandbox=Sandbox.workspace_write)
+        result2 = thread2.run("Pick up where you left off")
+        print(result2.final_response)
+
+
+with tempfile.TemporaryDirectory(prefix="codex-docs-example-") as directory:
+    Path(directory, "README.md").write_text(
+        "A small example repository. Add a greeting function and a test.\n"
+    )
+    subprocess.run(["git", "init", "--quiet", directory], check=True)
+    run_example(directory)
+```
+
+
+### Python configuration overrides
+
+Pass raw TOML strings in `CodexConfig.config_overrides` to set configuration for
+the SDK process. This example selects a named permission profile and denies access
+to a specific file:
+
+```typescript
+const codex = new Codex({
+  config: { default_permissions: "audit" },
+  configOverrides: [
+    'permissions.audit.filesystem={":root"="read","/path/to/project/.env"="deny"}',
+  ],
+});
+```
+
+```python
+import subprocess
+import tempfile
+from pathlib import Path
+from openai_codex import Codex, CodexConfig
+
+
+def run_example(directory):
+    config = CodexConfig(
+        cwd=directory,
+        config_overrides=(
+            'default_permissions="audit"',
+            'permissions.audit.filesystem={":root"="read","/path/to/project/.env"="deny"}',
+        ),
+    )
+    with Codex(config) as codex:
+        thread = codex.thread_start(cwd=directory)
+        result = thread.run("List the files in this example repository.")
+        print(result.final_response)
+
+
+with tempfile.TemporaryDirectory(prefix="codex-docs-example-") as directory:
+    Path(directory, "README.md").write_text(
+        "A small example repository. Add a greeting function and a test.\n"
+    )
+    subprocess.run(["git", "init", "--quiet", directory], check=True)
+    run_example(directory)
+```
+
 
 ### Resume a thread without loading its history
 
