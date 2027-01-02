@@ -311,7 +311,7 @@ When a contributor runs `agents add <bundle> --allow-tba-hosts -t agents --fanou
 4. **Ownership Refcounting**: Recorded in `lockfile.projections[relPath].owners = [bundle1, bundle2]`. Removing `bundle1` preserves the file if `bundle2` still depends on it.
 
 ### 6.2 Session Launch
-`agents start <bundle> [prompt]` launches Claude Code. For an existing Antigravity install it launches `agy`. For a Cline install it refuses ([ADR 0143](./docs/adr/0143-cline-is-removed-from-the-code.md)).
+`agents start <bundle> [prompt]` launches Claude Code. For an existing Antigravity install it launches `agy`, and for the native Codex package `codex` ([ADR 0156](./docs/adr/0156-codex-gets-a-native-package.md)). For a Cline install it refuses ([ADR 0143](./docs/adr/0143-cline-is-removed-from-the-code.md)).
 
 Every Bundle explicitly ships the shared `host-agent-router`, `handoff` and `git-guardrails` Skills, including addons and the factory. Those shared declarations add no physical Skills; the registry now holds 243 Skills and `full` 226. Routing remains dormant until the user requests another host CLI and consents to its named hosts/account spending; existing consent for the same scope is valid. Department leads do not preload the router. Offline checks establish declarations and installation, while actual unprompted model behavior remains unverified ([ADR 0066](docs/adr/0066-dormant-router-contract-in-every-bundle.md)). Every Bundle also declares `external-skill-catalog` (Plan 053 CAT-2, ADR 0086); it stays dormant until a job asks for an outside Skill, which is model behaviour, unverified until a pilot.
 ### 6.3 Antigravity ↔ Claude Code Feature Projection Mapping
