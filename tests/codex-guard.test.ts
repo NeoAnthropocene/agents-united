@@ -70,7 +70,7 @@ describe('the installed script', () => {
 
   it('asks for no dependency and never uses require.main', () => {
     expect(CODEX_GUARD_SCRIPT).not.toContain('require.main');
-    expect([...CODEX_GUARD_SCRIPT.matchAll(/require\(([^)]*)\)/g)].map(match => match[1])).toEqual(["'node:fs'"]);
+    expect([...CODEX_GUARD_SCRIPT.matchAll(/require\(([^)]*)\)/g)].map(match => match[1])).toEqual(["'node:fs'", "'node:path'"]);
   });
 });
 
@@ -87,12 +87,19 @@ describe('answering (decision 7)', () => {
   });
 
   const RESTORE = 'npx agents-universe update software-engineering -t codex --force';
-  const PLACE = 'in your own terminal, in the project folder (in a Git worktree: in the main checkout)';
+  const NO_FOLDER = 'in your own terminal, in the folder that holds this .codex folder: ';
 
   it('says in its header how to restore it, and where', () => {
     const header = CODEX_GUARD_SCRIPT.slice(0, CODEX_GUARD_SCRIPT.indexOf('*/')).replace(/\n \*\s*/g, ' ');
     expect(header).toContain(RESTORE);
-    expect(header).toContain(PLACE);
+    expect(header).toContain('in your own terminal, in the folder that holds this .codex folder');
+  });
+
+  it('names the folder it stands in, when it says how to restore it', () => {
+    const root = fs.realpathSync(dir);
+    const file = path.join(root, 'copy', '.codex', 'hooks', 'agents-universe-guard.cjs');
+    fs.outputFileSync(file, CODEX_GUARD_SCRIPT);
+    expect(inProcess('', file).reason).toContain(`in your own terminal, in ${path.join(root, 'copy')}: ${RESTORE}`);
   });
 
   it.each(['', '   ', 'not json', '[]', 'null', '"x"'])('refuses the input %j, with one line on stderr', input => {
@@ -101,14 +108,15 @@ describe('answering (decision 7)', () => {
     expect(answer.stderr.trimEnd().split('\n')).toHaveLength(1);
     expect(answer.stderr).toContain(answer.reason);
     expect(answer.reason).toContain(RESTORE);
-    expect(answer.reason).toContain(PLACE);
+    expect(answer.reason).toContain('in your own terminal, in ');
   });
 
   it('refuses after a fault inside the script, and does not throw', () => {
     const answer = inVm(shell('ls', { role: 'code-reviewer' }), { broken: true });
     refused(answer);
     expect(answer.stderr).toContain(answer.reason);
-    expect(answer.reason).toContain(RESTORE);
+    // The script runs from no file here, so it cannot name the folder.
+    expect(answer.reason).toContain(`${NO_FOLDER}${RESTORE}`);
   });
 
   it('reads an input that starts with a byte order mark', () => {

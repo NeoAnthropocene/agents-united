@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CODEX_ALWAYS_CHECKED_LENGTH, CODEX_READ_ONLY_ROLES } from '../src/core/codex-guard.js';
-import { hookInput, inVm, shell } from './helpers/codex-guard.js';
+import { hookInput, inProcess, inVm, shell } from './helpers/codex-guard.js';
 
 /** The read-only rule of `code-reviewer` and `repo-index`: an allow-list of readers. */
 
@@ -120,7 +120,7 @@ describe('the read-only rule', () => {
     expect(decide(command, 'linux').decision, command).toBe('deny');
   });
 
-  it('takes a backslash at the end of a line as Bash does, and on Windows refuses what PowerShell reads as a second statement', () => {
+  it('judges a command that continues on the next line', () => {
     expect(decide('rg -n foo \\\n src', 'win32').decision).toBe('deny');
   });
 
@@ -198,22 +198,33 @@ describe('the read-only rule', () => {
     });
   });
 
-  it('refuses a backslash before a carriage return, which Bash reads its own way', () => {
+  it('refuses an unusual line end', () => {
     expect(decide('rg -n foo \\\r\nsrc', 'linux').decision).toBe('deny');
     expect(decide('rg -n foo\r\nrg bar', 'linux').reason).toBe('');
   });
 
-  it.each(["git log --format='%+G?'", "git log --format='%-GS'", "git log --format='% GK'"])('refuses %j, a signature field with a modifier', command => {
+  it.each(["git log --format='%+G?'", "git log --format='%-GS'", "git log --format='% GK'"])('refuses %j', command => {
     for (const platform of PLATFORMS) expect(decide(command, platform).decision, command).toBe('deny');
   });
 
   describe('what a refusal says', () => {
     it('says how to write a command that passes', () => {
-      expect(decide('npm test', 'linux').reason).toContain('No variables or parentheses; quote braces; in PowerShell use 2>$null; ";" and "&&" are fine.');
+      expect(decide('npm test', 'linux').reason).toContain('No variables or parentheses outside quotes; quote braces and patterns such as \'*.md\'; in PowerShell use 2>$null; ";" and "&&" are fine.');
+    });
+    it('names a quoted pattern that passes', () => {
+      for (const platform of PLATFORMS) expect(decide("rg -g '*.md' foo", platform).reason).toBe('');
     });
     it('tells a role with the wrong tool to report back', () => {
       expect(inVm(hookInput({ tool: 'write_file', input: {}, ...reviewer })).reason).toContain('only reads and reports. Report back instead.');
     });
+  });
+
+  it('passes the everyday reading commands of a reviewer, in a real process', () => {
+    const commands = ['rg -n foo src', "rg -g '*.md' foo", 'git status --short', 'git log --oneline -5', 'git log "@{u}..HEAD" --oneline', 'git diff', 'git diff origin/dev...HEAD --stat',
+      'git show HEAD --stat', 'git blame src/a.ts', "sed -n '1,40p' src/a.ts", 'cat a.txt b.txt', 'ls',
+      // Plain Bash has no cmdlets.
+      ...(process.platform === 'win32' ? ['Get-Content a.txt | Select-Object -First 5'] : [])];
+    for (const command of commands) expect(inProcess(shell(command, reviewer)).stdout, command).toBe('');
   });
 
   it('answers a command of the length it always checks quickly', () => {
