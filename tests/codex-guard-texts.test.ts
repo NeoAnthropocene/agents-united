@@ -66,7 +66,7 @@ describe('the Codex texts about the guards', () => {
     const chapter = between(read('docs/harnesses.md'), '\n### The native Codex package\n', /\n## /);
     for (const words of [REPAIR, 'Check that Node is on the PATH', 'Codex takes the entry from the main checkout', 'that copy runs, with its own switch',
       'a session that only reads that file counts too', 'a role of yours with one of the four names is held too', 'with `.codex/.agents-universe/`', '`.agents/skills/`',
-      'leaves that script, repairs everything else, does not change the switch and says so', 'taken over with its value']) expect(chapter, words).toContain(words);
+      'leaves that script, repairs everything else, does not change the switch and says so', 'takes over an unchanged script of the same version and keeps its switch']) expect(chapter, words).toContain(words);
     expect(chapter).not.toMatch(/`agents remove software-engineering`/);
   });
 
