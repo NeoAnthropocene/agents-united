@@ -641,6 +641,7 @@ async function installScreen(input: {
     missing: missing.map(item => item.name),
     dynamicWorkflows: workflows,
     notes: [...new Set(notes)],
+    closing: result.closing,
     width: screenWidth(),
     color: pc.isColorSupported,
   });
@@ -2050,6 +2051,7 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
     if (result.notes.length > 0) {
       note(pc.yellow(result.notes.join('\n')), 'Session guard');
     }
+    if (result.codexNotes) note(wrapText(result.codexNotes.join(' '), 68, '').join('\n'), 'Codex guards');
     closeWithSaved(backups, pc.green(
       result.removed.length === 0 && result.kept.length > 0
         ? `✔ Removed "${identifier}" from this workspace${forWhom} — nothing was deleted, ${result.kept.length} co-owned assets kept`
@@ -2459,6 +2461,7 @@ cli
           items: result.updated.map((u, index) => ({ title: bundleTitle(u.name) + (harnesses[index] ? ` (${harnesses[index]})` : ''), version: u.installedVersion, scope: u.scope })),
           files: countByFolder(installedPaths(result.projections ?? [])),
           notes: [...new Set((result.projections ?? []).flatMap(projection => projection.warnings))],
+          closing: result.closing,
           width: screenWidth(),
           color: pc.isColorSupported,
         });
