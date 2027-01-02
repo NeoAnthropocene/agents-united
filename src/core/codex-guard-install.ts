@@ -247,8 +247,12 @@ export function planCodexGuard(input: CodexGuardInput): CodexGuardPlan {
   };
 }
 
-/** A script of ours that was not written to its end, with either switch; also an empty one. */
-const isUnfinishedScript = (script: Buffer, shipped: Buffer): boolean => [true, false].some(on => isUnfinished(script, withEverySession(shipped, on)));
+/** Without the CR of each line end, also of one that was cut after its CR. */
+const withoutCr = (bytes: Buffer): Buffer => Buffer.from(bytes.toString('latin1').replace(/\r(?=\n|$)/g, ''), 'latin1');
+
+/** A script of ours that was not written to its end, with either switch and any line endings; also an empty one. */
+const isUnfinishedScript = (script: Buffer, shipped: Buffer): boolean =>
+  [true, false].some(on => isUnfinished(withoutCr(script), withoutCr(withEverySession(shipped, on))));
 
 /** A hook command, on any platform, that still names the script's file. */
 function namesScript(text: string): boolean {

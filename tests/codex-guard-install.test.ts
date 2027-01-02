@@ -135,6 +135,25 @@ describe('the plan of an install or update', () => {
     expect(written(result, CODEX_GUARD_FILE)).toEqual(SHIPPED);
   });
 
+  // A checkout that changed the line endings, then lost its end.
+  const CRLF = SHIPPED.toString('utf8').replace(/\n/g, '\r\n');
+  it.each([
+    ['after the first line', CRLF.slice(0, CRLF.indexOf('\n') + 1)],
+    ['between CR and LF', CRLF.slice(0, CRLF.indexOf('\n'))],
+    ['inside the second line', CRLF.slice(0, -6)],
+  ])('takes a script with CRLF that is cut off %s as one of ours that broke off', (_what, text) => {
+    const state = { ...fresh(), script: file(text) };
+    expect(inspectCodexGuard({ ...state, shipped: SHIPPED }).states).toEqual(['script-unfinished']);
+    expect(written(plan(state), CODEX_GUARD_FILE)).toEqual(SHIPPED);
+    expect(planCodexGuardRemoval({ ...state, shipped: SHIPPED }).deletes.map(one => one.rel)).toContain(CODEX_GUARD_FILE);
+  });
+
+  it('does not take a whole script with CRLF as cut off', () => {
+    const state = { ...fresh(), script: file(CRLF) };
+    expect(inspectCodexGuard({ ...state, shipped: SHIPPED }).states).toEqual(['healthy']);
+    expect(plan(state).writes).toEqual([]);
+  });
+
   it('finds a folder in the place of the script or of hooks.json in the way', () => {
     expect(plan({ script: FOLDER }).inTheWay).toEqual([{ path: CODEX_GUARD_FILE, kind: 'folder' }]);
     expect(plan({ hooks: FOLDER }).inTheWay).toEqual([{ path: CODEX_HOOKS_FILE, kind: 'folder' }]);
