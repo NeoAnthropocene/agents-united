@@ -110,6 +110,16 @@ function checked(recorded: CodexGuardRecorded): CodexGuardRecorded {
 const ours = (group: Record<string, unknown>): OurCodexHook => ({ group, marker: CODEX_GUARD_MARKER, owns: runsGuardScript });
 const SHIPPED_HOOK = ours(CODEX_GUARD_HOOK.group);
 
+/** Does this hooks.json hold our group exactly as we install it, and no edited one? Not where it cannot be read or parsed. */
+export async function codexGuardAsInstalled(file: string): Promise<boolean> {
+  try {
+    const { exact, edited } = inspectCodexHooks(await fs.readFile(file, 'utf8'), SHIPPED_HOOK);
+    return exact > 0 && edited === 0;
+  } catch {
+    return false;
+  }
+}
+
 /** The recorded group where the file holds it, else the shipped one. */
 function groupIn(text: string, guard: CodexGuardRecord | undefined): OurCodexHook {
   if (!guard || inspectCodexHooks(text, SHIPPED_HOOK).exact > 0) return SHIPPED_HOOK;

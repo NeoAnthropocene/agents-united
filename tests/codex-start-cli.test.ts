@@ -510,7 +510,6 @@ describe('what is said, and Codex starts', () => {
     ['a role was edited', `Content drift ${ROLE}`, () => fs.appendFile(at(ROLE), '# mine\n')],
     ['a role is missing', `Missing installed file ${ROLE}. Run: agents update software-engineering`, () => fs.remove(at(ROLE))],
     ['the guard script was edited', 'The guard script was changed after installation.', () => fs.appendFile(at(GUARD), '\n// mine\n')],
-    ['the guard entry was edited', 'The guard entry in .codex/hooks.json was changed by hand', () => hooks(events => { events.PreToolUse![0]!.hooks[0]!.timeout = 99; })],
     ['the guard entry is there twice', '.codex/hooks.json holds the guard entry more than once.', () => hooks(events => { events.PreToolUse!.push(events.PreToolUse![0]!); })],
     ['hooks are switched off', 'Your .codex/config.toml switches hooks off, so Codex runs no guard of ours.', () => fs.outputFile(at('.codex/config.toml'), '[features]\nhooks = false\n')],
   ])('%s', async (_name, said, change) => {
@@ -522,5 +521,18 @@ describe('what is said, and Codex starts', () => {
     expect(run.all).toContain(said);
     expect(run.raw).not.toContain(MARKER);
     expect(box.sessions().map(call => call.args)).toEqual([[`${LEAD}${TASK}`]]);
+  });
+
+  // The fake still says trusted, as Codex would after the user trusted the changed entry.
+  it('the guard entry was edited: Codex starts without the task', async () => {
+    install();
+    await hooks(events => { events.PreToolUse![0]!.hooks[0]!.timeout = 99; });
+    const run = box.agents([...START, TASK]);
+    expect(run.status, run.all).toBe(0);
+    expect(run.all).toContain('The guard entry in .codex/hooks.json was changed by hand');
+    expect(run.all).toContain('Your task was not handed over.');
+    expect(run.all).toContain('Codex does not name our guard for this folder.');
+    expect(run.raw).not.toContain(MARKER);
+    expect(box.sessions().map(call => call.args)).toEqual([[`${LEAD}${NO_TASK}`]]);
   });
 });

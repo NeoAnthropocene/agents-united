@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CODEX_GUARD_COMMAND, CODEX_GUARD_HOOK } from './codex-guard-entry.js';
-import { codexHooksFileOf } from './codex-guard-install.js';
+import { codexGuardAsInstalled, codexHooksFileOf } from './codex-guard-install.js';
 import { ownPackageVersion } from './package-version.js';
 import { runWatchedProcess, type OutputStream, type ProcessInput, type WatchedRunner } from './process-runner.js';
 import type { CodexGuardTrust } from './types.js';
@@ -114,6 +114,7 @@ export async function askCodexTrust(
   });
   if (broken || !answer) return 'unknown';
   const hooksFile = await codexHooksFileOf(root);
-  const expected = hooksFile === undefined ? undefined : realPath(hooksFile);
+  // The answer names no `onFailure`, and a changed entry can be trusted again: only the file tells that ours is unchanged.
+  const expected = hooksFile !== undefined && await codexGuardAsInstalled(hooksFile) ? realPath(hooksFile) : undefined;
   return judgeCodexHooks(answer, { root, off, ours: file => expected !== undefined && realPath(file) === expected });
 }

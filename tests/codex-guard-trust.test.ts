@@ -2,6 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { CODEX_GUARD_HOOK } from '../src/core/codex-guard-entry.js';
 import { askCodexTrust, judgeCodexHooks } from '../src/core/codex-guard-trust.js';
 import type { WatchedRunner } from '../src/core/process-runner.js';
 import { OUR_HOOK, fakeAppServer } from './helpers/fake-app-server.js';
@@ -73,13 +74,21 @@ describe('judging the answer', () => {
   });
 });
 
+/** A hooks.json with our group as we install it. */
+const installed = JSON.stringify({ hooks: { PreToolUse: [CODEX_GUARD_HOOK.group] } }, null, 2);
+/** Our group with one field of its handler changed by hand. */
+const edited = (change: Record<string, unknown>): object => {
+  const [handler] = CODEX_GUARD_HOOK.group.hooks as object[];
+  return { ...CODEX_GUARD_HOOK.group, hooks: [{ ...handler, ...change }] };
+};
+
 describe('asking the app server', () => {
   let temp = '';
   let root = '';
   beforeEach(async () => {
     temp = fs.realpathSync.native(await fs.mkdtemp(path.join(os.tmpdir(), 'au-trust-')));
     root = path.join(temp, 'my project');
-    await fs.outputFile(path.join(root, '.codex', 'hooks.json'), '{}');
+    await fs.outputFile(path.join(root, '.codex', 'hooks.json'), installed);
   });
   // A program that was just ended can hold its folder a moment longer on Windows.
   afterEach(async () => { await fs.rm(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); });
@@ -197,9 +206,39 @@ describe('asking the app server', () => {
     const answering = (sourcePath: string): string => fakeAppServer([{ sourcePath }]);
     const hooksIn = async (dir: string): Promise<string> => {
       const file = path.join(dir, '.codex', 'hooks.json');
-      await fs.outputFile(file, '{}');
+      await fs.outputFile(file, installed);
       return file;
     };
+    const EDITS: [string, Record<string, unknown>][] = [['onFailure', { onFailure: 'allow' }], ['timeout', { timeout: 1 }]];
+    const write = (dir: string, hooks: object): Promise<void> => fs.outputJson(path.join(dir, '.codex', 'hooks.json'), { hooks });
+
+    // Codex's answer stays the same and says trusted: only the file tells that the entry was changed.
+    it.each(EDITS)('that holds our entry with another %s names no guard of ours', async (_name, change) => {
+      expect(await ask(fakeAppServer())).toBe('trusted');
+      await write(root, { PreToolUse: [edited(change)] });
+      expect(await ask(fakeAppServer())).toBe('missing');
+    });
+
+    it('that holds an edited entry beside an exact one under another event names none', async () => {
+      await write(root, { PreToolUse: [edited({ timeout: 1 })], PostToolUse: [CODEX_GUARD_HOOK.group] });
+      expect(await ask(fakeAppServer())).toBe('missing');
+    });
+
+    it.each([['cannot be parsed', '{ broken'], ['holds no entry', '{}']])('that %s names none', async (_name, text) => {
+      await fs.writeFile(path.join(root, '.codex', 'hooks.json'), text);
+      expect(await ask(fakeAppServer())).toBe('missing');
+    });
+
+    it.each(EDITS)('in a linked worktree is read from the main checkout: another %s there', async (_name, change) => {
+      const main = path.join(temp, 'main');
+      const gitdir = path.join(main, '.git', 'worktrees', 'side');
+      await fs.ensureDir(gitdir);
+      await fs.writeFile(path.join(root, '.git'), `gitdir: ${gitdir}\n`);
+      const answers = answering(await hooksIn(main));
+      expect(await ask(answers)).toBe('trusted');
+      await write(main, { PreToolUse: [edited(change)] });
+      expect(await ask(answers)).toBe('missing');
+    });
 
     it.runIf(process.platform === 'win32')('is the same file in another case of letters on Windows', async () => {
       expect(await ask(answering(path.join(root, '.codex', 'hooks.json').toUpperCase()))).toBe('trusted');
