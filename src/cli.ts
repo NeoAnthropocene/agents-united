@@ -25,6 +25,7 @@ import type { FactoryCheckResult } from './core/types.js';
 import { CODEX_STATE_DIR, SIDECAR_DIR, codexStateDir, isCodexStateDir, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './core/state-dir.js';
 import { besideRefusal } from './core/codex-install.js';
 import { CODEX_PLACE_REFUSAL, codexGuardPlanLine, codexUpdateGuard } from './core/codex-guard-switch.js';
+import { codexHooksHere } from './core/codex-guard-install.js';
 import { UNREADABLE_CODEX, codexRecordBroken, isCodexRecord } from './core/lockfile-check.js';
 import { CODEX_LEAD } from './core/codex-projector.js';
 import { InTheWayError } from './core/files-in-the-way.js';
@@ -641,6 +642,7 @@ async function installScreen(input: {
     missing: missing.map(item => item.name),
     dynamicWorkflows: workflows,
     notes: [...new Set(notes)],
+    closing: result.closing,
     width: screenWidth(),
     color: pc.isColorSupported,
   });
@@ -1363,7 +1365,7 @@ cli
   .option('--native', NATIVE_HELP)
   .option('--no-native', NO_NATIVE_HELP)
   .option('--canonical-store', 'Keep the .agents/ main library (by default an install for Claude Code is store-less: its state lives in the hidden .claude/.agents-universe/ folder, ADR 0022)')
-  .option('--session-guard [where]', 'Codex package: the guard against destructive commands holds in every Codex session in this project, not only for our specialists and our lead (--session-guard or --session-guard project; --no-session-guard turns it off). Claude Code: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-universe-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json, default and only place with -g). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
+  .option('--session-guard [where]', 'Claude lane only: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-universe-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json, default and only place with -g). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
   .option('--permission-preset [tier]', 'Opt-in only, never implied by -y: pre-approve a small, fixed set of commands in .claude/settings.local.json (never the shared/committed settings.json) so background specialists are not refused command approval outside auto mode. tier = verify (default: git status/diff/log, npx tsc/vitest/eslint) | build (adds npm install/run/test — executes project code, request explicitly). Never includes git commit/push, rm, curl/wget, or any deploy/publish command. Workspace-scoped only (ignored for --global). Sticky; --no-permission-preset turns it off. Claude Code only.')
   .option('--mode <mode>', `Execution mode for organization bundles (${EXECUTION_MODES.join(' | ')})`, { default: 'operational' })
   .option('--allow-missing-prereqs', 'Proceed with installation even if some prerequisites are missing')
@@ -1722,13 +1724,14 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
     const stays = recorded?.sessionGuard ? ('off' in recorded.sessionGuard ? 'stays off' : 'stays on') : undefined;
     // An install in the home folder has its guard only in the settings there.
     const guardHere = scope === 'global' && sessionGuard !== 'user' ? undefined : sessionGuard;
+    const here = codexNative ? await codexHooksHere(process.cwd()) : undefined;
     log.message(renderInstallPlan({
       bundles: planned.map(bundleTitle),
       items: singles,
       scope,
       files: countByFolder((checked!.planned ?? []).filter(file => !file.startsWith(`${SIDECAR_DIR}/`) && !file.startsWith(`${CODEX_STATE_DIR}/`))),
       guard: codexNative
-        ? sessionGuard === undefined && recorded?.codexGuard ? `stays ${recorded.codexGuard.everySession ? 'on' : 'off'}` : codexGuardPlanLine(sessionGuard === 'project')
+        ? sessionGuard === undefined && recorded?.codexGuard ? `stays ${recorded.codexGuard.everySession ? 'on' : 'off'}` : codexGuardPlanLine(sessionGuard === 'project', here!.linked || here!.off)
         : !claude ? undefined : guardHere ? `on: ${sessionGuardReach({ where: guardHere, tier, nativeLane })}` : sessionGuard === false ? 'off' : stays ?? 'off',
       width: screenWidth(),
     }).join('\n'));
@@ -2050,6 +2053,7 @@ async function removePackage(targetIdentifier: string | undefined, options: Remo
     if (result.notes.length > 0) {
       note(pc.yellow(result.notes.join('\n')), 'Session guard');
     }
+    if (result.codexNotes) note(wrapText(result.codexNotes.join(' '), 68, '').join('\n'), 'Codex guards');
     closeWithSaved(backups, pc.green(
       result.removed.length === 0 && result.kept.length > 0
         ? `✔ Removed "${identifier}" from this workspace${forWhom} — nothing was deleted, ${result.kept.length} co-owned assets kept`
@@ -2088,7 +2092,7 @@ cli
   .option('-f, --force', 'Force overwrite user modified files (your version is saved under .agents-universe-backup/ first)')
   .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .option('--start', START_OPTION_HELP)
-  .option('--session-guard [where]', 'Codex package: the guard against destructive commands holds in every session (--no-session-guard: only for our specialists and our lead). Claude Code: turn the settings-level session guard on again (where = project | local | user; default: where it was, else project). --no-session-guard removes our entries from the settings file (nothing else in it is touched) and the script file of the guard, and records the guard as off. Both reach only the install of the scope the command addresses (the current project; --global for the global install).')
+  .option('--session-guard [where]', 'Claude lane only: turn the settings-level session guard on again (where = project | local | user; default: where it was, else project). --no-session-guard removes our entries from the settings file (nothing else in it is touched) and the script file of the guard, and records the guard as off. Both reach only the install of the scope the command addresses (the current project; --global for the global install).')
   .option('--dry-run', 'Simulate update without writing files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
     beginCommand(options.yes);
@@ -2459,6 +2463,7 @@ cli
           items: result.updated.map((u, index) => ({ title: bundleTitle(u.name) + (harnesses[index] ? ` (${harnesses[index]})` : ''), version: u.installedVersion, scope: u.scope })),
           files: countByFolder(installedPaths(result.projections ?? [])),
           notes: [...new Set((result.projections ?? []).flatMap(projection => projection.warnings))],
+          closing: result.closing,
           width: screenWidth(),
           color: pc.isColorSupported,
         });

@@ -267,11 +267,11 @@ export class UninstallEngine {
     await removeRecorded(links, path.join(targetDir, relPath), relPath, [recordedHash]);
   }
 
-  public async uninstall(identifier: string, options: UninstallOptions = {}): Promise<{ removed: string[]; kept: string[]; staleRecords: string[]; retainedOwners: string[]; targetDirs: string[]; dryRun: boolean; notes: string[] }> {
+  public async uninstall(identifier: string, options: UninstallOptions = {}): Promise<{ removed: string[]; kept: string[]; staleRecords: string[]; retainedOwners: string[]; targetDirs: string[]; dryRun: boolean; notes: string[]; codexNotes?: string[] }> {
     return withBackups(options.dryRun, () => this.runUninstall(identifier, options));
   }
 
-  private async runUninstall(identifier: string, options: UninstallOptions): Promise<{ removed: string[]; kept: string[]; staleRecords: string[]; retainedOwners: string[]; targetDirs: string[]; dryRun: boolean; notes: string[] }> {
+  private async runUninstall(identifier: string, options: UninstallOptions): Promise<{ removed: string[]; kept: string[]; staleRecords: string[]; retainedOwners: string[]; targetDirs: string[]; dryRun: boolean; notes: string[]; codexNotes?: string[] }> {
     const scope = this.parseScope(options);
     const hosts = this.parseHosts(options);
 
@@ -303,6 +303,7 @@ export class UninstallEngine {
     const totalStale: string[] = [];
     // What the user has to know beyond the file counts: a guard entry left or a settings file that could not be read (session guard).
     const totalNotes: string[] = [];
+    const codexNotes: string[] = [];
     const retainedOwners = new Set<string>();
 
     let matched = false;
@@ -334,6 +335,7 @@ export class UninstallEngine {
           });
           totalRemoved.push(...plan.removed);
           totalKept.push(...plan.kept);
+          codexNotes.push(...plan.notes);
           matched = true;
           continue;
         }
@@ -896,6 +898,7 @@ export class UninstallEngine {
       targetDirs,
       dryRun: options.dryRun || false,
       notes: totalNotes,
+      ...(codexNotes.length > 0 ? { codexNotes } : {}),
     };
   }
 }

@@ -483,7 +483,7 @@ export type CodexPlace = { kind: 'nothing' } | { kind: 'file'; bytes: Buffer } |
 
 /** What `doctor` finds about the Codex guard; `healthy` stands alone. */
 export type CodexGuardState =
-  | 'healthy' | 'not-installed' | 'script-changed' | 'script-missing' | 'entry-edited' | 'entry-missing' | 'entry-elsewhere' | 'entry-doubled' | 'unreadable';
+  | 'healthy' | 'not-installed' | 'script-changed' | 'script-missing' | 'script-blocked' | 'entry-edited' | 'entry-missing' | 'entry-elsewhere' | 'entry-doubled' | 'unreadable';
 
 export type PermissionPresetRecord =
   | { off: true }
@@ -613,6 +613,8 @@ export interface UpdateResult {
   targetDirs: string[];
   dryRun: boolean;
   projections: ProjectionInfo[];
+  /** Lines the user reads last: what the Codex guards still need from them. */
+  closing?: string[];
   /**
    * What the session guard step (`--session-guard` / `--no-session-guard`) has to say; absent when it did not run. One line per lockfile
    * examined, starting `Changed:` or `Left as it was:` and naming the lockfile, then any warnings.

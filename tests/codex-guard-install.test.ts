@@ -242,7 +242,7 @@ describe('the plan of a removal', () => {
 
   it('gives the user\'s file back byte for byte', () => {
     const result = remove(fresh({ hooks: file(USER) }));
-    expect(result.writes).toEqual([{ rel: CODEX_HOOKS_FILE, content: Buffer.from(USER) }]);
+    expect(result.writes).toMatchObject([{ rel: CODEX_HOOKS_FILE, content: Buffer.from(USER), keepsUsers: true }]);
     expect(result.deletes.map(entry => entry.rel)).toEqual([CODEX_GUARD_FILE]);
     expect(result.userGroupsAfter).toBe(false);
   });

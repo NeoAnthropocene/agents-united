@@ -160,6 +160,8 @@ export interface InstallOverview {
   homeClaude?: boolean;
   /** ADR 0156: the native Codex package is installed here, or is what is left of one whose record is gone. */
   codex?: 'installed' | 'lost';
+  /** What there is to say about the Codex guards and is no damage. */
+  codexGuard?: string[];
 }
 
 export interface DoctorOptions {
@@ -1226,12 +1228,13 @@ export class DoctorEngine {
   }
 
   /** What the screen shows of the native Codex package, added to what the rest of the folder holds (ADR 0156). */
-  private static async addCodex(overview: InstallOverview, { record, files }: CodexHealth): Promise<void> {
+  private static async addCodex(overview: InstallOverview, { record, files, guard }: CodexHealth): Promise<void> {
     if (!record) {
       overview.codex = 'lost';
       return;
     }
     overview.codex = 'installed';
+    overview.codexGuard = guard;
     const version = record.bundleVersions?.[CODEX_BUNDLE];
     const current = (await new RegistryResolver().getBundle(CODEX_BUNDLE).catch(() => null))?.version;
     const newer = version && current && version !== current ? current : undefined;

@@ -5,6 +5,9 @@
 import path from 'node:path';
 import fs from 'fs-extra';
 import { hasHash } from './backup.js';
+import { CODEX_GUARD_FILE, CODEX_HOOKS_FILE } from './codex-guard-entry.js';
+import { codexHooksHere, inspectCodexGuard, readCodexPlace } from './codex-guard-install.js';
+import { CODEX_LINKED_WORKTREE, codexConfigNotes, codexGuardDoctorLine } from './codex-guard-view.js';
 import { codexRecord } from './codex-install.js';
 import { CODEX_BUNDLE } from './codex-projector.js';
 import { ALLOW_TBA_FLAG } from './hosts.js';
@@ -20,6 +23,8 @@ export interface CodexHealth {
   record?: LockfileManifest;
   findings: DoctorFinding[];
   files?: { total: number; ok: number };
+  /** What there is to say about the guards and is no damage. */
+  guard?: string[];
 }
 
 const ADD = `agents add ${CODEX_BUNDLE} -t codex ${ALLOW_TBA_FLAG}`;
@@ -68,6 +73,11 @@ export async function codexHealth(root: string): Promise<CodexHealth | undefined
   let ok = 0;
   for (const [rel, entry] of entries) {
     const target = path.join(root, rel);
+    // The guard says for itself what is wrong with its script.
+    if (rel === CODEX_GUARD_FILE) {
+      if (await fs.readFile(target).then(bytes => hasHash(bytes, entry.hash), () => false)) ok += 1;
+      continue;
+    }
     const bytes = await fs.readFile(target).catch(() => undefined);
     // A shared Skill can hold what the store's record says.
     if (bytes && (hasHash(bytes, entry.hash) || store?.matches(target, bytes))) {
@@ -83,5 +93,27 @@ export async function codexHealth(root: string): Promise<CodexHealth | undefined
     const message = bytes ? `Content drift ${rel} — edited after installation.` : `Missing installed file ${rel}.`;
     findings.push({ severity: 'warning', message, kind: bytes ? 'changed' : 'missing', item: rel, fix: store && fix });
   }
-  return { record, findings, files: { total, ok } };
+  const guard = await guardHealth(root, record, findings);
+  return { record, findings, files: { total, ok }, guard };
+}
+
+/** Damage of the guard goes to `findings`; the rest is returned. Whether the user trusts the hook cannot be seen from here. */
+async function guardHealth(root: string, record: LockfileManifest, findings: DoctorFinding[]): Promise<string[]> {
+  const here = await codexHooksHere(root);
+  const lines = [...(here.linked ? [CODEX_LINKED_WORKTREE] : []), ...codexConfigNotes(here)];
+  const { states, everySession } = inspectCodexGuard({
+    hooks: await readCodexPlace(path.join(root, CODEX_HOOKS_FILE)),
+    script: await readCodexPlace(path.join(root, CODEX_GUARD_FILE)),
+    recorded: { entry: record.projections?.[CODEX_GUARD_FILE], guard: record.codexGuard },
+  });
+  for (const state of states) {
+    const line = codexGuardDoctorLine(state, everySession, here.linked || here.off);
+    if (state === 'healthy' || state === 'not-installed') {
+      lines.unshift(line);
+      continue;
+    }
+    const fix = / Run: (agents update [^]*)$/.exec(line)?.[1];
+    findings.push({ severity: 'warning', message: line, ...(fix ? { fix } : {}) });
+  }
+  return lines;
 }

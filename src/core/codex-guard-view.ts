@@ -13,12 +13,14 @@ const scope = (everySession: boolean): string => (everySession
   ? 'The one against destructive commands holds in every Codex session in this project; the other two for our specialists and our lead.'
   : 'They hold for our four specialists and for a session with our lead.');
 
-export function codexGuardDoctorLine(state: CodexGuardState, everySession: boolean): string {
+/** `blocked`: something stops Codex from taking our hooks here, so no line says whom the guards hold. */
+export function codexGuardDoctorLine(state: CodexGuardState, everySession: boolean, blocked = false): string {
   switch (state) {
-    case 'healthy': return `Codex guards: installed and unchanged. ${scope(everySession)} Codex runs them only after you trust them, which this command cannot see. Look in Codex under /hooks.`;
+    case 'healthy': return blocked ? 'Codex guards: installed and unchanged.' : `Codex guards: installed and unchanged. ${scope(everySession)} Codex runs them only after you trust them, which this command cannot see. Look in Codex under /hooks.`;
     case 'not-installed': return `The Codex guards are not installed. Run: ${REPAIR}`;
     case 'script-changed': return `The guard script was changed after installation. Codex does not ask again for a changed script. Run: ${FORCE}`;
-    case 'script-missing': return `The guard script is missing. Where its entry is trusted, Codex refuses every tool call here. Run: ${REPAIR}`;
+    case 'script-missing': return `The guard script is missing.${blocked ? '' : ' Where its entry is trusted, Codex refuses every tool call here.'} Run: ${REPAIR}`;
+    case 'script-blocked': return `A folder stands where the guard script belongs. Move or delete it, then run: ${REPAIR}`;
     case 'entry-edited': return `The guard entry in ${HOOKS} was changed by hand and left as it is. To restore it: ${FORCE}`;
     case 'entry-missing': return `The guard entry is missing from ${HOOKS}, so Codex runs no guard of ours. Run: ${REPAIR}`;
     case 'entry-elsewhere': return `The guard entry in ${HOOKS} stands under another event than PreToolUse, so it guards nothing. To restore it: ${FORCE}`;
@@ -35,7 +37,11 @@ export const codexGuardTrustText = (everySession: boolean): string[] => [
 ];
 
 export const CODEX_SCRIPT_CHANGED = 'The guard script changed. Codex does not ask you again for a changed script.';
+/** Said after an update that changed the script: what holds now. */
+export const codexGuardChangedText = (everySession: boolean): string[] => [CODEX_SCRIPT_CHANGED, scope(everySession)];
 export const CODEX_TRUST_AGAIN = `Codex may ask you to trust again the hooks that stand after ours in ${HOOKS}.`;
+
+export const CODEX_LINKED_WORKTREE = 'This is a linked Git worktree. Codex takes its hooks from the main checkout, so install the team there for the guards.';
 
 /** For the project's `.codex/config.toml`, as `codexConfigHooks` reads it. */
 export const codexConfigNotes = (found: { holds: boolean; off: boolean }): string[] => [

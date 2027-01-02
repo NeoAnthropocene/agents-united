@@ -39,6 +39,8 @@ export interface InstallResultInput {
   dynamicWorkflows: readonly string[];
   /** Paragraphs, shown last under "Good to know". */
   notes: readonly string[];
+  /** Said after everything else, about the Codex guards. */
+  closing?: readonly string[];
   width: number;
   color: boolean;
   /** How this person types the program; `agents` when absent. */
@@ -92,6 +94,7 @@ export interface UpdateResultInput {
   items: readonly { title: string; version: string; scope: 'project' | 'global' }[];
   files: readonly { folder: string; count: number }[];
   notes: readonly string[];
+  closing?: readonly string[];
   width: number;
   color: boolean;
   command?: string;
@@ -264,10 +267,19 @@ export function renderStoppedInstall(input: StoppedInstallInput): { heading: str
   };
 }
 
+/** The last section: what the Codex guards still need from the user. */
+function codexGuards(lines: readonly string[], width: number, color: boolean): string[] {
+  if (lines.length === 0) return [];
+  return [pc.createColors(color).bold('Codex guards'), ...lines.flatMap(line => flow(line, width, '', '', ['"Review hooks"', '"Trust all"']))];
+}
+
 export function renderInstallResult(input: InstallResultInput): { heading: string; lines: string[] } {
   return {
     heading: `Installed in ${place(input.scope)}`,
-    lines: stack([summary(input), nextStep(input), optional(input), goodToKnow(input.notes, input.width, input.color, input.command)]),
+    lines: stack([
+      summary(input), nextStep(input), optional(input), goodToKnow(input.notes, input.width, input.color, input.command),
+      codexGuards(input.closing ?? [], input.width, input.color),
+    ]),
   };
 }
 
@@ -317,6 +329,9 @@ export function renderUpdateResult(input: UpdateResultInput): { heading: string;
   });
   return {
     heading: scopes.length === 1 ? `Updated in ${place(scopes[0])}` : 'Updated',
-    lines: stack([[...rows, ...filesField(input.files, width)], goodToKnow(input.notes, width, input.color, input.command)]),
+    lines: stack([
+      [...rows, ...filesField(input.files, width)], goodToKnow(input.notes, width, input.color, input.command),
+      codexGuards(input.closing ?? [], width, input.color),
+    ]),
   };
 }
