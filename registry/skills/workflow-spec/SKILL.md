@@ -38,7 +38,7 @@ graph TD
 
 ## Phase 2: Ticket Decomposition
 - Run `to-tickets` skill on the generated specification file.
-- Break down implementation steps into atomic tasks with explicit verification steps.
+- Decompose the work into modular vertical slices with explicit verification steps.
 
 ## Phase 3: Backlog Registration
 - Output tickets in requested target format (GitHub issues, Linear, or markdown task list).

@@ -53,6 +53,6 @@ Before a push, a public post, a mail send, a paid launch, or a change to live in
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Crawl checks pass | `npx agents-universe doctor` | 0 robots.txt or canonical errors |
+| Phase 1 -> Phase 2 | Crawl checks pass | Read `robots.txt`, the meta robots tags and the canonical headers | No page that should be indexed is blocked, and every canonical points to the right page |
 | Phase 2 -> Phase 3 | Schema injected | `npm run test --if-present` | JSON-LD schema syntax validates cleanly |
-| Phase 3 -> Completion | Sitemap verified | `npx agents-universe doctor` | Sitemaps compiled with valid XML |
+| Phase 3 -> Completion | Sitemap verified | Open each sitemap with an XML parser, for example `xmllint --noout` | Every sitemap is valid XML and lists the pages that should be indexed |

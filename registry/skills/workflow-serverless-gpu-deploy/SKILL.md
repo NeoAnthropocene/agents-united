@@ -54,9 +54,9 @@ Before a push, a public post, a mail send, a paid launch, or a change to live in
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Guardrails verified | `npx agents-universe doctor` | Budget alert and credentials verified |
+| Phase 1 -> Phase 2 | Guardrails verified | Look at the budget alert in the provider account and check the sign-in without printing a credential, or ask the user to do it | The budget alert is set, the credentials work, and no secret is in the source files |
 | Phase 2 -> Phase 3 | Container built | `npm run test --if-present` | Smoke test inference returns 200 OK |
-| Phase 3 -> Completion | Metrics validated | `npx agents-universe doctor` | Endpoint scales from 0 to N and returns cleanly |
+| Phase 3 -> Completion | Metrics validated | Read the results of the approved smoke tests | The endpoint scales from 0 to N and returns cleanly, and cold-start latency and memory use are recorded |
 
 ## Validation Checkpoints & Recovery
 - **Validation Checkpoint 1**: Validate timeout parameters and scale-to-zero settings in deployment manifest.

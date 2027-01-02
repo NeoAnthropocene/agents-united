@@ -30,14 +30,15 @@ metadata:
 ## Step-by-Step Execution Runbook
 
 ### Phase 1 — Work Decomposition
-1. Analyze specification dependencies and identify milestone steps.
-2. Group tasks into sequential phases (Foundation -> Core Logic -> UI/Integration -> Verification).
+1. Read the specification and decompose it into modular vertical slices. A slice delivers one result through every part of the system it needs, and it can be checked on its own. Do not make one ticket for each layer.
+2. Order the slices by dependency. A contract that two or more slices share is a ticket of its own and comes before them.
 
 ### Phase 2 — Ticket Writing
 For each task, define:
 - Title: Clear, action-oriented verb phrase.
 - Context & Motivation.
 - Concrete Acceptance Criteria (checkable checkboxes).
+- Dependencies: the tickets that must be done first, or "none".
 - Verification command.
 
 ### Phase 3 — Export
@@ -45,4 +46,5 @@ For each task, define:
 
 ## Verification & Validation Checklist
 - [ ] Frontmatter contains author attribution to Matt Pocock.
-- [ ] Tickets are atomic and contain explicit acceptance criteria.
+- [ ] Every ticket is a vertical slice or a shared contract, and has explicit acceptance criteria.
+- [ ] Every ticket names its dependencies.
