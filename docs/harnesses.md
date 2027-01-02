@@ -31,7 +31,11 @@ For contributors, the unsupported [`--allow-tba-hosts`](cli.md#agents-add) lets 
 | `.codex/hooks/` | The guard script, `agents-universe-guard.cjs` |
 | `.codex/.agents-universe/` | The program's record of this install |
 
-- There is no launcher yet. Name `software-engineering-lead` in your first message to Codex.
+- **Start it** in the project folder: `agents start software-engineering --host codex "Add user login with tests"`. The first message names the lead; without a task, the lead asks for one. In `codex` itself, name `$software-engineering-lead` in your first message. Options and exit code: [`agents start`](cli.md#agents-start).
+- **Without `--host`**, Codex starts only where it is the only install of the Bundle, here and in your home folder. Only the current folder counts: an install in a folder above is named, and nothing starts.
+- **It needs** Codex 0.180.0 or later.
+- **A start is stopped** without Codex or a readable version of it, without the native package in this folder, with an unreadable record or `.codex/hooks.json`, without the lead's Skill, and when the guard script or its entry is missing, cut off or misplaced.
+- **It is only said**, and Codex starts, when you edited the lead, a role, the guard script or its entry, a role is missing, or your `config.toml` switches hooks off. A guard script that is a link stops the start. Every start also reminds you to [trust the guards](#the-codex-guards).
 - It is for one project and this Bundle only, not with `-g`, and not in one command with another harness.
 - `--no-native` gives the earlier files instead (`AGENTS.md` and translated roles), which Copilot, Aider and Zed read. A project holds one or the other: remove the first before you add the second. An install that already has the earlier files stays on them.
 - Your `AGENTS.md` and `.codex/config.toml` are not written. A file of yours in the way stops the command, as in [your own changes](safety.md#your-own-changes). So does a role file of yours that has the `name` of one of the four, also with `--force`.
@@ -53,7 +57,7 @@ The guard is no full lock; a reviewer's commands are checked against a list. In 
 - **The switch.** `--session-guard` holds every Codex session in the project to the destructive rules, and `--no-session-guard` goes back. Switching needs no new trust. See [`agents add`](cli.md#agents-add).
 - **Remove.** `agents remove` takes out our entry and script; your hooks stay. Hooks that you added after ours move up, and Codex may ask you to trust them again. After it, a command that still names our script is pointed out: Codex can refuse tool calls until you take it out.
 - **Update.** `agents update` leaves a guard script that you edited. It leaves that script, repairs everything else, does not change the switch and says so. `--force` replaces it after saving a copy; it also takes every group of ours out of every event and puts our one entry at the end of `PreToolUse`, so hooks that you added after ours can move up here too. A cut-off script of ours is written again by a plain `agents update`. Where the record is missing, `agents add` takes over an unchanged script of the same version and keeps its switch, unless you choose another.
-- **Everything is refused.** The guard could not run. Check that Node is on the PATH. Switch its entry off in `/hooks`. Or, in your own terminal, in the folder that the message names, run `agents update software-engineering -t codex --force`, or `agents remove software-engineering -t codex --force` (edited files are saved first). Then start Codex again.
+- **Everything is refused.** The guard could not run. Check that Node is on the PATH. Switch its entry off in `/hooks`. Or, in your own terminal, in the folder that the message names, run `agents update software-engineering -t codex --force`, or `agents remove software-engineering -t codex --force` (edited files are saved first). Then start Codex again. One more possible cause: Codex starts a background server of its own that can stay after you leave Codex, and it probably keeps the PATH of the terminal that started it (read in its source, not tried). To restart it, type `/daemon` in Codex and choose "Restart background server"; this may interrupt work in other chats.
 - **Linked Git worktrees.** Codex takes the entry from the main checkout. If the worktree has its own `.codex/hooks/agents-universe-guard.cjs`, that copy runs, with its own switch; otherwise the main checkout's. So commit a change of the guard, or run the command in the worktree too.
 - **Two installs in one checkout.** With installs in the top folder and in a subfolder, the script and the switch of the top folder count.
 - **Share through Git.** Commit the whole install: `.codex/`, with `.codex/.agents-universe/` (the record), and `.agents/skills/`. Then `agents doctor`, `update` and `remove` work for your colleagues too. Look at `.codex/config.toml` first: that file is yours and may hold keys. Never commit `.codex/hooks.json` without `.codex/hooks/`: an entry without its script blocks a colleague who trusts it. Each person trusts for themselves.
@@ -105,7 +109,7 @@ Adding another Bundle to such an install keeps translated copies, so none is mix
 
 ### Antigravity, Grok, OpenCode and Codex
 
-You cannot add a new one. An existing install keeps working with `agents update`, `agents doctor`, `agents remove`, and `agents start` where a launcher exists (Antigravity).
+You cannot add a new one. An existing install keeps working with `agents update`, `agents doctor`, `agents remove`, and `agents start` where a launcher exists (Antigravity, and Codex with [the native package](#the-native-codex-package)).
 
 - `agents update <bundle> --fanout claude` adds the Claude Code files.
 - `agents add` without `-t`, in a folder whose record names only TBA harnesses, stops and shows both commands (`-t claude`, or `--allow-tba-hosts` with the recorded target).
