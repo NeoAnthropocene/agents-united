@@ -2,9 +2,10 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { note } from '@clack/prompts';
 import { cli } from '../src/cli.js';
 import {
-  CODEX_START_OPTIONS, codexCommandTooLong, codexFirstMessage, codexOptionRefusal, codexTooOld, launchCodex, readCodexVersion,
+  CODEX_START_OPTIONS, codexCommandTooLong, codexFirstMessage, codexOptionRefusal, codexPlanText, codexTooOld, launchCodex, readCodexVersion,
 } from '../src/core/codex-launcher.js';
 
 /** The parts of `agents start --host codex` that need no built program. */
@@ -22,6 +23,32 @@ describe('the first message', () => {
     '- fix it', 'review', 'resume', '  kept as received  ',
   ])('holds the task %j exactly', task => {
     expect(codexFirstMessage(task)).toBe(`${LEAD}${task}`);
+  });
+});
+
+describe('the plan of a dry run', () => {
+  const plan = { executable: 'node', args: ['codex.js', codexFirstMessage('fix  the login and say why '.repeat(20))], cwd: '/work' };
+  const argument = `Argument: ${JSON.stringify(plan.args.at(-1))}`;
+
+  it.each([80, 40])('stands in a box that holds at %i columns', columns => {
+    let drawn = '';
+    note(codexPlanText(plan), 'Codex start (dry run)', { output: { columns, write: (text: string) => { drawn += text; return true; } } as unknown as NodeJS.WriteStream });
+    const lines = drawn.replace(/\x1B\[[0-9;]*m/g, '').split('\n');
+    expect(lines.length).toBeGreaterThan(8);
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(columns);
+  });
+
+  it('with a width folds the argument and loses no character of it', () => {
+    const lines = codexPlanText(plan, 60).split('\n').slice(2);
+    expect(lines.length).toBeGreaterThan(5);
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(60);
+    expect(lines.join('')).toBe(argument);
+    const unbroken = { ...plan, args: ['x'.repeat(200)] };
+    expect(codexPlanText(unbroken, 60).split('\n').slice(2).join('')).toBe(`Argument: "${'x'.repeat(200)}"`);
+  });
+
+  it('without one leaves it in one line', () => {
+    expect(codexPlanText(plan).split('\n')[2]).toBe(argument);
   });
 });
 

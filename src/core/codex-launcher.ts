@@ -1,6 +1,7 @@
 /**
  * `agents start` for the native Codex package (ADR 0156): the checks before a start, the one argument that Codex gets, and the
  * session itself. Nothing here prints. The task goes to Codex and into the dry-run text only: no other sentence and no error holds it.
+ * It goes there only where Codex reports our guard as trusted or switched off; else the message of a start without a task goes.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import os from 'node:os';
@@ -8,7 +9,9 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { findCodex, type CodexProgram } from './codex-connect.js';
 import { codexHealth, type CodexHealth } from './codex-doctor.js';
-import { CODEX_LINKED_WORKTREE, codexConfigNotes, codexGuardStartText } from './codex-guard-view.js';
+import { codexHooksHere } from './codex-guard-install.js';
+import { askCodexTrust } from './codex-guard-trust.js';
+import { CODEX_LINKED_WORKTREE, codexConfigNotes, codexTaskKept, codexTrustText } from './codex-guard-view.js';
 import { CODEX_BUNDLE, CODEX_LEAD, CODEX_START } from './codex-projector.js';
 import { ALLOW_TBA_FLAG } from './hosts.js';
 import { isHomeFolder } from './inventory.js';
@@ -145,6 +148,7 @@ export interface CodexStartInput {
   noNativeFiles: boolean;
   find?: () => CodexProgram;
   versionTimeoutMs?: number;
+  trustTimeoutMs?: number;
 }
 
 /** Everything that is checked before a session: the command line, then the install, then Codex itself. Nothing is written. */
@@ -175,17 +179,31 @@ export async function planCodexStart(input: CodexStartInput): Promise<CodexStart
     return refused(`Codex ${version} is too old for this team. It needs ${MIN_VERSION.join('.')} or later. Update Codex, then run the command again.`);
   }
 
-  const args = [...program.prefixArgs, codexFirstMessage(words[0])];
-  if (codexCommandTooLong(program.executable, args)) return refused(TOO_LONG);
-  return { ok: true, plan: { executable: program.executable, args, cwd: root }, said: [...said, ...codexGuardStartText()] };
+  // A task that is too long is refused before Codex is asked anything.
+  const full = codexFirstMessage(words[0]);
+  if (codexCommandTooLong(program.executable, [...program.prefixArgs, full])) return refused(TOO_LONG);
+  const { off } = await codexHooksHere(root);
+  const trust = await askCodexTrust(program, { root, off, timeoutMs: input.trustTimeoutMs });
+  const args = [...program.prefixArgs, codexTaskKept(trust) ? codexFirstMessage() : full];
+  const told = codexTrustText(trust, { task: !!words[0]?.trim(), configOff: off });
+  return { ok: true, plan: { executable: program.executable, args, cwd: root }, said: [...said, ...told] };
 }
 
-/** For the dry run: the one screen that shows the task. */
-export const codexPlanText = ({ executable, args, cwd }: CodexStartPlan): string => [
-  `Program: ${[executable, ...args.slice(0, -1)].join(' ')}`,
-  `Folder: ${cwd}`,
-  `Argument: ${JSON.stringify(args.at(-1))}`,
-].join('\n');
+/** In lines of at most `width` characters, cut after a space where one is; every character stays. */
+const folded = (line: string, width: number): string[] => line.match(new RegExp(`.{1,${width}}(?<= |$)|.{1,${width}}`, 'gu')) ?? [line];
+
+/**
+ * For the dry run: the one screen that shows the task. A terminal wraps it itself; `width` is for where there is none, so that
+ * the argument does not draw a box as wide as the task.
+ */
+export const codexPlanText = ({ executable, args, cwd }: CodexStartPlan, width?: number): string => {
+  const argument = `Argument: ${JSON.stringify(args.at(-1))}`;
+  return [
+    `Program: ${[executable, ...args.slice(0, -1)].join(' ')}`,
+    `Folder: ${cwd}`,
+    ...(width ? folded(argument, width) : [argument]),
+  ].join('\n');
+};
 
 /** What is shown before Codex takes the terminal. */
 export const codexStartingText = ({ executable, args, cwd }: CodexStartPlan): string =>

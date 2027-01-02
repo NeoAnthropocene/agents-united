@@ -4,6 +4,7 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { afterEach, beforeEach } from 'vitest';
 import { npmShim } from './cmd-shim-fixtures.js';
+import { fakeAppServer } from './fake-app-server.js';
 
 /** The built program in a fresh project with fake harness programs, which write down what they receive. No real one can be reached. */
 
@@ -18,6 +19,7 @@ export type FakeName = keyof typeof PACKAGES;
 /**
  * The fake program: npm's `.cmd` shim with a script beside it on Windows, a script elsewhere. `--version` answers with the text of
  * `<bin>/<name>.version`; any other call is logged, then ends with FAKE_EXIT, or runs `<bin>/<name>.run.cjs` where there is one.
+ * `codex -c features.plugins=false app-server` runs `<bin>/codex.server.cjs` instead, which answers on stdin and stdout.
  */
 export async function writeFake(bin: string, name: FakeName, log: string, version: string): Promise<void> {
   const source = [
@@ -27,11 +29,13 @@ export async function writeFake(bin: string, name: FakeName, log: string, versio
     `if (args[0] === '--version') { process.stdout.write(fs.readFileSync(${JSON.stringify(path.join(bin, `${name}.version`))}, 'utf8')); process.exit(0); }`,
     "if (args[0] === '--help') { process.stdout.write('Usage: [options] --agent <name> --prompt-interactive --plugin-dir --mode <m>\\n'); process.exit(0); }",
     `const run = ${JSON.stringify(path.join(bin, `${name}.run.cjs`))};`,
-    'if (fs.existsSync(run)) require(run);',
+    `if (args[2] === 'app-server') require(${JSON.stringify(path.join(bin, `${name}.server.cjs`))});`,
+    'else if (fs.existsSync(run)) require(run);',
     'else process.exit(Number(process.env.FAKE_EXIT || 0));',
     '',
   ].join('\n');
   await fs.outputFile(path.join(bin, `${name}.version`), version);
+  if (name === 'codex') await fs.outputFile(path.join(bin, 'codex.server.cjs'), fakeAppServer());
   if (process.platform === 'win32') {
     const within = ['node_modules', ...PACKAGES[name]];
     await fs.outputFile(path.join(bin, ...within), source);
@@ -51,7 +55,7 @@ export interface Harnesses {
   agents: (args: readonly string[], options?: { cwd?: string; env?: Record<string, string> }) => Run;
   /** Every call of a fake program since the last `forget`. */
   calls: () => FakeCall[];
-  /** The calls that are no probe: what would have opened a session. */
+  /** The calls that are no probe and no question to the app server: what would have opened a session. */
   sessions: () => FakeCall[];
   forget: () => void;
 }
@@ -78,7 +82,7 @@ export function useHarnesses(): Harnesses {
       return { status: res.status, signal: res.signal, raw, all: raw.replace(/[\s│|]+/g, ' ') };
     },
     calls: () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line) as FakeCall) : []),
-    sessions: () => box.calls().filter(call => call.args[0] !== '--version' && call.args[0] !== '--help'),
+    sessions: () => box.calls().filter(call => call.args[0] !== '--version' && call.args[0] !== '--help' && call.args.at(-1) !== 'app-server'),
     forget: () => fs.removeSync(log),
   };
   beforeEach(async () => {

@@ -3675,7 +3675,7 @@ async function runCodexStart(bundle: string, options: Readonly<Record<string, un
   log.message(said.flatMap(line => flow(say(line), screenWidth(), '', '', ['"Review hooks"', '"Trust all"'])).join('\n'));
   // Typed at all: an empty word after it must not open a session.
   if (options.dryRun !== undefined) {
-    note(codexPlanText(plan), 'Codex start (dry run)', true);
+    note(codexPlanText(plan, typeof process.stdout.columns === 'number' ? undefined : 97), 'Codex start (dry run)', true);
     outro(pc.yellow('Dry run complete. No processes launched.'));
     return;
   }

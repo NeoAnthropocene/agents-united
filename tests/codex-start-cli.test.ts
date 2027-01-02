@@ -3,6 +3,7 @@ import fs from 'fs-extra';
 import { describe, expect, it } from 'vitest';
 import { ADD_ANTIGRAVITY, ADD_CLAUDE, ADD_CODEX, useHarnesses, type Run } from './helpers/fake-harness.js';
 import { npmShim } from './helpers/cmd-shim-fixtures.js';
+import { fakeAppServer } from './helpers/fake-app-server.js';
 
 /** `agents start --host codex` through the built program, with a fake Codex that writes down what it receives. */
 
@@ -27,6 +28,9 @@ function install(...args: readonly string[]): void {
   box.forget();
 }
 
+const QUESTION = ['-c', 'features.plugins=false', 'app-server'];
+/** What the fake app server lists: our entry with these fields over it, one a change. */
+const codexSays = (...changes: Record<string, unknown>[]): Promise<void> => fs.writeFile(path.join(box.bin, 'codex.server.cjs'), fakeAppServer(changes));
 const version = (said: string): Promise<void> => fs.writeFile(path.join(box.bin, 'codex.version'), said);
 const removeFake = async (): Promise<void> => {
   for (const name of ['codex', 'codex.cmd', 'node_modules/@openai']) await fs.remove(path.join(box.bin, name));
@@ -87,12 +91,12 @@ describe('a normal start', () => {
     expect(given(['start', SE, 'fix it'])).toEqual([`${LEAD}fix it`]);
   });
 
-  it('says how the guards are trusted, prints no task and closes', () => {
+  it('asks Codex about the guards, prints no task and closes', () => {
     install();
     const run = box.agents([...START, TASK]);
     expect(run.status, run.all).toBe(0);
-    expect(run.all).toContain('The guards run only after you trust them. If Codex asks, choose "Review hooks" and trust the entry that names agents-universe-guard.');
-    expect(run.all).toContain('Do not choose "Trust all": that also trusts hooks we did not write.');
+    expect(run.all).toContain('Codex reports our guard as trusted.');
+    expect(box.calls().map(call => call.args)).toEqual([['--version'], QUESTION, [`${LEAD}${TASK}`]]);
     expect(run.all).toContain('Codex session finished.');
     expect(run.raw).not.toContain(MARKER);
     expect(alive(box.sessions()[0]!.pid)).toBe(false);
@@ -112,7 +116,8 @@ describe('a normal start', () => {
     expect(run.raw).toContain(process.platform === 'win32' ? 'codex.js' : path.join(box.bin, 'codex'));
     expect(run.raw).toContain(JSON.stringify(`${LEAD}line one\nsay "agents add x"`));
     expect(run.all).toContain('Dry run complete. No processes launched.');
-    expect(box.calls().map(call => call.args)).toEqual([['--version']]);
+    expect(box.calls().map(call => call.args)).toEqual([['--version'], QUESTION]);
+    expect(box.sessions()).toEqual([]);
   });
 
   it('a task typed before --dry-run, or after it, is the same task, and an empty word does not start anything', () => {
@@ -245,6 +250,7 @@ describe('what is refused before Codex is looked for', () => {
     install();
     const long = `${MARKER}${'x'.repeat(process.platform === 'win32' ? 32_100 : 131_040)}`;
     refused([...START, long], 'The task is too long to hand to Codex on the command line.');
+    expect(box.calls().map(call => call.args)).toEqual([['--version']]);
   });
 
   it.each([
@@ -398,6 +404,103 @@ describe('what keeps Codex closed', () => {
     await fs.move(at(GUARD), at('elsewhere.cjs'));
     await fs.symlink(at('elsewhere.cjs'), at(GUARD));
     refused([...START, TASK], 'The guard script is a link.');
+  });
+});
+
+const ASK_AGAIN = 'When Codex asks, choose "Review hooks" and trust the entry that names agents-universe-guard. Do not choose "Trust all": that also trusts hooks we did not write.';
+const KEPT = 'Your task was not handed over. Give it to Codex once the guard is trusted.';
+/** Another hook of the user's, of which nothing may be shown. */
+const FOREIGN = { command: 'run-zq7foreign-hook', sourcePath: path.join(path.parse(process.cwd()).root, 'zq7elsewhere', 'hooks.json') };
+
+describe('whether Codex trusts the guard', () => {
+  type Row = readonly [string, () => Promise<unknown>, string];
+  const configOff = async (): Promise<void> => {
+    await fs.outputFile(at('.codex/config.toml'), '[features]\nhooks = false\n');
+    await codexSays();
+  };
+  const HANDED: Row[] = [
+    ['trusted', () => codexSays({}), 'Codex reports our guard as trusted.'],
+    ['managed', () => codexSays({ trustStatus: 'managed' }), 'Codex reports our guard as trusted.'],
+    ['switched off in Codex', () => codexSays({ enabled: false }), 'Our guard is switched off in Codex, so it does not run.'],
+    ['switched off by config.toml', configOff, 'Your .codex/config.toml switches hooks off, so Codex runs no guard of ours.'],
+  ];
+  const NOT_TRUSTED: Row = ['not trusted', () => codexSays(FOREIGN, { trustStatus: 'untrusted' }), 'Codex reports that our guard is not trusted yet.'];
+  const NOT_SAID: Row = ['not said', () => fs.writeFile(path.join(box.bin, 'codex.server.cjs'), "console.log('run-zq7foreign-hook'); process.exit(1);"), 'Codex did not tell us whether our guard is trusted.'];
+  const HELD: Row[] = [
+    NOT_TRUSTED,
+    ['changed since it was trusted', () => codexSays({ trustStatus: 'modified' }, FOREIGN), 'Codex reports that our guard is not trusted yet.'],
+    ['not named', () => codexSays(FOREIGN), 'Codex does not name our guard for this folder. It may not trust the folder yet.'],
+    NOT_SAID,
+  ];
+  /** The one session: one argument, and no option of the question. */
+  function session(message: string): void {
+    expect(box.sessions().map(call => call.args)).toEqual([[message]]);
+    expect(box.sessions()[0]!.args).not.toContain('-c');
+    expect(box.calls().map(call => call.args)).toEqual([['--version'], QUESTION, [message]]);
+  }
+
+  it.each(HANDED)('%s: the task is handed over', async (_name, arrange, said) => {
+    install();
+    await arrange();
+    box.forget();
+    const run = box.agents([...START, TASK]);
+    expect(run.status, run.all).toBe(0);
+    expect(run.all).toContain(said);
+    expect(run.all).not.toContain(KEPT);
+    expect(run.all).not.toContain('When Codex asks');
+    expect(run.raw).not.toContain(MARKER);
+    session(`${LEAD}${TASK}`);
+  });
+
+  it('switched off by config.toml is not also said to be switched off in Codex', async () => {
+    install();
+    await configOff();
+    expect(box.agents([...START, TASK]).all).not.toContain('switched off in Codex');
+  });
+
+  it.each(HELD)('%s: the task is kept back', async (_name, arrange, said) => {
+    install();
+    await arrange();
+    box.forget();
+    const run = box.agents([...START, TASK]);
+    expect(run.status, run.all).toBe(0);
+    expect(run.all).toContain(`${KEPT} ${said} ${ASK_AGAIN}`);
+    expect(run.raw).not.toContain('zq7');
+    session(`${LEAD}${NO_TASK}`);
+  });
+
+  it.each([NOT_TRUSTED, NOT_SAID])('%s without a task: the same message, and no word of a task', async (_name, arrange, said) => {
+    install();
+    await arrange();
+    box.forget();
+    const run = box.agents(START);
+    expect(run.status, run.all).toBe(0);
+    expect(run.all).toContain(`${said} ${ASK_AGAIN}`);
+    expect(run.all).not.toContain('was not handed over');
+    expect(run.raw).not.toContain('zq7');
+    session(`${LEAD}${NO_TASK}`);
+  });
+
+  it('a dry run asks too, and shows the message that would really go, without the task', async () => {
+    install();
+    await codexSays({ trustStatus: 'untrusted' });
+    box.forget();
+    const run = box.agents([...START, TASK, '--dry-run']);
+    expect(run.status, run.all).toBe(0);
+    expect(run.all).toContain(KEPT);
+    expect(run.raw).toContain(JSON.stringify(`${LEAD}${NO_TASK}`));
+    expect(run.raw).not.toContain(MARKER);
+    expect(box.calls().map(call => call.args)).toEqual([['--version'], QUESTION]);
+  });
+
+  // The paths stay whole, so the box can be wider than the argument.
+  it('a dry run without a terminal draws no box as wide as the task', () => {
+    install();
+    const run = box.agents([...START, '--dry-run', 'one more word '.repeat(60)]);
+    expect(run.status, run.all).toBe(0);
+    const argument = run.raw.split('\n').filter(line => line.includes('word'));
+    expect(argument.length).toBeGreaterThan(5);
+    for (const line of argument) expect(line.replace(/^[│|]\s*|\s*[│|]?\s*$/g, '').length).toBeLessThanOrEqual(97);
   });
 });
 

@@ -1,9 +1,9 @@
 /**
- * ADR 0156 — what the user reads about the Codex guards. Strings in, strings out; `cli.ts` prints them. No text says that a guard
- * runs: that depends on the user's trust, which no command here can see.
+ * ADR 0156 — what the user reads about the Codex guards. Strings in, strings out; `cli.ts` prints them. Whether a guard runs
+ * depends on the user's trust: only `agents start` asks Codex about it, and only its sentences say what Codex reported.
  */
 import { SAVED_FIRST } from './backup.js';
-import type { CodexGuardState } from './types.js';
+import type { CodexGuardState, CodexGuardTrust } from './types.js';
 
 const REPAIR = 'agents update software-engineering';
 const FORCE = `${REPAIR} -t codex --force`;
@@ -42,8 +42,26 @@ export const codexGuardTrustText = (everySession: boolean): string[] => [
   NOT_ALL,
 ];
 
-/** Said every time before Codex opens: whether the user has trusted the hooks cannot be seen from here. */
-export const codexGuardStartText = (): string[] => [`${TRUST_FIRST}. If Codex asks, ${TRUST_ENTRY}`, NOT_ALL];
+const TRUST_REASON = {
+  untrusted: 'Codex reports that our guard is not trusted yet.',
+  missing: 'Codex does not name our guard for this folder. It may not trust the folder yet.',
+  unknown: 'Codex did not tell us whether our guard is trusted.',
+} as const;
+
+/** The task goes to Codex only where the guard is trusted, or where the user has switched it off. */
+export const codexTaskKept = (trust: CodexGuardTrust): boolean => trust !== 'trusted' && trust !== 'off';
+
+/** Said before Codex opens. `task`: one was typed. `configOff`: the note on config.toml already says that hooks are off. */
+export function codexTrustText(trust: CodexGuardTrust, { task, configOff }: { task: boolean; configOff: boolean }): string[] {
+  if (trust === 'trusted') return ['Codex reports our guard as trusted.'];
+  if (trust === 'off') return configOff ? [] : ['Our guard is switched off in Codex, so it does not run.'];
+  return [
+    ...(task ? ['Your task was not handed over. Give it to Codex once the guard is trusted.'] : []),
+    TRUST_REASON[trust],
+    `When Codex asks, ${TRUST_ENTRY}`,
+    NOT_ALL,
+  ];
+}
 
 export const CODEX_SCRIPT_CHANGED = 'The guard script changed. Codex does not ask you again for a changed script.';
 /** Said after an update that changed the script: what holds now. */
