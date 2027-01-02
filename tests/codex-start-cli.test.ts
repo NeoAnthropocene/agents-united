@@ -575,7 +575,7 @@ describe('a project below a Git top that holds a guard script: Codex runs that o
     const run = start();
     expect(run.all).toContain(KEPT);
     named(run, topSays, ', which is not as we install it.');
-    expect(run.all).toContain('In that folder, run: agents doctor');
+    expect(run.all).toContain('In that folder, run: agents doctor. If our team is not installed there, move .codex/hooks/agents-universe-guard.cjs away.');
     expect(run.all).not.toContain('--force');
     expect(run.all).not.toContain('When Codex asks');
     kept();

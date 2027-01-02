@@ -3,6 +3,7 @@
  * depends on the user's trust: only `agents start` asks Codex about it, and only its sentences say what Codex reported.
  */
 import { SAVED_FIRST } from './backup.js';
+import { CODEX_GUARD_FILE } from './codex-guard-entry.js';
 import type { CodexGuardState, CodexGuardTrust } from './types.js';
 
 const REPAIR = 'agents update software-engineering';
@@ -71,7 +72,9 @@ export function codexTrustText(
   if (trust === 'trusted') return ['Codex reports our guard as trusted.'];
   if (trust === 'off') return configOff ? [] : ['Our guard is switched off in Codex, so it does not run.'];
   const kept = task ? ['Your task was not handed over. Give it to Codex once the guard is trusted.'] : [];
-  if (trust === 'other-script') return [...kept, `Codex would run the guard script of ${folder}, which is not as we install it.`, DOCTOR_THERE];
+  if (trust === 'other-script') return [...kept, `Codex would run the guard script of ${folder}, which is not as we install it.`,
+    // Doctor says nothing in a folder without an install of ours.
+    `${DOCTOR_THERE}. If our team is not installed there, move ${CODEX_GUARD_FILE} away.`];
   return [
     ...kept,
     TRUST_REASON[trust],
