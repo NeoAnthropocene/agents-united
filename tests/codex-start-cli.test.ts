@@ -331,7 +331,8 @@ describe('which install', () => {
     expect(box.sessions()).toHaveLength(1);
     // There is no main checkout here, so nothing holds the guard that Codex would read.
     const held = box.agents([...START, TASK]);
-    expect(held.all).toContain(`${KEPT} ${NOT_INSTALLED} Restore it: agents update software-engineering -t codex --force (in the main checkout)`);
+    expect(held.all).toContain(`${KEPT} ${NOT_INSTALLED} In the main checkout, run: agents doctor`);
+    expect(held.all).not.toContain('--force');
     expect(held.raw).not.toContain(MARKER);
   });
 
@@ -529,7 +530,7 @@ describe('what is said, and Codex starts', () => {
     expect(run.status, run.all).toBe(0);
     expect(run.all).toContain('The guard entry in .codex/hooks.json was changed by hand');
     expect(run.all).toContain(`${KEPT} ${NOT_INSTALLED} Restore it: agents update software-engineering -t codex --force`);
-    expect(run.all).not.toContain('(in the main checkout)');
+    expect(run.all).not.toContain('In the main checkout');
     expect(run.all).not.toContain('When Codex asks');
     expect(run.all).not.toContain('Trust all');
     expect(run.raw).not.toContain(MARKER);

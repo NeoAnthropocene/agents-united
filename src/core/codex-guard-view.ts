@@ -62,8 +62,8 @@ export function codexTrustText(trust: CodexGuardTrust, { task, configOff, linked
   return [
     ...(task ? ['Your task was not handed over. Give it to Codex once the guard is trusted.'] : []),
     TRUST_REASON[trust],
-    // Trusting an entry that is not ours as installed would not help.
-    ...(trust === 'changed' ? [`Restore it: ${FORCE}${linked ? ' (in the main checkout)' : ''}`] : [`When Codex asks, ${TRUST_ENTRY}`, NOT_ALL]),
+    // Trusting an entry that is not ours as installed would not help. In the main checkout the team may be missing too: doctor tells which.
+    ...(trust === 'changed' ? [linked ? 'In the main checkout, run: agents doctor' : `Restore it: ${FORCE}`] : [`When Codex asks, ${TRUST_ENTRY}`, NOT_ALL]),
   ];
 }
 
