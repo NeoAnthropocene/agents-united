@@ -85,7 +85,7 @@ export function inVm(input: unknown, options: VmOptions = {}): Answer {
       },
     });
   };
-  new vm.Script(source).runInNewContext({ process: fake, require: recording, Buffer });
+  new vm.Script(source).runInNewContext({ process: fake, require: recording, module: { exports: {} }, Buffer });
   stdin.emit('data', typeof input === 'string' ? input : JSON.stringify(input));
   stdin.emit('end');
   return answerOf(stdout, stderr, status);

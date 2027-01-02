@@ -70,6 +70,19 @@ describe('the Codex texts about the guards', () => {
     expect(chapter).not.toMatch(/`agents remove software-engineering`/);
   });
 
+  it('harnesses.md and ADR 0156: which of two installs counts, new work for an agent, and connected resources', () => {
+    const chapter = between(read('docs/harnesses.md'), '\n### The native Codex package\n', /\n## /);
+    const amendment = between(read('docs/adr/0156-codex-gets-a-native-package.md'), '\n## Amendment, 2027-01-02: the guards\n', /\n## /);
+    for (const words of ['the script and the switch of the top folder count', 'Starting an agent or giving one new work', 'resources of connected services']) expect(chapter, words).toContain(words);
+    for (const words of ['the script of the top folder counts', 'give no agent new work', 'resources of connected services']) expect(amendment, words).toContain(words);
+  });
+
+  it('harnesses.md: what --force, a plain update and remove do with the entry and a cut-off script', () => {
+    const chapter = between(read('docs/harnesses.md'), '\n### The native Codex package\n', /\n## /);
+    for (const words of ['puts our one entry at the end of `PreToolUse`', 'A cut-off script of ours is written again by a plain `agents update`',
+      'a command that still names our script is pointed out']) expect(chapter, words).toContain(words);
+  });
+
   it('cli.md: the two session guard switches for Codex', () => {
     const add = between(read('docs/cli.md'), '\n## agents add\n', /\n## /);
     const codex = add.split('\n').find(line => line.startsWith('**The session guard for Codex**')) ?? '';

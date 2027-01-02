@@ -41,20 +41,21 @@ For contributors, the unsupported [`--allow-tba-hosts`](cli.md#agents-add) lets 
 | The guard refuses | For whom |
 | :--- | :--- |
 | A forced push, a production deploy, a `.env` write and other [destructive commands](safety.md#what-the-guard-blocks), and a command too long to check | The lead and the four specialists. With `--session-guard`, every Codex session in the project |
-| Starting an agent or giving a follow-up task | The four specialists |
+| Starting an agent or giving one new work | The four specialists |
 | A start without a role, or as `default`, `worker` or `explorer` | The lead |
 | Commands and tools that do more than read | `code-reviewer`, `repo-index` |
 
-The guard knows the lead by a sentence of its Skill in the session's own record, so a session that only reads that file counts too. Where that record cannot be read, the rules against destructive commands hold the session. It knows a specialist by its name: a role of yours with one of the four names is held too.
+The guard knows the lead by a sentence of its Skill in the session's own record, so a session that only reads that file counts too. Where that record cannot be read, the rules against destructive commands hold the session. It knows a specialist by its name: a role of yours with one of the four names is held too. `code-reviewer` and `repo-index` may read the resources of connected services.
 
 The guard is no full lock; a reviewer's commands are checked against a list. Node has to be on the PATH.
 
 - **Trust them.** Codex runs a guard only after you trust it. Start `codex` in the project, choose "Review hooks" and trust the entry that names agents-universe-guard. Not "Trust all": that also trusts hooks we did not write. Later, use `/hooks`.
 - **The switch.** `--session-guard` holds every Codex session in the project to the destructive rules, and `--no-session-guard` goes back. Switching needs no new trust. See [`agents add`](cli.md#agents-add).
-- **Remove.** `agents remove` takes out our entry and script; your hooks stay. Hooks that you added after ours move up, and Codex may ask you to trust them again.
-- **Update.** `agents update` leaves a guard script that you edited. It leaves that script, repairs everything else, does not change the switch and says so. `--force` replaces it after saving a copy. Where the record is missing, `agents add` takes over an unchanged script of the same version and keeps its switch, unless you choose another.
-- **Everything is refused.** The guard could not run. Check that Node is on the PATH. Switch its entry off in `/hooks`. Or, in your own terminal in the project folder, run `agents update software-engineering -t codex --force`, or `agents remove software-engineering -t codex --force` (edited files are saved first). Then start Codex again.
+- **Remove.** `agents remove` takes out our entry and script; your hooks stay. Hooks that you added after ours move up, and Codex may ask you to trust them again. After it, a command that still names our script is pointed out: Codex can refuse tool calls until you take it out.
+- **Update.** `agents update` leaves a guard script that you edited. It leaves that script, repairs everything else, does not change the switch and says so. `--force` replaces it after saving a copy; it also takes every group of ours out of every event and puts our one entry at the end of `PreToolUse`. A cut-off script of ours is written again by a plain `agents update`. Where the record is missing, `agents add` takes over an unchanged script of the same version and keeps its switch, unless you choose another.
+- **Everything is refused.** The guard could not run. Check that Node is on the PATH. Switch its entry off in `/hooks`. Or, in your own terminal, in the folder that the message names, run `agents update software-engineering -t codex --force`, or `agents remove software-engineering -t codex --force` (edited files are saved first). Then start Codex again.
 - **Linked Git worktrees.** Codex takes the entry from the main checkout. If the worktree has its own `.codex/hooks/agents-universe-guard.cjs`, that copy runs, with its own switch; otherwise the main checkout's. So commit a change of the guard, or run the command in the worktree too.
+- **Two installs in one checkout.** With installs in the top folder and in a subfolder, the script and the switch of the top folder count.
 - **Share through Git.** Commit the whole install: `.codex/`, with `.codex/.agents-universe/` (the record), and `.agents/skills/`. Then `agents doctor`, `update` and `remove` work for your colleagues too. Look at `.codex/config.toml` first: that file is yours and may hold keys. Never commit `.codex/hooks.json` without `.codex/hooks/`: an entry without its script blocks a colleague who trusts it. Each person trusts for themselves.
 
 ## What is written where

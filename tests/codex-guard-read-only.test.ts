@@ -159,6 +159,16 @@ describe('the read-only rule', () => {
       expect(inVm(hookInput({ tool, input: {}, ...reviewer })).stdout).toBe('');
     });
 
+    describe.each([...CODEX_READ_ONLY_ROLES])('%s and the tools that only read', role => {
+      const NAMES = ['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource', 'get_context_remaining', 'current_time', 'sleep', 'environment_info', 'wait_for_environment', 'list_agent_models'];
+      it.each(NAMES)('passes %s', tool => {
+        expect(inVm(hookInput({ tool, input: {}, role })).stdout).toBe('');
+      });
+      it.each(NAMES.flatMap(name => [`${name}_now`, `x${name}`]))('refuses %s, which is another name', tool => {
+        expect(inVm(hookInput({ tool, input: {}, role })).decision).toBe('deny');
+      });
+    });
+
     it.each(['brand_new_tool', 'write_file', 'web_search', 'collaborationclose_agent'])('the unknown tool %s is refused', tool => {
       expect(inVm(hookInput({ tool, input: {}, ...reviewer })).decision).toBe('deny');
     });

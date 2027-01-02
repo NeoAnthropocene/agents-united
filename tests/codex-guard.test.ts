@@ -58,6 +58,10 @@ describe('the installed script', () => {
     for (const piece of Object.values(MCP_JUDGEMENT)) expect(CODEX_GUARD_SCRIPT).toContain(piece);
   });
 
+  it('ends by saying that the whole of it ran', () => {
+    expect(CODEX_GUARD_SCRIPT.endsWith("\nmodule.exports = 'whole';\n")).toBe(true);
+  });
+
   it('looks for a sentence of the lead Skill and never holds it in one piece', () => {
     expect(fs.readFileSync(LEAD_SKILL, 'utf8')).toContain(CODEX_LEAD_SENTENCE);
     expect(CODEX_GUARD_SCRIPT).not.toContain(CODEX_LEAD_SENTENCE);
@@ -354,9 +358,13 @@ describe('the team rule', () => {
     hookInput({ tool: 'collaborationspawn_agent', input: { message: 'brief', task_name: 'one', ...(agentType === undefined ? {} : { agent_type: agentType }) }, ...rest });
 
   describe.each([...CODEX_SPECIALISTS])('for %s', role => {
-    it.each(['collaborationspawn_agent', 'collaborationfollowup_task', 'spawn_agent', 'followup_task'])('refuses %s', tool => {
+    it.each(['collaborationspawn_agent', 'collaborationfollowup_task', 'spawn_agent', 'followup_task', 'send_input', 'collaborationsend_input', 'resume_agent', 'collaborationresume_agent'])('refuses %s', tool => {
       refused(inVm(hookInput({ tool, input: { message: 'm', task_name: 't', agent_type: 'repo-index' }, role, transcript: plainTranscript })));
     });
+  });
+
+  it.each(['send_input', 'collaborationsend_input', 'resume_agent', 'collaborationresume_agent'])('leaves %s to the lead and to the user\'s own roles', tool => {
+    for (const rest of [{ transcript: leadTranscript }, { transcript: plainTranscript }, { role: 'my-own-role' }]) passed(inVm(hookInput({ tool, input: { message: 'm' }, ...rest })));
   });
 
   it('refuses a specialist with input that cannot be read', () => {

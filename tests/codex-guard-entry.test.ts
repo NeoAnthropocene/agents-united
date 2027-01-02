@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,10 +7,11 @@ import {
   CODEX_GUARD_COMMAND, CODEX_GUARD_FILE, CODEX_GUARD_HOOK, CODEX_GUARD_MARKER, CODEX_GUARD_SOURCE, CODEX_HOOKS_FILE,
   everySessionOf, withEverySession,
 } from '../src/core/codex-guard-entry.js';
+import { CODEX_GUARD_SCRIPT } from '../src/core/codex-guard.js';
 import { runLine, shells } from './helpers/shells.js';
 
 /** A change of this text makes every user of the guard trust it again. */
-const LINE = `node -e "const p=require('path'),f=require('fs'),r='.codex/hooks/agents-universe-guard.cjs',h=d=>f.existsSync(p.join(d,r)),w=d=>{for(;;){const u=p.dirname(d);if(h(d)||f.existsSync(p.join(d,'.git'))||u===d)return d;d=u}},x=(m,t,o)=>{console.error('agents-universe guard: this tool call is refused because '+r+m+'. In your own terminal, in '+t+', run: npx agents-universe update software-engineering'+o);process.exitCode=2},c=process.cwd();let d=w(c);if(h(d)===false)try{const g=p.resolve(String(require('child_process').execFileSync('git',['rev-parse','--git-common-dir'],{stdio:['ignore','pipe','ignore']})).trim());if(p.basename(g)==='.git')d=w(p.join(p.dirname(g),p.relative(d,c)))}catch(e){}if(h(d))try{require(p.join(d,r))}catch(e){x(' cannot run',d,' -t codex --force')}else x(' was not found','the project folder (in a Git worktree: in the main checkout)','')"`;
+const LINE = `node -e "const p=require('path'),f=require('fs'),r='.codex/hooks/agents-universe-guard.cjs',h=d=>f.existsSync(p.join(d,r)),w=d=>{let n,t;for(;;){const u=p.dirname(d);if(h(d)){t=d;n=n||d}if(f.existsSync(p.join(d,'.git')))return t||d;if(u===d)return n||d;d=u}},x=(m,t,o)=>{console.error('agents-universe guard: this tool call is refused because '+r+m+'. In your own terminal, in '+t+', run: npx agents-universe update software-engineering'+o);process.exitCode=2},c=process.cwd();let d=w(c);if(h(d)===false)try{const g=p.resolve(String(require('child_process').execFileSync('git',['rev-parse','--git-common-dir'],{stdio:['ignore','pipe','ignore']})).trim());if(p.basename(g)==='.git')d=w(p.join(p.dirname(g),p.relative(d,c)))}catch(e){}const k=()=>x(' cannot run',d,' -t codex --force');if(h(d))try{require(p.join(d,r))==='whole'||k()}catch(e){k()}else x(' was not found','the project folder (in a Git worktree: in the main checkout)','')"`;
 
 describe('the hook entry', () => {
   it('is one group with one handler', () => {
@@ -48,6 +49,47 @@ describe('the switch in the first line of the script', () => {
   });
 });
 
+/** The entry's code with the guard's own script, whole and incomplete. */
+describe('a script that is not whole', () => {
+  const code = CODEX_GUARD_COMMAND.slice('node -e "'.length, -1);
+  let root: string;
+  beforeAll(() => {
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'codex cut ')));
+    fs.mkdirSync(path.join(root, '.git'));
+    fs.mkdirSync(path.join(root, '.codex', 'hooks'), { recursive: true });
+  });
+  afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const call = (script: string, command: string) => {
+    fs.writeFileSync(path.join(root, CODEX_GUARD_FILE), script);
+    const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command }, agent_type: 'backend-architect' });
+    return spawnSync(process.execPath, ['-e', code], { cwd: root, input, encoding: 'utf8' });
+  };
+  const text = CODEX_GUARD_SCRIPT;
+  const CUTS: Array<[string, string]> = [
+    ['empty', ''],
+    ['after the first line', text.slice(0, text.indexOf('\n') + 1)],
+    ['inside the header', text.slice(0, 300)],
+    ['in the middle', text.slice(0, Math.floor(text.length / 2))],
+    ['just before the last line', text.slice(0, text.lastIndexOf('module.exports'))],
+    ['inside the last line', text.slice(0, -6)],
+  ];
+
+  it.each(CUTS)('is refused as a guard that cannot run: %s', (_, script) => {
+    const result = call(script, 'git status');
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain(`cannot run. In your own terminal, in ${root}, run: npx agents-universe update software-engineering -t codex --force`);
+  });
+
+  it.each([false, true])('runs when it is whole, with the switch %j', on => {
+    const script = withEverySession(Buffer.from(text), on).toString();
+    expect(call(script, 'git status')).toMatchObject({ status: 0, stdout: '', stderr: '' });
+    const refused = call(script, 'git push --force');
+    expect(refused).toMatchObject({ status: 0, stderr: '' });
+    expect(refused.stdout).toContain('"permissionDecision":"deny"');
+  });
+});
+
 /** The command line in every shell that is here, from the places it has to find the script from. */
 describe('the command line', () => {
   let base: string;
@@ -55,7 +97,7 @@ describe('the command line', () => {
     fs.mkdirSync(path.join(root, '.codex', 'hooks'), { recursive: true });
     fs.writeFileSync(path.join(root, CODEX_GUARD_FILE), text);
   };
-  const good = (name: string): string => `let s='';process.stdin.on('data',c=>s+=c).on('end',()=>{process.stdout.write('${name}:'+JSON.parse(s).tool)})`;
+  const good = (name: string): string => `let s='';process.stdin.on('data',c=>s+=c).on('end',()=>{process.stdout.write('${name}:'+JSON.parse(s).tool)});module.exports='whole'`;
   let cases: Array<[string, string, string]>;
 
   beforeAll(() => {
@@ -84,6 +126,17 @@ describe('the command line', () => {
     put(broken, 'const = 1');
     const folder = project('folder');
     fs.mkdirSync(path.join(folder, CODEX_GUARD_FILE), { recursive: true });
+    const both = project('both');
+    put(both, good('TOP'));
+    put(path.join(both, 'sub dir'), good('LOWER'));
+    const own = project('own');
+    put(own, good('OF MAIN'));
+    put(path.join(base, 'own tree'), good('TREE'));
+    put(path.join(base, 'own tree', 'sub dir'), good('LOWER'));
+    const loose = path.join(base, 'loose');
+    put(loose, good('OUTER'));
+    put(path.join(loose, 'in'), good('INNER'));
+    fs.mkdirSync(path.join(loose, 'in', 'deeper'));
     const bare = path.join(base, 'bare.git');
     execFileSync('git', ['clone', '-q', '--bare', main, bare], { stdio: 'pipe' });
     execFileSync('git', ['-C', bare, 'worktree', 'add', '-q', '-b', 'of-bare', path.join(base, 'bare tree')], { stdio: 'pipe' });
@@ -94,6 +147,10 @@ describe('the command line', () => {
       ['worktree, subfolder', path.join(base, 'main one tree', 'sub dir'), 'MAIN:x'],
       ['install in a subfolder', path.join(part, 'sub dir', 'deep'), 'PART:x'],
       ['the same, in a worktree', path.join(base, 'part tree', 'sub dir', 'deep'), 'PART:x'],
+      ['installs in the top folder and in a subfolder', path.join(both, 'sub dir', 'deep'), 'TOP:x'],
+      ['the same, in a worktree', path.join(base, 'both tree', 'sub dir', 'deep'), 'TOP:x'],
+      ['a worktree with its own', path.join(base, 'own tree', 'sub dir', 'deep'), 'TREE:x'],
+      ['no Git: the nearest', path.join(loose, 'in', 'deeper'), 'INNER:x'],
       ['no script', none, 'was not found'],
       ['no script, worktree', path.join(base, 'none tree'), 'was not found'],
       ['worktree of a bare repository', path.join(base, 'bare tree'), 'was not found'],
