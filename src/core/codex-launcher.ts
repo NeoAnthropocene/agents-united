@@ -20,7 +20,8 @@ import { runWatchedProcess, type WatchedRunner } from './process-runner.js';
 import { codexStateDir, lockfilePathIn } from './state-dir.js';
 import type { CodexGuardState, CodexStartAnswer, CodexStartPlan } from './types.js';
 
-const NO_TASK = 'I have not named a task yet. Ask me what to work on.';
+/** A request to Codex, not a lock. */
+const NO_TASK = 'I have not named a task yet. Ask me what to work on, and run nothing before I answer.';
 const MIN_VERSION = [0, 180, 0] as const;
 const VERSION_TIMEOUT_MS = 15_000;
 

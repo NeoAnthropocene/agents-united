@@ -12,7 +12,7 @@ import { alive } from './helpers/alive.js';
 /** The parts of `agents start --host codex` that need no built program. */
 
 const LEAD = '$software-engineering-lead\n\n';
-const NO_TASK = 'I have not named a task yet. Ask me what to work on.';
+const NO_TASK = 'I have not named a task yet. Ask me what to work on, and run nothing before I answer.';
 
 describe('the first message', () => {
   it.each([undefined, '', '   ', '\n\t '])('without a task (%j) asks to be asked', task => {

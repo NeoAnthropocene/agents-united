@@ -12,7 +12,7 @@ const box = useHarnesses();
 const SE = 'software-engineering';
 const START = ['start', SE, '--host', 'codex'];
 const LEAD = '$software-engineering-lead\n\n';
-const NO_TASK = 'I have not named a task yet. Ask me what to work on.';
+const NO_TASK = 'I have not named a task yet. Ask me what to work on, and run nothing before I answer.';
 const MARKER = 'zq7marker';
 const TASK = `${MARKER} fix the login`;
 
@@ -487,7 +487,8 @@ describe('whether Codex trusts the guard', () => {
     const run = box.agents([...START, TASK, '--dry-run']);
     expect(run.status, run.all).toBe(0);
     expect(run.all).toContain(KEPT);
-    expect(run.raw).toContain(JSON.stringify(`${LEAD}${NO_TASK}`));
+    // The box folds the argument after a space.
+    expect(run.raw.replace(/ +│\r?\n│ +/g, ' ')).toContain(JSON.stringify(`${LEAD}${NO_TASK}`));
     expect(run.raw).not.toContain(MARKER);
     expect(box.calls().map(call => call.args)).toEqual([['--version'], QUESTION]);
   });
