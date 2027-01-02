@@ -206,7 +206,7 @@ export function planCodexGuard(input: CodexGuardInput): CodexGuardPlan {
   const kept = held.length > 0;
   // A script that stays says itself which switch it has, so the record says the same.
   const everySession = kept ? (script.kind === 'file' ? everySessionOf(script.bytes) : undefined) ?? guard?.everySession ?? false : wanted;
-  const switchKept = kept && input.everySession !== undefined && input.everySession !== everySession;
+  const switchKept = kept && input.everySession !== undefined && input.everySession !== (script.kind === 'file' ? everySessionOf(script.bytes) : undefined);
   if (switchKept) notes.push(NOTES.switchNotChanged);
 
   let planned: EntryPlan = { record: { piece: '', made: [] }, group: SHIPPED_HOOK.group, held: false, definitionNew: false, notes: [] };

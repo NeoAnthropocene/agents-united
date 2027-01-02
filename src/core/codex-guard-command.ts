@@ -29,6 +29,7 @@ function runs(words: string[]): boolean {
   for (let at = program + 1; at < words.length; at += 1) {
     const word = words[at]!;
     if (word === '--') return isScript(words[at + 1] ?? '');
+    if (word === '-c' || word === '--check') return false;
     if (!word.startsWith('-')) return isScript(word);
     const equals = word.indexOf('=');
     const option = equals < 0 ? word : word.slice(0, equals);

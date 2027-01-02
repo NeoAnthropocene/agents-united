@@ -159,6 +159,8 @@ describe('which command runs our script', () => {
     `echo "node ${S}"`,
     'node agents-universe-guard',
     `node ${S}.bak`,
+    `node --check ${S}`,
+    `node -c ${S}`,
   ])('of the user: %s', command => {
     expect(runsGuardScript(command)).toBe(false);
   });
