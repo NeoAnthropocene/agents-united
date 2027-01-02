@@ -18,6 +18,9 @@ export const CODEX_SPECIALISTS: readonly string[] = ['backend-architect', 'front
 /** The words of the lead Skill by which a session's transcript shows that our lead is loaded. */
 export const CODEX_LEAD_SENTENCE = 'Loading this Skill makes this session the lead';
 
+/** A longer shell command is not given to the destructive rules, whose patterns slow down on long repetitions. */
+export const CODEX_LONGEST_COMMAND = 6_000;
+
 const list = (names: readonly string[]): string => `[${names.map(name => `'${name}'`).join(', ')}]`;
 // The script must not hold the sentence in one piece, or a session that reads the script would count as the lead.
 const halves = [CODEX_LEAD_SENTENCE.split(' ').slice(0, 4).join(' '), CODEX_LEAD_SENTENCE.split(' ').slice(4).join(' ')];
@@ -30,13 +33,15 @@ const HEADER = `const everySession=false;
  *   2. Our specialists start no further agent, and our lead starts no agent without a named role.
  *   3. code-reviewer and repo-index only read: their commands are checked against a list of readers.
  * The guard is no full lock; a reviewer's commands are checked against a list.
- * To restore this file: agents update software-engineering -t codex --force
+ * To restore this file, run in your own terminal, in the project folder (in a Git worktree: in the main checkout):
+ *   npx agents-universe update software-engineering -t codex --force
  */
 (() => {
 const SPECIALISTS = new Set(${list(CODEX_SPECIALISTS)});
 const READ_ONLY = new Set(${list(CODEX_READ_ONLY_ROLES)});
 const NO_ROLE = new Set(['', 'default', 'worker', 'explorer']);
 const LEAD_WORDS = ${list(halves)}.join(' ');
+const LONGEST_COMMAND = ${CODEX_LONGEST_COMMAND};
 `;
 
 const DESTRUCTIVE = [
@@ -94,7 +99,7 @@ const refuse = reason => {
 };
 // The guard cannot judge: it refuses, and says what to do.
 const failed = what => {
-  const line = 'agents-universe guard: ' + what + ' The call is refused. To restore the guard, run in your own terminal: agents update software-engineering -t codex --force';
+  const line = 'agents-universe guard: ' + what + ' The call is refused. To restore the guard, run in your own terminal, in the project folder (in a Git worktree: in the main checkout): npx agents-universe update software-engineering -t codex --force';
   process.stderr.write(line + '\n');
   refuse(line);
 };
@@ -122,7 +127,11 @@ const judge = input => {
   const windows = process.platform === 'win32';
   const shell = tool === 'Bash';
   const command = (shell || tool === 'apply_patch') && args && typeof args.command === 'string' ? args.command : null;
+  const held = () => everySession || SPECIALISTS.has(role) || (main && leadState(input.transcript_path) !== false);
   let reason = '';
+  if (shell && command !== null && command.length > LONGEST_COMMAND) {
+    return held() ? deny('a command too long for the guard to check. Split it into shorter ones.') : undefined;
+  }
   if (command !== null && shell) {
     reason = destructiveReason(false, command, '') || (windows ? destructiveReason(true, command, '') : '');
   } else if (command !== null) {
@@ -131,7 +140,7 @@ const judge = input => {
       reason = reason || destructiveReason(false, '', header[1].trim().replace(/\\/g, '/'));
     }
   }
-  if (reason && (everySession || SPECIALISTS.has(role) || (main && leadState(input.transcript_path) !== false))) {
+  if (reason && held()) {
     return deny(reason + ' requires explicit human approval outside the agent session. If you mean it, run it yourself in your own terminal.');
   }
 

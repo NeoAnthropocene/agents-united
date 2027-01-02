@@ -6,7 +6,7 @@
 export const CODEX_SHELL_READER = String.raw`
 // Splits a command into statements; each part of a pipe is one. A statement is a list of words. Returns null for anything besides
 // running commands one after another (a write, a substitution, a background job) and for text that could be read in two ways.
-const splitCommand = (source, ps) => {
+const splitCommand = (source, ps, windows) => {
   const text = source.replace(/\r\n/g, '\n');
   if (/[^\S \t\n]|[\x00-\x08\x0e-\x1f\x7f\x85\u2018-\u201f]/.test(text)) return null;
   const statements = [];
@@ -17,7 +17,8 @@ const splitCommand = (source, ps) => {
   const endWord = () => { if (word) words.push(word); word = null; };
   const endStatement = () => { endWord(); if (words.length) statements.push(words); words = []; };
   const delimiter = at => at >= text.length || ' \t\n;|&>}'.includes(text[at]);
-  const variable = at => /[A-Za-z0-9_?*@#!$-]/.test(text[at] || '');
+  // Can this character start a variable's name? PowerShell takes letters of any language, ^ and : too.
+  const variable = at => /^[\p{L}\p{N}_?^:*@#!$-]/u.test(text.slice(at, at + 2));
 
   // A quoted part, from the quote at i. Leaves i behind the closing quote.
   const quotedPart = quote => {
@@ -74,7 +75,8 @@ const splitCommand = (source, ps) => {
       let at = i + 1;
       while (text[at] === ' ') at++;
       const target = ['$null', '/dev/null', '&1'].find(one => text.slice(at, at + one.length).toLowerCase() === one);
-      if (!target || (target === '&1' && stream !== '2') || (target === '/dev/null' && ps && stream !== '2')) return null;
+      // For PowerShell on Windows /dev/null is a path.
+      if (!target || (target === '&1' && stream !== '2') || (target === '/dev/null' && ps && (windows || stream !== '2'))) return null;
       i = at + target.length;
       if (!delimiter(i)) return null;
     }
@@ -111,7 +113,7 @@ const splitCommand = (source, ps) => {
 };
 
 // A PowerShell expression on $_ that only compares, joins and reads properties: no method, no type, no assignment, no command.
-const PLAIN = /\s+|\$_|\$(?:true|false|null)(?![\w:])|\.[A-Za-z_]\w*|\[\d+(?:\.\.\d+)?\]|'[^']*'|"[^"$\x60\\]*"|-[ci]?(?:eq|ne|lt|gt|le|ge|like|notlike|match|notmatch|contains|notcontains|in|notin|replace|split|join|and|or|not|xor|f)(?![\w-])|\d+(?:\.\d+)?(?:kb|mb|gb)?|[!+\-*\/%,]/iy;
+const PLAIN = /\s+|\$_(?:\.[A-Za-z_]\w*)*|\$(?:true|false|null)(?![\w:])|\[\d+(?:\.\.\d+)?\](?:\.[A-Za-z_]\w*)*|'[^']*'|"[^"$\x60\\]*"|-[ci]?(?:eq|ne|lt|gt|le|ge|like|notlike|match|notmatch|contains|notcontains|in|notin|replace|split|join|and|or|not|xor|f)(?![\w-])|\d+(?:\.\d+)?(?:kb|mb|gb)?|[!+\-*\/%,]/iy;
 const plainExpression = text => {
   PLAIN.lastIndex = 0;
   let before = '';
@@ -123,10 +125,33 @@ const plainExpression = text => {
   return true;
 };
 
+// compare and write are left out: Bash has programs of those names.
 const CMDLETS = new Set(['get-content', 'gc', 'get-childitem', 'gci', 'get-item', 'gi', 'get-command', 'gcm', 'get-location', 'gl', 'get-filehash',
   'test-path', 'resolve-path', 'rvpa', 'join-path', 'split-path', 'select-string', 'sls', 'select-object', 'select', 'where-object', '?',
-  'foreach-object', 'foreach', '%', 'sort-object', 'group-object', 'group', 'measure-object', 'measure', 'compare-object', 'compare',
-  'format-table', 'ft', 'format-list', 'fl', 'out-string', 'write-output', 'write', 'set-location', 'sl', 'convertfrom-json', 'convertto-json']);
+  'foreach-object', 'foreach', '%', 'sort-object', 'group-object', 'group', 'measure-object', 'measure', 'compare-object',
+  'format-table', 'ft', 'format-list', 'fl', 'out-string', 'write-output', 'set-location', 'sl', 'convertfrom-json', 'convertto-json']);
+// Readers whose names PowerShell on Windows takes for cmdlets of its own.
+const ALIASES = new Set(['echo', 'cd', 'pwd', 'type', 'dir', 'ls', 'cat']);
+// The parameters every cmdlet has that set a variable, whole, shortened or by their short names.
+const setsVariable = arg => {
+  const name = /^-([A-Za-z]+)(?::|$)/.exec(arg);
+  if (!name) return false;
+  const given = name[1].toLowerCase();
+  return ['ov', 'pv', 'ev', 'wv', 'iv'].includes(given) || SETTERS.some(([one, least]) => given.length >= least && one.startsWith(given));
+};
+const SETTERS = [['outvariable', 3], ['pipelinevariable', 2], ['errorvariable', 3], ['warningvariable', 3], ['informationvariable', 3]];
+// A variable can hold a script block, which a cmdlet then runs. These variables cannot.
+const OTHER_VARIABLE = /\$(?!(?:_|true|false|null|HOME|PWD)(?![\p{L}\p{N}_?:])|env:)[\p{L}\p{N}_?^:*@#!$-]/iu;
+// Does Bash expand a brace in this word, into several words?
+const expandsBraces = value => {
+  let depth = 0;
+  for (let at = 0; at < value.length; at++) {
+    if (value[at] === '{') depth++;
+    else if (value[at] === '}' && depth) depth--;
+    else if (depth && (value[at] === ',' || (value[at] === '.' && value[at + 1] === '.'))) return true;
+  }
+  return false;
+};
 const BLOCK_CMDLETS = new Set(['where-object', 'where', '?', 'foreach-object', 'foreach', '%', 'select-object', 'select', 'sort-object', 'sort',
   'group-object', 'group', 'measure-object', 'measure', 'format-table', 'ft', 'format-list', 'fl']);
 const FOREACH = new Set(['foreach-object', 'foreach', '%']);
@@ -137,7 +162,7 @@ const readingStatement = (words, ps, windows, depth) => {
   if (head.quoted || head.expands || head.block !== undefined) return false;
   const name = head.value.toLowerCase().replace(/^(rg|git|grep|where|node|python|python3|pwsh|powershell|bash)\.exe$/, '$1');
 
-  if (/^(pwsh|powershell|bash|sh|zsh)$/.test(name)) {
+  if (/^(pwsh|powershell|bash|sh)$/.test(name)) {
     const powershell = name === 'pwsh' || name === 'powershell';
     let at = 0;
     while (powershell && args[at] && /^-(noprofile|noninteractive|nologo)$/i.test(args[at].value)) at++;
@@ -150,11 +175,14 @@ const readingStatement = (words, ps, windows, depth) => {
   const versions = VERSIONS.get(name);
   if (versions && args.length === 1 && versions.includes(args[0].value)) return true;
 
-  // PowerShell's own sort and diff are aliases of cmdlets on Windows, and where is Where-Object there.
-  const alias = ps && windows && (name === 'sort' || name === 'diff' || name === 'where');
-  if (CMDLETS.has(name) || alias) {
-    // A script block means something to PowerShell only.
-    if (!ps) return windows || (!FOREACH.has(name) && !args.some(one => one.value.startsWith('{')));
+  // where is Where-Object in PowerShell everywhere; sort and diff are aliases of cmdlets on Windows.
+  const alias = ps && (name === 'where' || (windows && (name === 'sort' || name === 'diff')));
+  const cmdlet = CMDLETS.has(name) || alias;
+  if (ps && (cmdlet || (windows && ALIASES.has(name)))
+    && args.some(one => one.block === undefined && (setsVariable(one.value) || (one.expands && OTHER_VARIABLE.test(one.value))))) return false;
+  if (cmdlet) {
+    // Bash has no cmdlets. On Windows the command itself is most often PowerShell, and that reading decides; inside bash -c it is Bash.
+    if (!ps) return windows && depth === 0;
     if (FOREACH.has(name) && args.some(one => one.block === undefined && !/^-(process|begin|end)$/i.test(one.value))) return false;
     return args.every(one => one.block === undefined
       || (BLOCK_CMDLETS.has(name) && (plainExpression(one.block) || (depth < 5 && readingCommand(one.block, ps, windows, depth + 1)))));
@@ -165,19 +193,22 @@ const readingStatement = (words, ps, windows, depth) => {
   if (!check) return true;
   // For these the options decide, so no argument may turn into an option after this check.
   // PowerShell hands the parts of a,b to a program one by one. A pattern like *.ts may stand for a file named like an option.
-  if (args.some(one => one.expands || (ps ? one.comma && /^,|,$|,-/.test(one.value) : one.brace || (one.glob && /^[*?\[]/.test(one.value))))) return false;
+  // PowerShell on Linux expands such a pattern for a program too.
+  if (args.some(one => one.expands || (ps ? one.comma && /^,|,$|,-/.test(one.value) : one.brace && expandsBraces(one.value))
+    || (!(ps && windows) && one.glob && /^[-*?\[]/.test(one.value)))) return false;
   const values = args.map(one => one.value);
-  if (ps && windows && splitsOnWindows(values)) return false;
+  // For git and uniq the position of an argument decides, so no double quote at all.
+  if (ps && windows && (splitsOnWindows(values) || ((name === 'git' || name === 'uniq') && values.some(value => value.includes('"'))))) return false;
   return check(values, args);
 };
 
-// Windows PowerShell may drop an empty argument, and does not protect a double quote inside one: the program can then see more, or other,
-// arguments than were written.
-const splitsOnWindows = values => values.includes('')
+// Windows PowerShell may drop an empty argument, and does not protect a double quote inside one, or a backslash at the end of one with
+// white space: the program can then see more, or other, arguments than were written.
+const splitsOnWindows = values => values.includes('') || values.some(value => /\s/.test(value) && value.endsWith('\\'))
   || (values.some(value => value.includes('"')) && values.some(value => /\s-/.test(value.replace(/"/g, ''))));
 
 const readingCommand = (text, ps, windows, depth) => {
-  const statements = splitCommand(text, ps);
+  const statements = splitCommand(text, ps, windows);
   return statements !== null && statements.every(one => readingStatement(one, ps, windows, depth));
 };
 `;

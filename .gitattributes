@@ -40,3 +40,6 @@ tests/fixtures/line-ends/crlf-hashbang.mjs text eol=crlf
 
 # Installs written by the release before the rename (tests/carry-over*.test.ts): the lockfiles record the hashes of these LF bytes.
 tests/fixtures/former-name/** text eol=lf
+
+# Codex's guard script: the installer rewrites its first line and the install records its hash, so the bytes must be the same everywhere.
+registry/hosts/codex/hooks/*.cjs text eol=lf

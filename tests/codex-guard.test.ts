@@ -2,7 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CODEX_GUARD_SCRIPT, CODEX_LEAD_SENTENCE, CODEX_READ_ONLY_ROLES, CODEX_SPECIALISTS } from '../src/core/codex-guard.js';
+import { CODEX_GUARD_SCRIPT, CODEX_LEAD_SENTENCE, CODEX_LONGEST_COMMAND, CODEX_READ_ONLY_ROLES, CODEX_SPECIALISTS } from '../src/core/codex-guard.js';
 import { GUARD_RULES } from '../src/core/guard.js';
 import { MCP_JUDGEMENT } from '../src/core/readonly-guard.js';
 import { GUARD_FILE, hookInput, inProcess, inVm, shell, type Answer } from './helpers/codex-guard.js';
@@ -85,19 +85,29 @@ describe('answering (decision 7)', () => {
     passed(inProcess(shell('git status', { role: 'code-reviewer' })));
   });
 
+  const RESTORE = 'npx agents-universe update software-engineering -t codex --force';
+  const PLACE = 'in your own terminal, in the project folder (in a Git worktree: in the main checkout)';
+
+  it('says in its header how to restore it, and where', () => {
+    const header = CODEX_GUARD_SCRIPT.slice(0, CODEX_GUARD_SCRIPT.indexOf('*/')).replace(/\n \*\s*/g, ' ');
+    expect(header).toContain(RESTORE);
+    expect(header).toContain(PLACE);
+  });
+
   it.each(['', '   ', 'not json', '[]', 'null', '"x"'])('refuses the input %j, with one line on stderr', input => {
     const answer = inProcess(input);
     refused(answer);
     expect(answer.stderr.trimEnd().split('\n')).toHaveLength(1);
     expect(answer.stderr).toContain(answer.reason);
-    expect(answer.reason).toContain('agents update software-engineering -t codex --force');
+    expect(answer.reason).toContain(RESTORE);
+    expect(answer.reason).toContain(PLACE);
   });
 
   it('refuses after a fault inside the script, and does not throw', () => {
     const answer = inVm(shell('ls', { role: 'code-reviewer' }), { broken: true });
     refused(answer);
     expect(answer.stderr).toContain(answer.reason);
-    expect(answer.reason).toContain('agents update software-engineering -t codex --force');
+    expect(answer.reason).toContain(RESTORE);
   });
 
   it('reads an input that starts with a byte order mark', () => {
@@ -162,8 +172,37 @@ describe('the destructive rule', () => {
     passed(inVm(patch('*** Add File: .env.example')));
   });
 
-  it('passes a tool it does not know', () => {
-    passed(inVm(hookInput({ tool: 'brand_new_tool', input: { command: 'rm -rf /' }, ...held })));
+  it('an unknown tool passes', () => {
+    passed(inVm(hookInput({ tool: 'brand_new_tool', input: { command: 'ls' }, ...held })));
+  });
+
+  describe('a command too long to check', () => {
+    const long = (length: number): string => 'git push '.repeat(Math.ceil(length / 9)).slice(0, length);
+
+    it('is refused for those who are held, and passes an ordinary session', () => {
+      const over = long(CODEX_LONGEST_COMMAND + 1);
+      for (const rest of [held, { transcript: leadTranscript }, { transcript: null }]) {
+        const answer = inVm(shell(over, rest));
+        refused(answer);
+        expect(answer.reason).toContain('a command too long for the guard to check');
+      }
+      refused(inVm(shell(over, { role: 'my-own-role' }), { everySession: true }));
+      for (const rest of [{ transcript: plainTranscript }, { role: 'my-own-role' }]) passed(inVm(shell(over, rest)));
+    });
+
+    it('is judged by the rules up to the limit, in under two seconds in the worst shape', () => {
+      const third = Math.floor(CODEX_LONGEST_COMMAND / 3);
+      const inBlocks = 'git '.repeat(Math.floor(third / 4)) + 'push '.repeat(Math.floor(third / 5)) + 'a '.repeat(Math.floor(third / 2));
+      for (const command of [long(CODEX_LONGEST_COMMAND), inBlocks, 'vercel '.repeat(CODEX_LONGEST_COMMAND).slice(0, CODEX_LONGEST_COMMAND)]) {
+        const started = Date.now();
+        passed(inVm(shell(command, held), { platform: 'win32' }));
+        expect(Date.now() - started).toBeLessThan(2000);
+      }
+    });
+
+    it('does not count the content of a patch', () => {
+      passed(inVm(patch('*** Add File: a.txt', `+${'x'.repeat(CODEX_LONGEST_COMMAND * 2)}`)));
+    });
   });
 
   it.each([['Bash', {}], ['Bash', { command: 7 }], ['apply_patch', {}], ['Bash', undefined]])('passes %s with an unreadable command and says it was not checked', (tool, input) => {
@@ -208,6 +247,12 @@ describe('the destructive rule', () => {
         refused(inVm(danger({ transcript: file })));
       }
     });
+  });
+
+  it('opens the transcript after a dangerous command in a main session', () => {
+    const touched: string[] = [];
+    refused(inVm(shell('git push --force', { transcript: leadTranscript }), { touched }));
+    expect(touched).toContain(leadTranscript);
   });
 
   it('never opens the transcript for an ordinary call', () => {

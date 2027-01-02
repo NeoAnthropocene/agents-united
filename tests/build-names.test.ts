@@ -43,10 +43,12 @@ describe('the built program: short local names, readable stacks', () => {
   it('builds each entry as one file: the review jobs pin dist/cli.js alone', async () => {
     const out = path.join(dir, 'two');
     await fs.outputJson(path.join(out, 'package.json'), { type: 'module' });
-    const second = path.join(dir, 'second.ts');
-    await fs.writeFile(second, 'function secondStep(): number { return process.argv.length; }\nconsole.log(secondStep(), secondStep());\n');
-    await build({ ...(config as Options), entry: { piece: path.join(dir, 'piece.ts'), second }, outDir: out, clean: false, dts: false, config: false, silent: true });
-    expect((await fs.readdir(out)).filter(file => file.endsWith('.js')).sort()).toEqual(['piece.js', 'second.js']);
+    // Both entries use one module, which splitting would move into a chunk of its own.
+    await fs.writeFile(path.join(dir, 'shared.ts'), 'export function sharedStep(): number { return process.argv.length; }\n');
+    const entry = { first: path.join(dir, 'first.ts'), second: path.join(dir, 'second.ts') };
+    for (const file of Object.values(entry)) await fs.writeFile(file, "import { sharedStep } from './shared.js';\nconsole.log(sharedStep(), sharedStep());\n");
+    await build({ ...(config as Options), entry, outDir: out, clean: false, dts: false, config: false, silent: true });
+    expect((await fs.readdir(out)).filter(file => file.endsWith('.js')).sort()).toEqual(['first.js', 'second.js']);
   }, 60_000);
 
   it('keeps function names in an error stack', () => {

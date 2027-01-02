@@ -39,6 +39,12 @@ const GIT_LISTS = new Map([
   ['worktree', args => args[0] === 'list' && args.slice(1).every(arg => /^(--porcelain|-v|--verbose|-z)$/.test(arg))],
   ['stash', args => args[0] === 'list' || args[0] === 'show'],
 ]);
+// The short options that surely take the rest of a joined group as their value, for each command: after any other letter the group goes on.
+const DIFF_VALUES = 'SGUlIL';
+const GIT_VALUES = new Map([['grep', 'efmABC'], ['diff', DIFF_VALUES], ['log', DIFF_VALUES], ['show', DIFF_VALUES], ['stash', DIFF_VALUES],
+  ['blame', 'LS'], ['ls-files', 'xX'], ['status', 'u'], ['shortlog', 'w']]);
+// A signature in a format or a sort key makes git run gpg.
+const signs = (arg, before) => /%\(\*?signature/.test(arg) || (arg.includes('signature') && (/^--so[a-z]*=/.test(arg) || /^--so[a-z]*$/.test(before)));
 const git = args => {
   let at = 0;
   for (; at < args.length && args[at].startsWith('-'); at++) {
@@ -47,8 +53,8 @@ const git = args => {
   }
   const name = args[at];
   const rest = args.slice(at + 1);
-  if (rest.some(arg => longOption(arg, ['output', 'ext-diff', 'ext-grep', 'textconv', 'filters', 'open-files-in-pager', 'show-signature', 'help'])
-    || shortOption(arg, 'O', 'efmABCSGU0123456789') || arg.includes('%G') || arg.includes('signature'))) return false;
+  if (rest.some((arg, index) => longOption(arg, ['output', 'ext-diff', 'ext-grep', 'textconv', 'filters', 'open-files-in-pager', 'show-signature', 'help'])
+    || shortOption(arg, 'O', GIT_VALUES.get(name) || '') || arg.includes('%G') || signs(arg, rest[index - 1] || ''))) return false;
   if (GIT_READS.has(name)) return true;
   const lists = GIT_LISTS.get(name);
   return lists !== undefined && lists(rest);
@@ -75,7 +81,7 @@ const VERSIONS = new Map([['node', ['--version', '-v']], ['npm', ['--version', '
 // The programs that read. null: no option of theirs writes or runs anything.
 const PROGRAMS = new Map([
   ...['grep', 'cat', 'head', 'tail', 'wc', 'ls', 'dir', 'pwd', 'cd', 'cut', 'tr', 'nl', 'jq', 'echo', 'stat', 'du', 'basename', 'dirname',
-    'realpath', 'which', 'where', 'type'].map(name => [name, null]),
+    'realpath', 'which', 'where', 'type', 'true', 'false'].map(name => [name, null]),
   ['rg', without(['pre', 'pre-glob', 'hostname-bin', 'search-zip'], 'z', 'ABCEMTdefgjmrt')],
   ['git', git],
   // find takes whole words only.
@@ -83,10 +89,10 @@ const PROGRAMS = new Map([
   ['sed', sed],
   ['sort', without(['output', 'compress-program', 'temporary-directory'], 'oT', 'ktS')],
   ['uniq', uniq],
-  ['tree', without(['output'], 'oR', 'HLPIT')],
+  ['tree', without(['output'], 'oR', '')],
   ['diff', without(['paginate'], 'l', 'UCWIxXFSL')],
   // The shell's own printf and test can set a variable or evaluate a subscript.
-  ['printf', args => !args.some(arg => arg.startsWith('-v') || /%[-+ #0-9.*]*n/.test(arg))],
+  ['printf', args => !args.some(arg => arg.startsWith('-v') || /%[-+ #0-9.*'hlLjztqI]*n/.test(arg))],
   ['test', args => !args.some(arg => arg === '-v' || arg === '-R' || arg.includes('['))],
 ]);
 `;
