@@ -12,7 +12,7 @@ describe('the switch of the Codex guard', () => {
 
   it('says in one sentence that local and user are Claude Code\'s', () => {
     expect(CODEX_PLACE_REFUSAL).toBe('The places local and user exist for Claude Code only; for Codex write --session-guard.');
-    expect(CODEX_LEFT_AS_IS).toBe(`The Codex install was left as it is. ${CODEX_PLACE_REFUSAL}`);
+    expect(CODEX_LEFT_AS_IS).toBe('The Codex guard switch was left as it is: local and user are places of Claude Code.');
   });
 
   it.each(['local', 'user'] as const)('%s stops where Codex is all there is, or all that -t names', flag => {
