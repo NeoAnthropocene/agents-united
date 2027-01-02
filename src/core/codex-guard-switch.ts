@@ -5,7 +5,7 @@
 export type SessionGuardFlag = 'project' | 'local' | 'user' | boolean | undefined;
 
 export const CODEX_PLACE_REFUSAL = 'The places local and user exist for Claude Code only; for Codex write --session-guard.';
-export const CODEX_LEFT_AS_IS = `The Codex install was left as it is. ${CODEX_PLACE_REFUSAL}`;
+export const CODEX_LEFT_AS_IS = 'The Codex guard switch was left as it is: local and user are places of Claude Code.';
 
 const claudeOnlyPlace = (flag: SessionGuardFlag): boolean => flag === 'local' || flag === 'user';
 

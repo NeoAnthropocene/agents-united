@@ -1,6 +1,6 @@
 /**
  * Whether a hook command of `.codex/hooks.json` runs the guard script: `node` that takes it as the script or as a preload, or
- * that holds its path in the code of -e or -p. A command that only names the file is the user's.
+ * that loads it in the code of -e or -p. A command that only names the file is the user's.
  */
 import { CODEX_GUARD_FILE } from './codex-guard-entry.js';
 
@@ -9,6 +9,7 @@ const QUOTED = /"((?:\\.|[^"\\])*)"|'([^']*)'/g;
 const CODE_OPTIONS = ['-e', '--eval', '-p', '--print', '-pe'];
 const PRELOAD_OPTIONS = ['-r', '--require', '--import', '--loader', '--experimental-loader'];
 const OTHER_OPTIONS_WITH_A_VALUE = ['-C', '--conditions', '--title', '--env-file'];
+const LOADS = /\b(require|import)\s*\(/;
 
 /** The words of each simple command in the line, without their quotes. */
 function commandsIn(line: string): string[][] {
@@ -35,7 +36,10 @@ function runs(words: string[]): boolean {
     const option = equals < 0 ? word : word.slice(0, equals);
     const value = (): string => (equals < 0 ? words[++at] ?? '' : word.slice(equals + 1));
     // What follows the code are its arguments: nothing there is run.
-    if (CODE_OPTIONS.includes(option)) return slashed(value()).includes(CODEX_GUARD_FILE);
+    if (CODE_OPTIONS.includes(option)) {
+      const code = slashed(value());
+      return code.includes(CODEX_GUARD_FILE) && LOADS.test(code);
+    }
     if (PRELOAD_OPTIONS.includes(option)) {
       if (isScript(value())) return true;
     } else if (OTHER_OPTIONS_WITH_A_VALUE.includes(option)) value();

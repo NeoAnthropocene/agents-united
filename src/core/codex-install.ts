@@ -6,14 +6,14 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'fs-extra';
-import { SAVED_FIRST, attachBackups, backupsCopies, backupsMark, backupsUndo, hasHash, isUnfinished, planningSaves, sameText, saveBeforeChange } from './backup.js';
+import { SAVED_FIRST, attachBackups, backupsCopies, backupsMark, backupsUndo, hasHash, isUnfinished, noteWrite, planningSaves, sameText, saveBeforeChange } from './backup.js';
 import { assertStateDirUsable } from './carry-over.js';
 import { CODEX_GUARD_FILE, CODEX_GUARD_SOURCE, CODEX_HOOKS_FILE } from './codex-guard-entry.js';
 import {
   codexHooksHere, planCodexGuard, planCodexGuardRemoval, readCodexPlace,
   type CodexGuardDelete, type CodexGuardPlan, type CodexGuardWrite,
 } from './codex-guard-install.js';
-import { CODEX_GUARD_NOTES, CODEX_LINKED_WORKTREE, CODEX_TRUST_AGAIN, codexConfigNotes, codexGuardChangedText, codexGuardTrustText } from './codex-guard-view.js';
+import { CODEX_GUARD_NOTES, CODEX_LINKED_WORKTREE, CODEX_STILL_NAMED, CODEX_TRUST_AGAIN, codexConfigNotes, codexGuardChangedText, codexGuardTrustText } from './codex-guard-view.js';
 import { CODEX_BUNDLE, CODEX_LEFT_OUT, CodexProjector, hasCodexPackage, type CodexArtifact } from './codex-projector.js';
 import { codexRoleName } from './codex-toml.js';
 import { assertInside, isBelow, linkAtItem, linksFor, type Links } from './containment.js';
@@ -24,8 +24,8 @@ import { isHomeFolder } from './inventory.js';
 import { assertCodexRecordUsable, isCodexProjectionPath, isInside } from './lockfile-check.js';
 import { onlySkillFile } from './skill-folder.js';
 import { assertStaysInside } from './preflight.js';
-import { removeRecorded, whyKept, writeLockfileAt, writeOwnFile } from './recorded-removal.js';
-import type { RegistryResolver } from './registry.js';
+import { lockfileText, removeRecorded, whyKept, writeLockfileAt, writeOwnFile } from './recorded-removal.js';
+import { RegistryResolver } from './registry.js';
 import { NOT_PUT_BACK, SharedRecord, codexRecordAt, shippedSkills, skillOf, storeRecordAt, updateOtherRecord, SHARED_SKILLS } from './shared-skills.js';
 import { CODEX_STATE_DIR, LOCKFILE, codexStateDir, lockfilePathIn, stateDirFor, workspaceRootOf } from './state-dir.js';
 import { assetOwners, type AgentHost, type InstallOptions, type LockfileManifest, type LockfileProjection, type ProjectionInfo, type ResolvedAssets } from './types.js';
@@ -82,70 +82,100 @@ async function writeBeside(file: string, content: Buffer): Promise<void> {
   }
 }
 
-/** What stood at each path right before the run touched it, so that a failure can put it back. */
+/** Written beside and renamed over: a full disk leaves the file as it was. */
+const isWrittenBeside = (rel: string): boolean => rel === CODEX_HOOKS_FILE || rel === CODEX_GUARD_FILE;
+
+type Found =
+  | { kind: 'nothing' } | { kind: 'folder' }
+  | { kind: 'file'; bytes: Buffer }
+  | { kind: 'link'; target: string; type: 'file' | 'dir' | 'junction' };
+
+async function lookAt(file: string): Promise<Found> {
+  const place = await readCodexPlace(file);
+  if (place.kind !== 'link') return place;
+  const isDir = (await fs.stat(file).catch(() => null))?.isDirectory() ?? true;
+  return { kind: 'link', target: await fs.readlink(file), type: !isDir ? 'file' : process.platform === 'win32' ? 'junction' : 'dir' };
+}
+
+const isAsBefore = (now: Found, before: Found): boolean => now.kind === before.kind
+  && (now.kind !== 'file' || now.bytes.equals((before as Found & { kind: 'file' }).bytes))
+  && (now.kind !== 'link' || now.target === (before as Found & { kind: 'link' }).target);
+
+/** One change of the run: what stood there, and what the run leaves. */
+interface Step {
+  path: string;
+  before: Found;
+  /** The bytes that a write puts there; null for an unlink or a delete. */
+  ours: Buffer | null;
+  brokeOff: boolean;
+}
+
+/** Only what this run changed is put back, and only while it still holds what the run left there. */
 class Journal {
-  private readonly files = new Map<string, Buffer | undefined>();
-  private readonly links = new Map<string, { target: string; type: 'file' | 'dir' | 'junction' }>();
+  private readonly steps: Step[] = [];
   private readonly made = new Set<string>();
   public readonly removed: string[] = [];
 
   constructor(private readonly root: string) {}
 
-  public async note(rel: string): Promise<void> {
+  /** Runs one change of `rel`. `from`: what the plan saw there; a file that is another one by now is not touched. */
+  public async change(rel: string, ours: Buffer | null, from: Buffer | null | undefined, work: () => Promise<unknown>): Promise<void> {
     const file = path.join(this.root, rel);
-    const link = await linkAtItem(this.root, file);
-    // What follows unlinks a link and touches nothing behind it, so the link is all there is to put back.
-    if (link) {
-      if (!this.links.has(link)) {
-        const isDir = (await fs.stat(link).catch(() => null))?.isDirectory() ?? true;
-        this.links.set(link, { target: await fs.readlink(link), type: !isDir ? 'file' : process.platform === 'win32' ? 'junction' : 'dir' });
-      }
-      return;
-    }
-    const stat = await fs.lstat(file).catch(() => null);
-    if (!stat) this.files.set(file, undefined);
-    else if (stat.isFile()) this.files.set(file, await fs.readFile(file));
-    for (let dir = path.dirname(file); isBelow(this.root, dir); dir = path.dirname(dir)) {
+    // A link at the item is what an unlink or a delete takes; nothing behind it is touched.
+    const at = await linkAtItem(this.root, file) ?? file;
+    const before = await lookAt(at);
+    await assertUnchanged(this.root, rel, from);
+    for (let dir = path.dirname(at); isBelow(this.root, dir); dir = path.dirname(dir)) {
       if (!await fs.lstat(dir).catch(() => null)) this.made.add(dir);
     }
+    const step: Step = { path: at, before, ours, brokeOff: false };
+    this.steps.push(step);
+    await work().catch((error: unknown) => {
+      step.brokeOff = true;
+      throw error;
+    });
   }
 
-  /** Puts everything back, last first. Returns what could not be restored. */
-  public async restore(): Promise<string[]> {
-    const lost: string[] = [];
+  /** Puts everything back, last first. Returns what could not be restored, and why where the user changed it. */
+  public async restore(): Promise<Array<{ rel: string; changed?: boolean }>> {
+    const lost: Array<{ rel: string; changed?: boolean }> = [];
+    const named = (file: string): string => posix(path.relative(this.root, file));
     const attempt = async (file: string, work: () => Promise<unknown>): Promise<void> => {
-      await work().catch(() => lost.push(posix(path.relative(this.root, file))));
+      await work().catch(() => lost.push({ rel: named(file) }));
     };
-    for (const [file, bytes] of [...this.files].reverse()) {
-      await attempt(file, async () => {
-        const stat = await fs.lstat(file).catch(() => null);
-        if (bytes === undefined) {
-          if (stat && !stat.isDirectory() && !await linkAtItem(this.root, file)) await fs.unlink(file);
+    const back = ({ path: at, before, ours, brokeOff }: Step): Promise<void> => attempt(at, async () => {
+      const now = await lookAt(at);
+      if (isAsBefore(now, before)) return;
+      // A folder stands where a link was once our files are gone from it.
+      const left = ours === null
+        ? now.kind === 'nothing' || (before.kind === 'link' && now.kind === 'folder')
+        : now.kind === 'file' && (now.bytes.equals(ours) || (brokeOff && isUnfinished(now.bytes, ours)));
+      if (!left) {
+        lost.push({ rel: named(at), changed: true });
+        return;
+      }
+      if (before.kind === 'nothing') return fs.unlink(at);
+      if (now.kind === 'folder') {
+        if ((await fs.readdir(at)).length > 0) {
+          lost.push({ rel: named(at), changed: true });
           return;
         }
-        if (stat?.isFile() && (await fs.readFile(file)).equals(bytes)) return;
-        if (stat?.isSymbolicLink()) await fs.unlink(file);
-        await fs.ensureDir(path.dirname(file));
-        if (posix(path.relative(this.root, file)) === CODEX_HOOKS_FILE) await writeBeside(file, bytes);
-        else await fs.writeFile(file, bytes);
-      });
-    }
+        await fs.rmdir(at);
+      }
+      await fs.ensureDir(path.dirname(at));
+      if (before.kind === 'link') await fs.symlink(before.target, at, before.type);
+      else if (before.kind === 'file') await (isWrittenBeside(named(at)) ? writeBeside(at, before.bytes) : fs.writeFile(at, before.bytes));
+    });
+    const newestFirst = [...this.steps].reverse();
+    for (const step of newestFirst) if (step.before.kind !== 'link') await back(step);
     for (const dir of [...this.made].sort((a, b) => b.length - a.length)) {
       await attempt(dir, async () => {
         if ((await fs.lstat(dir).catch(() => null))?.isDirectory() && (await fs.readdir(dir)).length === 0) await fs.rmdir(dir);
       });
     }
     for (const dir of this.removed) await attempt(dir, () => fs.ensureDir(dir));
-    for (const [link, { target, type }] of this.links) {
-      await attempt(link, async () => {
-        const stat = await fs.lstat(link).catch(() => null);
-        if (stat?.isSymbolicLink()) return;
-        // Our file in the place of a link to a file, our folder in the place of a link to a folder.
-        if (stat) await (stat.isDirectory() ? fs.rmdir(link) : fs.unlink(link));
-        await fs.ensureDir(path.dirname(link));
-        await fs.symlink(target, link, type);
-      });
-    }
+    // Last: our files are out of the folders that stand in the place of links.
+    for (const step of newestFirst) if (step.before.kind === 'link') await back(step);
     return lost;
   }
 }
@@ -181,29 +211,25 @@ async function apply(links: Links, changes: CodexChanges): Promise<void> {
   try {
     for (const rel of changes.links) {
       await assertInside(links, path.dirname(at(rel)));
-      await journal.note(rel);
-      await fs.unlink(at(rel));
+      await journal.change(rel, null, undefined, () => fs.unlink(at(rel)));
     }
     for (const { rel, content, from, keepsUsers } of changes.writes) {
-      await journal.note(rel);
-      await assertUnchanged(root, rel, from);
-      if (rel !== CODEX_HOOKS_FILE) {
-        await writeOwnFile(root, rel, content, links);
-        continue;
-      }
-      // A link there was refused by the plan and by the check above.
-      await assertInside(links, path.dirname(at(rel)));
-      if (!keepsUsers) await saveBeforeChange(at(rel), content);
-      await fs.ensureDir(path.dirname(at(rel)));
-      await writeBeside(at(rel), content);
+      await journal.change(rel, content, from, async () => {
+        if (!isWrittenBeside(rel)) return writeOwnFile(root, rel, content, links);
+        // A link there was refused by the plan and by the check before.
+        await assertInside(links, path.dirname(at(rel)));
+        if (!keepsUsers) await saveBeforeChange(at(rel), content);
+        await fs.ensureDir(path.dirname(at(rel)));
+        await writeBeside(at(rel), content);
+        noteWrite(at(rel));
+      });
     }
     for (const { rel, hashes, from, keepsUsers } of changes.deletes) {
-      await journal.note(rel);
-      await assertUnchanged(root, rel, from);
-      if (keepsUsers) {
+      await journal.change(rel, null, from, async () => {
+        if (!keepsUsers) return removeRecorded(links, at(rel), rel, hashes);
         await assertInside(links, path.dirname(at(rel)));
         await fs.remove(at(rel));
-      } else await removeRecorded(links, at(rel), rel, hashes);
+      });
       // The folders inside a Skill that this leaves empty; the Skill's own folder goes only where `folders` names it.
       const skill = skillOf(rel);
       for (let dir = path.dirname(at(rel)); skill && isBelow(at(`${SHARED_SKILLS}${skill}`), dir); dir = path.dirname(dir)) {
@@ -211,22 +237,23 @@ async function apply(links: Links, changes: CodexChanges): Promise<void> {
       }
     }
     for (const { rel, lock } of changes.records) {
-      await journal.note(rel);
-      if (lock) await writeLockfileAt(at(rel), lock, links);
-      else {
+      await journal.change(rel, lock ? Buffer.from(lockfileText(lock)) : null, undefined, async () => {
+        if (lock) return writeLockfileAt(at(rel), lock, links);
         await assertInside(links, path.dirname(at(rel)));
         await fs.remove(at(rel));
-      }
+      });
     }
     for (const rel of [...changes.folders].sort((a, b) => b.length - a.length)) await removeEmpty(at(rel), journal);
   } catch (error) {
     const lost = await journal.restore();
     await backupsUndo(mark);
     if (lost.length === 0) throw error;
-    const message = error instanceof Error ? error.message : String(error);
-    const copies = backupsCopies(root, lost);
+    // Something stays changed, so the words that nothing was are taken out.
+    const message = (error instanceof Error ? error.message : String(error)).replace('Nothing was changed. ', '');
+    const copies = backupsCopies(root, lost.map(entry => entry.rel));
     const kept = copies.length > 0 ? ` A copy of your version stays in: ${copies.join(', ')}.` : '';
-    throw new Error(`${message}\n${NOT_PUT_BACK}: ${lost.join(', ')}.${kept}`, { cause: error });
+    const listed = lost.map(({ rel, changed }) => (changed ? `${rel} (changed while the command ran, and left as it is)` : rel));
+    throw new Error(`${message}\n${NOT_PUT_BACK}: ${listed.join(', ')}.${kept}`, { cause: error });
   }
 }
 
@@ -595,6 +622,7 @@ export async function planCodexRemoval(
     deletes.push({ rel, hashes: [entry.hash, store.hashes.get(rel) ?? ''] });
   }
   const guard = planCodexGuardRemoval({
+    shipped: await readFile(path.join(new RegistryResolver().getRegistryDir(), CODEX_GUARD_SOURCE)),
     hooks: await readCodexPlace(path.join(root, CODEX_HOOKS_FILE)),
     script: await readCodexPlace(path.join(root, CODEX_GUARD_FILE)),
     recorded: { entry: record.lock.projections?.[CODEX_GUARD_FILE], guard: record.lock.codexGuard },
@@ -606,7 +634,7 @@ export async function planCodexRemoval(
   return {
     removed,
     kept,
-    notes: guard.userGroupsAfter ? [CODEX_TRUST_AGAIN] : [],
+    notes: [...(guard.userGroupsAfter ? [CODEX_TRUST_AGAIN] : []), ...(guard.stillNamed ? [CODEX_STILL_NAMED] : [])],
     run: async dryRun => {
       const links = linksFor(stateDir, 'project', options.followLinks);
       if (!dryRun) return apply(links, changes);

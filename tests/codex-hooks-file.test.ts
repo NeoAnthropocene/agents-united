@@ -4,7 +4,6 @@ import {
   CodexHooksError,
   inspectCodexHooks,
   removeCodexHook,
-  replaceCodexHook,
   type OurCodexHook
 } from '../src/core/codex-hooks-file.js';
 
@@ -189,30 +188,21 @@ describe('inspect', () => {
   });
 });
 
-describe('replace', () => {
-  it.each(Object.entries(FORMS))('an edited group goes back to our bytes, %s', (_name, original) => {
+describe('remove every group of ours, edited ones too', () => {
+  it.each(Object.entries(FORMS))('%s: the groups of the user stay', (_name, original) => {
     const added = addCodexHook(original, OURS);
     const edited = added.text.replace(/("timeout":\s*)30/, '$199');
     expect(edited).not.toBe(added.text);
-    const replaced = replaceCodexHook(edited, OURS);
-    expect(replaced).toBe(added.text);
-    expect(removeCodexHook(replaced, added.record!, OURS).text).toBe(original);
+    const removed = removeCodexHook(edited, added.record!, OURS, true);
+    expect(removed.removed).toBe(1);
+    expect(removed.text.trim() ? (parse(removed.text).hooks?.PreToolUse ?? []) : []).toEqual(before(original));
   });
 
-  it('keeps the position', () => {
-    const text = `{"hooks":{"PreToolUse":[${EDITED},${USER}]}}`;
-    expect(replaceCodexHook(text, OURS)).toBe(`{"hooks":{"PreToolUse":[${G},${USER}]}}`);
-  });
-
-  it('replaces by place in the file, whatever the events are called', () => {
-    const longer = EDITED.replace('99', '999999');
-    const text = `{"hooks":{"PreToolUse":[${longer}],"7":[${longer}]}}`;
-    expect(replaceCodexHook(text, OURS)).toBe(`{"hooks":{"PreToolUse":[${G}],"7":[${G}]}}`);
-  });
-
-  it('changes nothing without an edited group', () => {
-    const text = `{"hooks":{"PreToolUse":[${G}]}}`;
-    expect(replaceCodexHook(text, OURS)).toBe(text);
+  it('from every event, and keeps every byte of the user', () => {
+    const text = `{"hooks":{"PreToolUse":[${EDITED},${USER},${G}],"7":[${EDITED}],"Stop":[${USER}]}}`;
+    const removed = removeCodexHook(text, { piece: '', made: [] }, OURS, true);
+    expect(removed.text).toBe(`{"hooks":{"PreToolUse":[${USER}],"7":[],"Stop":[${USER}]}}`);
+    expect(removed).toMatchObject({ removed: 3, userGroupsAfter: true });
   });
 });
 
@@ -233,8 +223,7 @@ describe('errors', () => {
     for (const run of [
       () => addCodexHook(text, OURS),
       () => removeCodexHook(text, { piece: '', made: [] }, OURS),
-      () => inspectCodexHooks(text, OURS),
-      () => replaceCodexHook(text, OURS)
+      () => inspectCodexHooks(text, OURS)
     ]) {
       expect(run).toThrow(CodexHooksError);
     }

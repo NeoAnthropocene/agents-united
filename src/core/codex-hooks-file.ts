@@ -251,13 +251,15 @@ export function addCodexHook(text: string | undefined, ours: OurCodexHook): Code
   return { text: doc.bom + doc.body.slice(0, at) + piece + doc.body.slice(at), record: { piece, made } };
 }
 
-/** The document without our exact copies and without the containers we made, once empty. */
-function without(data: Record<string, unknown>, made: CodexHooksRecord['made'], ours: OurCodexHook): unknown {
+type Taken = (group: unknown, ours: OurCodexHook) => boolean;
+
+/** The document without the groups that `taken` names and without the containers we made, once empty. */
+function without(data: Record<string, unknown>, made: CodexHooksRecord['made'], ours: OurCodexHook, taken: Taken): unknown {
   const copy = structuredClone(data);
   const hooks = copy['hooks'];
   if (!isObject(hooks)) return copy;
   for (const [event, list] of Object.entries(hooks)) {
-    if (Array.isArray(list)) hooks[event] = list.filter((group) => !isExact(group, ours));
+    if (Array.isArray(list)) hooks[event] = list.filter((group) => !taken(group, ours));
   }
   if (made.includes(EVENT) && isDeepStrictEqual(hooks[EVENT], [])) delete hooks[EVENT];
   if (made.includes('hooks') && Object.keys(hooks).length === 0) delete copy['hooks'];
@@ -274,9 +276,9 @@ function cutItem(body: string, parent: Node, index: number): string {
   return body.slice(0, from) + body.slice(to);
 }
 
-/** The next cut: an exact copy first, then a container we made that is empty. */
-function nextCut(doc: Doc, record: CodexHooksRecord, ours: OurCodexHook): { node: Node; parent: Node; index: number } | undefined {
-  const copy = groupsOf(doc).find((found) => isExact(found.group, ours));
+/** The next cut: a group that goes first, then a container we made that is empty. */
+function nextCut(doc: Doc, record: CodexHooksRecord, ours: OurCodexHook, taken: Taken): { node: Node; parent: Node; index: number } | undefined {
+  const copy = groupsOf(doc).find((found) => taken(found.group, ours));
   if (copy) return copy;
   const hooks = doc.root && member(doc.root, 'hooks');
   if (!hooks) return undefined;
@@ -288,15 +290,17 @@ function nextCut(doc: Doc, record: CodexHooksRecord, ours: OurCodexHook): { node
   return (list && empty(EVENT, hooks, list)) ?? empty('hooks', doc.root!, hooks);
 }
 
-export function removeCodexHook(text: string, record: CodexHooksRecord, ours: OurCodexHook): CodexHooksRemoval {
+/** Takes the exact copies out, or with `all` every group of ours, from every event. */
+export function removeCodexHook(text: string, record: CodexHooksRecord, ours: OurCodexHook, all = false): CodexHooksRemoval {
+  const taken: Taken = all ? isOurs : isExact;
   let doc = read(text, ours);
   const pre = groupsOf(doc).filter((found) => found.event === EVENT);
-  const first = pre.findIndex((found) => isExact(found.group, ours));
+  const first = pre.findIndex((found) => taken(found.group, ours));
   const userGroupsAfter = first >= 0 && pre.slice(first + 1).some((found) => !isOurs(found.group, ours));
-  const target = without(doc.data, record.made, ours);
+  const target = without(doc.data, record.made, ours, taken);
   let removed = 0;
   let result = text;
-  for (let cut = nextCut(doc, record, ours); cut; cut = nextCut(doc, record, ours)) {
+  for (let cut = nextCut(doc, record, ours, taken); cut; cut = nextCut(doc, record, ours, taken)) {
     if ('group' in cut) removed++;
     const { body, bom } = doc;
     // The recorded text, where it covers what has to go and takes nothing else.
@@ -305,7 +309,7 @@ export function removeCodexHook(text: string, record: CodexHooksRecord, ours: Ou
       if (i > cut.node.start || i + record.piece.length < cut.node.end) continue;
       const rest = body.slice(0, i) + body.slice(i + record.piece.length);
       try {
-        if (!rest.trim() ? isDeepStrictEqual(target, {}) : isDeepStrictEqual(without(JSON.parse(rest), record.made, ours), target)) next = rest;
+        if (!rest.trim() ? isDeepStrictEqual(target, {}) : isDeepStrictEqual(without(JSON.parse(rest), record.made, ours, taken), target)) next = rest;
       } catch {
         // Not the place where it was inserted.
       }
@@ -324,18 +328,4 @@ export function inspectCodexHooks(text: string | undefined, ours: OurCodexHook):
   const last = all.filter((found) => found.event === EVENT).at(-1);
   const state = !mine.length ? 'absent' : mine.length > 1 ? 'doubled' : edited ? 'edited' : mine[0] === last ? 'exact' : 'moved';
   return { state, exact, edited };
-}
-
-/** Every edited group of ours becomes the exact group, where it stands. */
-export function replaceCodexHook(text: string, ours: OurCodexHook): string {
-  const doc = read(text, ours);
-  const style = styleOf(doc.body);
-  let body = doc.body;
-  // From the end, so that the positions before stay true. Object keys do not come in the order of the file.
-  for (const { group, node } of groupsOf(doc).sort((a, b) => b.node.start - a.node.start)) {
-    if (!isOurs(group, ours) || isExact(group, ours)) continue;
-    const multiline = body.slice(node.start, node.end).includes('\n');
-    body = body.slice(0, node.start) + render(ours.group, style, multiline ? indentAt(body, node.start) : undefined) + body.slice(node.end);
-  }
-  return doc.bom + body;
 }

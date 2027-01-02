@@ -123,8 +123,13 @@ function inReadingOrder(lock: LockfileManifest): object {
 
 /** The record as it is written: an empty `installed.workflows`, the field of an earlier design, is left out. */
 export function writeLockfileAt(file: string, lock: LockfileManifest, links: Links): Promise<void> {
+  return writeStateFile(path.dirname(file), path.basename(file), lockfileText(lock), links);
+}
+
+/** The bytes that `writeLockfileAt` writes. */
+export function lockfileText(lock: LockfileManifest): string {
   if (lock.installed?.workflows?.length === 0) delete lock.installed.workflows;
-  return writeStateFile(path.dirname(file), path.basename(file), `${JSON.stringify(inReadingOrder(lock), null, 2)}\n`, links);
+  return `${JSON.stringify(inReadingOrder(lock), null, 2)}\n`;
 }
 
 /** The empty folders a removed projection leaves behind (`.claude/agents/`, then `.claude/`), never the root or anything above it. */

@@ -5,7 +5,7 @@
 import path from 'node:path';
 import fs from 'fs-extra';
 import { hasHash } from './backup.js';
-import { CODEX_GUARD_FILE, CODEX_HOOKS_FILE } from './codex-guard-entry.js';
+import { CODEX_GUARD_FILE, CODEX_GUARD_SOURCE, CODEX_HOOKS_FILE } from './codex-guard-entry.js';
 import { codexHooksHere, inspectCodexGuard, readCodexPlace } from './codex-guard-install.js';
 import { CODEX_LINKED_WORKTREE, codexConfigNotes, codexGuardDoctorLine } from './codex-guard-view.js';
 import { codexRecord } from './codex-install.js';
@@ -13,6 +13,7 @@ import { CODEX_BUNDLE } from './codex-projector.js';
 import { ALLOW_TBA_FLAG } from './hosts.js';
 import { isHomeFolder } from './inventory.js';
 import { assertLockfileUsable, isCodexRecord } from './lockfile-check.js';
+import { RegistryResolver } from './registry.js';
 import { skillOf, storeRecordAt } from './shared-skills.js';
 import { codexStateDir, lockfilePathIn } from './state-dir.js';
 import type { LockfileManifest } from './types.js';
@@ -102,6 +103,7 @@ async function guardHealth(root: string, record: LockfileManifest, findings: Doc
   const here = await codexHooksHere(root);
   const lines = [...(here.linked ? [CODEX_LINKED_WORKTREE] : []), ...codexConfigNotes(here)];
   const { states, everySession } = inspectCodexGuard({
+    shipped: await fs.readFile(path.join(new RegistryResolver().getRegistryDir(), CODEX_GUARD_SOURCE)).catch(() => undefined),
     hooks: await readCodexPlace(path.join(root, CODEX_HOOKS_FILE)),
     script: await readCodexPlace(path.join(root, CODEX_GUARD_FILE)),
     recorded: { entry: record.projections?.[CODEX_GUARD_FILE], guard: record.codexGuard },

@@ -144,6 +144,8 @@ describe('which command runs our script', () => {
     `node --no-deprecation -e "require('./${S}')"`,
     `node --eval="require('./${S}')"`,
     `node -p "require('./${S}')"`,
+    `node -e "require ('./${S}')"`,
+    `node -e "import ('./${S}')"`,
     `cd sub && node ../${S}`,
     `DEBUG=1 node ${S}`,
   ])('ours: %s', command => {
@@ -161,6 +163,9 @@ describe('which command runs our script', () => {
     `node ${S}.bak`,
     `node --check ${S}`,
     `node -c ${S}`,
+    `node -e "console.log('${S}')"`,
+    `node -p "'${S}'"`,
+    `node --eval="process.stdout.write('${S}')"`,
   ])('of the user: %s', command => {
     expect(runsGuardScript(command)).toBe(false);
   });

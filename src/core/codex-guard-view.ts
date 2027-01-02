@@ -21,6 +21,7 @@ export function codexGuardDoctorLine(state: CodexGuardState, everySession: boole
     case 'script-changed': return `The guard script was changed after installation. Codex does not ask again for a changed script. Run: ${FORCE}`;
     case 'script-missing': return `The guard script is missing.${blocked ? '' : ' Where its entry is trusted, Codex refuses every tool call here.'} Run: ${REPAIR}`;
     case 'script-blocked': return `A folder stands where the guard script belongs. Move or delete it, then run: ${REPAIR}`;
+    case 'script-unfinished': return `The guard script was not written to its end. Run: ${REPAIR}`;
     case 'script-link': return `The guard script is a link. Put a file in its place or remove it, then run: ${REPAIR}`;
     case 'entry-edited': return `The guard entry in ${HOOKS} was changed by hand and left as it is. To restore it: ${FORCE}`;
     case 'entry-missing': return `The guard entry is missing from ${HOOKS}, so Codex runs no guard of ours. Run: ${REPAIR}`;
@@ -41,6 +42,9 @@ export const CODEX_SCRIPT_CHANGED = 'The guard script changed. Codex does not as
 /** Said after an update that changed the script: what holds now. */
 export const codexGuardChangedText = (everySession: boolean): string[] => [CODEX_SCRIPT_CHANGED, scope(everySession)];
 export const CODEX_TRUST_AGAIN = `Codex may ask you to trust again the hooks that stand after ours in ${HOOKS}.`;
+
+/** After a removal that had to leave a command which names the script. */
+export const CODEX_STILL_NAMED = `A command in ${HOOKS} still names the guard script, which is gone. Codex can refuse tool calls here until you take that command out.`;
 
 export const CODEX_LINKED_WORKTREE = 'This is a linked Git worktree. Codex takes its hooks from the main checkout, so install the team there for the guards.';
 
