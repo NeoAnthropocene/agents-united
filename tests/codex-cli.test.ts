@@ -19,9 +19,8 @@ describe('add', () => {
     expect(run.status).toBe(0);
     expect(run.all).toContain('Software Engineering Team is installed.');
     expect(run.all).toContain('software-engineering-lead');
-    expect(run.all).toContain('Run codex in this folder.');
-    expect(run.all).toContain('Name $software-engineering-lead in your first message.');
-    expect(run.all).not.toMatch(/main library|Main library|MCP server|agents start/);
+    expect(run.all).toContain('agents start software-engineering --host codex');
+    expect(run.all).not.toMatch(/main library|Main library|MCP server/);
     expect(await has(CODEX_RECORD)).toBe(true);
     expect(await has(ROLE)).toBe(true);
     expect(await has('AGENTS.md')).toBe(false);
@@ -138,7 +137,7 @@ describe('add', () => {
   it('init takes the same road', async () => {
     const run = box.agents('init', '-t', 'codex', '--allow-tba-hosts');
     expect(run.status).toBe(0);
-    expect(run.all).toContain('Name $software-engineering-lead in your first message.');
+    expect(run.all).toContain('agents start software-engineering --host codex');
     expect(await has(CODEX_RECORD)).toBe(true);
     expect(await has('AGENTS.md')).toBe(false);
   });
@@ -192,15 +191,23 @@ describe('a project with only a Codex record', () => {
     box.agents(...ADD_CODEX);
     const run = box.agents();
     expect(run.all).toContain('This project Software Engineering');
-    expect(run.all).toContain('Start it: codex, then name $software-engineering-lead');
+    expect(run.all).toContain('Start it: agents start software-engineering --host codex');
   });
 
-  it.each([[[]], [['--host', 'codex']], [['--host', 'claude']], [['--dry-run']]])('start %j says in one sentence that it cannot start Codex', flags => {
+  // No Codex is on this computer's PATH: the checks of the install pass, and the search for the program says so.
+  it.each([[[]], [['--host', 'codex']], [['--dry-run']]])('start %j opens the Codex lane', flags => {
     box.agents(...ADD_CODEX);
     const run = box.agents('start', 'software-engineering', ...flags);
     expect(run.status).toBe(1);
-    expect(run.all).toContain('Error: agents start cannot start Codex yet: run codex in this folder and name $software-engineering-lead in your first message.');
-    expect(run.all).not.toContain('not installed');
+    expect(run.all).toContain('Codex was not found on PATH.');
+    expect(run.all).not.toContain('not installed in');
+  });
+
+  it('start --host claude starts no Codex', () => {
+    box.agents(...ADD_CODEX);
+    const run = box.agents('start', 'software-engineering', '--host', 'claude');
+    expect(run.status).toBe(1);
+    expect(run.all).not.toContain('Codex was not found');
   });
 
   it('connect names the command for Codex', () => {
@@ -383,14 +390,14 @@ describe('Claude Code and Codex side by side', () => {
     both();
     const run = box.agents('start', 'software-engineering', '--dry-run');
     expect(run.all).toContain('Claude Activation Plan');
-    expect(run.all).not.toContain('cannot start Codex');
+    expect(run.all).not.toContain('Codex');
   });
 
-  it('start --host codex is answered', () => {
+  it('start --host codex is Codex', () => {
     both();
     const run = box.agents('start', 'software-engineering', '--host', 'codex');
     expect(run.status).toBe(1);
-    expect(run.all).toContain('agents start cannot start Codex yet');
+    expect(run.all).toContain('Codex was not found on PATH.');
   });
 });
 
@@ -429,7 +436,7 @@ describe('a Codex record that cannot be read', () => {
     [['update', 'software-engineering', '-y'], 1],
     [['remove'], 1],
     [['remove', 'software-engineering', '-y'], 1],
-    [['start', 'software-engineering'], 1],
+    [['start', 'software-engineering', '--host', 'claude'], 1],
     [['connect'], 1],
     [['connect', 'figma', '--dry-run'], 1],
     [['connect', '--host', 'claude'], 1],
@@ -482,11 +489,11 @@ describe('an Antigravity record that cannot be read', () => {
 });
 
 describe('without a Codex record', () => {
-  it('start --host codex and connect say what they said before', () => {
+  it('start --host codex names the install, and connect says what it said before', () => {
     expect(box.agents('connect').all).toContain('Nothing is installed here for Claude Code yet. Run: agents add');
     box.agents(...ADD_CLAUDE);
     const run = box.agents('start', 'software-engineering', '--host', 'codex');
-    expect(run.all).toContain('No session launched.');
-    expect(run.status).toBe(0);
+    expect(run.all).toContain('Install it: agents add software-engineering -t codex --allow-tba-hosts');
+    expect(run.status).toBe(1);
   });
 });

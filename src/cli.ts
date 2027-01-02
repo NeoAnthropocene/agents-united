@@ -27,12 +27,13 @@ import { besideRefusal } from './core/codex-install.js';
 import { CODEX_PLACE_REFUSAL, codexGuardOption, codexGuardPlanLine, codexGuardStaysLine, codexUpdateGuard } from './core/codex-guard-switch.js';
 import { codexHooksHere } from './core/codex-guard-install.js';
 import { UNREADABLE_CODEX, codexRecordBroken, isCodexRecord } from './core/lockfile-check.js';
-import { CODEX_LEAD } from './core/codex-projector.js';
+import { CODEX_BUNDLE, CODEX_LEAD, CODEX_START, CODEX_START_ARGS } from './core/codex-projector.js';
+import { CODEX_DASH_TASK, codexEndText, codexInstallAbove, codexPlanText, codexStartingText, launchCodex, planCodexStart } from './core/codex-launcher.js';
 import { InTheWayError } from './core/files-in-the-way.js';
 import { RECOMMENDED_LABEL, bundleRows, matchesBundle, sortBundles, statusLabel, type BundleChoice } from './core/choice-view.js';
 import { bundleWorkflows, describedWorkflows, ownWorkflows, workflowLines, type DescribedWorkflows } from './core/bundle-workflows.js';
 import { isWorkflow, shortWorkflowName } from './core/workflow-names.js';
-import { renderInstallPlan, renderInstallResult, renderStoppedInstall, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
+import { flow, renderInstallPlan, renderInstallResult, renderStoppedInstall, renderRemovePlan, renderUpdatePlan, renderUpdateResult } from './core/install-view.js';
 import { CHECK_HOME, UPDATE_OR_REMOVE, WHICH_TEAM, homeMenu, renderHome, teamMenu, updateMenu, type HomeInput, type HomeRow } from './core/home-view.js';
 import { closest, nameErrorLines, renderFirstScreen, unknownCommandLines, usageErrorLines } from './core/entry-view.js';
 import { connectedLines, connectorLine, connectorLinks, ownCommandLines, ownLines, renderConnectPlan, renderConnectResult, renderNoClaude, renderServiceList, serviceOption } from './core/connect-view.js';
@@ -584,7 +585,7 @@ async function installScreen(input: {
   for (const [index, name] of identifiers.entries()) {
     if (leads.indexOf(leads[index]) === index && await starts(name)) start.push(say(`agents start ${name}${flag}`));
   }
-  if (codex) start.push('Run codex in this folder.', `Name $${CODEX_LEAD} in your first message.`);
+  if (codex) start.push(say(CODEX_START));
   const workflows = installedClaudeWorkflows(result.projections);
   const reach = workflows.length > 0 && scope === 'global' ? (await homeReachSentence(scope)).trim() : '';
   const linked = new Set<string>();
@@ -3452,7 +3453,7 @@ cli
   });
 
 cli
-  .command('start <bundle> [prompt]', 'Start an installed bundle team in its harness (Claude Code)')
+  .command('start <bundle> [prompt]', 'Start an installed bundle team in its harness (Claude Code; Codex with --host codex)')
   .option('--host <host>', 'Harness to start (default: the one this install records)')
   .option('-g, --global', 'Select global installation')
   .option('--team <name>', 'Override generated team name')
@@ -3465,8 +3466,13 @@ cli
   .action(async (typed: string, prompt?: string, options: any = {}) => {
     beginCommand(true);
     intro(pc.cyan('Agents Universe — Runtime Activation'));
+    // ADR 0156: `--host codex` always means Codex.
+    const codexHost = typeof options.host === 'string' && options.host.trim().toLowerCase() === 'codex';
+    // Here the name can only be a task whose Bundle was left out, and a task is not repeated.
+    if (codexHost && /\s/.test(typed)) stop(`Error: ${usageErrorLines('missing required args for command `start', 'start', [`${CODEX_BUNDLE} --host codex`]).join('\n')}`);
+    // A record that cannot be read and nothing beside it: without `--host` that is a Codex start too, which gives doctor's sentence.
     const broken = !options.global && await unreadableCodex();
-    if (broken) stop(broken);
+    if (broken && options.host !== undefined && !codexHost) stop(broken);
 
     const bundle = await realName(typed);
     const installed = await installedItems('project', 'global');
@@ -3474,13 +3480,11 @@ cli
       await failOnName('start', typed, bundle, installed.bundles, options.global === true);
     }
 
-    // ADR 0156: there is no launcher for Codex yet. An install of the same Bundle for another harness starts as before.
-    if (await codexInstalled(bundle)) {
-      const others = [...await recordedInstalls('project'), ...await recordedInstalls('global')].some(lock => !isNativeCodex(lock) && lock.installed?.bundles?.includes(bundle));
-      if (!others || String(options.host).toLowerCase() === 'codex') stop(`Error: agents start cannot start Codex yet: run codex in this folder and name $${CODEX_LEAD} in your first message.`);
-    }
-
     try {
+      if (codexHost || (options.host === undefined && (broken || await meansCodex(bundle)))) {
+        await runCodexStart(bundle, options);
+        return;
+      }
       // ADR 0018 / Plan 016 (Step 6) + Plan 029 (Step 3): an explicit --host wins; otherwise inherit
       // the host recorded in the lockfile for the resolved scope/workspace. A host with no launcher is
       // reported honestly, and no other host's lane is launched in its place.
@@ -3498,7 +3502,7 @@ cli
       }
       note(
         pc.yellow(
-          `Host '${options.host}' has no activation launcher. Launcher-capable lanes: claude, and antigravity for an existing install.\n` +
+          `Host '${options.host}' has no activation launcher. Launcher-capable lanes: claude, codex, and antigravity for an existing install.\n` +
           `Re-run with --host claude to choose it explicitly.`
         ),
         'Host Runtime'
@@ -3649,6 +3653,37 @@ async function resolveStartHost(
 
   // No unambiguous signal: the pilot lane reports its own actionable error.
   return 'claude';
+}
+
+/**
+ * ADR 0156: without `--host`, Codex only where it is the only install of the Bundle, here and in the home folder, or where there is
+ * none in both and a folder above has the Codex one. So nobody who starts another harness today sees a change.
+ */
+async function meansCodex(bundle: string): Promise<boolean> {
+  const locks = [...await recordedInstalls('project'), ...await recordedInstalls('global')].filter(lock => lock.installed?.bundles?.includes(bundle));
+  if (locks.length > 0) return locks.every(isNativeCodex);
+  return await codexInstallAbove(process.cwd(), bundle) !== undefined;
+}
+
+/** The Codex lane of `agents start`: the checks and the session are in `codex-launcher.ts`; this prints. */
+async function runCodexStart(bundle: string, options: Readonly<Record<string, unknown>>): Promise<void> {
+  const noNativeFiles = (await recordedInstalls('project')).some(lock => !isNativeCodex(lock) && recordedHostIds(lock).includes('codex'));
+  const words = [...cli.args.slice(1), ...(options['--'] as string[] | undefined ?? [])].map(String);
+  const answer = await whileBusy(() => planCodexStart({ bundle, root: process.cwd(), options, words, noNativeFiles }));
+  if (!answer.ok) stop(`Error: nothing was started.\n${answer.lines.join('\n')}`);
+  const { plan, said } = answer;
+  log.message(said.flatMap(line => flow(say(line), screenWidth(), '', '', ['"Review hooks"', '"Trust all"'])).join('\n'));
+  // Typed at all: an empty word after it must not open a session.
+  if (options.dryRun !== undefined) {
+    note(codexPlanText(plan), 'Codex start (dry run)', true);
+    outro(pc.yellow('Dry run complete. No processes launched.'));
+    return;
+  }
+  note(codexStartingText(plan), 'Starting Codex', true);
+  giveKeyboardBack();
+  const code = await launchCodex(plan);
+  outro((code === 0 ? pc.green : pc.yellow)(codexEndText(code)));
+  process.exitCode = code;
 }
 
 /**
@@ -4370,6 +4405,19 @@ async function startableBundles(scope: InstallScope): Promise<string[]> {
   return startable;
 }
 
+/** Whether the project's Codex team has a row of its own: not where another harness starts the same Bundle, which stays what it was. */
+async function codexStartable(others: readonly string[]): Promise<boolean> {
+  return !isHomeFolder() && !others.includes(CODEX_BUNDLE) && await codexInstalled(CODEX_BUNDLE);
+}
+
+/** What `agents start` can be followed by, for the sentence that says which to run. */
+async function startTargets(): Promise<string[]> {
+  const project = await startableBundles('project');
+  const home = await startableBundles('global');
+  const codex = await codexStartable([...project, ...home]) ? [CODEX_START_ARGS.slice(1).join(' ')] : [];
+  return [...project, ...codex, ...home];
+}
+
 /** What is installed here and in the home folder, and what can be started. */
 async function whatIsHere(): Promise<{ inHome: boolean; homeBroken?: string; bundles: BundleDefinition[]; project: string[]; home: string[]; starts: { title: string; args: string[] }[] }> {
   const inHome = isHomeFolder();
@@ -4379,6 +4427,9 @@ async function whatIsHere(): Promise<{ inHome: boolean; homeBroken?: string; bun
   };
   const startsIn = async (scope: InstallScope) =>
     (await startableBundles(scope)).map(name => ({ title: bundleTitle(name), args: ['start', name, ...(scope === 'global' ? ['-g'] : [])] }));
+  const here = inHome ? [] : await startsIn('project');
+  const there = await startsIn('global');
+  const codex = await codexStartable([...here, ...there].map(start => start.args[1]!)) ? [{ title: bundleTitle(CODEX_BUNDLE), args: [...CODEX_START_ARGS] }] : [];
   const homeRecord = lockfilePathIn(resolveStateDir('global'));
   return {
     inHome,
@@ -4387,7 +4438,7 @@ async function whatIsHere(): Promise<{ inHome: boolean; homeBroken?: string; bun
     bundles: (await registry.listBundles()).filter(bundle => bundle.domain !== 'contributor' && bundle.status !== 'under-construction'),
     project: inHome ? [] : await titlesIn('project'),
     home: await titlesIn('global'),
-    starts: [...(inHome ? [] : await startsIn('project')), ...await startsIn('global')],
+    starts: [...here, ...codex, ...there],
   };
 }
 
@@ -4400,7 +4451,8 @@ async function showFirstScreen(): Promise<void> {
     bundleCount: bundles.length,
     project,
     home,
-    start: start ? [COMMAND, ...start.args].join(' ') : await codexInstalled() ? `codex, then name $${CODEX_LEAD}` : undefined,
+    // A Codex install that cannot be opened now is answered by the same command, with the repair.
+    start: start ? [COMMAND, ...start.args].join(' ') : await codexInstalled() ? say(CODEX_START) : undefined,
     command: COMMAND,
     width: Math.min(Math.max(process.stdout.columns || 80, 40), 100),
     color: pc.isColorSupported,
@@ -4568,6 +4620,13 @@ async function showHome(run: (args: readonly string[], cwd?: string) => Promise<
 const userCommands = (): string[] =>
   cli.commands.filter(command => !command.name.endsWith('-check')).flatMap(command => [command.name, ...command.aliasNames]);
 
+/** An argument of `start` before `--` that begins with "-", holds white space and names no option of it: a task. */
+function taskTakenForOption(typed: readonly string[]): boolean {
+  const known = new Set(cli.commands.find(command => command.name === 'start')!.options.flatMap(option => option.rawName.match(/(?<![\w-])--?[\w-]+/g) ?? []));
+  const end = typed.indexOf('--');
+  return typed.slice(0, end === -1 ? undefined : end).some(word => word.startsWith('-') && /\s/.test(word) && !(word.includes('=') && known.has(word.split('=')[0]!)));
+}
+
 /** The first screen, the short answers to a mistyped command or option, and no stack trace for any error. */
 async function runCommandLine(): Promise<void> {
   const fail = (lines: readonly string[]): void => {
@@ -4575,6 +4634,8 @@ async function runCommandLine(): Promise<void> {
     process.exitCode = 1;
   };
   try {
+    // Before the parser, which would name such a task in its error, or take a letter of it for --help.
+    if (process.argv[2] === 'start' && taskTakenForOption(process.argv.slice(3))) return fail([CODEX_DASH_TASK]);
     cli.parse(process.argv, { run: false });
     if (cli.matchedCommand) {
       await cli.runMatchedCommand();
@@ -4587,9 +4648,9 @@ async function runCommandLine(): Promise<void> {
     if (broken) console.log(say(broken));
     else if (typed.length === 0) await (mayAsk(false) ? runHome() : showFirstScreen());
     else if (word !== undefined) fail(unknownCommandLines(String(word), userCommands()));
-    else fail(usageErrorLines(`Unknown option \`${typed[0]!.split('=')[0]}\``, undefined, [...await startableBundles('project'), ...await startableBundles('global')]));
+    else fail(usageErrorLines(`Unknown option \`${typed[0]!.split('=')[0]}\``, undefined, await startTargets()));
   } catch (err: any) {
-    if (err?.name === 'CACError') fail(usageErrorLines(err.message, cli.matchedCommand?.name, [...await startableBundles('project'), ...await startableBundles('global')]));
+    if (err?.name === 'CACError') fail(usageErrorLines(err.message, cli.matchedCommand?.name, await startTargets()));
     else fail([`Error: ${err?.message ?? err}`]);
   }
 }

@@ -112,7 +112,7 @@ const HELD = '\u00a0';
 const hold = (text: string): string => text.replace(/ /g, HELD);
 
 /** wrap() of doctor-view.ts, with the commands of the sentence and `whole` kept unbroken. */
-function flow(text: string, width: number, indent = '', first = indent, whole: readonly string[] = []): string[] {
+export function flow(text: string, width: number, indent = '', first = indent, whole: readonly string[] = []): string[] {
   let held = text;
   for (const part of whole) held = held.split(part).join(hold(part));
   return wrap(held.replace(COMMAND, hold), width, indent, first).map(line => line.split(HELD).join(' '));
