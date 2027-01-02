@@ -22,7 +22,7 @@ In the menu and in every command that asks, Esc goes one step back and Ctrl+C en
 | [`agents list`, `agents find [query]`](#agents-list-and-agents-find) | Show and search the catalogue |
 | [`agents update [bundle]`](#agents-update) | Update installed Bundles |
 | [`agents remove [bundle]`](#agents-remove) | Remove only what the program installed |
-| [`agents start <bundle> [prompt]`](#agents-start) | Start a team's lead in Claude Code |
+| [`agents start <bundle> [prompt]`](#agents-start) | Start a team's lead in Claude Code or Codex |
 | [`agents doctor`](#agents-doctor) | Show what is installed and check it |
 | [`agents connect [services...]`](#agents-connect) | Add optional services (MCP servers) |
 | [`agents init`](#agents-init) | Set up a project with a default Bundle |
@@ -131,16 +131,17 @@ It asks before it deletes. `-y` skips the question. Without a terminal or with `
 
 ## agents start
 
-Starts the Bundle's lead in Claude Code.
+Starts the Bundle's lead in Claude Code, or in [Codex](harnesses.md#the-native-codex-package).
 
 ```bash
 agents start software-engineering "Add user login with tests"
+agents start software-engineering --host codex "Add user login with tests"
 agents start software-engineering --dry-run     # print the command, launch nothing
 ```
 
 | Option | Meaning |
 | :--- | :--- |
-| `--host <claude\|antigravity>` | Choose the harness. Default: read from the lockfile. `antigravity` is for [existing installs](harnesses.md#antigravity-grok-opencode-and-codex) |
+| `--host <claude\|codex\|antigravity>` | Choose the harness. Default: read from the lockfile; for Codex see [when it starts without `--host`](harnesses.md#the-native-codex-package). `antigravity` is for [existing installs](harnesses.md#antigravity-grok-opencode-and-codex) |
 | `-g, --global` | Use the home folder install |
 | `--dry-run` | Print the plan and the arguments without launching |
 | `--bg` | Run the session in the background (Claude Code) |
@@ -148,7 +149,17 @@ agents start software-engineering --dry-run     # print the command, launch noth
 | `--plugin` | Pass `--plugin-dir` with the Bundle's plugin folder (Claude Code) |
 | `--allow-addons` | Allow, for this session, the add-on installs that the lead recommends |
 
-The harness is started with no shell, so your prompt text is never split or expanded. For Antigravity, `agy` is found on `PATH` or through `AGY_BIN_PATH`.
+The harness is started with no shell, so your prompt text is never split or expanded. For Antigravity, `agy` is found on `PATH` or through `AGY_BIN_PATH`; Codex is found on `PATH` or through `CODEX_BIN_PATH`. A task that begins with "-" needs a space before it: `" - fix the login"`.
+
+With Codex:
+
+- Codex versions before 0.180.0 are refused.
+- `-g`, `--headless`, `--bg`, `--teams`, `--no-teams`, `--plugin`, `--team` and `--allow-addons` are refused by name.
+- Put the task in quotes. Extra words are refused, and so is a task too long for your system.
+- Your task is handed over only when Codex reports our guard as trusted, or the guard is switched off. Otherwise Codex starts without it, and you are told why and what to do. See [the native Codex package](harnesses.md#the-native-codex-package).
+- `--dry-run` runs the same checks, asks Codex about the guard too, and prints the program, the folder and the arguments, with the message that would really go: your task is in it only when it would be handed over. Otherwise Agents Universe does not print the task. But a single word directly after `agents start` is read as a Bundle name, and a wrong name is named in the answer; an unknown option is named too.
+- No model, sandbox or approval options are passed on: use Codex's own settings.
+- The command ends with Codex's exit code.
 
 ## agents doctor
 

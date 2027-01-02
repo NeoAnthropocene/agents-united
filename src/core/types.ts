@@ -485,6 +485,25 @@ export type CodexPlace = { kind: 'nothing' } | { kind: 'file'; bytes: Buffer } |
 export type CodexGuardState =
   | 'healthy' | 'not-installed' | 'script-changed' | 'script-missing' | 'script-blocked' | 'script-link' | 'script-unfinished' | 'entry-edited' | 'entry-missing' | 'entry-elsewhere' | 'entry-doubled' | 'unreadable';
 
+/**
+ * What Codex's app server says about the trust in our guard. `off`: it does not run, by the user's own switch. `changed`: the
+ * hooks file that Codex reads does not hold our guard as we install it. `other-script`: the hook would run the script of a folder
+ * above the project, which is not ours; `agents start` says this one, Codex's answer does not.
+ */
+export type CodexGuardTrust = 'trusted' | 'off' | 'untrusted' | 'missing' | 'changed' | 'unknown' | 'other-script';
+
+/** What `agents start` hands to Codex: its program, and one argument with the first message after that program's own. */
+export interface CodexStartPlan {
+  executable: string;
+  args: string[];
+  cwd: string;
+}
+
+/** The answer of the checks before a start: the plan and what to say first, or why nothing is started. */
+export type CodexStartAnswer =
+  | { ok: true; plan: CodexStartPlan; said: string[] }
+  | { ok: false; lines: string[] };
+
 export type PermissionPresetRecord =
   | { off: true }
   | { tier: 'verify' | 'build'; file: string; entries: string[]; createdFile: boolean };

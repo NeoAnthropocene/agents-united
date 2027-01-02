@@ -5,6 +5,7 @@
 import pc from 'picocolors';
 import { SAVED_FIRST } from './backup.js';
 import { CLAUDE_SHIM_HOST, cmdShimRefusalFor } from './cmd-shim.js';
+import { CODEX_START } from './codex-projector.js';
 import type { DoctorFinding, FindingKind, HealthReport, InstallOverview } from './doctor.js';
 import { addBackCommand, DEFAULT_TARGET, fullName, HARNESS_LINEUP, harnessFor, type Harness } from './hosts.js';
 import type { ClaudeCapabilityReport, TranslationLedgerEntry } from './types.js';
@@ -462,10 +463,11 @@ function nextSection(input: DoctorViewInput, overview: InstallOverview, list: re
   // Removal first: a bundle added beside the old copies shares their record, and removing it would take both.
   if (retiredOnly) return [...out, '  Remove the old install with the command above, then:', `  ${typed('agents add')} ${bundle?.name ?? '<bundle>'} -t ${DEFAULT_TARGET}${g}`];
   if (list.some(entry => entry.fix && !entry.remove)) return [...out, `  Run the repair above, then: ${typed('agents doctor')}`];
-  const codex = overview.codex ? wrap('Run codex in this folder and name $software-engineering-lead in your first message.', input.width, '  ') : [];
   const startable = overview.hosts.some(id => id === DEFAULT_TARGET || id === 'agents' || id === 'gemini');
   const start = overview.bundles.find(entry => entry.starts !== false);
-  if (!startable || !start) return [...out, ...(codex.length > 0 ? codex : ['  Open this folder in your harness: the files are installed.'])];
+  if (!startable || !start) return [...out, overview.codex ? `  ${typed(CODEX_START)}` : '  Open this folder in your harness: the files are installed.'];
+  // Beside another harness the line above starts that one.
+  const codex = overview.codex ? [`  For Codex: ${typed(CODEX_START)}`] : [];
   // `agents start` picks Cline for a record that holds it without Claude Code, and refuses: name the harness that does start.
   const host = overview.hosts.includes('cline') && !overview.hosts.includes(DEFAULT_TARGET) ? ' --host antigravity' : '';
   // Without Claude Code there is nothing to start yet.

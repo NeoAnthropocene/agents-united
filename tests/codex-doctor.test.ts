@@ -30,7 +30,7 @@ describe('a healthy install', () => {
     box.agents(...ADD_CODEX);
     const run = doctor();
     expect(run.all).toContain('✔ Everything that was checked is healthy.');
-    expect(run.all).toContain('Run codex in this folder and name $software-engineering-lead in your first message.');
+    expect(run.all).toContain('Next step agents start software-engineering --host codex');
     expect(run.all).toMatch(/Installed files (\d+) of \1 unchanged/);
     expect(run.all).toContain('.codex/');
   });

@@ -1,9 +1,10 @@
 /**
- * ADR 0156 — what the user reads about the Codex guards. Strings in, strings out; `cli.ts` prints them. No text says that a guard
- * runs: that depends on the user's trust, which no command here can see.
+ * ADR 0156 — what the user reads about the Codex guards. Strings in, strings out; `cli.ts` prints them. Whether a guard runs
+ * depends on the user's trust: only `agents start` asks Codex about it, and only its sentences say what Codex reported.
  */
 import { SAVED_FIRST } from './backup.js';
-import type { CodexGuardState } from './types.js';
+import { CODEX_GUARD_FILE } from './codex-guard-entry.js';
+import type { CodexGuardState, CodexGuardTrust } from './types.js';
 
 const REPAIR = 'agents update software-engineering';
 const FORCE = `${REPAIR} -t codex --force`;
@@ -31,12 +32,56 @@ export function codexGuardDoctorLine(state: CodexGuardState, everySession: boole
   }
 }
 
+const TRUST_FIRST = 'The guards run only after you trust them';
+const TRUST_ENTRY = 'choose "Review hooks" and trust the entry that names agents-universe-guard.';
+const NOT_ALL = 'Do not choose "Trust all": that also trusts hooks we did not write.';
+
 /** Said after `add`, and after an update whose hook definition is new to the user. */
 export const codexGuardTrustText = (everySession: boolean): string[] => [
-  'The guards run only after you trust them: start codex here, choose "Review hooks" and trust the entry that names agents-universe-guard.',
+  `${TRUST_FIRST}: start codex here, ${TRUST_ENTRY}`,
   scope(everySession),
-  'Do not choose "Trust all": that also trusts hooks we did not write.',
+  NOT_ALL,
 ];
+
+const TRUST_REASON = {
+  untrusted: 'Codex reports that our guard is not trusted yet.',
+  missing: 'Codex does not name our guard for this folder. It may not trust the folder yet, or hooks are switched off in your Codex settings.',
+  changed: 'The hooks file that Codex reads here does not hold our guard as we install it.',
+  unknown: 'Codex did not tell us whether our guard is trusted.',
+} as const;
+
+/** The task goes to Codex only where the guard is trusted, or where the user has switched it off. */
+export const codexTaskKept = (trust: CodexGuardTrust): boolean => trust !== 'trusted' && trust !== 'off';
+
+/** The restore command of this folder would repair nothing in another one, so doctor there names what to do. */
+const DOCTOR_THERE = 'In that folder, run: agents doctor';
+
+/** The hook runs the script of `folder`, above the project; it is one of ours that was edited there. */
+export const codexScriptAboveEdited = (folder: string): string[] => [
+  `Codex would run the guard script of ${folder}, which was changed after installation. Codex does not ask again for a changed script.`,
+  DOCTOR_THERE,
+];
+
+/**
+ * Said before Codex opens. `task`: one was typed. `configOff`: the note on config.toml already says that hooks are off.
+ * `linked`: a linked worktree, whose hooks file is the main checkout's. `folder`: where the script that would run stands, if above.
+ */
+export function codexTrustText(
+  trust: CodexGuardTrust, { task, configOff, linked, folder }: { task: boolean; configOff: boolean; linked: boolean; folder?: string },
+): string[] {
+  if (trust === 'trusted') return ['Codex reports our guard as trusted.'];
+  if (trust === 'off') return configOff ? [] : ['Our guard is switched off in Codex, so it does not run.'];
+  const kept = task ? ['Your task was not handed over. Give it to Codex once the guard is trusted.'] : [];
+  if (trust === 'other-script') return [...kept, `Codex would run the guard script of ${folder}, which is not as we install it.`,
+    // Doctor says nothing in a folder without an install of ours.
+    `${DOCTOR_THERE}. If our team is not installed there, move ${CODEX_GUARD_FILE} away.`];
+  return [
+    ...kept,
+    TRUST_REASON[trust],
+    // Trusting an entry that is not ours as installed would not help. In the main checkout the team may be missing too: doctor tells which.
+    ...(trust === 'changed' ? [linked ? 'In the main checkout, run: agents doctor' : `Restore it: ${FORCE}`] : [`When Codex asks, ${TRUST_ENTRY}`, NOT_ALL]),
+  ];
+}
 
 export const CODEX_SCRIPT_CHANGED = 'The guard script changed. Codex does not ask you again for a changed script.';
 /** Said after an update that changed the script: what holds now. */

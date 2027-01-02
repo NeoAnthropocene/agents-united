@@ -135,6 +135,25 @@ describe('the plan of an install or update', () => {
     expect(written(result, CODEX_GUARD_FILE)).toEqual(SHIPPED);
   });
 
+  // A checkout that changed the line endings, then lost its end.
+  const CRLF = SHIPPED.toString('utf8').replace(/\n/g, '\r\n');
+  it.each([
+    ['after the first line', CRLF.slice(0, CRLF.indexOf('\n') + 1)],
+    ['between CR and LF', CRLF.slice(0, CRLF.indexOf('\n'))],
+    ['inside the second line', CRLF.slice(0, -6)],
+  ])('takes a script with CRLF that is cut off %s as one of ours that broke off', (_what, text) => {
+    const state = { ...fresh(), script: file(text) };
+    expect(inspectCodexGuard({ ...state, shipped: SHIPPED }).states).toEqual(['script-unfinished']);
+    expect(written(plan(state), CODEX_GUARD_FILE)).toEqual(SHIPPED);
+    expect(planCodexGuardRemoval({ ...state, shipped: SHIPPED }).deletes.map(one => one.rel)).toContain(CODEX_GUARD_FILE);
+  });
+
+  it('does not take a whole script with CRLF as cut off', () => {
+    const state = { ...fresh(), script: file(CRLF) };
+    expect(inspectCodexGuard({ ...state, shipped: SHIPPED }).states).toEqual(['healthy']);
+    expect(plan(state).writes).toEqual([]);
+  });
+
   it('finds a folder in the place of the script or of hooks.json in the way', () => {
     expect(plan({ script: FOLDER }).inTheWay).toEqual([{ path: CODEX_GUARD_FILE, kind: 'folder' }]);
     expect(plan({ hooks: FOLDER }).inTheWay).toEqual([{ path: CODEX_HOOKS_FILE, kind: 'folder' }]);
@@ -357,6 +376,7 @@ describe('hooks in the project\'s config.toml', () => {
     '"features".hooks = false\n',
     'features = { "hooks" = false }\n',
     '"features" = { \'hooks\' = false }\n',
+    'features = { x = { hooks = true }, y = [1, 2], hooks = false }\n',
   ])('are switched off by %j', text => {
     expect(codexConfigHooks(text)).toEqual({ holds: false, off: true });
   });
@@ -374,6 +394,22 @@ describe('hooks in the project\'s config.toml', () => {
     'features = { note = "hooks = false" }\n',
     'x = 1 # "hooks" = false\n',
     '[features]\nnote = \'"hooks" = false\'\n',
+    // Only the key `hooks` of `features` itself.
+    'features = { hooks = true, other-hooks = false }\n',
+    'features = { other-hooks = false }\n',
+    'features = { hooks-x = false }\n',
+    'features = { x.hooks = false }\n',
+    'features = { x = { hooks = false } }\n',
+    'features = { x = { a = 1 }, y = [1, 2], hooks = true }\n',
+    '[features]\nother-hooks = false\n',
+    '[features]\nhooks-x = false\n',
+    // Contradicting or unclear.
+    'features.hooks = true\n[features]\nhooks = false\n',
+    'features = { hooks = false }\nfeatures.hooks = true\n',
+    '[features]\nhooks = false\nhooks = "on"\n',
+    '[features]\nhooks = false\n[features.hooks]\nx = 1\n',
+    '[features]\nhooks = false or not\n',
+    'features = { hooks = false\n',
   ])('are neither in %j', text => {
     expect(codexConfigHooks(text)).toEqual({ holds: false, off: false });
   });

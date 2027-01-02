@@ -110,17 +110,30 @@ function checked(recorded: CodexGuardRecorded): CodexGuardRecorded {
 const ours = (group: Record<string, unknown>): OurCodexHook => ({ group, marker: CODEX_GUARD_MARKER, owns: runsGuardScript });
 const SHIPPED_HOOK = ours(CODEX_GUARD_HOOK.group);
 
+/**
+ * How often `PreToolUse` of this hooks.json holds our group exactly as we install it. 0 where an edited one is in the file, and
+ * where it cannot be read or parsed.
+ */
+export async function codexGuardEntries(file: string): Promise<number> {
+  try {
+    const text = await fs.readFile(file, 'utf8');
+    return inspectCodexHooks(text, SHIPPED_HOOK).edited === 0 ? inPreToolUse(text, SHIPPED_HOOK) : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** The recorded group where the file holds it, else the shipped one. */
 function groupIn(text: string, guard: CodexGuardRecord | undefined): OurCodexHook {
   if (!guard || inspectCodexHooks(text, SHIPPED_HOOK).exact > 0) return SHIPPED_HOOK;
   return ours(guard.group);
 }
 
-/** Read only after `inspectCodexHooks` accepted the text. */
-function inPreToolUse(text: string, hook: OurCodexHook): boolean {
-  const data = JSON.parse(text.replace(/^\uFEFF/, '')) as { hooks?: { PreToolUse?: unknown } };
+/** How often `PreToolUse` holds the group. Read only after `inspectCodexHooks` accepted the text. */
+function inPreToolUse(text: string, hook: OurCodexHook): number {
+  const data = JSON.parse(text.replace(/^\uFEFF/, '') || '{}') as { hooks?: { PreToolUse?: unknown } };
   const groups = data.hooks?.PreToolUse;
-  return Array.isArray(groups) && groups.some(group => isDeepStrictEqual(group, hook.group));
+  return Array.isArray(groups) ? groups.filter(group => isDeepStrictEqual(group, hook.group)).length : 0;
 }
 
 interface EntryPlan {
@@ -157,7 +170,7 @@ function planEntry(text: string | undefined, guard: CodexGuardRecord | undefined
     return { ...added, userGroupsAfter: removed.userGroupsAfter };
   };
   const seen = inspectCodexHooks(text, known).state;
-  const inPlace = seen === 'exact' || (seen === 'moved' && inPreToolUse(text, known));
+  const inPlace = seen === 'exact' || (seen === 'moved' && inPreToolUse(text, known) > 0);
   // --force makes one shipped group of whatever is ours and not in place; the file is saved first.
   if (force && !inPlace) return { ...renew(known, true), lost: true };
   if (seen === 'exact' || seen === 'moved') {
@@ -237,8 +250,12 @@ export function planCodexGuard(input: CodexGuardInput): CodexGuardPlan {
   };
 }
 
-/** A script of ours that was not written to its end, with either switch; also an empty one. */
-const isUnfinishedScript = (script: Buffer, shipped: Buffer): boolean => [true, false].some(on => isUnfinished(script, withEverySession(shipped, on)));
+/** Without the CR of each line end, also of one that was cut after its CR. */
+const withoutCr = (bytes: Buffer): Buffer => Buffer.from(bytes.toString('latin1').replace(/\r(?=\n|$)/g, ''), 'latin1');
+
+/** A script of ours that was not written to its end, with either switch and any line endings; also an empty one. */
+const isUnfinishedScript = (script: Buffer, shipped: Buffer): boolean =>
+  [true, false].some(on => isUnfinished(withoutCr(script), withoutCr(withEverySession(shipped, on))));
 
 /** A hook command, on any platform, that still names the script's file. */
 function namesScript(text: string): boolean {
@@ -336,17 +353,47 @@ export async function readCodexPlace(file: string): Promise<CodexPlace> {
   return { kind: 'file', bytes: await fs.readFile(file) };
 }
 
-/** Is `root` in a linked worktree? Codex takes the hooks of such a folder from the main checkout. Read from the files, without git. */
-export async function isLinkedWorktree(root: string): Promise<boolean> {
+/**
+ * The folder whose script the hook's command runs, for a `root` that holds one (`w` in `codex-guard-entry.ts`): in a checkout the
+ * highest folder with a script up to the Git top, elsewhere `root` itself.
+ */
+export async function codexScriptFolder(root: string): Promise<string> {
+  let top = path.resolve(root);
+  for (let dir = top; ; dir = path.dirname(dir)) {
+    if (await fs.pathExists(path.join(dir, CODEX_GUARD_FILE))) top = dir;
+    if (await fs.pathExists(path.join(dir, '.git'))) return top;
+    if (path.dirname(dir) === dir) return path.resolve(root);
+  }
+}
+
+/** The top of the linked worktree that holds `root`, and what its `gitdir:` line names. Read from the files, without git. */
+async function linkedWorktree(root: string): Promise<{ top: string; gitdir: string } | undefined> {
   for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {
     const git = path.join(dir, '.git');
     const stat = await fs.stat(git).catch(() => null);
     if (stat) {
       const text = stat.isFile() ? await fs.readFile(git, 'utf8').catch(() => '') : '';
-      return /^gitdir:.*[\\/]worktrees[\\/][^\\/\r\n]+[\\/]?\s*$/m.test(text);
+      const gitdir = /^gitdir:(.*[\\/]worktrees[\\/][^\\/\r\n]+[\\/]?)\s*$/m.exec(text)?.[1]?.trim();
+      return gitdir ? { top: dir, gitdir } : undefined;
     }
-    if (path.dirname(dir) === dir) return false;
+    if (path.dirname(dir) === dir) return undefined;
   }
+}
+
+/** Is `root` in a linked worktree? Codex takes the hooks of such a folder from the main checkout. */
+export const isLinkedWorktree = async (root: string): Promise<boolean> => await linkedWorktree(root) !== undefined;
+
+/**
+ * The `.codex/hooks.json` that Codex reads for `root`: in a linked worktree that of the same folder in the main checkout.
+ * Undefined where that checkout cannot be found.
+ */
+export async function codexHooksFileOf(root: string): Promise<string | undefined> {
+  const linked = await linkedWorktree(root);
+  if (!linked) return path.resolve(root, CODEX_HOOKS_FILE);
+  // `<main>/.git/worktrees/<name>`, as it is or from the worktree's top.
+  const common = path.resolve(linked.top, linked.gitdir, '..', '..');
+  if (path.basename(common) !== '.git') return undefined;
+  return path.join(path.dirname(common), path.relative(linked.top, path.resolve(root)), CODEX_HOOKS_FILE);
 }
 
 /** What in this project keeps Codex from taking our hooks. */
@@ -366,6 +413,22 @@ function tomlLines(text: string): string[] {
   }).split(/\r?\n/);
 }
 
+/** The members of the inline table that `text` begins with, cut at its own commas; undefined where this line does not close it. */
+function inlineMembers(text: string): string[] | undefined {
+  const members: string[] = [];
+  for (let at = 0, from = 1, depth = 0; at < text.length; at++) {
+    if (text[at] === '{' || text[at] === '[') depth += 1;
+    else if (text[at] === '}' || text[at] === ']') {
+      depth -= 1;
+      if (depth === 0) return /^\s*$/.test(text.slice(at + 1)) ? [...members, text.slice(from, at)] : undefined;
+    } else if (text[at] === ',' && depth === 1) {
+      members.push(text.slice(from, at));
+      from = at + 1;
+    }
+  }
+  return undefined;
+}
+
 /**
  * Whether the text of a project's `.codex/config.toml` holds hooks of its own, and whether it switches hooks off. Only these two
  * answers leave this function.
@@ -373,18 +436,32 @@ function tomlLines(text: string): string[] {
 export function codexConfigHooks(text: string): { holds: boolean; off: boolean } {
   let table = '';
   let holds = false;
-  let off = false;
+  /** For each place that sets `features.hooks`: is it exactly `false`? */
+  const set: boolean[] = [];
+  /** A key and value as they stand in `features`. */
+  const feature = (member: string): void => {
+    if (/^\s*hooks\s*[.=]/.test(member)) set.push(/^\s*hooks\s*=\s*false\s*$/.test(member));
+  };
   for (const line of tomlLines(text.replace(/^\uFEFF/, ''))) {
     const header = /^\s*\[\[?\s*([^\]=]+?)\s*\]\]?\s*$/.exec(line)?.[1];
     if (header !== undefined) {
       table = header.split('.').map(part => part.trim().replace(/^["']|["']$/g, '')).join('.');
       holds ||= table === 'hooks' || table.startsWith('hooks.');
+      // A table of that name: `hooks` is no switch then.
+      if (table === 'features.hooks' || table.startsWith('features.hooks.')) set.push(false);
       continue;
     }
     if (table === '') {
       holds ||= /^\s*hooks\s*(\.|=\s*\{)/.test(line);
-      off ||= /^\s*features\s*\.\s*hooks\s*=\s*false\b/.test(line) || /^\s*features\s*=\s*\{[^}]*\bhooks\s*=\s*false\b/.test(line);
-    } else if (table === 'features') off ||= /^\s*hooks\s*=\s*false\b/.test(line);
+      const dotted = /^\s*features\s*\.(.*)$/.exec(line)?.[1];
+      if (dotted !== undefined) feature(dotted);
+      const inline = /^\s*features\s*=\s*(\{.*)$/.exec(line)?.[1];
+      if (inline === undefined) continue;
+      const members = inlineMembers(inline);
+      if (members) members.forEach(feature);
+      else set.push(false);
+    } else if (table === 'features') feature(line);
   }
-  return { holds, off };
+  // Two places that say different things, or a value that is not clear: not off.
+  return { holds, off: set.length > 0 && set.every(Boolean) };
 }

@@ -96,7 +96,8 @@ describe('8: a Codex record that is no record', () => {
     const before = await tree(box.dir);
     for (const args of [[], ['remove', 'software-engineering', '-y'], ['remove', '-y'], ['update', '-y'], ['update', '--all'], ['start', 'software-engineering'], ['connect'], ADD_CODEX, ['list']]) {
       const run = box.agents(...args);
-      expect(run.all, `${args.join(' ')}: ${run.all}`).toContain(SENTENCE);
+      // `start` is the Codex start, which refuses with doctor's sentence and repair.
+      expect(run.all, `${args.join(' ')}: ${run.all}`).toContain(args[0] === 'start' ? 'Corrupt lockfile at' : SENTENCE);
       expect(run.all, args.join(' ')).not.toMatch(EMPTY);
       expect(run.all, args.join(' ')).not.toContain('TypeError');
     }
