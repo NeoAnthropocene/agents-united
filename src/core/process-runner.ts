@@ -1,13 +1,25 @@
 import { execFile, spawn, spawnSync } from 'node:child_process';
 import type { ProcessRunner, ProcessRunnerResult } from './types.js';
 
+export type OutputStream = 'stdout' | 'stderr';
+
+/** The input of a program that is talked to. Neither call throws, also where the program no longer reads. */
+export interface ProcessInput {
+  send: (line: string) => void;
+  end: () => void;
+}
+
 export interface WatchedOptions {
   cwd: string;
   timeoutMs: number;
   /** How long a program that was asked to end may take before it is killed. */
   graceMs?: number;
   /** Each line of both outputs, as it comes. */
-  onLine: (line: string) => void;
+  onLine: (line: string, from: OutputStream) => void;
+  /** With it the input is open; it is called once, after the start. Without it the input is empty. */
+  converse?: (input: ProcessInput) => void;
+  /** With it a line longer than `length` is never handed on, neither whole nor cut: `over` is called for it instead. */
+  lineLimit?: { length: number; over: (from: OutputStream) => void };
 }
 export type WatchedRunner = (executable: string, args: string[], options: WatchedOptions) => Promise<ProcessRunnerResult>;
 
@@ -63,7 +75,7 @@ export const defaultProcessRunner: ProcessRunner = (
 };
 
 /**
- * As the runner above, for a program that says something while it still runs: no shell, an empty input, a hard time limit. The program is gone when the answer
+ * As the runner above, for a program that says something while it still runs: no shell, an empty input unless it is talked to, a hard time limit. The program is gone when the answer
  * comes, and it does not outlive this process. Outside Windows it has a process group of its own, which is killed only after the time limit, where the program
  * does not end on request: a browser that it opened is in that group too.
  */
@@ -74,7 +86,7 @@ export const runWatchedProcess: WatchedRunner = (executable, args, options) => n
   const fail = (message: string): void => resolve({ exitCode: 1, stdout: '', stderr: message });
   let child: ReturnType<typeof spawn>;
   try {
-    child = spawn(executable, args, { cwd: options.cwd, shell: false, stdio: ['ignore', 'pipe', 'pipe'], detached: !windows });
+    child = spawn(executable, args, { cwd: options.cwd, shell: false, stdio: [options.converse ? 'pipe' : 'ignore', 'pipe', 'pipe'], detached: !windows });
   } catch (error) {
     return fail(error instanceof Error ? error.message : String(error));
   }
@@ -111,15 +123,42 @@ export const runWatchedProcess: WatchedRunner = (executable, args, options) => n
   for (const signal of signals) process.on(signal, interrupted);
 
   const rest = { stdout: '', stderr: '' };
+  const limited = options.lineLimit;
+  /** The line that comes now is over the limit: what follows of it is dropped. */
+  const dropping = { stdout: false, stderr: false };
   for (const stream of ['stdout', 'stderr'] as const) {
     child[stream]!.setEncoding('utf8');
     child[stream]!.on('data', (text: string) => {
       out[stream] = (out[stream] + text).slice(-KEPT);
       const lines = (rest[stream] + text).split(/\r?\n/);
-      rest[stream] = lines.pop()!.slice(-KEPT);
-      for (const line of lines) options.onLine(line);
+      let last = lines.pop()!;
+      for (const line of lines) {
+        if (dropping[stream]) dropping[stream] = false;
+        else if (limited && line.length > limited.length) limited.over(stream);
+        else options.onLine(line, stream);
+      }
+      if (limited && !dropping[stream] && last.length > limited.length) {
+        dropping[stream] = true;
+        limited.over(stream);
+      }
+      if (dropping[stream]) last = '';
+      rest[stream] = limited ? last : last.slice(-KEPT);
     });
     child[stream]!.on('error', () => {});
+  }
+
+  if (options.converse) {
+    const input = child.stdin!;
+    // A program that has ended or closed its input gives an error here (EPIPE), which says nothing new.
+    input.on('error', () => {});
+    options.converse({
+      send: line => {
+        if (input.writable) input.write(`${line}\n`);
+      },
+      end: () => {
+        input.end();
+      },
+    });
   }
 
   const limit = setTimeout(() => {
@@ -135,7 +174,7 @@ export const runWatchedProcess: WatchedRunner = (executable, args, options) => n
     for (const timer of timers) clearTimeout(timer);
     process.off('exit', ask);
     for (const signal of signals) process.off(signal, interrupted);
-    for (const stream of ['stdout', 'stderr'] as const) if (rest[stream]) options.onLine(rest[stream]);
+    for (const stream of ['stdout', 'stderr'] as const) if (rest[stream]) options.onLine(rest[stream], stream);
     resolve({ exitCode, ...out, ...(timedOut ? { timedOut: true } : {}) });
   };
   // A program that it left behind, such as a browser, can hold the output open: after the grace time we stop reading. It is ended only after the time limit.
