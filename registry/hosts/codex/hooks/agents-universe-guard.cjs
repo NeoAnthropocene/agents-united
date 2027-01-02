@@ -119,7 +119,7 @@ const git = args => {
   const name = args[at];
   const rest = args.slice(at + 1);
   if (rest.some((arg, index) => longOption(arg, ['output', 'ext-diff', 'ext-grep', 'textconv', 'filters', 'open-files-in-pager', 'show-signature', 'help'])
-    || shortOption(arg, 'O', GIT_VALUES.get(name) || '') || arg.includes('%G') || signs(arg, rest[index - 1] || ''))) return false;
+    || shortOption(arg, 'O', GIT_VALUES.get(name) || '') || /%[-+ ]?G/.test(arg) || signs(arg, rest[index - 1] || ''))) return false;
   if (GIT_READS.has(name)) return true;
   const lists = GIT_LISTS.get(name);
   return lists !== undefined && lists(rest);
@@ -164,6 +164,8 @@ const PROGRAMS = new Map([
 // Splits a command into statements; each part of a pipe is one. A statement is a list of words. Returns null for anything besides
 // running commands one after another (a write, a substitution, a background job) and for text that could be read in two ways.
 const splitCommand = (source, ps, windows) => {
+  // Bash keeps the carriage return of a Windows line ending, so a backslash before one does not join the lines.
+  if (!ps && source.includes('\\\r')) return null;
   const text = source.replace(/\r\n/g, '\n');
   if (/[^\S \t\n]|[\x00-\x08\x0e-\x1f\x7f\x85\u2018-\u201f]/.test(text)) return null;
   const statements = [];
@@ -300,14 +302,10 @@ const SETTERS = [['outvariable', 3], ['pipelinevariable', 2], ['errorvariable', 
 // A variable can hold a script block, which a cmdlet then runs. These variables cannot.
 const OTHER_VARIABLE = /\$(?!(?:_|true|false|null|HOME|PWD)(?![\p{L}\p{N}_?:])|env:)[\p{L}\p{N}_?^:*@#!$-]/iu;
 // Does Bash expand a brace in this word, into several words?
+// A comma or .. anywhere from the first { to the last } counts: a brace in between does not surely end the group for Bash.
 const expandsBraces = value => {
-  let depth = 0;
-  for (let at = 0; at < value.length; at++) {
-    if (value[at] === '{') depth++;
-    else if (value[at] === '}' && depth) depth--;
-    else if (depth && (value[at] === ',' || (value[at] === '.' && value[at + 1] === '.'))) return true;
-  }
-  return false;
+  const first = value.indexOf('{');
+  return first >= 0 && /,|\.\./.test(value.slice(first + 1, Math.max(first + 1, value.lastIndexOf('}'))));
 };
 const BLOCK_CMDLETS = new Set(['where-object', 'where', '?', 'foreach-object', 'foreach', '%', 'select-object', 'select', 'sort-object', 'sort',
   'group-object', 'group', 'measure-object', 'measure', 'format-table', 'ft', 'format-list', 'fl']);
@@ -449,7 +447,7 @@ const judge = input => {
   const held = () => everySession || SPECIALISTS.has(role) || (main && leadState(input.transcript_path) !== false);
   let reason = '';
   if (shell && command !== null && command.length > ALWAYS_CHECKED && slowSteps(command) > SLOW_ABOVE) {
-    return held() ? deny('a command too long for the guard to check. Split it into shorter ones.') : undefined;
+    return held() ? deny('a command too long for the guard to check. Split it into shorter ones, or write files with apply_patch.') : undefined;
   }
   if (command !== null && shell) {
     reason = destructiveReason(false, command, '') || (windows ? destructiveReason(true, command, '') : '');
@@ -460,18 +458,19 @@ const judge = input => {
     }
   }
   if (reason && held()) {
-    return deny(reason + ' requires explicit human approval outside the agent session. If you mean it, run it yourself in your own terminal.');
+    const needs = reason === 'a command the guard could not analyse' ? '.' : ' requires explicit human approval outside the agent session.';
+    return deny(reason + needs + ' Do not try another form. Ask the user to run it in their own terminal if they mean it.');
   }
 
   if (READ_ONLY.has(role)) {
     if (shell) {
       const reads = command !== null && readingCommand(command, false, windows, 0) && (!windows || readingCommand(command, true, windows, 0));
-      if (!reads) return deny('this role only reads: use readers such as rg, grep, find, cat, sed -n, Get-Content, Select-String and reading git commands, joined by pipes, writing no file and running no code.');
+      if (!reads) return deny('this role only reads: use readers such as rg, grep, find, cat, sed -n, Get-Content, Select-String and reading git commands, joined by pipes, writing no file and running no code. No variables or parentheses; quote braces; in PowerShell use 2>$null; ";" and "&&" are fine.');
     } else if (server) {
       const why = mcpReason(tool, args || {});
       if (why) return deny(why);
     } else if (!/^(update_plan|view_image)$|(wait_agent|list_agents|send_message)$/.test(tool)) {
-      return deny(tool + ' is not a tool of a role that only reads and reports.');
+      return deny(tool + ' is not a tool of a role that only reads and reports. Report back instead.');
     }
     return;
   }
