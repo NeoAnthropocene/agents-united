@@ -182,7 +182,7 @@ describe('Codex itself', () => {
 
   it.each(['0.180.0', '0.181.0-alpha.1', '1.2.0'])('version %s starts', async found => {
     install();
-    await version(`codex-cli ${found} (abc)\n`);
+    await version(`codex-cli ${found}\n`);
     expect(given(START)).toHaveLength(1);
   });
 

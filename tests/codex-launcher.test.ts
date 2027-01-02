@@ -62,7 +62,8 @@ describe('the version', () => {
 
   it.each([
     ['codex-cli 0.180.0\n', '0.180.0', false],
-    ['codex-cli 0.180.0 (abc)\n', '0.180.0', false],
+    ['wrapper 2.4.0\r\ncodex-cli 0.179.0\r\n', '0.179.0', true],
+    ['codex-cli 0.180.0\nupdate: 9.9.9\ncodex-cli 0.180.0\n', '0.180.0', false],
     ['codex-cli 0.179.9\n', '0.179.9', true],
     ['codex-cli 0.9.0\n', '0.9.0', true],
     ['codex-cli 0.180.1\n', '0.180.1', false],
@@ -74,7 +75,12 @@ describe('the version', () => {
     expect(codexTooOld(version)).toBe(old);
   });
 
-  it.each([['', 0], ['codex-cli\n', 0], ['build 7\n', 0], ['codex-cli 0.180.0\n', 1]])('%j with exit %i cannot be read', async (said, exit) => {
+  it.each([
+    ['', 0], ['codex-cli\n', 0], ['build 7\n', 0], ['codex-cli 0.180.0\n', 1],
+    // Only a whole line of Codex counts, and one answer.
+    ['other 2.4.0\n', 0], ['0.180.0\n', 0], ['my-codex-cli 0.180.0\n', 0], ['codex-cli 0.180.0 and more\n', 0],
+    ['codex-cli 0.180.0\ncodex-cli 0.179.0\n', 0],
+  ])('%j with exit %i cannot be read', async (said, exit) => {
     expect(await readCodexVersion(program, answering(said, exit))).toBeUndefined();
   });
 

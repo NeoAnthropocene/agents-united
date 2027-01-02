@@ -52,6 +52,15 @@ export function codexOptionRefusal(options: Readonly<Record<string, unknown>>): 
 
 const VERSION = /(?<![\d.])(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?!\.?\d)/;
 
+/** The version in the line `codex-cli <version>`. No such line, or two that differ: undefined. */
+function versionLine(output: string): string | undefined {
+  const found = new Set(output.split('\n').flatMap(line => {
+    const version = /^codex-cli (\S+)\s*$/.exec(line)?.[1];
+    return version !== undefined && VERSION.exec(version)?.[0] === version ? [version] : [];
+  }));
+  return found.size === 1 ? [...found][0] : undefined;
+}
+
 /** What `codex --version` names, or undefined where it cannot be read. A program that does not answer is ended with all that it started. */
 export async function readCodexVersion(
   program: { executable: string; prefixArgs: string[] },
@@ -61,7 +70,7 @@ export async function readCodexVersion(
     cwd: options.cwd, timeoutMs: options.timeoutMs ?? VERSION_TIMEOUT_MS, onLine: () => {},
   });
   if (result.timedOut || result.exitCode !== 0) return undefined;
-  return VERSION.exec(result.stdout)?.[0];
+  return versionLine(result.stdout);
 }
 
 /** By the order of semantic versions: a pre-release comes before its release. */
