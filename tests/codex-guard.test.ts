@@ -2,10 +2,11 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CODEX_GUARD_SCRIPT, CODEX_LEAD_SENTENCE, CODEX_LONGEST_COMMAND, CODEX_READ_ONLY_ROLES, CODEX_SPECIALISTS } from '../src/core/codex-guard.js';
+import { CODEX_ALWAYS_CHECKED_LENGTH, CODEX_GUARD_SCRIPT, CODEX_LEAD_SENTENCE, CODEX_READ_ONLY_ROLES, CODEX_SPECIALISTS } from '../src/core/codex-guard.js';
 import { GUARD_RULES } from '../src/core/guard.js';
 import { MCP_JUDGEMENT } from '../src/core/readonly-guard.js';
 import { GUARD_FILE, hookInput, inProcess, inVm, shell, type Answer } from './helpers/codex-guard.js';
+import { gitPage, json, markdown, SIZE, sourceCode } from './helpers/long-texts.js';
 
 /** ADR 0156, the guards: one script for Codex with three rules. Offline; no Codex session. */
 
@@ -176,32 +177,66 @@ describe('the destructive rule', () => {
     passed(inVm(hookInput({ tool: 'brand_new_tool', input: { command: 'ls' }, ...held })));
   });
 
-  describe('a command too long to check', () => {
-    const long = (length: number): string => 'git push '.repeat(Math.ceil(length / 9)).slice(0, length);
+  describe('a long command', () => {
+    const of = (part: string, length: number): string => part.repeat(Math.ceil(length / part.length)).slice(0, length);
+    const blocks = (length: number): string => of('git ', length / 3) + of('push ', length / 3) + of('a ', length / 3);
+    const timed = (command: string, rest: { role?: string; transcript?: string | null } = held): { answer: Answer; ms: number } => {
+      const started = Date.now();
+      const answer = inVm(shell(command, rest), { platform: 'win32' });
+      return { answer, ms: Date.now() - started };
+    };
+    const tooLong = (command: string, rest?: { role?: string; transcript?: string | null }): void => {
+      const { answer, ms } = timed(command, rest);
+      refused(answer);
+      expect(answer.reason).toContain('a command too long for the guard to check');
+      expect(ms).toBeLessThan(5000);
+    };
 
-    it('is refused for those who are held, and passes an ordinary session', () => {
-      const over = long(CODEX_LONGEST_COMMAND + 1);
-      for (const rest of [held, { transcript: leadTranscript }, { transcript: null }]) {
-        const answer = inVm(shell(over, rest));
-        refused(answer);
-        expect(answer.reason).toContain('a command too long for the guard to check');
+    it('is always judged by the rules up to the limit, in the worst shapes too', () => {
+      const limit = CODEX_ALWAYS_CHECKED_LENGTH;
+      for (const command of [of('git push ', limit), blocks(limit), of('vercel ', limit), of('>', limit)]) {
+        const { answer, ms } = timed(command);
+        passed(answer);
+        expect(ms).toBeLessThan(5000);
       }
-      refused(inVm(shell(over, { role: 'my-own-role' }), { everySession: true }));
-      for (const rest of [{ transcript: plainTranscript }, { role: 'my-own-role' }]) passed(inVm(shell(over, rest)));
     });
 
-    it('is judged by the rules up to the limit, in under two seconds in the worst shape', () => {
-      const third = Math.floor(CODEX_LONGEST_COMMAND / 3);
-      const inBlocks = 'git '.repeat(Math.floor(third / 4)) + 'push '.repeat(Math.floor(third / 5)) + 'a '.repeat(Math.floor(third / 2));
-      for (const command of [long(CODEX_LONGEST_COMMAND), inBlocks, 'vercel '.repeat(CODEX_LONGEST_COMMAND).slice(0, CODEX_LONGEST_COMMAND)]) {
-        const started = Date.now();
-        passed(inVm(shell(command, held), { platform: 'win32' }));
-        expect(Date.now() - started).toBeLessThan(2000);
-      }
+    it.each([
+      ['git push, over and over', of('git push ', 100_000)],
+      ['git, then push, each over and over', blocks(100_000)],
+      ['vercel, over and over', of('vercel ', 300_000)],
+      ['redirects before one long word', '>'.repeat(20_000) + 'a'.repeat(SIZE)],
+    ])('is refused above the limit when the patterns would be slow: %s', (_, command) => { tooLong(command); });
+
+    it('is then refused only for those who are held', () => {
+      const command = of('git push ', 100_000);
+      for (const rest of [held, { transcript: leadTranscript }, { transcript: null }]) tooLong(command, rest);
+      refused(inVm(shell(command, { role: 'my-own-role' }), { everySession: true }));
+      for (const rest of [{ transcript: plainTranscript }, { role: 'my-own-role' }]) passed(inVm(shell(command, rest)));
     });
+
+    it.each([['source code', sourceCode], ['Markdown', markdown], ['JSON', json], ['the start of a page about git', `${gitPage.slice(0, 40_000)}\nEOF\n`]])(
+      'is judged as usual when it is ordinary text: %s', (_, command) => {
+        const { answer, ms } = timed(command);
+        passed(answer);
+        expect(ms).toBeLessThan(15_000);
+      }, 60_000);
+
+    // Each "git push" makes the pattern read to the end of the text, and this page holds no separator that would stop it.
+    it('is refused for a very long page about git, which the patterns would take seconds to read', () => { tooLong(gitPage); });
+
+    it.each([
+      [`${sourceCode}git push --force\n`, 'git push --force'],
+      [`${markdown}rm -rf /\n`, 'a recursive delete'],
+      [`${json}vercel --prod\n`, 'vercel --prod'],
+    ])('still refuses a dangerous command after a long harmless text (%#)', (command, reason) => {
+      const { answer } = timed(command);
+      refused(answer);
+      expect(answer.reason).toContain(reason);
+    }, 60_000);
 
     it('does not count the content of a patch', () => {
-      passed(inVm(patch('*** Add File: a.txt', `+${'x'.repeat(CODEX_LONGEST_COMMAND * 2)}`)));
+      passed(inVm(patch('*** Add File: a.txt', `+${of('git push ', SIZE)}`)));
     });
   });
 

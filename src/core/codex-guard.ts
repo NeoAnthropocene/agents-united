@@ -18,8 +18,10 @@ export const CODEX_SPECIALISTS: readonly string[] = ['backend-architect', 'front
 /** The words of the lead Skill by which a session's transcript shows that our lead is loaded. */
 export const CODEX_LEAD_SENTENCE = 'Loading this Skill makes this session the lead';
 
-/** A longer shell command is not given to the destructive rules, whose patterns slow down on long repetitions. */
-export const CODEX_LONGEST_COMMAND = 6_000;
+/** Every shell command up to this length is judged. */
+export const CODEX_ALWAYS_CHECKED_LENGTH = 6_000;
+// A longer one is judged too, unless the patterns would take more than about this many steps: a second or so for each reading.
+const SLOW_ABOVE = 1_000_000_000;
 
 const list = (names: readonly string[]): string => `[${names.map(name => `'${name}'`).join(', ')}]`;
 // The script must not hold the sentence in one piece, or a session that reads the script would count as the lead.
@@ -41,7 +43,8 @@ const SPECIALISTS = new Set(${list(CODEX_SPECIALISTS)});
 const READ_ONLY = new Set(${list(CODEX_READ_ONLY_ROLES)});
 const NO_ROLE = new Set(['', 'default', 'worker', 'explorer']);
 const LEAD_WORDS = ${list(halves)}.join(' ');
-const LONGEST_COMMAND = ${CODEX_LONGEST_COMMAND};
+const ALWAYS_CHECKED = ${CODEX_ALWAYS_CHECKED_LENGTH};
+const SLOW_ABOVE = ${SLOW_ABOVE};
 `;
 
 const DESTRUCTIVE = [
@@ -104,6 +107,23 @@ const failed = what => {
   refuse(line);
 };
 
+// About how many steps the patterns for a forced push, vercel --prod and a redirect to .env take: each reads on from every place it may start.
+const slowSteps = command => {
+  let steps = 0;
+  for (const part of command.split(/[;&|]/)) {
+    let gits = 0;
+    for (const found of part.matchAll(/\b(git|push|vercel)\b/g)) {
+      const rest = part.length - found.index;
+      steps += found[1] === 'push' ? gits * rest : rest;
+      if (found[1] === 'git') gits += 1;
+    }
+  }
+  for (const [word] of command.matchAll(/\S+/g)) {
+    for (let at = word.indexOf('>'); at >= 0; at = word.indexOf('>', at + 1)) steps += word.length - at;
+  }
+  return steps;
+};
+
 const judge = input => {
   const tool = String(input.tool_name || '');
   const given = input.tool_input;
@@ -129,7 +149,7 @@ const judge = input => {
   const command = (shell || tool === 'apply_patch') && args && typeof args.command === 'string' ? args.command : null;
   const held = () => everySession || SPECIALISTS.has(role) || (main && leadState(input.transcript_path) !== false);
   let reason = '';
-  if (shell && command !== null && command.length > LONGEST_COMMAND) {
+  if (shell && command !== null && command.length > ALWAYS_CHECKED && slowSteps(command) > SLOW_ABOVE) {
     return held() ? deny('a command too long for the guard to check. Split it into shorter ones.') : undefined;
   }
   if (command !== null && shell) {

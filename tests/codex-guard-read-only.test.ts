@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CODEX_LONGEST_COMMAND, CODEX_READ_ONLY_ROLES } from '../src/core/codex-guard.js';
+import { CODEX_ALWAYS_CHECKED_LENGTH, CODEX_READ_ONLY_ROLES } from '../src/core/codex-guard.js';
 import { hookInput, inVm, shell } from './helpers/codex-guard.js';
 
 /** The read-only rule of `code-reviewer` and `repo-index`: an allow-list of readers. */
@@ -184,8 +184,8 @@ describe('the read-only rule', () => {
     for (const role of ['backend-architect', 'my-own-role']) expect(inVm(shell('node --test', { role })).stdout).toBe('');
   });
 
-  it('answers a command of the longest length it checks quickly', () => {
-    const repeated = (part: string, end = ''): string => part.repeat(Math.floor((CODEX_LONGEST_COMMAND - end.length - 8) / part.length)) + end;
+  it('answers a command of the length it always checks quickly', () => {
+    const repeated = (part: string, end = ''): string => part.repeat(Math.floor((CODEX_ALWAYS_CHECKED_LENGTH - end.length - 8) / part.length)) + end;
     for (const command of [repeated('ls '), repeated(';'), repeated('echo "'), repeated('gci | % { '), `sed -n '${repeated('1p;', "x'")}`]) {
       const started = Date.now();
       decide(command, 'win32');
