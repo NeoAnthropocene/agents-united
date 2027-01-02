@@ -20,9 +20,8 @@ export function useCli(): { dir: string; home: string; agents: (...args: string[
         timeout: 120_000,
         // The only program on this computer is a stand-in for Claude Code: no test may reach a real one.
         env: {
-          ...process.env,
-          ...Object.fromEntries(Object.keys(process.env).filter(key => key.toUpperCase() === 'PATH').map(key => [key, path.join(box.home, 'bin')])),
-          PATH: path.join(box.home, 'bin'), CLAUDE_BIN_PATH: '', AGY_BIN_PATH: '',
+          ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !['PATH', 'CODEX_HOME'].includes(key.toUpperCase()))),
+          PATH: path.join(box.home, 'bin'), CLAUDE_BIN_PATH: '', AGY_BIN_PATH: '', CODEX_BIN_PATH: '',
           HOME: box.home, USERPROFILE: box.home, APPDATA: path.join(box.home, 'appdata'), CI: 'true', FORCE_COLOR: '0', NO_COLOR: '1',
         },
       });
