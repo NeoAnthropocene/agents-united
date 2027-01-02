@@ -68,7 +68,7 @@ export async function readCodexVersion(
   options: { cwd: string; timeoutMs?: number; watched?: WatchedRunner },
 ): Promise<string | undefined> {
   const result = await (options.watched ?? runWatchedProcess)(program.executable, [...program.prefixArgs, '--version'], {
-    cwd: options.cwd, timeoutMs: options.timeoutMs ?? VERSION_TIMEOUT_MS, onLine: () => {},
+    cwd: options.cwd, timeoutMs: options.timeoutMs ?? VERSION_TIMEOUT_MS, onLine: () => {}, killGroup: true,
   });
   if (result.timedOut || result.exitCode !== 0) return undefined;
   return versionLine(result.stdout);

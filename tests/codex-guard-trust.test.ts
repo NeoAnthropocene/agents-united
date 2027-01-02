@@ -268,12 +268,12 @@ describe('asking the app server', () => {
     expect(await ask(source, { timeoutMs: 3000 })).toBe('unknown');
   });
 
-  it('asks with a limit of five seconds', async () => {
-    let seen = 0;
+  it('asks with a limit of five seconds, and leaves nothing of the program after it', async () => {
+    let seen: unknown;
     await askCodexTrust({ executable: 'codex', prefixArgs: [] }, {
-      root, off: false, watched: async (_executable, _args, options) => { seen = options.timeoutMs; return { exitCode: 0, stdout: '', stderr: '' }; },
+      root, off: false, watched: async (_executable, _args, options) => { seen = options; return { exitCode: 0, stdout: '', stderr: '' }; },
     });
-    expect(seen).toBe(5000);
+    expect(seen).toMatchObject({ timeoutMs: 5000, killGroup: true });
   });
 
   describe('which hooks.json is ours', () => {

@@ -84,6 +84,14 @@ describe('the version', () => {
     expect(await readCodexVersion(program, answering(said, exit))).toBeUndefined();
   });
 
+  it('is asked for with nothing of the program to be left after the limit', async () => {
+    let seen: unknown;
+    await readCodexVersion(program, {
+      cwd: process.cwd(), watched: async (_executable, _args, options) => { seen = options; return { exitCode: 0, stdout: '', stderr: '' }; },
+    });
+    expect(seen).toMatchObject({ killGroup: true });
+  });
+
   describe('of a program that does not answer', () => {
     let dir = '';
     beforeEach(async () => { dir = await fs.mkdtemp(path.join(os.tmpdir(), 'au-silent-')); });

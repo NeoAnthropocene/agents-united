@@ -117,6 +117,7 @@ export async function askCodexTrust(
     cwd: root,
     timeoutMs: options.timeoutMs ?? TIMEOUT_MS,
     graceMs: 500,
+    killGroup: true,
     onLine: read,
     lineLimit: { length: LINE_LIMIT, over: from => { if (from === 'stdout' && !late) giveUp(); } },
     onTimeout: () => {

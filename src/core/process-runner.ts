@@ -23,6 +23,11 @@ export interface WatchedOptions {
   lineLimit?: { length: number; over: (from: OutputStream) => void };
   /** Called when the time limit passes, before the program is asked to end: every line after it came late. */
   onTimeout?: () => void;
+  /**
+   * For a question that opens nothing of the user's: outside Windows, after the time limit the process group is killed also
+   * where the program closed before the grace time.
+   */
+  killGroup?: boolean;
 }
 export type WatchedRunner = (executable: string, args: string[], options: WatchedOptions) => Promise<ProcessRunnerResult>;
 
@@ -82,9 +87,9 @@ export const defaultProcessRunner: ProcessRunner = (
 
 /**
  * As the runner above, for a program that says something while it still runs: no shell, an empty input unless it is talked to, a hard time limit. The program is gone when the answer
- * comes, and it does not outlive this process. Outside Windows it has a process group of its own, which is killed only after the time limit, also where the
- * program itself ended on request: what it started is in that group too, a browser as well. After the limit the answer comes within a bounded time, also
- * where nothing ends the program.
+ * comes, and it does not outlive this process. Outside Windows it has a process group of its own, which is killed only after the time limit, where the program
+ * does not end on request: a browser that it opened is in that group too. With `killGroup` it is killed also where the program did end on request. After
+ * the limit the answer comes within a bounded time, also where nothing ends the program.
  */
 export const runWatchedProcess: WatchedRunner = (executable, args, options) => new Promise(resolve => {
   const windows = process.platform === 'win32';
@@ -191,7 +196,7 @@ export const runWatchedProcess: WatchedRunner = (executable, args, options) => n
     for (const stream of ['stdout', 'stderr'] as const) if (rest[stream]) options.onLine(rest[stream], stream);
     // A program that closed before the grace time can leave others of its group; one that never closed keeps nothing of ours waiting.
     if (timedOut) {
-      force();
+      if (options.killGroup) force();
       child.stdin?.destroy();
       child.unref();
     }

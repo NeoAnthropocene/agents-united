@@ -79,18 +79,31 @@ describe('the end of a watched program after the time limit', () => {
   // A program that ends when asked, before the grace time: what it started is still in its group.
   const ENDS_WHEN_ASKED = "process.on('SIGTERM',()=>process.exit(0));" + STAYS;
 
-  it('kills the process group also where the program closed before the grace time', async () => {
+  /** As outside Windows, with the signals to a group only noted. */
+  const groupSignals = () => {
     Object.defineProperty(process, 'platform', { value: 'linux' });
     const real = process.kill.bind(process);
-    const kill = vi.spyOn(process, 'kill').mockImplementation((pid, signal) => (pid < 0 ? true : real(pid, signal)));
-    const { lines, result } = await run(ENDS_WHEN_ASKED);
+    return vi.spyOn(process, 'kill').mockImplementation((pid, signal) => (pid < 0 ? true : real(pid, signal)));
+  };
+
+  it('with killGroup kills the process group also where the program closed before the grace time', async () => {
+    const kill = groupSignals();
+    const { lines, result } = await run(ENDS_WHEN_ASKED, { killGroup: true });
     expect(result.timedOut).toBe(true);
     expect(kill).toHaveBeenCalledWith(-Number(lines[0]), 'SIGKILL');
   });
 
+  // A browser that a sign-in opened is in that group.
+  it('without it leaves the group of a program that ended when asked', async () => {
+    const kill = groupSignals();
+    const { result } = await run(ENDS_WHEN_ASKED);
+    expect(result.timedOut).toBe(true);
+    expect(kill.mock.calls.filter(([pid]) => pid < 0)).toEqual([]);
+  });
+
   it.runIf(platform !== 'win32')('leaves no program that has its own streams', async () => {
     const { lines, result } = await run("const c=require('child_process').spawn(process.execPath,['-e','setTimeout(()=>{},20000)'],{stdio:'ignore'});"
-      + "console.log(c.pid);process.on('SIGTERM',()=>process.exit(0));setTimeout(()=>{},20000)");
+      + "console.log(c.pid);process.on('SIGTERM',()=>process.exit(0));setTimeout(()=>{},20000)", { killGroup: true });
     expect(result.timedOut).toBe(true);
     const pid = Number(lines[0]);
     expect(pid).toBeGreaterThan(0);
