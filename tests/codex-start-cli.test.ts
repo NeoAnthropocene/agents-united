@@ -527,7 +527,10 @@ describe('what is said, and Codex starts', () => {
     ['a role was edited', `Content drift ${ROLE}`, () => fs.appendFile(at(ROLE), '# mine\n')],
     ['a role is missing', `Missing installed file ${ROLE}. Run: agents update software-engineering`, () => fs.remove(at(ROLE))],
     ['the guard script was edited', 'The guard script was changed after installation.', () => fs.appendFile(at(GUARD), '\n// mine\n')],
-    ['the guard entry is there twice', '.codex/hooks.json holds the guard entry more than once.', () => hooks(events => { events.PreToolUse!.push(events.PreToolUse![0]!); })],
+    ['the guard entry is there twice', '.codex/hooks.json holds the guard entry more than once.', async () => {
+      await hooks(events => { events.PreToolUse!.push(events.PreToolUse![0]!); });
+      await codexSays({}, {});
+    }],
     ['hooks are switched off', 'Your .codex/config.toml switches hooks off, so Codex runs no guard of ours.', () => fs.outputFile(at('.codex/config.toml'), '[features]\nhooks = false\n')],
   ])('%s', async (_name, said, change) => {
     install();

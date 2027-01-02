@@ -1,7 +1,8 @@
+import nodeFs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CODEX_GUARD_HOOK } from '../src/core/codex-guard-entry.js';
 import { askCodexTrust, judgeCodexHooks } from '../src/core/codex-guard-trust.js';
 import type { WatchedRunner } from '../src/core/process-runner.js';
@@ -10,11 +11,12 @@ import { OUR_HOOK, fakeAppServer } from './helpers/fake-app-server.js';
 
 /** What `agents start` asks Codex's app server about the trust in our guard, with a fake app server and no built program. */
 
-const HERE = path.resolve('a project');
+// A folder that is there: the paths of the answer are compared as the disk has them.
+const HERE = nodeFs.realpathSync.native(process.cwd());
 const HOOKS_FILE = path.join(HERE, '.codex', 'hooks.json');
 const mine = (change: Record<string, unknown> = {}): Record<string, unknown> => ({ ...OUR_HOOK, sourcePath: HOOKS_FILE, ...change });
 const listed = (...hooks: unknown[]): unknown => ({ data: [{ cwd: HERE, hooks, warnings: [], errors: [] }] });
-const judged = (result: unknown, off = false, installed = true): string => judgeCodexHooks(result, { root: HERE, off, installed, ours: file => file === HOOKS_FILE });
+const judged = (result: unknown, off = false, entries = 1): string => judgeCodexHooks(result, { root: HERE, off, entries, ours: file => file === HOOKS_FILE });
 const withErrors = (errors: unknown, ...hooks: unknown[]): unknown => ({ data: [{ cwd: HERE, hooks, warnings: [], errors }] });
 
 describe('judging the answer', () => {
@@ -32,7 +34,7 @@ describe('judging the answer', () => {
     ['trusted', [mine(), mine({ enabled: false, trustStatus: 'untrusted' })]],
     ['missing', []],
   ])('%s for %j', (answer, hooks) => {
-    expect(judged(listed(...hooks))).toBe(answer);
+    expect(judged(listed(...hooks), false, Math.max(hooks.length, 1))).toBe(answer);
   });
 
   it.each([
@@ -55,20 +57,47 @@ describe('judging the answer', () => {
     ['an untrusted one', [mine({ trustStatus: 'untrusted' })]],
     ['one that is switched off', [mine({ enabled: false })]],
   ])('changed where the file does not hold our guard and Codex lists %s', (_name, hooks) => {
-    expect(judged(listed(...hooks), false, false)).toBe('changed');
+    expect(judged(listed(...hooks), false, 0)).toBe('changed');
   });
 
   it('comes to the file only after a bad answer and after config.toml', () => {
-    expect(judged('text', false, false)).toBe('unknown');
-    expect(judged(listed(mine({ trustStatus: 'sometimes' })), false, false)).toBe('unknown');
-    expect(judged(listed(), true, false)).toBe('off');
-    expect(judged(listed(mine()), true, false)).toBe('changed');
+    expect(judged('text', false, 0)).toBe('unknown');
+    expect(judged(listed(mine({ trustStatus: 'sometimes' })), false, 0)).toBe('unknown');
+    expect(judged(listed(), true, 0)).toBe('off');
+    expect(judged(listed(mine()), true, 0)).toBe('changed');
   });
 
   it.each([[['a file could not be read']], [[{}]], [null], ['no'], [{}]])('unknown where none of ours is listed and errors is %j', errors => {
     expect(judged(withErrors(errors))).toBe('unknown');
     expect(judged(withErrors(errors), true)).toBe('unknown');
-    expect(judged(withErrors(errors), false, false)).toBe('unknown');
+    expect(judged(withErrors(errors), false, 0)).toBe('unknown');
+  });
+
+  // The hooks file holds `entries` of ours: Codex has to say something about each.
+  it.each([
+    ['unknown', 2, [mine()]],
+    ['unknown', 2, [mine({ trustStatus: 'untrusted' })]],
+    ['unknown', 2, [mine({ enabled: false })]],
+    ['unknown', 1, [mine(), mine()]],
+    ['trusted', 2, [mine(), mine()]],
+    ['missing', 2, []],
+  ])('%s where the file holds %i of ours and Codex lists %j', (answer, entries, hooks) => {
+    expect(judged(listed(...hooks), false, entries)).toBe(answer);
+    expect(judged(withErrors(['x'], ...hooks), false, entries)).toBe(hooks.length === 0 ? 'unknown' : answer);
+  });
+
+  it.each(['.', '', path.relative(path.dirname(HERE), HERE)])('unknown where the folder is named as %j, which is not absolute', cwd => {
+    expect(judged({ data: [{ cwd, hooks: [mine()] }] })).toBe('unknown');
+  });
+
+  // As on a directory where Windows tells the two apart: the disk then names each with its own letters.
+  it('takes a folder that differs in the case of letters as another one, where the disk does', () => {
+    const disk = vi.spyOn(nodeFs.realpathSync, 'native').mockImplementation(file => String(file));
+    try {
+      expect(judged({ data: [{ cwd: HERE.toUpperCase(), hooks: [mine()] }] })).toBe('unknown');
+    } finally {
+      disk.mockRestore();
+    }
   });
 
   it('does not mind errors where ours is listed, nor an empty or absent list', () => {
@@ -238,6 +267,17 @@ describe('asking the app server', () => {
       expect(await ask(fakeAppServer())).toBe('trusted');
       await write(root, { PreToolUse: [edited(change)] });
       expect(await ask(fakeAppServer())).toBe('changed');
+    });
+
+    it('that holds our entry twice needs an answer on both', async () => {
+      await write(root, { PreToolUse: [CODEX_GUARD_HOOK.group, CODEX_GUARD_HOOK.group] });
+      expect(await ask(fakeAppServer())).toBe('unknown');
+      expect(await ask(fakeAppServer([{}, {}]))).toBe('trusted');
+    });
+
+    it('that holds our entry under another event only is changed', async () => {
+      await write(root, { PostToolUse: [CODEX_GUARD_HOOK.group] });
+      expect(await ask(fakeAppServer([]))).toBe('changed');
     });
 
     it('that holds an edited entry beside an exact one under another event is changed', async () => {

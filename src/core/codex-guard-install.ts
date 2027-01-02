@@ -110,13 +110,16 @@ function checked(recorded: CodexGuardRecorded): CodexGuardRecorded {
 const ours = (group: Record<string, unknown>): OurCodexHook => ({ group, marker: CODEX_GUARD_MARKER, owns: runsGuardScript });
 const SHIPPED_HOOK = ours(CODEX_GUARD_HOOK.group);
 
-/** Does this hooks.json hold our group exactly as we install it, and no edited one? Not where it cannot be read or parsed. */
-export async function codexGuardAsInstalled(file: string): Promise<boolean> {
+/**
+ * How often `PreToolUse` of this hooks.json holds our group exactly as we install it. 0 where an edited one is in the file, and
+ * where it cannot be read or parsed.
+ */
+export async function codexGuardEntries(file: string): Promise<number> {
   try {
-    const { exact, edited } = inspectCodexHooks(await fs.readFile(file, 'utf8'), SHIPPED_HOOK);
-    return exact > 0 && edited === 0;
+    const text = await fs.readFile(file, 'utf8');
+    return inspectCodexHooks(text, SHIPPED_HOOK).edited === 0 ? inPreToolUse(text, SHIPPED_HOOK) : 0;
   } catch {
-    return false;
+    return 0;
   }
 }
 
@@ -126,11 +129,11 @@ function groupIn(text: string, guard: CodexGuardRecord | undefined): OurCodexHoo
   return ours(guard.group);
 }
 
-/** Read only after `inspectCodexHooks` accepted the text. */
-function inPreToolUse(text: string, hook: OurCodexHook): boolean {
-  const data = JSON.parse(text.replace(/^\uFEFF/, '')) as { hooks?: { PreToolUse?: unknown } };
+/** How often `PreToolUse` holds the group. Read only after `inspectCodexHooks` accepted the text. */
+function inPreToolUse(text: string, hook: OurCodexHook): number {
+  const data = JSON.parse(text.replace(/^\uFEFF/, '') || '{}') as { hooks?: { PreToolUse?: unknown } };
   const groups = data.hooks?.PreToolUse;
-  return Array.isArray(groups) && groups.some(group => isDeepStrictEqual(group, hook.group));
+  return Array.isArray(groups) ? groups.filter(group => isDeepStrictEqual(group, hook.group)).length : 0;
 }
 
 interface EntryPlan {
@@ -167,7 +170,7 @@ function planEntry(text: string | undefined, guard: CodexGuardRecord | undefined
     return { ...added, userGroupsAfter: removed.userGroupsAfter };
   };
   const seen = inspectCodexHooks(text, known).state;
-  const inPlace = seen === 'exact' || (seen === 'moved' && inPreToolUse(text, known));
+  const inPlace = seen === 'exact' || (seen === 'moved' && inPreToolUse(text, known) > 0);
   // --force makes one shipped group of whatever is ours and not in place; the file is saved first.
   if (force && !inPlace) return { ...renew(known, true), lost: true };
   if (seen === 'exact' || seen === 'moved') {

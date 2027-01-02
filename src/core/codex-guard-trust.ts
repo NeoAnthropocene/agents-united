@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CODEX_GUARD_COMMAND, CODEX_GUARD_HOOK } from './codex-guard-entry.js';
-import { codexGuardAsInstalled, codexHooksFileOf } from './codex-guard-install.js';
+import { codexGuardEntries, codexHooksFileOf } from './codex-guard-install.js';
 import { ownPackageVersion } from './package-version.js';
 import { runWatchedProcess, type OutputStream, type ProcessInput, type WatchedRunner } from './process-runner.js';
 import type { CodexGuardTrust } from './types.js';
@@ -17,10 +17,10 @@ const QUESTION = ['-c', 'features.plugins=false', 'app-server'];
 
 const record = (value: unknown): Record<string, unknown> | undefined =>
   (value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined);
-const folded = (file: string): string => (process.platform === 'win32' ? file.toLowerCase() : file);
+/** An absolute path as the disk writes it, with its case of letters; undefined for any other path and for what is not there. */
 const realPath = (file: string): string | undefined => {
   try {
-    return path.isAbsolute(file) ? folded(fs.realpathSync.native(file)) : undefined;
+    return path.isAbsolute(file) ? fs.realpathSync.native(file) : undefined;
   } catch {
     return undefined;
   }
@@ -31,18 +31,20 @@ export interface CodexAsked {
   root: string;
   /** The project's config.toml switches hooks off. */
   off: boolean;
-  /** The hooks file that Codex reads here holds our guard as we install it. */
-  installed: boolean;
+  /** How often the hooks file that Codex reads here holds our guard as we install it; 0 where it does not. */
+  entries: number;
   /** Is `sourcePath` the hooks.json that belongs to this project? */
   ours: (sourcePath: string) => boolean;
 }
 
 /** The result of `hooks/list`, judged. An entry that is not exactly as we install it is not ours. */
-export function judgeCodexHooks(result: unknown, { root, off, installed, ours }: CodexAsked): CodexGuardTrust {
+export function judgeCodexHooks(result: unknown, { root, off, entries, ours }: CodexAsked): CodexGuardTrust {
   const data = record(result)?.data;
   if (!Array.isArray(data) || data.length !== 1) return 'unknown';
   const item = record(data[0]);
-  if (!item || typeof item.cwd !== 'string' || folded(path.resolve(item.cwd)) !== folded(path.resolve(root)) || !Array.isArray(item.hooks)) return 'unknown';
+  if (!item || typeof item.cwd !== 'string' || !Array.isArray(item.hooks)) return 'unknown';
+  const answered = realPath(item.cwd);
+  if (answered === undefined || answered !== realPath(root)) return 'unknown';
   const found: { enabled: boolean; trust: string }[] = [];
   for (const entry of item.hooks as unknown[]) {
     const hook = record(entry);
@@ -62,8 +64,10 @@ export function judgeCodexHooks(result: unknown, { root, off, installed, ours }:
   const words = found.filter(one => one.enabled).map(one => one.trust);
   if (words.some(word => !['trusted', 'managed', 'untrusted', 'modified'].includes(word))) return 'unknown';
   if (found.length === 0 && off) return 'off';
-  if (!installed) return 'changed';
+  if (entries === 0) return 'changed';
   if (found.length === 0) return 'missing';
+  // The file holds more or fewer of ours than Codex speaks of: what it says about the rest is not known.
+  if (found.length !== entries) return 'unknown';
   if (words.length === 0) return 'off';
   return words.every(word => word === 'trusted' || word === 'managed') ? 'trusted' : 'untrusted';
 }
@@ -121,7 +125,7 @@ export async function askCodexTrust(
   if (broken || !answer) return 'unknown';
   const hooksFile = await codexHooksFileOf(root);
   // The answer names no `onFailure`, and a changed entry can be trusted again: only the file tells that ours is unchanged.
-  const installed = hooksFile !== undefined && await codexGuardAsInstalled(hooksFile);
+  const entries = hooksFile === undefined ? 0 : await codexGuardEntries(hooksFile);
   const expected = hooksFile === undefined ? undefined : realPath(hooksFile);
-  return judgeCodexHooks(answer, { root, off, installed, ours: file => expected !== undefined && realPath(file) === expected });
+  return judgeCodexHooks(answer, { root, off, entries, ours: file => expected !== undefined && realPath(file) === expected });
 }
