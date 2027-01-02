@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CODEX_GUARD_HOOK } from '../src/core/codex-guard-entry.js';
 import { askCodexTrust, judgeCodexHooks } from '../src/core/codex-guard-trust.js';
 import type { WatchedRunner } from '../src/core/process-runner.js';
+import { alive } from './helpers/alive.js';
 import { OUR_HOOK, fakeAppServer } from './helpers/fake-app-server.js';
 
 /** What `agents start` asks Codex's app server about the trust in our guard, with a fake app server and no built program. */
@@ -13,7 +14,8 @@ const HERE = path.resolve('a project');
 const HOOKS_FILE = path.join(HERE, '.codex', 'hooks.json');
 const mine = (change: Record<string, unknown> = {}): Record<string, unknown> => ({ ...OUR_HOOK, sourcePath: HOOKS_FILE, ...change });
 const listed = (...hooks: unknown[]): unknown => ({ data: [{ cwd: HERE, hooks, warnings: [], errors: [] }] });
-const judged = (result: unknown, off = false): string => judgeCodexHooks(result, { root: HERE, off, ours: file => file === HOOKS_FILE });
+const judged = (result: unknown, off = false, installed = true): string => judgeCodexHooks(result, { root: HERE, off, installed, ours: file => file === HOOKS_FILE });
+const withErrors = (errors: unknown, ...hooks: unknown[]): unknown => ({ data: [{ cwd: HERE, hooks, warnings: [], errors }] });
 
 describe('judging the answer', () => {
   it.each([
@@ -45,6 +47,35 @@ describe('judging the answer', () => {
     expect(judged(listed(mine(change)))).toBe('missing');
     // Where the config switches hooks off, that is why none of ours is there.
     expect(judged(listed(mine(change)), true)).toBe('off');
+  });
+
+  it.each([
+    ['none of ours', []],
+    ['a trusted one', [mine()]],
+    ['an untrusted one', [mine({ trustStatus: 'untrusted' })]],
+    ['one that is switched off', [mine({ enabled: false })]],
+  ])('changed where the file does not hold our guard and Codex lists %s', (_name, hooks) => {
+    expect(judged(listed(...hooks), false, false)).toBe('changed');
+  });
+
+  it('comes to the file only after a bad answer and after config.toml', () => {
+    expect(judged('text', false, false)).toBe('unknown');
+    expect(judged(listed(mine({ trustStatus: 'sometimes' })), false, false)).toBe('unknown');
+    expect(judged(listed(), true, false)).toBe('off');
+    expect(judged(listed(mine()), true, false)).toBe('changed');
+  });
+
+  it.each([[['a file could not be read']], [[{}]], [null], ['no'], [{}]])('unknown where none of ours is listed and errors is %j', errors => {
+    expect(judged(withErrors(errors))).toBe('unknown');
+    expect(judged(withErrors(errors), true)).toBe('unknown');
+    expect(judged(withErrors(errors), false, false)).toBe('unknown');
+  });
+
+  it('does not mind errors where ours is listed, nor an empty or absent list', () => {
+    expect(judged(withErrors(['x'], mine()))).toBe('trusted');
+    expect(judged(withErrors(['x'], mine({ trustStatus: 'untrusted' })))).toBe('untrusted');
+    expect(judged(withErrors([]))).toBe('missing');
+    expect(judged(withErrors(undefined))).toBe('missing');
   });
 
   it('reads no more of a hook that is not ours than its command', () => {
@@ -171,16 +202,6 @@ describe('asking the app server', () => {
     expect(await askCodexTrust({ executable: path.join(temp, 'no such program'), prefixArgs: [] }, { root, off: false })).toBe('unknown');
   });
 
-  /** A killed process that is not reaped yet still takes signal 0, so on Linux its state is read. */
-  const alive = (pid: number): boolean => {
-    try {
-      process.kill(pid, 0);
-      return process.platform !== 'linux' || !/\) [ZX] /.test(fs.readFileSync(`/proc/${pid}/stat`, 'utf8'));
-    } catch {
-      return false;
-    }
-  };
-
   it('counts an answer of a program that does not end when its input closes, and leaves neither it nor what it started', async () => {
     const pids = path.join(temp, 'pids');
     const source = server(onList('say(list());'), [
@@ -213,20 +234,33 @@ describe('asking the app server', () => {
     const write = (dir: string, hooks: object): Promise<void> => fs.outputJson(path.join(dir, '.codex', 'hooks.json'), { hooks });
 
     // Codex's answer stays the same and says trusted: only the file tells that the entry was changed.
-    it.each(EDITS)('that holds our entry with another %s names no guard of ours', async (_name, change) => {
+    it.each(EDITS)('that holds our entry with another %s is changed', async (_name, change) => {
       expect(await ask(fakeAppServer())).toBe('trusted');
       await write(root, { PreToolUse: [edited(change)] });
-      expect(await ask(fakeAppServer())).toBe('missing');
+      expect(await ask(fakeAppServer())).toBe('changed');
     });
 
-    it('that holds an edited entry beside an exact one under another event names none', async () => {
+    it('that holds an edited entry beside an exact one under another event is changed', async () => {
       await write(root, { PreToolUse: [edited({ timeout: 1 })], PostToolUse: [CODEX_GUARD_HOOK.group] });
-      expect(await ask(fakeAppServer())).toBe('missing');
+      expect(await ask(fakeAppServer())).toBe('changed');
     });
 
-    it.each([['cannot be parsed', '{ broken'], ['holds no entry', '{}']])('that %s names none', async (_name, text) => {
+    it.each([['cannot be parsed', '{ broken'], ['holds no entry', '{}']])('that %s is changed', async (_name, text) => {
       await fs.writeFile(path.join(root, '.codex', 'hooks.json'), text);
-      expect(await ask(fakeAppServer())).toBe('missing');
+      expect(await ask(fakeAppServer())).toBe('changed');
+    });
+
+    it('that is not there is changed, and off where config.toml switches hooks off', async () => {
+      await fs.remove(path.join(root, '.codex', 'hooks.json'));
+      expect(await ask(fakeAppServer([]))).toBe('changed');
+      expect(await ask(fakeAppServer([]), { off: true })).toBe('off');
+    });
+
+    it('in a main checkout without an install is changed', async () => {
+      const gitdir = path.join(temp, 'main', '.git', 'worktrees', 'side');
+      await fs.ensureDir(gitdir);
+      await fs.writeFile(path.join(root, '.git'), `gitdir: ${gitdir}\n`);
+      expect(await ask(fakeAppServer([]))).toBe('changed');
     });
 
     it.each(EDITS)('in a linked worktree is read from the main checkout: another %s there', async (_name, change) => {
@@ -237,7 +271,7 @@ describe('asking the app server', () => {
       const answers = answering(await hooksIn(main));
       expect(await ask(answers)).toBe('trusted');
       await write(main, { PreToolUse: [edited(change)] });
-      expect(await ask(answers)).toBe('missing');
+      expect(await ask(answers)).toBe('changed');
     });
 
     it.runIf(process.platform === 'win32')('is the same file in another case of letters on Windows', async () => {
@@ -274,7 +308,7 @@ describe('asking the app server', () => {
       const bare = path.join(temp, 'bare.git', 'worktrees', 'side');
       await fs.ensureDir(bare);
       await fs.writeFile(path.join(root, '.git'), `gitdir: ${bare}\n`);
-      expect(await ask(answering(path.join(root, '.codex', 'hooks.json')))).toBe('missing');
+      expect(await ask(answering(path.join(root, '.codex', 'hooks.json')))).toBe('changed');
     });
 
     it('is that of a submodule itself', async () => {

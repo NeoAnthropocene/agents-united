@@ -3676,7 +3676,8 @@ async function runCodexStart(bundle: string, options: Readonly<Record<string, un
   // Typed at all: an empty word after it must not open a session.
   if (options.dryRun !== undefined) {
     note(codexPlanText(plan, typeof process.stdout.columns === 'number' ? undefined : 97), 'Codex start (dry run)', true);
-    outro(pc.yellow('Dry run complete. No processes launched.'));
+    // Codex was started to be asked, so the other lanes' sentence would not be true here.
+    outro(pc.yellow('Dry run complete. No session was opened.'));
     return;
   }
   note(codexStartingText(plan), 'Starting Codex', true);

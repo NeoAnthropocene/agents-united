@@ -2,6 +2,7 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { describe, expect, it } from 'vitest';
 import { ADD_ANTIGRAVITY, ADD_CLAUDE, ADD_CODEX, useHarnesses, type Run } from './helpers/fake-harness.js';
+import { alive } from './helpers/alive.js';
 import { npmShim } from './helpers/cmd-shim-fixtures.js';
 import { fakeAppServer } from './helpers/fake-app-server.js';
 
@@ -57,15 +58,6 @@ function refused(args: readonly string[], said: string, options?: Parameters<typ
   return run;
 }
 
-const alive = (pid: number): boolean => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 describe('a normal start', () => {
   it.each([
     'fix the login', 'line one\nline "two" with $HOME and %PATH%\n- a third', 'review', 'resume',
@@ -115,7 +107,8 @@ describe('a normal start', () => {
     expect(run.raw).toContain(box.dir);
     expect(run.raw).toContain(process.platform === 'win32' ? 'codex.js' : path.join(box.bin, 'codex'));
     expect(run.raw).toContain(JSON.stringify(`${LEAD}line one\nsay "agents add x"`));
-    expect(run.all).toContain('Dry run complete. No processes launched.');
+    expect(run.all).toContain('Dry run complete. No session was opened.');
+    expect(run.all).not.toContain('No processes launched');
     expect(box.calls().map(call => call.args)).toEqual([['--version'], QUESTION]);
     expect(box.sessions()).toEqual([]);
   });
@@ -336,6 +329,10 @@ describe('which install', () => {
     expect(run.status, run.all).toBe(0);
     expect(run.all).toContain('This is a linked Git worktree.');
     expect(box.sessions()).toHaveLength(1);
+    // There is no main checkout here, so nothing holds the guard that Codex would read.
+    const held = box.agents([...START, TASK]);
+    expect(held.all).toContain(`${KEPT} ${NOT_INSTALLED} Restore it: agents update software-engineering -t codex --force (in the main checkout)`);
+    expect(held.raw).not.toContain(MARKER);
   });
 
   it('without --host, -g means the home folder: Codex never starts from there', () => {
@@ -409,6 +406,7 @@ describe('what keeps Codex closed', () => {
 
 const ASK_AGAIN = 'When Codex asks, choose "Review hooks" and trust the entry that names agents-universe-guard. Do not choose "Trust all": that also trusts hooks we did not write.';
 const KEPT = 'Your task was not handed over. Give it to Codex once the guard is trusted.';
+const NOT_INSTALLED = 'The hooks file that Codex reads here does not hold our guard as we install it.';
 /** Another hook of the user's, of which nothing may be shown. */
 const FOREIGN = { command: 'run-zq7foreign-hook', sourcePath: path.join(path.parse(process.cwd()).root, 'zq7elsewhere', 'hooks.json') };
 
@@ -429,7 +427,7 @@ describe('whether Codex trusts the guard', () => {
   const HELD: Row[] = [
     NOT_TRUSTED,
     ['changed since it was trusted', () => codexSays({ trustStatus: 'modified' }, FOREIGN), 'Codex reports that our guard is not trusted yet.'],
-    ['not named', () => codexSays(FOREIGN), 'Codex does not name our guard for this folder. It may not trust the folder yet.'],
+    ['not named', () => codexSays(FOREIGN), 'Codex does not name our guard for this folder. It may not trust the folder yet, or hooks are switched off in your Codex settings.'],
     NOT_SAID,
   ];
   /** The one session: one argument, and no option of the question. */
@@ -530,8 +528,10 @@ describe('what is said, and Codex starts', () => {
     const run = box.agents([...START, TASK]);
     expect(run.status, run.all).toBe(0);
     expect(run.all).toContain('The guard entry in .codex/hooks.json was changed by hand');
-    expect(run.all).toContain('Your task was not handed over.');
-    expect(run.all).toContain('Codex does not name our guard for this folder.');
+    expect(run.all).toContain(`${KEPT} ${NOT_INSTALLED} Restore it: agents update software-engineering -t codex --force`);
+    expect(run.all).not.toContain('(in the main checkout)');
+    expect(run.all).not.toContain('When Codex asks');
+    expect(run.all).not.toContain('Trust all');
     expect(run.raw).not.toContain(MARKER);
     expect(box.sessions().map(call => call.args)).toEqual([[`${LEAD}${NO_TASK}`]]);
   });

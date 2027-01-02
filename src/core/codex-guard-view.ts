@@ -44,22 +44,26 @@ export const codexGuardTrustText = (everySession: boolean): string[] => [
 
 const TRUST_REASON = {
   untrusted: 'Codex reports that our guard is not trusted yet.',
-  missing: 'Codex does not name our guard for this folder. It may not trust the folder yet.',
+  missing: 'Codex does not name our guard for this folder. It may not trust the folder yet, or hooks are switched off in your Codex settings.',
+  changed: 'The hooks file that Codex reads here does not hold our guard as we install it.',
   unknown: 'Codex did not tell us whether our guard is trusted.',
 } as const;
 
 /** The task goes to Codex only where the guard is trusted, or where the user has switched it off. */
 export const codexTaskKept = (trust: CodexGuardTrust): boolean => trust !== 'trusted' && trust !== 'off';
 
-/** Said before Codex opens. `task`: one was typed. `configOff`: the note on config.toml already says that hooks are off. */
-export function codexTrustText(trust: CodexGuardTrust, { task, configOff }: { task: boolean; configOff: boolean }): string[] {
+/**
+ * Said before Codex opens. `task`: one was typed. `configOff`: the note on config.toml already says that hooks are off.
+ * `linked`: a linked worktree, whose hooks file is the main checkout's.
+ */
+export function codexTrustText(trust: CodexGuardTrust, { task, configOff, linked }: { task: boolean; configOff: boolean; linked: boolean }): string[] {
   if (trust === 'trusted') return ['Codex reports our guard as trusted.'];
   if (trust === 'off') return configOff ? [] : ['Our guard is switched off in Codex, so it does not run.'];
   return [
     ...(task ? ['Your task was not handed over. Give it to Codex once the guard is trusted.'] : []),
     TRUST_REASON[trust],
-    `When Codex asks, ${TRUST_ENTRY}`,
-    NOT_ALL,
+    // Trusting an entry that is not ours as installed would not help.
+    ...(trust === 'changed' ? [`Restore it: ${FORCE}${linked ? ' (in the main checkout)' : ''}`] : [`When Codex asks, ${TRUST_ENTRY}`, NOT_ALL]),
   ];
 }
 

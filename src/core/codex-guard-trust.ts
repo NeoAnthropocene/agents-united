@@ -1,6 +1,6 @@
 /**
  * ADR 0156 — does Codex trust our guard? Codex's own app server is asked for the hooks of the project. Nothing of its answer is
- * printed, logged or put into an error: only one of the five words of `CodexGuardTrust` leaves this file.
+ * printed, logged or put into an error: only one of the words of `CodexGuardTrust` leaves this file.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,12 +31,14 @@ export interface CodexAsked {
   root: string;
   /** The project's config.toml switches hooks off. */
   off: boolean;
+  /** The hooks file that Codex reads here holds our guard as we install it. */
+  installed: boolean;
   /** Is `sourcePath` the hooks.json that belongs to this project? */
   ours: (sourcePath: string) => boolean;
 }
 
 /** The result of `hooks/list`, judged. An entry that is not exactly as we install it is not ours. */
-export function judgeCodexHooks(result: unknown, { root, off, ours }: CodexAsked): CodexGuardTrust {
+export function judgeCodexHooks(result: unknown, { root, off, installed, ours }: CodexAsked): CodexGuardTrust {
   const data = record(result)?.data;
   if (!Array.isArray(data) || data.length !== 1) return 'unknown';
   const item = record(data[0]);
@@ -55,10 +57,14 @@ export function judgeCodexHooks(result: unknown, { root, off, ours }: CodexAsked
     if (source !== 'project' || eventName !== 'preToolUse' || handlerType !== 'command' || matcher !== CODEX_GUARD_HOOK.group.matcher) continue;
     if (ours(sourcePath)) found.push({ enabled, trust: trustStatus });
   }
-  if (found.length === 0) return off ? 'off' : 'missing';
+  // Where ours is not listed, an error of Codex can be the reason: the answer says nothing then.
+  if (found.length === 0 && item.errors !== undefined && !(Array.isArray(item.errors) && item.errors.length === 0)) return 'unknown';
   const words = found.filter(one => one.enabled).map(one => one.trust);
-  if (words.length === 0) return 'off';
   if (words.some(word => !['trusted', 'managed', 'untrusted', 'modified'].includes(word))) return 'unknown';
+  if (found.length === 0 && off) return 'off';
+  if (!installed) return 'changed';
+  if (found.length === 0) return 'missing';
+  if (words.length === 0) return 'off';
   return words.every(word => word === 'trusted' || word === 'managed') ? 'trusted' : 'untrusted';
 }
 
@@ -115,6 +121,7 @@ export async function askCodexTrust(
   if (broken || !answer) return 'unknown';
   const hooksFile = await codexHooksFileOf(root);
   // The answer names no `onFailure`, and a changed entry can be trusted again: only the file tells that ours is unchanged.
-  const expected = hooksFile !== undefined && await codexGuardAsInstalled(hooksFile) ? realPath(hooksFile) : undefined;
-  return judgeCodexHooks(answer, { root, off, ours: file => expected !== undefined && realPath(file) === expected });
+  const installed = hooksFile !== undefined && await codexGuardAsInstalled(hooksFile);
+  const expected = hooksFile === undefined ? undefined : realPath(hooksFile);
+  return judgeCodexHooks(answer, { root, off, installed, ours: file => expected !== undefined && realPath(file) === expected });
 }

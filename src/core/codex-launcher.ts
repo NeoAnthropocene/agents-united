@@ -182,10 +182,10 @@ export async function planCodexStart(input: CodexStartInput): Promise<CodexStart
   // A task that is too long is refused before Codex is asked anything.
   const full = codexFirstMessage(words[0]);
   if (codexCommandTooLong(program.executable, [...program.prefixArgs, full])) return refused(TOO_LONG);
-  const { off } = await codexHooksHere(root);
+  const { off, linked } = await codexHooksHere(root);
   const trust = await askCodexTrust(program, { root, off, timeoutMs: input.trustTimeoutMs });
   const args = [...program.prefixArgs, codexTaskKept(trust) ? codexFirstMessage() : full];
-  const told = codexTrustText(trust, { task: !!words[0]?.trim(), configOff: off });
+  const told = codexTrustText(trust, { task: !!words[0]?.trim(), configOff: off, linked });
   return { ok: true, plan: { executable: program.executable, args, cwd: root }, said: [...said, ...told] };
 }
 
