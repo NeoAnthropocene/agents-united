@@ -24,7 +24,7 @@ graph TD
     P1 --> InputCheck{"Prerequisites & Tools Valid?"}
     InputCheck -->|No| Abort1[Abort & Request Inputs]
     InputCheck -->|Yes| P2[Phase 2: Execution & Orchestration]
-    P2 --> Gate1{"Verification Gate: Automated Checks Pass?"}
+    P2 --> Gate1{"Verification Gate: Checks Pass?"}
     Gate1 -->|Fail| Rollback[Execute Automated Rollback Protocol]
     Rollback --> P2
     Gate1 -->|Pass| P3[Phase 3: Verification & Closure]
@@ -58,7 +58,7 @@ graph TD
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
 | Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-universe doctor` | Doctor health check succeeds with 0 errors |
-| Phase 2 -> Phase 3 | Execution steps complete | `npx agents-universe doctor` | System architecture plan schema and references pass health verification |
+| Phase 2 -> Phase 3 | Execution steps complete | Read the ADR and the plan | The ADR gives the context, the options and the chosen solution, the data structures, interfaces and milestones are described, and every reference opens |
 | Phase 3 -> Completion | Verification complete & artifacts signed off | `npm run typecheck --if-present` | Proposed data model types compile cleanly without type syntax errors |
 
 ## Validation Checkpoints & Automated Rollback Protocols

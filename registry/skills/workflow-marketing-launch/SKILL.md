@@ -64,7 +64,7 @@ Before a push, a public post, a mail send, a paid launch, or a change to live in
 |---|---|---|---|
 | Phase 1 -> Phase 2 | Tool inputs verified & environment ready | `npx agents-universe doctor` | Doctor health check succeeds with 0 errors |
 | Phase 2 -> Phase 3 | Execution steps complete | `npm run test --if-present` | Launch checklist validator confirms 100% prerequisite tasks complete |
-| Phase 3 -> Completion | Verification complete & artifacts signed off | `npx agents-universe doctor` | Doctor health check confirms system readiness |
+| Phase 3 -> Completion | Verification complete & artifacts signed off | Read the post-launch report and the error logs | If live, the report has the signups, traffic sources and errors. Without a yes, every unsent post, email and reply is marked as staged |
 
 ## Validation Checkpoints & Recovery
 - **Validation Checkpoint 1**: Product onboarding and signup flows verified operational under traffic load.

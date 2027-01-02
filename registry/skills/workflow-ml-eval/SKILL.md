@@ -48,9 +48,9 @@ graph TD
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Datasets validated | `npx agents-universe doctor` | Evaluation harness initialized |
+| Phase 1 -> Phase 2 | Datasets validated | Read the evaluation configuration and a sample of each split | The splits load with the right schema and label distribution, and the thresholds and the random seed are set |
 | Phase 2 -> Phase 3 | Scoring complete | `npm run test --if-present` | Benchmark outputs parsed into structured metrics |
-| Phase 3 -> Completion | Metrics meet quality bar | `npx agents-universe doctor` | Scorecard published and verified |
+| Phase 3 -> Completion | Metrics meet quality bar | Read the published scorecard beside the benchmark output | The figures are the same in both and meet the thresholds |
 
 ## Validation Checkpoints & Automated Rollback Protocols
 - **Validation Checkpoint 1**: Verify dataset schema compliance and label distributions before starting benchmark run.

@@ -55,9 +55,9 @@ Before a push, a public post, a mail send, a paid launch, or a change to live in
 ## Phase Transition Criteria & Deterministic Verification Gates
 | Transition | Prerequisites | Verification Command / Gate | Success Criteria |
 |---|---|---|---|
-| Phase 1 -> Phase 2 | Chunks prepared | `npx agents-universe doctor` | Chunking schema verified |
+| Phase 1 -> Phase 2 | Chunks prepared | Read a sample of the chunks | Each chunk is a complete passage with the planned overlap and its metadata tags |
 | Phase 2 -> Phase 3 | Ingestion complete | `npm run test --if-present` | Vector collection stats confirm 100% vectors indexed |
-| Phase 3 -> Completion | Retrieval tested | `npx agents-universe doctor` | Grounding checks pass with zero un-cited assertions |
+| Phase 3 -> Completion | Retrieval tested | Read the answers to the validation queries beside their chunks | Every retrieved chunk names its source, and there are zero un-cited assertions |
 
 ## Validation Checkpoints & Recovery
 - **Validation Checkpoint 1**: Verify embedding dimensionality matches vector collection config before batch upsert.
