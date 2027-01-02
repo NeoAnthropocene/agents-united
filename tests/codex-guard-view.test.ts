@@ -4,12 +4,12 @@ import {
 } from '../src/core/codex-guard-view.js';
 import type { CodexGuardState } from '../src/core/types.js';
 
-const STATES: CodexGuardState[] = ['healthy', 'not-installed', 'script-changed', 'script-missing', 'script-blocked', 'entry-edited', 'entry-missing', 'entry-elsewhere', 'entry-doubled', 'unreadable'];
+const STATES: CodexGuardState[] = ['healthy', 'not-installed', 'script-changed', 'script-missing', 'script-blocked', 'script-link', 'entry-edited', 'entry-missing', 'entry-elsewhere', 'entry-doubled', 'unreadable'];
 
 describe('what the user reads about the Codex guards', () => {
   it('says in each healthy line which of the two is on', () => {
-    expect(codexGuardDoctorLine('healthy', false)).toBe('Codex guards: installed and unchanged. They hold for our four specialists and for a session with our lead. Codex runs them only after you trust them, which this command cannot see. Look in Codex under /hooks.');
-    expect(codexGuardDoctorLine('healthy', true)).toBe('Codex guards: installed and unchanged. The one against destructive commands holds in every Codex session in this project; the other two for our specialists and our lead. Codex runs them only after you trust them, which this command cannot see. Look in Codex under /hooks.');
+    expect(codexGuardDoctorLine('healthy', false)).toBe('Codex guards: installed and unchanged. The rules against destructive commands hold for our four specialists and for a session with our lead. code-reviewer and repo-index also only read. Codex runs them only after you trust them, which this command cannot see. Look in Codex under /hooks.');
+    expect(codexGuardDoctorLine('healthy', true)).toBe('Codex guards: installed and unchanged. The one against destructive commands holds in every Codex session in this project. code-reviewer and repo-index only read, and starting further agents is limited for our specialists and our lead. Codex runs them only after you trust them, which this command cannot see. Look in Codex under /hooks.');
   });
 
   it('has a line of its own for each state, and never claims that a guard runs', () => {

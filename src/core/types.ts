@@ -483,7 +483,7 @@ export type CodexPlace = { kind: 'nothing' } | { kind: 'file'; bytes: Buffer } |
 
 /** What `doctor` finds about the Codex guard; `healthy` stands alone. */
 export type CodexGuardState =
-  | 'healthy' | 'not-installed' | 'script-changed' | 'script-missing' | 'script-blocked' | 'entry-edited' | 'entry-missing' | 'entry-elsewhere' | 'entry-doubled' | 'unreadable';
+  | 'healthy' | 'not-installed' | 'script-changed' | 'script-missing' | 'script-blocked' | 'script-link' | 'entry-edited' | 'entry-missing' | 'entry-elsewhere' | 'entry-doubled' | 'unreadable';
 
 export type PermissionPresetRecord =
   | { off: true }

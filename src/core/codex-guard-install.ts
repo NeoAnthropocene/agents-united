@@ -100,11 +100,19 @@ function checked(recorded: CodexGuardRecorded): CodexGuardRecorded {
   return recorded;
 }
 
-const ours = (group: Record<string, unknown>): OurCodexHook => ({ group, marker: CODEX_GUARD_MARKER });
+/** Our form is `node -e` with the path of our script. A hook of the user's that only names the file, or the guard, is theirs. */
+const isOurCommand = (command: string): boolean => /\bnode(?:\.exe)?["']?\s+-e\s/.test(command) && command.includes(CODEX_GUARD_FILE);
+
+/** A command that `group` itself holds is ours too: an earlier version, as it was recorded, may have another form. */
+const ours = (group: Record<string, unknown>): OurCodexHook => {
+  const held = Array.isArray(group.hooks) ? group.hooks.map(hook => (hook as { command?: unknown }).command) : [];
+  return { group, marker: CODEX_GUARD_MARKER, owns: command => held.includes(command) || isOurCommand(command) };
+};
+const SHIPPED_HOOK = ours(CODEX_GUARD_HOOK.group);
 
 /** The recorded group where the file holds it, else the shipped one. */
 function groupIn(text: string, guard: CodexGuardRecord | undefined): OurCodexHook {
-  if (!guard || inspectCodexHooks(text, CODEX_GUARD_HOOK).exact > 0) return CODEX_GUARD_HOOK;
+  if (!guard || inspectCodexHooks(text, SHIPPED_HOOK).exact > 0) return SHIPPED_HOOK;
   return ours(guard.group);
 }
 
@@ -128,23 +136,24 @@ interface EntryPlan {
 }
 
 function planEntry(text: string | undefined, guard: CodexGuardRecord | undefined, force: boolean): EntryPlan {
-  const current = CODEX_GUARD_HOOK;
+  const current = SHIPPED_HOOK;
   const record: CodexHooksRecord = guard?.hooks ?? { piece: '', made: [] };
   const keep = { record, group: guard?.group ?? current.group, held: false, definitionNew: false, notes: [] as string[] };
   const add = (from: string | undefined, notes: string[]): EntryPlan => {
     const added = addCodexHook(from, current);
-    return { text: added.text, record: added.record!, group: current.group, held: false, definitionNew: true, notes };
+    // What we made before stays ours to take away, also where the file or a container is there again.
+    const made = [...new Set([...record.made, ...added.record!.made])];
+    return { text: added.text, record: { piece: added.record!.piece, made }, group: current.group, held: false, definitionNew: true, notes };
   };
   if (text === undefined) return add(undefined, guard ? [NOTES.entryWasMissing] : []);
-  const state = inspectCodexHooks(text, current).state;
-  if (state === 'absent') return add(text, guard ? [NOTES.entryWasMissing] : []);
+  const known = groupIn(text, guard);
+  if (inspectCodexHooks(text, known).state === 'absent') return add(text, guard ? [NOTES.entryWasMissing] : []);
 
   /** Our group, cut out and added last again. */
   const renew = (hook: OurCodexHook): EntryPlan => {
     const removed = removeCodexHook(text, record, hook);
     return add(record.made.includes('file') && removed.nothingLeft ? undefined : removed.text, []);
   };
-  const known = groupIn(text, guard);
   const seen = inspectCodexHooks(text, known).state;
   if (seen === 'exact' || seen === 'moved') {
     // An entry of an earlier version, as it was recorded.
@@ -167,7 +176,10 @@ export function planCodexGuard(input: CodexGuardInput): CodexGuardPlan {
   const { script, shipped, now } = input;
   const { entry, guard } = checked(input.recorded);
   const force = input.force === true && input.keepEdited !== true;
-  const wanted = input.everySession ?? guard?.everySession ?? false;
+  // A script that no record names and that is the shipped one, with either switch, is ours: what is left of an install.
+  const found = !entry && script.kind === 'file' ? everySessionOf(script.bytes) : undefined;
+  const leftOver = found !== undefined && script.kind === 'file' && sameText(script.bytes, withEverySession(shipped, found));
+  const wanted = input.everySession ?? guard?.everySession ?? (leftOver ? found! : false);
   const content = withEverySession(shipped, wanted);
   const inTheWay: InTheWay[] = [];
   const held: string[] = [];
@@ -183,7 +195,7 @@ export function planCodexGuard(input: CodexGuardInput): CodexGuardPlan {
     write = true;
     if (entry) notes.push(NOTES.scriptWasMissing);
   } else if (!sameText(script.bytes, content)) {
-    const unchanged = entry ? hasHash(script.bytes, entry.hash) : isUnfinished(script.bytes, content);
+    const unchanged = entry ? hasHash(script.bytes, entry.hash) : leftOver || isUnfinished(script.bytes, content);
     if (unchanged) write = true;
     else if (entry && input.keepEdited) held.push(CODEX_GUARD_FILE);
     else if (!force) inTheWay.push({ path: CODEX_GUARD_FILE, kind: entry ? 'edited' : 'foreign' });
@@ -192,10 +204,11 @@ export function planCodexGuard(input: CodexGuardInput): CodexGuardPlan {
   if (write) writes.push({ rel: CODEX_GUARD_FILE, content, from: script.kind === 'file' ? script.bytes : null });
 
   const kept = held.length > 0;
-  const everySession = kept ? guard?.everySession ?? false : wanted;
+  // A script that stays says itself which switch it has, so the record says the same.
+  const everySession = kept ? (script.kind === 'file' ? everySessionOf(script.bytes) : undefined) ?? guard?.everySession ?? false : wanted;
   if (kept && input.everySession !== undefined && input.everySession !== everySession) notes.push(NOTES.switchNotChanged);
 
-  let planned: EntryPlan = { record: { piece: '', made: [] }, group: CODEX_GUARD_HOOK.group, held: false, definitionNew: false, notes: [] };
+  let planned: EntryPlan = { record: { piece: '', made: [] }, group: SHIPPED_HOOK.group, held: false, definitionNew: false, notes: [] };
   if (input.hooks.kind === 'folder') inTheWay.push({ path: CODEX_HOOKS_FILE, kind: 'folder' });
   else planned = onHooksFile(() => planEntry(text, guard, force));
   if (planned.text !== undefined && planned.text !== text) {
@@ -267,6 +280,7 @@ export function inspectCodexGuard(input: { hooks: CodexPlace; script: CodexPlace
   const states: CodexGuardState[] = [];
   if (script.kind === 'nothing') states.push('script-missing');
   else if (script.kind === 'folder') states.push('script-blocked');
+  else if (script.kind === 'link') states.push('script-link');
   else if (script.kind !== 'file' || !entry || !hasHash(script.bytes, entry.hash)) states.push('script-changed');
 
   try {

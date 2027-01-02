@@ -140,7 +140,8 @@ describe('what the user edited', () => {
     const before = await tree(project.dir);
     await expect(addCodex()).rejects.toThrow(/user modifications/);
     const plain = await update(project.dir);
-    expect(plain.skipped.map(entry => entry.reason).join('\n')).toContain(CODEX_GUARD_FILE);
+    expect(plain.skipped).toEqual([]);
+    expect(warnings(plain as never)).toContain(`User modifications detected in ${CODEX_GUARD_FILE}. The guard script has user modifications and was left`);
     await expect(codexOnly()).rejects.toThrow(/agents-universe-guard\.cjs has user modifications/);
     expect(await tree(project.dir)).toEqual(before);
 
@@ -330,22 +331,31 @@ describe('beside another harness', () => {
     ['Antigravity', () => addAntigravity(project.dir, { method: 'copy' }), '.agents', 'agents'],
   ];
 
-  it.each(others)('%s: each update and removal leaves the other alone', async (_label, add, _folder, host) => {
+  it.each(others)('%s: each update and removal leaves the other alone', async (_label, add, folder, host) => {
+    const entries = async (): Promise<string[]> => (await tree(project.dir)).filter(line => !line.startsWith('dir '));
+    /** What the other harness has: its folder, without the saved copies. */
+    const theirs = async (): Promise<string[]> => (await entries()).filter(line => line.split(' ')[1]!.startsWith(`${folder}/`));
     await add();
+    const alone = await theirs();
     await addCodex();
-    const codex = async (): Promise<string[]> => (await tree(project.dir)).filter(line => / \.codex\//.test(line));
-    const mine = await codex();
-    const whole = await tree(project.dir);
+    const together = await theirs();
+    /** The folder of Codex and every file that its record names. */
+    const named = new Set([...Object.keys((await record()).projections ?? {}), CODEX_HOOKS_FILE]);
+    const mine = async (): Promise<string[]> => (await entries()).filter(line => {
+      const file = line.split(' ')[1]!;
+      return file.startsWith('.codex/') || named.has(file);
+    });
+    const codex = await mine();
+
     await update(project.dir);
-    expect(await codex()).toEqual(mine);
-    const others = (all: string[]): string[] => all.filter(line => !/ \.codex(\/| |$)/.test(line) && !line.startsWith('dir '));
+    expect(await mine()).toEqual(codex);
+    expect(await theirs()).toEqual(together);
     await codexOnly();
-    // Shared Skills stay for the other record.
-    expect(others(await tree(project.dir)).every(line => others(whole).includes(line))).toBe(true);
+    expect(await theirs()).toEqual(alone);
     await addCodex();
+    const again = await mine();
     await new UninstallEngine().uninstall('software-engineering', { hosts: [host as never] });
-    expect(await codex()).toEqual(expect.arrayContaining(mine.filter(line => line.includes('hooks'))));
-    expect(await fs.pathExists(at(CODEX_GUARD_FILE))).toBe(true);
+    expect(await mine()).toEqual(again);
   }, 180_000);
 });
 

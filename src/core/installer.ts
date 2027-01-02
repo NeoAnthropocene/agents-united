@@ -106,6 +106,8 @@ export interface InstallResult {
   projections: ProjectionInfo[];
   /** Of a dry run: every file that the real run writes, from the workspace (or home) folder. Settings that are merged are not in it. */
   planned?: string[];
+  /** Of a dry run for Codex: the switch that the real run writes. It may be one that a script without a record holds. */
+  codexEverySession?: boolean;
   /** Lines the user reads last: what the Codex guards still need from them. */
   closing?: string[];
 }

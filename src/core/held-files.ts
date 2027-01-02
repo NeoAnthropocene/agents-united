@@ -5,6 +5,7 @@
 import path from 'node:path';
 import { fileHasHash, hasHash } from './backup.js';
 import { codexBeside, storeRecordAt } from './shared-skills.js';
+import { CODEX_GUARD_FILE } from './codex-guard-entry.js';
 import fs from 'fs-extra';
 import { carriesManagedMarker } from './former-name.js';
 import { HostProjector } from './projector.js';
@@ -63,7 +64,8 @@ export async function heldFiles(
   if (isCodexStateDir(stateDir)) {
     const store = await storeRecordAt(root);
     for (const [relPath, meta] of Object.entries(lockfile.projections ?? {})) {
-      if (!belongsTo(meta.owners, relPath, bundle)) continue;
+      // An edited guard script holds back itself only: the install leaves it, says so, and repairs the rest.
+      if (relPath === CODEX_GUARD_FILE || !belongsTo(meta.owners, relPath, bundle)) continue;
       const full = path.join(root, relPath);
       const bytes = await fs.readFile(full).catch(() => undefined);
       if (bytes && !hasHash(bytes, meta.hash) && !store.matches(full, bytes)) held.push({ path: relPath, projection: true });

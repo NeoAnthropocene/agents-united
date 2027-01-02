@@ -18,7 +18,7 @@ const run = (...args: string[]): string => {
 };
 
 const EVERY = 'holds in every Codex session in this project';
-const OURS = 'They hold for our four specialists and for a session with our lead';
+const OURS = 'The rules against destructive commands hold for our four specialists and for a session with our lead';
 
 /** The record, the script's first line and what `doctor` says tell the same, and the installed script does it. */
 async function agrees(on: boolean): Promise<void> {
@@ -116,6 +116,71 @@ describe('the way back', () => {
     const said = run('update', 'software-engineering');
     expect(said).toContain('was added again');
     expect(await fs.pathExists(at('.agents-universe-backup'))).toBe(false);
+  }, 180_000);
+});
+
+describe('an update beside an edit', () => {
+  const FORCE = 'agents update software-engineering -t codex --force';
+
+  it.each([['--session-guard'], ['--no-session-guard'], []])('of the script keeps it, repairs the entry and says so (%s)', async (...flags) => {
+    const on = flags[0] === '--no-session-guard';
+    run(...ADD_CODEX, ...(on ? ['--session-guard'] : []));
+    await fs.appendFile(at(CODEX_GUARD_FILE), '// mine\n');
+    const script = await text(CODEX_GUARD_FILE);
+    await fs.writeJson(at(CODEX_HOOKS_FILE), { hooks: {} });
+
+    const said = run('update', ...flags, '-y');
+    expect(said).not.toContain('No installed package');
+    expect(said).toContain('The guard script has user modifications and was left as it is');
+    expect(said).toContain(FORCE.replace('agents ', ''));
+    if (flags.length > 0) expect(said).toContain('The switch was not changed');
+    expect(await text(CODEX_GUARD_FILE)).toBe(script);
+    expect(await text(CODEX_HOOKS_FILE)).toContain('agents-universe-guard');
+    expect((await fs.readJson(at(CODEX_RECORD))).codexGuard.everySession).toBe(on);
+    expect(script.split('\n')[0]).toBe(`const everySession=${on};`);
+    // With nothing left to repair it says the same of the script.
+    const again = run('update', ...flags, '-y');
+    expect(again).not.toContain('No installed package');
+    expect(again).toContain('was left as it is');
+  }, 300_000);
+
+  it('of the entry keeps it, switches the script and names the way on', async () => {
+    run(...ADD_CODEX);
+    await fs.writeFile(at(CODEX_HOOKS_FILE), (await text(CODEX_HOOKS_FILE)).replace('"timeout": 30', '"timeout": 600'));
+    const hooks = await text(CODEX_HOOKS_FILE);
+    const said = run('update', '--session-guard', '-y');
+    expect(said).toContain('our guard entry was changed by hand');
+    expect(said).toContain(FORCE.replace('agents ', ''));
+    expect(said).toContain(EVERY);
+    expect(await text(CODEX_HOOKS_FILE)).toBe(hooks);
+    expect((await text(CODEX_GUARD_FILE)).split('\n')[0]).toBe('const everySession=true;');
+    expect((await fs.readJson(at(CODEX_RECORD))).codexGuard.everySession).toBe(true);
+  }, 300_000);
+
+  it.each([['--session-guard'], ['--no-session-guard']])('of a role names the Codex install it skipped, and why (%s)', async flag => {
+    run(...ADD_CODEX);
+    await fs.appendFile(at('.codex/agents/code-reviewer.toml'), '# mine\n');
+    const before = await tree(box.dir);
+    const done = box.agents('update', flag, '-y');
+    expect(done.status, done.all).toBe(1);
+    expect(done.all).not.toContain('No installed package');
+    expect(done.all).toContain('.codex/agents/code-reviewer.toml');
+    expect(done.all).toContain('The session guard was not changed');
+    expect(await tree(box.dir)).toEqual(before);
+  }, 300_000);
+});
+
+describe('what a command says before it does something', () => {
+  it('add --dry-run shows the guard line', () => {
+    expect(run(...ADD_CODEX, '--dry-run')).toContain('Guard off: our specialists and our lead are held all the same');
+    expect(run(...ADD_CODEX, '--dry-run', '--session-guard')).toContain('Guard on: destructive commands are held');
+  }, 180_000);
+
+  it('says that -g does not reach the Codex package', () => {
+    run(...ADD_CODEX);
+    const done = box.agents('update', '-g', '--session-guard', '-y');
+    expect(done.status, done.all).toBe(1);
+    expect(done.all).toContain('Error: nothing was changed. The Codex package is in a project, so -g does not reach it. Run the command in the project without -g.');
   }, 180_000);
 });
 

@@ -309,6 +309,10 @@ export function withBackups<T>(dryRun: boolean | undefined, work: () => Promise<
 export const attachBackups = async (stateDir: string): Promise<void> => storage.getStore()?.attach(stateDir);
 export const backupsMark = (): number => storage.getStore()?.saved.length ?? 0;
 export const backupsUndo = async (mark: number): Promise<void> => storage.getStore()?.undo(mark);
+/** Where the copies of these files are, as far as this run made any; `files` are from `root`, with `/`. */
+export const backupsCopies = (root: string, files: readonly string[]): string[] => (storage.getStore()?.saved ?? [])
+  .filter(entry => files.some(file => fold(path.join(entry.root, entry.file)) === fold(path.join(root, file))))
+  .map(entry => entry.copy);
 
 /** True in a dry run: what would be saved is listed, with the same calls that save it. */
 export const planningSaves = (): boolean => storage.getStore()?.dryRun === true && storage.getStore()?.paused !== true;

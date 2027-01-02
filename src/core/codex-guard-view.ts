@@ -10,8 +10,8 @@ const FORCE = `${REPAIR} -t codex --force`;
 const HOOKS = '.codex/hooks.json';
 
 const scope = (everySession: boolean): string => (everySession
-  ? 'The one against destructive commands holds in every Codex session in this project; the other two for our specialists and our lead.'
-  : 'They hold for our four specialists and for a session with our lead.');
+  ? 'The one against destructive commands holds in every Codex session in this project. code-reviewer and repo-index only read, and starting further agents is limited for our specialists and our lead.'
+  : 'The rules against destructive commands hold for our four specialists and for a session with our lead. code-reviewer and repo-index also only read.');
 
 /** `blocked`: something stops Codex from taking our hooks here, so no line says whom the guards hold. */
 export function codexGuardDoctorLine(state: CodexGuardState, everySession: boolean, blocked = false): string {
@@ -21,6 +21,7 @@ export function codexGuardDoctorLine(state: CodexGuardState, everySession: boole
     case 'script-changed': return `The guard script was changed after installation. Codex does not ask again for a changed script. Run: ${FORCE}`;
     case 'script-missing': return `The guard script is missing.${blocked ? '' : ' Where its entry is trusted, Codex refuses every tool call here.'} Run: ${REPAIR}`;
     case 'script-blocked': return `A folder stands where the guard script belongs. Move or delete it, then run: ${REPAIR}`;
+    case 'script-link': return `The guard script is a link. Put a file in its place or remove it, then run: ${REPAIR}`;
     case 'entry-edited': return `The guard entry in ${HOOKS} was changed by hand and left as it is. To restore it: ${FORCE}`;
     case 'entry-missing': return `The guard entry is missing from ${HOOKS}, so Codex runs no guard of ours. Run: ${REPAIR}`;
     case 'entry-elsewhere': return `The guard entry in ${HOOKS} stands under another event than PreToolUse, so it guards nothing. To restore it: ${FORCE}`;
@@ -53,7 +54,8 @@ export const codexConfigNotes = (found: { holds: boolean; off: boolean }): strin
 export const CODEX_GUARD_NOTES = {
   scriptWasMissing: 'The guard script was missing and was written again.',
   entryWasMissing: `The guard entry was missing from ${HOOKS} and was added again.`,
-  entryEdited: `User modifications detected in ${HOOKS}: our guard entry was changed by hand and left as it is. Use --force to restore it. ${SAVED_FIRST}`,
+  entryEdited: `User modifications detected in ${HOOKS}: our guard entry was changed by hand and left as it is. To restore it, run: ${FORCE}. ${SAVED_FIRST}`,
+  scriptEdited: `The guard script has user modifications and was left as it is. To restore it, run: ${FORCE}`,
   entryElsewhere: `The guard entry in ${HOOKS} stands under another event than PreToolUse and was left there, so it guards nothing. Use --force to put it back.`,
   entryDoubled: `${HOOKS} holds the guard entry more than once. The copies were left as they are.`,
   switchNotChanged: 'The switch was not changed: the guard script has user modifications.',
