@@ -24,7 +24,7 @@ import { runWorkflowCheck, workflowCheckExitCode, workflowCheckUsageResult } fro
 import type { FactoryCheckResult } from './core/types.js';
 import { CODEX_STATE_DIR, SIDECAR_DIR, codexStateDir, isCodexStateDir, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './core/state-dir.js';
 import { besideRefusal } from './core/codex-install.js';
-import { CODEX_PLACE_REFUSAL, codexGuardPlanLine, codexGuardStaysLine, codexUpdateGuard } from './core/codex-guard-switch.js';
+import { CODEX_PLACE_REFUSAL, codexGuardOption, codexGuardPlanLine, codexGuardStaysLine, codexUpdateGuard } from './core/codex-guard-switch.js';
 import { codexHooksHere } from './core/codex-guard-install.js';
 import { UNREADABLE_CODEX, codexRecordBroken, isCodexRecord } from './core/lockfile-check.js';
 import { CODEX_LEAD } from './core/codex-projector.js';
@@ -1827,6 +1827,9 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
         note(renderProjections(result.projections), 'File Plan (dry run)');
       }
       if (codexNative) log.message(wrapText(`Guard ${await codexGuardLine(sessionGuard, result)}`, screenWidth(), '').join('\n'));
+      if (codexNative && unplannedGuard && flagGuard === undefined) {
+        log.message(wrapText('The install question preselects the guard on; with -y it is off.', screenWidth(), '').join('\n'));
+      }
       if (unplannedGuard && claude) {
         const root = workspaceRootOf(result.targetDirs[0]!);
         const settings = resolveSessionGuardFile(unplannedGuard, root);
@@ -2495,7 +2498,12 @@ cli
         note(skippedList, 'Skipped Packages (User Modifications)');
       }
 
-      if (guardUntouched && result.skipped.length > 0) {
+      const codexRefused = codexGuardOption(updateSessionGuard) !== undefined
+        && (result.codexSwitchKept === true || result.skipped.some(entry => isCodexStateDir(entry.record.targetDir)));
+      if (codexRefused) {
+        closeWithSaved(backups, pc.red('The Codex guard switch was not changed.'));
+        process.exitCode = 1;
+      } else if (guardUntouched && result.skipped.length > 0) {
         closeWithSaved(backups, pc.red('The session guard was not changed.'));
         process.exitCode = 1;
       } else if (result.updated.length === 0 && result.skipped.length === 0 && result.notInRelease?.length) {

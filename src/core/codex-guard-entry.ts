@@ -15,11 +15,11 @@ const CODE = [
   "const p=require('path'),f=require('fs'),r='.codex/hooks/agents-universe-guard.cjs',h=d=>f.existsSync(p.join(d,r)),",
   // Up to the folder that holds the script, or to the top of this checkout.
   "w=d=>{for(;;){const u=p.dirname(d);if(h(d)||f.existsSync(p.join(d,'.git'))||u===d)return d;d=u}},",
-  "x=(m,o)=>{console.error('agents-universe guard: this tool call is refused because '+r+m+'. In your own terminal, in the project folder (in a Git worktree: in the main checkout), run: npx agents-universe update software-engineering'+o);process.exitCode=2},",
+  "x=(m,t,o)=>{console.error('agents-universe guard: this tool call is refused because '+r+m+'. In your own terminal, in '+t+', run: npx agents-universe update software-engineering'+o);process.exitCode=2},",
   'c=process.cwd();let d=w(c);',
   // A linked worktree: the same folder of the main checkout.
   "if(h(d)===false)try{const g=p.resolve(String(require('child_process').execFileSync('git',['rev-parse','--git-common-dir'],{stdio:['ignore','pipe','ignore']})).trim());if(p.basename(g)==='.git')d=w(p.join(p.dirname(g),p.relative(d,c)))}catch(e){}",
-  "if(h(d))try{require(p.join(d,r))}catch(e){x(' cannot run',' -t codex --force')}else x(' was not found','')",
+  "if(h(d))try{require(p.join(d,r))}catch(e){x(' cannot run',d,' -t codex --force')}else x(' was not found','the project folder (in a Git worktree: in the main checkout)','')",
 ].join('');
 
 export const CODEX_GUARD_COMMAND = `node -e "${CODE}"`;

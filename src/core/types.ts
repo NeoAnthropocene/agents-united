@@ -620,6 +620,8 @@ export interface UpdateResult {
    * examined, starting `Changed:` or `Left as it was:` and naming the lockfile, then any warnings.
    */
   sessionGuardNotes?: string[];
+  /** A Codex script that the user changed kept another switch than the asked one. */
+  codexSwitchKept?: boolean;
   /** How many lockfiles the session guard step changed (0 when it matched nothing); absent when it did not run. */
   sessionGuardChanged?: number;
   /** Bundles whose install holds copies of a harness that was left as it is (`leaveHosts`). */

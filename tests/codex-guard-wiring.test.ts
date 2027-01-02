@@ -12,7 +12,7 @@ import { UpdateEngine } from '../src/core/updater.js';
 import { RegistryResolver } from '../src/core/registry.js';
 import { isolateHome } from './helpers/isolated-home.js';
 import { CODEX_RECORD, ROLES, addAntigravity, addClaude, addCodex, linkDir, readRecord, recordedFiles, remove, tree, update, useProject } from './helpers/codex-project.js';
-import { CODEX_GUARD_FILE, CODEX_GUARD_MARKER, CODEX_HOOKS_FILE, USER_HOOKS, useOlderGuard } from './helpers/codex-guarded.js';
+import { CODEX_GUARD_FILE, CODEX_GUARD_MARKER, CODEX_HOOKS_FILE, USER_HOOKS, deadHooks, useOlderGuard } from './helpers/codex-guarded.js';
 
 /** ADR 0156 — the guards as part of `add`, `update`, `remove` and `doctor` of the Codex package. */
 
@@ -27,7 +27,12 @@ const firstLine = async (): Promise<string> => (await text(CODEX_GUARD_FILE)).sp
 const files = async (dir = project.dir): Promise<string[]> => (await tree(dir)).filter(line => line.startsWith('file '));
 const editScript = (): Promise<void> => fs.appendFile(at(CODEX_GUARD_FILE), '// mine\n');
 const editEntry = async (): Promise<void> => fs.writeFile(at(CODEX_HOOKS_FILE), (await text(CODEX_HOOKS_FILE)).replace('"timeout": 30', '"timeout": 600'));
-const codexOnly = (options = {}) => remove({ hosts: ['codex'], ...options });
+/** Every removal of these tests is also checked for a handler that is left without its script. */
+const codexOnly = async (options = {}) => {
+  const result = await remove({ hosts: ['codex'], ...options });
+  expect(await deadHooks(project.dir)).toEqual([]);
+  return result;
+};
 
 /** Runs a command the way the CLI does: with the list of the files that were saved first. */
 async function saving<T>(work: () => Promise<T>): Promise<{ result: T; saved: string[]; copies: string[] }> {
