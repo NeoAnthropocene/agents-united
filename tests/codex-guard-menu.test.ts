@@ -128,6 +128,14 @@ describe('add for Codex', () => {
     }
   }, 120_000);
 
+  it('--dry-run over a script that keeps the guard on does not say that -y leaves it off', async () => {
+    const shipped = await fs.readFile(path.join(originalCwd, 'registry/hosts/codex/hooks/agents-universe-guard.cjs'), 'utf8');
+    await fs.outputFile('.codex/hooks/agents-universe-guard.cjs', shipped.replace('const everySession=false;', 'const everySession=true;'));
+    await add('--dry-run');
+    expect(shown()).toMatch(/Guard\s+on: destructive commands/);
+    expect(shown().replace(/\s+/g, ' ')).not.toContain('with -y it is off');
+  }, 120_000);
+
   it('with -y alone asks nothing and hands nothing on', async () => {
     await add('-y');
     expect(prompts.confirm).not.toHaveBeenCalled();

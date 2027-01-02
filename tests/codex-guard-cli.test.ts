@@ -154,6 +154,14 @@ describe('an update beside an edit', () => {
     expect(run('update', '--no-session-guard', '-y')).not.toContain(NOT_SWITCHED);
   }, 180_000);
 
+  it('of the first line of the script fails a typed switch', async () => {
+    run(...ADD_CODEX);
+    await fs.writeFile(at(CODEX_GUARD_FILE), `// mine\n${await text(CODEX_GUARD_FILE)}`);
+    const done = box.agents('update', '--no-session-guard', '-y');
+    expect(done.status, done.all).toBe(1);
+    expect(done.all).toContain(NOT_SWITCHED);
+  }, 180_000);
+
   it.each([
     ['the script', CODEX_GUARD_FILE, '// mine\n'],
     ['a role', '.codex/agents/code-reviewer.toml', '# mine\n'],

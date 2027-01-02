@@ -1827,7 +1827,7 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
         note(renderProjections(result.projections), 'File Plan (dry run)');
       }
       if (codexNative) log.message(wrapText(`Guard ${await codexGuardLine(sessionGuard, result)}`, screenWidth(), '').join('\n'));
-      if (codexNative && unplannedGuard && flagGuard === undefined) {
+      if (codexNative && unplannedGuard && flagGuard === undefined && !result.codexEverySession) {
         log.message(wrapText('The install question preselects the guard on; with -y it is off.', screenWidth(), '').join('\n'));
       }
       if (unplannedGuard && claude) {
