@@ -197,14 +197,17 @@ describe.each(['codex', 'claude', 'home'] as const)('the command that finishes a
 });
 
 describe('session guard with the Codex row picked', () => {
-  it('says that the guard is not Codex\'s, and still reports the update', async () => {
+  it.each([
+    [['--session-guard'], false],
+    [['--session-guard', 'local'], true],
+  ])('%j reports the update, with a line about Codex only where Codex cannot take it', async (flags, left) => {
     await claudeAndCodex();
     pick(/\.codex/);
-    await run('update', '--session-guard');
+    await run('update', ...flags);
     // eslint-disable-next-line no-control-regex
-    const said = [...prompts.log.warn.mock.calls, ...prompts.outro.mock.calls].flat().join('\n').replace(/\x1b\[[0-9;]*m/g, '');
-    expect(said).toContain('The session guard belongs to Claude Code, so it was not changed.');
-    expect(said).not.toContain('No installed package was found');
+    const said = [...prompts.log.warn.mock.calls, ...prompts.note.mock.calls, ...prompts.outro.mock.calls].flat().join('\n').replace(/\x1b\[[0-9;]*m/g, '');
+    expect(said.includes('The Codex install was left as it is.')).toBe(left);
+    expect(said).not.toMatch(/belongs to Claude Code|No installed package was found|team, in headless runs/);
     expect(process.exitCode ?? 0).toBe(0);
     expect(await versionIn(dir, CODEX_RECORD)).not.toBe('0.0.1');
   }, 120_000);
