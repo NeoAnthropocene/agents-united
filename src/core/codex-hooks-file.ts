@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import type { CodexHooksRecord } from './types.js';
 
 /**
  * Our one hook group in the text of a user's `.codex/hooks.json`. Text in, result out.
@@ -11,11 +12,7 @@ export interface OurCodexHook {
   marker: string;
 }
 
-export interface CodexHooksRecord {
-  /** The one text that was inserted. */
-  piece: string;
-  made: Array<'file' | 'hooks' | 'PreToolUse'>;
-}
+export type { CodexHooksRecord };
 
 export type CodexHooksState = 'absent' | 'exact' | 'edited' | 'moved' | 'doubled';
 

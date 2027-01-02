@@ -94,8 +94,6 @@ describe('add', () => {
   });
 
   it.each([
-    ['--session-guard', ['--session-guard']],
-    ['--session-guard', ['--session-guard', 'local']],
     ['--permission-preset', ['--permission-preset']],
     ['--permission-preset', ['--permission-preset', 'build']],
     ['--plugin', ['--plugin']],
@@ -104,6 +102,19 @@ describe('add', () => {
     expect(run.status).toBe(1);
     expect(run.all).toContain(`Error: nothing was changed. ${option} belongs to Claude Code`);
     expect(await tree(box.dir)).toEqual([]);
+  });
+
+  it.each(['local', 'user'])('--session-guard %s is refused in one sentence before anything', async where => {
+    const run = box.agents(...ADD_CODEX, '--session-guard', where);
+    expect(run.status).toBe(1);
+    expect(run.all).toContain('Error: nothing was changed. The places local and user exist for Claude Code only; for Codex write --session-guard.');
+    expect(await tree(box.dir)).toEqual([]);
+  });
+
+  it.each([[['--session-guard']], [['--session-guard', 'project']]])('%j is accepted', async flags => {
+    const run = box.agents(...ADD_CODEX, ...flags);
+    expect(run.status, run.all).toBe(0);
+    expect(await has(CODEX_RECORD)).toBe(true);
   });
 
   it.each(['--no-plugin', '--no-session-guard', '--no-permission-preset'])('%s is harmless and stays accepted', async flag => {
@@ -253,12 +264,29 @@ describe('a project with only a Codex record', () => {
     expect(await tree(box.dir)).toEqual(before);
   });
 
-  it('update --session-guard says that the guard is Claude Code\'s', () => {
+  it.each(['--session-guard', '--no-session-guard'])('update %s reaches the Codex install', flag => {
     box.agents(...ADD_CODEX);
-    const run = box.agents('update', '--session-guard', '-y');
+    const run = box.agents('update', flag, '-y');
+    expect(run.status, run.all).toBe(0);
+    expect(run.all).not.toMatch(/belongs to Claude Code|No installed package|team, in headless runs/);
+  });
+
+  it.each([[['--session-guard', 'local']], [['-t', 'codex', '--session-guard', 'user']]])('update %j with Codex alone is refused in one sentence', async flags => {
+    box.agents(...ADD_CODEX);
+    const before = await tree(box.dir);
+    const run = box.agents('update', ...flags, '-y');
     expect(run.status).toBe(1);
-    expect(run.all).toContain('The session guard belongs to Claude Code');
-    expect(run.all).not.toContain('No installed package');
+    expect(run.all).toContain('Error: nothing was changed. The places local and user exist for Claude Code only; for Codex write --session-guard.');
+    expect(await tree(box.dir)).toEqual(before);
+  });
+
+  it('update --session-guard local beside Claude Code goes to Claude Code and says that Codex was left', async () => {
+    box.agents(...ADD_CLAUDE);
+    box.agents(...ADD_CODEX);
+    const run = box.agents('update', '--session-guard', 'local', '-y');
+    expect(run.status, run.all).toBe(0);
+    expect(run.all.replace(/[\s│]+/g, ' ')).toContain('The Codex install was left as it is.');
+    expect(await has('.claude/settings.local.json')).toBe(true);
   });
 
   it('remove without -t takes it out and says for which harness', async () => {

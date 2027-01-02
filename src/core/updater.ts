@@ -2,6 +2,7 @@ import path from 'node:path';
 import { BackupError, SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, withBackups, withoutPlanning, fileHasHash } from './backup.js';
 import fs from 'fs-extra';
 import { InTheWayError } from './files-in-the-way.js';
+import { codexGuardOption } from './codex-guard-switch.js';
 import { assertCodexRecordUsable } from './lockfile-check.js';
 import { halfDone } from './shared-skills.js';
 import { isCodexStateDir, lockfilePathIn, stateDirFor, workspaceRootOf } from './state-dir.js';
@@ -340,6 +341,11 @@ export class UpdateEngine {
     return isCodexStateDir(record.targetDir) ? undefined : options.fanout;
   }
 
+  /** The Codex install takes the switch of its guard in its own run; Claude Code's session guard is a step of its own (ADR 0156). */
+  private static codexGuardOf(record: InstalledPackageRecord, options: UpdateOptions): { sessionGuard?: 'project' | false } {
+    return isCodexStateDir(record.targetDir) ? { sessionGuard: codexGuardOption(options.sessionGuard) } : {};
+  }
+
   private async runUpdate(
     targets: string | string[] | '__all__',
     options: UpdateOptions,
@@ -483,6 +489,7 @@ export class UpdateEngine {
           scope: record.scope, method: record.method, hosts: [record.host],
           targetDir: record.targetDir, fanout: UpdateEngine.fanoutOf(record, options), dryRun: true,
           force: options.force, keepEdited: !options.force, followLinks: options.followLinks, leaveHosts, ...nativeOptions(record.targetDir),
+          ...UpdateEngine.codexGuardOf(record, options),
         }));
       }
       if (inTheWay.length > 0) throw InTheWayError.join(inTheWay);
@@ -509,6 +516,7 @@ export class UpdateEngine {
             leaveHosts,
             ...nativeOptions(record.targetDir),
             sessionGuard: options.sessionGuard === true ? 'project' : options.sessionGuard,
+            ...UpdateEngine.codexGuardOf(record, options),
           })));
           if (dryResult?.projections) {
             dryProjections.push(...dryResult.projections);
@@ -588,6 +596,7 @@ export class UpdateEngine {
         followLinks: options.followLinks,
         leaveHosts,
         ...nativeOptions(record.targetDir),
+        ...UpdateEngine.codexGuardOf(record, options),
       });
 
       if (installResult.projections) {

@@ -24,6 +24,7 @@ import { runWorkflowCheck, workflowCheckExitCode, workflowCheckUsageResult } fro
 import type { FactoryCheckResult } from './core/types.js';
 import { CODEX_STATE_DIR, SIDECAR_DIR, codexStateDir, isCodexStateDir, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './core/state-dir.js';
 import { besideRefusal } from './core/codex-install.js';
+import { CODEX_PLACE_REFUSAL, codexGuardPlanLine, codexUpdateGuard } from './core/codex-guard-switch.js';
 import { UNREADABLE_CODEX, codexRecordBroken, isCodexRecord } from './core/lockfile-check.js';
 import { CODEX_LEAD } from './core/codex-projector.js';
 import { InTheWayError } from './core/files-in-the-way.js';
@@ -806,10 +807,11 @@ interface AddSettings {
 }
 
 /** "Where?", "Link or copy" and the guard. 'back': Esc in "Where?", with nothing changed. */
-async function askSettings(now: AddSettings, asks: { method(scope: InstallScope): boolean; guard(scope: InstallScope): Promise<boolean> }): Promise<Reply<AddSettings>> {
+async function askSettings(now: AddSettings, asks: { scope: boolean; method(scope: InstallScope): boolean; guard(scope: InstallScope): Promise<boolean> }): Promise<Reply<AddSettings>> {
   const draft = { ...now };
   const outcome = await inSteps([
     async () => {
+      if (!asks.scope) return 'skip';
       const reply = await ask<InstallScope>(() => select({
         message: backHint('Where?'),
         initialValue: draft.scope,
@@ -1361,7 +1363,7 @@ cli
   .option('--native', NATIVE_HELP)
   .option('--no-native', NO_NATIVE_HELP)
   .option('--canonical-store', 'Keep the .agents/ main library (by default an install for Claude Code is store-less: its state lives in the hidden .claude/.agents-universe/ folder, ADR 0022)')
-  .option('--session-guard [where]', 'Claude lane only: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-universe-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json, default and only place with -g). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
+  .option('--session-guard [where]', 'Codex package: the guard against destructive commands holds in every Codex session in this project, not only for our specialists and our lead (--session-guard or --session-guard project; --no-session-guard turns it off). Claude Code: also guard PLAIN Claude sessions (no --agent) by adding managed hook entries that run a script file (.claude/hooks/agents-universe-session-guard.js, beside the settings file) which blocks `git push --force`, `.env` writes and `vercel --prod`. where = project (.claude/settings.json, default) | local (.claude/settings.local.json) | user (~/.claude/settings.json, default and only place with -g). Everything else in the file is kept; invalid JSON is never rewritten. It also holds each installed lead to its team, which a role file does not do in a headless run: without this option a headless run has no team limit. Sticky; --no-session-guard turns it off and removes the script file.')
   .option('--permission-preset [tier]', 'Opt-in only, never implied by -y: pre-approve a small, fixed set of commands in .claude/settings.local.json (never the shared/committed settings.json) so background specialists are not refused command approval outside auto mode. tier = verify (default: git status/diff/log, npx tsc/vitest/eslint) | build (adds npm install/run/test — executes project code, request explicitly). Never includes git commit/push, rm, curl/wget, or any deploy/publish command. Workspace-scoped only (ignored for --global). Sticky; --no-permission-preset turns it off. Claude Code only.')
   .option('--mode <mode>', `Execution mode for organization bundles (${EXECUTION_MODES.join(' | ')})`, { default: 'operational' })
   .option('--allow-missing-prereqs', 'Proceed with installation even if some prerequisites are missing')
@@ -1423,7 +1425,7 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
   // The native Codex package is copies.
   if (codexNative) method = 'copy';
   // A `--no-…` form asks for nothing, so it passes.
-  const claudeOnly = codexNative && (['sessionGuard', 'permissionPreset', 'plugin'] as const).find(key => options[key] !== undefined && options[key] !== false);
+  const claudeOnly = codexNative && (['permissionPreset', 'plugin'] as const).find(key => options[key] !== undefined && options[key] !== false);
   if (claudeOnly) stop(`Error: nothing was changed. --${claudeOnly.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)} belongs to Claude Code: the native Codex package does not take it.`);
 
   // Turn the target list into a plan: the main library (.agents/) plus translated
@@ -1460,6 +1462,7 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
     }
     flagGuard = where;
   }
+  if (codexNative && (flagGuard === 'local' || flagGuard === 'user')) stop(`Error: nothing was changed. ${CODEX_PLACE_REFUSAL}`);
 
   // Plan 024 S4 (owner E2/E4) — opt-in command-permission preset: flag only, never a prompt and
   // never implied by -y (a pre-approved command is attack surface, so consent must be explicit).
@@ -1703,8 +1706,8 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
     // Whatever the target: a recorded Claude Code install is written too, so the flag would switch a part of it.
     await refuseMixedInstall(claudeBefore, nativeFlag, identifiers, scope);
 
-    const recorded = await fs.readJson(lockfilePathIn(resolveStateDir(scope))).catch(() => null);
-    const guardOpen = flagGuard === undefined && claude && !recorded?.sessionGuard;
+    const recorded = await fs.readJson(lockfilePathIn(codexNative ? codexStateDir(process.cwd()) : resolveStateDir(scope))).catch(() => null);
+    const guardOpen = flagGuard === undefined && (codexNative ? !recorded?.codexGuard : claude && !recorded?.sessionGuard);
     // The word may be left out: then it is the one settings file that an install in this place can have.
     sessionGuard = scope === 'global' && (options.sessionGuard === true || options.sessionGuard === '') ? 'user' : flagGuard;
     unusedGuard = claude && scope === 'global' && (sessionGuard === 'project' || sessionGuard === 'local') ? sessionGuard : undefined;
@@ -1724,14 +1727,18 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
       items: singles,
       scope,
       files: countByFolder((checked!.planned ?? []).filter(file => !file.startsWith(`${SIDECAR_DIR}/`) && !file.startsWith(`${CODEX_STATE_DIR}/`))),
-      guard: !claude ? undefined : guardHere ? `on: ${sessionGuardReach({ where: guardHere, tier, nativeLane })}` : sessionGuard === false ? 'off' : stays ?? 'off',
+      guard: codexNative
+        ? sessionGuard === undefined && recorded?.codexGuard ? `stays ${recorded.codexGuard.everySession ? 'on' : 'off'}` : codexGuardPlanLine(sessionGuard === 'project')
+        : !claude ? undefined : guardHere ? `on: ${sessionGuardReach({ where: guardHere, tier, nativeLane })}` : sessionGuard === false ? 'off' : stays ?? 'off',
       width: screenWidth(),
     }).join('\n'));
     const reply = await ask<string>(() => select({
       message: backHint(question, picked !== undefined),
       options: [
         { value: 'install', label: 'Install' },
-        ...(codexNative ? [] : [{ value: 'settings', label: 'Change settings (home folder, session guard)' }]),
+        // The Codex package is for this project only, so the guard is all that can change.
+        ...(!codexNative ? [{ value: 'settings', label: 'Change settings (home folder, session guard)' }]
+          : guardOpen ? [{ value: 'settings', label: 'Change settings (session guard)' }] : []),
         { value: 'cancel', label: 'Cancel, change nothing' },
       ],
     }));
@@ -1747,8 +1754,9 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
     }
 
     const settings = await askSettings({ scope, method, guard: guardAnswer }, {
-      method: where => !storeLess(where),
-      guard: async where => flagGuard === undefined && claude
+      scope: !codexNative,
+      method: where => !codexNative && !storeLess(where),
+      guard: async where => codexNative ? guardOpen : flagGuard === undefined && claude
         && !(await fs.readJson(lockfilePathIn(resolveStateDir(where))).catch(() => null))?.sessionGuard,
     });
     if (settings.key === 'stop') {
@@ -2080,7 +2088,7 @@ cli
   .option('-f, --force', 'Force overwrite user modified files (your version is saved under .agents-universe-backup/ first)')
   .option('--follow-links', 'Write and delete through folder links of yours that lead outside the project (refused without it; not needed with --global)')
   .option('--start', START_OPTION_HELP)
-  .option('--session-guard [where]', 'Claude lane only: turn the settings-level session guard on again (where = project | local | user; default: where it was, else project). --no-session-guard removes our entries from the settings file (nothing else in it is touched) and the script file of the guard, and records the guard as off. Both reach only the install of the scope the command addresses (the current project; --global for the global install).')
+  .option('--session-guard [where]', 'Codex package: the guard against destructive commands holds in every session (--no-session-guard: only for our specialists and our lead). Claude Code: turn the settings-level session guard on again (where = project | local | user; default: where it was, else project). --no-session-guard removes our entries from the settings file (nothing else in it is touched) and the script file of the guard, and records the guard as off. Both reach only the install of the scope the command addresses (the current project; --global for the global install).')
   .option('--dry-run', 'Simulate update without writing files')
   .action(async (targetIdentifier?: string, options: any = {}) => {
     beginCommand(options.yes);
@@ -2130,13 +2138,19 @@ cli
       outro(pc.yellow(say('Nothing here is installed for the harness of -t. The install here is for Codex: agents update')));
       return;
     }
-    // The session guard and --fanout are for installs that the native Codex package is not.
+    // --fanout is for installs that the native Codex package is not.
     const added = updateFanout?.filter(id => id !== 'codex') ?? [];
-    if ((added.length > 0 || updateSessionGuard !== undefined) && await codexAlone()) {
-      stop(added.length > 0
-        ? `Error: nothing was changed. The native Codex package takes no --fanout. To add another harness: agents add software-engineering -t ${added[0]}${harnessFor(added[0]!)?.status === 'tba' ? ` ${ALLOW_TBA_FLAG}` : ''}`
-        : 'Error: nothing was changed. The session guard belongs to Claude Code, and there is no Claude Code install here.');
+    if (added.length > 0 && await codexAlone()) {
+      stop(`Error: nothing was changed. The native Codex package takes no --fanout. To add another harness: agents add software-engineering -t ${added[0]}${harnessFor(added[0]!)?.status === 'tba' ? ` ${ALLOW_TBA_FLAG}` : ''}`);
     }
+    // The Codex package is in a project only, so --global does not address it.
+    if (updateSessionGuard !== undefined && options.global && await codexAlone()) {
+      stop('Error: nothing was changed. The session guard belongs to Claude Code, and there is no Claude Code install here.');
+    }
+    const codexGuardRule = codexUpdateGuard(updateSessionGuard, {
+      codex: !options.global && await codexInstalled(), others: !await codexAlone(), targets: updateTarget,
+    });
+    if (codexGuardRule.refuse) stop(`Error: nothing was changed. ${codexGuardRule.refuse}`);
 
     // A name that is not installed is an error; the session guard step keeps its own answer.
     if (identifier && updateSessionGuard === undefined) {
@@ -2359,10 +2373,8 @@ cli
       if (updateSessionGuard !== undefined && !options.dryRun) {
         if (result.sessionGuardNotes && result.sessionGuardNotes.length > 0) {
           note(pc.yellow(result.sessionGuardNotes.join('\n')), 'Session guard');
-        } else if (result.updated.some(u => isCodexStateDir(u.targetDir))) {
-          // Only a picked row can name a Codex install and no other.
-          log.warn('The session guard belongs to Claude Code, so it was not changed.');
-        } else {
+        } else if (!result.updated.some(u => isCodexStateDir(u.targetDir))) {
+          // A Codex install that was updated took the switch in its own run, or the line below says that it could not.
           closeWithSaved(backups, pc.red(
             (identifier ? `No installed package matches "${identifier}" in the scope this command addresses. ` : 'No installed package was found in the scope this command addresses. ') +
               'The session guard was not changed.'
@@ -2372,7 +2384,9 @@ cli
         }
       }
 
-      if (updateSessionGuard && !options.dryRun) note(wrapText(TEAM_LIMIT_NOTE, 68, '').join('\n'), 'Session guard');
+      if (codexGuardRule.note) log.warn(say(codexGuardRule.note));
+      // Only where the guard step reached a Claude Code install.
+      if (updateSessionGuard && !options.dryRun && result.sessionGuardNotes?.length) note(wrapText(TEAM_LIMIT_NOTE, 68, '').join('\n'), 'Session guard');
 
       // With a Codex install among them, each line says its harnesses.
       const withCodex = result.updated.some(u => isCodexStateDir(u.targetDir));

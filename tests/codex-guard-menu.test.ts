@@ -1,0 +1,101 @@
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'fs-extra';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const prompts = vi.hoisted(() => ({
+  intro: vi.fn(), outro: vi.fn(), note: vi.fn(),
+  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), success: vi.fn(), message: vi.fn() },
+  select: vi.fn(), multiselect: vi.fn(), confirm: vi.fn(), text: vi.fn(), autocomplete: vi.fn(), autocompleteMultiselect: vi.fn(),
+  isCancel: (value: unknown) => typeof value === 'symbol',
+  spinner: vi.fn(),
+}));
+
+// The terminal is the external boundary; the command and what it writes are real.
+vi.mock('@clack/prompts', () => prompts);
+
+import { cli } from '../src/cli.js';
+import { InstallEngine } from '../src/core/installer.js';
+import type { InstallOptions } from '../src/core/types.js';
+
+/** ADR 0156 — the question about the session guard for the Codex package, and what the install is handed. */
+
+const originalCwd = process.cwd();
+const env = { ...process.env };
+const tty = { stdin: Object.getOwnPropertyDescriptor(process.stdin, 'isTTY'), stdout: Object.getOwnPropertyDescriptor(process.stdout, 'isTTY') };
+let temp = '';
+let asked: Array<InstallOptions['sessionGuard']> = [];
+
+beforeEach(async () => {
+  vi.resetAllMocks();
+  prompts.spinner.mockImplementation(() => ({ start: vi.fn(), stop: vi.fn(), error: vi.fn(), message: vi.fn() }));
+  temp = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'au-guard-menu-')));
+  const dir = path.join(temp, 'project');
+  await fs.ensureDir(dir);
+  await fs.ensureDir(path.join(temp, 'home'));
+  Object.assign(process.env, { HOME: path.join(temp, 'home'), USERPROFILE: path.join(temp, 'home') });
+  delete process.env.CI;
+  process.chdir(dir);
+  for (const stream of ['stdin', 'stdout'] as const) Object.defineProperty(process[stream], 'isTTY', { configurable: true, value: true });
+  asked = [];
+  const real = InstallEngine.prototype.install;
+  vi.spyOn(InstallEngine.prototype, 'install').mockImplementation(function (this: InstallEngine, identifier, options) {
+    if (!options?.dryRun) asked.push(options?.sessionGuard);
+    return real.call(this, identifier, options);
+  });
+});
+
+afterEach(async () => {
+  vi.restoreAllMocks();
+  process.chdir(originalCwd);
+  process.exitCode = 0;
+  for (const key of ['HOME', 'USERPROFILE', 'CI']) {
+    if (env[key] === undefined) delete process.env[key];
+    else process.env[key] = env[key];
+  }
+  for (const stream of ['stdin', 'stdout'] as const) {
+    if (tty[stream]) Object.defineProperty(process[stream], 'isTTY', tty[stream]!);
+    else delete (process[stream] as { isTTY?: boolean }).isTTY;
+  }
+  await fs.remove(temp);
+});
+
+const add = async (...flags: string[]): Promise<void> => {
+  cli.parse([process.execPath, 'agents', 'add', 'software-engineering', '-t', 'codex', '--allow-tba-hosts', ...flags], { run: false });
+  await cli.runMatchedCommand();
+};
+
+// eslint-disable-next-line no-control-regex
+const shown = (): string => prompts.log.message.mock.calls.flat().join('\n').replace(/\x1b\[[0-9;]*m/g, '');
+
+describe('add for Codex', () => {
+  it('in a terminal has the guard preselected on', async () => {
+    prompts.select.mockResolvedValue('install');
+    await add();
+    expect(shown()).toMatch(/Guard\s+on: destructive commands/);
+    expect(asked).toEqual(['project']);
+  }, 120_000);
+
+  it('asks the question of the Claude install, and takes a no', async () => {
+    prompts.select.mockResolvedValueOnce('settings').mockResolvedValue('install');
+    prompts.confirm.mockResolvedValue(false);
+    await add();
+    expect(prompts.confirm.mock.calls[0]![0]).toMatchObject({ initialValue: true });
+    expect(String((prompts.confirm.mock.calls[0]![0] as { message: string }).message)).toContain('Add the session guard?');
+    // Codex has no home-folder install, so nothing else is asked.
+    expect(prompts.select.mock.calls.every(call => !String((call[0] as { message: string }).message).includes('Where?'))).toBe(true);
+    expect(shown()).toMatch(/Guard\s+off: our specialists/);
+    expect(asked).toEqual([false]);
+  }, 120_000);
+
+  it('with -y alone asks nothing and hands nothing on', async () => {
+    await add('-y');
+    expect(prompts.confirm).not.toHaveBeenCalled();
+    expect(asked).toEqual([undefined]);
+  }, 120_000);
+
+  it.each([[['--session-guard'], 'project'], [['--no-session-guard'], false]] as const)('with %j hands on %j', async (flags, value) => {
+    await add(...flags, '-y');
+    expect(asked).toEqual([value]);
+  }, 120_000);
+});
