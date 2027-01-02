@@ -117,6 +117,13 @@ describe('the options of start', () => {
     expect(new Set(listed).size).toBe(listed.length);
   });
 
+  it('refuses -g once, though the parser hands it on under both of its names', () => {
+    expect(codexOptionRefusal({ g: true, global: true })).toEqual([
+      '-g does not work with Codex: its team is installed for one project only, not in your home folder.',
+      'Run the command again without it.',
+    ]);
+  });
+
   it('refuses one that is in no list, and --no-teams like --teams', () => {
     expect(codexOptionRefusal({ '--': [], host: 'codex', dryRun: true })).toBeUndefined();
     expect(codexOptionRefusal({ someNewThing: true })?.join(' ')).toContain('--some-new-thing does not work with Codex.');

@@ -39,7 +39,8 @@ const REFUSAL_REASONS: Readonly<Record<string, string>> = {
 
 /** The sentences that refuse a typed option; `options` is what the parser hands to the command. */
 export function codexOptionRefusal(options: Readonly<Record<string, unknown>>): string[] | undefined {
-  const typed = Object.entries(options).filter(([name, value]) => name !== '--' && value !== undefined && !CODEX_START_OPTIONS.works.includes(name));
+  // One letter is the parser's short alias of an option that stands here under its long name too; `--` is not an option.
+  const typed = Object.entries(options).filter(([name, value]) => name.length > 1 && name !== '--' && value !== undefined && !CODEX_START_OPTIONS.works.includes(name));
   if (typed.length === 0) return undefined;
   const flag = (name: string, value: unknown): string => `--${value === false ? 'no-' : ''}${name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`;
   return [...typed.map(([name, value]) => REFUSAL_REASONS[name] ?? `${flag(name, value)} does not work with Codex.`), 'Run the command again without it.'];
