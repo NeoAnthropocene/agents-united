@@ -336,17 +336,34 @@ export async function readCodexPlace(file: string): Promise<CodexPlace> {
   return { kind: 'file', bytes: await fs.readFile(file) };
 }
 
-/** Is `root` in a linked worktree? Codex takes the hooks of such a folder from the main checkout. Read from the files, without git. */
-export async function isLinkedWorktree(root: string): Promise<boolean> {
+/** The top of the linked worktree that holds `root`, and what its `gitdir:` line names. Read from the files, without git. */
+async function linkedWorktree(root: string): Promise<{ top: string; gitdir: string } | undefined> {
   for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {
     const git = path.join(dir, '.git');
     const stat = await fs.stat(git).catch(() => null);
     if (stat) {
       const text = stat.isFile() ? await fs.readFile(git, 'utf8').catch(() => '') : '';
-      return /^gitdir:.*[\\/]worktrees[\\/][^\\/\r\n]+[\\/]?\s*$/m.test(text);
+      const gitdir = /^gitdir:(.*[\\/]worktrees[\\/][^\\/\r\n]+[\\/]?)\s*$/m.exec(text)?.[1]?.trim();
+      return gitdir ? { top: dir, gitdir } : undefined;
     }
-    if (path.dirname(dir) === dir) return false;
+    if (path.dirname(dir) === dir) return undefined;
   }
+}
+
+/** Is `root` in a linked worktree? Codex takes the hooks of such a folder from the main checkout. */
+export const isLinkedWorktree = async (root: string): Promise<boolean> => await linkedWorktree(root) !== undefined;
+
+/**
+ * The `.codex/hooks.json` that Codex reads for `root`: in a linked worktree that of the same folder in the main checkout.
+ * Undefined where that checkout cannot be found.
+ */
+export async function codexHooksFileOf(root: string): Promise<string | undefined> {
+  const linked = await linkedWorktree(root);
+  if (!linked) return path.resolve(root, CODEX_HOOKS_FILE);
+  // `<main>/.git/worktrees/<name>`, as it is or from the worktree's top.
+  const common = path.resolve(linked.top, linked.gitdir, '..', '..');
+  if (path.basename(common) !== '.git') return undefined;
+  return path.join(path.dirname(common), path.relative(linked.top, path.resolve(root)), CODEX_HOOKS_FILE);
 }
 
 /** What in this project keeps Codex from taking our hooks. */

@@ -485,6 +485,9 @@ export type CodexPlace = { kind: 'nothing' } | { kind: 'file'; bytes: Buffer } |
 export type CodexGuardState =
   | 'healthy' | 'not-installed' | 'script-changed' | 'script-missing' | 'script-blocked' | 'script-link' | 'script-unfinished' | 'entry-edited' | 'entry-missing' | 'entry-elsewhere' | 'entry-doubled' | 'unreadable';
 
+/** What Codex's app server says about the trust in our guard. `off`: it does not run, by the user's own switch. */
+export type CodexGuardTrust = 'trusted' | 'off' | 'untrusted' | 'missing' | 'unknown';
+
 /** What `agents start` hands to Codex: its program, and one argument with the first message after that program's own. */
 export interface CodexStartPlan {
   executable: string;

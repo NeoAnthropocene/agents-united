@@ -1,0 +1,246 @@
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'fs-extra';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { askCodexTrust, judgeCodexHooks } from '../src/core/codex-guard-trust.js';
+import type { WatchedRunner } from '../src/core/process-runner.js';
+import { OUR_HOOK, fakeAppServer } from './helpers/fake-app-server.js';
+
+/** What `agents start` asks Codex's app server about the trust in our guard, with a fake app server and no built program. */
+
+const HERE = path.resolve('a project');
+const HOOKS_FILE = path.join(HERE, '.codex', 'hooks.json');
+const mine = (change: Record<string, unknown> = {}): Record<string, unknown> => ({ ...OUR_HOOK, sourcePath: HOOKS_FILE, ...change });
+const listed = (...hooks: unknown[]): unknown => ({ data: [{ cwd: HERE, hooks, warnings: [], errors: [] }] });
+const judged = (result: unknown, off = false): string => judgeCodexHooks(result, { root: HERE, off, ours: file => file === HOOKS_FILE });
+
+describe('judging the answer', () => {
+  it.each([
+    ['trusted', [mine()]],
+    ['trusted', [mine({ trustStatus: 'managed' })]],
+    ['untrusted', [mine({ trustStatus: 'untrusted' })]],
+    ['untrusted', [mine({ trustStatus: 'modified' })]],
+    ['off', [mine({ enabled: false })]],
+    ['off', [mine({ enabled: false, trustStatus: 'untrusted' })]],
+    ['unknown', [mine({ trustStatus: 'sometimes' })]],
+    ['unknown', [mine(), mine({ trustStatus: 'sometimes' })]],
+    // Several of ours: those that are enabled count, and all of them must be trusted.
+    ['untrusted', [mine(), mine({ trustStatus: 'untrusted' })]],
+    ['trusted', [mine(), mine({ enabled: false, trustStatus: 'untrusted' })]],
+    ['missing', []],
+  ])('%s for %j', (answer, hooks) => {
+    expect(judged(listed(...hooks))).toBe(answer);
+  });
+
+  it.each([
+    ['source', { source: 'user' }],
+    ['event', { eventName: 'postToolUse' }],
+    ['handler type', { handlerType: 'prompt' }],
+    ['command', { command: `${OUR_HOOK.command} ` }],
+    ['narrower matcher', { matcher: 'Bash' }],
+    ['no matcher', { matcher: null }],
+    ['other file', { sourcePath: path.join(HERE, 'sub', '.codex', 'hooks.json') }],
+  ])('an entry with another %s is not ours', (_name, change) => {
+    expect(judged(listed(mine(change)))).toBe('missing');
+    // Where the config switches hooks off, that is why none of ours is there.
+    expect(judged(listed(mine(change)), true)).toBe('off');
+  });
+
+  it('reads no more of a hook that is not ours than its command', () => {
+    expect(judged(listed({ command: 'x', enabled: 'yes' }, { command: null, handlerType: 'prompt' }, {}, mine()))).toBe('trusted');
+  });
+
+  it.each([
+    ['no object', 'text'],
+    ['no data', {}],
+    ['data is no list', { data: {} }],
+    ['no item', { data: [] }],
+    ['two items', { data: [{ cwd: HERE, hooks: [mine()] }, { cwd: HERE, hooks: [mine()] }] }],
+    ['another folder', { data: [{ cwd: path.resolve('elsewhere'), hooks: [mine()] }] }],
+    ['no folder', { data: [{ hooks: [mine()] }] }],
+    ['hooks are no list', { data: [{ cwd: HERE, hooks: {} }] }],
+    ['a hook is no object', listed('hook', mine())],
+    ['a command is a number', listed({ command: 7 }, mine())],
+    ['enabled is a word', listed(mine({ enabled: 'true' }))],
+    ['the trust is a number', listed(mine({ trustStatus: 1 }))],
+    ['the source is a list', listed(mine({ source: ['project'] }))],
+    ['the event is missing', listed(mine({ eventName: undefined }))],
+    ['the handler type is a number', listed(mine({ handlerType: 1 }))],
+    ['the matcher is a number', listed(mine({ matcher: 1 }))],
+    ['the path is a number', listed(mine({ sourcePath: 1 }))],
+  ])('unknown where %s', (_name, result) => {
+    expect(judged(result)).toBe('unknown');
+  });
+});
+
+describe('asking the app server', () => {
+  let temp = '';
+  let root = '';
+  beforeEach(async () => {
+    temp = fs.realpathSync.native(await fs.mkdtemp(path.join(os.tmpdir(), 'au-trust-')));
+    root = path.join(temp, 'my project');
+    await fs.outputFile(path.join(root, '.codex', 'hooks.json'), '{}');
+  });
+  // A program that was just ended can hold its folder a moment longer on Windows.
+  afterEach(async () => { await fs.rm(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); });
+
+  const ask = async (source: string, options: { root?: string; off?: boolean; timeoutMs?: number; watched?: WatchedRunner } = {}): Promise<string> => {
+    const script = path.join(temp, 'server.cjs');
+    await fs.writeFile(script, source);
+    return askCodexTrust({ executable: process.execPath, prefixArgs: [script] }, { root, off: false, timeoutMs: 20_000, ...options });
+  };
+  /** A server of its own making: `answers` runs for every message of ours, with `say` for a line of the server's. */
+  const server = (answers: string, before = ''): string => [
+    "const say = message => process.stdout.write((typeof message === 'string' ? message : JSON.stringify(message)) + '\\n');",
+    `const hook = ${JSON.stringify(OUR_HOOK)};`,
+    "const sourcePath = require('node:path').join(process.cwd(), '.codex', 'hooks.json');",
+    "const list = (more = {}) => ({ id: 2, result: { data: [{ cwd: process.cwd(), hooks: [{ ...hook, sourcePath }], ...more }] } });",
+    before,
+    "require('node:readline').createInterface({ input: process.stdin }).on('line', line => {",
+    '  const message = JSON.parse(line);',
+    answers,
+    '});',
+  ].join('\n');
+  const INIT = "  if (message.method === 'initialize') say({ id: 1, result: {} });";
+  const onList = (code: string): string => `${INIT}\n  if (message.method === 'hooks/list') { ${code} }`;
+
+  it('answers trusted', async () => {
+    expect(await ask(fakeAppServer())).toBe('trusted');
+  });
+
+  it('starts the program without the plugins, in the project, and sends the three lines', async () => {
+    const log = path.join(temp, 'seen');
+    const source = server(`  require('node:fs').appendFileSync(${JSON.stringify(log)}, line + '\\n');\n${onList('say(list())')}`,
+      `require('node:fs').writeFileSync(${JSON.stringify(log)}, JSON.stringify([process.argv.slice(2), process.cwd()]) + '\\n');`);
+    expect(await ask(source)).toBe('trusted');
+    const [started, first, second, third] = (await fs.readFile(log, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+    expect(started).toEqual([['-c', 'features.plugins=false', 'app-server'], root]);
+    expect(first).toMatchObject({ id: 1, method: 'initialize', params: { clientInfo: { name: 'agents-universe', title: null } } });
+    expect(first.params.clientInfo.version).toMatch(/^\d/);
+    expect(second).toEqual({ method: 'initialized' });
+    expect(third).toEqual({ id: 2, method: 'hooks/list', params: { cwds: [root] } });
+  });
+
+  it('skips notifications, requests of the server, other ids and lines that are no JSON', async () => {
+    const noise = "say({ method: 'remoteControl/status/changed', params: {} }); say({ id: 2, method: 'ask/me' }); say('not json'); say('null'); say({ id: 9, result: {} });";
+    expect(await ask(server(`${noise}\n${onList(`${noise} say(list());`)}`))).toBe('trusted');
+  });
+
+  it('does not read the error output as answers', async () => {
+    expect(await ask(server(onList("process.stderr.write(JSON.stringify({ id: 2, error: {} }) + '\\n'); say(list());")))).toBe('trusted');
+  });
+
+  it.each([
+    ['never answers', 'setInterval(() => {}, 1000);'],
+    ['is silent after initialize', server(INIT, 'setInterval(() => {}, 1000);')],
+  ])('unknown from a server that %s, after the limit', async (_name, source) => {
+    expect(await ask(source, { timeoutMs: 1500 })).toBe('unknown');
+  });
+
+  it.each([
+    ['dies at once', 'process.exit(1);'],
+    ['ends without an answer', ''],
+    ['writes rubbish', "console.log('hello'); console.log('{');"],
+    ['answers the first with an error', server("  say({ id: 1, error: { message: 'no' } });")],
+    ['answers the second with an error', server(onList("say({ id: 2, error: { message: 'no' } });"))],
+    ['answers with neither result nor error', server(onList('say({ id: 2 });'))],
+    ['answers the first twice', server("  if (message.method === 'initialize') { say({ id: 1, result: {} }); say({ id: 1, result: {} }); }\n  if (message.method === 'hooks/list') say(list());")],
+    ['answers the second twice', server(onList('say(list()); say(list());'))],
+    ['answers the second before the first', server("  say(list());")],
+    ['names another folder', server(onList("say(list({ cwd: process.cwd() + 'x' }));"))],
+    ['sends a line over the limit', server(onList("say(list({ warnings: ['x'.repeat(1_000_001)] }));"))],
+    ['sends a line over the limit before its answer', server(onList("say('x'.repeat(1_000_001)); say(list());"))],
+  ])('unknown from a server that %s', async (_name, source) => {
+    expect(await ask(source)).toBe('unknown');
+  });
+
+  it('reads a very large answer under the limit', async () => {
+    expect(await ask(server(onList("say(list({ warnings: ['x'.repeat(900_000)] }));")))).toBe('trusted');
+  });
+
+  it('a program that cannot be started is unknown', async () => {
+    expect(await askCodexTrust({ executable: path.join(temp, 'no such program'), prefixArgs: [] }, { root, off: false })).toBe('unknown');
+  });
+
+  /** A killed process that is not reaped yet still takes signal 0, so on Linux its state is read. */
+  const alive = (pid: number): boolean => {
+    try {
+      process.kill(pid, 0);
+      return process.platform !== 'linux' || !/\) [ZX] /.test(fs.readFileSync(`/proc/${pid}/stat`, 'utf8'));
+    } catch {
+      return false;
+    }
+  };
+
+  it('counts an answer of a program that does not end when its input closes, and leaves neither it nor what it started', async () => {
+    const pids = path.join(temp, 'pids');
+    const source = server(onList('say(list());'), [
+      "const inner = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' });",
+      `require('node:fs').writeFileSync(${JSON.stringify(pids)}, process.pid + ' ' + inner.pid);`,
+      'setInterval(() => {}, 1000);',
+    ].join('\n'));
+    expect(await ask(source, { timeoutMs: 3000 })).toBe('trusted');
+    const started = (await fs.readFile(pids, 'utf8')).split(' ').map(Number);
+    expect(started).toHaveLength(2);
+    for (const pid of started) await expect.poll(() => alive(pid)).toBe(false);
+  }, 30_000);
+
+  it('asks with a limit of five seconds', async () => {
+    let seen = 0;
+    await askCodexTrust({ executable: 'codex', prefixArgs: [] }, {
+      root, off: false, watched: async (_executable, _args, options) => { seen = options.timeoutMs; return { exitCode: 0, stdout: '', stderr: '' }; },
+    });
+    expect(seen).toBe(5000);
+  });
+
+  describe('which hooks.json is ours', () => {
+    const answering = (sourcePath: string): string => fakeAppServer([{ sourcePath }]);
+    const hooksIn = async (dir: string): Promise<string> => {
+      const file = path.join(dir, '.codex', 'hooks.json');
+      await fs.outputFile(file, '{}');
+      return file;
+    };
+
+    it.runIf(process.platform === 'win32')('is the same file in another case of letters on Windows', async () => {
+      expect(await ask(answering(path.join(root, '.codex', 'hooks.json').toUpperCase()))).toBe('trusted');
+    });
+
+    it('is not another file, one that is not there, or a relative path', async () => {
+      expect(await ask(answering(await hooksIn(path.join(temp, 'other'))))).toBe('missing');
+      expect(await ask(answering(path.join(temp, 'gone', 'hooks.json')))).toBe('missing');
+      expect(await ask(answering(path.join('.codex', 'hooks.json')))).toBe('missing');
+    });
+
+    it.each(['absolute', 'relative'])('in a linked worktree with an %s gitdir is that of the main checkout', async kind => {
+      const main = path.join(temp, 'main');
+      const gitdir = path.join(main, '.git', 'worktrees', 'side');
+      await fs.ensureDir(gitdir);
+      await fs.writeFile(path.join(root, '.git'), `gitdir: ${kind === 'absolute' ? gitdir : path.relative(root, gitdir)}\n`);
+      expect(await ask(answering(await hooksIn(main)))).toBe('trusted');
+      expect(await ask(answering(path.join(root, '.codex', 'hooks.json')))).toBe('missing');
+    });
+
+    it('in a subfolder of a worktree is that of the same subfolder of the main checkout', async () => {
+      const main = path.join(temp, 'main');
+      const tree = path.join(temp, 'tree');
+      await fs.ensureDir(path.join(main, '.git', 'worktrees', 'tree'));
+      await fs.outputFile(path.join(tree, '.git'), `gitdir: ${path.join(main, '.git', 'worktrees', 'tree')}\n`);
+      const here = path.join(tree, 'packages', 'app');
+      await hooksIn(here);
+      expect(await ask(answering(await hooksIn(path.join(main, 'packages', 'app'))), { root: here })).toBe('trusted');
+      expect(await ask(answering(await hooksIn(main)), { root: here })).toBe('missing');
+    });
+
+    it('is none where no main checkout is to be found', async () => {
+      const bare = path.join(temp, 'bare.git', 'worktrees', 'side');
+      await fs.ensureDir(bare);
+      await fs.writeFile(path.join(root, '.git'), `gitdir: ${bare}\n`);
+      expect(await ask(answering(path.join(root, '.codex', 'hooks.json')))).toBe('missing');
+    });
+
+    it('is that of a submodule itself', async () => {
+      await fs.writeFile(path.join(root, '.git'), 'gitdir: ../.git/modules/my-project\n');
+      expect(await ask(fakeAppServer())).toBe('trusted');
+    });
+  });
+});
