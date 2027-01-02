@@ -267,6 +267,23 @@ describe('what is refused before Codex is looked for', () => {
   });
 });
 
+describe('--host given more than once', () => {
+  it.each([
+    [['--host', 'codex', '--host', 'codex']],
+    [['--host=codex', '--host', 'claude']],
+    [['--host', 'claude', '--host=claude']],
+    [['--host=agy', '--host=zq7marker']],
+  ])('is refused and starts nothing: %j', hosts => {
+    install(...ADD_CLAUDE);
+    install();
+    refused(['start', SE, ...hosts, TASK], '--host is given more than once. Name one harness.');
+    expect(box.calls()).toEqual([]);
+    // Before anything else is looked at: the name of the Bundle too.
+    refused(['start', 'zq7marker', ...hosts], '--host is given more than once. Name one harness.');
+    expect(box.calls()).toEqual([]);
+  });
+});
+
 describe('which install', () => {
   const ADD = 'agents add software-engineering -t codex --allow-tba-hosts';
 

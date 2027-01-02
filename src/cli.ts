@@ -3466,6 +3466,8 @@ cli
   .action(async (typed: string, prompt?: string, options: any = {}) => {
     beginCommand(true);
     intro(pc.cyan('Agents Universe — Runtime Activation'));
+    // The parser gives a list then, and which harness was meant is not known.
+    if (Array.isArray(options.host)) stop('Error: --host is given more than once. Name one harness.');
     // ADR 0156: `--host codex` always means Codex.
     const codexHost = typeof options.host === 'string' && options.host.trim().toLowerCase() === 'codex';
     // Here the name can only be a task whose Bundle was left out, and a task is not repeated.
