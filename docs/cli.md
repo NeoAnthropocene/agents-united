@@ -156,7 +156,8 @@ With Codex:
 - Codex versions before 0.180.0 are refused.
 - `-g`, `--headless`, `--bg`, `--teams`, `--no-teams`, `--plugin`, `--team` and `--allow-addons` are refused by name.
 - Put the task in quotes. Extra words are refused, and so is a task too long for your system.
-- `--dry-run` runs the same checks and prints the program, the folder and the arguments, with your task. Nothing else that Agents Universe prints holds the task.
+- Your task is handed over only when Codex reports our guard as trusted, or the guard is switched off. Otherwise Codex starts without it, and you are told why and what to do. See [the native Codex package](harnesses.md#the-native-codex-package).
+- `--dry-run` runs the same checks, asks Codex about the guard too, and prints the program, the folder and the arguments, with the message that would really go: your task is in it only when it would be handed over. Nothing else that Agents Universe prints holds the task.
 - No model, sandbox or approval options are passed on: use Codex's own settings.
 - The command ends with Codex's exit code.
 
