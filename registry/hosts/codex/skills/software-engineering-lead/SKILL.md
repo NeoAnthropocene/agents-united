@@ -50,7 +50,7 @@ All engineering plans, execution summaries, and handoff reports must follow this
 
 1. Run `git status` first. In a folder that is not a git repository, do not create one unless the user asks; skip the git steps and name the files in your report.
 2. Look at the specialist files in `.codex/agents/*.toml`, the Skills in `.agents/skills/` and the install record `.codex/.agents-universe/agents-universe.json`.
-3. The guards run only after the user has trusted them, and you cannot see whether they did. If they have not, tell them: in Codex, open `/hooks` and trust the entry that names agents-universe-guard.
+3. The guards run only after the user has trusted them, and you cannot see whether they did. Tell them once: in Codex, open `/hooks` and check that the entry that names agents-universe-guard is trusted.
 4. Compare them with the roster. If one of the four is missing, say so before you start and give the command `agents update software-engineering`. For a specialist outside the roster, say that its Bundle has no Codex package yet; Claude Code can use it with `agents add <bundle> -t claude`. Do not improvise a specialist and do not hand the slice to a different one.
 
 ## Roster
