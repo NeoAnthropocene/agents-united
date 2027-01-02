@@ -1,4 +1,5 @@
 import { execFile, spawn, spawnSync } from 'node:child_process';
+import path from 'node:path';
 import type { ProcessRunner, ProcessRunnerResult } from './types.js';
 
 export type OutputStream = 'stdout' | 'stderr';
@@ -24,6 +25,8 @@ export interface WatchedOptions {
 export type WatchedRunner = (executable: string, args: string[], options: WatchedOptions) => Promise<ProcessRunnerResult>;
 
 const KEPT = 100_000;
+/** By its full path: Windows looks a bare name up in the current folder first. */
+const TASKKILL = path.win32.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
 
 /** Runs a host's program from an argument array, never through a shell, with a hard timeout; it never throws. */
 export const defaultProcessRunner: ProcessRunner = (
@@ -97,7 +100,7 @@ export const runWatchedProcess: WatchedRunner = (executable, args, options) => n
   /** Ask it to end. The npm `codex` hands the signal on to its own program; on Windows nothing hands on, so the whole tree goes. */
   const ask = (): void => {
     if (!running() || child.pid === undefined) return;
-    if (windows) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+    if (windows) spawnSync(TASKKILL, ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
     else child.kill('SIGTERM');
   };
   const stopReading = (): void => {
