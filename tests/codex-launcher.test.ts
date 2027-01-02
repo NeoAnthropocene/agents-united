@@ -1,0 +1,126 @@
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'fs-extra';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { cli } from '../src/cli.js';
+import {
+  CODEX_START_OPTIONS, codexCommandTooLong, codexFirstMessage, codexOptionRefusal, codexTooOld, launchCodex, readCodexVersion,
+} from '../src/core/codex-launcher.js';
+
+/** The parts of `agents start --host codex` that need no built program. */
+
+const LEAD = '$software-engineering-lead\n\n';
+const NO_TASK = 'I have not named a task yet. Ask me what to work on.';
+
+describe('the first message', () => {
+  it.each([undefined, '', '   ', '\n\t '])('without a task (%j) asks to be asked', task => {
+    expect(codexFirstMessage(task)).toBe(`${LEAD}${NO_TASK}`);
+  });
+
+  it.each([
+    'first line\nsecond line\r\nthird', 'the "quoted" and \'single\' words', 'spend $HOME and $(x)', '100% of %PATH%',
+    '- fix it', 'review', 'resume', '  kept as received  ',
+  ])('holds the task %j exactly', task => {
+    expect(codexFirstMessage(task)).toBe(`${LEAD}${task}`);
+  });
+});
+
+describe('the version', () => {
+  const answering = (stdout: string, exitCode = 0) => ({
+    cwd: process.cwd(),
+    watched: async () => ({ exitCode, stdout, stderr: 'codex-cli 9.9.9' }),
+  });
+  const program = { executable: 'codex', prefixArgs: [] };
+
+  it.each([
+    ['codex-cli 0.180.0\n', '0.180.0', false],
+    ['codex-cli 0.180.0 (abc)\n', '0.180.0', false],
+    ['codex-cli 0.179.9\n', '0.179.9', true],
+    ['codex-cli 0.9.0\n', '0.9.0', true],
+    ['codex-cli 0.180.1\n', '0.180.1', false],
+    ['codex-cli 1.0.0\n', '1.0.0', false],
+    ['codex-cli 0.180.0-alpha.1\n', '0.180.0-alpha.1', true],
+    ['codex-cli 0.181.0-alpha.1\n', '0.181.0-alpha.1', false],
+  ])('%j reads as %s', async (said, version, old) => {
+    expect(await readCodexVersion(program, answering(said))).toBe(version);
+    expect(codexTooOld(version)).toBe(old);
+  });
+
+  it.each([['', 0], ['codex-cli\n', 0], ['build 7\n', 0], ['codex-cli 0.180.0\n', 1]])('%j with exit %i cannot be read', async (said, exit) => {
+    expect(await readCodexVersion(program, answering(said, exit))).toBeUndefined();
+  });
+
+  describe('of a program that does not answer', () => {
+    let dir = '';
+    beforeEach(async () => { dir = await fs.mkdtemp(path.join(os.tmpdir(), 'au-silent-')); });
+    afterEach(async () => { await fs.remove(dir); });
+
+    it('is given up after the limit, and neither it nor a program that it started stays', async () => {
+      const pids = path.join(dir, 'pids');
+      const script = path.join(dir, 'codex.js');
+      // As npm's codex.js does: the real program is a second one, with the same terminal.
+      await fs.writeFile(script, [
+        "const { spawn } = require('node:child_process');",
+        "const inner = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' });",
+        `require('node:fs').writeFileSync(${JSON.stringify(pids)}, process.pid + ' ' + inner.pid);`,
+        'setInterval(() => {}, 1000);',
+      ].join('\n'));
+      expect(await readCodexVersion({ executable: process.execPath, prefixArgs: [script] }, { cwd: dir, timeoutMs: 3000 })).toBeUndefined();
+      const started = (await fs.readFile(pids, 'utf8')).split(' ').map(Number);
+      expect(started).toHaveLength(2);
+      for (const pid of started) await expect.poll(() => alive(pid)).toBe(false);
+    });
+  });
+});
+
+const alive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+describe('a task too long for the system', () => {
+  it('counts the whole command line on Windows, quotes included', () => {
+    expect(codexCommandTooLong('node.exe', ['codex.js', 'x'.repeat(31_000)], 'win32')).toBe(false);
+    expect(codexCommandTooLong('node.exe', ['codex.js', 'x'.repeat(32_100)], 'win32')).toBe(true);
+    expect(codexCommandTooLong('node.exe', ['codex.js', '" '.repeat(11_000)], 'win32')).toBe(true);
+  });
+
+  it('counts the bytes of one argument elsewhere', () => {
+    expect(codexCommandTooLong('codex', ['x'.repeat(130_000)], 'linux')).toBe(false);
+    expect(codexCommandTooLong('codex', ['x'.repeat(131_050)], 'linux')).toBe(true);
+    expect(codexCommandTooLong('codex', ['é'.repeat(70_000)], 'linux')).toBe(true);
+  });
+});
+
+describe('a program that cannot be started', () => {
+  it('is said in our own sentence, which holds nothing of the task', async () => {
+    const marker = 'zq7marker';
+    const error = await launchCodex({ executable: path.join(os.tmpdir(), 'au-no-such-program'), args: [`${LEAD}${marker}`], cwd: process.cwd() })
+      .then(() => undefined, (thrown: Error) => thrown);
+    expect(error?.message).toBe('Codex could not be started (ENOENT).');
+    expect(error?.cause).toBeUndefined();
+    expect(`${error?.stack}${JSON.stringify({ ...error })}`).not.toContain(marker);
+  });
+});
+
+describe('the options of start', () => {
+  const registered = cli.commands.find(command => command.name === 'start')!.options.map(option => option.name);
+
+  it('are each in exactly one list: works with Codex, or refused', () => {
+    expect(registered.length).toBeGreaterThan(5);
+    const listed = [...CODEX_START_OPTIONS.works, ...CODEX_START_OPTIONS.refused];
+    expect([...listed].sort()).toEqual([...registered].sort());
+    expect(new Set(listed).size).toBe(listed.length);
+  });
+
+  it('refuses one that is in no list, and --no-teams like --teams', () => {
+    expect(codexOptionRefusal({ '--': [], host: 'codex', dryRun: true })).toBeUndefined();
+    expect(codexOptionRefusal({ someNewThing: true })?.join(' ')).toContain('--some-new-thing does not work with Codex.');
+    expect(codexOptionRefusal({ teams: false })?.join(' ')).toContain('--no-teams does not work with Codex.');
+    expect(codexOptionRefusal({ teams: true })?.join(' ')).toContain('--teams does not work with Codex.');
+  });
+});

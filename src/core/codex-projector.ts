@@ -14,6 +14,9 @@ import type { ResolvedAssets } from './types.js';
 /** The one Bundle that has a Codex package. */
 export const CODEX_BUNDLE = 'software-engineering';
 export const CODEX_LEAD = 'software-engineering-lead';
+/** The one way every screen names the start of this package; right also where another harness is added later. */
+export const CODEX_START_ARGS: readonly string[] = ['start', CODEX_BUNDLE, '--host', 'codex'];
+export const CODEX_START = `agents ${CODEX_START_ARGS.join(' ')}`;
 /** Skills of the Bundle that are not installed for Codex, with the reason. */
 export const CODEX_LEFT_OUT: ReadonlyMap<string, string> = new Map([['role-session', 'it needs the Claude desktop app and cannot work in Codex']]);
 

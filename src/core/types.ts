@@ -485,6 +485,18 @@ export type CodexPlace = { kind: 'nothing' } | { kind: 'file'; bytes: Buffer } |
 export type CodexGuardState =
   | 'healthy' | 'not-installed' | 'script-changed' | 'script-missing' | 'script-blocked' | 'script-link' | 'script-unfinished' | 'entry-edited' | 'entry-missing' | 'entry-elsewhere' | 'entry-doubled' | 'unreadable';
 
+/** What `agents start` hands to Codex: its program, and one argument with the first message after that program's own. */
+export interface CodexStartPlan {
+  executable: string;
+  args: string[];
+  cwd: string;
+}
+
+/** The answer of the checks before a start: the plan and what to say first, or why nothing is started. */
+export type CodexStartAnswer =
+  | { ok: true; plan: CodexStartPlan; said: string[] }
+  | { ok: false; lines: string[] };
+
 export type PermissionPresetRecord =
   | { off: true }
   | { tier: 'verify' | 'build'; file: string; entries: string[]; createdFile: boolean };

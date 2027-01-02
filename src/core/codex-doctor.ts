@@ -16,7 +16,7 @@ import { assertLockfileUsable, isCodexRecord } from './lockfile-check.js';
 import { RegistryResolver } from './registry.js';
 import { skillOf, storeRecordAt } from './shared-skills.js';
 import { codexStateDir, lockfilePathIn } from './state-dir.js';
-import type { LockfileManifest } from './types.js';
+import type { CodexGuardState, LockfileManifest } from './types.js';
 import type { DoctorFinding } from './doctor.js';
 
 export interface CodexHealth {
@@ -26,6 +26,8 @@ export interface CodexHealth {
   files?: { total: number; ok: number };
   /** What there is to say about the guards and is no damage. */
   guard?: string[];
+  /** Each state of the guard with its sentence. */
+  guardStates?: Array<{ state: CodexGuardState; line: string }>;
 }
 
 const ADD = `agents add ${CODEX_BUNDLE} -t codex ${ALLOW_TBA_FLAG}`;
@@ -94,12 +96,12 @@ export async function codexHealth(root: string): Promise<CodexHealth | undefined
     const message = bytes ? `Content drift ${rel} — edited after installation.` : `Missing installed file ${rel}.`;
     findings.push({ severity: 'warning', message, kind: bytes ? 'changed' : 'missing', item: rel, fix: store && fix });
   }
-  const guard = await guardHealth(root, record, findings);
-  return { record, findings, files: { total, ok }, guard };
+  const { lines: guard, states: guardStates } = await guardHealth(root, record, findings);
+  return { record, findings, files: { total, ok }, guard, guardStates };
 }
 
 /** Damage of the guard goes to `findings`; the rest is returned. Whether the user trusts the hook cannot be seen from here. */
-async function guardHealth(root: string, record: LockfileManifest, findings: DoctorFinding[]): Promise<string[]> {
+async function guardHealth(root: string, record: LockfileManifest, findings: DoctorFinding[]): Promise<{ lines: string[]; states: NonNullable<CodexHealth['guardStates']> }> {
   const here = await codexHooksHere(root);
   const lines = [...(here.linked ? [CODEX_LINKED_WORKTREE] : []), ...codexConfigNotes(here)];
   const { states, everySession } = inspectCodexGuard({
@@ -108,8 +110,10 @@ async function guardHealth(root: string, record: LockfileManifest, findings: Doc
     script: await readCodexPlace(path.join(root, CODEX_GUARD_FILE)),
     recorded: { entry: record.projections?.[CODEX_GUARD_FILE], guard: record.codexGuard },
   });
+  const said: NonNullable<CodexHealth['guardStates']> = [];
   for (const state of states) {
     const line = codexGuardDoctorLine(state, everySession, here.linked || here.off);
+    said.push({ state, line });
     if (state === 'healthy' || state === 'not-installed') {
       lines.unshift(line);
       continue;
@@ -117,5 +121,5 @@ async function guardHealth(root: string, record: LockfileManifest, findings: Doc
     const fix = / Run: (agents update [^]*)$/.exec(line)?.[1];
     findings.push({ severity: 'warning', message: line, ...(fix ? { fix } : {}) });
   }
-  return lines;
+  return { lines, states: said };
 }

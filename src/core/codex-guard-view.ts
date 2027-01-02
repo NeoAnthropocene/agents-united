@@ -31,12 +31,19 @@ export function codexGuardDoctorLine(state: CodexGuardState, everySession: boole
   }
 }
 
+const TRUST_FIRST = 'The guards run only after you trust them';
+const TRUST_ENTRY = 'choose "Review hooks" and trust the entry that names agents-universe-guard.';
+const NOT_ALL = 'Do not choose "Trust all": that also trusts hooks we did not write.';
+
 /** Said after `add`, and after an update whose hook definition is new to the user. */
 export const codexGuardTrustText = (everySession: boolean): string[] => [
-  'The guards run only after you trust them: start codex here, choose "Review hooks" and trust the entry that names agents-universe-guard.',
+  `${TRUST_FIRST}: start codex here, ${TRUST_ENTRY}`,
   scope(everySession),
-  'Do not choose "Trust all": that also trusts hooks we did not write.',
+  NOT_ALL,
 ];
+
+/** Said every time before Codex opens: whether the user has trusted the hooks cannot be seen from here. */
+export const codexGuardStartText = (): string[] => [`${TRUST_FIRST}. If Codex asks, ${TRUST_ENTRY}`, NOT_ALL];
 
 export const CODEX_SCRIPT_CHANGED = 'The guard script changed. Codex does not ask you again for a changed script.';
 /** Said after an update that changed the script: what holds now. */
