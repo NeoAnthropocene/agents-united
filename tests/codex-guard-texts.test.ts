@@ -20,6 +20,7 @@ const READERS = ['code-reviewer', 'repo-index'];
 
 const REFUSES = 'Once the user has trusted it, a guard refuses common forms of a forced push, a production deploy, a `.env` write and other destructive commands.';
 const LIMIT = 'The guard is no full lock; a reviewer\'s commands are checked against a list.';
+const REPAIR = 'run `agents update software-engineering -t codex --force`, or `agents remove software-engineering -t codex --force` (edited files are saved first). Then start Codex again.';
 
 describe('the Codex texts about the guards', () => {
   it('no longer say that there is no guard', () => {
@@ -49,7 +50,7 @@ describe('the Codex texts about the guards', () => {
   it('keep the line the guard searches for, and say how the lead starts and what the user has to trust', () => {
     expect(lead.split('\n')).toContain('- Loading this Skill makes this session the lead until the user ends it. It holds for every later message too, not only the first. The user starts it by naming `$software-engineering-lead` in the first message.');
     expect(lead).toContain('refuses a start without a role or as `default`, `worker` or `explorer`');
-    expect(lead).toContain('in Codex, open `/hooks` and trust the entry that names agents-universe-guard');
+    expect(lead).toContain('The guards run only after the user has trusted them, and you cannot see whether they did. Tell them once: in Codex, open `/hooks` and check that the entry that names agents-universe-guard is trusted.');
     expect(lead).toContain(LIMIT);
   });
 
@@ -58,13 +59,23 @@ describe('the Codex texts about the guards', () => {
     expect(chapter).not.toMatch(/no guard is installed/i);
     expect(chapter.split(LIMIT.replace('\'', '\''))).toHaveLength(2);
     for (const words of ['"Review hooks"', 'agents-universe-guard', 'Not "Trust all"', '--session-guard', '--no-session-guard', '`/hooks`', 'agents remove', 'Node has to be on the PATH',
-      'Commit `.codex/hooks.json` and `.codex/hooks/` together or not at all']) expect(chapter, words).toContain(words);
+      'Never commit `.codex/hooks.json` without `.codex/hooks/`']) expect(chapter, words).toContain(words);
+  });
+
+  it('harnesses.md: the repair names Codex, and says what holds in a worktree, who is held, and what an update does', () => {
+    const chapter = between(read('docs/harnesses.md'), '\n### The native Codex package\n', /\n## /);
+    for (const words of [REPAIR, 'Check that Node is on the PATH', 'Codex takes the entry from the main checkout', 'that copy runs, with its own switch',
+      'a session that only reads that file counts too', 'a role of yours with one of the four names is held too', 'with `.codex/.agents-universe/`', '`.agents/skills/`',
+      'leaves that script, repairs everything else, does not change the switch and says so', 'taken over with its value']) expect(chapter, words).toContain(words);
+    expect(chapter).not.toMatch(/`agents remove software-engineering`/);
   });
 
   it('cli.md: the two session guard switches for Codex', () => {
     const add = between(read('docs/cli.md'), '\n## agents add\n', /\n## /);
     const codex = add.split('\n').find(line => line.startsWith('**The session guard for Codex**')) ?? '';
-    for (const words of ['--session-guard', '--no-session-guard', '`-y` alone leaves it off', '`local` and `user`', '(harnesses.md#the-codex-guards)']) expect(codex, words).toContain(words);
+    for (const words of ['--session-guard', '--no-session-guard', '`-y` alone leaves it off', '`local` and `user`', '(harnesses.md#the-codex-guards)',
+      'a session that only reads that file counts too', 'one of the four names']) expect(codex, words).toContain(words);
+    expect(add).toContain('\n**The session guard for Claude Code** adds entries to a settings file');
   });
 
   it('ADR 0156 holds the amendment on the guards, and its open point about inline hooks is decided', () => {
@@ -72,7 +83,7 @@ describe('the Codex texts about the guards', () => {
     const amendment = between(adr, '\n## Amendment, 2027-01-02: the guards\n', /\n## /);
     expect(amendment.trim().split('\n').length).toBeLessThanOrEqual(35);
     for (const words of ['Merging it is the maintainer\'s acceptance.', 'No session has shown the guards yet', 'rust-v0.180.0', 'codex-rs/hooks/src/engine/discovery.rs',
-      'codex-rs/config/src/loader/worktree_hooks_tests.rs', 'config.toml', 'ADR 0155']) expect(amendment, words).toContain(words);
+      'codex-rs/config/src/loader/worktree_hooks_tests.rs', 'config.toml', 'ADR 0155', REPAIR, 'where nobody changed it since', 'that copy runs, with its own switch']) expect(amendment, words).toContain(words);
     expect(between(adr, '\n**Open:**\n', /\n## /)).not.toContain('hooks inline');
   });
 });
