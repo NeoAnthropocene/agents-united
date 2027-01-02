@@ -393,6 +393,22 @@ function tomlLines(text: string): string[] {
   }).split(/\r?\n/);
 }
 
+/** The members of the inline table that `text` begins with, cut at its own commas; undefined where this line does not close it. */
+function inlineMembers(text: string): string[] | undefined {
+  const members: string[] = [];
+  for (let at = 0, from = 1, depth = 0; at < text.length; at++) {
+    if (text[at] === '{' || text[at] === '[') depth += 1;
+    else if (text[at] === '}' || text[at] === ']') {
+      depth -= 1;
+      if (depth === 0) return /^\s*$/.test(text.slice(at + 1)) ? [...members, text.slice(from, at)] : undefined;
+    } else if (text[at] === ',' && depth === 1) {
+      members.push(text.slice(from, at));
+      from = at + 1;
+    }
+  }
+  return undefined;
+}
+
 /**
  * Whether the text of a project's `.codex/config.toml` holds hooks of its own, and whether it switches hooks off. Only these two
  * answers leave this function.
@@ -400,18 +416,32 @@ function tomlLines(text: string): string[] {
 export function codexConfigHooks(text: string): { holds: boolean; off: boolean } {
   let table = '';
   let holds = false;
-  let off = false;
+  /** For each place that sets `features.hooks`: is it exactly `false`? */
+  const set: boolean[] = [];
+  /** A key and value as they stand in `features`. */
+  const feature = (member: string): void => {
+    if (/^\s*hooks\s*[.=]/.test(member)) set.push(/^\s*hooks\s*=\s*false\s*$/.test(member));
+  };
   for (const line of tomlLines(text.replace(/^\uFEFF/, ''))) {
     const header = /^\s*\[\[?\s*([^\]=]+?)\s*\]\]?\s*$/.exec(line)?.[1];
     if (header !== undefined) {
       table = header.split('.').map(part => part.trim().replace(/^["']|["']$/g, '')).join('.');
       holds ||= table === 'hooks' || table.startsWith('hooks.');
+      // A table of that name: `hooks` is no switch then.
+      if (table === 'features.hooks' || table.startsWith('features.hooks.')) set.push(false);
       continue;
     }
     if (table === '') {
       holds ||= /^\s*hooks\s*(\.|=\s*\{)/.test(line);
-      off ||= /^\s*features\s*\.\s*hooks\s*=\s*false\b/.test(line) || /^\s*features\s*=\s*\{[^}]*\bhooks\s*=\s*false\b/.test(line);
-    } else if (table === 'features') off ||= /^\s*hooks\s*=\s*false\b/.test(line);
+      const dotted = /^\s*features\s*\.(.*)$/.exec(line)?.[1];
+      if (dotted !== undefined) feature(dotted);
+      const inline = /^\s*features\s*=\s*(\{.*)$/.exec(line)?.[1];
+      if (inline === undefined) continue;
+      const members = inlineMembers(inline);
+      if (members) members.forEach(feature);
+      else set.push(false);
+    } else if (table === 'features') feature(line);
   }
-  return { holds, off };
+  // Two places that say different things, or a value that is not clear: not off.
+  return { holds, off: set.length > 0 && set.every(Boolean) };
 }

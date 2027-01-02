@@ -357,6 +357,7 @@ describe('hooks in the project\'s config.toml', () => {
     '"features".hooks = false\n',
     'features = { "hooks" = false }\n',
     '"features" = { \'hooks\' = false }\n',
+    'features = { x = { hooks = true }, y = [1, 2], hooks = false }\n',
   ])('are switched off by %j', text => {
     expect(codexConfigHooks(text)).toEqual({ holds: false, off: true });
   });
@@ -374,6 +375,22 @@ describe('hooks in the project\'s config.toml', () => {
     'features = { note = "hooks = false" }\n',
     'x = 1 # "hooks" = false\n',
     '[features]\nnote = \'"hooks" = false\'\n',
+    // Only the key `hooks` of `features` itself.
+    'features = { hooks = true, other-hooks = false }\n',
+    'features = { other-hooks = false }\n',
+    'features = { hooks-x = false }\n',
+    'features = { x.hooks = false }\n',
+    'features = { x = { hooks = false } }\n',
+    'features = { x = { a = 1 }, y = [1, 2], hooks = true }\n',
+    '[features]\nother-hooks = false\n',
+    '[features]\nhooks-x = false\n',
+    // Contradicting or unclear.
+    'features.hooks = true\n[features]\nhooks = false\n',
+    'features = { hooks = false }\nfeatures.hooks = true\n',
+    '[features]\nhooks = false\nhooks = "on"\n',
+    '[features]\nhooks = false\n[features.hooks]\nx = 1\n',
+    '[features]\nhooks = false or not\n',
+    'features = { hooks = false\n',
   ])('are neither in %j', text => {
     expect(codexConfigHooks(text)).toEqual({ holds: false, off: false });
   });
