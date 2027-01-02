@@ -313,6 +313,12 @@ export async function isLinkedWorktree(root: string): Promise<boolean> {
   }
 }
 
+/** What in this project keeps Codex from taking our hooks. */
+export async function codexHooksHere(root: string): Promise<{ linked: boolean; holds: boolean; off: boolean }> {
+  const config = await fs.readFile(path.join(root, '.codex', 'config.toml'), 'utf8').catch(() => '');
+  return { linked: await isLinkedWorktree(root), ...codexConfigHooks(config) };
+}
+
 /** The text without comments and without what multi-line strings hold, so that a line starts with what TOML reads there. */
 function tomlLines(text: string): string[] {
   const parts = /("""(?:\\[\s\S]|(?!""")[\s\S])*"""|'''[\s\S]*?''')|("(?:\\.|[^"\\\n])*"|'[^'\n]*')|(#[^\n]*)/g;

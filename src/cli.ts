@@ -25,6 +25,7 @@ import type { FactoryCheckResult } from './core/types.js';
 import { CODEX_STATE_DIR, SIDECAR_DIR, codexStateDir, isCodexStateDir, isSidecarDir, lockfilePathIn, resolveStateDir, workspaceRootOf } from './core/state-dir.js';
 import { besideRefusal } from './core/codex-install.js';
 import { CODEX_PLACE_REFUSAL, codexGuardPlanLine, codexUpdateGuard } from './core/codex-guard-switch.js';
+import { codexHooksHere } from './core/codex-guard-install.js';
 import { UNREADABLE_CODEX, codexRecordBroken, isCodexRecord } from './core/lockfile-check.js';
 import { CODEX_LEAD } from './core/codex-projector.js';
 import { InTheWayError } from './core/files-in-the-way.js';
@@ -1723,13 +1724,14 @@ async function addBundles(typed: readonly string[], options: AddOptions, again?:
     const stays = recorded?.sessionGuard ? ('off' in recorded.sessionGuard ? 'stays off' : 'stays on') : undefined;
     // An install in the home folder has its guard only in the settings there.
     const guardHere = scope === 'global' && sessionGuard !== 'user' ? undefined : sessionGuard;
+    const here = codexNative ? await codexHooksHere(process.cwd()) : undefined;
     log.message(renderInstallPlan({
       bundles: planned.map(bundleTitle),
       items: singles,
       scope,
       files: countByFolder((checked!.planned ?? []).filter(file => !file.startsWith(`${SIDECAR_DIR}/`) && !file.startsWith(`${CODEX_STATE_DIR}/`))),
       guard: codexNative
-        ? sessionGuard === undefined && recorded?.codexGuard ? `stays ${recorded.codexGuard.everySession ? 'on' : 'off'}` : codexGuardPlanLine(sessionGuard === 'project')
+        ? sessionGuard === undefined && recorded?.codexGuard ? `stays ${recorded.codexGuard.everySession ? 'on' : 'off'}` : codexGuardPlanLine(sessionGuard === 'project', here!.linked || here!.off)
         : !claude ? undefined : guardHere ? `on: ${sessionGuardReach({ where: guardHere, tier, nativeLane })}` : sessionGuard === false ? 'off' : stays ?? 'off',
       width: screenWidth(),
     }).join('\n'));

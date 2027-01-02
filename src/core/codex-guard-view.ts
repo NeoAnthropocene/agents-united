@@ -19,7 +19,7 @@ export function codexGuardDoctorLine(state: CodexGuardState, everySession: boole
     case 'healthy': return blocked ? 'Codex guards: installed and unchanged.' : `Codex guards: installed and unchanged. ${scope(everySession)} Codex runs them only after you trust them, which this command cannot see. Look in Codex under /hooks.`;
     case 'not-installed': return `The Codex guards are not installed. Run: ${REPAIR}`;
     case 'script-changed': return `The guard script was changed after installation. Codex does not ask again for a changed script. Run: ${FORCE}`;
-    case 'script-missing': return `The guard script is missing. Where its entry is trusted, Codex refuses every tool call here. Run: ${REPAIR}`;
+    case 'script-missing': return `The guard script is missing.${blocked ? '' : ' Where its entry is trusted, Codex refuses every tool call here.'} Run: ${REPAIR}`;
     case 'script-blocked': return `A folder stands where the guard script belongs. Move or delete it, then run: ${REPAIR}`;
     case 'entry-edited': return `The guard entry in ${HOOKS} was changed by hand and left as it is. To restore it: ${FORCE}`;
     case 'entry-missing': return `The guard entry is missing from ${HOOKS}, so Codex runs no guard of ours. Run: ${REPAIR}`;

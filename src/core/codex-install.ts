@@ -10,7 +10,7 @@ import { SAVED_FIRST, attachBackups, backupsMark, backupsUndo, hasHash, isUnfini
 import { assertStateDirUsable } from './carry-over.js';
 import { CODEX_GUARD_FILE, CODEX_GUARD_SOURCE, CODEX_HOOKS_FILE } from './codex-guard-entry.js';
 import {
-  codexConfigHooks, isLinkedWorktree, planCodexGuard, planCodexGuardRemoval, readCodexPlace,
+  codexHooksHere, planCodexGuard, planCodexGuardRemoval, readCodexPlace,
   type CodexGuardDelete, type CodexGuardPlan, type CodexGuardWrite,
 } from './codex-guard-install.js';
 import { CODEX_LINKED_WORKTREE, CODEX_TRUST_AGAIN, codexConfigNotes, codexGuardChangedText, codexGuardTrustText } from './codex-guard-view.js';
@@ -458,12 +458,11 @@ export async function installCodex(registry: RegistryResolver, identifier: strin
   } else await apply(linksFor(stateDir, 'project', options.followLinks), changes);
 
   const info: ProjectionInfo[] = artifacts.map(artifact => ({ host: 'codex', path: artifact.relPath, kind: artifact.kind === 'role' ? 'role' : 'skill', warnings: [] }));
-  const config = codexConfigHooks(await fs.readFile(path.join(root, '.codex', 'config.toml'), 'utf8').catch(() => ''));
-  const linked = await isLinkedWorktree(root);
-  const said = [...(linked ? [CODEX_LINKED_WORKTREE] : []), ...codexConfigNotes(config), ...guard.notes];
+  const here = await codexHooksHere(root);
+  const said = [...(here.linked ? [CODEX_LINKED_WORKTREE] : []), ...codexConfigNotes(here), ...guard.notes];
   info.push({ host: 'codex', path: CODEX_GUARD_FILE, kind: 'hook', warnings: [] }, { host: 'codex', path: CODEX_HOOKS_FILE, kind: 'hook', warnings: said });
   // Where Codex takes no hooks from here, nothing asks the user to trust ours.
-  const closing = options.dryRun || linked || config.off ? []
+  const closing = options.dryRun || here.linked || here.off ? []
     : guard.definitionNew ? codexGuardTrustText(guard.everySession) : guard.scriptChanged ? codexGuardChangedText(guard.everySession) : [];
   for (const rel of held.values()) info.push({ host: 'codex', path: rel, warnings: [`User modifications detected in ${rel}. Use --force to overwrite. ${SAVED_FIRST}`] });
   return {

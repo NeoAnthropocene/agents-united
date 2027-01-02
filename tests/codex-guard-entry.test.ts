@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,6 +7,7 @@ import {
   CODEX_GUARD_COMMAND, CODEX_GUARD_FILE, CODEX_GUARD_HOOK, CODEX_GUARD_MARKER, CODEX_GUARD_SOURCE, CODEX_HOOKS_FILE,
   everySessionOf, withEverySession,
 } from '../src/core/codex-guard-entry.js';
+import { runLine, shells } from './helpers/shells.js';
 
 /** A change of this text makes every user of the guard trust it again. */
 const LINE = `node -e "const p=require('path'),f=require('fs'),r='.codex/hooks/agents-universe-guard.cjs',h=d=>f.existsSync(p.join(d,r)),w=d=>{for(;;){const u=p.dirname(d);if(h(d)||f.existsSync(p.join(d,'.git'))||u===d)return d;d=u}},x=(m,o)=>{console.error('agents-universe guard: this tool call is refused because '+r+m+'. In your own terminal, in the project folder (in a Git worktree: in the main checkout), run: npx agents-universe update software-engineering'+o);process.exitCode=2},c=process.cwd();let d=w(c);if(h(d)===false)try{const g=p.resolve(String(require('child_process').execFileSync('git',['rev-parse','--git-common-dir'],{stdio:['ignore','pipe','ignore']})).trim());if(p.basename(g)==='.git')d=w(p.join(p.dirname(g),p.relative(d,c)))}catch(e){}if(h(d))try{require(p.join(d,r))}catch(e){x(' cannot run',' -t codex --force')}else x(' was not found','')"`;
@@ -104,42 +105,10 @@ describe('the command line', () => {
 
   afterAll(() => fs.rmSync(path.dirname(base), { recursive: true, force: true }));
 
-  interface Shell { program: string; args: (line: string) => string[]; verbatim?: boolean }
-  const windows = process.platform === 'win32';
-  const onPath = (program: string): string | undefined => (process.env.PATH ?? '').split(path.delimiter)
-    .map(folder => path.join(folder, program)).find(file => fs.existsSync(file));
-  const ps = (program: string): Shell => ({ program, args: line => ['-NoProfile', '-Command', line] });
-  const sh = (program: string): Shell => ({ program, args: line => ['-lc', line] });
-  const cmd = (...flags: string[]): Shell => ({ program: process.env.COMSPEC!, args: line => [...flags, '/C', `"${line}"`], verbatim: true });
-  const gitBash = 'C:/Program Files/Git/bin/bash.exe';
-  const shells: Array<[string, Shell | undefined]> = windows
-    ? [
-        ['cmd', cmd()],
-        ['cmd with delayed expansion', cmd('/V:ON')],
-        ['pwsh', onPath('pwsh.exe') ? ps('pwsh') : undefined],
-        ['Windows PowerShell', onPath('powershell.exe') ? ps('powershell') : undefined],
-        ['Git Bash', fs.existsSync(gitBash) ? sh(gitBash) : undefined],
-      ]
-    : [
-        ['sh', sh('/bin/sh')],
-        ...['bash', 'zsh', 'dash'].map((name): [string, Shell | undefined] => [name, onPath(name) ? sh(name) : undefined]),
-      ];
-
-  const run = (shell: Shell, cwd: string): Promise<{ status: number | null; stdout: string; stderr: string }> => new Promise((resolve, reject) => {
-    const child = spawn(shell.program, shell.args(CODEX_GUARD_COMMAND), { cwd, windowsVerbatimArguments: shell.verbatim });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.on('data', piece => { stdout += piece; });
-    child.stderr.on('data', piece => { stderr += piece; });
-    child.on('error', reject);
-    child.on('close', status => resolve({ status, stdout, stderr }));
-    child.stdin.end('{"tool":"x"}');
-  });
-
   for (const [name, shell] of shells) {
     it.skipIf(!shell)(`finds the script or refuses with one line, in ${name}`, async () => {
       for (const [what, cwd, expected] of cases) {
-        const result = await run(shell!, cwd);
+        const result = await runLine(shell!, CODEX_GUARD_COMMAND, cwd, '{"tool":"x"}');
         const text = `${result.stdout}${result.stderr}`.trim();
         if (expected.endsWith(':x')) {
           expect({ what, text, status: result.status }).toEqual({ what, text: expected, status: 0 });

@@ -262,6 +262,16 @@ describe('doctor', () => {
     ['unreadable', () => fs.writeFile(at(CODEX_HOOKS_FILE), '{ nope'), /cannot be read/],
   ];
 
+  it('with hooks switched off, does not say that a missing script refuses calls', async () => {
+    await fs.outputFile(at('.codex/config.toml'), '[features]\nhooks = false\n');
+    await addCodex();
+    await fs.remove(at(CODEX_GUARD_FILE));
+    const [finding] = (await codexHealth(project.dir))!.findings;
+    expect(finding!.message).toMatch(/script is missing/);
+    expect(finding!.message).not.toMatch(/refuses/);
+    expect(finding!.fix).toBe('agents update software-engineering');
+  }, 60_000);
+
   it('says that the guards are there and that it cannot see the trust, with no finding', async () => {
     await addCodex();
     const health = (await codexHealth(project.dir))!;

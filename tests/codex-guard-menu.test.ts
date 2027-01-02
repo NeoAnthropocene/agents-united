@@ -88,6 +88,14 @@ describe('add for Codex', () => {
     expect(asked).toEqual([false]);
   }, 120_000);
 
+  it('where hooks are switched off, says nothing that sounds as if the guard holds', async () => {
+    await fs.outputFile('.codex/config.toml', '[features]\nhooks = false\n');
+    prompts.select.mockResolvedValue('install');
+    await add();
+    expect(shown()).toMatch(/Guard\s+on: but Codex takes no hooks of ours here/);
+    expect(shown()).not.toMatch(/\bheld\b|\bhold|Review hooks/);
+  }, 120_000);
+
   it('with -y alone asks nothing and hands nothing on', async () => {
     await add('-y');
     expect(prompts.confirm).not.toHaveBeenCalled();
