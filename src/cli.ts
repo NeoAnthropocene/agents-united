@@ -888,7 +888,6 @@ function typedOptions(options: Readonly<Record<string, unknown>>): string[] {
   return flags;
 }
 
-/** Several installs of one command as one result: every file and name once, and every warning. */
 /** The Guard line for a Codex install in this folder: what the flag or the answer asks for, else what the install keeps. */
 async function codexGuardLine(flag: unknown, planned: InstallRun): Promise<string> {
   const recorded = await fs.readJson(lockfilePathIn(codexStateDir(process.cwd()))).catch(() => null);
@@ -898,6 +897,7 @@ async function codexGuardLine(flag: unknown, planned: InstallRun): Promise<strin
   return codexGuardPlanLine(flag === undefined ? planned.codexEverySession === true : flag === 'project' || flag === true, blocked);
 }
 
+/** Several installs of one command as one result: every file and name once, and every warning. */
 function joinResults(results: readonly InstallRun[]): InstallRun {
   const union = (key: 'agents' | 'skills' | 'workflows' | 'rules'): string[] => [...new Set(results.flatMap(result => result.installed[key]))];
   const leftOut = [...new Set(results.flatMap(result => result.installed.leftOut ?? []))];
