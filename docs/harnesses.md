@@ -20,7 +20,7 @@ For contributors, the unsupported [`--allow-tba-hosts`](cli.md#agents-add) lets 
 
 ### The native Codex package
 
-`agents add software-engineering -t codex --allow-tba-hosts` installs it into a project ([ADR 0156](adr/0156-codex-gets-a-native-package.md)). It was seen working in two short, read-only sessions on Windows ([what was seen](../host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md)). Work that changes files, long sessions, Linux and macOS were not tried, and no session has run the guards yet. Codex stays TBA.
+`agents add software-engineering -t codex --allow-tba-hosts` installs it into a project ([ADR 0156](adr/0156-codex-gets-a-native-package.md)). It was seen working in two short, read-only sessions on Windows ([what was seen](../host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md)). Two more short sessions ran [the guards](#the-codex-guards). A team job that changes files, long sessions, Linux and macOS were not tried. Codex stays TBA.
 
 | Place | What is in it |
 | :--- | :--- |
@@ -47,7 +47,7 @@ For contributors, the unsupported [`--allow-tba-hosts`](cli.md#agents-add) lets 
 
 The guard knows the lead by a sentence of its Skill in the session's own record, so a session that only reads that file counts too. Where that record cannot be read, the rules against destructive commands hold the session. It knows a specialist by its name: a role of yours with one of the four names is held too. `code-reviewer` and `repo-index` may read the resources of connected services.
 
-The guard is no full lock; a reviewer's commands are checked against a list. Node has to be on the PATH.
+The guard is no full lock; a reviewer's commands are checked against a list. In Codex itself it was seen refusing the lead, and an ordinary session with `--session-guard`; that it refuses the four specialists, the two read-only ones included, only tests show ([what was seen](../host-library/codex/observations/2027-01-02-codex-0.180.0-guards.md)). Node has to be on the PATH.
 
 - **Trust them.** Codex runs a guard only after you trust it. Start `codex` in the project, choose "Review hooks" and trust the entry that names agents-universe-guard. Not "Trust all": that also trusts hooks we did not write. Later, use `/hooks`.
 - **The switch.** `--session-guard` holds every Codex session in the project to the destructive rules, and `--no-session-guard` goes back. Switching needs no new trust. See [`agents add`](cli.md#agents-add).

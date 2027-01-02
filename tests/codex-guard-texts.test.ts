@@ -59,7 +59,7 @@ describe('the Codex texts about the guards', () => {
     expect(chapter).not.toMatch(/no guard is installed/i);
     expect(chapter.split(LIMIT.replace('\'', '\''))).toHaveLength(2);
     for (const words of ['"Review hooks"', 'agents-universe-guard', 'Not "Trust all"', '--session-guard', '--no-session-guard', '`/hooks`', 'agents remove', 'Node has to be on the PATH',
-      'Never commit `.codex/hooks.json` without `.codex/hooks/`']) expect(chapter, words).toContain(words);
+      'the two read-only ones included, only tests show', 'Never commit `.codex/hooks.json` without `.codex/hooks/`']) expect(chapter, words).toContain(words);
   });
 
   it('harnesses.md: the repair names Codex, and says what holds in a worktree, who is held, and what an update does', () => {
@@ -95,7 +95,7 @@ describe('the Codex texts about the guards', () => {
     const adr = read('docs/adr/0156-codex-gets-a-native-package.md');
     const amendment = between(adr, '\n## Amendment, 2027-01-02: the guards\n', /\n## /);
     expect(amendment.trim().split('\n').length).toBeLessThanOrEqual(35);
-    for (const words of ['Merging it is the maintainer\'s acceptance.', 'No session has shown the guards yet', 'rust-v0.180.0', 'codex-rs/hooks/src/engine/discovery.rs',
+    for (const words of ['Merging it is the maintainer\'s acceptance.', '2027-01-02-codex-0.180.0-guards.md', 'so only tests show those rules', 'rust-v0.180.0', 'codex-rs/hooks/src/engine/discovery.rs',
       'codex-rs/config/src/loader/worktree_hooks_tests.rs', 'config.toml', 'ADR 0155', REPAIR, 'where nobody changed it since', 'that copy runs, with its own switch']) expect(amendment, words).toContain(words);
     expect(between(adr, '\n**Open:**\n', /\n## /)).not.toContain('hooks inline');
   });

@@ -7,7 +7,7 @@
   "reviewedSection": "CLI",
   "library": "host-library/codex",
   "toolPolicy": "tool-policy.json",
-  "semantics": "Facts about Codex CLI for ADR 0156. Codex is TBA. With the switch, agents add software-engineering -t codex --allow-tba-hosts installs the lead Skill and four role files from this folder, and the Bundle's Skills from the shared base, and one guard script with one PreToolUse entry in .codex/hooks.json. Codex runs a guard only after the user trusted it; no session has shown this guard yet. The installer does not read this profile. Codex 0.180.0 was observed on native Windows in six sessions with test files, written down in host-library/codex/observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md, and in two sessions with the installed package, written down in host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md. The status observed means seen once or a few times there; it is no promise. version and minVersion are the plan's target release; reviewedAgainst is the release the host-library copy had when it was reviewed.",
+  "semantics": "Facts about Codex CLI for ADR 0156. Codex is TBA. With the switch, agents add software-engineering -t codex --allow-tba-hosts installs the lead Skill and four role files from this folder, and the Bundle's Skills from the shared base, and one guard script with one PreToolUse entry in .codex/hooks.json. Codex runs a guard only after the user trusted it. In two sessions, written down in host-library/codex/observations/2027-01-02-codex-0.180.0-guards.md, it refused the lead and an ordinary session with --session-guard; that it refuses a specialist or a read-only role, only tests show. The installer does not read this profile. Codex 0.180.0 was observed on native Windows in six sessions with test files, written down in host-library/codex/observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md, and in two sessions with the installed package, written down in host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md. The status observed means seen once or a few times there; it is no promise. version and minVersion are the plan's target release; reviewedAgainst is the release the host-library copy had when it was reviewed.",
   "artifacts": {
     "agent": {
       "path": ".codex/agents/<role>.toml",
@@ -94,7 +94,7 @@
     },
     "namedSpecialistStart": {
       "status": "observed",
-      "note": "The page says Codex spawns agents after a direct request or an applicable project or Skill instruction. Twelve starts by role name were seen in six sessions, one interactive and five headless, and two more in one headless session with the package. Each role was named by the prompt or by the lead Skill. A start without a named role was not tried."
+      "note": "The page says Codex spawns agents after a direct request or an applicable project or Skill instruction. Twelve starts by role name were seen in six sessions, one interactive and five headless, and two more in one headless session with the package. Each role was named by the prompt or by the lead Skill. Two more followed in one session with the guards. A start without a role ran once, in an ordinary session, and SubagentStart named it default."
     },
     "nestingDepth": {
       "status": "observed",
@@ -123,7 +123,7 @@
     },
     "hookTrust": {
       "status": "documented",
-      "note": "A non-managed hook runs only after the user trusted its exact definition in /hooks; a new or changed definition is skipped until then. Project hooks load only in a trusted project. For a changed script behind the same definition the page promises a new review only for plugin hooks; in two headless sessions a changed script of a project hook ran without new trust. An interactive start after such a change, and a changed definition, were not tried. Trusted project hooks also ran under codex exec. The switch --dangerously-bypass-hook-trust skips the trust check for one run. A trusted hook is still off when the user disabled it in /hooks, when features.hooks is false, or when managed settings allow managed hooks only."
+      "note": "A non-managed hook runs only after the user trusted its exact definition in /hooks; a new or changed definition is skipped until then. Project hooks load only in a trusted project. For a changed script behind the same definition the page promises a new review only for plugin hooks; in two headless sessions a changed script of a project hook ran without new trust. An interactive start after such a change asked nothing, once, as told by whoever sat it. A changed definition was not tried. Trusted project hooks also ran under codex exec. The switch --dangerously-bypass-hook-trust skips the trust check for one run. A trusted hook is still off when the user disabled it in /hooks, when features.hooks is false, or when managed settings allow managed hooks only."
     },
     "hookFailure": {
       "status": "observed",
