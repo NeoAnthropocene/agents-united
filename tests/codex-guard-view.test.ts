@@ -4,7 +4,7 @@ import {
 } from '../src/core/codex-guard-view.js';
 import type { CodexGuardState } from '../src/core/types.js';
 
-const STATES: CodexGuardState[] = ['healthy', 'not-installed', 'script-changed', 'script-missing', 'script-blocked', 'script-link', 'entry-edited', 'entry-missing', 'entry-elsewhere', 'entry-doubled', 'unreadable'];
+const STATES: CodexGuardState[] = ['healthy', 'not-installed', 'script-changed', 'script-missing', 'script-blocked', 'script-link', 'entry-edited', 'entry-missing', 'entry-elsewhere', 'entry-doubled', 'unreadable', 'script-unfinished'];
 
 describe('what the user reads about the Codex guards', () => {
   it('says in each healthy line which of the two is on', () => {

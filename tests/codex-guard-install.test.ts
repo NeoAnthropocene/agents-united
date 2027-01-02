@@ -198,7 +198,7 @@ describe('the plan of an install or update', () => {
   });
 
   it('replaces the entry of an earlier version, and the user\'s file stays removable', () => {
-    const old = { matcher: '*', hooks: [{ type: 'command', command: 'node agents-universe-guard', timeout: 5 }] };
+    const old = { matcher: '*', hooks: [{ type: 'command', command: `node ${CODEX_GUARD_FILE}`, timeout: 5 }] };
     const state = fresh({ hooks: file(USER) });
     const data = JSON.parse(textOf(state.hooks));
     data.hooks.PreToolUse[1] = old;
@@ -338,6 +338,9 @@ describe('hooks in the project\'s config.toml', () => {
     'hooks = { PreToolUse = [] }\n',
     'hooks.PreToolUse = []\n',
     '  [[ hooks . Stop ]]  # note\r\n',
+    '"hooks" = { PreToolUse = [] }\n',
+    "'hooks'.PreToolUse = []\n",
+    '["hooks"]\n',
   ])('are found in %j', text => {
     expect(codexConfigHooks(text)).toEqual({ holds: true, off: false });
   });
@@ -347,6 +350,13 @@ describe('hooks in the project\'s config.toml', () => {
     '[features] # x\r\nweb = true\r\nhooks = false # no\r\n',
     'features.hooks = false\n',
     'features = { web = true, hooks = false }\n',
+    '[features]\n"hooks" = false\n',
+    "[features]\n'hooks' = false\n",
+    '["features"]\nhooks = false\n',
+    'features."hooks" = false\n',
+    '"features".hooks = false\n',
+    'features = { "hooks" = false }\n',
+    '"features" = { \'hooks\' = false }\n',
   ])('are switched off by %j', text => {
     expect(codexConfigHooks(text)).toEqual({ holds: false, off: true });
   });
@@ -360,6 +370,10 @@ describe('hooks in the project\'s config.toml', () => {
     '[features]\nhooks = true\n',
     '[other]\nhooks = false\n',
     '[mcp_servers.hooks]\n',
+    'name = "features = { \\"hooks\\" = false }"\n',
+    'features = { note = "hooks = false" }\n',
+    'x = 1 # "hooks" = false\n',
+    '[features]\nnote = \'"hooks" = false\'\n',
   ])('are neither in %j', text => {
     expect(codexConfigHooks(text)).toEqual({ holds: false, off: false });
   });
