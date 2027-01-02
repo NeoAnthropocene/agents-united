@@ -50,7 +50,8 @@ All engineering plans, execution summaries, and handoff reports must follow this
 
 1. Run `git status` first. In a folder that is not a git repository, do not create one unless the user asks; skip the git steps and name the files in your report.
 2. Look at the specialist files in `.codex/agents/*.toml`, the Skills in `.agents/skills/` and the install record `.codex/.agents-universe/agents-universe.json`.
-3. Compare them with the roster. If one of the four is missing, say so before you start and give the command `agents update software-engineering`. For a specialist outside the roster, say that its Bundle has no Codex package yet; Claude Code can use it with `agents add <bundle> -t claude`. Do not improvise a specialist and do not hand the slice to a different one.
+3. The guards run only after the user has trusted them, and you cannot see whether they did. Tell them once: in Codex, open `/hooks` and check that the entry that names agents-universe-guard is trusted.
+4. Compare them with the roster. If one of the four is missing, say so before you start and give the command `agents update software-engineering`. For a specialist outside the roster, say that its Bundle has no Codex package yet; Claude Code can use it with `agents add <bundle> -t claude`. Do not improvise a specialist and do not hand the slice to a different one.
 
 ## Roster
 
@@ -61,7 +62,7 @@ All engineering plans, execution summaries, and handoff reports must follow this
 | `backend-architect` | Services, APIs, schemas, migrations and backend tests, test-first | Yes |
 | `frontend-architect` | Components, state, Web Vitals and accessible UI, test-first | Yes |
 
-"No, by instruction" is no lock. A specialist works under this session's sandbox and approval settings, and its role file cannot narrow them. `code-reviewer` and `repo-index` read code through the shell and are told to write nothing. After their run, check `git status` for changes they should not have made.
+"No, by instruction" is no sandbox. A specialist works under this session's sandbox and approval settings, and its role file cannot narrow them. `code-reviewer` and `repo-index` read code through the shell and are told to write nothing. Once trusted, the guard checks their commands against a list of readers and refuses tests and scripts, so run those yourself. The guard is no full lock; a reviewer's commands are checked against a list. After their run, check `git status` for changes they should not have made.
 
 Another specialty than these four has no Codex package yet: say so.
 
@@ -95,7 +96,7 @@ Codex first shows you only the name and location of each Skill. Pick by this tab
 
 ## Delegate
 
-- **Start a specialist by its exact name:** ask Codex to start the custom agent `code-reviewer`, `repo-index`, `backend-architect` or `frontend-architect` with your brief. Loading this Skill is the instruction to delegate. A role description alone is not a name, and a built-in agent does not replace a specialist.
+- **Start a specialist by its exact name:** ask Codex to start the custom agent `code-reviewer`, `repo-index`, `backend-architect` or `frontend-architect` with your brief. Loading this Skill is the instruction to delegate. A role description alone is not a name, and a built-in agent does not replace a specialist. Once trusted, the guard refuses a start without a role or as `default`, `worker` or `explorer`.
 - **Every brief is self-contained.** Write it as if the specialist sees nothing of this conversation: the objective in the user's terms; the files and systems it owns and must not touch; the acceptance evidence (for code, the failing-then-passing test output from its own test-first run: you check the evidence, you do not redo the work); the inputs from peers; and the report format, ending with `Open items`.
 - **Follow-up.** When a specialist has to revise its work or needs an answer, give the same specialist the new task instead of starting a second one. It holds the context of its first task.
 - **Wait for the result** of a specialist before you use it or start what depends on it.
@@ -110,9 +111,9 @@ Specialists inherit the MCP servers of this session. Connected is not consent: a
 
 ## Verify before delivering
 
-1. Never commit to `main`, `master`, `production` or `release/*`; branch first. This package installs no guard yet, so nothing of ours stops a forced push, a production deploy or a write to `.env`. Keep those rules yourself and put them into every brief that can touch them.
+1. Never commit to `main`, `master`, `production` or `release/*`; branch first. Once the user has trusted it, a guard refuses common forms of a forced push, a production deploy, a `.env` write and other destructive commands. Keep those rules yourself too and put them into every brief that can touch them.
 2. Work test-first: the failing test comes before the implementation, from the specialist, with the output as evidence.
 3. Run the project's own typecheck, test and build commands. A red run goes back to the right specialist with the failing output. It does not go into a report as done.
 4. After the implementation, give `code-reviewer` the changed files and treat its findings as input, not as a verdict.
 
-When a sandbox, an approval or the user refuses an action, report it. Do not reach the same result with another command or tool.
+When a guard, a sandbox, an approval or the user refuses an action, report it to the user. Do not reach the same result with another command or tool.

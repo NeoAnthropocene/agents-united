@@ -26,10 +26,15 @@
  * Testing this by hand? Asking a session hypothetically tests the model, not the hook — see
  * `docs/guard-testing.md` (Plan 024 S5) for a model-proof test protocol.
  */
-export function guardScript(): string {
-  // The session guard (`session-guard.ts`) does not call this with text: it builds its script by inserting its hint after the unreadable-input sentence of GUARD_SCRIPT.
-  return String.raw`let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{let i;try{i=JSON.parse(s.trim())}catch(e){}if(i===null||typeof i!=="object"||Array.isArray(i)){process.stderr.write("Blocked by agents-universe guard: unreadable hook input. The input of this tool call could not be read, so the guard cannot tell whether it is safe.\n");process.exit(2)}const t=i.tool_input||{},c=String(t.command||""),f=String(t.file_path||t.notebook_path||"").replace(/\\/g,"/");
-const ps=i.tool_name==="PowerShell",AS=/^[A-Za-z_]\w*=/;
+// The three pieces of the script. Claude's script is joined into one line; Codex's guard file keeps the lines of the rules.
+const GUARD_READER = String.raw`let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{let i;try{i=JSON.parse(s.trim())}catch(e){}if(i===null||typeof i!=="object"||Array.isArray(i)){process.stderr.write("Blocked by agents-universe guard: unreadable hook input. The input of this tool call could not be read, so the guard cannot tell whether it is safe.\n");process.exit(2)}const t=i.tool_input||{},c=String(t.command||""),f=String(t.file_path||t.notebook_path||"").replace(/\\/g,"/");`;
+
+/**
+ * The rules, as text. They follow a `const ` and use three names of the script around them: `ps` (the command is PowerShell), `c` (the
+ * command) and `f` (the file path, with forward slashes). They leave the reason of a refusal in `r`, empty when the call may pass.
+ * Codex's guard script (`codex-guard.ts`) is joined from the same text.
+ */
+export const GUARD_RULES = String.raw`AS=/^[A-Za-z_]\w*=/;
 const KW=new Set(["{","!","then","do","else","if","while","until"]),W=new Set(["env","command","exec","nohup","time","builtin","xargs","nice","timeout",...KW]),A=new Set(["sudo","doas","pkexec","runas"]),S=new Set(["shutdown","reboot","halt","poweroff","stop-computer","restart-computer"]),SH=new Set(["bash","sh","zsh","dash","ksh","fish","pwsh","powershell","cmd","eval"]);
 const B=w=>(/^([\/\\]|[A-Za-z]:[\/\\])/.test(w)?w.replace(/^.*[\/\\]/,""):w).replace(/\.exe$/i,"").toLowerCase();
 const K=s=>{const o=[];let t="",q="";for(let i=0;i<s.length;i++){const h=s[i];if(q){if(h===q)q="";else t+=h}else if(h==='"'||h==="'")q=h;else if(/\s/.test(h)){if(t){o.push(t);t=""}}else t+=h}if(t)o.push(t);return o.map(h=>h.replace(/\u0002/g,"(").replace(/\u0003/g,")"))};
@@ -64,8 +69,13 @@ if((v==="az"&&G("group","delete"))||(v==="gcloud"&&G("projects","delete"))||(v==
 if(/^mkfs(\.\w+)?$/.test(v)||v==="wipefs"||v==="diskpart"||/^(format-volume|clear-disk|initialize-disk)$/.test(v)||(v==="format"&&R.some(h=>/^[a-z]:$/i.test(h)))||(v==="dd"&&R.some(h=>h.startsWith("of=/dev/")&&!/^of=\/dev\/(null|zero|stdout|stderr|tty|fd\/\d+)$/.test(h)))||(v==="shred"&&R.some(h=>h.startsWith("/dev/"))))return "a disk or filesystem format";
 if(/^(rm|rmdir|rd|del|erase|ri|remove-item|rimraf)$/.test(v)&&(v==="rimraf"||R.some(h=>F(h)||h==="--recursive"||h.toLowerCase()==="/s"))&&R.some(h=>h[0]!=="-"&&!/^\/[a-z]$/i.test(h)&&X(h)))return "a recursive delete of a root, home or project folder"}
 return ""};
-let r="";if(/\bgit\b[^;&|]*\bpush\b[^;&|]*(--force(?!-with-lease)\b|(^|\s)-f\b)/.test(c))r="git push --force";else if(/\bvercel\b[^;&|]*--prod\b/.test(c))r="vercel --prod";else if(/(^|\/)\.env(\.(?!example$)[^\/]+)?$/.test(f)||/>\s*(\S*\/)?\.env(\.(?!example\b)\S+)?(\s|$)/.test(c))r="a .env write";else if(c){try{r=D(c,0)}catch(e){r="a command the guard could not analyse"}}
-if(r){process.stderr.write("Blocked by agents-universe guard: "+r+" requires explicit human approval outside the agent session. If you mean it, run it yourself in your own terminal.\n");process.exit(2)}})`.replace(/\n\s*/g, '');
+let r="";if(/\bgit\b[^;&|]*\bpush\b[^;&|]*(--force(?!-with-lease)\b|(^|\s)-f\b)/.test(c))r="git push --force";else if(/\bvercel\b[^;&|]*--prod\b/.test(c))r="vercel --prod";else if(/(^|\/)\.env(\.(?!example$)[^\/]+)?$/.test(f)||/>\s*(\S*\/)?\.env(\.(?!example\b)\S+)?(\s|$)/.test(c))r="a .env write";else if(c){try{r=D(c,0)}catch(e){r="a command the guard could not analyse"}}`;
+
+const GUARD_ENDING = String.raw`if(r){process.stderr.write("Blocked by agents-universe guard: "+r+" requires explicit human approval outside the agent session. If you mean it, run it yourself in your own terminal.\n");process.exit(2)}})`;
+
+export function guardScript(): string {
+  // The session guard (`session-guard.ts`) does not call this with text: it builds its script by inserting its hint after the unreadable-input sentence of GUARD_SCRIPT.
+  return [GUARD_READER, 'const ps=i.tool_name==="PowerShell",' + GUARD_RULES, GUARD_ENDING].join('\n').replace(/\n\s*/g, '');
 }
 
 /** The generic script: the role guards and the legacy inline form carry exactly this text. */

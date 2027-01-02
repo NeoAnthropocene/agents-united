@@ -20,20 +20,43 @@ For contributors, the unsupported [`--allow-tba-hosts`](cli.md#agents-add) lets 
 
 ### The native Codex package
 
-`agents add software-engineering -t codex --allow-tba-hosts` installs it into a project ([ADR 0156](adr/0156-codex-gets-a-native-package.md)). It was seen working in two short, read-only sessions on Windows ([what was seen](../host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md)). Work that changes files, long sessions, Linux and macOS were not tried, and Codex stays TBA.
+`agents add software-engineering -t codex --allow-tba-hosts` installs it into a project ([ADR 0156](adr/0156-codex-gets-a-native-package.md)). It was seen working in two short, read-only sessions on Windows ([what was seen](../host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md)). Two more short sessions ran [the guards](#the-codex-guards). A team job that changes files, long sessions, Linux and macOS were not tried. Codex stays TBA.
 
 | Place | What is in it |
 | :--- | :--- |
 | `.agents/skills/software-engineering-lead/` | The lead, as a Skill |
 | `.agents/skills/` | The Bundle's Skills, without `role-session`, which needs the Claude desktop app |
 | `.codex/agents/` | Four specialists, one `.toml` file each |
+| `.codex/hooks.json` | One entry of ours for [the guards](#the-codex-guards); your hooks stay |
+| `.codex/hooks/` | The guard script, `agents-universe-guard.cjs` |
 | `.codex/.agents-universe/` | The program's record of this install |
 
-- No guard is installed yet.
 - There is no launcher yet. Name `software-engineering-lead` in your first message to Codex.
 - It is for one project and this Bundle only, not with `-g`, and not in one command with another harness.
 - `--no-native` gives the earlier files instead (`AGENTS.md` and translated roles), which Copilot, Aider and Zed read. A project holds one or the other: remove the first before you add the second. An install that already has the earlier files stays on them.
 - Your `AGENTS.md` and `.codex/config.toml` are not written. A file of yours in the way stops the command, as in [your own changes](safety.md#your-own-changes). So does a role file of yours that has the `name` of one of the four, also with `--force`.
+
+#### The Codex guards
+
+| The guard refuses | For whom |
+| :--- | :--- |
+| A forced push, a production deploy, a `.env` write and other [destructive commands](safety.md#what-the-guard-blocks), and a command too long to check | The lead and the four specialists. With `--session-guard`, every Codex session in the project |
+| Starting an agent or giving one new work | The four specialists |
+| A start without a role, or as `default`, `worker` or `explorer` | The lead |
+| Commands and tools that do more than read | `code-reviewer`, `repo-index` |
+
+The guard knows the lead by a sentence of its Skill in the session's own record, so a session that only reads that file counts too. Where that record cannot be read, the rules against destructive commands hold the session. It knows a specialist by its name: a role of yours with one of the four names is held too. `code-reviewer` and `repo-index` may read the resources of connected services.
+
+The guard is no full lock; a reviewer's commands are checked against a list. In Codex itself it was seen refusing the lead, and an ordinary session with `--session-guard`; that it refuses the four specialists, the two read-only ones included, only tests show ([what was seen](../host-library/codex/observations/2027-01-02-codex-0.180.0-guards.md)). Node has to be on the PATH.
+
+- **Trust them.** Codex runs a guard only after you trust it. Start `codex` in the project, choose "Review hooks" and trust the entry that names agents-universe-guard. Not "Trust all": that also trusts hooks we did not write. Later, use `/hooks`.
+- **The switch.** `--session-guard` holds every Codex session in the project to the destructive rules, and `--no-session-guard` goes back. Switching needs no new trust. See [`agents add`](cli.md#agents-add).
+- **Remove.** `agents remove` takes out our entry and script; your hooks stay. Hooks that you added after ours move up, and Codex may ask you to trust them again. After it, a command that still names our script is pointed out: Codex can refuse tool calls until you take it out.
+- **Update.** `agents update` leaves a guard script that you edited. It leaves that script, repairs everything else, does not change the switch and says so. `--force` replaces it after saving a copy; it also takes every group of ours out of every event and puts our one entry at the end of `PreToolUse`, so hooks that you added after ours can move up here too. A cut-off script of ours is written again by a plain `agents update`. Where the record is missing, `agents add` takes over an unchanged script of the same version and keeps its switch, unless you choose another.
+- **Everything is refused.** The guard could not run. Check that Node is on the PATH. Switch its entry off in `/hooks`. Or, in your own terminal, in the folder that the message names, run `agents update software-engineering -t codex --force`, or `agents remove software-engineering -t codex --force` (edited files are saved first). Then start Codex again.
+- **Linked Git worktrees.** Codex takes the entry from the main checkout. If the worktree has its own `.codex/hooks/agents-universe-guard.cjs`, that copy runs, with its own switch; otherwise the main checkout's. So commit a change of the guard, or run the command in the worktree too.
+- **Two installs in one checkout.** With installs in the top folder and in a subfolder, the script and the switch of the top folder count.
+- **Share through Git.** Commit the whole install: `.codex/`, with `.codex/.agents-universe/` (the record), and `.agents/skills/`. Then `agents doctor`, `update` and `remove` work for your colleagues too. Look at `.codex/config.toml` first: that file is yours and may hold keys. Never commit `.codex/hooks.json` without `.codex/hooks/`: an entry without its script blocks a colleague who trusts it. Each person trusts for themselves.
 
 ## What is written where
 

@@ -179,7 +179,8 @@ describe('other failures', () => {
     vi.spyOn(fs, 'writeFile').mockImplementation((async (...args: unknown[]) => {
       if (done || path.resolve(String(args[0])) !== at(LATE)) return real(...args);
       done = true;
-      await real(args[0], 'half');
+      // The first bytes of what was to be written: only such a piece is known as ours.
+      await real(args[0], (args[1] as string).slice(0, 20));
       throw boom;
     }) as never);
     await expect(addCodex({ force: true })).rejects.toBe(boom);

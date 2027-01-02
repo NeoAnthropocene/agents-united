@@ -246,6 +246,8 @@ function checkSection(input: DoctorViewInput, overview: InstallOverview, c: Colo
   } else {
     row(skipped, 'Installed files', 'not checked');
   }
+  // A dash: whether Codex runs them depends on the user's trust, which is not checked here.
+  for (const line of overview.codexGuard ?? []) row(skipped, 'Codex guards', line.replace(/^Codex guards: /, ''));
   const bad = report.issues.filter(issue => /^(Agent |Invalid YAML in agent )/.test(issue)).length;
   // A native package brings roles that the state folder holds no file for: a smaller count beside the roles would read as a loss.
   if (overview.definitions > 0 && (bad > 0 || overview.definitions >= report.agentsCount)) {

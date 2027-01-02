@@ -43,7 +43,6 @@ ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave C
 **Open:**
 
 - Whether native Windows is enough or WSL is needed too. It is decided at the last slice.
-- What the installer does when the user keeps hooks inline in `.codex/config.toml` (with both files Codex loads both and warns at startup, hooks page). It is decided before the guards are built.
 
 ## Consequences
 
@@ -61,10 +60,9 @@ Only a session can show these, and none has yet:
 - whether a guard holds a read-only role, in its shell commands too;
 - whether a matcher `spawn_agent` or `Agent` catches the start of a specialist;
 - whether a guard blocks when it fails in another way than with exit code 1, for example by a timeout or a missing script;
-- whether a changed script also runs without a question in an interactive start;
 - whether a specialist reaches a connected service other than a project's own server;
 - who reviews an approval in a CLI session without a setting for it;
-- whether the installed team delivers work that changes files: both sessions with the package were read-only.
+- whether the installed team delivers work that changes files: in no session with the package was it asked to.
 
 The page quotes come from the documentation library as refreshed on 2027-01-01, with release notes up to Codex CLI 0.180.0. The pages do not say which release each of them describes.
 
@@ -80,3 +78,21 @@ Added with the installer. Merging it is the maintainer's acceptance.
 - **`role-session` is left out**: it needs the Claude desktop app.
 - **A run that fails puts back what stood there before.** What it cannot put back, the error names. A command over two installs takes back only the part that failed, and says so.
 - **Seen with the installed package** in two headless, read-only sessions on native Windows ([record](../../host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md)): Codex accepted the files without a message, the lead started `code-reviewer` and `repo-index` by name, and beside an Antigravity install every Skill was listed once (the list is the model's own word). Point 9 is not met by this.
+
+## Amendment, 2027-01-02: the guards
+
+Added with the guards. Merging it is the maintainer's acceptance. Two sessions have shown a part of it, named in the last point. The source cited is Codex's, at `rust-v0.180.0`.
+
+- **One entry, one script, three rules** (destructive commands, team, read-only): the user trusts one thing. The command line in the entry never changes, because trust is tied to it. A changed script runs without new trust, so `agents doctor` compares it.
+- **Who the destructive rule holds.** Our four specialists and a session with our lead; with `--session-guard`, every session. The maintainer decided this as on Claude Code. The choice stands in the script's first line and in the record, so switching asks for no new trust. Whom it holds, it also refuses a command too long to check.
+- **The lead** is known by one sentence of its Skill in the session's transcript, looked for only when a rule needs it. If the transcript cannot be read, the destructive rule refuses and the team rule passes: a refused start would stop ordinary work.
+- **Team.** Our specialists start no agent and give no agent new work. Our lead starts no agent without a role, or as `default`, `worker` or `explorer`. Every other name passes, and without our lead no start of the main session or of the user's own roles is refused.
+- **Read-only is a list of what is allowed**, for `code-reviewer` and `repo-index`. A list of forbidden commands would let changes pass that nobody sees. On Windows a command has to pass as PowerShell and as Bash. Tests and scripts go to the lead. The guard is no full lock; a reviewer's commands are checked against a list.
+- **Connected services** are judged as on Claude Code (ADR 0155). The two read-only roles may also use Codex's own tools that only read or wait, among them the ones that read the resources of connected services.
+- **Two installs in one checkout.** The entry runs one script: the script of the top folder counts, with its switch. Outside Git, the nearest.
+- **Our group is the last in `PreToolUse`.** The trust key holds the group number and the handler number (`codex-rs/hooks/src/engine/discovery.rs`, line 891), so an install leaves the user's hooks their trust. Where hooks that the user added after ours move up, at a removal or a forced update, the command says that Codex may ask again. `remove` takes back unchanged groups of ours only, with `--force` every group of ours, and the file returns byte for byte where nobody changed it since.
+- **A linked worktree** takes the entry from the main checkout (`codex-rs/config/src/loader/worktree_hooks_tests.rs`). If the worktree has its own guard script, that copy runs, with its own switch; otherwise the main checkout's.
+- **Inline hooks in `.codex/config.toml`.** We install into `hooks.json` all the same and say in one line that Codex loads both and warns. We do not write `config.toml`.
+- **A guard that cannot run blocks** (`onFailure: "block"`), so a broken guard stops every tool call in the project. An empty or cut-off script counts as broken: the entry asks for a value that only the whole script gives. The ways out: check that Node is on the PATH; switch the entry off in `/hooks`; or, in your own terminal in the project folder, run `agents update software-engineering -t codex --force`, or `agents remove software-engineering -t codex --force` (edited files are saved first). Then start Codex again.
+- **`agents doctor`** says whether the script and the entry are there and unchanged, and that it cannot see the trust. It never says a guard works.
+- **Seen in two headless sessions** on native Windows ([record](../../host-library/codex/observations/2027-01-02-codex-0.180.0-guards.md)): the guard refused the lead's forced push and its start without a role, and a forced push in an ordinary session with `--session-guard`. The user's trusted hooks stayed trusted, and the switch asked for no new trust, also at an interactive start. Not seen: a refusal of a specialist or of a read-only role. They did not try, by their own role text, so only tests show those rules. Point 9.5 is not met by this.

@@ -7,12 +7,12 @@ import { loadSemanticCore } from '../src/core/semantic-core.js';
 
 /**
  * ADR 0156 — the Codex host profile and class-based tool policy. Codex is TBA: the Codex package installs only with
- * `--allow-tba-hosts` and brings no guard yet. The committed
+ * `--allow-tba-hosts`, with its guard. The committed
  * `registry/hosts/codex/*` files are pinned to the docs snapshots (the subagent schema table, the hooks page's event and location
  * tables and tool coverage, the config reference), so a library refresh fails here and surfaces in the host-update PR. Plain literals,
  * not read from a page: the agent and skill paths, `requirements.toml`, the feature statuses, the MCP scopes and transports, and the
  * plugin manifest keys (from the one example on the hooks page, so probably not all of them). What was seen in Codex sessions is
- * written in two records under `host-library/codex/observations/`; `observed` features, the tool names that no page gives and the
+ * written in three records under `host-library/codex/observations/`; `observed` features, the tool names that no page gives and the
  * conditions taken from a session point at the first. A record is not a snapshot, so it has no lock entry, but it must exist.
  */
 
@@ -32,6 +32,8 @@ const lock = JSON.parse(read('library.lock.json')) as { changelog: { lastSeen: R
 const RECORD = 'observations/2027-01-01-codex-0.180.0-specialists-lead-and-guards.md';
 /** The two sessions with the native package itself. */
 const PACKAGE_RECORD = 'observations/2027-01-01-codex-0.180.0-native-package.md';
+/** The two sessions with its guards. */
+const GUARD_RECORD = 'observations/2027-01-02-codex-0.180.0-guards.md';
 const record = (): string => (fs.existsSync(path.join(LIB, RECORD)) ? read(RECORD) : '');
 /** The names a hook got for the multi-agent tools; no page read names them. */
 const HOOK_NAMES = ['collaborationspawn_agent', 'collaborationwait_agent', 'collaborationlist_agents', 'collaborationsend_message', 'collaborationfollowup_task'];
@@ -80,10 +82,13 @@ describe('the committed Codex host profile', () => {
     expect(profile.semantics).toMatch(/TBA/);
   });
 
-  it('says that the package installs only with the switch, and that no guard is installed yet', () => {
+  it('says that the package installs only with the switch, and which refusals of its guard only tests show', () => {
     for (const text of [profile.semantics, loadToolPolicy(registry, 'codex').semantics]) {
       expect(text).toContain('agents add software-engineering -t codex --allow-tba-hosts');
-      expect(text).toMatch(/no guard is installed yet/i);
+      expect(text).toContain('.codex/hooks.json');
+      expect(text).toContain('that it refuses a specialist or a read-only role, only tests show');
+      expect(text).not.toMatch(/no session has shown/i);
+      expect(text).not.toMatch(/no guard is installed/i);
       expect(text).not.toMatch(/nothing installs/i);
     }
   });
@@ -160,7 +165,7 @@ describe('the committed Codex host profile', () => {
       const sentences = feature.note.split(/(?<=\.)\s+/);
       expect(sentences.some(sentence => /\b(sessions?|once)\b/i.test(sentence) && !/\b(not|no|never|nothing|none|neither|cannot|could|unknown)\b/i.test(sentence)), name).toBe(true);
     }
-    for (const file of [RECORD, PACKAGE_RECORD]) {
+    for (const file of [RECORD, PACKAGE_RECORD, GUARD_RECORD]) {
       expect(profile.semantics).toContain(file);
       expect(fs.existsSync(path.join(LIB, file)), file).toBe(true);
     }

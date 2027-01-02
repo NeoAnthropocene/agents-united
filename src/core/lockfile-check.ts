@@ -8,6 +8,8 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { ANTIGRAVITY_HOOKS_FILE } from './antigravity-hooks.js';
 import { ANTIGRAVITY_MCP_FILE } from './antigravity-mcp.js';
+import { runsGuardScript } from './codex-guard-command.js';
+import { CODEX_GUARD_FILE } from './codex-guard-entry.js';
 import { currentSpelling } from './former-name.js';
 import { CODEX_STATE_DIR, LOCKFILE, codexStateDir, lockfilePathIn, workspaceRootOf } from './state-dir.js';
 import { SESSION_GUARD_FILES, isForeignGuardFile } from './session-guard.js';
@@ -45,6 +47,23 @@ export async function assertCodexRecordUsable(root: string): Promise<void> {
 export const isInside = (value: unknown): value is string =>
   typeof value === 'string' && !/\0|^[A-Za-z]:/.test(value) && value.split(/[\\/]/).every(part => part !== '' && !/^\.{1,2}[ .]*$/.test(part));
 
+/** ADR 0156: a path that the Codex record may name: a role, a file of a shared Skill, or the guard script. */
+export const isCodexProjectionPath = (rel: string): boolean =>
+  isInside(rel) && (rel.startsWith('.codex/agents/') || rel.startsWith('.agents/skills/') || rel === CODEX_GUARD_FILE);
+
+/**
+ * The guard part of a Codex record. The group says which entry of the user's hooks.json a removal takes out, so a command of it
+ * has to run our script: a record cannot point at a hook of the user's.
+ */
+export function isCodexGuardRecord(value: unknown): boolean {
+  if (!isRecord(value) || typeof value.everySession !== 'boolean') return false;
+  const { hooks, group } = value;
+  if (!isRecord(hooks) || typeof hooks.piece !== 'string' || !Array.isArray(hooks.made)) return false;
+  if (!hooks.made.every(entry => entry === 'file' || entry === 'hooks' || entry === 'PreToolUse')) return false;
+  return isRecord(group) && Array.isArray(group.hooks)
+    && group.hooks.some(hook => isRecord(hook) && typeof hook.command === 'string' && runsGuardScript(hook.command));
+}
+
 /** The current spelling of a recorded path: only the parts of it that carry our name. */
 export const currentPath = (relPath: string): string =>
   relPath.split('/').map(part => (/^\.?agents-united([-.]|$)/.test(part) ? currentSpelling(part) : part)).join('/');
@@ -74,6 +93,7 @@ export async function assertLockfileUsable(lock: unknown, name: string, options:
       for (const entry of list(record.projectedTo, `projectedTo of "${key}"`)) inside(entry, 'projectedTo');
     }
   }
+  if (top.codexGuard !== undefined && !isCodexGuardRecord(top.codexGuard)) refuse('codexGuard');
   // The installed names are resolved against the registry and become file names, so none of them may be a path.
   for (const [field, names] of Object.entries(top.installed === undefined ? {} : object(top.installed, 'installed'))) {
     for (const value of list(names, `installed.${field}`)) {

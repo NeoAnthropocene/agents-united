@@ -2,6 +2,7 @@ import path from 'node:path';
 import { BackupError, SAVED_FIRST, attachBackups, planningSaves, saveBeforeChange, withBackups, withoutPlanning, fileHasHash } from './backup.js';
 import fs from 'fs-extra';
 import { InTheWayError } from './files-in-the-way.js';
+import { codexGuardOption } from './codex-guard-switch.js';
 import { assertCodexRecordUsable } from './lockfile-check.js';
 import { halfDone } from './shared-skills.js';
 import { isCodexStateDir, lockfilePathIn, stateDirFor, workspaceRootOf } from './state-dir.js';
@@ -340,6 +341,11 @@ export class UpdateEngine {
     return isCodexStateDir(record.targetDir) ? undefined : options.fanout;
   }
 
+  /** The Codex install takes the switch of its guard in its own run; Claude Code's session guard is a step of its own (ADR 0156). */
+  private static codexGuardOf(record: InstalledPackageRecord, options: UpdateOptions): { sessionGuard?: 'project' | false } {
+    return isCodexStateDir(record.targetDir) ? { sessionGuard: codexGuardOption(options.sessionGuard) } : {};
+  }
+
   private async runUpdate(
     targets: string | string[] | '__all__',
     options: UpdateOptions,
@@ -483,6 +489,7 @@ export class UpdateEngine {
           scope: record.scope, method: record.method, hosts: [record.host],
           targetDir: record.targetDir, fanout: UpdateEngine.fanoutOf(record, options), dryRun: true,
           force: options.force, keepEdited: !options.force, followLinks: options.followLinks, leaveHosts, ...nativeOptions(record.targetDir),
+          ...UpdateEngine.codexGuardOf(record, options),
         }));
       }
       if (inTheWay.length > 0) throw InTheWayError.join(inTheWay);
@@ -509,6 +516,7 @@ export class UpdateEngine {
             leaveHosts,
             ...nativeOptions(record.targetDir),
             sessionGuard: options.sessionGuard === true ? 'project' : options.sessionGuard,
+            ...UpdateEngine.codexGuardOf(record, options),
           })));
           if (dryResult?.projections) {
             dryProjections.push(...dryResult.projections);
@@ -533,6 +541,8 @@ export class UpdateEngine {
     const updated: InstalledPackageRecord[] = [];
     const skipped: Array<{ record: InstalledPackageRecord; reason: string }> = [...skippedHeld];
     const collectedProjections: ProjectionInfo[] = [];
+    const closing = new Set<string>();
+    let codexSwitchKept = false;
 
     // What each install records before anything is written: an update that stops halfway through a switch must not leave a record
     // that claims the native package for files that were never written. The next run repairs the files.
@@ -588,11 +598,14 @@ export class UpdateEngine {
         followLinks: options.followLinks,
         leaveHosts,
         ...nativeOptions(record.targetDir),
+        ...UpdateEngine.codexGuardOf(record, options),
       });
 
       if (installResult.projections) {
         collectedProjections.push(...installResult.projections);
       }
+      for (const line of installResult.closing ?? []) closing.add(line);
+      codexSwitchKept ||= installResult.codexSwitchKept === true;
 
       // Synchronize bundleVersion in lockfile
       if (await fs.pathExists(lockfilePath)) {
@@ -642,6 +655,8 @@ export class UpdateEngine {
       targetDirs: inventory.targetDirs,
       dryRun: false,
       projections: this.deduplicateProjections(collectedProjections),
+      ...(closing.size > 0 ? { closing: [...closing] } : {}),
+      ...(codexSwitchKept ? { codexSwitchKept } : {}),
       left: [...left],
       leftBeside,
       ...nativeReport,

@@ -413,6 +413,8 @@ export interface LockfileManifest {
   nativeLanes?: { cline?: true; antigravity?: true; codex?: true };
   /** ADR 0156: the folders the Codex install created, from the project root. `remove` deletes only these, and only when empty. */
   createdFolders?: string[];
+  /** ADR 0156: the guard of the Codex package. Absent in a record from before the guard. */
+  codexGuard?: CodexGuardRecord;
   /**
    * Plan 032 close-out — the `.agents/` store exists only because another host needed it; Antigravity is not a target. Sticky like the lanes.
    * Absent ⇒ the store is an Antigravity library too (every lockfile written before this field existed).
@@ -459,6 +461,29 @@ export interface LockfileManifest {
    */
   permissionPreset?: PermissionPresetRecord;
 }
+
+/** What an install put into a `.codex/hooks.json`: enough to cut exactly that again. */
+export interface CodexHooksRecord {
+  /** The one text that was inserted. */
+  piece: string;
+  made: Array<'file' | 'hooks' | 'PreToolUse'>;
+}
+
+/** ADR 0156: the guard of the Codex package. Its script is an entry of `projections`. */
+export interface CodexGuardRecord {
+  hooks: CodexHooksRecord;
+  /** The hook group as it was recorded, so that an entry of an earlier version is still recognised. */
+  group: Record<string, unknown>;
+  /** The switch of the script's first line. */
+  everySession: boolean;
+}
+
+/** What stands at a path that the Codex guard writes to, as it was read before the plan. */
+export type CodexPlace = { kind: 'nothing' } | { kind: 'file'; bytes: Buffer } | { kind: 'link' } | { kind: 'folder' };
+
+/** What `doctor` finds about the Codex guard; `healthy` stands alone. */
+export type CodexGuardState =
+  | 'healthy' | 'not-installed' | 'script-changed' | 'script-missing' | 'script-blocked' | 'script-link' | 'script-unfinished' | 'entry-edited' | 'entry-missing' | 'entry-elsewhere' | 'entry-doubled' | 'unreadable';
 
 export type PermissionPresetRecord =
   | { off: true }
@@ -588,11 +613,15 @@ export interface UpdateResult {
   targetDirs: string[];
   dryRun: boolean;
   projections: ProjectionInfo[];
+  /** Lines the user reads last: what the Codex guards still need from them. */
+  closing?: string[];
   /**
    * What the session guard step (`--session-guard` / `--no-session-guard`) has to say; absent when it did not run. One line per lockfile
    * examined, starting `Changed:` or `Left as it was:` and naming the lockfile, then any warnings.
    */
   sessionGuardNotes?: string[];
+  /** A Codex script that the user changed kept another switch than the asked one. */
+  codexSwitchKept?: boolean;
   /** How many lockfiles the session guard step changed (0 when it matched nothing); absent when it did not run. */
   sessionGuardChanged?: number;
   /** Bundles whose install holds copies of a harness that was left as it is (`leaveHosts`). */
