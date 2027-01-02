@@ -541,6 +541,7 @@ export class UpdateEngine {
     const updated: InstalledPackageRecord[] = [];
     const skipped: Array<{ record: InstalledPackageRecord; reason: string }> = [...skippedHeld];
     const collectedProjections: ProjectionInfo[] = [];
+    const closing = new Set<string>();
 
     // What each install records before anything is written: an update that stops halfway through a switch must not leave a record
     // that claims the native package for files that were never written. The next run repairs the files.
@@ -602,6 +603,7 @@ export class UpdateEngine {
       if (installResult.projections) {
         collectedProjections.push(...installResult.projections);
       }
+      for (const line of installResult.closing ?? []) closing.add(line);
 
       // Synchronize bundleVersion in lockfile
       if (await fs.pathExists(lockfilePath)) {
@@ -651,6 +653,7 @@ export class UpdateEngine {
       targetDirs: inventory.targetDirs,
       dryRun: false,
       projections: this.deduplicateProjections(collectedProjections),
+      ...(closing.size > 0 ? { closing: [...closing] } : {}),
       left: [...left],
       leftBeside,
       ...nativeReport,

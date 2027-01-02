@@ -28,9 +28,10 @@ describe('add -t codex', () => {
     const result = await addCodex();
     const files = await filesOf(project.dir);
     expect(result.targetDirs).toEqual([path.join(project.dir, '.codex', '.agents-universe')]);
-    expect(files.filter(file => file.startsWith('.codex/'))).toEqual([CODEX_RECORD, ...ROLES.map(role => `.codex/agents/${role}.toml`)]);
+    const guard = ['.codex/hooks.json', '.codex/hooks/agents-universe-guard.cjs'];
+    expect(files.filter(file => file.startsWith('.codex/')).sort()).toEqual([CODEX_RECORD, ...ROLES.map(role => `.codex/agents/${role}.toml`), ...guard]);
     const skills = files.filter(file => file.startsWith('.agents/skills/'));
-    expect(files).toHaveLength(skills.length + ROLES.length + 1);
+    expect(files).toHaveLength(skills.length + ROLES.length + 3);
     expect(new Set(skills.map(file => file.split('/')[2])).size).toBe(41);
     expect(skills).toContain(`.agents/skills/${LEAD}/SKILL.md`);
     expect(skills.some(file => file.includes('/evals/') || file.includes('/role-session/'))).toBe(false);
@@ -53,7 +54,9 @@ describe('add -t codex', () => {
     expect(record.installed.skills).not.toContain('role-session');
     expect(record.bundleVersions?.[BUNDLE]).toMatch(/^\d/);
     const projections = Object.entries(record.projections!);
-    expect(projections.map(([key]) => key).sort()).toEqual((await filesOf(project.dir)).filter(file => file !== CODEX_RECORD));
+    // hooks.json is the user's file: only our one group is recorded, beside the projections.
+    const ours = (await filesOf(project.dir)).filter(file => file !== CODEX_RECORD && file !== '.codex/hooks.json');
+    expect(projections.map(([key]) => key).sort()).toEqual(ours.sort());
     for (const [, entry] of projections) {
       expect(entry.host).toBe('codex');
       expect(entry.owners).toEqual([BUNDLE]);
@@ -68,7 +71,7 @@ describe('add -t codex', () => {
     const dry = await addCodex({ dryRun: true });
     expect(await tree(project.dir)).toEqual([]);
     await addCodex();
-    expect([...dry.planned!].sort()).toEqual(await filesOf(project.dir));
+    expect([...dry.planned!].sort()).toEqual((await filesOf(project.dir)).sort());
   }, 60_000);
 
   it('changes no byte the second time', async () => {

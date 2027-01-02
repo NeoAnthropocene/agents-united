@@ -3,6 +3,7 @@
  * The script is one of our files and is judged as the others are; in `.codex/hooks.json`, the user's file, only our one group is ours.
  */
 import crypto from 'node:crypto';
+import path from 'node:path';
 import fs from 'fs-extra';
 import { isDeepStrictEqual } from 'node:util';
 import { SAVED_FIRST, hasHash, isUnfinished, sameText } from './backup.js';
@@ -38,8 +39,9 @@ export interface CodexGuardInput {
   now: string;
 }
 
-export interface CodexGuardWrite { rel: string; content: Buffer }
-export interface CodexGuardDelete { rel: string; hashes: string[] }
+/** `from`: what stood there when the run was planned. `keepsUsers`: nothing of the user's is lost, so no copy is due. */
+export interface CodexGuardWrite { rel: string; content: Buffer; from?: Buffer | null; keepsUsers?: boolean }
+export interface CodexGuardDelete { rel: string; hashes: string[]; from?: Buffer; keepsUsers?: boolean }
 
 export interface CodexGuardPlan {
   /** In the order to write: the script, then the entry. */
@@ -121,6 +123,8 @@ interface EntryPlan {
   held: boolean;
   definitionNew: boolean;
   notes: string[];
+  /** A text of the user's is written over. */
+  lost?: boolean;
 }
 
 function planEntry(text: string | undefined, guard: CodexGuardRecord | undefined, force: boolean): EntryPlan {
@@ -153,10 +157,10 @@ function planEntry(text: string | undefined, guard: CodexGuardRecord | undefined
   if (seen === 'doubled') {
     const edited = inspectCodexHooks(text, current).edited;
     if (!edited || !force) return { ...keep, held: edited > 0, notes: [NOTES.entryDoubled] };
-    return { ...keep, text: replaceCodexHook(text, current), group: current.group, definitionNew: true, notes: [NOTES.entryDoubled] };
+    return { ...keep, text: replaceCodexHook(text, current), group: current.group, definitionNew: true, notes: [NOTES.entryDoubled], lost: true };
   }
   if (!force) return { ...keep, held: true, notes: [NOTES.entryEdited] };
-  return { ...keep, text: replaceCodexHook(text, current), group: current.group, definitionNew: true };
+  return { ...keep, text: replaceCodexHook(text, current), group: current.group, definitionNew: true, lost: true };
 }
 
 export function planCodexGuard(input: CodexGuardInput): CodexGuardPlan {
@@ -185,7 +189,7 @@ export function planCodexGuard(input: CodexGuardInput): CodexGuardPlan {
     else if (!force) inTheWay.push({ path: CODEX_GUARD_FILE, kind: entry ? 'edited' : 'foreign' });
     else write = true;
   }
-  if (write) writes.push({ rel: CODEX_GUARD_FILE, content });
+  if (write) writes.push({ rel: CODEX_GUARD_FILE, content, from: script.kind === 'file' ? script.bytes : null });
 
   const kept = held.length > 0;
   const everySession = kept ? guard?.everySession ?? false : wanted;
@@ -194,7 +198,10 @@ export function planCodexGuard(input: CodexGuardInput): CodexGuardPlan {
   let planned: EntryPlan = { record: { piece: '', made: [] }, group: CODEX_GUARD_HOOK.group, held: false, definitionNew: false, notes: [] };
   if (input.hooks.kind === 'folder') inTheWay.push({ path: CODEX_HOOKS_FILE, kind: 'folder' });
   else planned = onHooksFile(() => planEntry(text, guard, force));
-  if (planned.text !== undefined && planned.text !== text) writes.push({ rel: CODEX_HOOKS_FILE, content: Buffer.from(planned.text, 'utf8') });
+  if (planned.text !== undefined && planned.text !== text) {
+    const from = input.hooks.kind === 'file' ? input.hooks.bytes : null;
+    writes.push({ rel: CODEX_HOOKS_FILE, content: Buffer.from(planned.text, 'utf8'), from, keepsUsers: !planned.lost });
+  }
   if (planned.held) held.push(CODEX_HOOKS_FILE);
 
   const hash = entry && hasHash(content, entry.hash) ? entry.hash : shaOf(content);
@@ -222,19 +229,22 @@ export function planCodexGuardRemoval(input: { hooks: CodexPlace; script: CodexP
 
   if (input.hooks.kind === 'folder') throw folderThere(CODEX_HOOKS_FILE);
   const text = hooksText(input.hooks);
-  if (text !== undefined) {
+  if (input.hooks.kind === 'file' && text !== undefined) {
+    const was = input.hooks.bytes;
     onHooksFile(() => {
       const record = guard?.hooks ?? { piece: '', made: [] };
       const known = groupIn(text, guard);
       let from = text;
+      let keepsUsers = true;
       if (inspectCodexHooks(text, known).edited > 0) {
         if (!force) throw new Error(`${CODEX_HOOKS_FILE} has user modifications in our guard entry. Use --force to remove. ${SAVED_FIRST}`);
         from = replaceCodexHook(text, known);
+        keepsUsers = false;
       }
       const removed = removeCodexHook(from, record, known);
       plan.userGroupsAfter = removed.userGroupsAfter;
-      if (removed.nothingLeft && record.made.includes('file')) plan.deletes.push({ rel: CODEX_HOOKS_FILE, hashes: [] });
-      else if (removed.text !== text) plan.writes.push({ rel: CODEX_HOOKS_FILE, content: Buffer.from(removed.text, 'utf8') });
+      if (removed.nothingLeft && record.made.includes('file')) plan.deletes.push({ rel: CODEX_HOOKS_FILE, hashes: [], from: was, keepsUsers });
+      else if (removed.text !== text) plan.writes.push({ rel: CODEX_HOOKS_FILE, content: Buffer.from(removed.text, 'utf8'), from: was, keepsUsers });
     });
   }
 
@@ -243,7 +253,7 @@ export function planCodexGuardRemoval(input: { hooks: CodexPlace; script: CodexP
   if (script.kind === 'folder') throw folderThere(CODEX_GUARD_FILE);
   if (script.kind === 'file') {
     if (!force && !hasHash(script.bytes, entry.hash)) throw new Error(`Projection ${CODEX_GUARD_FILE} has user modifications. Use --force to remove. ${SAVED_FIRST}`);
-    plan.deletes.push({ rel: CODEX_GUARD_FILE, hashes: [entry.hash] });
+    plan.deletes.push({ rel: CODEX_GUARD_FILE, hashes: [entry.hash], from: script.bytes });
   }
   return plan;
 }
@@ -256,6 +266,7 @@ export function inspectCodexGuard(input: { hooks: CodexPlace; script: CodexPlace
   if (!entry && !guard) return { states: ['not-installed'], everySession };
   const states: CodexGuardState[] = [];
   if (script.kind === 'nothing') states.push('script-missing');
+  else if (script.kind === 'folder') states.push('script-blocked');
   else if (script.kind !== 'file' || !entry || !hasHash(script.bytes, entry.hash)) states.push('script-changed');
 
   try {
@@ -287,6 +298,19 @@ export async function readCodexPlace(file: string): Promise<CodexPlace> {
   if (stat.isSymbolicLink()) return { kind: 'link' };
   if (stat.isDirectory()) return { kind: 'folder' };
   return { kind: 'file', bytes: await fs.readFile(file) };
+}
+
+/** Is `root` in a linked worktree? Codex takes the hooks of such a folder from the main checkout. Read from the files, without git. */
+export async function isLinkedWorktree(root: string): Promise<boolean> {
+  for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {
+    const git = path.join(dir, '.git');
+    const stat = await fs.stat(git).catch(() => null);
+    if (stat) {
+      const text = stat.isFile() ? await fs.readFile(git, 'utf8').catch(() => '') : '';
+      return /^gitdir:.*[\\/]worktrees[\\/][^\\/\r\n]+[\\/]?\s*$/m.test(text);
+    }
+    if (path.dirname(dir) === dir) return false;
+  }
 }
 
 /** The text without comments and without what multi-line strings hold, so that a line starts with what TOML reads there. */

@@ -8,6 +8,12 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { SAVED_FIRST, attachBackups, backupsMark, backupsUndo, hasHash, isUnfinished, planningSaves, sameText, saveBeforeChange } from './backup.js';
 import { assertStateDirUsable } from './carry-over.js';
+import { CODEX_GUARD_FILE, CODEX_GUARD_SOURCE, CODEX_HOOKS_FILE } from './codex-guard-entry.js';
+import {
+  codexConfigHooks, isLinkedWorktree, planCodexGuard, planCodexGuardRemoval, readCodexPlace,
+  type CodexGuardDelete, type CodexGuardPlan, type CodexGuardWrite,
+} from './codex-guard-install.js';
+import { CODEX_LINKED_WORKTREE, CODEX_TRUST_AGAIN, codexConfigNotes, codexGuardChangedText, codexGuardTrustText } from './codex-guard-view.js';
 import { CODEX_BUNDLE, CODEX_LEFT_OUT, CodexProjector, hasCodexPackage, type CodexArtifact } from './codex-projector.js';
 import { codexRoleName } from './codex-toml.js';
 import { assertInside, isBelow, linkAtItem, linksFor, type Links } from './containment.js';
@@ -15,10 +21,10 @@ import { InTheWayError, InTheWayList } from './files-in-the-way.js';
 import { ALLOW_TBA_FLAG, harnessFor, recordedHostIds } from './hosts.js';
 import type { InstallResult } from './installer.js';
 import { isHomeFolder } from './inventory.js';
-import { assertCodexRecordUsable, isInside } from './lockfile-check.js';
+import { assertCodexRecordUsable, isCodexProjectionPath, isInside } from './lockfile-check.js';
 import { onlySkillFile } from './skill-folder.js';
 import { assertStaysInside } from './preflight.js';
-import { removeRecorded, whyKept, writeLockfileAt, writeOwnFile } from './recorded-removal.js';
+import { removeRecorded, whyKept, writeLockfileAt, writeOwnFile, writeStateFile } from './recorded-removal.js';
 import type { RegistryResolver } from './registry.js';
 import { NOT_PUT_BACK, SharedRecord, codexRecordAt, shippedSkills, skillOf, storeRecordAt, updateOtherRecord, SHARED_SKILLS } from './shared-skills.js';
 import { CODEX_STATE_DIR, LOCKFILE, codexStateDir, lockfilePathIn, stateDirFor, workspaceRootOf } from './state-dir.js';
@@ -51,8 +57,8 @@ export class RoleNameTakenError extends Error {
 interface CodexChanges {
   /** Links that stand where a real file of ours belongs: unlinked first, never written through. */
   links: string[];
-  writes: Array<{ rel: string; content: Buffer }>;
-  deletes: Array<{ rel: string; hashes: string[] }>;
+  writes: CodexGuardWrite[];
+  deletes: CodexGuardDelete[];
   /** A record without `lock` is deleted. */
   records: Array<{ rel: string; lock?: LockfileManifest }>;
   /** Removed at the end where they are empty. */
@@ -139,6 +145,14 @@ async function assertFolders(links: Links, folders: readonly string[]): Promise<
   for (const rel of folders) await assertInside(links, path.dirname(path.join(links.root, rel)));
 }
 
+/** A file that is not the one the run was planned from is not touched. */
+async function assertUnchanged(root: string, rel: string, from: Buffer | null | undefined): Promise<void> {
+  if (from === undefined) return;
+  const now = await readCodexPlace(path.join(root, rel));
+  if (from === null ? now.kind === 'nothing' : now.kind === 'file' && now.bytes.equals(from)) return;
+  throw new Error(`Nothing was changed. ${rel} changed while the command ran. Run the command again.`);
+}
+
 /** Writes the plan, or nothing of it. */
 async function apply(links: Links, changes: CodexChanges): Promise<void> {
   const { root } = links;
@@ -152,13 +166,19 @@ async function apply(links: Links, changes: CodexChanges): Promise<void> {
       await journal.note(rel);
       await fs.unlink(at(rel));
     }
-    for (const { rel, content } of changes.writes) {
+    for (const { rel, content, from, keepsUsers } of changes.writes) {
       await journal.note(rel);
-      await writeOwnFile(root, rel, content, links);
+      await assertUnchanged(root, rel, from);
+      if (keepsUsers) await writeStateFile(root, rel, content.toString('utf8'), links);
+      else await writeOwnFile(root, rel, content, links);
     }
-    for (const { rel, hashes } of changes.deletes) {
+    for (const { rel, hashes, from, keepsUsers } of changes.deletes) {
       await journal.note(rel);
-      await removeRecorded(links, at(rel), rel, hashes);
+      await assertUnchanged(root, rel, from);
+      if (keepsUsers) {
+        await assertInside(links, path.dirname(at(rel)));
+        await fs.remove(at(rel));
+      } else await removeRecorded(links, at(rel), rel, hashes);
       // The folders inside a Skill that this leaves empty; the Skill's own folder goes only where `folders` names it.
       const skill = skillOf(rel);
       for (let dir = path.dirname(at(rel)); skill && isBelow(at(`${SHARED_SKILLS}${skill}`), dir); dir = path.dirname(dir)) {
@@ -187,10 +207,9 @@ async function apply(links: Links, changes: CodexChanges): Promise<void> {
 export async function codexRecord(root: string): Promise<SharedRecord> {
   const record = await codexRecordAt(root);
   if (!record.lock) return record;
-  const within = (rel: string): boolean => isInside(rel) && (rel.startsWith(`${ROLES}/`) || rel.startsWith(SHARED_SKILLS));
   const lock: LockfileManifest = {
     ...record.lock,
-    projections: Object.fromEntries(Object.entries(record.lock.projections ?? {}).filter(([rel]) => within(rel))),
+    projections: Object.fromEntries(Object.entries(record.lock.projections ?? {}).filter(([rel]) => isCodexProjectionPath(rel))),
     ...(record.lock.createdFolders ? { createdFolders: record.lock.createdFolders.filter(dir => isInside(dir) && /^\.(codex|agents)(\/|$)/.test(dir)) } : {}),
   };
   return new SharedRecord('codex', root, record.file, lock);
@@ -309,7 +328,7 @@ export async function installCodex(registry: RegistryResolver, identifier: strin
   const links = new Set<string>();
   const writes: CodexChanges['writes'] = [];
   const deletes = new Map<string, string[]>();
-  const planned = new Set(artifacts.map(artifact => artifact.relPath));
+  const planned = new Set([...artifacts.map(artifact => artifact.relPath), CODEX_GUARD_FILE]);
   const plannedSkills = new Set(artifacts.flatMap(artifact => skillOf(artifact.relPath) ?? []));
 
   for (const { relPath, content } of artifacts) {
@@ -361,9 +380,11 @@ export async function installCodex(registry: RegistryResolver, identifier: strin
       held.set(rel, rel);
     } else found.add(file, 'edited');
   }
-  if (found.files.length > 0) throw new InTheWayError(found.files);
-
   const now = new Date().toISOString();
+  const guard = await planGuard(root, registryDir, record.lock, options, found, now);
+  if (!guard || found.files.length > 0) throw new InTheWayError(found.files);
+  if (guard.held.includes(CODEX_GUARD_FILE)) held.set(CODEX_GUARD_FILE, CODEX_GUARD_FILE);
+
   for (const artifact of artifacts) {
     const { relPath: rel, content } = artifact;
     const entry = recorded[rel];
@@ -376,7 +397,8 @@ export async function installCodex(registry: RegistryResolver, identifier: strin
       ? { ...entry, hash }
       : { host: 'codex', kind: artifact.kind === 'role' ? 'role' : 'skill', canonical: artifact.canonical, owners: [CODEX_BUNDLE], hash, installedAt: now, managedMarker: false };
   }
-  const written = writes.filter(write => !held.has(itemOf(write.rel)));
+  if (guard.entry) projections[CODEX_GUARD_FILE] = guard.entry;
+  const written = [...writes.filter(write => !held.has(itemOf(write.rel))), ...guard.writes];
 
   // The store's record of the same Skills follows.
   const shipped = new Map<string, Map<string, Buffer>>();
@@ -423,16 +445,26 @@ export async function installCodex(registry: RegistryResolver, identifier: strin
     files: {},
     projections: Object.fromEntries(Object.entries(projections).sort(([a], [b]) => (a < b ? -1 : 1))),
     createdFolders: [...folders].sort(),
+    codexGuard: guard.guard,
   };
   const records: CodexChanges['records'] = [];
   if (other.lock) records.push({ rel: posix(path.relative(root, store.file)), lock: other.lock });
   if (JSON.stringify(lock) !== JSON.stringify(record.lock)) records.push({ rel: RECORD, lock });
   const changes: CodexChanges = { links: [...links], writes: written, deletes: [...deletes].map(([rel, hashes]) => ({ rel, hashes })), records, folders: dropped };
 
-  if (options.dryRun) await listSaves(root, changes);
-  else await apply(linksFor(stateDir, 'project', options.followLinks), changes);
+  // The check ahead of a real update is a dry run too: it saves nothing, or a run that fails later would leave its copies behind.
+  if (options.dryRun) {
+    if (planningSaves()) await listSaves(root, changes);
+  } else await apply(linksFor(stateDir, 'project', options.followLinks), changes);
 
   const info: ProjectionInfo[] = artifacts.map(artifact => ({ host: 'codex', path: artifact.relPath, kind: artifact.kind === 'role' ? 'role' : 'skill', warnings: [] }));
+  const config = codexConfigHooks(await fs.readFile(path.join(root, '.codex', 'config.toml'), 'utf8').catch(() => ''));
+  const linked = await isLinkedWorktree(root);
+  const said = [...(linked ? [CODEX_LINKED_WORKTREE] : []), ...codexConfigNotes(config), ...guard.notes];
+  info.push({ host: 'codex', path: CODEX_GUARD_FILE, kind: 'hook', warnings: [] }, { host: 'codex', path: CODEX_HOOKS_FILE, kind: 'hook', warnings: said });
+  // Where Codex takes no hooks from here, nothing asks the user to trust ours.
+  const closing = options.dryRun || linked || config.off ? []
+    : guard.definitionNew ? codexGuardTrustText(guard.everySession) : guard.scriptChanged ? codexGuardChangedText(guard.everySession) : [];
   for (const rel of held.values()) info.push({ host: 'codex', path: rel, warnings: [`User modifications detected in ${rel}. Use --force to overwrite. ${SAVED_FIRST}`] });
   return {
     installed: { targetBundle: CODEX_BUNDLE, agents: roles, skills, workflows: [], rules: [] },
@@ -440,8 +472,33 @@ export async function installCodex(registry: RegistryResolver, identifier: strin
     dryRun: options.dryRun === true,
     method: 'copy',
     projections: [...info, ...warnings],
-    ...(options.dryRun ? { planned: [...planned, RECORD] } : {}),
+    ...(options.dryRun ? { planned: [...planned, CODEX_HOOKS_FILE, RECORD] } : {}),
+    ...(closing.length > 0 ? { closing } : {}),
   };
+}
+
+/** The guard part of the run; undefined where something is in the way of its two places, which `found` then names. */
+async function planGuard(
+  root: string, registryDir: string, lock: LockfileManifest | undefined, options: InstallOptions, found: InTheWayList, now: string,
+): Promise<CodexGuardPlan | undefined> {
+  const shipped = await readFile(path.join(registryDir, CODEX_GUARD_SOURCE));
+  if (!shipped) throw new Error(`Nothing was changed. The registry has no ${CODEX_GUARD_SOURCE}.`);
+  const [hooksFile, scriptFile] = [path.join(root, CODEX_HOOKS_FILE), path.join(root, CODEX_GUARD_FILE)];
+  // Both are asked, so that both are named.
+  const fits = [await found.fits(hooksFile), await found.fits(scriptFile)];
+  if (!fits.every(Boolean)) return undefined;
+  const plan = planCodexGuard({
+    shipped,
+    hooks: await readCodexPlace(hooksFile),
+    script: await readCodexPlace(scriptFile),
+    recorded: { entry: lock?.projections?.[CODEX_GUARD_FILE], guard: lock?.codexGuard },
+    everySession: options.sessionGuard === 'project' ? true : options.sessionGuard === false ? false : undefined,
+    force: options.force,
+    keepEdited: options.keepEdited,
+    now,
+  });
+  for (const { path: rel, kind } of plan.inTheWay) found.add(path.join(root, rel), kind);
+  return plan;
 }
 
 async function sameFolder(link: string, folder: string): Promise<boolean> {
@@ -451,8 +508,8 @@ async function sameFolder(link: string, folder: string): Promise<boolean> {
 
 /** A dry run lists the copies that the real run would make. */
 async function listSaves(root: string, changes: CodexChanges): Promise<void> {
-  for (const { rel, content } of changes.writes) await saveBeforeChange(path.join(root, rel), content);
-  for (const { rel } of changes.deletes) await saveBeforeChange(path.join(root, rel));
+  for (const { rel, content, keepsUsers } of changes.writes) if (!keepsUsers) await saveBeforeChange(path.join(root, rel), content);
+  for (const { rel, keepsUsers } of changes.deletes) if (!keepsUsers) await saveBeforeChange(path.join(root, rel));
 }
 
 export interface CodexRemoval {
@@ -460,6 +517,8 @@ export interface CodexRemoval {
   removed: string[];
   /** Files that stay for the store's record. */
   kept: string[];
+  /** For the user, after the run. */
+  notes: string[];
   run(dryRun: boolean): Promise<void>;
 }
 
@@ -487,6 +546,7 @@ export async function planCodexRemoval(
   const kept: string[] = [];
   const deletes: CodexChanges['deletes'] = [];
   for (const [rel, entry] of Object.entries(record.lock.projections ?? {})) {
+    if (rel === CODEX_GUARD_FILE) continue;
     if (named(rel)) {
       kept.push(rel);
       continue;
@@ -504,10 +564,19 @@ export async function planCodexRemoval(
     removed.push(rel);
     deletes.push({ rel, hashes: [entry.hash, store.hashes.get(rel) ?? ''] });
   }
-  const changes: CodexChanges = { links: [], writes: [], deletes, records: [{ rel: RECORD }], folders: record.lock.createdFolders ?? [] };
+  const guard = planCodexGuardRemoval({
+    hooks: await readCodexPlace(path.join(root, CODEX_HOOKS_FILE)),
+    script: await readCodexPlace(path.join(root, CODEX_GUARD_FILE)),
+    recorded: { entry: record.lock.projections?.[CODEX_GUARD_FILE], guard: record.lock.codexGuard },
+    force: options.force,
+  });
+  removed.push(...guard.deletes.map(entry => entry.rel));
+  // The entry goes before the script it names.
+  const changes: CodexChanges = { links: [], writes: guard.writes, deletes: [...guard.deletes, ...deletes], records: [{ rel: RECORD }], folders: record.lock.createdFolders ?? [] };
   return {
     removed,
     kept,
+    notes: guard.userGroupsAfter ? [CODEX_TRUST_AGAIN] : [],
     run: async dryRun => {
       const links = linksFor(stateDir, 'project', options.followLinks);
       if (!dryRun) return apply(links, changes);
