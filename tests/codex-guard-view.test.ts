@@ -35,7 +35,7 @@ describe('what the user reads about the Codex guards', () => {
 
   it('says what an update and a removal leave to trust', () => {
     expect(CODEX_SCRIPT_CHANGED).toContain('does not ask you again');
-    expect(CODEX_TRUST_AGAIN).toBe('Codex may ask you to trust again the hooks that stand after ours in .codex/hooks.json.');
+    expect(CODEX_TRUST_AGAIN).toBe('Codex may ask you to trust again the hooks that stood after ours in .codex/hooks.json.');
   });
 
   it('speaks of the project\'s config.toml only where it matters', () => {

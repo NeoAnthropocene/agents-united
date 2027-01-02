@@ -41,7 +41,7 @@ export const codexGuardTrustText = (everySession: boolean): string[] => [
 export const CODEX_SCRIPT_CHANGED = 'The guard script changed. Codex does not ask you again for a changed script.';
 /** Said after an update that changed the script: what holds now. */
 export const codexGuardChangedText = (everySession: boolean): string[] => [CODEX_SCRIPT_CHANGED, scope(everySession)];
-export const CODEX_TRUST_AGAIN = `Codex may ask you to trust again the hooks that stand after ours in ${HOOKS}.`;
+export const CODEX_TRUST_AGAIN = `Codex may ask you to trust again the hooks that stood after ours in ${HOOKS}.`;
 
 /** After a removal that had to leave a command which names the script. */
 export const CODEX_STILL_NAMED = `A command in ${HOOKS} still names the guard script, which is gone. Codex can refuse tool calls here until you take that command out.`;
