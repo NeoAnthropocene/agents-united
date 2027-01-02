@@ -7,6 +7,7 @@ import { cli } from '../src/cli.js';
 import {
   CODEX_START_OPTIONS, codexCommandTooLong, codexFirstMessage, codexOptionRefusal, codexPlanText, codexTooOld, launchCodex, readCodexVersion,
 } from '../src/core/codex-launcher.js';
+import { alive } from './helpers/alive.js';
 
 /** The parts of `agents start --host codex` that need no built program. */
 
@@ -99,15 +100,6 @@ describe('the version', () => {
     });
   });
 });
-
-const alive = (pid: number): boolean => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 describe('a task too long for the system', () => {
   it('counts the whole command line on Windows, quotes included', () => {
