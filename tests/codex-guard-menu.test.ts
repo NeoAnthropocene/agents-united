@@ -96,6 +96,27 @@ describe('add for Codex', () => {
     expect(shown()).not.toMatch(/\bheld\b|\bhold|Review hooks/);
   }, 120_000);
 
+  it.each([
+    ['hooks are switched off', () => fs.outputFile('.codex/config.toml', '[features]\nhooks = false\n')],
+    ['this is a linked worktree', () => fs.outputFile('.git', 'gitdir: /somewhere/main/.git/worktrees/side\n')],
+  ])('a second add where %s says what "stays on" leaves out', async (_label, arrange) => {
+    await add('--session-guard', '-y');
+    await arrange();
+    prompts.select.mockResolvedValue('install');
+    await add();
+    expect(shown()).toMatch(/Guard\s+stays on, but Codex takes no hooks of ours here/);
+  }, 120_000);
+
+  it('a repair that doctor runs says what the guards still need', async () => {
+    await add('-y');
+    await fs.remove('.codex/hooks.json');
+    prompts.log.message.mockClear();
+    prompts.confirm.mockResolvedValue(true);
+    cli.parse([process.execPath, 'agents', 'doctor'], { run: false });
+    await cli.runMatchedCommand();
+    expect(shown().replace(/\s+/g, ' ')).toContain('The guards run only after you trust them');
+  }, 120_000);
+
   it('with -y alone asks nothing and hands nothing on', async () => {
     await add('-y');
     expect(prompts.confirm).not.toHaveBeenCalled();

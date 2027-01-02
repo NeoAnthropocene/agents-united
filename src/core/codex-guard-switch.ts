@@ -28,9 +28,15 @@ export function codexUpdateGuard(
   return onlyCodex ? { refuse: CODEX_PLACE_REFUSAL } : { note: CODEX_LEFT_AS_IS };
 }
 
+const NO_HOOKS = 'but Codex takes no hooks of ours here, see the notes after the install';
+
+/** The Guard line where the install keeps the switch that it records. */
+export const codexGuardStaysLine = (everySession: boolean, blocked: boolean): string =>
+  `stays ${everySession ? 'on' : 'off'}${blocked ? `, ${NO_HOOKS}` : ''}`;
+
 /** The Guard line of the install plan. `blocked`: Codex takes no hooks of ours here, so the line says nothing about what they stop. */
 export const codexGuardPlanLine = (everySession: boolean, blocked = false): string => {
-  if (blocked) return `${everySession ? 'on' : 'off'}: but Codex takes no hooks of ours here, see the notes after the install`;
+  if (blocked) return `${everySession ? 'on' : 'off'}: ${NO_HOOKS}`;
   return everySession
     ? 'on: destructive commands are held in every Codex session in this project'
     : 'off: our specialists and our lead are held all the same';
