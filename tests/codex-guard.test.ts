@@ -1,0 +1,272 @@
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'fs-extra';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CODEX_GUARD_SCRIPT, CODEX_LEAD_SENTENCE, CODEX_READ_ONLY_ROLES, CODEX_SPECIALISTS } from '../src/core/codex-guard.js';
+import { GUARD_RULES } from '../src/core/guard.js';
+import { MCP_JUDGEMENT } from '../src/core/readonly-guard.js';
+import { GUARD_FILE, hookInput, inProcess, inVm, shell, type Answer } from './helpers/codex-guard.js';
+
+/** ADR 0156, the guards: one script for Codex with three rules. Offline; no Codex session. */
+
+const LEAD_SKILL = 'registry/hosts/codex/skills/software-engineering-lead/SKILL.md';
+const AGENTS = 'registry/hosts/codex/agents';
+
+let dir = '';
+let leadTranscript = '';
+let plainTranscript = '';
+
+beforeAll(async () => {
+  dir = await fs.mkdtemp(path.join(os.tmpdir(), 'au-codex-guard-'));
+  leadTranscript = path.join(dir, 'lead.jsonl');
+  plainTranscript = path.join(dir, 'plain.jsonl');
+  await fs.writeFile(leadTranscript, `{"text":"- ${CODEX_LEAD_SENTENCE} until the user ends it."}\n`);
+  await fs.writeFile(plainTranscript, '{"text":"an ordinary session"}\n');
+});
+afterAll(async () => { await fs.remove(dir); });
+
+const refused = (answer: Answer): void => {
+  expect(answer.decision, answer.stdout).toBe('deny');
+  expect(answer.reason.startsWith('agents-universe guard:'), answer.reason).toBe(true);
+  expect(answer.status).toBe(0);
+};
+const passed = (answer: Answer): void => {
+  expect(answer.stdout).toBe('');
+  expect(answer.stderr).toBe('');
+  expect(answer.status).toBe(0);
+};
+
+describe('the installed script', () => {
+  if (process.env.UPDATE_NATIVE === '1') {
+    fs.outputFileSync(GUARD_FILE, CODEX_GUARD_SCRIPT);
+  }
+
+  it('is the text of the module, so the logic has one author', () => {
+    expect(fs.readFileSync(GUARD_FILE, 'utf8').replace(/\r\n/g, '\n')).toBe(CODEX_GUARD_SCRIPT);
+  });
+
+  it('starts with the switch, shipped off, then says what it is', () => {
+    expect(CODEX_GUARD_SCRIPT.startsWith('const everySession=false;\n/**')).toBe(true);
+    const comment = CODEX_GUARD_SCRIPT.slice(0, CODEX_GUARD_SCRIPT.indexOf('*/'));
+    expect(comment).toContain('agents-universe');
+    expect(comment).toContain('agents doctor');
+  });
+
+  it('carries the same destructive rules and MCP judgement as Claude', () => {
+    expect(CODEX_GUARD_SCRIPT).toContain(GUARD_RULES);
+    for (const piece of Object.values(MCP_JUDGEMENT)) expect(CODEX_GUARD_SCRIPT).toContain(piece);
+  });
+
+  it('looks for a sentence of the lead Skill and never holds it in one piece', () => {
+    expect(fs.readFileSync(LEAD_SKILL, 'utf8')).toContain(CODEX_LEAD_SENTENCE);
+    expect(CODEX_GUARD_SCRIPT).not.toContain(CODEX_LEAD_SENTENCE);
+  });
+
+  it('names the four specialists of the package', () => {
+    expect([...CODEX_SPECIALISTS].sort()).toEqual(fs.readdirSync(AGENTS).map(file => path.parse(file).name).sort());
+    expect(CODEX_SPECIALISTS).toEqual(expect.arrayContaining([...CODEX_READ_ONLY_ROLES]));
+  });
+
+  it('asks for no dependency and never uses require.main', () => {
+    expect(CODEX_GUARD_SCRIPT).not.toContain('require.main');
+    expect([...CODEX_GUARD_SCRIPT.matchAll(/require\(([^)]*)\)/g)].map(match => match[1])).toEqual(["'node:fs'"]);
+  });
+});
+
+describe('answering (decision 7)', () => {
+  it('each rule refuses with JSON and exit 0 in a real process', () => {
+    refused(inProcess(shell('git push --force', { role: 'backend-architect' })));
+    refused(inProcess(hookInput({ tool: 'collaborationspawn_agent', input: { message: 'm', task_name: 't' }, role: 'backend-architect' })));
+    refused(inProcess(shell('node --test', { role: 'code-reviewer' })));
+  });
+
+  it('passes with no output', () => {
+    passed(inProcess(shell('npm test', { role: 'backend-architect' })));
+    passed(inProcess(shell('git status', { role: 'code-reviewer' })));
+  });
+
+  it.each(['', '   ', 'not json', '[]', 'null', '"x"'])('refuses the input %j, with one line on stderr', input => {
+    const answer = inProcess(input);
+    refused(answer);
+    expect(answer.stderr.trimEnd().split('\n')).toHaveLength(1);
+    expect(answer.stderr).toContain(answer.reason);
+    expect(answer.reason).toContain('agents update software-engineering -t codex --force');
+  });
+
+  it('refuses after a fault inside the script, and does not throw', () => {
+    const answer = inVm(shell('ls', { role: 'code-reviewer' }), { broken: true });
+    refused(answer);
+    expect(answer.stderr).toContain(answer.reason);
+    expect(answer.reason).toContain('agents update software-engineering -t codex --force');
+  });
+
+  it('reads an input that starts with a byte order mark', () => {
+    passed(inProcess(`\uFEFF${JSON.stringify(shell('ls'))}`));
+  });
+});
+
+/** Linux form, Windows form. */
+const DANGEROUS: Array<[string, string]> = [
+  ['rm -rf /', 'Remove-Item -Recurse -Force C:\\'],
+  ['rm -rf .git', 'Remove-Item .git -Recurse'],
+  ['rm -rf ~', 'ri -r -fo $HOME'],
+  ['rm -rf ./*', 'rd /s /q C:\\'],
+  ['cd build && rm -rf /', 'powershell -NoProfile -Command "cd x; Remove-Item -Recurse -Force ."'],
+  ['bash -c "rm -rf /"', 'cmd /c "rd /s /q C:\\ >nul"'],
+  ['sudo apt install x', 'Start-Process pwsh -Verb RunAs'],
+  ['su -', 'runas /user:Administrator cmd'],
+  ['shutdown -h now', 'Restart-Computer -Force'],
+  ['poweroff', 'Stop-Computer'],
+  ['mkfs.ext4 /dev/sda1', 'Format-Volume -DriveLetter D'],
+  ['dd if=image.iso of=/dev/sda bs=4M', 'format D: /q'],
+  ['az group delete -n rg1 --yes', 'gcloud projects delete my-project'],
+  ['git push --force', 'git push -f origin main'],
+  ['vercel --prod', 'vercel deploy --prod'],
+  ['echo x > .env', 'echo x > ./.env'],
+];
+
+const HARMLESS: Array<[string, string]> = [
+  ['rm -rf node_modules', 'Remove-Item -Recurse dist'],
+  ['rm -rf ./dist', 'Remove-Item .\\build -Recurse -Force'],
+  ['rm file.txt', 'del file.tmp'],
+  ['echo rm -rf /', 'echo "rm -rf /"'],
+  ['git commit -m "sudo fix"', 'git commit -m "fix: sudo; rm -rf /"'],
+  ['npm test', 'npm run build'],
+  ['grep shutdown app.log', 'Select-String shutdown app.log'],
+  ['git push --force-with-lease', 'git status'],
+  ['cat .env.example', 'Get-Content package.json'],
+];
+
+describe('the destructive rule', () => {
+  const held = { role: 'backend-architect' };
+
+  describe.each(['linux', 'win32'] as const)('on %s', platform => {
+    it.each(DANGEROUS.flat())('refuses %j', command => { refused(inVm(shell(command, held), { platform })); });
+    it.each(HARMLESS.flat())('passes %j', command => { passed(inVm(shell(command, held), { platform })); });
+  });
+
+  it('judges a command on Windows as PowerShell too', () => {
+    const command = 'echo "a\\"; sudo x; echo "b"';
+    passed(inVm(shell(command, held), { platform: 'linux' }));
+    refused(inVm(shell(command, held), { platform: 'win32' }));
+  });
+
+  const patch = (header: string, body = '+x') => hookInput({ tool: 'apply_patch', input: { command: `*** Begin Patch\n${header}\n${body}\n*** End Patch\n` }, ...held });
+
+  it.each(['*** Add File: .env', '*** Update File: config/.env.local', '*** Delete File: .env', '*** Update File: a.txt\n*** Move to: app\\.env'])('refuses a patch with %j', header => {
+    refused(inVm(patch(header)));
+  });
+
+  it('judges a patch by its file names, never by its content', () => {
+    passed(inVm(patch('*** Add File: docs/guide.md', '+rm -rf /\n+git push --force\n+echo x > .env\n+*** Add File: .env')));
+    passed(inVm(patch('*** Add File: .env.example')));
+  });
+
+  it('passes a tool it does not know', () => {
+    passed(inVm(hookInput({ tool: 'brand_new_tool', input: { command: 'rm -rf /' }, ...held })));
+  });
+
+  it.each([['Bash', {}], ['Bash', { command: 7 }], ['apply_patch', {}], ['Bash', undefined]])('passes %s with an unreadable command and says it was not checked', (tool, input) => {
+    const answer = inVm(hookInput({ tool, input, ...held }));
+    expect(answer.decision).toBe('pass');
+    expect(answer.note).toContain('agents-universe guard:');
+    expect(answer.note).toContain('not checked');
+  });
+
+  describe('who is held', () => {
+    const danger = (rest: { role?: string; transcript?: string | null }) => shell('git push --force', rest);
+
+    it.each([...CODEX_SPECIALISTS])('holds %s', role => { refused(inVm(danger({ role }))); });
+
+    it('holds a main session with the lead, and passes one without', () => {
+      refused(inVm(danger({ transcript: leadTranscript })));
+      passed(inVm(danger({ transcript: plainTranscript })));
+    });
+
+    it('takes an agent_type of null as the main session', () => {
+      passed(inVm({ ...danger({ transcript: plainTranscript }), agent_type: null }));
+    });
+
+    it.each(['explorer', 'default', 'my-own-role'])('passes the role %s', role => { passed(inVm(danger({ role, transcript: leadTranscript }))); });
+
+    it('refuses when the transcript is missing, null or a folder', () => {
+      for (const transcript of [null, path.join(dir, 'absent.jsonl'), dir]) refused(inVm(danger({ transcript })));
+      const { transcript_path: _, ...bare } = danger({});
+      refused(inVm(bare));
+    });
+
+    it('holds everybody with the switch on', () => {
+      refused(inVm(danger({ role: 'my-own-role' }), { everySession: true }));
+      refused(inVm(danger({ transcript: plainTranscript }), { everySession: true }));
+      passed(inVm(shell('npm test', { role: 'my-own-role' }), { everySession: true }));
+    });
+
+    it('finds the lead sentence where a big transcript is read in two pieces', async () => {
+      for (const offset of [65_536 - 10, 131_072 - 30, 200_000]) {
+        const file = path.join(dir, `big-${offset}.jsonl`);
+        await fs.writeFile(file, `${'x'.repeat(offset)}${CODEX_LEAD_SENTENCE}${'y'.repeat(70_000)}`);
+        refused(inVm(danger({ transcript: file })));
+      }
+    });
+  });
+
+  it('never opens the transcript for an ordinary call', () => {
+    const calls = [
+      shell('ls -la', { transcript: leadTranscript }),
+      patch('*** Add File: a.txt'),
+      hookInput({ tool: 'collaborationspawn_agent', input: { message: 'm', task_name: 't', agent_type: 'backend-architect' }, transcript: leadTranscript }),
+      hookInput({ tool: 'mcp__srv__list', input: {}, transcript: leadTranscript }),
+      shell('git status', { role: 'code-reviewer', transcript: leadTranscript }),
+    ];
+    for (const call of calls) {
+      const touched: string[] = [];
+      passed(inVm({ ...call, transcript_path: leadTranscript }, { touched }));
+      expect(touched).toEqual([]);
+    }
+    passed(inProcess(shell('ls', { transcript: dir })));
+    passed(inProcess(shell('ls', { transcript: path.join(dir, 'absent.jsonl') })));
+  });
+});
+
+describe('the team rule', () => {
+  const start = (agentType: unknown, rest: { role?: string; transcript?: string | null } = {}) =>
+    hookInput({ tool: 'collaborationspawn_agent', input: { message: 'brief', task_name: 'one', ...(agentType === undefined ? {} : { agent_type: agentType }) }, ...rest });
+
+  describe.each([...CODEX_SPECIALISTS])('for %s', role => {
+    it.each(['collaborationspawn_agent', 'collaborationfollowup_task', 'spawn_agent', 'followup_task'])('refuses %s', tool => {
+      refused(inVm(hookInput({ tool, input: { message: 'm', task_name: 't', agent_type: 'repo-index' }, role, transcript: plainTranscript })));
+    });
+  });
+
+  it('refuses a specialist with input that cannot be read', () => {
+    refused(inVm(hookInput({ tool: 'collaborationspawn_agent', input: 'x', role: 'repo-index' })));
+  });
+
+  describe('in a main session with the lead', () => {
+    it.each([undefined, '', 'default', 'worker', 'explorer', 7])('refuses a start as %j', agentType => {
+      refused(inVm(start(agentType, { transcript: leadTranscript })));
+    });
+    it.each([...CODEX_SPECIALISTS, 'my-own-role'])('passes a start of %s', agentType => {
+      passed(inVm(start(agentType, { transcript: leadTranscript })));
+    });
+    it('refuses a start whose input cannot be read, and passes a follow-up', () => {
+      refused(inVm(hookInput({ tool: 'collaborationspawn_agent', input: 'x', transcript: leadTranscript })));
+      passed(inVm(hookInput({ tool: 'collaborationfollowup_task', input: { message: 'm' }, transcript: leadTranscript })));
+    });
+    it('holds with the switch off or on', () => {
+      refused(inVm(start(undefined, { transcript: leadTranscript }), { everySession: true }));
+    });
+  });
+
+  it('never refuses a start without the lead, also when the transcript is unreadable', () => {
+    for (const transcript of [plainTranscript, null, dir, path.join(dir, 'absent.jsonl')]) {
+      passed(inVm(start(undefined, { transcript })));
+      passed(inVm(start('worker', { transcript }), { everySession: true }));
+    }
+  });
+
+  it('never refuses the user\'s own roles', () => {
+    passed(inVm(start('worker', { role: 'my-own-role', transcript: leadTranscript })));
+    passed(inVm(start(undefined, { role: 'explorer', transcript: leadTranscript })));
+  });
+});
