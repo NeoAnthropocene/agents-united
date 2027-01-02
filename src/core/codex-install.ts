@@ -503,6 +503,7 @@ export async function installCodex(registry: RegistryResolver, identifier: strin
     projections: [...info, ...warnings],
     ...(options.dryRun ? { planned: [...planned, CODEX_HOOKS_FILE, RECORD], codexEverySession: guard.guard.everySession } : {}),
     ...(closing.length > 0 ? { closing } : {}),
+    ...(guard.switchKept ? { codexSwitchKept: true } : {}),
   };
 }
 

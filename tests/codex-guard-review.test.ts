@@ -4,10 +4,11 @@ import fs from 'fs-extra';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BackupRun } from '../src/core/backup.js';
 import { codexHealth } from '../src/core/codex-doctor.js';
-import { withEverySession } from '../src/core/codex-guard-entry.js';
+import { runsGuardScript } from '../src/core/codex-guard-command.js';
+import { CODEX_GUARD_COMMAND, withEverySession } from '../src/core/codex-guard-entry.js';
 import { isolateHome } from './helpers/isolated-home.js';
 import { CODEX_RECORD, addCodex, linkDir, readRecord, remove, tree, update, useProject } from './helpers/codex-project.js';
-import { CODEX_GUARD_FILE, CODEX_HOOKS_FILE, USER_HOOKS } from './helpers/codex-guarded.js';
+import { CODEX_GUARD_FILE, CODEX_HOOKS_FILE, USER_HOOKS, deadHooks } from './helpers/codex-guarded.js';
 
 /** ADR 0156 — what a review of the branch found in the wiring of the Codex guards. */
 
@@ -91,7 +92,10 @@ describe('hooks.json is written beside and renamed over', () => {
 describe('what only names our script is of the user', () => {
   const MENTIONS = `${JSON.stringify({
     hooks: {
-      PreToolUse: [{ hooks: [{ type: 'command', command: `cat ${CODEX_GUARD_FILE}` }] }],
+      PreToolUse: [
+        { hooks: [{ type: 'command', command: `cat ${CODEX_GUARD_FILE}` }] },
+        { hooks: [{ type: 'command', command: `node lint.js ${CODEX_GUARD_FILE}` }] },
+      ],
       PostToolUse: [{ hooks: [{ type: 'command', command: 'echo agents-universe-guard' }] }],
     },
   }, null, 2)}\n`;
@@ -99,7 +103,7 @@ describe('what only names our script is of the user', () => {
   it('add puts our group beside it, doctor finds nothing, remove gives the file back', async () => {
     await fs.outputFile(at(CODEX_HOOKS_FILE), MENTIONS);
     await addCodex();
-    expect(JSON.parse(await text(CODEX_HOOKS_FILE)).hooks.PreToolUse).toHaveLength(2);
+    expect(JSON.parse(await text(CODEX_HOOKS_FILE)).hooks.PreToolUse).toHaveLength(3);
     expect((await codexHealth(project.dir))!.findings).toEqual([]);
     await codexOnly();
     expect(await text(CODEX_HOOKS_FILE)).toBe(MENTIONS);
@@ -107,12 +111,90 @@ describe('what only names our script is of the user', () => {
 });
 
 describe('a hooks.json that we made', () => {
-  it('still goes with remove after our entry was added to it again', async () => {
+  it.each([['missing', undefined], ['empty', ''], ['blank', '\n  \n']])('that was %s when our entry was added again still goes with remove', async (_label, left) => {
     await addCodex();
-    await fs.writeFile(at(CODEX_HOOKS_FILE), '{}\n');
+    if (left === undefined) await fs.remove(at(CODEX_HOOKS_FILE));
+    else await fs.writeFile(at(CODEX_HOOKS_FILE), left);
     await update(project.dir);
     await codexOnly();
     expect(await tree(project.dir)).toEqual([]);
+  }, 60_000);
+
+  it.each(['{}\n', '{"hooks":{}}\n'])('that the user wrote as %j stays after remove', async mine => {
+    await addCodex();
+    await fs.writeFile(at(CODEX_HOOKS_FILE), mine);
+    await update(project.dir);
+    await codexOnly();
+    expect(await text(CODEX_HOOKS_FILE)).toBe(mine);
+  }, 60_000);
+});
+
+describe('which command runs our script', () => {
+  const S = CODEX_GUARD_FILE;
+
+  it.each([
+    CODEX_GUARD_COMMAND,
+    `node ${S}`,
+    `node ./${S} --flag`,
+    `node "/home/x/my project/${S}"`,
+    `"C:\\Program Files\\nodejs\\node.exe" .codex\\hooks\\agents-universe-guard.cjs`,
+    `/usr/local/bin/node --no-deprecation ${S}`,
+    `node -r dotenv/config ${S}`,
+    `node --require ./${S} other.js`,
+    `node --no-deprecation -e "require('./${S}')"`,
+    `node --eval="require('./${S}')"`,
+    `node -p "require('./${S}')"`,
+    `cd sub && node ../${S}`,
+    `DEBUG=1 node ${S}`,
+  ])('ours: %s', command => {
+    expect(runsGuardScript(command)).toBe(true);
+  });
+
+  it.each([
+    `cat ${S}`,
+    `node lint.js ${S}`,
+    `node lint.js --eval ${S}`,
+    `node -r dotenv/config lint.js ${S}`,
+    `node --check-syntax-of=x lint.js && cat ${S}`,
+    `echo "node ${S}"`,
+    'node agents-universe-guard',
+    `node ${S}.bak`,
+  ])('of the user: %s', command => {
+    expect(runsGuardScript(command)).toBe(false);
+  });
+});
+
+describe('our command, changed by hand', () => {
+  const forms: Array<[string, string]> = [
+    ['the script as its argument', `node ${CODEX_GUARD_FILE}`],
+    ['an option before -e', CODEX_GUARD_COMMAND.replace('node -e', 'node --no-deprecation -e')],
+  ];
+
+  async function change(command: string): Promise<string> {
+    await addCodex();
+    const data = await fs.readJson(at(CODEX_HOOKS_FILE));
+    data.hooks.PreToolUse[0].hooks[0].command = command;
+    await fs.writeJson(at(CODEX_HOOKS_FILE), data, { spaces: 2 });
+    return text(CODEX_HOOKS_FILE);
+  }
+
+  it.each(forms)('%s: update leaves it, doctor names it, remove refuses', async (_label, command) => {
+    const mine = await change(command);
+    await update(project.dir);
+    expect(await text(CODEX_HOOKS_FILE)).toBe(mine);
+    expect((await codexHealth(project.dir))!.findings.map(finding => finding.message).join('\n')).toContain('changed by hand');
+    const before = await tree(project.dir);
+    await expect(codexOnly()).rejects.toThrow(/user modifications in our guard entry/);
+    expect(await tree(project.dir)).toEqual(before);
+  }, 60_000);
+
+  it.each(forms)('%s: remove --force takes it out after saving a copy', async (_label, command) => {
+    const mine = await change(command);
+    const backups = new BackupRun();
+    await backups.run(() => codexOnly({ force: true }));
+    const saved = backups.saved.find(entry => entry.file === CODEX_HOOKS_FILE)!;
+    expect(await text(saved.copy)).toBe(mine);
+    expect(await deadHooks(project.dir)).toEqual([]);
   }, 60_000);
 });
 

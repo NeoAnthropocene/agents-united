@@ -117,6 +117,17 @@ describe('add for Codex', () => {
     expect(shown().replace(/\s+/g, ' ')).toContain('The guards run only after you trust them');
   }, 120_000);
 
+  it('--dry-run without a flag says what the question and -y would take', async () => {
+    const said = 'The install question preselects the guard on; with -y it is off.';
+    await add('--dry-run');
+    expect(shown().replace(/\s+/g, ' ')).toContain(said);
+    for (const flag of ['--session-guard', '--no-session-guard']) {
+      prompts.log.message.mockClear();
+      await add('--dry-run', flag);
+      expect(shown().replace(/\s+/g, ' ')).not.toContain(said);
+    }
+  }, 120_000);
+
   it('with -y alone asks nothing and hands nothing on', async () => {
     await add('-y');
     expect(prompts.confirm).not.toHaveBeenCalled();

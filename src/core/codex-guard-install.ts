@@ -10,6 +10,7 @@ import { SAVED_FIRST, hasHash, isUnfinished, sameText } from './backup.js';
 import {
   CODEX_GUARD_FILE, CODEX_GUARD_HOOK, CODEX_GUARD_MARKER, CODEX_GUARD_SOURCE, CODEX_HOOKS_FILE, everySessionOf, withEverySession,
 } from './codex-guard-entry.js';
+import { runsGuardScript } from './codex-guard-command.js';
 import { CODEX_GUARD_NOTES as NOTES } from './codex-guard-view.js';
 import {
   CodexHooksError, addCodexHook, inspectCodexHooks, removeCodexHook, replaceCodexHook, type OurCodexHook,
@@ -55,6 +56,8 @@ export interface CodexGuardPlan {
   guard: CodexGuardRecord;
   notes: string[];
   everySession: boolean;
+  /** Another switch was asked for than the script that stays has. */
+  switchKept: boolean;
   /** The hook definition is new to the user, so the trust text is due. */
   definitionNew: boolean;
   /** A script that was there got another text; with the same definition Codex does not ask again. */
@@ -100,13 +103,10 @@ function checked(recorded: CodexGuardRecorded): CodexGuardRecorded {
   return recorded;
 }
 
-/** Our form is `node -e` with the path of our script. A hook of the user's that only names the file, or the guard, is theirs. */
-const isOurCommand = (command: string): boolean => /\bnode(?:\.exe)?["']?\s+-e\s/.test(command) && command.includes(CODEX_GUARD_FILE);
-
 /** A command that `group` itself holds is ours too: an earlier version, as it was recorded, may have another form. */
 const ours = (group: Record<string, unknown>): OurCodexHook => {
   const held = Array.isArray(group.hooks) ? group.hooks.map(hook => (hook as { command?: unknown }).command) : [];
-  return { group, marker: CODEX_GUARD_MARKER, owns: command => held.includes(command) || isOurCommand(command) };
+  return { group, marker: CODEX_GUARD_MARKER, owns: command => held.includes(command) || runsGuardScript(command) };
 };
 const SHIPPED_HOOK = ours(CODEX_GUARD_HOOK.group);
 
@@ -139,10 +139,10 @@ function planEntry(text: string | undefined, guard: CodexGuardRecord | undefined
   const current = SHIPPED_HOOK;
   const record: CodexHooksRecord = guard?.hooks ?? { piece: '', made: [] };
   const keep = { record, group: guard?.group ?? current.group, held: false, definitionNew: false, notes: [] as string[] };
-  const add = (from: string | undefined, notes: string[]): EntryPlan => {
+  // A file that we made and that is gone or blank is still ours to take away; what the user wrote there is not.
+  const add = (from: string | undefined, notes: string[], before: CodexHooksRecord['made'] = from?.trim() ? [] : record.made.filter(part => part === 'file')): EntryPlan => {
     const added = addCodexHook(from, current);
-    // What we made before stays ours to take away, also where the file or a container is there again.
-    const made = [...new Set([...record.made, ...added.record!.made])];
+    const made = [...new Set([...before, ...added.record!.made])];
     return { text: added.text, record: { piece: added.record!.piece, made }, group: current.group, held: false, definitionNew: true, notes };
   };
   if (text === undefined) return add(undefined, guard ? [NOTES.entryWasMissing] : []);
@@ -152,7 +152,7 @@ function planEntry(text: string | undefined, guard: CodexGuardRecord | undefined
   /** Our group, cut out and added last again. */
   const renew = (hook: OurCodexHook): EntryPlan => {
     const removed = removeCodexHook(text, record, hook);
-    return add(record.made.includes('file') && removed.nothingLeft ? undefined : removed.text, []);
+    return add(record.made.includes('file') && removed.nothingLeft ? undefined : removed.text, [], record.made);
   };
   const seen = inspectCodexHooks(text, known).state;
   if (seen === 'exact' || seen === 'moved') {
@@ -206,7 +206,8 @@ export function planCodexGuard(input: CodexGuardInput): CodexGuardPlan {
   const kept = held.length > 0;
   // A script that stays says itself which switch it has, so the record says the same.
   const everySession = kept ? (script.kind === 'file' ? everySessionOf(script.bytes) : undefined) ?? guard?.everySession ?? false : wanted;
-  if (kept && input.everySession !== undefined && input.everySession !== everySession) notes.push(NOTES.switchNotChanged);
+  const switchKept = kept && input.everySession !== undefined && input.everySession !== everySession;
+  if (switchKept) notes.push(NOTES.switchNotChanged);
 
   let planned: EntryPlan = { record: { piece: '', made: [] }, group: SHIPPED_HOOK.group, held: false, definitionNew: false, notes: [] };
   if (input.hooks.kind === 'folder') inTheWay.push({ path: CODEX_HOOKS_FILE, kind: 'folder' });
@@ -229,6 +230,7 @@ export function planCodexGuard(input: CodexGuardInput): CodexGuardPlan {
     guard: { hooks: planned.record, group: planned.group, everySession },
     notes: [...notes, ...planned.notes],
     everySession,
+    switchKept,
     definitionNew: planned.definitionNew,
     scriptChanged: write && script.kind === 'file',
   };

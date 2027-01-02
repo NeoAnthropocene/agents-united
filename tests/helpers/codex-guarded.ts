@@ -6,6 +6,15 @@ import { CODEX_GUARD_FILE, CODEX_GUARD_MARKER, CODEX_HOOKS_FILE } from '../../sr
 
 export { CODEX_GUARD_FILE, CODEX_GUARD_MARKER, CODEX_HOOKS_FILE };
 
+/** The handlers that would run our script while it is not there: Codex would refuse every call. */
+export async function deadHooks(dir: string): Promise<string[]> {
+  const hooks = path.join(dir, CODEX_HOOKS_FILE);
+  if (await fs.pathExists(path.join(dir, CODEX_GUARD_FILE)) || !await fs.pathExists(hooks)) return [];
+  const data = await fs.readJson(hooks) as { hooks?: Record<string, Array<{ hooks?: Array<{ command?: string }> }>> };
+  return Object.values(data.hooks ?? {}).flat().flatMap(group => group.hooks ?? []).map(hook => hook.command ?? '')
+    .filter(command => /\bnode\b/.test(command) && command.includes('agents-universe-guard.cjs'));
+}
+
 /** A hooks.json of the user's, with its own layout, which has to stay as it is. */
 export const USER_HOOKS = `{
     "hooks": {

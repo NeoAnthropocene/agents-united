@@ -121,6 +121,7 @@ describe('the way back', () => {
 
 describe('an update beside an edit', () => {
   const FORCE = 'agents update software-engineering -t codex --force';
+  const NOT_SWITCHED = 'The Codex guard switch was not changed.';
 
   it.each([['--session-guard'], ['--no-session-guard'], []])('of the script keeps it, repairs the entry and says so (%s)', async (...flags) => {
     const on = flags[0] === '--no-session-guard';
@@ -129,19 +130,42 @@ describe('an update beside an edit', () => {
     const script = await text(CODEX_GUARD_FILE);
     await fs.writeJson(at(CODEX_HOOKS_FILE), { hooks: {} });
 
-    const said = run('update', ...flags, '-y');
+    const done = box.agents('update', ...flags, '-y');
+    const said = done.all;
+    expect(done.status, said).toBe(flags.length > 0 ? 1 : 0);
     expect(said).not.toContain('No installed package');
     expect(said).toContain('The guard script has user modifications and was left as it is');
     expect(said).toContain(FORCE.replace('agents ', ''));
-    if (flags.length > 0) expect(said).toContain('The switch was not changed');
+    if (flags.length > 0) expect(said).toContain(NOT_SWITCHED);
     expect(await text(CODEX_GUARD_FILE)).toBe(script);
     expect(await text(CODEX_HOOKS_FILE)).toContain('agents-universe-guard');
     expect((await fs.readJson(at(CODEX_RECORD))).codexGuard.everySession).toBe(on);
     expect(script.split('\n')[0]).toBe(`const everySession=${on};`);
     // With nothing left to repair it says the same of the script.
-    const again = run('update', ...flags, '-y');
-    expect(again).not.toContain('No installed package');
-    expect(again).toContain('was left as it is');
+    const again = box.agents('update', ...flags, '-y');
+    expect(again.status, again.all).toBe(flags.length > 0 ? 1 : 0);
+    expect(again.all).not.toContain('No installed package');
+    expect(again.all).toContain('was left as it is');
+  }, 300_000);
+
+  it('of the script is no failure where the typed switch is the one the script has', () => {
+    run(...ADD_CODEX);
+    fs.appendFileSync(at(CODEX_GUARD_FILE), '// mine\n');
+    expect(run('update', '--no-session-guard', '-y')).not.toContain(NOT_SWITCHED);
+  }, 180_000);
+
+  it.each([
+    ['the script', CODEX_GUARD_FILE, '// mine\n'],
+    ['a role', '.codex/agents/code-reviewer.toml', '# mine\n'],
+  ])('of %s, with Claude Code in the project, switches Claude Code and fails for Codex', async (_label, file, edit) => {
+    run(...ADD_CODEX);
+    run(...ADD_CLAUDE);
+    await fs.appendFile(at(file), edit);
+    const done = box.agents('update', '--session-guard', '-y');
+    expect(done.status, done.all).toBe(1);
+    expect(done.all).toContain(NOT_SWITCHED);
+    expect((await fs.readJson(at(CODEX_RECORD))).codexGuard.everySession).toBe(false);
+    expect((await fs.readJson(at('.claude/.agents-universe/agents-universe.json'))).sessionGuard).toBeDefined();
   }, 300_000);
 
   it('of the entry keeps it, switches the script and names the way on', async () => {
@@ -165,7 +189,7 @@ describe('an update beside an edit', () => {
     expect(done.status, done.all).toBe(1);
     expect(done.all).not.toContain('No installed package');
     expect(done.all).toContain('.codex/agents/code-reviewer.toml');
-    expect(done.all).toContain('The session guard was not changed');
+    expect(done.all).toContain(NOT_SWITCHED);
     expect(await tree(box.dir)).toEqual(before);
   }, 300_000);
 });
