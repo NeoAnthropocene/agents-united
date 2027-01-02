@@ -93,9 +93,13 @@ const holds = async (dir: string, bundle: string): Promise<boolean> => {
   return isCodexRecord(lock) && !!(lock as { installed?: { bundles?: string[] } }).installed?.bundles?.includes(bundle);
 };
 
-/** The nearest folder above that has the install. */
+/**
+ * The nearest folder above that has the install, up to the Git top: nothing above the folder that holds `.git` is looked at, so a
+ * linked worktree never names its main checkout.
+ */
 export async function codexInstallAbove(root: string, bundle: string = CODEX_BUNDLE): Promise<string | undefined> {
-  for (let dir = path.dirname(path.resolve(root)); dir !== path.dirname(dir); dir = path.dirname(dir)) {
+  for (let dir = path.resolve(root); dir !== path.dirname(dir) && !await fs.pathExists(path.join(dir, '.git'));) {
+    dir = path.dirname(dir);
     if (!isHomeFolder(dir) && await holds(dir, bundle)) return dir;
   }
   return undefined;

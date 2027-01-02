@@ -301,6 +301,24 @@ describe('which install', () => {
     expect(box.calls()).toEqual([]);
   });
 
+  it.each(['folder', 'file'])('never looks above the folder that holds a .git %s, so a worktree does not name its main checkout', async kind => {
+    install();
+    await fs.ensureDir(at('inner/sub'));
+    if (kind === 'folder') await fs.ensureDir(at('inner/.git'));
+    else await fs.writeFile(at('inner/.git'), 'gitdir: /somewhere/.git/worktrees/inner\n');
+    for (const cwd of ['inner', 'inner/sub']) {
+      const run = refused([...START, TASK], 'The native Codex package is not installed in this project.', { cwd: at(cwd) });
+      expect(run.all).not.toContain('The Codex team is installed in ');
+    }
+  });
+
+  it('names the install of the Git top, from a folder below it', async () => {
+    await fs.ensureDir(at('.git'));
+    install();
+    await fs.ensureDir(at('sub/deeper'));
+    refused([...START, TASK], 'The Codex team is installed in ', { cwd: at('sub/deeper') });
+  });
+
   it('the home folder', () => {
     refused([...START, TASK], 'and this is your home folder.', { cwd: box.home });
   });
