@@ -9,9 +9,10 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { findCodex, type CodexProgram } from './codex-connect.js';
 import { codexHealth, type CodexHealth } from './codex-doctor.js';
-import { codexHooksHere } from './codex-guard-install.js';
+import { CODEX_GUARD_FILE } from './codex-guard-entry.js';
+import { codexHooksHere, codexScriptFolder } from './codex-guard-install.js';
 import { askCodexTrust } from './codex-guard-trust.js';
-import { CODEX_LINKED_WORKTREE, codexConfigNotes, codexTaskKept, codexTrustText } from './codex-guard-view.js';
+import { CODEX_LINKED_WORKTREE, codexConfigNotes, codexScriptAboveEdited, codexTaskKept, codexTrustText } from './codex-guard-view.js';
 import { CODEX_BUNDLE, CODEX_LEAD, CODEX_START } from './codex-projector.js';
 import { ALLOW_TBA_FLAG } from './hosts.js';
 import { isHomeFolder } from './inventory.js';
@@ -146,6 +147,21 @@ async function judge(root: string, health: CodexHealth): Promise<{ closed: strin
   return { closed, said };
 }
 
+/**
+ * Where Codex would run the script of a folder above `root`: that folder, and what its script is by the record of that folder.
+ * `edited`: changed after the install. `foreign`: no record of ours names it, or it is a link, a folder or cut off.
+ */
+async function scriptAbove(root: string): Promise<{ folder: string; script: 'unchanged' | 'edited' | 'foreign' } | undefined> {
+  const folder = await codexScriptFolder(root);
+  if (folder === path.resolve(root)) return undefined;
+  const health = await codexHealth(folder).catch(() => undefined);
+  const states = health?.guardStates?.map(one => one.state) ?? [];
+  if (!health?.record?.projections?.[CODEX_GUARD_FILE] || states.some(state => CLOSED.has(state) && state.startsWith('script-'))) {
+    return { folder, script: 'foreign' };
+  }
+  return { folder, script: states.includes('script-changed') ? 'edited' : 'unchanged' };
+}
+
 export interface CodexStartInput {
   bundle: string;
   /** The folder of the project. */
@@ -193,10 +209,14 @@ export async function planCodexStart(input: CodexStartInput): Promise<CodexStart
   const full = codexFirstMessage(words[0]);
   if (codexCommandTooLong(program.executable, [...program.prefixArgs, full])) return refused(TOO_LONG);
   const { off, linked } = await codexHooksHere(root);
-  const trust = await askCodexTrust(program, { root, off, timeoutMs: input.trustTimeoutMs });
+  const above = await scriptAbove(root);
+  const asked = await askCodexTrust(program, { root, off, timeoutMs: input.trustTimeoutMs });
+  // A bad answer and "off" say what they say; for any other, the script that would run has to be ours.
+  const trust = above?.script === 'foreign' && asked !== 'unknown' && asked !== 'off' ? 'other-script' : asked;
   const args = [...program.prefixArgs, codexTaskKept(trust) ? codexFirstMessage() : full];
-  const told = codexTrustText(trust, { task: !!words[0]?.trim(), configOff: off, linked });
-  return { ok: true, plan: { executable: program.executable, args, cwd: root }, said: [...said, ...told] };
+  const edited = above?.script === 'edited' ? codexScriptAboveEdited(above.folder) : [];
+  const told = codexTrustText(trust, { task: !!words[0]?.trim(), configOff: off, linked, folder: above?.folder });
+  return { ok: true, plan: { executable: program.executable, args, cwd: root }, said: [...said, ...edited, ...told] };
 }
 
 /** In lines of at most `width` characters, cut after a space where one is; every character stays. */

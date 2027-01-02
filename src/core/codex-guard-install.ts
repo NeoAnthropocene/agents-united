@@ -353,6 +353,19 @@ export async function readCodexPlace(file: string): Promise<CodexPlace> {
   return { kind: 'file', bytes: await fs.readFile(file) };
 }
 
+/**
+ * The folder whose script the hook's command runs, for a `root` that holds one (`w` in `codex-guard-entry.ts`): in a checkout the
+ * highest folder with a script up to the Git top, elsewhere `root` itself.
+ */
+export async function codexScriptFolder(root: string): Promise<string> {
+  let top = path.resolve(root);
+  for (let dir = top; ; dir = path.dirname(dir)) {
+    if (await fs.pathExists(path.join(dir, CODEX_GUARD_FILE))) top = dir;
+    if (await fs.pathExists(path.join(dir, '.git'))) return top;
+    if (path.dirname(dir) === dir) return path.resolve(root);
+  }
+}
+
 /** The top of the linked worktree that holds `root`, and what its `gitdir:` line names. Read from the files, without git. */
 async function linkedWorktree(root: string): Promise<{ top: string; gitdir: string } | undefined> {
   for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {

@@ -7,6 +7,7 @@ import {
   CODEX_GUARD_COMMAND, CODEX_GUARD_FILE, CODEX_GUARD_HOOK, CODEX_GUARD_MARKER, CODEX_GUARD_SOURCE, CODEX_HOOKS_FILE,
   everySessionOf, withEverySession,
 } from '../src/core/codex-guard-entry.js';
+import { codexScriptFolder } from '../src/core/codex-guard-install.js';
 import { CODEX_GUARD_SCRIPT } from '../src/core/codex-guard.js';
 import { runLine, shells } from './helpers/shells.js';
 
@@ -87,6 +88,41 @@ describe('a script that is not whole', () => {
     const refused = call(script, 'git push --force');
     expect(refused).toMatchObject({ status: 0, stderr: '' });
     expect(refused.stdout).toContain('"permissionDecision":"deny"');
+  });
+});
+
+/** `codexScriptFolder` says in our own code what the shipped command does: here both answer for the same layouts. */
+describe('the folder whose script the command runs, for a project folder that holds one', () => {
+  const code = CODEX_GUARD_COMMAND.slice('node -e "'.length, -1);
+  let base: string;
+  beforeAll(() => { base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'codex folder '))); });
+  afterAll(() => fs.rmSync(base, { recursive: true, force: true }));
+
+  type Layout = { scripts: string[]; git?: Record<string, 'folder' | 'file'>; from: string; runs: string };
+  it.each<[string, Layout]>([
+    ['the Git top holds one too', { scripts: ['', 'a/b'], git: { '': 'folder' }, from: 'a/b', runs: '' }],
+    ['the Git top holds none', { scripts: ['a/b'], git: { '': 'folder' }, from: 'a/b', runs: 'a/b' }],
+    ['a folder between holds one', { scripts: ['a', 'a/b'], git: { '': 'folder' }, from: 'a/b', runs: 'a' }],
+    ['the project folder is the Git top', { scripts: ['', 'a'], git: { a: 'folder' }, from: 'a', runs: 'a' }],
+    ['no Git', { scripts: ['', 'a'], from: 'a', runs: 'a' }],
+    ['.git is a file', { scripts: ['', 'a'], git: { '': 'file' }, from: 'a', runs: '' }],
+    ['a linked worktree', { scripts: ['', 'tree', 'tree/a'], git: { '': 'folder', tree: 'file' }, from: 'tree/a', runs: 'tree' }],
+  ])('%s', async (name, { scripts, git = {}, from, runs }) => {
+    const top = path.join(base, name);
+    const cwd = path.join(top, from);
+    fs.mkdirSync(cwd, { recursive: true });
+    for (const folder of scripts) {
+      fs.mkdirSync(path.join(top, folder, '.codex', 'hooks'), { recursive: true });
+      fs.writeFileSync(path.join(top, folder, CODEX_GUARD_FILE), "process.stdout.write(__dirname);module.exports='whole'");
+    }
+    for (const [folder, kind] of Object.entries(git)) {
+      if (kind === 'folder') fs.mkdirSync(path.join(top, folder, '.git'));
+      else fs.writeFileSync(path.join(top, folder, '.git'), 'gitdir: /somewhere/.git/worktrees/x\n');
+    }
+    const ran = spawnSync(process.execPath, ['-e', code], { cwd, input: '', encoding: 'utf8' });
+    expect(ran.status, ran.stderr).toBe(0);
+    expect(path.resolve(ran.stdout, '..', '..')).toBe(path.resolve(top, runs));
+    expect(await codexScriptFolder(cwd)).toBe(path.resolve(top, runs));
   });
 });
 

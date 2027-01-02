@@ -521,6 +521,90 @@ describe('whether Codex trusts the guard', () => {
   });
 });
 
+describe('a project below a Git top that holds a guard script: Codex runs that one', () => {
+  const app = (): string => at('app');
+  const topSays = 'Codex would run the guard script of ';
+  const inTop = (rel: string): string => at(rel);
+
+  /** The team in `app`, below a Git top that `above` prepares. */
+  async function below(above: () => unknown): Promise<void> {
+    await fs.ensureDir(at('.git'));
+    await fs.ensureDir(app());
+    await above();
+    const run = box.agents(ADD_CODEX, { cwd: app() });
+    expect(run.status, run.all).toBe(0);
+    box.forget();
+  }
+  const start = (): Run => {
+    const run = box.agents([...START, TASK], { cwd: app() });
+    expect(run.status, run.all).toBe(0);
+    expect(run.raw).not.toContain(MARKER);
+    return run;
+  };
+  /** The box of the output breaks a long path anywhere. */
+  const named = (run: Run, before: string, after: string): void => {
+    expect(run.raw.replace(/[\s│]+/g, '')).toContain(`${before}${box.dir}${after}`.replace(/\s+/g, ''));
+  };
+  const handed = (): void => expect(box.sessions().map(call => call.args)).toEqual([[`${LEAD}${TASK}`]]);
+  const kept = (): void => expect(box.sessions().map(call => call.args)).toEqual([[`${LEAD}${NO_TASK}`]]);
+
+  it('one of ours, unchanged: the task is handed over', async () => {
+    await below(() => install());
+    const run = start();
+    expect(run.all).not.toContain(topSays);
+    handed();
+  });
+
+  it('one of ours, edited after the install: said with the folder, and accepted', async () => {
+    await below(() => install());
+    await fs.appendFile(inTop(GUARD), '\n// mine\n');
+    const run = start();
+    named(run, topSays, ', which was changed after installation.');
+    expect(run.all).toContain('In that folder, run: agents doctor');
+    handed();
+  });
+
+  const NOT_OURS: ReadonlyArray<readonly [string, () => Promise<unknown>]> = [
+    ['no record of ours', () => fs.outputFile(inTop(GUARD), "module.exports='whole'\n")],
+    ['a folder in its place', () => fs.ensureDir(inTop(GUARD))],
+    ['ours, cut off', async () => { install(); await fs.writeFile(inTop(GUARD), (await fs.readFile(inTop(GUARD))).subarray(0, 300)); }],
+    ['ours, with its record gone', async () => { install(); await fs.remove(inTop(RECORD)); }],
+  ];
+  it.each(NOT_OURS)('%s: the task is kept back', async (_name, above) => {
+    await below(above);
+    const run = start();
+    expect(run.all).toContain(KEPT);
+    named(run, topSays, ', which is not as we install it.');
+    expect(run.all).toContain('In that folder, run: agents doctor');
+    expect(run.all).not.toContain('--force');
+    expect(run.all).not.toContain('When Codex asks');
+    kept();
+  });
+
+  it.runIf(process.platform !== 'win32')('a link: the task is kept back', async () => {
+    await below(async () => {
+      await fs.outputFile(at('elsewhere.cjs'), "module.exports='whole'\n");
+      await fs.ensureDir(path.dirname(inTop(GUARD)));
+      await fs.symlink(at('elsewhere.cjs'), inTop(GUARD));
+    });
+    expect(start().all).toContain(topSays);
+    kept();
+  });
+
+  it('a switched-off guard and an answer that says nothing decide as before', async () => {
+    await below(() => fs.outputFile(inTop(GUARD), "module.exports='whole'\n"));
+    await codexSays({ enabled: false });
+    expect(start().all).not.toContain(topSays);
+    handed();
+    box.forget();
+    await fs.writeFile(path.join(box.bin, 'codex.server.cjs'), 'process.exit(1);');
+    const run = start();
+    expect(run.all).toContain('Codex did not tell us whether our guard is trusted.');
+    expect(run.all).not.toContain(topSays);
+    kept();
+  });
+});
+
 describe('what is said, and Codex starts', () => {
   it.each([
     ['the lead Skill was edited', `Content drift ${LEAD_SKILL}`, () => fs.appendFile(at(LEAD_SKILL), '\nmine\n')],

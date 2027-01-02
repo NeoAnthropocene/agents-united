@@ -487,9 +487,10 @@ export type CodexGuardState =
 
 /**
  * What Codex's app server says about the trust in our guard. `off`: it does not run, by the user's own switch. `changed`: the
- * hooks file that Codex reads does not hold our guard as we install it.
+ * hooks file that Codex reads does not hold our guard as we install it. `other-script`: the hook would run the script of a folder
+ * above the project, which is not ours; `agents start` says this one, Codex's answer does not.
  */
-export type CodexGuardTrust = 'trusted' | 'off' | 'untrusted' | 'missing' | 'changed' | 'unknown';
+export type CodexGuardTrust = 'trusted' | 'off' | 'untrusted' | 'missing' | 'changed' | 'unknown' | 'other-script';
 
 /** What `agents start` hands to Codex: its program, and one argument with the first message after that program's own. */
 export interface CodexStartPlan {
