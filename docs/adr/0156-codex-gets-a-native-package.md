@@ -43,7 +43,6 @@ ADR 0141 wants one golden base and a native package per harness. ADR 0149 gave C
 **Open:**
 
 - Whether native Windows is enough or WSL is needed too. It is decided at the last slice.
-- What the installer does when the user keeps hooks inline in `.codex/config.toml` (with both files Codex loads both and warns at startup, hooks page). It is decided before the guards are built.
 
 ## Consequences
 
@@ -80,3 +79,19 @@ Added with the installer. Merging it is the maintainer's acceptance.
 - **`role-session` is left out**: it needs the Claude desktop app.
 - **A run that fails puts back what stood there before.** What it cannot put back, the error names. A command over two installs takes back only the part that failed, and says so.
 - **Seen with the installed package** in two headless, read-only sessions on native Windows ([record](../../host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md)): Codex accepted the files without a message, the lead started `code-reviewer` and `repo-index` by name, and beside an Antigravity install every Skill was listed once (the list is the model's own word). Point 9 is not met by this.
+
+## Amendment, 2027-01-02: the guards
+
+Added with the guards. Merging it is the maintainer's acceptance. No session has shown the guards yet; two sessions follow. The source cited is Codex's, at `rust-v0.180.0`.
+
+- **One entry, one script, three rules** (destructive commands, team, read-only): the user trusts one thing. The command line in the entry never changes, because trust is tied to it. A changed script runs without new trust, so `agents doctor` compares it.
+- **Who the destructive rule holds.** Our four specialists and a session with our lead; with `--session-guard`, every session. The maintainer decided this as on Claude Code. The choice stands in the script's first line and in the record, so switching asks for no new trust. Whom it holds, it also refuses a command too long to check.
+- **The lead** is known by one sentence of its Skill in the session's transcript, looked for only when a rule needs it. If the transcript cannot be read, the destructive rule refuses and the team rule passes: a refused start would stop ordinary work.
+- **Team.** Our specialists start no agent and give no follow-up task. Our lead starts no agent without a role, or as `default`, `worker` or `explorer`. Every other name passes, and without our lead no start of the main session or of the user's own roles is refused.
+- **Read-only is a list of what is allowed**, for `code-reviewer` and `repo-index`. A list of forbidden commands would let changes pass that nobody sees. On Windows a command has to pass as PowerShell and as Bash. Tests and scripts go to the lead. The guard is no full lock; a reviewer's commands are checked against a list.
+- **Connected services** are judged as on Claude Code (ADR 0155).
+- **Our group is the last in `PreToolUse`.** The trust key holds the group number and the handler number (`codex-rs/hooks/src/engine/discovery.rs`, line 891), so the user's hooks keep their trust. `remove` takes back our recorded text only, and the file returns byte for byte.
+- **A linked worktree** takes its hooks from the main checkout (`codex-rs/config/src/loader/worktree_hooks_tests.rs`).
+- **Inline hooks in `.codex/config.toml`.** We install into `hooks.json` all the same and say in one line that Codex loads both and warns. We do not write `config.toml`.
+- **A guard that cannot run blocks** (`onFailure: "block"`), so a broken guard stops every tool call in the project. The ways out: switch the entry off in `/hooks`, or run `agents update` or `agents remove` in your own terminal.
+- **`agents doctor`** says whether the script and the entry are there and unchanged, and that it cannot see the trust. It never says a guard works.

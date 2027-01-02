@@ -20,20 +20,38 @@ For contributors, the unsupported [`--allow-tba-hosts`](cli.md#agents-add) lets 
 
 ### The native Codex package
 
-`agents add software-engineering -t codex --allow-tba-hosts` installs it into a project ([ADR 0156](adr/0156-codex-gets-a-native-package.md)). It was seen working in two short, read-only sessions on Windows ([what was seen](../host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md)). Work that changes files, long sessions, Linux and macOS were not tried, and Codex stays TBA.
+`agents add software-engineering -t codex --allow-tba-hosts` installs it into a project ([ADR 0156](adr/0156-codex-gets-a-native-package.md)). It was seen working in two short, read-only sessions on Windows ([what was seen](../host-library/codex/observations/2027-01-01-codex-0.180.0-native-package.md)). Work that changes files, long sessions, Linux and macOS were not tried, and no session has run the guards yet. Codex stays TBA.
 
 | Place | What is in it |
 | :--- | :--- |
 | `.agents/skills/software-engineering-lead/` | The lead, as a Skill |
 | `.agents/skills/` | The Bundle's Skills, without `role-session`, which needs the Claude desktop app |
 | `.codex/agents/` | Four specialists, one `.toml` file each |
+| `.codex/hooks.json` | One entry of ours for [the guards](#the-codex-guards); your hooks stay |
+| `.codex/hooks/` | The guard script, `agents-universe-guard.cjs` |
 | `.codex/.agents-universe/` | The program's record of this install |
 
-- No guard is installed yet.
 - There is no launcher yet. Name `software-engineering-lead` in your first message to Codex.
 - It is for one project and this Bundle only, not with `-g`, and not in one command with another harness.
 - `--no-native` gives the earlier files instead (`AGENTS.md` and translated roles), which Copilot, Aider and Zed read. A project holds one or the other: remove the first before you add the second. An install that already has the earlier files stays on them.
 - Your `AGENTS.md` and `.codex/config.toml` are not written. A file of yours in the way stops the command, as in [your own changes](safety.md#your-own-changes). So does a role file of yours that has the `name` of one of the four, also with `--force`.
+
+#### The Codex guards
+
+| The guard refuses | For whom |
+| :--- | :--- |
+| A forced push, a production deploy, a `.env` write and other [destructive commands](safety.md#what-the-guard-blocks), and a command too long to check | The lead and the four specialists. With `--session-guard`, every Codex session in the project |
+| Starting an agent or giving a follow-up task | The four specialists |
+| A start without a role, or as `default`, `worker` or `explorer` | The lead |
+| Commands and tools that do more than read | `code-reviewer`, `repo-index` |
+
+The guard is no full lock; a reviewer's commands are checked against a list. Node has to be on the PATH.
+
+- **Trust them.** Codex runs a guard only after you trust it. Start `codex` in the project, choose "Review hooks" and trust the entry that names agents-universe-guard. Not "Trust all": that also trusts hooks we did not write. Later, use `/hooks`.
+- **The switch.** `--session-guard` holds every Codex session in the project to the destructive rules, and `--no-session-guard` goes back. Switching needs no new trust. See [`agents add`](cli.md#agents-add).
+- **Remove.** `agents remove` takes out our entry and script; your hooks stay. Hooks that you added after ours move up, and Codex may ask you to trust them again.
+- **Everything is refused.** The guard could not run. Switch its entry off in `/hooks`. Or, in your own terminal in the project folder (in a Git worktree: in the main checkout), run `agents update software-engineering -t codex --force` or `agents remove software-engineering`. Then start Codex again.
+- **Share through Git.** Commit `.codex/hooks.json` and `.codex/hooks/` together or not at all: an entry without its script blocks a colleague who trusts it. Each person trusts for themselves.
 
 ## What is written where
 
