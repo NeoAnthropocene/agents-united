@@ -45,6 +45,8 @@ export interface VmOptions {
   touched?: string[];
   /** Makes the platform question throw, to stand for any fault inside the script. */
   broken?: boolean;
+  /** Changes the script text, to stand for what no input can bring about. */
+  edit?: (source: string) => string;
 }
 
 const realRequire = createRequire(import.meta.url);
@@ -53,11 +55,15 @@ const realRequire = createRequire(import.meta.url);
 export function inVm(input: unknown, options: VmOptions = {}): Answer {
   let source = CODEX_GUARD_SCRIPT;
   if (options.everySession) source = source.replace('const everySession=false;', 'const everySession=true;');
+  if (options.edit) source = options.edit(source);
   let stdout = '';
   let stderr = '';
   const stdin = Object.assign(new EventEmitter(), { setEncoding: () => undefined });
+  let status = 0;
   const fake = {
     stdin,
+    exit: (code = 0) => { status = code; },
+    set exitCode(code: number) { status = code; },
     stdout: { write: (text: string) => { stdout += text; return true; } },
     stderr: { write: (text: string) => { stderr += text; return true; } },
     get platform() {
@@ -82,7 +88,7 @@ export function inVm(input: unknown, options: VmOptions = {}): Answer {
   new vm.Script(source).runInNewContext({ process: fake, require: recording, Buffer });
   stdin.emit('data', typeof input === 'string' ? input : JSON.stringify(input));
   stdin.emit('end');
-  return answerOf(stdout, stderr, 0);
+  return answerOf(stdout, stderr, status);
 }
 
 export interface Call {

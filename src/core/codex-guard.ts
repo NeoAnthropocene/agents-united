@@ -150,7 +150,7 @@ const judge = input => {
   const held = () => everySession || SPECIALISTS.has(role) || (main && leadState(input.transcript_path) !== false);
   let reason = '';
   if (shell && command !== null && command.length > ALWAYS_CHECKED && slowSteps(command) > SLOW_ABOVE) {
-    return held() ? deny('a command too long for the guard to check. Split it into shorter ones.') : undefined;
+    return held() ? deny('a command too long for the guard to check. Split it into shorter ones, or write files with apply_patch.') : undefined;
   }
   if (command !== null && shell) {
     reason = destructiveReason(false, command, '') || (windows ? destructiveReason(true, command, '') : '');
@@ -161,18 +161,19 @@ const judge = input => {
     }
   }
   if (reason && held()) {
-    return deny(reason + ' requires explicit human approval outside the agent session. If you mean it, run it yourself in your own terminal.');
+    const needs = reason === 'a command the guard could not analyse' ? '.' : ' requires explicit human approval outside the agent session.';
+    return deny(reason + needs + ' Do not try another form. Ask the user to run it in their own terminal if they mean it.');
   }
 
   if (READ_ONLY.has(role)) {
     if (shell) {
       const reads = command !== null && readingCommand(command, false, windows, 0) && (!windows || readingCommand(command, true, windows, 0));
-      if (!reads) return deny('this role only reads: use readers such as rg, grep, find, cat, sed -n, Get-Content, Select-String and reading git commands, joined by pipes, writing no file and running no code.');
+      if (!reads) return deny('this role only reads: use readers such as rg, grep, find, cat, sed -n, Get-Content, Select-String and reading git commands, joined by pipes, writing no file and running no code. No variables or parentheses; quote braces; in PowerShell use 2>$null; ";" and "&&" are fine.');
     } else if (server) {
       const why = mcpReason(tool, args || {});
       if (why) return deny(why);
     } else if (!/^(update_plan|view_image)$|(wait_agent|list_agents|send_message)$/.test(tool)) {
-      return deny(tool + ' is not a tool of a role that only reads and reports.');
+      return deny(tool + ' is not a tool of a role that only reads and reports. Report back instead.');
     }
     return;
   }

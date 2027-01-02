@@ -184,6 +184,38 @@ describe('the read-only rule', () => {
     for (const role of ['backend-architect', 'my-own-role']) expect(inVm(shell('node --test', { role })).stdout).toBe('');
   });
 
+  describe('braces, as Bash reads them', () => {
+    it.each(["find . -name x{'}',y}", 'find . -name {a},b}', 'rg foo x{a}..c}'])('refuses %j on Linux', command => {
+      expect(decide(command, 'linux').decision, command).toBe('deny');
+    });
+    it.each(['git stash show stash@{0}', 'git log @{u}..HEAD --oneline'])('passes %j on Linux', command => {
+      expect(decide(command, 'linux').reason).toBe('');
+    });
+    it('reads a long word of braces quickly', () => {
+      const started = Date.now();
+      decide(`rg ${'{,'.repeat(100_000)}`, 'linux');
+      expect(Date.now() - started).toBeLessThan(5000);
+    });
+  });
+
+  it('refuses a backslash before a carriage return, which Bash reads its own way', () => {
+    expect(decide('rg -n foo \\\r\nsrc', 'linux').decision).toBe('deny');
+    expect(decide('rg -n foo\r\nrg bar', 'linux').reason).toBe('');
+  });
+
+  it.each(["git log --format='%+G?'", "git log --format='%-GS'", "git log --format='% GK'"])('refuses %j, a signature field with a modifier', command => {
+    for (const platform of PLATFORMS) expect(decide(command, platform).decision, command).toBe('deny');
+  });
+
+  describe('what a refusal says', () => {
+    it('says how to write a command that passes', () => {
+      expect(decide('npm test', 'linux').reason).toContain('No variables or parentheses; quote braces; in PowerShell use 2>$null; ";" and "&&" are fine.');
+    });
+    it('tells a role with the wrong tool to report back', () => {
+      expect(inVm(hookInput({ tool: 'write_file', input: {}, ...reviewer })).reason).toContain('only reads and reports. Report back instead.');
+    });
+  });
+
   it('answers a command of the length it always checks quickly', () => {
     const repeated = (part: string, end = ''): string => part.repeat(Math.floor((CODEX_ALWAYS_CHECKED_LENGTH - end.length - 8) / part.length)) + end;
     for (const command of [repeated('ls '), repeated(';'), repeated('echo "'), repeated('gci | % { '), `sed -n '${repeated('1p;', "x'")}`]) {

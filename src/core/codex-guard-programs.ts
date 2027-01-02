@@ -54,7 +54,7 @@ const git = args => {
   const name = args[at];
   const rest = args.slice(at + 1);
   if (rest.some((arg, index) => longOption(arg, ['output', 'ext-diff', 'ext-grep', 'textconv', 'filters', 'open-files-in-pager', 'show-signature', 'help'])
-    || shortOption(arg, 'O', GIT_VALUES.get(name) || '') || arg.includes('%G') || signs(arg, rest[index - 1] || ''))) return false;
+    || shortOption(arg, 'O', GIT_VALUES.get(name) || '') || /%[-+ ]?G/.test(arg) || signs(arg, rest[index - 1] || ''))) return false;
   if (GIT_READS.has(name)) return true;
   const lists = GIT_LISTS.get(name);
   return lists !== undefined && lists(rest);

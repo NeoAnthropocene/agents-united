@@ -188,7 +188,7 @@ describe('the destructive rule', () => {
     const tooLong = (command: string, rest?: { role?: string; transcript?: string | null }): void => {
       const { answer, ms } = timed(command, rest);
       refused(answer);
-      expect(answer.reason).toContain('a command too long for the guard to check');
+      expect(answer.reason).toContain('a command too long for the guard to check. Split it into shorter ones, or write files with apply_patch.');
       expect(ms).toBeLessThan(5000);
     };
 
@@ -237,6 +237,39 @@ describe('the destructive rule', () => {
 
     it('does not count the content of a patch', () => {
       passed(inVm(patch('*** Add File: a.txt', `+${of('git push ', SIZE)}`)));
+    });
+
+    // The hook may run for 30 seconds. "git push" in one line is the slowest text per step: n of them take about 1.5 n^3 steps.
+    it.each([
+      ['just below the limit of steps', of('git push ', 9 * 870), 'backend-architect'],
+      ['five million characters of source code', `${sourceCode.repeat(25)}`, 'backend-architect'],
+      ['five million characters, for a role that only reads', `cat ${'src/a.ts '.repeat(550_000)}`, 'code-reviewer'],
+    ])('is answered well in time by a real process: %s', (name, command, role) => {
+      const started = Date.now();
+      const answer = inProcess(shell(command, { role }));
+      const ms = Date.now() - started;
+      process.stdout.write(`${name}: ${command.length} characters, ${ms} ms\n`);
+      passed(answer);
+      expect(ms).toBeLessThan(15_000);
+    }, 60_000);
+
+    it('is refused just above the limit of steps', () => { tooLong(of('git push ', 9 * 885)); });
+  });
+
+  describe('what a refusal says', () => {
+    const ASK = 'Do not try another form. Ask the user to run it in their own terminal if they mean it.';
+
+    it('keeps the reason and says what to do next', () => {
+      expect(inVm(shell('git push --force', held)).reason).toBe(`agents-universe guard: git push --force requires explicit human approval outside the agent session. ${ASK}`);
+    });
+
+    it('names no approval for a command that could not be analysed', () => {
+      const answer = inVm(shell('ls', held), { edit: source => source.replace('const D=(x,d)=>{', 'const D=(x,d)=>{throw 0;') });
+      expect(answer.reason).toBe(`agents-universe guard: a command the guard could not analyse. ${ASK}`);
+    });
+
+    it('takes the status of the script from what the script did', () => {
+      expect(inVm(shell('ls'), { edit: source => `process.exit(7);\n${source}` }).status).toBe(7);
     });
   });
 

@@ -7,6 +7,8 @@ export const CODEX_SHELL_READER = String.raw`
 // Splits a command into statements; each part of a pipe is one. A statement is a list of words. Returns null for anything besides
 // running commands one after another (a write, a substitution, a background job) and for text that could be read in two ways.
 const splitCommand = (source, ps, windows) => {
+  // Bash keeps the carriage return of a Windows line ending, so a backslash before one does not join the lines.
+  if (!ps && source.includes('\\\r')) return null;
   const text = source.replace(/\r\n/g, '\n');
   if (/[^\S \t\n]|[\x00-\x08\x0e-\x1f\x7f\x85\u2018-\u201f]/.test(text)) return null;
   const statements = [];
@@ -143,14 +145,10 @@ const SETTERS = [['outvariable', 3], ['pipelinevariable', 2], ['errorvariable', 
 // A variable can hold a script block, which a cmdlet then runs. These variables cannot.
 const OTHER_VARIABLE = /\$(?!(?:_|true|false|null|HOME|PWD)(?![\p{L}\p{N}_?:])|env:)[\p{L}\p{N}_?^:*@#!$-]/iu;
 // Does Bash expand a brace in this word, into several words?
+// A comma or .. anywhere from the first { to the last } counts: a brace in between does not surely end the group for Bash.
 const expandsBraces = value => {
-  let depth = 0;
-  for (let at = 0; at < value.length; at++) {
-    if (value[at] === '{') depth++;
-    else if (value[at] === '}' && depth) depth--;
-    else if (depth && (value[at] === ',' || (value[at] === '.' && value[at + 1] === '.'))) return true;
-  }
-  return false;
+  const first = value.indexOf('{');
+  return first >= 0 && /,|\.\./.test(value.slice(first + 1, Math.max(first + 1, value.lastIndexOf('}'))));
 };
 const BLOCK_CMDLETS = new Set(['where-object', 'where', '?', 'foreach-object', 'foreach', '%', 'select-object', 'select', 'sort-object', 'sort',
   'group-object', 'group', 'measure-object', 'measure', 'format-table', 'ft', 'format-list', 'fl']);
