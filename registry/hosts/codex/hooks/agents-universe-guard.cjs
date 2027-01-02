@@ -12,6 +12,9 @@ const everySession=false;
 (() => {
 const SPECIALISTS = new Set(['backend-architect', 'frontend-architect', 'code-reviewer', 'repo-index']);
 const READ_ONLY = new Set(['code-reviewer', 'repo-index']);
+// Codex's own tools that only read or wait, by their exact names. The resource tools reach every connected service (ADR 0155).
+const ONLY_READ = new Set(['update_plan', 'view_image', 'list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource',
+  'get_context_remaining', 'current_time', 'sleep', 'environment_info', 'wait_for_environment', 'list_agent_models']);
 const NO_ROLE = new Set(['', 'default', 'worker', 'explorer']);
 const LEAD_WORDS = ['Loading this Skill makes', 'this session the lead'].join(' ');
 const ALWAYS_CHECKED = 6000;
@@ -433,7 +436,8 @@ const judge = input => {
   const server = tool.startsWith('mcp__');
 
   const start = !server && tool.endsWith('spawn_agent');
-  if (!server && SPECIALISTS.has(role) && (start || tool.endsWith('followup_task'))) {
+  // A new agent, or new work for one.
+  if (!server && SPECIALISTS.has(role) && (start || /(followup_task|send_input|resume_agent)$/.test(tool))) {
     return deny('a specialist starts no further agent. Delegation is the job of the lead; report back to it.');
   }
   if (start && main) {
@@ -471,7 +475,7 @@ const judge = input => {
     } else if (server) {
       const why = mcpReason(tool, args || {});
       if (why) return deny(why);
-    } else if (!/^(update_plan|view_image)$|(wait_agent|list_agents|send_message)$/.test(tool)) {
+    } else if (!ONLY_READ.has(tool) && !/(wait_agent|list_agents|send_message)$/.test(tool)) {
       return deny(tool + ' is not a tool of a role that only reads and reports. Report back instead.');
     }
     return;
@@ -500,3 +504,5 @@ try {
   failed('its script failed.');
 }
 })();
+// The entry in hooks.json refuses the call unless it gets this value, so an empty or cut-off file never counts. Keep it the last line.
+module.exports = 'whole';
