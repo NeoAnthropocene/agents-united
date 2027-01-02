@@ -11,6 +11,7 @@ import {
   CODEX_RECORD, STORE_RECORD, addAntigravity, addCodex, readRecord, remove, tree, update, useProject,
 } from './helpers/codex-project.js';
 import { CODEX_GUARD_FILE, CODEX_HOOKS_FILE, USER_HOOKS, deadHooks, useOlderGuard } from './helpers/codex-guarded.js';
+import { CODEX_TRUST_AGAIN } from '../src/core/codex-guard-view.js';
 
 /** ADR 0156 — the last repairs of the installer side of the Codex guards. */
 
@@ -50,13 +51,74 @@ describe('the group that the record names', () => {
     expect(await tree(project.dir)).toEqual(before);
   }, 60_000);
 
+  // Our entry is edited, so that the shipped group is nowhere in the file and the recorded one is read.
+  const edited = { ...CODEX_GUARD_HOOK.group, hooks: [{ type: 'command', command: CODEX_GUARD_COMMAND, timeout: 3 }] };
+  const hooksFile = (...groups: unknown[]): string => `{"hooks":{"PreToolUse":[${groups.map(group => JSON.stringify(group)).join(',')}]}}\n`;
+
   it('does not make another group ours by a command that stands in it', async () => {
     await addCodex();
-    const ours = (await readHooks()).PreToolUse![0] as { hooks: unknown[] };
-    await writeHooks({ PreToolUse: [mention, ours] });
-    await tamper({ ...ours, hooks: [...ours.hooks, ...mention.hooks] });
+    await fs.writeFile(at(CODEX_HOOKS_FILE), hooksFile(mention, edited));
+    await tamper({ ...edited, hooks: [...edited.hooks, ...mention.hooks] });
+    await codexOnly({ force: true });
+    expect(await text(CODEX_HOOKS_FILE)).toBe(hooksFile(mention));
+  }, 60_000);
+
+  it('cannot be a group of the user\'s, also where our own entry was edited', async () => {
+    await addCodex();
+    await fs.writeFile(at(CODEX_HOOKS_FILE), hooksFile(mention, edited));
+    await tamper(mention);
+    await expect(codexOnly({ force: true })).rejects.toThrow(/codexGuard|cannot be used/);
+    expect(await text(CODEX_HOOKS_FILE)).toBe(hooksFile(mention, edited));
+  }, 60_000);
+});
+
+describe('a hooks.json that holds nothing', () => {
+  it.each(['', '\n', '  \r\n\t\n', '\uFEFF  \n'])('does not stop remove, and stays: %j', async mine => {
+    await addCodex();
+    await fs.writeFile(at(CODEX_HOOKS_FILE), mine);
+    await codexOnly({ dryRun: true });
     await codexOnly();
-    expect(await readHooks()).toEqual({ PreToolUse: [mention] });
+    expect(await text(CODEX_HOOKS_FILE)).toBe(mine);
+    expect(await fs.pathExists(at(CODEX_GUARD_FILE))).toBe(false);
+  }, 60_000);
+});
+
+describe('a group of the user\'s that moves up', () => {
+  const edited = { ...CODEX_GUARD_HOOK.group, hooks: [{ type: 'command', command: CODEX_GUARD_COMMAND, timeout: 3 }] };
+  const noted = (result: { projections?: Array<{ path: string; warnings: string[] }> }): string[] =>
+    result.projections!.filter(entry => entry.path === CODEX_HOOKS_FILE).flatMap(entry => entry.warnings);
+  const moving: Array<[string, Record<string, unknown[]>]> = [
+    ['after our edited group in PreToolUse', { PreToolUse: [edited, mention] }],
+    ['after our group under Stop', { Stop: [CODEX_GUARD_HOOK.group, mention] }],
+  ];
+
+  it.each(moving)('%s: a forced update and a forced remove say so', async (_label, hooks) => {
+    await addCodex();
+    await writeHooks(hooks);
+    expect(noted(await update(project.dir, { force: true }))).toContain(CODEX_TRUST_AGAIN);
+    await writeHooks(hooks);
+    expect((await codexOnly({ force: true })).codexNotes).toContain(CODEX_TRUST_AGAIN);
+  }, 60_000);
+
+  it('a plain remove says so for another event too', async () => {
+    await addCodex();
+    await writeHooks({ Stop: [CODEX_GUARD_HOOK.group, mention] });
+    expect((await codexOnly()).codexNotes).toContain(CODEX_TRUST_AGAIN);
+  }, 60_000);
+
+  it('says nothing where none stands after ours', async () => {
+    await addCodex();
+    await writeHooks({ PreToolUse: [mention, edited], Stop: [mention] });
+    expect(noted(await update(project.dir, { force: true }))).not.toContain(CODEX_TRUST_AGAIN);
+    await writeHooks({ PreToolUse: [mention, edited], Stop: [mention] });
+    expect((await codexOnly({ force: true })).codexNotes ?? []).not.toContain(CODEX_TRUST_AGAIN);
+  }, 60_000);
+
+  it('says nothing at a plain run that moves nothing', async () => {
+    await addCodex();
+    await writeHooks({ PreToolUse: [CODEX_GUARD_HOOK.group, mention] });
+    expect(noted(await update(project.dir))).not.toContain(CODEX_TRUST_AGAIN);
+    expect(noted(await addCodex())).not.toContain(CODEX_TRUST_AGAIN);
   }, 60_000);
 });
 
@@ -78,9 +140,12 @@ describe('a rollback puts back only what the run left', () => {
   }
 
   it.each([
-    ['a write of hooks.json or a delete of it', CODEX_HOOKS_FILE],
-    ['a delete of the script', CODEX_GUARD_FILE],
-  ])('%s: an edit that the check finds stays', async (_label, rel) => {
+    // With hooks of the user's the file stays and is written; without them it is deleted.
+    ['a write of hooks.json', CODEX_HOOKS_FILE, USER_HOOKS],
+    ['a delete of hooks.json', CODEX_HOOKS_FILE, undefined],
+    ['a delete of the script', CODEX_GUARD_FILE, undefined],
+  ])('%s: an edit that the check finds stays', async (_label, rel, theirs) => {
+    if (theirs) await fs.outputFile(at(CODEX_HOOKS_FILE), theirs);
     await addCodex();
     const plan = (await planCodexRemoval(codexStateDir(project.dir), 'software-engineering', {}))!;
     editAfterFirstRead(rel, MINE);
@@ -151,6 +216,29 @@ describe('a rollback puts back only what the run left', () => {
     expect(await text(STORE_RECORD)).toBe(MINE);
     expect(message).toContain(`${STORE_RECORD} (changed while the command ran, and left as it is)`);
   }, 180_000);
+
+  it('a record that was a link is a link again', async ctx => {
+    await addCodex();
+    const kept = at('kept/codex-record.json');
+    await fs.move(at(CODEX_RECORD), kept);
+    try {
+      await fs.symlink(kept, at(CODEX_RECORD), 'file');
+    } catch (error) {
+      ctx.skip(`this account cannot create file links (${(error as NodeJS.ErrnoException).code})`);
+    }
+    const before = await tree(project.dir);
+    const write = fs.writeFile.bind(fs) as (...args: unknown[]) => Promise<void>;
+    let done = false;
+    vi.spyOn(fs, 'writeFile').mockImplementation((async (...args: unknown[]) => {
+      await write(...args);
+      if (done || path.resolve(String(args[0])) !== at(CODEX_RECORD)) return;
+      done = true;
+      throw boom;
+    }) as never);
+    const message = await failed(() => addCodex({ sessionGuard: 'project' }));
+    expect(message).toContain(boom.message);
+    expect(await tree(project.dir)).toEqual(before);
+  }, 120_000);
 
   it('a replaced link whose folder the user filled is not forced back', async () => {
     await addAntigravity(project.dir, { method: 'symlink' });

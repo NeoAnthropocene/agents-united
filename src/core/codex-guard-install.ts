@@ -62,6 +62,8 @@ export interface CodexGuardPlan {
   definitionNew: boolean;
   /** A script that was there got another text; with the same definition Codex does not ask again. */
   scriptChanged: boolean;
+  /** Our group was cut out, and a group of the user's that stood after it moved up. */
+  userGroupsAfter?: boolean;
 }
 
 export interface CodexGuardRemoval {
@@ -131,6 +133,7 @@ interface EntryPlan {
   notes: string[];
   /** A text of the user's is written over. */
   lost?: boolean;
+  userGroupsAfter?: boolean;
 }
 
 function planEntry(text: string | undefined, guard: CodexGuardRecord | undefined, force: boolean): EntryPlan {
@@ -150,7 +153,8 @@ function planEntry(text: string | undefined, guard: CodexGuardRecord | undefined
   /** Our group, cut out and added last again; with `all`, every group of ours. */
   const renew = (hook: OurCodexHook, all = false): EntryPlan => {
     const removed = removeCodexHook(text, record, hook, all);
-    return add(record.made.includes('file') && removed.nothingLeft ? undefined : removed.text, [], record.made);
+    const added = add(record.made.includes('file') && removed.nothingLeft ? undefined : removed.text, [], record.made);
+    return { ...added, userGroupsAfter: removed.userGroupsAfter };
   };
   const seen = inspectCodexHooks(text, known).state;
   const inPlace = seen === 'exact' || (seen === 'moved' && inPreToolUse(text, known));
@@ -229,6 +233,7 @@ export function planCodexGuard(input: CodexGuardInput): CodexGuardPlan {
     switchKept,
     definitionNew: planned.definitionNew,
     scriptChanged: write && script.kind === 'file',
+    userGroupsAfter: planned.userGroupsAfter,
   };
 }
 
@@ -238,7 +243,8 @@ const isUnfinishedScript = (script: Buffer, shipped: Buffer): boolean => [true, 
 /** A hook command, on any platform, that still names the script's file. */
 function namesScript(text: string): boolean {
   let found = false;
-  JSON.parse(text.replace(/^\uFEFF/, '') || '{}', (key, value: unknown) => {
+  // `trim` takes a byte order mark too.
+  JSON.parse(text.trim() || '{}', (key, value: unknown) => {
     found ||= key.startsWith('command') && typeof value === 'string' && value.includes(path.posix.basename(CODEX_GUARD_FILE));
     return value;
   });

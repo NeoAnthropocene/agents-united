@@ -163,6 +163,8 @@ class Journal {
         await fs.rmdir(at);
       }
       await fs.ensureDir(path.dirname(at));
+      // A file here is the one this run wrote in the place of the link.
+      if (before.kind === 'link' && now.kind === 'file') await fs.unlink(at);
       if (before.kind === 'link') await fs.symlink(before.target, at, before.type);
       else if (before.kind === 'file') await (isWrittenBeside(named(at)) ? writeBeside(at, before.bytes) : fs.writeFile(at, before.bytes));
     });
@@ -513,7 +515,8 @@ export async function installCodex(registry: RegistryResolver, identifier: strin
 
   const info: ProjectionInfo[] = artifacts.map(artifact => ({ host: 'codex', path: artifact.relPath, kind: artifact.kind === 'role' ? 'role' : 'skill', warnings: [] }));
   const here = await codexHooksHere(root);
-  const said = [...(here.linked ? [CODEX_LINKED_WORKTREE] : []), ...codexConfigNotes(here), ...guard.notes];
+  const moved = guard.userGroupsAfter ? [CODEX_TRUST_AGAIN] : [];
+  const said = [...(here.linked ? [CODEX_LINKED_WORKTREE] : []), ...codexConfigNotes(here), ...guard.notes, ...moved];
   info.push({ host: 'codex', path: CODEX_GUARD_FILE, kind: 'hook', warnings: [] }, { host: 'codex', path: CODEX_HOOKS_FILE, kind: 'hook', warnings: said });
   // Where Codex takes no hooks from here, nothing asks the user to trust ours.
   const closing = options.dryRun || here.linked || here.off ? []

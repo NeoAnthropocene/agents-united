@@ -206,7 +206,7 @@ describe('session guard with the Codex row picked', () => {
     await run('update', ...flags);
     // eslint-disable-next-line no-control-regex
     const said = [...prompts.log.warn.mock.calls, ...prompts.note.mock.calls, ...prompts.outro.mock.calls].flat().join('\n').replace(/\x1b\[[0-9;]*m/g, '');
-    expect(said.includes('The Codex install was left as it is.')).toBe(left);
+    expect(said.includes('The Codex guard switch was left as it is')).toBe(left);
     expect(said).not.toMatch(/belongs to Claude Code|No installed package was found|team, in headless runs/);
     expect(process.exitCode ?? 0).toBe(0);
     expect(await versionIn(dir, CODEX_RECORD)).not.toBe('0.0.1');

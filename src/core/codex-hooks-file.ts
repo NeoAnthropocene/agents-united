@@ -38,7 +38,7 @@ export interface CodexHooksRemoval {
   removed: number;
   /** The file holds `{}` or nothing. Delete it only when `made` has `file`. */
   nothingLeft: boolean;
-  /** A group of the user's stood after ours in `PreToolUse`: its number moves. */
+  /** In some event, a group of the user's stood after one that was taken out: its number moves. */
   userGroupsAfter: boolean;
 }
 
@@ -294,9 +294,8 @@ function nextCut(doc: Doc, record: CodexHooksRecord, ours: OurCodexHook, taken: 
 export function removeCodexHook(text: string, record: CodexHooksRecord, ours: OurCodexHook, all = false): CodexHooksRemoval {
   const taken: Taken = all ? isOurs : isExact;
   let doc = read(text, ours);
-  const pre = groupsOf(doc).filter((found) => found.event === EVENT);
-  const first = pre.findIndex((found) => taken(found.group, ours));
-  const userGroupsAfter = first >= 0 && pre.slice(first + 1).some((found) => !isOurs(found.group, ours));
+  const userGroupsAfter = groupsOf(doc).some((found, i, all) => taken(found.group, ours)
+    && all.slice(i + 1).some((later) => later.event === found.event && !isOurs(later.group, ours)));
   const target = without(doc.data, record.made, ours, taken);
   let removed = 0;
   let result = text;

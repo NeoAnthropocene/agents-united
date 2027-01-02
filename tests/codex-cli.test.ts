@@ -285,7 +285,7 @@ describe('a project with only a Codex record', () => {
     box.agents(...ADD_CODEX);
     const run = box.agents('update', '--session-guard', 'local', '-y');
     expect(run.status, run.all).toBe(0);
-    expect(run.all.replace(/[\s│]+/g, ' ')).toContain('The Codex install was left as it is.');
+    expect(run.all.replace(/[\s│]+/g, ' ')).toContain('The Codex guard switch was left as it is: local and user are places of Claude Code.');
     expect(await has('.claude/settings.local.json')).toBe(true);
   });
 
