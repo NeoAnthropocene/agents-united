@@ -82,6 +82,8 @@ export async function askCodexTrust(
   /** The id whose answer is due; 3 after both. */
   let due = 1;
   let broken = false;
+  /** The time limit passed: what comes now is not read. An answer that came complete before it counts. */
+  let late = false;
   let answer: Record<string, unknown> | undefined;
   const send = (message: object): void => input?.send(JSON.stringify(message));
   const giveUp = (): void => {
@@ -89,7 +91,7 @@ export async function askCodexTrust(
     input?.end();
   };
   const read = (line: string, from: OutputStream): void => {
-    if (from !== 'stdout' || broken) return;
+    if (from !== 'stdout' || broken || late) return;
     let message: Record<string, unknown> | undefined;
     try {
       message = record(JSON.parse(line));
@@ -116,7 +118,10 @@ export async function askCodexTrust(
     timeoutMs: options.timeoutMs ?? TIMEOUT_MS,
     graceMs: 500,
     onLine: read,
-    lineLimit: { length: LINE_LIMIT, over: from => { if (from === 'stdout') giveUp(); } },
+    lineLimit: { length: LINE_LIMIT, over: from => { if (from === 'stdout' && !late) giveUp(); } },
+    onTimeout: () => {
+      late = true;
+    },
     converse: given => {
       input = given;
       send({ id: 1, method: 'initialize', params: { clientInfo: { name: 'agents-universe', title: null, version: ownPackageVersion() } } });

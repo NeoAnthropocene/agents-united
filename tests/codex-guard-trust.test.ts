@@ -244,6 +244,30 @@ describe('asking the app server', () => {
     for (const pid of started) await expect.poll(() => alive(pid)).toBe(false);
   }, 30_000);
 
+  // A watched program of our own: the limit passes between the lines, wherever the test wants it.
+  it.each([
+    ['before', 'trusted'],
+    ['after', 'unknown'],
+  ])('counts only what came before the limit: the answer came %s it', async (when, said) => {
+    const watched: WatchedRunner = async (_executable, _args, options) => {
+      options.converse!({ send: () => {}, end: () => {} });
+      options.onLine(JSON.stringify({ id: 1, result: {} }), 'stdout');
+      const result = { data: [{ cwd: root, hooks: [mine({ sourcePath: path.join(root, '.codex', 'hooks.json') })] }] };
+      const answer = (): void => options.onLine(JSON.stringify({ id: 2, result }), 'stdout');
+      if (when === 'before') answer();
+      options.onTimeout?.();
+      if (when === 'after') answer();
+      return { exitCode: 1, stdout: '', stderr: '', timedOut: true };
+    };
+    expect(await ask('', { watched })).toBe(said);
+  });
+
+  // Windows ends a program at once, so there it cannot answer a request to end.
+  it.runIf(process.platform !== 'win32')('unknown from a server that answers only when it is asked to end', async () => {
+    const source = server(INIT + "\n  if (message.method === 'hooks/list') process.on('SIGTERM', () => { say(list()); process.exit(0); });", 'setInterval(() => {}, 1000);');
+    expect(await ask(source, { timeoutMs: 3000 })).toBe('unknown');
+  });
+
   it('asks with a limit of five seconds', async () => {
     let seen = 0;
     await askCodexTrust({ executable: 'codex', prefixArgs: [] }, {

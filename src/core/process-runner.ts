@@ -21,10 +21,13 @@ export interface WatchedOptions {
   converse?: (input: ProcessInput) => void;
   /** With it a line longer than `length` is never handed on, neither whole nor cut: `over` is called for it instead. */
   lineLimit?: { length: number; over: (from: OutputStream) => void };
+  /** Called when the time limit passes, before the program is asked to end: every line after it came late. */
+  onTimeout?: () => void;
 }
 export type WatchedRunner = (executable: string, args: string[], options: WatchedOptions) => Promise<ProcessRunnerResult>;
 
 const KEPT = 100_000;
+const TASKKILL_MS = 2000;
 /** By its full path: Windows looks a bare name up in the current folder first. */
 const TASKKILL = path.win32.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
 
@@ -79,8 +82,9 @@ export const defaultProcessRunner: ProcessRunner = (
 
 /**
  * As the runner above, for a program that says something while it still runs: no shell, an empty input unless it is talked to, a hard time limit. The program is gone when the answer
- * comes, and it does not outlive this process. Outside Windows it has a process group of its own, which is killed only after the time limit, where the program
- * does not end on request: a browser that it opened is in that group too.
+ * comes, and it does not outlive this process. Outside Windows it has a process group of its own, which is killed only after the time limit, also where the
+ * program itself ended on request: what it started is in that group too, a browser as well. After the limit the answer comes within a bounded time, also
+ * where nothing ends the program.
  */
 export const runWatchedProcess: WatchedRunner = (executable, args, options) => new Promise(resolve => {
   const windows = process.platform === 'win32';
@@ -100,8 +104,13 @@ export const runWatchedProcess: WatchedRunner = (executable, args, options) => n
   /** Ask it to end. The npm `codex` hands the signal on to its own program; on Windows nothing hands on, so the whole tree goes. */
   const ask = (): void => {
     if (!running() || child.pid === undefined) return;
-    if (windows) spawnSync(TASKKILL, ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-    else child.kill('SIGTERM');
+    if (!windows) {
+      child.kill('SIGTERM');
+      return;
+    }
+    // The call blocks this process, so it has a limit of its own. Where it fails, the program itself is ended.
+    const killed = spawnSync(TASKKILL, ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', timeout: TASKKILL_MS });
+    if (killed.error || killed.status !== 0) child.kill();
   };
   const stopReading = (): void => {
     child.stdout?.destroy();
@@ -115,8 +124,9 @@ export const runWatchedProcess: WatchedRunner = (executable, args, options) => n
     }
     stopReading();
   };
+  /** After the grace time by force; after that time again we answer, whatever happened. */
   const later = (): void => {
-    timers.push(setTimeout(force, grace));
+    timers.push(setTimeout(force, grace), setTimeout(() => end(child.exitCode ?? 1), 2 * grace));
   };
 
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
@@ -166,6 +176,7 @@ export const runWatchedProcess: WatchedRunner = (executable, args, options) => n
 
   const limit = setTimeout(() => {
     timedOut = true;
+    options.onTimeout?.();
     ask();
     later();
   }, options.timeoutMs);
@@ -178,6 +189,12 @@ export const runWatchedProcess: WatchedRunner = (executable, args, options) => n
     process.off('exit', ask);
     for (const signal of signals) process.off(signal, interrupted);
     for (const stream of ['stdout', 'stderr'] as const) if (rest[stream]) options.onLine(rest[stream], stream);
+    // A program that closed before the grace time can leave others of its group; one that never closed keeps nothing of ours waiting.
+    if (timedOut) {
+      force();
+      child.stdin?.destroy();
+      child.unref();
+    }
     resolve({ exitCode, ...out, ...(timedOut ? { timedOut: true } : {}) });
   };
   // A program that it left behind, such as a browser, can hold the output open: after the grace time we stop reading. It is ended only after the time limit.
