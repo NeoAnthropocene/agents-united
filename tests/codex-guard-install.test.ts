@@ -150,7 +150,7 @@ describe('the plan of an install or update', () => {
     expect(result.held).toEqual([CODEX_HOOKS_FILE]);
     expect(result.guard).toEqual(state.recorded.guard);
     expect(result.definitionNew).toBe(false);
-    expect(result.notes.join(' ')).toContain('Use --force');
+    expect(result.notes.join(' ')).toContain('-t codex --force');
   });
 
   it('restores an edited entry with --force, byte for byte', () => {

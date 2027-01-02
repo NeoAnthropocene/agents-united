@@ -10,6 +10,8 @@ export interface OurCodexHook {
   group: Record<string, unknown>;
   /** A handler command that contains this text makes a group ours. */
   marker: string;
+  /** Which command makes a group ours, where containing `marker` would say too much. */
+  owns?: (command: string) => boolean;
 }
 
 export type { CodexHooksRecord };
@@ -121,7 +123,8 @@ const isOurs = (group: unknown, ours: OurCodexHook): boolean =>
   isExact(group, ours) ||
   (isObject(group) &&
     Array.isArray(group['hooks']) &&
-    group['hooks'].some((hook) => isObject(hook) && typeof hook['command'] === 'string' && hook['command'].includes(ours.marker)));
+    group['hooks'].some((hook) => isObject(hook) && typeof hook['command'] === 'string' &&
+      (ours.owns ? ours.owns(hook['command']) : hook['command'].includes(ours.marker))));
 
 interface Found {
   event: string;

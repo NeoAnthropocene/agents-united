@@ -6,14 +6,14 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'fs-extra';
-import { SAVED_FIRST, attachBackups, backupsMark, backupsUndo, hasHash, isUnfinished, planningSaves, sameText, saveBeforeChange } from './backup.js';
+import { SAVED_FIRST, attachBackups, backupsCopies, backupsMark, backupsUndo, hasHash, isUnfinished, planningSaves, sameText, saveBeforeChange } from './backup.js';
 import { assertStateDirUsable } from './carry-over.js';
 import { CODEX_GUARD_FILE, CODEX_GUARD_SOURCE, CODEX_HOOKS_FILE } from './codex-guard-entry.js';
 import {
   codexHooksHere, planCodexGuard, planCodexGuardRemoval, readCodexPlace,
   type CodexGuardDelete, type CodexGuardPlan, type CodexGuardWrite,
 } from './codex-guard-install.js';
-import { CODEX_LINKED_WORKTREE, CODEX_TRUST_AGAIN, codexConfigNotes, codexGuardChangedText, codexGuardTrustText } from './codex-guard-view.js';
+import { CODEX_GUARD_NOTES, CODEX_LINKED_WORKTREE, CODEX_TRUST_AGAIN, codexConfigNotes, codexGuardChangedText, codexGuardTrustText } from './codex-guard-view.js';
 import { CODEX_BUNDLE, CODEX_LEFT_OUT, CodexProjector, hasCodexPackage, type CodexArtifact } from './codex-projector.js';
 import { codexRoleName } from './codex-toml.js';
 import { assertInside, isBelow, linkAtItem, linksFor, type Links } from './containment.js';
@@ -24,7 +24,7 @@ import { isHomeFolder } from './inventory.js';
 import { assertCodexRecordUsable, isCodexProjectionPath, isInside } from './lockfile-check.js';
 import { onlySkillFile } from './skill-folder.js';
 import { assertStaysInside } from './preflight.js';
-import { removeRecorded, whyKept, writeLockfileAt, writeOwnFile, writeStateFile } from './recorded-removal.js';
+import { removeRecorded, whyKept, writeLockfileAt, writeOwnFile } from './recorded-removal.js';
 import type { RegistryResolver } from './registry.js';
 import { NOT_PUT_BACK, SharedRecord, codexRecordAt, shippedSkills, skillOf, storeRecordAt, updateOtherRecord, SHARED_SKILLS } from './shared-skills.js';
 import { CODEX_STATE_DIR, LOCKFILE, codexStateDir, lockfilePathIn, stateDirFor, workspaceRootOf } from './state-dir.js';
@@ -63,6 +63,23 @@ interface CodexChanges {
   records: Array<{ rel: string; lock?: LockfileManifest }>;
   /** Removed at the end where they are empty. */
   folders: string[];
+}
+
+/**
+ * The user's hooks.json is never written in place, where a full disk would leave half of it: a new file beside it, with its mode,
+ * is renamed over it.
+ */
+async function writeBeside(file: string, content: Buffer): Promise<void> {
+  const mode = (await fs.stat(file).catch(() => null))?.mode;
+  const beside = `${file}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  try {
+    await fs.writeFile(beside, content, { flag: 'wx' });
+    if (mode !== undefined) await fs.chmod(beside, mode & 0o7777);
+    await fs.rename(beside, file);
+  } catch (error) {
+    await fs.unlink(beside).catch(() => {});
+    throw error;
+  }
 }
 
 /** What stood at each path right before the run touched it, so that a failure can put it back. */
@@ -109,7 +126,8 @@ class Journal {
         if (stat?.isFile() && (await fs.readFile(file)).equals(bytes)) return;
         if (stat?.isSymbolicLink()) await fs.unlink(file);
         await fs.ensureDir(path.dirname(file));
-        await fs.writeFile(file, bytes);
+        if (posix(path.relative(this.root, file)) === CODEX_HOOKS_FILE) await writeBeside(file, bytes);
+        else await fs.writeFile(file, bytes);
       });
     }
     for (const dir of [...this.made].sort((a, b) => b.length - a.length)) {
@@ -169,8 +187,15 @@ async function apply(links: Links, changes: CodexChanges): Promise<void> {
     for (const { rel, content, from, keepsUsers } of changes.writes) {
       await journal.note(rel);
       await assertUnchanged(root, rel, from);
-      if (keepsUsers) await writeStateFile(root, rel, content.toString('utf8'), links);
-      else await writeOwnFile(root, rel, content, links);
+      if (rel !== CODEX_HOOKS_FILE) {
+        await writeOwnFile(root, rel, content, links);
+        continue;
+      }
+      // A link there was refused by the plan and by the check above.
+      await assertInside(links, path.dirname(at(rel)));
+      if (!keepsUsers) await saveBeforeChange(at(rel), content);
+      await fs.ensureDir(path.dirname(at(rel)));
+      await writeBeside(at(rel), content);
     }
     for (const { rel, hashes, from, keepsUsers } of changes.deletes) {
       await journal.note(rel);
@@ -199,7 +224,9 @@ async function apply(links: Links, changes: CodexChanges): Promise<void> {
     await backupsUndo(mark);
     if (lost.length === 0) throw error;
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`${message}\n${NOT_PUT_BACK}: ${lost.join(', ')}. A copy of a file of yours stays in .agents-universe-backup/.`, { cause: error });
+    const copies = backupsCopies(root, lost);
+    const kept = copies.length > 0 ? ` A copy of your version stays in: ${copies.join(', ')}.` : '';
+    throw new Error(`${message}\n${NOT_PUT_BACK}: ${lost.join(', ')}.${kept}`, { cause: error });
   }
 }
 
@@ -464,14 +491,17 @@ export async function installCodex(registry: RegistryResolver, identifier: strin
   // Where Codex takes no hooks from here, nothing asks the user to trust ours.
   const closing = options.dryRun || here.linked || here.off ? []
     : guard.definitionNew ? codexGuardTrustText(guard.everySession) : guard.scriptChanged ? codexGuardChangedText(guard.everySession) : [];
-  for (const rel of held.values()) info.push({ host: 'codex', path: rel, warnings: [`User modifications detected in ${rel}. Use --force to overwrite. ${SAVED_FIRST}`] });
+  for (const rel of held.values()) {
+    const way = rel === CODEX_GUARD_FILE ? CODEX_GUARD_NOTES.scriptEdited : 'Use --force to overwrite.';
+    info.push({ host: 'codex', path: rel, warnings: [`User modifications detected in ${rel}. ${way} ${SAVED_FIRST}`] });
+  }
   return {
     installed: { targetBundle: CODEX_BUNDLE, agents: roles, skills, workflows: [], rules: [] },
     targetDirs: [stateDir],
     dryRun: options.dryRun === true,
     method: 'copy',
     projections: [...info, ...warnings],
-    ...(options.dryRun ? { planned: [...planned, CODEX_HOOKS_FILE, RECORD] } : {}),
+    ...(options.dryRun ? { planned: [...planned, CODEX_HOOKS_FILE, RECORD], codexEverySession: guard.guard.everySession } : {}),
     ...(closing.length > 0 ? { closing } : {}),
   };
 }
