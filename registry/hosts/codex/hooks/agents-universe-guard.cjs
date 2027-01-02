@@ -6,7 +6,7 @@ const everySession=false;
  *   2. Our specialists start no further agent, and our lead starts no agent without a named role.
  *   3. code-reviewer and repo-index only read: their commands are checked against a list of readers.
  * The guard is no full lock; a reviewer's commands are checked against a list.
- * To restore this file, run in your own terminal, in the project folder (in a Git worktree: in the main checkout):
+ * To restore this file, run in your own terminal, in the folder that holds this .codex folder:
  *   npx agents-universe update software-engineering -t codex --force
  */
 (() => {
@@ -399,7 +399,9 @@ const refuse = reason => {
 };
 // The guard cannot judge: it refuses, and says what to do.
 const failed = what => {
-  const line = 'agents-universe guard: ' + what + ' The call is refused. To restore the guard, run in your own terminal, in the project folder (in a Git worktree: in the main checkout): npx agents-universe update software-engineering -t codex --force';
+  // The script stands in .codex/hooks of the folder to restore it in; a worktree with its own copy runs that one.
+  const folder = typeof __dirname === 'string' ? require('node:path').resolve(__dirname, '..', '..') : 'the folder that holds this .codex folder';
+  const line = 'agents-universe guard: ' + what + ' The call is refused. To restore the guard, run in your own terminal, in ' + folder + ': npx agents-universe update software-engineering -t codex --force';
   process.stderr.write(line + '\n');
   refuse(line);
 };
@@ -465,7 +467,7 @@ const judge = input => {
   if (READ_ONLY.has(role)) {
     if (shell) {
       const reads = command !== null && readingCommand(command, false, windows, 0) && (!windows || readingCommand(command, true, windows, 0));
-      if (!reads) return deny('this role only reads: use readers such as rg, grep, find, cat, sed -n, Get-Content, Select-String and reading git commands, joined by pipes, writing no file and running no code. No variables or parentheses; quote braces; in PowerShell use 2>$null; ";" and "&&" are fine.');
+      if (!reads) return deny('this role only reads: use readers such as rg, grep, find, cat, sed -n, Get-Content, Select-String and reading git commands, joined by pipes, writing no file and running no code. No variables or parentheses outside quotes; quote braces and patterns such as \'*.md\'; in PowerShell use 2>$null; ";" and "&&" are fine.');
     } else if (server) {
       const why = mcpReason(tool, args || {});
       if (why) return deny(why);
