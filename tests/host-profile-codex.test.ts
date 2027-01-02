@@ -7,7 +7,7 @@ import { loadSemanticCore } from '../src/core/semantic-core.js';
 
 /**
  * ADR 0156 — the Codex host profile and class-based tool policy. Codex is TBA: the Codex package installs only with
- * `--allow-tba-hosts` and brings no guard yet. The committed
+ * `--allow-tba-hosts`, with its guard. The committed
  * `registry/hosts/codex/*` files are pinned to the docs snapshots (the subagent schema table, the hooks page's event and location
  * tables and tool coverage, the config reference), so a library refresh fails here and surfaces in the host-update PR. Plain literals,
  * not read from a page: the agent and skill paths, `requirements.toml`, the feature statuses, the MCP scopes and transports, and the
@@ -80,10 +80,12 @@ describe('the committed Codex host profile', () => {
     expect(profile.semantics).toMatch(/TBA/);
   });
 
-  it('says that the package installs only with the switch, and that no guard is installed yet', () => {
+  it('says that the package installs only with the switch, and that no session has shown its guard yet', () => {
     for (const text of [profile.semantics, loadToolPolicy(registry, 'codex').semantics]) {
       expect(text).toContain('agents add software-engineering -t codex --allow-tba-hosts');
-      expect(text).toMatch(/no guard is installed yet/i);
+      expect(text).toContain('.codex/hooks.json');
+      expect(text).toMatch(/no session has shown/i);
+      expect(text).not.toMatch(/no guard is installed/i);
       expect(text).not.toMatch(/nothing installs/i);
     }
   });
